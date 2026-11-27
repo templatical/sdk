@@ -265,6 +265,22 @@ describe('useSavedBlocksFeature', () => {
       expect(onError).toHaveBeenCalledWith(error);
     });
 
+    it('closes the browser even when onError rethrows a handler error', () => {
+      const onError = vi.fn(() => { throw new Error('reporter failed'); });
+      const onInserted = vi.fn(() => { throw new Error('analytics failed'); });
+      const saved: SavedBlock = { id: 'saved', name: 'One', content: [createTitleBlock()] };
+      const { feature, content } = withFeature({
+        provider: createMockProvider({ onInserted }), onError,
+      });
+      feature.openBrowser();
+      expect(feature.isBrowserOpen.value).toBe(true);
+
+      expect(() => feature.insert(saved, undefined)).toThrow('reporter failed');
+
+      expect(content.value.blocks).toHaveLength(1);
+      expect(feature.isBrowserOpen.value).toBe(false);
+    });
+
     it('adds every block and regenerates their ids', () => {
       const { feature, addBlock } = withFeature({});
       const a = createTitleBlock();

@@ -173,6 +173,9 @@ export function useSavedBlocksFeature(
       const position = insertIndex !== undefined ? insertIndex + i : undefined;
       editor.addBlock(cloned, undefined, undefined, position);
     }
+    // Closed before notifying, so a handler error that escapes through a
+    // throwing `onError` cannot leave the browser open over a finished insert.
+    isBrowserOpen.value = false;
     const cloned = new Set(clonedIds);
     const blockIds = editor.content.value.blocks
       .map((block) => block.id)
@@ -188,7 +191,6 @@ export function useSavedBlocksFeature(
         );
       }
     }
-    isBrowserOpen.value = false;
   }
 
   function refresh(): void {
