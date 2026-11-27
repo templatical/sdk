@@ -53,7 +53,10 @@ const da: typeof en = {
     deleteWarningUsageNote:
       "Følgende filer bruges i skabeloner. Sletter du dem, kan skabelonerne gå i stykker.",
     deleteAnyway: "Slet",
-    usedInTemplates: "Bruges i {count} skabelon(er)",
+    usedInTemplates: {
+      one: "Bruges i {count} skabelon",
+      other: "Bruges i {count} skabeloner",
+    },
     viewGrid: "Gittervisning",
     viewList: "Listevisning",
     showFolders: "Vis mapper",
@@ -67,8 +70,11 @@ const da: typeof en = {
     replaceWarningTitle: "Erstat fil",
     replaceWarningMessage:
       "Du er ved at erstatte denne fil. Den nye fil skal have samme filtype ({extension}).",
-    replaceWarningUsageNote:
-      "Filen bruges i {count} skabelon(er). Tjek dem, når du har erstattet den.",
+    replaceWarningUsageNote: {
+      one: "Filen bruges i {count} skabelon. Tjek den, når du har erstattet den.",
+      other:
+        "Filen bruges i {count} skabeloner. Tjek dem, når du har erstattet den.",
+    },
     replaceSelectFile: "Vælg den nye fil",
     replace: "Erstat",
     replacing: "Erstatter...",

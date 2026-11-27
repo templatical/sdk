@@ -2,10 +2,15 @@
 import { chromePillClass } from "../constants/styleConstants";
 import { useLanguageName } from "../composables/useLanguageName";
 import { formatRelativeTime } from "../utils/formatRelativeTime";
-import { EDITOR_KEY, LOCALIZATION_KEY, requireInject } from "../keys";
+import {
+  EDITOR_KEY,
+  LOCALIZATION_KEY,
+  UI_LOCALE_KEY,
+  requireInject,
+} from "../keys";
 import { useI18n } from "../composables/useI18n";
 import type { UseCommentsFeatureReturn } from "../composables/useCommentsFeature";
-import type { Comment } from "@templatical/types";
+import { plural, type Comment } from "@templatical/types";
 import {
   Check,
   CircleCheck,
@@ -41,6 +46,7 @@ const emit = defineEmits<{
 }>();
 
 const { t, format } = useI18n();
+const uiLocale = inject(UI_LOCALE_KEY, "en") ?? "en";
 const editor = requireInject(EDITOR_KEY, "CommentsSidebar");
 const languageName = useLanguageName(editor);
 
@@ -284,7 +290,7 @@ function canDelete(comment: Comment): boolean {
 }
 
 function formatTime(dateString: string): string {
-  return formatRelativeTime(dateString, t.time) ?? dateString;
+  return formatRelativeTime(dateString, t.time, uiLocale) ?? dateString;
 }
 
 function handleNewCommentKeydown(event: KeyboardEvent): void {
@@ -640,13 +646,11 @@ defineExpose({ filterByBlock, focusNewComment });
                   <ChevronDown :size="11" :stroke-width="2" />
                 </template>
                 {{
-                  (thread.replies?.length ?? 0) === 1
-                    ? format(t.comments.replyOne, {
-                        count: String(thread.replies?.length ?? 0),
-                      })
-                    : format(t.comments.replyMany, {
-                        count: String(thread.replies?.length ?? 0),
-                      })
+                  plural(
+                    t.comments.replies,
+                    thread.replies?.length ?? 0,
+                    uiLocale,
+                  )
                 }}
               </button>
             </div>

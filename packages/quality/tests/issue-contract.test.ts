@@ -29,6 +29,7 @@ const maps = {
 const rewrites = new Set([
   "a11y.heading-skip-level",
   "structure.duplicate-block-id",
+  "deliverability.low-text",
   "a11y.img-alt-too-long",
   "a11y.link-empty",
   "a11y.link-href-empty",

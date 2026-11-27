@@ -5,6 +5,10 @@ import { join } from "node:path";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import type { MediaAsset, MediaProvider } from "@templatical/types";
 import MediaLibraryModal from "../src/components/MediaLibraryModal.vue";
+import MediaLibraryChrome from "../src/components/MediaLibraryChrome.vue";
+import de from "../src/i18n/locales/de";
+import { UI_LOCALE_KEY } from "../src/keys";
+import { ref } from "vue";
 
 const SRC = join(import.meta.dirname, "..", "src");
 
@@ -72,6 +76,7 @@ async function mountModal(
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   while (wrappers.length) {
     wrappers.pop()?.unmount();
   }
@@ -456,6 +461,44 @@ describe("MediaLibraryModal chrome", () => {
     expect(
       document.querySelector('[data-testid="media-delete-usage"]'),
     ).not.toBeNull();
+  });
+
+  it.each([
+    [1, "In 1 Vorlage verwendet"],
+    [3, "In 3 Vorlagen verwendet"],
+  ])("renders the exact German template count for %i uses", async (count, expected) => {
+    const item = createAsset("hero");
+    const locale = ref("de");
+    const rules = vi.spyOn(Intl, "PluralRules");
+    const wrapper = mount(MediaLibraryChrome, {
+      props: {
+        provider: fakeProvider({
+          list: vi.fn(async () => ({ items: [item] })),
+          checkUsage: vi.fn(async () => ({
+            hero: { templateCount: count, templateNames: [] },
+          })),
+        }),
+        translations: de,
+      },
+      attachTo: document.body,
+      global: { provide: { [UI_LOCALE_KEY]: locale } },
+    });
+    wrappers.push(wrapper);
+    await flushPromises();
+    document.querySelector<HTMLElement>(".tpl-media-item")!.click();
+    await flushPromises();
+    document
+      .querySelector<HTMLButtonElement>('[data-testid="media-delete"]')!
+      .click();
+    await flushPromises();
+    const dialog = document.querySelector(
+      '[aria-labelledby="tpl-media-delete-title"]',
+    )!;
+    const countLabel = Array.from(dialog.querySelectorAll("span"))
+      .map((node) => node.textContent?.replace(/^\s*-\s*/, "").trim())
+      .find((text) => text?.includes("Vorlage"));
+    expect(countLabel).toBe(expected);
+    expect(rules).toHaveBeenCalledWith("de");
   });
 });
 

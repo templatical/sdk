@@ -51,7 +51,10 @@ const nl = {
     deleteWarningUsageNote:
       "De volgende bestanden worden gebruikt in sjablonen. Verwijderen kan die sjablonen breken.",
     deleteAnyway: "Verwijderen",
-    usedInTemplates: "Gebruikt in {count} sjabloon(en)",
+    usedInTemplates: {
+      one: "Gebruikt in {count} sjabloon",
+      other: "Gebruikt in {count} sjablonen",
+    },
     viewGrid: "Rasterweergave",
     viewList: "Lijstweergave",
     showFolders: "Mappen tonen",
@@ -65,8 +68,11 @@ const nl = {
     replaceWarningTitle: "Bestand vervangen",
     replaceWarningMessage:
       "U staat op het punt dit bestand te vervangen. De vervanging moet dezelfde bestandsextensie hebben ({extension}).",
-    replaceWarningUsageNote:
-      "Dit bestand wordt gebruikt in {count} sjabloon(en). Controleer ze na het vervangen.",
+    replaceWarningUsageNote: {
+      one: "Dit bestand wordt gebruikt in {count} sjabloon. Controleer het na het vervangen.",
+      other:
+        "Dit bestand wordt gebruikt in {count} sjablonen. Controleer ze na het vervangen.",
+    },
     replaceSelectFile: "Vervangend bestand selecteren",
     replace: "Vervangen",
     replacing: "Vervangen...",

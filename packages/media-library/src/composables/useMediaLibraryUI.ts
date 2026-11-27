@@ -3,6 +3,7 @@ import type {
   MediaEditSaveResult,
 } from "../components/media/MediaEditModal.vue";
 import type { MediaAsset } from "@templatical/types";
+import type { MediaTranslations } from "../i18n";
 import type { useMediaLibrary } from "../composable";
 import { treeFolders, type MediaFolderNode } from "../utils/treeFolders";
 
@@ -12,9 +13,7 @@ import { computed, ref, watch, type ComputedRef, type Ref } from "vue";
 
 export interface UseMediaLibraryUIOptions {
   library: UseMediaLibraryReturn;
-  translations:
-    | { mediaLibrary: Record<string, string> }
-    | Ref<{ mediaLibrary: Record<string, string> }>;
+  translations: MediaTranslations | Ref<MediaTranslations>;
 }
 
 export interface UseMediaLibraryUIReturn {
@@ -65,10 +64,9 @@ export function useMediaLibraryUI(
 
   function getTranslations() {
     if ("value" in translations && typeof translations.value === "object") {
-      return (translations as Ref<{ mediaLibrary: Record<string, string> }>)
-        .value;
+      return (translations as Ref<MediaTranslations>).value;
     }
-    return translations as { mediaLibrary: Record<string, string> };
+    return translations as MediaTranslations;
   }
 
   const layoutMode = ref<"grid" | "list">("grid");

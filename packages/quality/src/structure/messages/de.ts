@@ -2,7 +2,10 @@ import type en from "./en";
 
 const de: typeof en = {
   "structure.duplicate-block-id": {
-    message: "Block-ID erscheint {count}-mal im Baum.",
+    message: {
+      one: "Block-ID erscheint {count}-mal im Baum.",
+      other: "Block-ID erscheint {count}-mal im Baum.",
+    },
     suggestion: "Gib jedem Block eine eindeutige ID.",
   },
   "structure.section-column-mismatch": {

@@ -50,7 +50,10 @@ const en = {
     deleteWarningUsageNote:
       "The following files are used in templates. Deleting them may break those templates.",
     deleteAnyway: "Delete",
-    usedInTemplates: "Used in {count} template(s)",
+    usedInTemplates: {
+      one: "Used in {count} template",
+      other: "Used in {count} templates",
+    },
     viewGrid: "Grid view",
     viewList: "List view",
     showFolders: "Show folders",
@@ -64,8 +67,11 @@ const en = {
     replaceWarningTitle: "Replace File",
     replaceWarningMessage:
       "You are about to replace this file. The replacement must have the same file extension ({extension}).",
-    replaceWarningUsageNote:
-      "This file is used in {count} template(s). Check them after replacing it.",
+    replaceWarningUsageNote: {
+      one: "This file is used in {count} template. Check it after replacing it.",
+      other:
+        "This file is used in {count} templates. Check them after replacing it.",
+    },
     replaceSelectFile: "Select replacement file",
     replace: "Replace",
     replacing: "Replacing...",

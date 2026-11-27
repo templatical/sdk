@@ -142,9 +142,12 @@ const da: typeof en = {
   // updated line, saved blocks, comments and version history.
   time: {
     justNow: "Lige nu",
-    minutesAgo: "for {minutes} min. siden",
-    hoursAgo: "for {hours} t. siden",
-    daysAgo: "for {days} d. siden",
+    minutesAgo: {
+      one: "for {minutes} min. siden",
+      other: "for {minutes} min. siden",
+    },
+    hoursAgo: { one: "for {hours} t. siden", other: "for {hours} t. siden" },
+    daysAgo: { one: "for {days} d. siden", other: "for {days} d. siden" },
   },
 
   // History (undo/redo)
@@ -567,7 +570,10 @@ const da: typeof en = {
       addItem: "Tilføj punkt",
       removeItem: "Fjern",
       maxItemsReached: "Det maksimale antal punkter er nået",
-      minItemsRequired: "Mindst {count} punkter påkrævet",
+      minItemsRequired: {
+        one: "Mindst {count} punkt påkrævet",
+        other: "Mindst {count} punkter påkrævet",
+      },
     },
     toolbar: {
       noDefinition:
@@ -791,7 +797,7 @@ const da: typeof en = {
     // so the label must stay part of the question (WCAG 2.5.3).
     deleteConfirm: "Slet denne gemte blok?",
     deleteConfirmShort: "Slet?",
-    blockCount: "{count} blok(ke)",
+    blockCount: { one: "{count} blok", other: "{count} blokke" },
     browse: "Gennemse gemte blokke",
     selectToPreview: "Vælg en gemt blok for at se en eksempelvisning",
     insertAtBeginning: "I starten",
@@ -800,9 +806,12 @@ const da: typeof en = {
     insertPosition: "Placering",
     close: "Luk",
     pickToolbar: "Valg af gemte blokke",
-    pickCount: "{count} blok(ke) valgt",
+    pickCount: { one: "{count} blok valgt", other: "{count} blokke valgt" },
     pickHint: "Klik på blokke for at tilføje eller fjerne dem",
-    savingCount: "Gemmer {count} blok(ke):",
+    savingCount: {
+      one: "Gemmer {count} blok:",
+      other: "Gemmer {count} blokke:",
+    },
     reorderHint:
       "Træk for at ændre rækkefølgen — blokkene gemmes i denne rækkefølge",
     reorderHandle: "Flyt {block}, position {position} af {total}",
@@ -838,8 +847,7 @@ const da: typeof en = {
     ownedByYou: "Dig",
     edited: "redigeret",
     resolvedBy: "Løst af {name}",
-    replyOne: "{count} svar",
-    replyMany: "{count} svar",
+    replies: { one: "{count} svar", other: "{count} svar" },
     missingBlock: "Manglende blok",
   },
   collaboration: {
@@ -863,13 +871,15 @@ const da: typeof en = {
     anAgent: "En agent",
     agentFor: "{client} for {name}",
     aiFor: "AI (for {name})",
-    agentChangedBlock: "{who} ændrede en blok.",
-    agentChangedBlocks: "{who} ændrede {count} blokke.",
+    agentChangedBlocks: {
+      one: "{who} ændrede en blok.",
+      other: "{who} ændrede {count} blokke.",
+    },
     agentChangedSettings: "{who} ændrede skabelonens indstillinger.",
-    agentChangedBlockAndSettings:
-      "{who} ændrede en blok og skabelonens indstillinger.",
-    agentChangedBlocksAndSettings:
-      "{who} ændrede {count} blokke og skabelonens indstillinger.",
+    agentChangedBlocksAndSettings: {
+      one: "{who} ændrede en blok og skabelonens indstillinger.",
+      other: "{who} ændrede {count} blokke og skabelonens indstillinger.",
+    },
     agentUpdatedTemplate: "{who} opdaterede skabelonen.",
   },
   ai: {
@@ -972,8 +982,10 @@ const da: typeof en = {
       placeholder:
         "Beskriv den mail, du ønsker, eller bed om en ændring til denne.",
       loadingHistory: "Henter samtalen...",
-      appliedChange: "Anvendte 1 ændring",
-      appliedChanges: "Anvendte {count} ændringer",
+      appliedChanges: {
+        one: "Anvendte {count} ændring",
+        other: "Anvendte {count} ændringer",
+      },
       undone: "Fortrudt",
       undo: "Fortryd",
       redo: "Gentag",
@@ -1083,7 +1095,7 @@ const da: typeof en = {
     sizeOutdated: "Indholdet er ændret siden tjekket.",
     sizeError: "Størrelsen kunne ikke tjekkes: {error}",
     learnMore: "Læs mere",
-    issueCountTooltip: "{count} problem(er)",
+    issueCountTooltip: { one: "{count} problem", other: "{count} problemer" },
   },
 
   smallScreen: {

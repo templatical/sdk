@@ -11,7 +11,7 @@ import {
   UI_LOCALE_KEY,
   requireInject,
 } from "../keys";
-import type { SavedBlock } from "@templatical/types";
+import { plural, type SavedBlock } from "@templatical/types";
 import { Package, Pencil, Search, Trash2, X } from "@lucide/vue";
 import {
   computed,
@@ -204,7 +204,7 @@ function getRemainingTypeCount(saved: SavedBlock): number {
 function relativeLabel(saved: SavedBlock): string {
   const raw = saved.updatedAt ?? saved.createdAt;
   if (!raw) return "";
-  return formatRelativeTime(raw, t.time, format) ?? "";
+  return formatRelativeTime(raw, t.time, uiLocale ?? "en") ?? "";
 }
 
 /**
@@ -555,9 +555,11 @@ function handleKeydown(event: KeyboardEvent): void {
                         class="tpl:shrink-0 tpl:rounded-full tpl:px-1.5 tpl:py-0.5 tpl:text-[10px] tpl:font-medium tpl:bg-[var(--tpl-bg-hover)] tpl:text-[var(--tpl-text-muted)]"
                       >
                         {{
-                          format(t.savedBlocks.blockCount, {
-                            count: item.content.length,
-                          })
+                          plural(
+                            t.savedBlocks.blockCount,
+                            item.content.length,
+                            uiLocale ?? "en",
+                          )
                         }}
                       </span>
                     </span>

@@ -14,7 +14,7 @@ import { useEditorRoot } from "../../composables/useEditorRoot";
 import { usePopoverRoot } from "../../composables/usePopoverRoot";
 import { usePopoverPosition } from "../../composables/usePopoverPosition";
 import { useLanguageName } from "../../composables/useLanguageName";
-import { plural } from "../../i18n/plural";
+import { plural } from "@templatical/types";
 import {
   ghostBtnCompactClass,
   secondaryBtnCompactClass,

@@ -1,29 +1,29 @@
 // @vitest-environment happy-dom
-import './dom-stubs';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { computed, ref, nextTick } from 'vue';
-import { flushPromises } from '@vue/test-utils';
-import SaveBlockDialog from '../src/components/SaveBlockDialog.vue';
-import SavedBlocksBrowserModal from '../src/components/SavedBlocksBrowserModal.vue';
-import { mountEditor } from './helpers/mount';
+import "./dom-stubs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { computed, ref, nextTick } from "vue";
+import { flushPromises } from "@vue/test-utils";
+import SaveBlockDialog from "../src/components/SaveBlockDialog.vue";
+import SavedBlocksBrowserModal from "../src/components/SavedBlocksBrowserModal.vue";
+import { mountEditor } from "./helpers/mount";
 import {
   EDITOR_KEY,
   SAVED_BLOCKS_KEY,
   POPOVER_ROOT_KEY,
   CUSTOM_BLOCK_DEFINITIONS_KEY,
   TRANSLATIONS_KEY,
-} from '../src/keys';
-import en from '../src/i18n/locales/en';
+} from "../src/keys";
+import en from "../src/i18n/locales/en";
 import {
   createTitleBlock,
   createButtonBlock,
   createCustomBlock,
-} from '@templatical/types';
+} from "@templatical/types";
 import type {
   Block,
   CustomBlockDefinition,
   SavedBlock,
-} from '@templatical/types';
+} from "@templatical/types";
 
 /**
  * Both dialogs wrap TplModal, which teleports into the injected popover root —
@@ -33,8 +33,8 @@ import type {
 let popoverRootEl: HTMLElement;
 
 beforeEach(() => {
-  popoverRootEl = document.createElement('div');
-  popoverRootEl.className = 'tpl-popover-root';
+  popoverRootEl = document.createElement("div");
+  popoverRootEl.className = "tpl-popover-root";
   document.body.appendChild(popoverRootEl);
 });
 
@@ -58,7 +58,7 @@ function get<T extends Element = HTMLElement>(sel: string): T {
 
 /** Buttons carry stubbed translation keys as text (see helpers/translations). */
 function buttonByText(text: string): HTMLButtonElement {
-  const match = qAll<HTMLButtonElement>('button').find(
+  const match = qAll<HTMLButtonElement>("button").find(
     (b) => b.textContent?.trim() === text,
   );
   if (!match) throw new Error(`No button with text "${text}"`);
@@ -66,7 +66,7 @@ function buttonByText(text: string): HTMLButtonElement {
 }
 
 async function click(el: Element): Promise<void> {
-  el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   await nextTick();
 }
 
@@ -75,13 +75,13 @@ async function setValue(
   value: string,
 ): Promise<void> {
   el.value = value;
-  el.dispatchEvent(new Event('input', { bubbles: true }));
-  el.dispatchEvent(new Event('change', { bubbles: true }));
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
   await nextTick();
 }
 
 async function keydown(el: Element, key: string): Promise<void> {
-  el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
   await nextTick();
 }
 
@@ -113,29 +113,28 @@ function makeHeadless(
     canUpdate,
     canDelete,
     // Mirrors core: capability AND the entry not opting out, absent = allowed.
-    canUpdateBlock: (b: SavedBlock) =>
-      canUpdate.value && b.canUpdate !== false,
-    canDeleteBlock: (b: SavedBlock) =>
-      canDelete.value && b.canDelete !== false,
+    canUpdateBlock: (b: SavedBlock) => canUpdate.value && b.canUpdate !== false,
+    canDeleteBlock: (b: SavedBlock) => canDelete.value && b.canDelete !== false,
     // Mirrors the real derivation so the dialogs' category UI sees what the
     // composable would actually give them.
-    categories: computed(() =>
-      [
-        ...new Set(
-          savedBlocks.value.map((b) => b.category?.trim()).filter(Boolean),
-        ),
-      ].sort() as string[],
+    categories: computed(
+      () =>
+        [
+          ...new Set(
+            savedBlocks.value.map((b) => b.category?.trim()).filter(Boolean),
+          ),
+        ].sort() as string[],
     ),
     load: vi.fn().mockResolvedValue(undefined),
-    create: vi.fn().mockResolvedValue({ id: 'new', name: 'New', content: [] }),
+    create: vi.fn().mockResolvedValue({ id: "new", name: "New", content: [] }),
     update: vi
       .fn()
-      .mockResolvedValue({ id: 'a', name: 'Renamed', content: [] }),
+      .mockResolvedValue({ id: "a", name: "Renamed", content: [] }),
     remove: vi.fn().mockResolvedValue(undefined),
   };
 }
 
-describe('SaveBlockDialog', () => {
+describe("SaveBlockDialog", () => {
   /**
    * The dialog names the picked blocks and previews them in a reorderable
    * list — which blocks are in it was settled by the canvas pick session.
@@ -164,7 +163,7 @@ describe('SaveBlockDialog', () => {
   /** Preview rows in render order, identified by the block each one shows. */
   function rowBlockIds(): string[] {
     return qAll('[data-testid="saved-blocks-reorder-row"]').map(
-      (row) => row.getAttribute('data-block-id') ?? '',
+      (row) => row.getAttribute("data-block-id") ?? "",
     );
   }
 
@@ -176,11 +175,11 @@ describe('SaveBlockDialog', () => {
 
   async function fillAndSave(name: string): Promise<void> {
     await setValue(get<HTMLInputElement>('input[type="text"]'), name);
-    await click(buttonByText('savedBlocks.save'));
+    await click(buttonByText("savedBlocks.save"));
     await nextTick();
   }
 
-  it('has no block checklist — picking happened on the canvas', async () => {
+  it("has no block checklist — picking happened on the canvas", async () => {
     const a = createTitleBlock();
     mountDialog([a, createButtonBlock()], [a.id]);
     await nextTick();
@@ -188,17 +187,17 @@ describe('SaveBlockDialog', () => {
     expect(qAll('button[role="switch"]')).toHaveLength(0);
   });
 
-  it('saves exactly the picked blocks', async () => {
+  it("saves exactly the picked blocks", async () => {
     const a = createTitleBlock();
     const b = createButtonBlock();
     const { headless } = mountDialog([a, b], [b.id]);
     await nextTick();
 
-    await fillAndSave('My Footer');
+    await fillAndSave("My Footer");
 
     expect(headless.create).toHaveBeenCalledTimes(1);
     const [name, content] = headless.create.mock.calls[0];
-    expect(name).toBe('My Footer');
+    expect(name).toBe("My Footer");
     expect(content).toHaveLength(1);
     expect(content[0].id).toBe(b.id);
   });
@@ -209,7 +208,7 @@ describe('SaveBlockDialog', () => {
    * silently re-deriving it from the canvas would discard that intent.
    * `pickedIds` carries it: the session's `Set` iterates in insertion order.
    */
-  it('saves in pick order, not document order', async () => {
+  it("saves in pick order, not document order", async () => {
     const a = createTitleBlock();
     const b = createButtonBlock();
     const c = createTitleBlock();
@@ -217,13 +216,13 @@ describe('SaveBlockDialog', () => {
     const { headless } = mountDialog([a, b, c], [c.id, a.id]);
     await nextTick();
 
-    await fillAndSave('Pair');
+    await fillAndSave("Pair");
 
     const content = headless.create.mock.calls[0][1];
     expect(content.map((x: { id: string }) => x.id)).toEqual([c.id, a.id]);
   });
 
-  it('renders one preview row per picked block, in pick order', async () => {
+  it("renders one preview row per picked block, in pick order", async () => {
     const a = createTitleBlock();
     const b = createButtonBlock();
     const c = createTitleBlock();
@@ -233,10 +232,10 @@ describe('SaveBlockDialog', () => {
     expect(rowBlockIds()).toEqual([c.id, a.id, b.id]);
   });
 
-  it('renders no row for an id that no longer resolves', async () => {
+  it("renders no row for an id that no longer resolves", async () => {
     const a = createTitleBlock();
     const b = createButtonBlock();
-    mountDialog([a, b], [a.id, 'deleted-mid-session', b.id]);
+    mountDialog([a, b], [a.id, "deleted-mid-session", b.id]);
     await nextTick();
 
     expect(rowBlockIds()).toEqual([a.id, b.id]);
@@ -247,85 +246,89 @@ describe('SaveBlockDialog', () => {
    * jsdom/happy-dom, so the keyboard path — which exists for accessibility
    * parity with the canvas — is also how reordering is covered here.
    */
-  it('arrow-down on a handle moves that block later in the saved order', async () => {
+  it("arrow-down on a handle moves that block later in the saved order", async () => {
     const a = createTitleBlock();
     const b = createButtonBlock();
     const c = createTitleBlock();
     const { headless } = mountDialog([a, b, c], [a.id, b.id, c.id]);
     await nextTick();
 
-    await keydown(handles()[0], 'ArrowDown');
+    await keydown(handles()[0], "ArrowDown");
 
     expect(rowBlockIds()).toEqual([b.id, a.id, c.id]);
 
-    await fillAndSave('Reordered');
+    await fillAndSave("Reordered");
 
     const content = headless.create.mock.calls[0][1];
-    expect(content.map((x: { id: string }) => x.id)).toEqual([b.id, a.id, c.id]);
+    expect(content.map((x: { id: string }) => x.id)).toEqual([
+      b.id,
+      a.id,
+      c.id,
+    ]);
   });
 
-  it('arrow-up on a handle moves that block earlier in the saved order', async () => {
+  it("arrow-up on a handle moves that block earlier in the saved order", async () => {
     const a = createTitleBlock();
     const b = createButtonBlock();
     const { headless } = mountDialog([a, b], [a.id, b.id]);
     await nextTick();
 
-    await keydown(handles()[1], 'ArrowUp');
+    await keydown(handles()[1], "ArrowUp");
 
     expect(rowBlockIds()).toEqual([b.id, a.id]);
 
-    await fillAndSave('Swapped');
+    await fillAndSave("Swapped");
 
     expect(
       headless.create.mock.calls[0][1].map((x: { id: string }) => x.id),
     ).toEqual([b.id, a.id]);
   });
 
-  it('refuses to move the first row up or the last row down', async () => {
+  it("refuses to move the first row up or the last row down", async () => {
     const a = createTitleBlock();
     const b = createButtonBlock();
     mountDialog([a, b], [a.id, b.id]);
     await nextTick();
 
-    await keydown(handles()[0], 'ArrowUp');
+    await keydown(handles()[0], "ArrowUp");
     expect(rowBlockIds()).toEqual([a.id, b.id]);
 
-    await keydown(handles()[1], 'ArrowDown');
+    await keydown(handles()[1], "ArrowDown");
     expect(rowBlockIds()).toEqual([a.id, b.id]);
 
     // Positive control: the same handles DO move when the move is in range.
-    await keydown(handles()[0], 'ArrowDown');
+    await keydown(handles()[0], "ArrowDown");
     expect(rowBlockIds()).toEqual([b.id, a.id]);
   });
 
-  it('announces a keyboard move in the live region', async () => {
+  it("announces a keyboard move in the live region", async () => {
     const a = createTitleBlock();
     const b = createButtonBlock();
     mountDialog([a, b], [a.id, b.id]);
     await nextTick();
 
     const live = get('[role="status"]');
-    expect(live.textContent?.trim()).toBe('');
+    expect(live.textContent?.trim()).toBe("");
 
-    await keydown(handles()[0], 'ArrowDown');
+    await keydown(handles()[0], "ArrowDown");
 
     // Stub translations echo key paths, so the wording is never hard-coded
     // here — only that the announcement resolves through the i18n key.
-    expect(live.textContent).toContain('savedBlocks.reorderAnnouncement');
+    expect(live.textContent).toContain("savedBlocks.reorderAnnouncement");
   });
 
-  it('announces nothing for a refused move', async () => {
+  it("announces nothing for a refused move", async () => {
     const a = createTitleBlock();
     const b = createButtonBlock();
     mountDialog([a, b], [a.id, b.id]);
     await nextTick();
 
-    await keydown(handles()[0], 'ArrowUp');
+    await keydown(handles()[0], "ArrowUp");
 
-    expect(get('[role="status"]').textContent?.trim()).toBe('');
+    expect(get('[role="status"]').textContent?.trim()).toBe("");
   });
 
-  it('reordering never leaks a Sortable back-ref into the saved payload', async () => {
+  it("reordering never leaks a Sortable back-ref into the saved payload", async () => {
     const a = createTitleBlock();
     const b = createButtonBlock();
     const { wrapper, headless } = mountDialog([a, b], [a.id, b.id]);
@@ -335,29 +338,29 @@ describe('SaveBlockDialog', () => {
     // carrying a Sortable `el` expando. The dialog reads ids off them and
     // re-resolves from editor state, so the expando can't reach the provider.
     const emitted = [
-      { ...b, el: document.createElement('div') },
-      { ...a, el: document.createElement('div') },
+      { ...b, el: document.createElement("div") },
+      { ...a, el: document.createElement("div") },
     ];
     (wrapper.vm as any).orderedBlocks = emitted;
     await nextTick();
 
-    await fillAndSave('Clean');
+    await fillAndSave("Clean");
 
     const content = headless.create.mock.calls[0][1];
     expect(content.map((x: { id: string }) => x.id)).toEqual([b.id, a.id]);
-    expect(content[0]).not.toHaveProperty('el');
-    expect(content[1]).not.toHaveProperty('el');
+    expect(content[0]).not.toHaveProperty("el");
+    expect(content[1]).not.toHaveProperty("el");
   });
 
   /* `translations.blocks` has no `custom` key, so a type-only lookup rendered
      every custom block as the literal word "custom" — identical rows for two
      different blocks, in the one dialog whose job is telling them apart. */
-  describe('custom block labels', () => {
+  describe("custom block labels", () => {
     const featuredArticle = {
-      type: 'featured-article',
-      name: 'Featured Article',
+      type: "featured-article",
+      name: "Featured Article",
       fields: [],
-      template: '',
+      template: "",
     } as CustomBlockDefinition;
 
     /**
@@ -391,8 +394,8 @@ describe('SaveBlockDialog', () => {
       await nextTick();
 
       const summary = get('[data-testid="saved-blocks-save-summary"]');
-      expect(summary.textContent).toContain('Featured Article');
-      expect(summary.textContent).not.toContain('custom');
+      expect(summary.textContent).toContain("Featured Article");
+      expect(summary.textContent).not.toContain("custom");
     });
 
     it("labels the drag handle with the custom block's name", async () => {
@@ -401,20 +404,20 @@ describe('SaveBlockDialog', () => {
       await nextTick();
 
       const handle = get('[data-testid="saved-blocks-reorder-handle"]');
-      expect(handle.getAttribute('aria-label')).toContain('Featured Article');
+      expect(handle.getAttribute("aria-label")).toContain("Featured Article");
     });
 
-    it('falls back to the customType slug when no definition is provided', async () => {
+    it("falls back to the customType slug when no definition is provided", async () => {
       const custom = createCustomBlock(featuredArticle);
       mountWithDefinitions([custom], [custom.id], []);
       await nextTick();
 
       const summary = get('[data-testid="saved-blocks-save-summary"]');
       // Still specific to the block, and never the bare word "custom".
-      expect(summary.textContent).toContain('featured-article');
+      expect(summary.textContent).toContain("featured-article");
     });
 
-    it('keeps built-in labels working alongside a custom block', async () => {
+    it("keeps built-in labels working alongside a custom block", async () => {
       const custom = createCustomBlock(featuredArticle);
       const title = createTitleBlock();
       mountWithDefinitions(
@@ -425,83 +428,82 @@ describe('SaveBlockDialog', () => {
       await nextTick();
 
       const summary = get('[data-testid="saved-blocks-save-summary"]');
-      expect(summary.textContent).toContain('Featured Article');
-      expect(summary.textContent).toContain('Title');
+      expect(summary.textContent).toContain("Featured Article");
+      expect(summary.textContent).toContain("Title");
     });
   });
 
-
-  describe('category', () => {
-    it('sends the typed category to create', async () => {
+  describe("category", () => {
+    it("sends the typed category to create", async () => {
       const a = createTitleBlock();
       const { headless } = mountDialog([a], [a.id]);
       await nextTick();
 
       await setValue(
         get<HTMLInputElement>('[data-testid="saved-blocks-category-input"]'),
-        'Promos',
+        "Promos",
       );
-      await fillAndSave('Hero');
+      await fillAndSave("Hero");
 
-      expect(headless.create).toHaveBeenCalledWith('Hero', [a], 'Promos');
+      expect(headless.create).toHaveBeenCalledWith("Hero", [a], "Promos");
     });
 
-    it('sends undefined when the category is left blank', async () => {
+    it("sends undefined when the category is left blank", async () => {
       const a = createTitleBlock();
       const { headless } = mountDialog([a], [a.id]);
       await nextTick();
 
-      await fillAndSave('Hero');
+      await fillAndSave("Hero");
 
       // An entry is either categorised or it is not — "" would surface as a
       // nameless option in the browser's filter.
-      expect(headless.create).toHaveBeenCalledWith('Hero', [a], undefined);
+      expect(headless.create).toHaveBeenCalledWith("Hero", [a], undefined);
     });
 
-    it('sends undefined for a whitespace-only category', async () => {
+    it("sends undefined for a whitespace-only category", async () => {
       const a = createTitleBlock();
       const { headless } = mountDialog([a], [a.id]);
       await nextTick();
 
       await setValue(
         get<HTMLInputElement>('[data-testid="saved-blocks-category-input"]'),
-        '   ',
+        "   ",
       );
-      await fillAndSave('Hero');
+      await fillAndSave("Hero");
 
       expect(headless.create.mock.calls[0][2]).toBe(undefined);
     });
 
-    it('trims the category before saving', async () => {
+    it("trims the category before saving", async () => {
       const a = createTitleBlock();
       const { headless } = mountDialog([a], [a.id]);
       await nextTick();
 
       await setValue(
         get<HTMLInputElement>('[data-testid="saved-blocks-category-input"]'),
-        '  Promos  ',
+        "  Promos  ",
       );
-      await fillAndSave('Hero');
+      await fillAndSave("Hero");
 
-      expect(headless.create.mock.calls[0][2]).toBe('Promos');
+      expect(headless.create.mock.calls[0][2]).toBe("Promos");
     });
 
-    it('offers the already-used categories as datalist suggestions', async () => {
+    it("offers the already-used categories as datalist suggestions", async () => {
       const a = createTitleBlock();
       const headless = makeHeadless([
-        { id: 'x', name: 'X', content: [], category: 'Promos' },
-        { id: 'y', name: 'Y', content: [], category: 'Headers' },
+        { id: "x", name: "X", content: [], category: "Promos" },
+        { id: "y", name: "Y", content: [], category: "Headers" },
       ]);
       mountDialog([a], [a.id], headless);
       await nextTick();
 
       const options = qAll<HTMLOptionElement>(
-        '#tpl-saved-block-categories option',
+        "#tpl-saved-block-categories option",
       );
-      expect(options.map((o) => o.value)).toEqual(['Headers', 'Promos']);
+      expect(options.map((o) => o.value)).toEqual(["Headers", "Promos"]);
     });
 
-    it('resets the category when the dialog reopens', async () => {
+    it("resets the category when the dialog reopens", async () => {
       const a = createTitleBlock();
       const { wrapper } = mountDialog([a], [a.id]);
       await nextTick();
@@ -509,7 +511,7 @@ describe('SaveBlockDialog', () => {
       const input = get<HTMLInputElement>(
         '[data-testid="saved-blocks-category-input"]',
       );
-      await setValue(input, 'Promos');
+      await setValue(input, "Promos");
 
       await wrapper.setProps({ visible: false });
       await wrapper.setProps({ visible: true });
@@ -518,11 +520,11 @@ describe('SaveBlockDialog', () => {
       expect(
         get<HTMLInputElement>('[data-testid="saved-blocks-category-input"]')
           .value,
-      ).toBe('');
+      ).toBe("");
     });
   });
 
-  it('shows a read-only summary of what is being saved', async () => {
+  it("shows a read-only summary of what is being saved", async () => {
     const a = createTitleBlock();
     const b = createButtonBlock();
     mountDialog([a, b], [a.id, b.id]);
@@ -530,74 +532,74 @@ describe('SaveBlockDialog', () => {
 
     const summary = get('[data-testid="saved-blocks-save-summary"]');
     // Stub translations echo key paths; the count is interpolated by format().
-    expect(summary.textContent).toContain('savedBlocks.savingCount');
-    expect(summary.textContent).toContain('blocks.title');
-    expect(summary.textContent).toContain('blocks.button');
+    expect(summary.textContent).toContain("savedBlocks.savingCount");
+    expect(summary.textContent).toContain("blocks.title");
+    expect(summary.textContent).toContain("blocks.button");
   });
 
-  it('trims the name before saving', async () => {
+  it("trims the name before saving", async () => {
     const a = createTitleBlock();
     const { headless } = mountDialog([a], [a.id]);
     await nextTick();
 
-    await fillAndSave('   Padded   ');
+    await fillAndSave("   Padded   ");
 
-    expect(headless.create.mock.calls[0][0]).toBe('Padded');
+    expect(headless.create.mock.calls[0][0]).toBe("Padded");
   });
 
-  it('does not save when the name is blank', async () => {
+  it("does not save when the name is blank", async () => {
     const a = createTitleBlock();
     const { headless } = mountDialog([a], [a.id]);
     await nextTick();
 
-    await fillAndSave('   ');
+    await fillAndSave("   ");
 
     expect(headless.create).not.toHaveBeenCalled();
   });
 
-  it('emits saved + close on success', async () => {
+  it("emits saved + close on success", async () => {
     const a = createTitleBlock();
     const { wrapper } = mountDialog([a], [a.id]);
     await nextTick();
 
-    await fillAndSave('Named');
+    await fillAndSave("Named");
 
-    expect(wrapper.emitted('saved')).toHaveLength(1);
-    expect(wrapper.emitted('close')).toHaveLength(1);
+    expect(wrapper.emitted("saved")).toHaveLength(1);
+    expect(wrapper.emitted("close")).toHaveLength(1);
   });
 
-  it('shows the provider error and stays open when create rejects', async () => {
+  it("shows the provider error and stays open when create rejects", async () => {
     const a = createTitleBlock();
     const headless = makeHeadless();
-    headless.create = vi.fn().mockRejectedValue(new Error('Quota exceeded'));
+    headless.create = vi.fn().mockRejectedValue(new Error("Quota exceeded"));
     const { wrapper } = mountDialog([a], [a.id], headless);
     await nextTick();
 
-    await fillAndSave('Named');
+    await fillAndSave("Named");
     await nextTick();
 
-    expect(get('[role="alert"]').textContent?.trim()).toBe('Quota exceeded');
-    expect(wrapper.emitted('close')).toBeUndefined();
+    expect(get('[role="alert"]').textContent?.trim()).toBe("Quota exceeded");
+    expect(wrapper.emitted("close")).toBeUndefined();
   });
 
   // Defence in depth: ids that no longer resolve must never produce an empty
-  // saved block (it would list as "0 block(s)" and insert nothing).
-  it('never creates a saved block from ids that no longer resolve', async () => {
+  // saved block (it would list as "0 blocks" and insert nothing).
+  it("never creates a saved block from ids that no longer resolve", async () => {
     const a = createTitleBlock();
-    const { headless } = mountDialog([a], ['deleted-mid-session']);
+    const { headless } = mountDialog([a], ["deleted-mid-session"]);
     await nextTick();
 
-    await fillAndSave('Named');
+    await fillAndSave("Named");
 
     expect(headless.create).not.toHaveBeenCalled();
   });
 
-  it('drops unresolvable ids but still saves the ones that resolve', async () => {
+  it("drops unresolvable ids but still saves the ones that resolve", async () => {
     const a = createTitleBlock();
-    const { headless } = mountDialog([a], [a.id, 'deleted-mid-session']);
+    const { headless } = mountDialog([a], [a.id, "deleted-mid-session"]);
     await nextTick();
 
-    await fillAndSave('Named');
+    await fillAndSave("Named");
 
     const content = headless.create.mock.calls[0][1];
     expect(content).toHaveLength(1);
@@ -605,15 +607,15 @@ describe('SaveBlockDialog', () => {
   });
 });
 
-describe('SavedBlocksBrowserModal', () => {
+describe("SavedBlocksBrowserModal", () => {
   const savedA: SavedBlock = {
-    id: 'a',
-    name: 'Header',
+    id: "a",
+    name: "Header",
     content: [createTitleBlock()],
   };
   const savedB: SavedBlock = {
-    id: 'b',
-    name: 'Footer',
+    id: "b",
+    name: "Footer",
     content: [createButtonBlock(), createTitleBlock()],
   };
 
@@ -637,43 +639,43 @@ describe('SavedBlocksBrowserModal', () => {
   }
 
   function cards(): HTMLButtonElement[] {
-    return qAll<HTMLButtonElement>('button[aria-pressed]');
+    return qAll<HTMLButtonElement>("button[aria-pressed]");
   }
 
-  it('renders one card per saved block', async () => {
+  it("renders one card per saved block", async () => {
     mountBrowser();
     await nextTick();
 
     expect(cards()).toHaveLength(2);
   });
 
-  it('filters by name, case-insensitively', async () => {
+  it("filters by name, case-insensitively", async () => {
     mountBrowser();
     await nextTick();
 
-    await setValue(get<HTMLInputElement>('input[type="text"]'), 'foot');
+    await setValue(get<HTMLInputElement>('input[type="text"]'), "foot");
 
     const remaining = cards();
     expect(remaining).toHaveLength(1);
-    expect(remaining[0].textContent).toContain('Footer');
+    expect(remaining[0].textContent).toContain("Footer");
   });
 
-  it('shows the no-results message when a search matches nothing', async () => {
+  it("shows the no-results message when a search matches nothing", async () => {
     mountBrowser();
     await nextTick();
 
-    await setValue(get<HTMLInputElement>('input[type="text"]'), 'zzz');
+    await setValue(get<HTMLInputElement>('input[type="text"]'), "zzz");
 
-    expect(popoverRootEl.textContent).toContain('savedBlocks.noResults');
-    expect(popoverRootEl.textContent).not.toContain('savedBlocks.emptyHint');
+    expect(popoverRootEl.textContent).toContain("savedBlocks.noResults");
+    expect(popoverRootEl.textContent).not.toContain("savedBlocks.emptyHint");
   });
 
-  it('shows the empty state and hint when nothing is saved', async () => {
+  it("shows the empty state and hint when nothing is saved", async () => {
     mountBrowser([]);
     await nextTick();
 
-    expect(popoverRootEl.textContent).toContain('savedBlocks.empty');
-    expect(popoverRootEl.textContent).toContain('savedBlocks.emptyHint');
+    expect(popoverRootEl.textContent).toContain("savedBlocks.empty");
+    expect(popoverRootEl.textContent).toContain("savedBlocks.emptyHint");
   });
 
   it('emits insert with undefined index when position is "end"', async () => {
@@ -681,11 +683,11 @@ describe('SavedBlocksBrowserModal', () => {
     await nextTick();
 
     await click(cards()[0]);
-    await click(buttonByText('savedBlocks.insert'));
+    await click(buttonByText("savedBlocks.insert"));
 
-    const inserted = wrapper.emitted('insert');
+    const inserted = wrapper.emitted("insert");
     expect(inserted).toHaveLength(1);
-    expect((inserted![0][0] as SavedBlock).id).toBe('a');
+    expect((inserted![0][0] as SavedBlock).id).toBe("a");
     expect(inserted![0][1]).toBe(undefined);
   });
 
@@ -694,35 +696,35 @@ describe('SavedBlocksBrowserModal', () => {
     await nextTick();
 
     await click(cards()[0]);
-    await setValue(get<HTMLSelectElement>('select'), 'beginning');
-    await click(buttonByText('savedBlocks.insert'));
+    await setValue(get<HTMLSelectElement>("select"), "beginning");
+    await click(buttonByText("savedBlocks.insert"));
 
-    expect(wrapper.emitted('insert')![0][1]).toBe(0);
+    expect(wrapper.emitted("insert")![0][1]).toBe(0);
   });
 
-  it('emits insert after the chosen block', async () => {
+  it("emits insert after the chosen block", async () => {
     const canvasBlock = createTitleBlock();
     const { wrapper } = mountBrowser([savedA], [canvasBlock]);
     await nextTick();
 
     await click(cards()[0]);
-    await setValue(get<HTMLSelectElement>('select'), canvasBlock.id);
-    await click(buttonByText('savedBlocks.insert'));
+    await setValue(get<HTMLSelectElement>("select"), canvasBlock.id);
+    await click(buttonByText("savedBlocks.insert"));
 
     // Inserting after canvas index 0 resolves to index 1.
-    expect(wrapper.emitted('insert')![0][1]).toBe(1);
+    expect(wrapper.emitted("insert")![0][1]).toBe(1);
   });
 
-  it('does not emit insert when nothing is selected', async () => {
+  it("does not emit insert when nothing is selected", async () => {
     const { wrapper } = mountBrowser();
     await nextTick();
 
-    await click(buttonByText('savedBlocks.insert'));
+    await click(buttonByText("savedBlocks.insert"));
 
-    expect(wrapper.emitted('insert')).toBeUndefined();
+    expect(wrapper.emitted("insert")).toBeUndefined();
   });
 
-  it('requires confirmation before deleting', async () => {
+  it("requires confirmation before deleting", async () => {
     const { headless } = mountBrowser();
     await nextTick();
 
@@ -730,56 +732,59 @@ describe('SavedBlocksBrowserModal', () => {
     expect(headless.remove).not.toHaveBeenCalled();
 
     await click(get('button[aria-label="savedBlocks.deleteConfirm"]'));
-    expect(headless.remove).toHaveBeenCalledWith('a');
+    expect(headless.remove).toHaveBeenCalledWith("a");
   });
 
-  it('renames through update() with a name-only patch', async () => {
+  it("renames through update() with a name-only patch", async () => {
     const { headless } = mountBrowser();
     await nextTick();
 
     await click(get('button[aria-label="savedBlocks.rename"]'));
-    const input = get<HTMLInputElement>('input[aria-label="savedBlocks.rename"]');
-    await setValue(input, 'Renamed Header');
-    await keydown(input, 'Enter');
+    const input = get<HTMLInputElement>(
+      'input[aria-label="savedBlocks.rename"]',
+    );
+    await setValue(input, "Renamed Header");
+    await keydown(input, "Enter");
 
-    expect(headless.update).toHaveBeenCalledWith('a', {
-      name: 'Renamed Header',
+    expect(headless.update).toHaveBeenCalledWith("a", {
+      name: "Renamed Header",
     });
   });
 
-  it('skips the update when the name is unchanged', async () => {
+  it("skips the update when the name is unchanged", async () => {
     const { headless } = mountBrowser();
     await nextTick();
 
     await click(get('button[aria-label="savedBlocks.rename"]'));
-    await keydown(
-      get('input[aria-label="savedBlocks.rename"]'),
-      'Enter',
+    await keydown(get('input[aria-label="savedBlocks.rename"]'), "Enter");
+
+    expect(headless.update).not.toHaveBeenCalled();
+  });
+
+  it("skips the update when the name is blanked", async () => {
+    const { headless } = mountBrowser();
+    await nextTick();
+
+    await click(get('button[aria-label="savedBlocks.rename"]'));
+    const input = get<HTMLInputElement>(
+      'input[aria-label="savedBlocks.rename"]',
     );
+    await setValue(input, "   ");
+    await keydown(input, "Enter");
 
     expect(headless.update).not.toHaveBeenCalled();
   });
 
-  it('skips the update when the name is blanked', async () => {
+  it("escape cancels a rename without updating", async () => {
     const { headless } = mountBrowser();
     await nextTick();
 
     await click(get('button[aria-label="savedBlocks.rename"]'));
-    const input = get<HTMLInputElement>('input[aria-label="savedBlocks.rename"]');
-    await setValue(input, '   ');
-    await keydown(input, 'Enter');
-
-    expect(headless.update).not.toHaveBeenCalled();
-  });
-
-  it('escape cancels a rename without updating', async () => {
-    const { headless } = mountBrowser();
-    await nextTick();
-
-    await click(get('button[aria-label="savedBlocks.rename"]'));
-    const input = get<HTMLInputElement>('input[aria-label="savedBlocks.rename"]');
-    await setValue(input, 'Discarded');
-    await keydown(input, 'Escape');
+    const input = get<HTMLInputElement>(
+      'input[aria-label="savedBlocks.rename"]',
+    );
+    await setValue(input, "Discarded");
+    await keydown(input, "Escape");
 
     expect(headless.update).not.toHaveBeenCalled();
     // The row reverts to its card form.
@@ -791,22 +796,22 @@ describe('SavedBlocksBrowserModal', () => {
      into the element it just landed on. A card holds Rename, Delete and the
      inline confirm, so the card is a plain wrapper and only its select button
      is a button — the rule #738 applied to merge-tag fields. */
-  describe('card structure', () => {
+  describe("card structure", () => {
     const CONTROL =
       'button, [role="button"], a[href], input, select, textarea, [tabindex]';
 
     const dated: SavedBlock = {
-      id: 'd',
-      name: 'Dated',
+      id: "d",
+      name: "Dated",
       content: [createTitleBlock()],
-      category: 'Promos',
+      category: "Promos",
       updatedAt: new Date(Date.now() - 5 * 60_000).toISOString(),
     };
 
     /** Every control found inside another, as "outer > inner" labels. */
     function nestedControls(): string[] {
       const name = (el: Element) =>
-        el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '';
+        el.getAttribute("aria-label") ?? el.textContent?.trim() ?? "";
       return qAll('button, [role="button"]').flatMap((outer) =>
         Array.from(outer.querySelectorAll(CONTROL)).map(
           (inner) => `${name(outer)} > ${name(inner)}`,
@@ -820,12 +825,12 @@ describe('SavedBlocksBrowserModal', () => {
 
     function selectControl(card: HTMLElement): HTMLButtonElement {
       const controls =
-        card.querySelectorAll<HTMLButtonElement>('[aria-pressed]');
+        card.querySelectorAll<HTMLButtonElement>("[aria-pressed]");
       expect(controls).toHaveLength(1);
       return controls[0];
     }
 
-    it('nests no control inside another at rest', async () => {
+    it("nests no control inside another at rest", async () => {
       mountBrowser();
       await nextTick();
 
@@ -835,7 +840,7 @@ describe('SavedBlocksBrowserModal', () => {
       expect(nestedControls()).toEqual([]);
     });
 
-    it('nests no control inside another while a delete awaits confirmation', async () => {
+    it("nests no control inside another while a delete awaits confirmation", async () => {
       mountBrowser();
       await nextTick();
 
@@ -847,19 +852,19 @@ describe('SavedBlocksBrowserModal', () => {
       expect(nestedControls()).toEqual([]);
     });
 
-    it('keeps the card wrapper itself out of the controls', async () => {
+    it("keeps the card wrapper itself out of the controls", async () => {
       mountBrowser([dated]);
       await nextTick();
 
       const [card] = cardEls();
-      expect(card.tagName).toBe('DIV');
-      expect(card.getAttribute('role')).toBe(null);
+      expect(card.tagName).toBe("DIV");
+      expect(card.getAttribute("role")).toBe(null);
       // A focusable wrapper would add a tab stop that does nothing the select
       // button doesn't already do.
-      expect(card.getAttribute('tabindex')).toBe(null);
+      expect(card.getAttribute("tabindex")).toBe(null);
     });
 
-    it('gives each card one select button named by the entry alone', async () => {
+    it("gives each card one select button named by the entry alone", async () => {
       // Real `en` strings: the count goes through `format()`, which the stub
       // translations can't interpolate.
       mountEditor(SavedBlocksBrowserModal, {
@@ -876,23 +881,23 @@ describe('SavedBlocksBrowserModal', () => {
       await nextTick();
 
       const select = selectControl(cardEls()[0]);
-      expect(select.tagName).toBe('BUTTON');
-      expect(select.getAttribute('type')).toBe('button');
-      expect(select.getAttribute('aria-pressed')).toBe('false');
+      expect(select.tagName).toBe("BUTTON");
+      expect(select.getAttribute("type")).toBe("button");
+      expect(select.getAttribute("aria-pressed")).toBe("false");
       // Its text is its accessible name: name, count and category, and not the
       // timestamp. (The actions staying out is the nesting guard's job.)
-      const texts = Array.from(select.querySelectorAll('span'))
+      const texts = Array.from(select.querySelectorAll("span"))
         .filter((span) => span.children.length === 0)
         .map((span) => span.textContent?.trim());
-      expect(texts).toEqual(['Dated', '1 block(s)', 'Promos']);
+      expect(texts).toEqual(["Dated", "1 block", "Promos"]);
       expect(
         cardEls()[0]
           .querySelector('[data-testid="saved-block-updated"]')
           ?.textContent?.trim(),
-      ).toBe('5m ago');
+      ).toBe("5m ago");
     });
 
-    it('keeps rename, delete and the confirm inside the card, beside the select button', async () => {
+    it("keeps rename, delete and the confirm inside the card, beside the select button", async () => {
       mountBrowser([dated]);
       await nextTick();
 
@@ -911,30 +916,30 @@ describe('SavedBlocksBrowserModal', () => {
       expect(select.contains(confirm)).toBe(false);
     });
 
-    it('selects when the card is clicked outside its select button', async () => {
+    it("selects when the card is clicked outside its select button", async () => {
       mountBrowser([dated]);
       await nextTick();
 
       await click(get('[data-testid="saved-block-updated"]'));
 
-      expect(selectControl(cardEls()[0]).getAttribute('aria-pressed')).toBe(
-        'true',
+      expect(selectControl(cardEls()[0]).getAttribute("aria-pressed")).toBe(
+        "true",
       );
     });
 
-    it('selects through the select button itself, the keyboard route', async () => {
+    it("selects through the select button itself, the keyboard route", async () => {
       mountBrowser([dated]);
       await nextTick();
 
       // Enter and Space on a focused button dispatch exactly this click.
       await click(selectControl(cardEls()[0]));
 
-      expect(selectControl(cardEls()[0]).getAttribute('aria-pressed')).toBe(
-        'true',
+      expect(selectControl(cardEls()[0]).getAttribute("aria-pressed")).toBe(
+        "true",
       );
     });
 
-    it('arms the delete confirm without selecting the card', async () => {
+    it("arms the delete confirm without selecting the card", async () => {
       mountBrowser([dated]);
       await nextTick();
 
@@ -943,20 +948,20 @@ describe('SavedBlocksBrowserModal', () => {
       expect(
         qAll('button[aria-label="savedBlocks.deleteConfirm"]'),
       ).toHaveLength(1);
-      expect(selectControl(cardEls()[0]).getAttribute('aria-pressed')).toBe(
-        'false',
+      expect(selectControl(cardEls()[0]).getAttribute("aria-pressed")).toBe(
+        "false",
       );
     });
 
-    it('opens rename without selecting the card', async () => {
+    it("opens rename without selecting the card", async () => {
       mountBrowser([dated]);
       await nextTick();
 
       await click(get('button[aria-label="savedBlocks.rename"]'));
-      await keydown(get('input[aria-label="savedBlocks.rename"]'), 'Escape');
+      await keydown(get('input[aria-label="savedBlocks.rename"]'), "Escape");
 
-      expect(selectControl(cardEls()[0]).getAttribute('aria-pressed')).toBe(
-        'false',
+      expect(selectControl(cardEls()[0]).getAttribute("aria-pressed")).toBe(
+        "false",
       );
     });
   });
@@ -965,8 +970,8 @@ describe('SavedBlocksBrowserModal', () => {
      overflow count and the timestamp, where the full question can't fit. So
      it shows a short label and keeps the full question as its accessible
      name. The crowded row's geometry is measured by the playground e2e. */
-  describe('delete confirm label', () => {
-    it('shows the short label and keeps the full question as its name', async () => {
+  describe("delete confirm label", () => {
+    it("shows the short label and keeps the full question as its name", async () => {
       // Real `en` strings: the label and the name are two different keys.
       mountEditor(SavedBlocksBrowserModal, {
         props: { visible: true },
@@ -984,31 +989,31 @@ describe('SavedBlocksBrowserModal', () => {
       await click(get('button[aria-label="Delete"]'));
 
       const confirm = get('button[aria-label="Delete this saved block?"]');
-      expect(confirm.textContent?.trim()).toBe('Delete?');
+      expect(confirm.textContent?.trim()).toBe("Delete?");
     });
 
     /* WCAG 2.5.3, Label in Name: a speech-input user says what they see, so
        the visible label must be part of the accessible name. Compared the way
        assistive tech matches them, ignoring case and punctuation. */
     const locales = import.meta.glob<{ default: typeof en }>(
-      '../src/i18n/locales/*.ts',
+      "../src/i18n/locales/*.ts",
       { eager: true },
     );
     const normalize = (text: string) =>
       text
         .toLocaleLowerCase()
-        .replace(/\p{P}/gu, '')
-        .replace(/\s+/g, ' ')
+        .replace(/\p{P}/gu, "")
+        .replace(/\s+/g, " ")
         .trim();
 
     for (const [path, mod] of Object.entries(locales)) {
-      const locale = path.slice(path.lastIndexOf('/') + 1, -'.ts'.length);
+      const locale = path.slice(path.lastIndexOf("/") + 1, -".ts".length);
 
       it(`keeps the ${locale} label inside its accessible name`, () => {
         const { deleteConfirm, deleteConfirmShort } = mod.default.savedBlocks;
-        expect(typeof deleteConfirmShort).toBe('string');
+        expect(typeof deleteConfirmShort).toBe("string");
         // Punctuation alone would be "contained" in any name.
-        expect(normalize(deleteConfirmShort)).not.toBe('');
+        expect(normalize(deleteConfirmShort)).not.toBe("");
         expect(normalize(deleteConfirm)).toContain(
           normalize(deleteConfirmShort),
         );
@@ -1020,10 +1025,10 @@ describe('SavedBlocksBrowserModal', () => {
      for the confirm, a delete removes the card, and closing an inline rename
      removes its edit row. Without a hand-off, focus falls to the page and a
      keyboard user starts over from the top. */
-  describe('keyboard focus', () => {
+  describe("keyboard focus", () => {
     const savedC: SavedBlock = {
-      id: 'c',
-      name: 'Promo',
+      id: "c",
+      name: "Promo",
       content: [createTitleBlock()],
     };
 
@@ -1078,70 +1083,70 @@ describe('SavedBlocksBrowserModal', () => {
     }
 
     function selectOf(name: string): HTMLElement {
-      return cardOf(name).querySelector<HTMLElement>('[aria-pressed]')!;
+      return cardOf(name).querySelector<HTMLElement>("[aria-pressed]")!;
     }
 
     async function arm(name: string): Promise<void> {
-      await activate(control(name, 'delete'));
+      await activate(control(name, "delete"));
     }
 
-    it('moves focus to the confirm when a delete is armed', async () => {
+    it("moves focus to the confirm when a delete is armed", async () => {
       await mountWithFocus();
 
-      await arm('Footer');
+      await arm("Footer");
 
-      expect(document.activeElement).toBe(control('Footer', 'deleteConfirm'));
+      expect(document.activeElement).toBe(control("Footer", "deleteConfirm"));
     });
 
-    it('disarms on Escape at the confirm, keeps the browser open and refocuses Delete', async () => {
+    it("disarms on Escape at the confirm, keeps the browser open and refocuses Delete", async () => {
       const { wrapper } = await mountWithFocus();
-      await arm('Footer');
-      const confirm = control('Footer', 'deleteConfirm');
+      await arm("Footer");
+      const confirm = control("Footer", "deleteConfirm");
       confirm.focus();
 
-      await keydown(confirm, 'Escape');
+      await keydown(confirm, "Escape");
       await flushPromises();
 
       expect(
         qAll('button[aria-label="savedBlocks.deleteConfirm"]'),
       ).toHaveLength(0);
-      expect(wrapper.emitted('close')).toBeUndefined();
-      expect(document.activeElement).toBe(control('Footer', 'delete'));
+      expect(wrapper.emitted("close")).toBeUndefined();
+      expect(document.activeElement).toBe(control("Footer", "delete"));
     });
 
     it("hands focus to the entry that takes a deleted one's place", async () => {
       const { headless } = await mountWithFocus();
-      await arm('Footer');
+      await arm("Footer");
 
-      await activate(control('Footer', 'deleteConfirm'));
+      await activate(control("Footer", "deleteConfirm"));
 
-      expect(headless.remove).toHaveBeenCalledWith('b');
-      expect(document.activeElement).toBe(selectOf('Promo'));
+      expect(headless.remove).toHaveBeenCalledWith("b");
+      expect(document.activeElement).toBe(selectOf("Promo"));
     });
 
-    it('hands focus to the previous entry when the last one is deleted', async () => {
+    it("hands focus to the previous entry when the last one is deleted", async () => {
       await mountWithFocus();
-      await arm('Promo');
+      await arm("Promo");
 
-      await activate(control('Promo', 'deleteConfirm'));
+      await activate(control("Promo", "deleteConfirm"));
 
-      expect(document.activeElement).toBe(selectOf('Footer'));
+      expect(document.activeElement).toBe(selectOf("Footer"));
     });
 
-    it('hands focus to the search box when the library empties', async () => {
+    it("hands focus to the search box when the library empties", async () => {
       await mountWithFocus([savedA]);
-      await arm('Header');
+      await arm("Header");
 
-      await activate(control('Header', 'deleteConfirm'));
+      await activate(control("Header", "deleteConfirm"));
 
       expect(cards()).toHaveLength(0);
       expect(document.activeElement).toBe(get('input[type="text"]'));
     });
 
-    it('hands focus back to Delete when the delete fails', async () => {
+    it("hands focus back to Delete when the delete fails", async () => {
       const errors: unknown[] = [];
       const headless = makeHeadless([savedA, savedB]);
-      headless.remove.mockRejectedValueOnce(new Error('offline'));
+      headless.remove.mockRejectedValueOnce(new Error("offline"));
       mountEditor(SavedBlocksBrowserModal, {
         props: { visible: true },
         attachTo: document.body,
@@ -1157,48 +1162,45 @@ describe('SavedBlocksBrowserModal', () => {
         },
       } as never);
       await settleOpen();
-      await arm('Footer');
+      await arm("Footer");
 
-      await activate(control('Footer', 'deleteConfirm'));
+      await activate(control("Footer", "deleteConfirm"));
 
-      expect(errors).toEqual([new Error('offline')]);
+      expect(errors).toEqual([new Error("offline")]);
       expect(cards()).toHaveLength(2);
-      expect(document.activeElement).toBe(control('Footer', 'delete'));
+      expect(document.activeElement).toBe(control("Footer", "delete"));
     });
 
-    it('returns focus to Rename after Enter commits a rename', async () => {
+    it("returns focus to Rename after Enter commits a rename", async () => {
       const { headless } = await mountWithFocus();
-      await activate(control('Footer', 'rename'));
+      await activate(control("Footer", "rename"));
 
       const input = get<HTMLInputElement>(
         'input[aria-label="savedBlocks.rename"]',
       );
       expect(document.activeElement).toBe(input);
-      await setValue(input, 'Footer 2');
-      await keydown(input, 'Enter');
+      await setValue(input, "Footer 2");
+      await keydown(input, "Enter");
       await flushPromises();
 
-      expect(headless.update).toHaveBeenCalledWith('b', { name: 'Footer 2' });
-      expect(document.activeElement).toBe(control('Footer', 'rename'));
+      expect(headless.update).toHaveBeenCalledWith("b", { name: "Footer 2" });
+      expect(document.activeElement).toBe(control("Footer", "rename"));
     });
 
-    it('returns focus to Rename after Escape cancels a rename', async () => {
+    it("returns focus to Rename after Escape cancels a rename", async () => {
       const { headless } = await mountWithFocus();
-      await activate(control('Footer', 'rename'));
+      await activate(control("Footer", "rename"));
 
-      await keydown(
-        get('input[aria-label="savedBlocks.rename"]'),
-        'Escape',
-      );
+      await keydown(get('input[aria-label="savedBlocks.rename"]'), "Escape");
       await flushPromises();
 
       expect(headless.update).not.toHaveBeenCalled();
-      expect(document.activeElement).toBe(control('Footer', 'rename'));
+      expect(document.activeElement).toBe(control("Footer", "rename"));
     });
 
-    it('leaves focus where it went when a rename commits on focusout', async () => {
+    it("leaves focus where it went when a rename commits on focusout", async () => {
       await mountWithFocus();
-      await activate(control('Footer', 'rename'));
+      await activate(control("Footer", "rename"));
 
       // Focus leaves the row for the search box, which fires the row's
       // focusout and commits.
@@ -1211,31 +1213,32 @@ describe('SavedBlocksBrowserModal', () => {
     });
   });
 
-  describe('provider order + timestamp label', () => {
+  describe("provider order + timestamp label", () => {
     const iso = (min: number) =>
       new Date(Date.UTC(2026, 0, 1, 12, 0, 0) - min * 60_000).toISOString();
 
     function cardNames(): string[] {
       return cards().map(
         (c) =>
-          c.querySelector('[data-testid="saved-block-name"]')?.textContent?.trim() ??
-          '',
+          c
+            .querySelector('[data-testid="saved-block-name"]')
+            ?.textContent?.trim() ?? "",
       );
     }
 
     // Ordering belongs to the provider: the modal must render `list()`'s order
     // verbatim, never re-sort — not by recency, not by name.
-    it('renders entries in provider order, not sorted by timestamp', async () => {
+    it("renders entries in provider order, not sorted by timestamp", async () => {
       mountBrowser([
         {
-          id: 'oldest',
-          name: 'Oldest first',
+          id: "oldest",
+          name: "Oldest first",
           content: [createTitleBlock()],
           updatedAt: iso(5000),
         },
         {
-          id: 'newest',
-          name: 'Newest second',
+          id: "newest",
+          name: "Newest second",
           content: [createTitleBlock()],
           updatedAt: iso(1),
         },
@@ -1243,48 +1246,44 @@ describe('SavedBlocksBrowserModal', () => {
       await nextTick();
 
       // Provider put the older entry first — it stays first.
-      expect(cardNames()).toEqual(['Oldest first', 'Newest second']);
+      expect(cardNames()).toEqual(["Oldest first", "Newest second"]);
     });
 
-    it('preserves provider order when some entries have no timestamp', async () => {
+    it("preserves provider order when some entries have no timestamp", async () => {
       mountBrowser([
-        { id: 'u1', name: 'Undated one', content: [createTitleBlock()] },
+        { id: "u1", name: "Undated one", content: [createTitleBlock()] },
         {
-          id: 'd1',
-          name: 'Dated',
+          id: "d1",
+          name: "Dated",
           content: [createTitleBlock()],
           updatedAt: iso(50),
         },
-        { id: 'u2', name: 'Undated two', content: [createTitleBlock()] },
+        { id: "u2", name: "Undated two", content: [createTitleBlock()] },
       ]);
       await nextTick();
 
-      expect(cardNames()).toEqual([
-        'Undated one',
-        'Dated',
-        'Undated two',
-      ]);
+      expect(cardNames()).toEqual(["Undated one", "Dated", "Undated two"]);
     });
 
-    it('preserves provider order while filtering by search', async () => {
+    it("preserves provider order while filtering by search", async () => {
       mountBrowser([
-        { id: 'b', name: 'Beta match', content: [createTitleBlock()] },
-        { id: 'a', name: 'Alpha match', content: [createTitleBlock()] },
-        { id: 'c', name: 'Gamma other', content: [createTitleBlock()] },
+        { id: "b", name: "Beta match", content: [createTitleBlock()] },
+        { id: "a", name: "Alpha match", content: [createTitleBlock()] },
+        { id: "c", name: "Gamma other", content: [createTitleBlock()] },
       ]);
       await nextTick();
 
-      await setValue(get<HTMLInputElement>('input[type="text"]'), 'match');
+      await setValue(get<HTMLInputElement>('input[type="text"]'), "match");
 
       // Filtered down, still in the provider's order (not alphabetized).
-      expect(cardNames()).toEqual(['Beta match', 'Alpha match']);
+      expect(cardNames()).toEqual(["Beta match", "Alpha match"]);
     });
 
-    it('renders a relative timestamp label with an absolute tooltip', async () => {
+    it("renders a relative timestamp label with an absolute tooltip", async () => {
       mountBrowser([
         {
-          id: 'a',
-          name: 'Recent',
+          id: "a",
+          name: "Recent",
           content: [createTitleBlock()],
           updatedAt: iso(5),
         },
@@ -1295,15 +1294,15 @@ describe('SavedBlocksBrowserModal', () => {
       expect(label).not.toBe(null);
       // Resolves through the shared time.* labels (stub translations return key
       // paths), so wording is never hard-coded in the component.
-      expect(label!.textContent?.trim()).toContain('time.');
-      expect(label!.getAttribute('title')).not.toBe('');
+      expect(label!.textContent?.trim()).toContain("time.");
+      expect(label!.getAttribute("title")).not.toBe("");
     });
 
-    it('falls back to createdAt for the label when updatedAt is absent', async () => {
+    it("falls back to createdAt for the label when updatedAt is absent", async () => {
       mountBrowser([
         {
-          id: 'a',
-          name: 'Created only',
+          id: "a",
+          name: "Created only",
           content: [createTitleBlock()],
           createdAt: iso(30),
         },
@@ -1313,22 +1312,22 @@ describe('SavedBlocksBrowserModal', () => {
       expect(q('[data-testid="saved-block-updated"]')).not.toBe(null);
     });
 
-    it('omits the timestamp label when no timestamp is available', async () => {
+    it("omits the timestamp label when no timestamp is available", async () => {
       mountBrowser([
-        { id: 'a', name: 'No stamp', content: [createTitleBlock()] },
+        { id: "a", name: "No stamp", content: [createTitleBlock()] },
       ]);
       await nextTick();
 
       expect(qAll('[data-testid="saved-block-updated"]')).toHaveLength(0);
     });
 
-    it('omits the timestamp label when the timestamp is unparseable', async () => {
+    it("omits the timestamp label when the timestamp is unparseable", async () => {
       mountBrowser([
         {
-          id: 'a',
-          name: 'Bad stamp',
+          id: "a",
+          name: "Bad stamp",
           content: [createTitleBlock()],
-          updatedAt: 'not-a-date',
+          updatedAt: "not-a-date",
         },
       ]);
       await nextTick();
@@ -1337,29 +1336,28 @@ describe('SavedBlocksBrowserModal', () => {
     });
   });
 
-
-  describe('category filtering', () => {
+  describe("category filtering", () => {
     const promoA: SavedBlock = {
-      id: 'p1',
-      name: 'Spring sale',
+      id: "p1",
+      name: "Spring sale",
       content: [createTitleBlock()],
-      category: 'Promos',
+      category: "Promos",
     };
     const promoB: SavedBlock = {
-      id: 'p2',
-      name: 'Winter sale',
+      id: "p2",
+      name: "Winter sale",
       content: [createTitleBlock()],
-      category: 'Promos',
+      category: "Promos",
     };
     const header: SavedBlock = {
-      id: 'h1',
-      name: 'Spring header',
+      id: "h1",
+      name: "Spring header",
       content: [createTitleBlock()],
-      category: 'Headers',
+      category: "Headers",
     };
     const loose: SavedBlock = {
-      id: 'u1',
-      name: 'Uncategorised',
+      id: "u1",
+      name: "Uncategorised",
       content: [createTitleBlock()],
     };
 
@@ -1372,8 +1370,9 @@ describe('SavedBlocksBrowserModal', () => {
     function cardNames(): string[] {
       return cards().map(
         (c) =>
-          c.querySelector('[data-testid="saved-block-name"]')?.textContent?.trim() ??
-          '',
+          c
+            .querySelector('[data-testid="saved-block-name"]')
+            ?.textContent?.trim() ?? "",
       );
     }
 
@@ -1381,79 +1380,79 @@ describe('SavedBlocksBrowserModal', () => {
        BYO provider at four dumb methods, and it is the only reason the option
        list below can be derived at all — a provider-filtered response could
        not say which other categories exist. */
-    it('narrows the list to the chosen category', async () => {
+    it("narrows the list to the chosen category", async () => {
       mountBrowser([promoA, header, loose]);
       await nextTick();
 
-      await setValue(categorySelect(), 'Promos');
+      await setValue(categorySelect(), "Promos");
 
-      expect(cardNames()).toEqual(['Spring sale']);
+      expect(cardNames()).toEqual(["Spring sale"]);
     });
 
-    it('shows everything again when the filter is cleared', async () => {
+    it("shows everything again when the filter is cleared", async () => {
       mountBrowser([promoA, header, loose]);
       await nextTick();
 
-      await setValue(categorySelect(), 'Promos');
-      await setValue(categorySelect(), '');
+      await setValue(categorySelect(), "Promos");
+      await setValue(categorySelect(), "");
 
       expect(cardNames()).toEqual([
-        'Spring sale',
-        'Spring header',
-        'Uncategorised',
+        "Spring sale",
+        "Spring header",
+        "Uncategorised",
       ]);
     });
 
-    it('composes with the search box', async () => {
+    it("composes with the search box", async () => {
       mountBrowser([promoA, promoB, header]);
       await nextTick();
 
-      await setValue(categorySelect(), 'Promos');
-      await setValue(get<HTMLInputElement>('input[type="text"]'), 'spring');
+      await setValue(categorySelect(), "Promos");
+      await setValue(get<HTMLInputElement>('input[type="text"]'), "spring");
 
       // "Spring header" matches the search but not the category; "Winter sale"
       // matches the category but not the search.
-      expect(cardNames()).toEqual(['Spring sale']);
+      expect(cardNames()).toEqual(["Spring sale"]);
     });
 
-    it('excludes uncategorised entries from a category filter', async () => {
+    it("excludes uncategorised entries from a category filter", async () => {
       mountBrowser([promoA, loose]);
       await nextTick();
 
-      await setValue(categorySelect(), 'Promos');
+      await setValue(categorySelect(), "Promos");
 
-      expect(cardNames()).toEqual(['Spring sale']);
+      expect(cardNames()).toEqual(["Spring sale"]);
     });
 
-    it('preserves provider order while filtering', async () => {
+    it("preserves provider order while filtering", async () => {
       mountBrowser([promoB, header, promoA]);
       await nextTick();
 
-      await setValue(categorySelect(), 'Promos');
+      await setValue(categorySelect(), "Promos");
 
       // Provider put Winter before Spring — filtering must not re-sort.
-      expect(cardNames()).toEqual(['Winter sale', 'Spring sale']);
+      expect(cardNames()).toEqual(["Winter sale", "Spring sale"]);
     });
 
-    it('shows the no-results state when a filter matches nothing', async () => {
+    it("shows the no-results state when a filter matches nothing", async () => {
       mountBrowser([promoA]);
       await nextTick();
 
-      await setValue(get<HTMLInputElement>('input[type="text"]'), 'zzz');
+      await setValue(get<HTMLInputElement>('input[type="text"]'), "zzz");
 
-      expect(popoverRootEl.textContent).toContain('savedBlocks.noResults');
-      expect(popoverRootEl.textContent).not.toContain('savedBlocks.emptyHint');
+      expect(popoverRootEl.textContent).toContain("savedBlocks.noResults");
+      expect(popoverRootEl.textContent).not.toContain("savedBlocks.emptyHint");
     });
 
-    it('lists each category once, sorted, as filter options', async () => {
+    it("lists each category once, sorted, as filter options", async () => {
       mountBrowser([promoA, header, promoB, loose]);
       await nextTick();
 
       const values = Array.from(categorySelect().options).map((o) => o.value);
-      expect(values).toEqual(['', 'Headers', 'Promos']);
+      expect(values).toEqual(["", "Headers", "Promos"]);
     });
 
-    it('hides the filter entirely when nothing is categorised', async () => {
+    it("hides the filter entirely when nothing is categorised", async () => {
       mountBrowser([loose]);
       await nextTick();
 
@@ -1462,134 +1461,136 @@ describe('SavedBlocksBrowserModal', () => {
       );
     });
 
-    it('shows the category on the card, and omits it when absent', async () => {
+    it("shows the category on the card, and omits it when absent", async () => {
       mountBrowser([promoA, loose]);
       await nextTick();
 
       const badges = qAll('[data-testid="saved-block-category"]');
       expect(badges).toHaveLength(1);
-      expect(badges[0].textContent?.trim()).toBe('Promos');
+      expect(badges[0].textContent?.trim()).toBe("Promos");
     });
 
-    it('resets the filter when the modal reopens', async () => {
+    it("resets the filter when the modal reopens", async () => {
       const { wrapper } = mountBrowser([promoA, header]);
       await nextTick();
 
-      await setValue(categorySelect(), 'Promos');
+      await setValue(categorySelect(), "Promos");
       await wrapper.setProps({ visible: false });
       await wrapper.setProps({ visible: true });
       await nextTick();
 
-      expect(categorySelect().value).toBe('');
+      expect(categorySelect().value).toBe("");
       expect(cardNames()).toHaveLength(2);
     });
   });
 
-  describe('inline category editing', () => {
+  describe("inline category editing", () => {
     const entry: SavedBlock = {
-      id: 'a',
-      name: 'Header',
+      id: "a",
+      name: "Header",
       content: [createTitleBlock()],
-      category: 'Promos',
+      category: "Promos",
     };
 
     function editCategoryInput(): HTMLInputElement {
-      return get<HTMLInputElement>('[data-testid="saved-blocks-edit-category"]');
+      return get<HTMLInputElement>(
+        '[data-testid="saved-blocks-edit-category"]',
+      );
     }
 
-    it('seeds the editor with the current category', async () => {
+    it("seeds the editor with the current category", async () => {
       mountBrowser([entry]);
       await nextTick();
 
       await click(get('button[aria-label="savedBlocks.rename"]'));
 
-      expect(editCategoryInput().value).toBe('Promos');
+      expect(editCategoryInput().value).toBe("Promos");
     });
 
-    it('patches only the category when only it changed', async () => {
+    it("patches only the category when only it changed", async () => {
       const { headless } = mountBrowser([entry]);
       await nextTick();
 
       await click(get('button[aria-label="savedBlocks.rename"]'));
       const input = editCategoryInput();
-      await setValue(input, 'Footers');
-      await keydown(input, 'Enter');
+      await setValue(input, "Footers");
+      await keydown(input, "Enter");
 
-      expect(headless.update).toHaveBeenCalledWith('a', {
-        category: 'Footers',
+      expect(headless.update).toHaveBeenCalledWith("a", {
+        category: "Footers",
       });
     });
 
-    it('clears the category with an empty value', async () => {
+    it("clears the category with an empty value", async () => {
       const { headless } = mountBrowser([entry]);
       await nextTick();
 
       await click(get('button[aria-label="savedBlocks.rename"]'));
       const input = editCategoryInput();
-      await setValue(input, '');
-      await keydown(input, 'Enter');
+      await setValue(input, "");
+      await keydown(input, "Enter");
 
       // "" is a real instruction here — it uncategorises the entry — unlike an
       // empty name, which falls back to the stored one.
-      expect(headless.update).toHaveBeenCalledWith('a', { category: '' });
+      expect(headless.update).toHaveBeenCalledWith("a", { category: "" });
     });
 
-    it('patches name and category together', async () => {
+    it("patches name and category together", async () => {
       const { headless } = mountBrowser([entry]);
       await nextTick();
 
       await click(get('button[aria-label="savedBlocks.rename"]'));
       await setValue(
         get<HTMLInputElement>('input[aria-label="savedBlocks.rename"]'),
-        'Renamed',
+        "Renamed",
       );
       const category = editCategoryInput();
-      await setValue(category, 'Footers');
-      await keydown(category, 'Enter');
+      await setValue(category, "Footers");
+      await keydown(category, "Enter");
 
-      expect(headless.update).toHaveBeenCalledWith('a', {
-        name: 'Renamed',
-        category: 'Footers',
+      expect(headless.update).toHaveBeenCalledWith("a", {
+        name: "Renamed",
+        category: "Footers",
       });
     });
 
-    it('skips the round-trip when neither field changed', async () => {
+    it("skips the round-trip when neither field changed", async () => {
       const { headless } = mountBrowser([entry]);
       await nextTick();
 
       await click(get('button[aria-label="savedBlocks.rename"]'));
-      await keydown(editCategoryInput(), 'Enter');
+      await keydown(editCategoryInput(), "Enter");
 
       expect(headless.update).not.toHaveBeenCalled();
     });
 
-    it('keeps the stored name when the name field is blanked', async () => {
+    it("keeps the stored name when the name field is blanked", async () => {
       const { headless } = mountBrowser([entry]);
       await nextTick();
 
       await click(get('button[aria-label="savedBlocks.rename"]'));
       await setValue(
         get<HTMLInputElement>('input[aria-label="savedBlocks.rename"]'),
-        '   ',
+        "   ",
       );
       const category = editCategoryInput();
-      await setValue(category, 'Footers');
-      await keydown(category, 'Enter');
+      await setValue(category, "Footers");
+      await keydown(category, "Enter");
 
       // Blanking the name must not wipe it — only the category is patched.
-      expect(headless.update).toHaveBeenCalledWith('a', {
-        category: 'Footers',
+      expect(headless.update).toHaveBeenCalledWith("a", {
+        category: "Footers",
       });
     });
 
-    it('escape discards both drafts', async () => {
+    it("escape discards both drafts", async () => {
       const { headless } = mountBrowser([entry]);
       await nextTick();
 
       await click(get('button[aria-label="savedBlocks.rename"]'));
       const input = editCategoryInput();
-      await setValue(input, 'Discarded');
-      await keydown(input, 'Escape');
+      await setValue(input, "Discarded");
+      await keydown(input, "Escape");
 
       expect(headless.update).not.toHaveBeenCalled();
       expect(cards()).toHaveLength(1);
@@ -1597,7 +1598,7 @@ describe('SavedBlocksBrowserModal', () => {
 
     /* Two inputs in one row: a plain per-input blur handler would commit and
        unmount the row the moment focus moved from the name to the category. */
-    it('does not commit when focus moves between the two inputs', async () => {
+    it("does not commit when focus moves between the two inputs", async () => {
       const { headless } = mountBrowser([entry]);
       await nextTick();
 
@@ -1606,42 +1607,43 @@ describe('SavedBlocksBrowserModal', () => {
         'input[aria-label="savedBlocks.rename"]',
       );
       const category = editCategoryInput();
-      await setValue(name, 'Renamed');
+      await setValue(name, "Renamed");
 
       name.dispatchEvent(
-        new FocusEvent('focusout', { bubbles: true, relatedTarget: category }),
+        new FocusEvent("focusout", { bubbles: true, relatedTarget: category }),
       );
       await nextTick();
 
       expect(headless.update).not.toHaveBeenCalled();
       // Still editing — the row did not collapse back to a card.
-      expect(qAll('[data-testid="saved-blocks-edit-category"]')).toHaveLength(1);
+      expect(qAll('[data-testid="saved-blocks-edit-category"]')).toHaveLength(
+        1,
+      );
     });
 
-    it('commits when focus leaves the row entirely', async () => {
+    it("commits when focus leaves the row entirely", async () => {
       const { headless } = mountBrowser([entry]);
       await nextTick();
 
       await click(get('button[aria-label="savedBlocks.rename"]'));
       const category = editCategoryInput();
-      await setValue(category, 'Footers');
+      await setValue(category, "Footers");
 
       category.dispatchEvent(
-        new FocusEvent('focusout', { bubbles: true, relatedTarget: null }),
+        new FocusEvent("focusout", { bubbles: true, relatedTarget: null }),
       );
       await nextTick();
 
-      expect(headless.update).toHaveBeenCalledWith('a', {
-        category: 'Footers',
+      expect(headless.update).toHaveBeenCalledWith("a", {
+        category: "Footers",
       });
     });
   });
 
-
-  describe('permission gating', () => {
+  describe("permission gating", () => {
     const plain: SavedBlock = {
-      id: 'a',
-      name: 'Header',
+      id: "a",
+      name: "Header",
       content: [createTitleBlock()],
     };
 
@@ -1671,7 +1673,7 @@ describe('SavedBlocksBrowserModal', () => {
       return qAll('button[aria-label="savedBlocks.delete"]');
     }
 
-    it('shows both row actions when everything is permitted', async () => {
+    it("shows both row actions when everything is permitted", async () => {
       mountWithPermissions([plain]);
       await nextTick();
 
@@ -1681,8 +1683,8 @@ describe('SavedBlocksBrowserModal', () => {
 
     /* Hidden rather than disabled: an action the user cannot perform is better
        absent than greyed out. */
-    it('hides every pencil when the provider withheld update', async () => {
-      mountWithPermissions([plain, { ...plain, id: 'b' }], { update: false });
+    it("hides every pencil when the provider withheld update", async () => {
+      mountWithPermissions([plain, { ...plain, id: "b" }], { update: false });
       await nextTick();
 
       expect(pencils()).toHaveLength(0);
@@ -1690,15 +1692,15 @@ describe('SavedBlocksBrowserModal', () => {
       expect(trashes()).toHaveLength(2);
     });
 
-    it('hides every trash when the provider withheld delete', async () => {
-      mountWithPermissions([plain, { ...plain, id: 'b' }], { delete: false });
+    it("hides every trash when the provider withheld delete", async () => {
+      mountWithPermissions([plain, { ...plain, id: "b" }], { delete: false });
       await nextTick();
 
       expect(trashes()).toHaveLength(0);
       expect(pencils()).toHaveLength(2);
     });
 
-    it('leaves a read-only library browsable with no row actions', async () => {
+    it("leaves a read-only library browsable with no row actions", async () => {
       mountWithPermissions([plain], { update: false, delete: false });
       await nextTick();
 
@@ -1708,10 +1710,10 @@ describe('SavedBlocksBrowserModal', () => {
       expect(cards()).toHaveLength(1);
     });
 
-    it('hides the pencil only on the entry that opted out', async () => {
+    it("hides the pencil only on the entry that opted out", async () => {
       mountWithPermissions([
-        { ...plain, id: 'locked', canUpdate: false },
-        { ...plain, id: 'free' },
+        { ...plain, id: "locked", canUpdate: false },
+        { ...plain, id: "free" },
       ]);
       await nextTick();
 
@@ -1720,10 +1722,10 @@ describe('SavedBlocksBrowserModal', () => {
       expect(trashes()).toHaveLength(2);
     });
 
-    it('hides the trash only on the entry that opted out', async () => {
+    it("hides the trash only on the entry that opted out", async () => {
       mountWithPermissions([
-        { ...plain, id: 'locked', canDelete: false },
-        { ...plain, id: 'free' },
+        { ...plain, id: "locked", canDelete: false },
+        { ...plain, id: "free" },
       ]);
       await nextTick();
 
@@ -1731,7 +1733,7 @@ describe('SavedBlocksBrowserModal', () => {
       expect(pencils()).toHaveLength(2);
     });
 
-    it('treats an explicit true per entry as allowed', async () => {
+    it("treats an explicit true per entry as allowed", async () => {
       mountWithPermissions([{ ...plain, canUpdate: true, canDelete: true }]);
       await nextTick();
 
@@ -1739,7 +1741,7 @@ describe('SavedBlocksBrowserModal', () => {
       expect(trashes()).toHaveLength(1);
     });
 
-    it('does not open the editor for a row that cannot be updated', async () => {
+    it("does not open the editor for a row that cannot be updated", async () => {
       // Guards the programmatic path — the pencil is already gone.
       const { wrapper } = mountWithPermissions([
         { ...plain, canUpdate: false },
@@ -1753,11 +1755,10 @@ describe('SavedBlocksBrowserModal', () => {
     });
   });
 
-
-  describe('first-load skeleton', () => {
+  describe("first-load skeleton", () => {
     const entry: SavedBlock = {
-      id: 'a',
-      name: 'Header',
+      id: "a",
+      name: "Header",
       content: [createTitleBlock()],
     };
 
@@ -1783,49 +1784,47 @@ describe('SavedBlocksBrowserModal', () => {
 
     const SKELETON = '[data-testid="saved-blocks-loading"]';
 
-    it('shows the skeleton while a first load is in flight', async () => {
+    it("shows the skeleton while a first load is in flight", async () => {
       mountLoading([], true);
       await nextTick();
 
       expect(qAll(SKELETON)).toHaveLength(1);
       // Crucially NOT the empty state, which would be false for the duration.
-      expect(popoverRootEl.textContent).not.toContain('savedBlocks.empty');
+      expect(popoverRootEl.textContent).not.toContain("savedBlocks.empty");
       expect(cards()).toHaveLength(0);
     });
 
-    it('marks the skeleton region busy for assistive tech', async () => {
+    it("marks the skeleton region busy for assistive tech", async () => {
       mountLoading([], true);
       await nextTick();
 
       const region = get(SKELETON);
-      expect(region.getAttribute('aria-busy')).toBe('true');
-      expect(region.getAttribute('role')).toBe('status');
-      expect(region.getAttribute('aria-label')).toBe('savedBlocks.loading');
+      expect(region.getAttribute("aria-busy")).toBe("true");
+      expect(region.getAttribute("role")).toBe("status");
+      expect(region.getAttribute("aria-label")).toBe("savedBlocks.loading");
     });
 
-    it('renders the placeholder bars as decorative', async () => {
+    it("renders the placeholder bars as decorative", async () => {
       mountLoading([], true);
       await nextTick();
 
       const bars = qAll(`${SKELETON} > div`);
       expect(bars).toHaveLength(3);
       for (const bar of bars) {
-        expect(bar.getAttribute('aria-hidden')).toBe('true');
+        expect(bar.getAttribute("aria-hidden")).toBe("true");
       }
     });
 
-    it('disables the search box while loading, so it cannot filter nothing', async () => {
+    it("disables the search box while loading, so it cannot filter nothing", async () => {
       mountLoading([], true);
       await nextTick();
 
-      expect(
-        get<HTMLInputElement>('input[type="text"]').disabled,
-      ).toBe(true);
+      expect(get<HTMLInputElement>('input[type="text"]').disabled).toBe(true);
     });
 
     /* The reopen case: still loading, but the previous entries are in hand, so
        showing a skeleton would flash away perfectly good content. */
-    it('shows the existing entries during a reload, not the skeleton', async () => {
+    it("shows the existing entries during a reload, not the skeleton", async () => {
       mountLoading([entry], true);
       await nextTick();
 
@@ -1834,16 +1833,16 @@ describe('SavedBlocksBrowserModal', () => {
       expect(get<HTMLInputElement>('input[type="text"]').disabled).toBe(false);
     });
 
-    it('shows the empty state once a load finishes with nothing', async () => {
+    it("shows the empty state once a load finishes with nothing", async () => {
       mountLoading([], false);
       await nextTick();
 
       expect(qAll(SKELETON)).toHaveLength(0);
-      expect(popoverRootEl.textContent).toContain('savedBlocks.empty');
-      expect(popoverRootEl.textContent).toContain('savedBlocks.emptyHint');
+      expect(popoverRootEl.textContent).toContain("savedBlocks.empty");
+      expect(popoverRootEl.textContent).toContain("savedBlocks.emptyHint");
     });
 
-    it('shows entries once a load finishes with results', async () => {
+    it("shows entries once a load finishes with results", async () => {
       mountLoading([entry], false);
       await nextTick();
 
@@ -1852,11 +1851,11 @@ describe('SavedBlocksBrowserModal', () => {
     });
   });
 
-  it('defaults the insert position to after the selected canvas block', async () => {
+  it("defaults the insert position to after the selected canvas block", async () => {
     const canvasBlock = createTitleBlock();
     mountBrowser([savedA], [canvasBlock], canvasBlock.id);
     await nextTick();
 
-    expect(get<HTMLSelectElement>('select').value).toBe(canvasBlock.id);
+    expect(get<HTMLSelectElement>("select").value).toBe(canvasBlock.id);
   });
 });

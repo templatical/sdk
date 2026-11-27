@@ -477,7 +477,7 @@ describe("CommentsSidebar mutations", () => {
     expect(wrapper.text()).not.toContain("nested");
     await wrapper
       .findAll("button")
-      .find((b) => b.text().includes("comments.replyOne"))!
+      .find((b) => b.text().includes("comments.replies"))!
       .trigger("click");
     await nextTick();
     expect(wrapper.text()).toContain("nested");
@@ -587,7 +587,7 @@ describe("CommentsSidebar controls", () => {
     });
     await mounted.wrapper
       .findAll("button")
-      .find((b) => b.text().includes("comments.replyOne"))!
+      .find((b) => b.text().includes("comments.replies"))!
       .trigger("click");
     await nextTick();
     return mounted;

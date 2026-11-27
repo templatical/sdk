@@ -10,22 +10,25 @@
  * `provides` option passed to `mountEditor`.
  */
 export function makeStubTranslations(path: string[] = []): any {
-  const target = Object.assign(() => {}, { __path: path.join('.') });
+  const target = Object.assign(() => {}, { __path: path.join(".") });
   return new Proxy(target, {
     get(_, key) {
       if (key === Symbol.toPrimitive) {
-        return () => path.join('.') || '';
+        return () => path.join(".") || "";
       }
-      if (key === 'toString' || key === 'valueOf') {
-        return () => path.join('.') || '';
+      if (key === "toString" || key === "valueOf") {
+        return () => path.join(".") || "";
       }
-      if (key === Symbol.iterator || typeof key === 'symbol') {
+      if (key === Symbol.iterator || typeof key === "symbol") {
         return undefined;
+      }
+      if (key === "one" || key === "few" || key === "many" || key === "other") {
+        return path.join(".");
       }
       return makeStubTranslations([...path, String(key)]);
     },
     apply() {
-      return path.join('.');
+      return path.join(".");
     },
   });
 }

@@ -141,9 +141,9 @@ const fr: typeof en = {
   // updated line, saved blocks, comments and version history.
   time: {
     justNow: "À l'instant",
-    minutesAgo: "il y a {minutes} min",
-    hoursAgo: "il y a {hours} h",
-    daysAgo: "il y a {days} j",
+    minutesAgo: { one: "il y a {minutes} min", other: "il y a {minutes} min" },
+    hoursAgo: { one: "il y a {hours} h", other: "il y a {hours} h" },
+    daysAgo: { one: "il y a {days} j", other: "il y a {days} j" },
   },
 
   // Toolbar - Paragraph
@@ -516,7 +516,10 @@ const fr: typeof en = {
       addItem: "Ajouter un élément",
       removeItem: "Supprimer",
       maxItemsReached: "Nombre maximal d'éléments atteint",
-      minItemsRequired: "Minimum {count} éléments requis",
+      minItemsRequired: {
+        one: "Minimum {count} élément requis",
+        other: "Minimum {count} éléments requis",
+      },
     },
     toolbar: {
       noDefinition:
@@ -723,7 +726,7 @@ const fr: typeof en = {
     delete: "Supprimer",
     deleteConfirm: "Supprimer ce bloc enregistré ?",
     deleteConfirmShort: "Supprimer ?",
-    blockCount: "{count} bloc(s)",
+    blockCount: { one: "{count} bloc", other: "{count} blocs" },
     browse: "Parcourir les blocs enregistrés",
     selectToPreview: "Sélectionnez un bloc enregistré pour l'afficher",
     insertAtBeginning: "Au début",
@@ -732,9 +735,15 @@ const fr: typeof en = {
     insertPosition: "Position d'insertion",
     close: "Fermer",
     pickToolbar: "Sélection de blocs à enregistrer",
-    pickCount: "{count} bloc(s) sélectionné(s)",
+    pickCount: {
+      one: "{count} bloc sélectionné",
+      other: "{count} blocs sélectionnés",
+    },
     pickHint: "Cliquez sur les blocs pour les ajouter ou les retirer",
-    savingCount: "Enregistrement de {count} bloc(s) :",
+    savingCount: {
+      one: "Enregistrement de {count} bloc :",
+      other: "Enregistrement de {count} blocs :",
+    },
     reorderHint:
       "Glissez pour réordonner — les blocs sont enregistrés dans cet ordre",
     reorderHandle: "Réordonner {block}, position {position} sur {total}",
@@ -769,8 +778,7 @@ const fr: typeof en = {
     ownedByYou: "Vous",
     edited: "modifié",
     resolvedBy: "Résolu par {name}",
-    replyOne: "{count} réponse",
-    replyMany: "{count} réponses",
+    replies: { one: "{count} réponse", other: "{count} réponses" },
     missingBlock: "Bloc introuvable",
   },
   collaboration: {
@@ -796,13 +804,15 @@ const fr: typeof en = {
     anAgent: "Un agent",
     agentFor: "{client} pour {name}",
     aiFor: "IA (pour {name})",
-    agentChangedBlock: "{who} a modifié un bloc.",
-    agentChangedBlocks: "{who} a modifié {count} blocs.",
+    agentChangedBlocks: {
+      one: "{who} a modifié un bloc.",
+      other: "{who} a modifié {count} blocs.",
+    },
     agentChangedSettings: "{who} a modifié les paramètres du modèle.",
-    agentChangedBlockAndSettings:
-      "{who} a modifié un bloc et les paramètres du modèle.",
-    agentChangedBlocksAndSettings:
-      "{who} a modifié {count} blocs et les paramètres du modèle.",
+    agentChangedBlocksAndSettings: {
+      one: "{who} a modifié un bloc et les paramètres du modèle.",
+      other: "{who} a modifié {count} blocs et les paramètres du modèle.",
+    },
     agentUpdatedTemplate: "{who} a mis à jour le modèle.",
   },
   ai: {
@@ -907,8 +917,10 @@ const fr: typeof en = {
       placeholder:
         "Décrivez l'e-mail souhaité ou demandez une modification de celui-ci.",
       loadingHistory: "Chargement de la conversation...",
-      appliedChange: "1 modification appliquée",
-      appliedChanges: "{count} modifications appliquées",
+      appliedChanges: {
+        one: "{count} modification appliquée",
+        other: "{count} modifications appliquées",
+      },
       undone: "Annulé",
       undo: "Annuler",
       redo: "Rétablir",
@@ -1017,7 +1029,7 @@ const fr: typeof en = {
     sizeOutdated: "Le contenu a changé depuis la vérification.",
     sizeError: "Impossible de vérifier la taille : {error}",
     learnMore: "En savoir plus",
-    issueCountTooltip: "{count} problème(s)",
+    issueCountTooltip: { one: "{count} problème", other: "{count} problèmes" },
   },
   smallScreen: {
     title: "Écran plus grand requis",

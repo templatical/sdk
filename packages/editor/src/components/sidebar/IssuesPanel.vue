@@ -20,6 +20,7 @@ import {
   Square,
 } from "@lucide/vue";
 import { useI18n } from "../../composables/useI18n";
+import { plural } from "@templatical/types";
 import { useScrollToBlock } from "../../composables/useScrollToBlock";
 import {
   TEMPLATE_LINT_KEY,
@@ -400,7 +401,7 @@ function applyFix(issue: LintIssue): void {
       <span
         v-if="totalCount > 0"
         class="tpl:ml-auto tpl:rounded-full tpl:bg-[var(--tpl-bg-hover)] tpl:px-2 tpl:py-0.5 tpl:text-[10px] tpl:text-[var(--tpl-text-muted)]"
-        :title="format(t.issues.issueCountTooltip, { count: totalCount })"
+        :title="plural(t.issues.issueCountTooltip, totalCount, locale ?? 'en')"
       >
         {{ totalCount }}
       </span>

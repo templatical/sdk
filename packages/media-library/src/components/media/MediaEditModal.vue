@@ -48,7 +48,20 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const tplUiTheme = inject(UI_THEME_KEY, null);
 const popoverTarget = inject(POPOVER_TARGET_KEY, ref<HTMLElement | null>(null));
-const mediaT = t.mediaLibrary as Record<string, string>;
+const CROP_LABEL_KEYS: Record<
+  AspectRatioPreset,
+  | "cropFree"
+  | "cropSquare"
+  | "cropLandscape43"
+  | "cropLandscape169"
+  | "cropOriginal"
+> = {
+  free: "cropFree",
+  square: "cropSquare",
+  landscape43: "cropLandscape43",
+  landscape169: "cropLandscape169",
+  original: "cropOriginal",
+};
 
 const { isImageMimeType } = useMediaCategories();
 
@@ -417,11 +430,7 @@ function handleKeydown(event: KeyboardEvent): void {
                       }"
                       @click="aspectRatio = preset"
                     >
-                      {{
-                        mediaT[
-                          `crop${preset.charAt(0).toUpperCase()}${preset.slice(1)}`
-                        ]
-                      }}
+                      {{ t.mediaLibrary[CROP_LABEL_KEYS[preset]] }}
                     </button>
                   </div>
                 </div>

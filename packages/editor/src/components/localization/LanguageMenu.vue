@@ -27,7 +27,7 @@ import {
   LOCALE_ACTIONS_KEY,
   UI_LOCALE_KEY,
 } from "../../keys";
-import { plural } from "../../i18n/plural";
+import { plural } from "@templatical/types";
 import { useLanguageName } from "../../composables/useLanguageName";
 import {
   dangerBtnClass,

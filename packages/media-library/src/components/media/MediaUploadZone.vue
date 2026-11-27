@@ -29,7 +29,10 @@ const {
   isAcceptedFile,
 } = useMediaCategories();
 
-const CATEGORY_LABEL_KEYS: Record<MediaCategory, string> = {
+const CATEGORY_LABEL_KEYS: Record<
+  MediaCategory,
+  "filterImages" | "filterDocuments" | "filterVideos" | "filterAudio"
+> = {
   images: "filterImages",
   documents: "filterDocuments",
   videos: "filterVideos",
@@ -39,11 +42,10 @@ const CATEGORY_LABEL_KEYS: Record<MediaCategory, string> = {
 // Read from the provider's limits, never a fixed string: the hint is the only
 // place an author learns what the library will refuse.
 const acceptedHint = computed(() => {
-  const labels = t.mediaLibrary as Record<string, string>;
   const formats = restrictsMimeTypes.value
     ? formatList(
         availableCategories.value.map(
-          (category) => labels[CATEGORY_LABEL_KEYS[category]],
+          (category) => t.mediaLibrary[CATEGORY_LABEL_KEYS[category]],
         ),
         uiLocale?.value,
       )

@@ -50,7 +50,10 @@ const ca = {
     deleteWarningUsageNote:
       "Els fitxers següents s'utilitzen en plantilles. Si els suprimeixes, és possible que aquestes plantilles deixin de funcionar correctament.",
     deleteAnyway: "Suprimeix",
-    usedInTemplates: "Utilitzat en {count} plantilla(es)",
+    usedInTemplates: {
+      one: "Utilitzat en {count} plantilla",
+      other: "Utilitzat en {count} plantilles",
+    },
     viewGrid: "Visualització de quadrícula",
     viewList: "Visualització de llista",
     showFolders: "Mostra les carpetes",
@@ -64,8 +67,11 @@ const ca = {
     replaceWarningTitle: "Substitueix el fitxer",
     replaceWarningMessage:
       "Estàs a punt de substituir aquest fitxer. El fitxer de substitució ha de tenir la mateixa extensió ({extension}).",
-    replaceWarningUsageNote:
-      "Aquest fitxer s'utilitza en {count} plantilla(es). Revisa-les després de substituir-lo.",
+    replaceWarningUsageNote: {
+      one: "Aquest fitxer s'utilitza en {count} plantilla. Revisa-la després de substituir-lo.",
+      other:
+        "Aquest fitxer s'utilitza en {count} plantilles. Revisa-les després de substituir-lo.",
+    },
     replaceSelectFile: "Selecciona el fitxer de substitució",
     replace: "Substitueix",
     replacing: "S'està substituint...",

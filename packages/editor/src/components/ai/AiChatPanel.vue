@@ -22,6 +22,7 @@ import type {
   UseAiFeatureReturn,
 } from "../../composables/useAiFeature";
 import { useI18n } from "../../composables/useI18n";
+import { plural } from "@templatical/types";
 import { secondaryBtnCompactClass } from "../../constants/styleConstants";
 import { EDITOR_KEY, UI_LOCALE_KEY } from "../../keys";
 import { validateChatAttachments } from "../../utils/aiAttachments";
@@ -210,9 +211,11 @@ async function send(): Promise<void> {
 
 function appliedLabel(item: AiChatItem): string {
   if (item.undone) return t.ai.chat.undone;
-  return item.operationCount === 1
-    ? t.ai.chat.appliedChange
-    : format(t.ai.chat.appliedChanges, { count: item.operationCount });
+  return plural(
+    t.ai.chat.appliedChanges,
+    item.operationCount,
+    uiLocale ?? "en",
+  );
 }
 
 function itemFailure(item: AiChatItem): string {
