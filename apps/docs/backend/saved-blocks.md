@@ -30,11 +30,12 @@ Entries go into `localStorage` under `templatical:saved-blocks`. Good for demos,
 
 ## Bring your own storage
 
-`savedBlocks` takes any object implementing `SavedBlocksProvider` — four members. `list` is a method; each mutation is **either a function or `false`**:
+`savedBlocks` takes any object implementing `SavedBlocksProvider`. `list` is a method; each mutation is **either a function or `false`**:
 
 ```ts
 interface SavedBlocksProvider {
   list(params?: { search?: string; category?: string }): Promise<SavedBlock[]>;
+  listCategories?: () => Promise<string[]>;
 
   create: false | ((input: SavedBlockInput) => Promise<SavedBlock>);
   update: false | ((id: string, patch: SavedBlockPatch) => Promise<SavedBlock>);
@@ -98,7 +99,7 @@ interface SavedBlock {
   id: string;            // assigned by the provider, returned from create()
   name: string;
   content: Block[];      // top-level blocks; a section carries its own children
-  category?: string;     // optional — free-text grouping, drives the browser filter
+  category?: string;     // optional — free text or a fixed list, drives the browser filter
   canUpdate?: boolean;   // optional — absent means allowed; set false to forbid
   canDelete?: boolean;
   createdAt?: string;    // optional — display only, never affects ordering
@@ -123,6 +124,40 @@ type SavedBlockPatch = Partial<{
 - **Ordering comes from the provider.** The editor renders `list()`'s order and never re-sorts; filtering narrows without reordering. Sort server-side, before `list()` returns.
 - **Filtering happens in the editor.** The search box and category filter run in memory over whatever `list()` returned. `list()` accepts `{ search, category }`, but the editor never sends it — that path exists for callers driving `useSavedBlocks` directly (see [Headless use](#headless-use)). Which entries a user may see at all is decided in `list()`.
 - **Timestamps are display only.** Each entry shows a relative "5m ago" label (from `updatedAt`, falling back to `createdAt`) with the absolute date on hover. Omit both and no label renders.
+
+### A fixed category list {#fixed-categories}
+
+```ts
+listCategories?: () => Promise<string[]>;
+```
+
+- **Optional.** Without `listCategories`, category fields remain free text with suggestions from loaded saved blocks.
+- **Selection.** With `listCategories`, the save dialog and rename use a select with the host's categories plus "No category". The first fetch leaves the select disabled until it finishes. The editor trims values, drops blanks and duplicates, and keeps the host's order. "No category" omits `category` when saving and sends `category: ""` when renaming.
+- **Loading.** The editor fetches the list when the browser or save dialog opens, then fetches it again on each open. It does not fetch at mount. A reopened dialog shows the previous list while the request runs.
+- **Failure.** A rejected request reaches `onError`; the category field falls back to free text with suggestions from loaded blocks. A later successful request restores the select.
+- **Existing categories.** When a block's category is outside the list, rename includes its current category as an extra option. The browser's category filter still lists only categories used by loaded blocks.
+
+For a browser-local saved-block library with categories supplied by your backend:
+
+```ts
+import { init, createLocalStorageSavedBlocksProvider } from '@templatical/editor';
+import type { SavedBlocksProvider } from '@templatical/editor';
+
+const savedBlocks: SavedBlocksProvider = {
+  ...createLocalStorageSavedBlocksProvider(),
+  listCategories: async () => {
+    const res = await fetch('/api/saved-block-categories');
+    if (!res.ok) throw new Error(`Categories request failed: ${res.status}`);
+    return res.json() as Promise<string[]>;
+  },
+};
+
+await init({ container: '#editor', savedBlocks });
+```
+
+::: tip Category validation
+The select restricts the editor's UI. Provider methods run in the browser, so your backend must still validate category values.
+:::
 
 ## Controlling permissions
 
@@ -189,7 +224,7 @@ Any method may reject. The editor reports the failure through `onError` and leav
 
   ![A pick session on the canvas — two picked blocks outlined, with a floating bar below reading "2 block(s) selected" beside Cancel and Save Block](/images/saved-blocks-pick-selector.png)
 
-  Confirming opens a dialog asking for a name and an optional **category**, suggesting the ones already in use. The preview lists blocks in pick order, each row draggable by its grip handle — or Arrow Up / Arrow Down with the handle focused. Whatever order the list ends in is the order the blocks are stored in.
+  Confirming opens a dialog asking for a name and an optional **category**. Without `listCategories`, the category field suggests categories already in use; with it, the field is a select. The preview lists blocks in pick order, each row draggable by its grip handle — or Arrow Up / Arrow Down with the handle focused. Whatever order the list ends in is the order the blocks are stored in.
 
   ![The Save as Block dialog — a name and a category field above a reorderable preview of the two picked blocks, each row with a grip handle](/images/saved-blocks-save.png)
 
@@ -197,7 +232,7 @@ Any method may reject. The editor reports the failure through `onError` and leav
 
   ![The Browse Saved Blocks modal — search and a category filter above the entry list on the left, a live preview and the insert-position picker on the right](/images/saved-blocks-browse.png)
 
-- **Categorise** — free text, flat, optional. No folders, no nesting. The category filter appears as soon as anything is categorised and lists exactly the categories in use. Search and the filter narrow together.
+- **Categorise** — flat and optional, using free text or the provider's fixed list. No folders, no nesting. The category filter appears as soon as anything is categorised and lists exactly the categories in use. Search and the filter narrow together.
 - **Insert** — choose a position (beginning, after any existing block, or end). Inserted blocks always get **fresh IDs**, so inserting the same entry twice never collides.
 - **Rename / recategorise / delete** — inline on each row. The edit row covers name and category together, and clearing the category field uncategorises the entry. Delete asks for confirmation.
 
@@ -213,10 +248,13 @@ savedBlocks: {
   onCreated: (block) => {},
   onUpdated: (block) => {},
   onDeleted: (block) => {},
+  onInserted: (block, { blockIds }) => {},
 }
 ```
 
-Each fires once the editor has applied the change to its own list: `onCreated` after a save prepends the new entry, `onUpdated` after an edit replaces it, `onDeleted` after a removal filters it out.
+The list-change handlers fire once the editor has applied the change to its own list: `onCreated` after a save prepends the new entry, `onUpdated` after an edit replaces it, `onDeleted` after a removal filters it out.
+
+`onInserted?: (block: SavedBlock, meta: SavedBlockInsertMeta) => void` fires from the editor after a saved block's content is inserted. `meta.blockIds: string[]` contains the fresh IDs of the top-level copies that landed on the canvas, in content order; these are not the IDs stored in `block.content`. It fires only when at least one block landed. Headless `useSavedBlocks` has no insert action, and undoing an insert fires no event.
 
 ::: tip `onDeleted` carries the block, not an id
 `delete` resolves to nothing, so the editor passes the entry it captured immediately before removing it.
@@ -226,7 +264,7 @@ Each fires once the editor has applied the change to its own list: `onCreated` a
 The captured entry has to already be in the editor's list. Deleting an id the editor never loaded — a headless caller acting on an id from elsewhere — still deletes successfully; there is nothing to pass to `onDeleted`, so it does not fire.
 :::
 
-A handler that throws is caught and reported to `onError` — it never fails the create, update or delete that triggered it.
+A handler that throws is caught and reported to `onError` — it never fails the create, update, delete or insert that triggered it.
 
 ## Headless use
 
@@ -239,12 +277,16 @@ const {
   savedBlocks, // Ref<SavedBlock[]>
   isLoading,   // Ref<boolean>
   categories,  // ComputedRef<string[]> — distinct categories, sorted
+  hasCategoryList, // ComputedRef<boolean> — provider has listCategories?
+  categoryList, // Ref<string[] | null> — null until the first successful fetch
+  categoryListStatus, // Ref<'idle' | 'loading' | 'ready' | 'failed'>
   canCreate,   // ComputedRef<boolean> — did the provider supply create?
   canUpdate,
   canDelete,
   canUpdateBlock, // (block) => boolean — capability AND the entry's own flag
   canDeleteBlock,
   load,        // (params?: { search?, category? }) => Promise<void>
+  loadCategories, // () => Promise<void>
   create,      // (name, content, category?) => Promise<SavedBlock>
   update,      // (id, patch) => Promise<SavedBlock>
   remove,      // (id) => Promise<void>
@@ -257,6 +299,8 @@ const {
 ```
 
 It keeps the list in sync after each successful call — prepending on create, replacing on update, removing on delete — and re-throws after reporting to `onError`.
+
+`loadCategories()` reads and normalizes the optional fixed list. It does nothing without `listCategories`; on failure it reports to `onError`, retains the previous `categoryList`, sets `categoryListStatus` to `'failed'`, and rethrows.
 
 Check `canCreate` / `canUpdateBlock` / `canDeleteBlock` before offering an action in your own UI. Calling a withheld mutation — or one an entry forbids — rejects rather than silently resolving, so a caller can never mistake a refusal for a save.
 
