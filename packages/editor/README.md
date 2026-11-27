@@ -12,7 +12,7 @@ The visual editor for [Templatical](https://github.com/templatical/sdk) — an M
 - 🎨 **Full theming via design tokens** — `--tpl-user-*` CSS variables, dark mode, custom fonts
 - 🔌 **Framework-agnostic** — works in React, Vue, Svelte, Angular, vanilla
 - 📦 **JSON in, MJML out** — portable templates, render with any email provider
-- 🌍 **UI in 9 languages and language versions of a template** — English, German, Portuguese, Spanish, Catalan, French, Dutch, Japanese & Danish UI; opt-in template versions with `localization` ([guide](https://docs.templatical.com/guide/localized-templates))
+- 🌍 **Multilingual UI and template language versions** — English, German, Portuguese, Spanish, Catalan, French, Dutch, Japanese, Danish, Polish, Romanian, Russian and Turkish UI; opt-in template versions with `localization` ([guide](https://docs.templatical.com/guide/localized-templates))
 - 🔒 **TypeScript strict** — full type safety end to end
 
 ## Install

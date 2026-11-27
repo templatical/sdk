@@ -187,7 +187,7 @@ Jede Methode kann ablehnen. Der Editor meldet den Fehler über den `onError`-Cal
 
   Während einer Sitzung kommen weitere Blöcke per einfachem Klick hinzu oder fallen wieder heraus (ohne Zusatztasten), und eine Leiste über der Arbeitsfläche zeigt die Anzahl mit „Speichern" und „Abbrechen". Ein Klick innerhalb einer Section wählt die gesamte Section aus — Section-Kinder sind nicht einzeln speicherbar, da eine Section ihre Spalten samt Inhalt mitnimmt. Esc bricht ab, Enter bestätigt.
 
-  ![Eine Auswahl-Sitzung auf der Arbeitsfläche: zwei ausgewählte Blöcke sind umrandet, darunter eine schwebende Leiste, die die Anzahl sowie „Abbrechen" und „Block speichern" anbietet](/images/saved-blocks-pick-selector.png)
+  ![Eine Auswahl-Sitzung auf der Arbeitsfläche: zwei ausgewählte Blöcke sind umrandet, darunter eine schwebende Leiste mit „2 Blöcke ausgewählt“ neben „Abbrechen" und „Block speichern"](/images/saved-blocks-pick-selector.png)
 
   Beim Bestätigen öffnet sich ein Dialog, der den Namen und eine optionale **Kategorie** erfragt und dabei die bereits verwendeten vorschlägt. Die Vorschau listet die Blöcke in der Reihenfolge auf, in der Sie sie ausgewählt haben. Jede Zeile hat einen Anfasser, mit dem Sie sie ziehen können — oder Pfeil nach oben / Pfeil nach unten, während der Anfasser fokussiert ist —, sodass Sie vor dem Speichern umsortieren können. In der Reihenfolge, in der die Liste am Ende steht, werden die Blöcke gespeichert.
 

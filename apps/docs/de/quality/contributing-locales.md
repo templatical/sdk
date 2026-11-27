@@ -53,6 +53,8 @@ packages/quality/src/localization/messages/
   index.ts    ← exportiert formatLocalizationMessage(), getLocalizationMessages()
 ```
 
+Jedes aufgeführte Nachrichtenverzeichnis und das Vague-Text-Dictionary enthalten außerdem `pl.ts`, `ro.ts`, `ru.ts` und `tr.ts` für Polnisch, Rumänisch, Russisch und Türkisch.
+
 ## Eine Locale hinzufügen
 
 Sie brauchen eine Nachrichtendatei pro Linter und optional ein Vague-Text-Dictionary. Dateien ablegen — sie werden automatisch erkannt. Jede Locale-Registry wird zur Compile-Zeit per `import.meta.glob` gebaut, es gibt keine Map zu pflegen.
@@ -176,4 +178,4 @@ Erstellen Sie `localization/messages/<lang>.ts` aus `localization/messages/en.ts
 
 Übersetzen Sie `message` und `suggestion` für `localization.untranslated`, `localization.stale` und `localization.merge-tags-differ`. Erhalten Sie jeden `{field}`-Platzhalter in beiden Feldern. `import.meta.glob` lädt die Datei automatisch; es ist kein Registry-Eintrag nötig. `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` enthält die gebündelten Locale-Schlüssel; `getLocalizationMessages` und `formatLocalizationMessage` verwenden die neue Map.
 
-Aktualisieren Sie `tests/localization/messages.test.ts`: Ergänzen Sie die neue Locale in der erwarteten `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES`-Liste und erweitern Sie die Regel-Schlüssel- und Platzhalterparitätstests auf die neue Map; vergleichen Sie `message` und `suggestion` mit Englisch. Die vorhandenen Fälle vergleichen `en` und `de`. Führen Sie danach `pnpm --filter @templatical/quality run typecheck` und `pnpm --filter @templatical/quality run test` aus. Rufen Sie `formatLocalizationMessage` für die neue Locale auf und bestätigen Sie, dass beide Rückgabefelder übersetzt und der `{field}`-Parameter eingesetzt sind.
+Aktualisieren Sie `tests/localization/messages.test.ts`: Ergänzen Sie die neue Locale in der erwarteten `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES`-Liste und erweitern Sie die Regel-Schlüssel- und Platzhalterparitätstests auf die neue Map; vergleichen Sie `message` und `suggestion` mit Englisch. Die Tests erfassen jede Locale-Datei und vergleichen `en` und `de` zusätzlich ausdrücklich. Führen Sie danach `pnpm --filter @templatical/quality run typecheck` und `pnpm --filter @templatical/quality run test` aus. Rufen Sie `formatLocalizationMessage` für die neue Locale auf und bestätigen Sie, dass beide Rückgabefelder übersetzt und der `{field}`-Parameter eingesetzt sind.
