@@ -24,6 +24,19 @@ them there is nothing to open. `render` and `testEmail` are shaped
 differently: every `render` method (`toMjml`, `toHtml`, `compileMjml`) is
 independently optional, and `testEmail` is a single `send`.
 
+`savedBlocks.listCategories?: () => Promise<string[]>` supplies a fixed category
+list for the save and rename selects, with a "No category" option. The editor
+trims values, drops blanks and duplicates, keeps the host's order, and refetches
+when the browser or save dialog opens. Without it, categories remain free text
+with suggestions from loaded blocks. A failed fetch reaches `onError` and falls
+back to free text. The browser filter lists only categories in use. The backend
+must validate category values because the select is UI-only enforcement.
+`savedBlocks.onInserted?: (block: SavedBlock, meta: SavedBlockInsertMeta) => void`
+fires from the editor after at least one top-level block lands on the canvas;
+`meta.blockIds` contains the fresh IDs in content order. Headless
+`useSavedBlocks` has no insert action, and undo fires nothing. Fetch
+`backend/saved-blocks` through [docs.md](docs.md) for the contract and example.
+
 `collaboration` is a session, not storage: `join`, `submit` and
 `operationsAfter`, plus `acquireLock` / `renewLock` / `releaseLock`, which are
 optional together (no lock methods, no locks). It needs `templates`, whose

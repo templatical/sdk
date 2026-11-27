@@ -234,6 +234,12 @@
       "prompt": "Our CRM already saves Templatical content from onChange. Put our Template dropdown in the editor header, hide Preview and dark mode, and tell us how the compact layout and menus work.",
       "expected_output": "Routes through integrate.md's Host capability map and docs.md to api/editor#header-actions. Uses init({ header: { actions, previewToggle: false, darkModeToggle: false }, onChange }) with a host-owned HTMLElement and no templates provider, so the editor adds no Save button. Places the element before Test email and Save if those controls exist. Renders the host framework into a separate element the framework does not reconcile elsewhere; the editor moves it and restores its prior slot attribute on unmount. Styles [data-tpl-compact=\"true\"] in CSS, never by a JavaScript rerender, and reads data-tpl-theme for the resolved UI theme. Portals dropdown menus to document.body or positions them absolute inside the element, because fixed menus inside the header clip in Safari. Explains that hiding Preview makes preview mode, and with it the Sample/Label switch, display-condition filtering, read-only preview and preview mode's resolvePreview call, unreachable, while the Test email dialog still uses resolvePreview; hiding dark mode removes canvas dark preview. viewportToggle: false can hide mobile preview too. No keyboard shortcut or instance method reopens the hidden modes. Checks the Header actions playground scene.",
       "files": []
+    },
+    {
+      "id": 40,
+      "prompt": "Our saved-block categories come from a fixed list managed in our own system. We also want analytics when authors insert saved blocks into the canvas. How should we wire this?",
+      "expected_output": "Routes through reference/providers.md and reference/integrate.md to backend/saved-blocks. Uses savedBlocks.listCategories?: () => Promise<string[]> to fetch the host-managed category list and savedBlocks.onInserted(block, { blockIds }) for insert analytics; blockIds are the fresh IDs of top-level copies that landed on the canvas, in content order. Explains that the list controls the save and rename UI, includes No category, and the backend still validates categories because UI enforcement is insufficient. Notes both members are optional and that headless useSavedBlocks has no insert action. Does not invent onBeforeInsert or a confirmation hook.",
+      "files": []
     }
   ]
 }
