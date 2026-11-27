@@ -278,6 +278,7 @@ const {
   isLoading,   // Ref<boolean>
   categories,  // ComputedRef<string[]> — verwendete Kategorien, sortiert
   hasCategoryList, // ComputedRef<boolean> — hat der Provider listCategories?
+  usesCategoryList, // ComputedRef<boolean> — false nach einem fehlgeschlagenen Abruf, bis einer gelingt
   categoryList, // Ref<string[] | null> — null bis zur ersten erfolgreichen Abfrage
   categoryListStatus, // Ref<'idle' | 'loading' | 'ready' | 'failed'>
   canCreate,   // ComputedRef<boolean> — hat der Provider create geliefert?
@@ -300,7 +301,7 @@ const {
 
 Die Liste bleibt nach jedem erfolgreichen Aufruf synchron — beim Erstellen vorangestellt, beim Aktualisieren ersetzt, beim Löschen entfernt — und Fehler werden nach der Meldung an `onError` erneut geworfen.
 
-`loadCategories()` liest und bereinigt die optionale feste Liste. Ohne `listCategories` geschieht nichts; bei einem Fehler meldet die Methode ihn an `onError`, behält die bisherige `categoryList`, setzt `categoryListStatus` auf `'failed'` und wirft ihn erneut.
+`loadCategories()` liest und bereinigt die optionale feste Liste. Ohne `listCategories` geschieht nichts; bei einem Fehler meldet die Methode ihn an `onError`, behält die bisherige `categoryList`, setzt `categoryListStatus` auf `'failed'` und wirft ihn erneut. Ein Ergebnis, das kein Array ist, gilt als Fehler; Einträge, die keine Strings sind, werden übersprungen. Nur der jüngste Aufruf ändert den Zustand, eine ältere, verspätete Antwort wird ignoriert. Nach `usesCategoryList` richten sich die Felder zum Speichern und Umbenennen im Editor: Nach einem fehlgeschlagenen Abruf ist der Wert `false`, nach dem nächsten erfolgreichen wieder `true`.
 
 Prüfen Sie `canCreate` / `canUpdateBlock` / `canDeleteBlock`, bevor Sie eine Aktion in Ihrer eigenen Oberfläche anbieten. Der Aufruf einer Mutation, die der Provider vorenthält — oder die ein Eintrag verbietet —, wird abgelehnt statt still erfüllt, sodass niemand eine Ablehnung für ein Speichern halten kann.
 

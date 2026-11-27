@@ -278,6 +278,7 @@ const {
   isLoading,   // Ref<boolean>
   categories,  // ComputedRef<string[]> — distinct categories, sorted
   hasCategoryList, // ComputedRef<boolean> — provider has listCategories?
+  usesCategoryList, // ComputedRef<boolean> — false after a failed fetch, until one succeeds
   categoryList, // Ref<string[] | null> — null until the first successful fetch
   categoryListStatus, // Ref<'idle' | 'loading' | 'ready' | 'failed'>
   canCreate,   // ComputedRef<boolean> — did the provider supply create?
@@ -300,7 +301,7 @@ const {
 
 It keeps the list in sync after each successful call — prepending on create, replacing on update, removing on delete — and re-throws after reporting to `onError`.
 
-`loadCategories()` reads and normalizes the optional fixed list. It does nothing without `listCategories`; on failure it reports to `onError`, retains the previous `categoryList`, sets `categoryListStatus` to `'failed'`, and rethrows.
+`loadCategories()` reads and normalizes the optional fixed list. It does nothing without `listCategories`; on failure it reports to `onError`, retains the previous `categoryList`, sets `categoryListStatus` to `'failed'`, and rethrows. A result that isn't an array counts as a failure; entries that aren't strings are skipped. Only the latest call updates the state, so an older response that arrives late is ignored. `usesCategoryList` is what the editor's save and rename fields follow: it turns `false` after a failed fetch and back to `true` after the next successful one.
 
 Check `canCreate` / `canUpdateBlock` / `canDeleteBlock` before offering an action in your own UI. Calling a withheld mutation — or one an entry forbids — rejects rather than silently resolving, so a caller can never mistake a refusal for a save.
 
