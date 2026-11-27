@@ -778,6 +778,7 @@ export default {
     search: "Search saved blocks...",
     loading: "Loading saved blocks…",
     category: "Category",
+    noCategory: "No category",
     categoryPlaceholder: "e.g. Headers, Promos... (optional)",
     allCategories: "All categories",
     filterByCategory: "Filter by category",

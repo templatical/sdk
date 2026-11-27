@@ -101,6 +101,7 @@ function makeEditor(blocks: Block[], selectedBlockId: string | null = null) {
 function makeHeadless(
   saved: SavedBlock[] = [],
   permissions: { create?: boolean; update?: boolean; delete?: boolean } = {},
+  fixedCategories?: { values: string[] | null; status: 'idle' | 'loading' | 'ready' | 'failed' },
 ) {
   const savedBlocks = ref(saved);
   const canCreate = computed(() => permissions.create !== false);
@@ -109,6 +110,10 @@ function makeHeadless(
   return {
     savedBlocks,
     isLoading: ref(false),
+    hasCategoryList: computed(() => fixedCategories !== undefined),
+    usesCategoryList: ref(fixedCategories !== undefined && fixedCategories.status !== 'failed'),
+    categoryList: ref(fixedCategories?.values ?? null),
+    categoryListStatus: ref(fixedCategories?.status ?? 'idle'),
     canCreate,
     canUpdate,
     canDelete,
@@ -127,6 +132,7 @@ function makeHeadless(
       ].sort() as string[],
     ),
     load: vi.fn().mockResolvedValue(undefined),
+    loadCategories: vi.fn().mockResolvedValue(undefined),
     create: vi.fn().mockResolvedValue({ id: 'new', name: 'New', content: [] }),
     update: vi
       .fn()
@@ -432,6 +438,114 @@ describe('SaveBlockDialog', () => {
 
 
   describe('category', () => {
+    it('shows the fixed host list in order and omits an empty selection from create', async () => {
+      const a = createTitleBlock();
+      const headless = makeHeadless([], {}, { values: ['Promos', 'Headers'], status: 'ready' });
+      mountDialog([a], [a.id], headless);
+      await nextTick();
+      await flushPromises();
+
+      const select = get<HTMLSelectElement>('[data-testid="saved-blocks-category-select"]');
+      expect(Array.from(select.options).map((option) => [option.value, option.textContent?.trim()])).toEqual([
+        ['', 'savedBlocks.noCategory'], ['Promos', 'Promos'], ['Headers', 'Headers'],
+      ]);
+      expect(select.value).toBe('');
+      await fillAndSave('Hero');
+      expect(headless.create).toHaveBeenCalledWith('Hero', [a], undefined);
+    });
+
+    it('sends the chosen fixed category to create', async () => {
+      const a = createTitleBlock();
+      const headless = makeHeadless([], {}, { values: ['Promos', 'Headers'], status: 'ready' });
+      mountDialog([a], [a.id], headless);
+      await nextTick();
+      await flushPromises();
+
+      const select = get<HTMLSelectElement>('[data-testid="saved-blocks-category-select"]');
+      await setValue(select, 'Headers');
+      expect(select.value).toBe('Headers');
+      await fillAndSave('Hero');
+      expect(headless.create).toHaveBeenCalledWith('Hero', [a], 'Headers');
+    });
+
+    it('disables the select until the first category fetch resolves', async () => {
+      const a = createTitleBlock();
+      const headless = makeHeadless([], {}, { values: null, status: 'loading' });
+      mountDialog([a], [a.id], headless);
+      await nextTick();
+      await flushPromises();
+
+      const select = get<HTMLSelectElement>('[data-testid="saved-blocks-category-select"]');
+      expect(select.disabled).toBe(true);
+      expect(Array.from(select.options).map((option) => option.value)).toEqual(['']);
+      headless.categoryList.value = ['Promos'];
+      headless.categoryListStatus.value = 'ready';
+      await nextTick();
+      expect(select.disabled).toBe(false);
+      expect(Array.from(select.options).map((option) => option.value)).toEqual(['', 'Promos']);
+    });
+
+    it('falls back to free text when the category fetch fails', async () => {
+      const a = createTitleBlock();
+      const headless = makeHeadless([
+        { id: 'entry', name: 'Entry', content: [], category: 'Derived' },
+      ], {}, { values: ['Promos'], status: 'failed' });
+      mountDialog([a], [a.id], headless);
+      await nextTick();
+      await flushPromises();
+
+      expect(q('[data-testid="saved-blocks-category-select"]')).toBe(null);
+      expect(get<HTMLInputElement>('[data-testid="saved-blocks-category-input"]').value).toBe('');
+      expect(qAll<HTMLOptionElement>('#tpl-saved-block-categories option').map((option) => option.value)).toEqual(['Derived']);
+    });
+
+    it('keeps free text during a retry and switches to the select only on success', async () => {
+      const a = createTitleBlock();
+      const headless = makeHeadless([], {}, { values: null, status: 'failed' });
+      mountDialog([a], [a.id], headless);
+      await nextTick();
+      await flushPromises();
+
+      expect(qAll('[data-testid="saved-blocks-category-input"]')).toHaveLength(1);
+      headless.categoryListStatus.value = 'loading';
+      await nextTick();
+      expect(qAll('[data-testid="saved-blocks-category-input"]')).toHaveLength(1);
+      expect(qAll('[data-testid="saved-blocks-category-select"]')).toHaveLength(0);
+
+      headless.categoryList.value = ['Promos'];
+      headless.categoryListStatus.value = 'ready';
+      headless.usesCategoryList.value = true;
+      await nextTick();
+      const select = get<HTMLSelectElement>('[data-testid="saved-blocks-category-select"]');
+      expect(select.disabled).toBe(false);
+      expect(Array.from(select.options).map((option) => option.value)).toEqual(['', 'Promos']);
+    });
+
+    it('clears an off-list free-text category when a fixed list recovers', async () => {
+      const a = createTitleBlock();
+      const headless = makeHeadless([], {}, { values: null, status: 'failed' });
+      mountDialog([a], [a.id], headless);
+      await nextTick();
+      await flushPromises();
+      await setValue(
+        get<HTMLInputElement>('[data-testid="saved-blocks-category-input"]'),
+        'Typed',
+      );
+
+      headless.categoryListStatus.value = 'loading';
+      await nextTick();
+      expect(get<HTMLInputElement>('[data-testid="saved-blocks-category-input"]').value).toBe('Typed');
+      headless.categoryList.value = ['A'];
+      headless.categoryListStatus.value = 'ready';
+      headless.usesCategoryList.value = true;
+      await nextTick();
+
+      const select = get<HTMLSelectElement>('[data-testid="saved-blocks-category-select"]');
+      expect(select.value).toBe('');
+      await fillAndSave('Recovered');
+      expect(headless.create).toHaveBeenCalledWith('Recovered', [a], undefined);
+    });
+
     it('sends the typed category to create', async () => {
       const a = createTitleBlock();
       const { headless } = mountDialog([a], [a.id]);
@@ -621,8 +735,8 @@ describe('SavedBlocksBrowserModal', () => {
     saved: SavedBlock[] = [savedA, savedB],
     blocks: Block[] = [createTitleBlock()],
     selectedBlockId: string | null = null,
+    headless = makeHeadless(saved),
   ) {
-    const headless = makeHeadless(saved);
     const wrapper = mountEditor(SavedBlocksBrowserModal, {
       props: { visible: true },
       attachTo: document.body,
@@ -1496,6 +1610,134 @@ describe('SavedBlocksBrowserModal', () => {
     function editCategoryInput(): HTMLInputElement {
       return get<HTMLInputElement>('[data-testid="saved-blocks-edit-category"]');
     }
+
+    it('keeps the focused name input and only one category control in fixed-list mode', async () => {
+      const headless = makeHeadless([entry], {}, { values: ['Promos', 'Headers'], status: 'ready' });
+      mountBrowser([entry], undefined, null, headless);
+      await nextTick();
+      await flushPromises();
+      await click(get('button[aria-label="savedBlocks.rename"]'));
+
+      const name = get<HTMLInputElement>('input[aria-label="savedBlocks.rename"]');
+      expect(name.value).toBe('Header');
+      expect(document.activeElement).toBe(name);
+      expect(qAll('[data-testid="saved-blocks-edit-category-select"]')).toHaveLength(1);
+      expect(qAll('[data-testid="saved-blocks-edit-category"]')).toHaveLength(0);
+      expect(qAll('#tpl-saved-block-browser-categories')).toHaveLength(0);
+
+      await setValue(name, 'Renamed Header');
+      await keydown(name, 'Enter');
+      expect(headless.update).toHaveBeenCalledWith('a', { name: 'Renamed Header' });
+    });
+
+    it('shows the stored category while the first fixed-list fetch is pending', async () => {
+      const legacy = { ...entry, category: 'Legacy' };
+      const headless = makeHeadless([legacy], {}, { values: null, status: 'loading' });
+      mountBrowser([legacy], undefined, null, headless);
+      await nextTick();
+      await flushPromises();
+      await click(get('button[aria-label="savedBlocks.rename"]'));
+
+      const select = get<HTMLSelectElement>('[data-testid="saved-blocks-edit-category-select"]');
+      expect(select.disabled).toBe(true);
+      expect(Array.from(select.options).map((option) => option.value)).toEqual(['', 'Legacy']);
+      expect(select.value).toBe('Legacy');
+    });
+
+    it('keeps the name input and category suggestions in free-text mode', async () => {
+      mountBrowser([entry]);
+      await nextTick();
+      await flushPromises();
+      await click(get('button[aria-label="savedBlocks.rename"]'));
+
+      expect(get<HTMLInputElement>('input[aria-label="savedBlocks.rename"]').value).toBe('Header');
+      expect(editCategoryInput().value).toBe('Promos');
+      expect(qAll('[data-testid="saved-blocks-edit-category-select"]')).toHaveLength(0);
+      expect(qAll('#tpl-saved-block-browser-categories option')).toHaveLength(1);
+    });
+
+    it('keeps free text through a retry and uses the select after success', async () => {
+      const headless = makeHeadless([entry], {}, { values: null, status: 'failed' });
+      mountBrowser([entry], undefined, null, headless);
+      await nextTick();
+      await flushPromises();
+      await click(get('button[aria-label="savedBlocks.rename"]'));
+
+      expect(editCategoryInput().value).toBe('Promos');
+      headless.categoryListStatus.value = 'loading';
+      await nextTick();
+      expect(editCategoryInput().value).toBe('Promos');
+      expect(qAll('[data-testid="saved-blocks-edit-category-select"]')).toHaveLength(0);
+
+      headless.categoryList.value = ['Promos', 'Headers'];
+      headless.categoryListStatus.value = 'ready';
+      headless.usesCategoryList.value = true;
+      await nextTick();
+      const select = get<HTMLSelectElement>('[data-testid="saved-blocks-edit-category-select"]');
+      expect(select.value).toBe('Promos');
+      expect(qAll('[data-testid="saved-blocks-edit-category"]')).toHaveLength(0);
+    });
+
+    it('keeps an off-list category selected and clears it with No category', async () => {
+      const headless = makeHeadless([entry], {}, { values: ['Headers', 'Footers'], status: 'ready' });
+      mountBrowser([entry], undefined, null, headless);
+      await nextTick();
+      await flushPromises();
+      await click(get('button[aria-label="savedBlocks.rename"]'));
+
+      const select = get<HTMLSelectElement>('[data-testid="saved-blocks-edit-category-select"]');
+      expect(Array.from(select.options).map((option) => [option.value, option.textContent?.trim()])).toEqual([
+        ['', 'savedBlocks.noCategory'], ['Headers', 'Headers'], ['Footers', 'Footers'], ['Promos', 'Promos'],
+      ]);
+      expect(select.value).toBe('Promos');
+      await setValue(select, '');
+      expect(select.value).toBe('');
+      await keydown(select, 'Enter');
+      expect(headless.update).toHaveBeenCalledWith('a', { category: '' });
+    });
+
+    it('keeps an off-list category with whitespace selected on rename', async () => {
+      const padded = { ...entry, category: ' Legacy ' };
+      const headless = makeHeadless([padded], {}, { values: ['Headers'], status: 'ready' });
+      mountBrowser([padded], undefined, null, headless);
+      await nextTick();
+      await flushPromises();
+      await click(get('button[aria-label="savedBlocks.rename"]'));
+
+      const select = get<HTMLSelectElement>('[data-testid="saved-blocks-edit-category-select"]');
+      expect(Array.from(select.options).map((option) => option.value)).toEqual(['', 'Headers', ' Legacy ']);
+      expect(select.value).toBe(' Legacy ');
+      await keydown(select, 'Enter');
+      expect(headless.update).not.toHaveBeenCalled();
+    });
+
+    it('sends a chosen fixed category and cancels with Escape', async () => {
+      const headless = makeHeadless([entry], {}, { values: ['Promos', 'Headers'], status: 'ready' });
+      mountBrowser([entry], undefined, null, headless);
+      await nextTick();
+      await flushPromises();
+      await click(get('button[aria-label="savedBlocks.rename"]'));
+      const select = get<HTMLSelectElement>('[data-testid="saved-blocks-edit-category-select"]');
+      expect(select.value).toBe('Promos');
+      await setValue(select, 'Headers');
+      await keydown(select, 'Escape');
+      expect(headless.update).not.toHaveBeenCalled();
+      await click(get('button[aria-label="savedBlocks.rename"]'));
+      const reopened = get<HTMLSelectElement>('[data-testid="saved-blocks-edit-category-select"]');
+      await setValue(reopened, 'Headers');
+      await keydown(reopened, 'Enter');
+      expect(headless.update).toHaveBeenCalledWith('a', { category: 'Headers' });
+    });
+
+    it('uses the free-text editor after a failed category fetch', async () => {
+      const headless = makeHeadless([entry], {}, { values: ['Headers'], status: 'failed' });
+      mountBrowser([entry], undefined, null, headless);
+      await nextTick();
+      await flushPromises();
+      await click(get('button[aria-label="savedBlocks.rename"]'));
+      expect(q('[data-testid="saved-blocks-edit-category-select"]')).toBe(null);
+      expect(editCategoryInput().value).toBe('Promos');
+    });
 
     it('seeds the editor with the current category', async () => {
       mountBrowser([entry]);

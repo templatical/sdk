@@ -776,3 +776,179 @@ describe('useSavedBlocks events', () => {
     expect(onError.mock.calls[0][0].message).toBe('handler blew up');
   });
 });
+
+describe('useSavedBlocks category list', () => {
+  function deferred<T>() {
+    let resolve!: (value: T) => void;
+    let reject!: (reason: Error) => void;
+    const promise = new Promise<T>((done, fail) => {
+      resolve = done;
+      reject = fail;
+    });
+    return { promise, resolve, reject };
+  }
+
+  it('does nothing when the provider has no category list', async () => {
+    const provider = createMockProvider();
+    const state = useSavedBlocks({ provider });
+
+    expect(state.hasCategoryList.value).toBe(false);
+    expect(state.usesCategoryList.value).toBe(false);
+    expect(state.categoryList.value).toBe(null);
+    expect(state.categoryListStatus.value).toBe('idle');
+    await state.loadCategories();
+    expect(state.categoryList.value).toBe(null);
+    expect(state.categoryListStatus.value).toBe('idle');
+    expect(provider.list).not.toHaveBeenCalled();
+  });
+
+  it('trims and deduplicates host categories while keeping host order', async () => {
+    let resolve!: (value: string[]) => void;
+    const listCategories = vi.fn().mockImplementation(
+      () => new Promise<string[]>((done) => { resolve = done; }),
+    );
+    const state = useSavedBlocks({ provider: createMockProvider({ listCategories }) });
+
+    expect(state.hasCategoryList.value).toBe(true);
+    const pending = state.loadCategories();
+    expect(state.categoryListStatus.value).toBe('loading');
+    expect(state.categoryList.value).toBe(null);
+    resolve([' Promos ', '', 'Headers', 'Promos', '  ', 'Zeta']);
+    await pending;
+
+    expect(listCategories).toHaveBeenCalledTimes(1);
+    expect(state.categoryList.value).toEqual(['Promos', 'Headers', 'Zeta']);
+    expect(state.categoryListStatus.value).toBe('ready');
+  });
+
+  it('treats a non-array category response as a failed fetch', async () => {
+    const listCategories = vi.fn()
+      .mockResolvedValueOnce(['Previous'])
+      .mockResolvedValueOnce('abc');
+    const onError = vi.fn();
+    const state = useSavedBlocks({
+      provider: createMockProvider({ listCategories }), onError,
+    });
+    await state.loadCategories();
+
+    const failing = state.loadCategories();
+    await expect(failing).rejects.toThrow(/listCategories/);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0]).toBeInstanceOf(TypeError);
+    expect(state.categoryList.value).toEqual(['Previous']);
+    expect(state.categoryListStatus.value).toBe('failed');
+    expect(state.usesCategoryList.value).toBe(false);
+  });
+
+  it('skips non-string category entries and normalizes the strings', async () => {
+    const listCategories = vi.fn().mockResolvedValue(['A', 3, null, ' B ']);
+    const onError = vi.fn();
+    const state = useSavedBlocks({
+      provider: createMockProvider({ listCategories }), onError,
+    });
+
+    await state.loadCategories();
+
+    expect(state.categoryList.value).toEqual(['A', 'B']);
+    expect(state.categoryListStatus.value).toBe('ready');
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('reports failure, retains the previous list, and recovers on a later fetch', async () => {
+    const error = new Error('categories unavailable');
+    const listCategories = vi.fn()
+      .mockResolvedValueOnce(['Promos', 'Headers'])
+      .mockRejectedValueOnce(error)
+      .mockResolvedValueOnce(['Footers']);
+    const onError = vi.fn();
+    const state = useSavedBlocks({
+      provider: createMockProvider({ listCategories }), onError,
+    });
+
+    await state.loadCategories();
+    const failing = state.loadCategories();
+    expect(state.categoryListStatus.value).toBe('loading');
+    expect(state.categoryList.value).toEqual(['Promos', 'Headers']);
+    await expect(failing).rejects.toThrow('categories unavailable');
+    expect(onError).toHaveBeenCalledWith(error);
+    expect(state.categoryListStatus.value).toBe('failed');
+    expect(state.categoryList.value).toEqual(['Promos', 'Headers']);
+
+    await state.loadCategories();
+    expect(state.categoryListStatus.value).toBe('ready');
+    expect(state.categoryList.value).toEqual(['Footers']);
+  });
+
+  it('keeps the newer category list when an older request resolves last', async () => {
+    const older = deferred<string[]>();
+    const newer = deferred<string[]>();
+    const listCategories = vi.fn()
+      .mockImplementationOnce(() => older.promise)
+      .mockImplementationOnce(() => newer.promise);
+    const state = useSavedBlocks({ provider: createMockProvider({ listCategories }) });
+
+    const first = state.loadCategories();
+    const second = state.loadCategories();
+    newer.resolve(['Newer', 'Promos']);
+    await second;
+    older.resolve(['Older']);
+    await first;
+
+    expect(listCategories).toHaveBeenCalledTimes(2);
+    expect(state.categoryList.value).toEqual(['Newer', 'Promos']);
+    expect(state.categoryListStatus.value).toBe('ready');
+  });
+
+  it('ignores an older rejection after a newer success but rethrows to its caller', async () => {
+    const older = deferred<string[]>();
+    const newer = deferred<string[]>();
+    const onError = vi.fn();
+    const error = new Error('stale endpoint failure');
+    const listCategories = vi.fn()
+      .mockImplementationOnce(() => older.promise)
+      .mockImplementationOnce(() => newer.promise);
+    const state = useSavedBlocks({
+      provider: createMockProvider({ listCategories }), onError,
+    });
+
+    const first = state.loadCategories();
+    const second = state.loadCategories();
+    newer.resolve(['Current']);
+    await second;
+    older.reject(error);
+    await expect(first).rejects.toBe(error);
+
+    expect(state.categoryList.value).toEqual(['Current']);
+    expect(state.categoryListStatus.value).toBe('ready');
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('keeps free-text mode through a retry until the category fetch succeeds', async () => {
+    const first = deferred<string[]>();
+    const retry = deferred<string[]>();
+    const onError = vi.fn();
+    const error = new Error('offline');
+    const listCategories = vi.fn()
+      .mockImplementationOnce(() => first.promise)
+      .mockImplementationOnce(() => retry.promise);
+    const state = useSavedBlocks({
+      provider: createMockProvider({ listCategories }), onError,
+    });
+
+    expect(state.usesCategoryList.value).toBe(true);
+    const firstLoad = state.loadCategories();
+    expect(state.usesCategoryList.value).toBe(true);
+    first.reject(error);
+    await expect(firstLoad).rejects.toBe(error);
+    expect(onError).toHaveBeenCalledWith(error);
+    expect(state.usesCategoryList.value).toBe(false);
+
+    const retryLoad = state.loadCategories();
+    expect(state.categoryListStatus.value).toBe('loading');
+    expect(state.usesCategoryList.value).toBe(false);
+    retry.resolve(['Headers']);
+    await retryLoad;
+    expect(state.categoryList.value).toEqual(['Headers']);
+    expect(state.usesCategoryList.value).toBe(true);
+  });
+});

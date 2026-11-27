@@ -1582,6 +1582,7 @@ export type {
   RenderPayload,
   RenderProvider,
   SavedBlock,
+  SavedBlockInsertMeta,
   SavedBlocksListParams,
   SavedBlocksOptions,
   SavedBlocksProvider,
