@@ -987,7 +987,7 @@ unmount();
 | `localization` | `{ locales: string[]; doNotTranslate?: string[]; languageNames?: Record<string, string> }` | No | Enables template language versions. Omitted: no language UI; existing layers survive. Upgrade renderer, validator and collaboration backend first. See [Localized templates](/guide/localized-templates). `doNotTranslate` accepts at most 500 terms, each 1–100 characters after trimming; matching terms survive Translate byte for byte. Invalid lists reject with `SdkError`: `localization.doNotTranslate must be an array of at most 500 terms, each 1–100 characters.` `languageNames` sets a label per language tag exactly as written; a missing or blank label keeps the default name. An invalid map rejects with `SdkError`: `localization.languageNames must be an object that maps language tags to label strings.` See [masking](/backend/translation#provider-contract). |
 | `translation` | `TranslationProvider` | No | Translates eligible fields in an enabled non-default language view; requires `localization`. Omitted: no Translate UI. Independent of `ai`. A value that isn't an object with a `translate` function rejects `init()` with `SdkError`: `translation must be an object with a translate function.` See [Translation](/backend/translation). |
 | `onLocaleChange` | `(locale: string) => void` | No | Called with the language the canvas shows (`getLocale()`) whenever it changes: selecting a version, falling back to the default, and a new default while the default is shown (Make default, its undo or redo, another session's `setDefaultLocale`, or a loaded or restored template whose default differs). Promoting the version on screen doesn't call it. Active language is view state and is not saved. |
-| `locale`             | `string`                                                          | No       | Locale code (e.g. `'en'`, `'de'`, `'pt-BR'`, `'es'`, `'ca'`, `'fr'`, `'nl'`, `'ja'`, `'da'`). Defaults to `'en'`                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `locale`             | `string`                                                          | No       | Locale code (e.g. `'en'`, `'de'`, `'pt-BR'`, `'es'`, `'ca'`, `'fr'`, `'nl'`, `'ja'`, `'da'`, `'pl'`, `'ro'`, `'ru'`, `'tr'`). Defaults to `'en'`                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `branding`           | `boolean`                                                         | No       | Show the "Powered by Templatical" footer. Defaults to `true`. Set to `false` to hide it                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `smallScreenNotice`  | `boolean`                                                         | No       | Show a "use a larger screen" notice instead of the editor on viewports narrower than ~768px. Defaults to `true`. The drag-and-drop editor is a desktop-class tool and can't lay out usably on a phone. Set to `false` to render the editor at any width if you handle small screens yourself                                                                                                                                                                                                                                   |
 | `lint`               | `LintOptions`                                                     | No       | Template linter configuration. `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. Unset, linting starts at editor mount. `disabled: true` skips the import entirely and hides the sidebar tab and inline badges. See [Quality options](/quality/options)                                                                                                                                                                                                                                                     |
@@ -5688,7 +5688,7 @@ Any method may reject. The editor reports the failure through `onError` and leav
 
   During a session, plain clicks add or remove blocks and a bar over the canvas shows the count with Save and Cancel. Clicking inside a section picks the whole section — section children aren't individually savable, since a section carries its columns and their contents with it. Escape cancels, Enter confirms.
 
-  ![A pick session on the canvas — two picked blocks outlined, with a floating bar below reading "2 block(s) selected" beside Cancel and Save Block](/images/saved-blocks-pick-selector.png)
+  ![A pick session on the canvas — two picked blocks outlined, with a floating bar below reading "2 blocks selected" beside Cancel and Save Block](/images/saved-blocks-pick-selector.png)
 
   Confirming opens a dialog asking for a name and an optional **category**, suggesting the ones already in use. The preview lists blocks in pick order, each row draggable by its grip handle — or Arrow Up / Arrow Down with the handle focused. Whatever order the list ends in is the order the blocks are stored in.
 
@@ -12300,6 +12300,10 @@ const editor = await init({
 | `nl` | Dutch |
 | `ja` | Japanese |
 | `da` | Danish |
+| `pl` | Polish |
+| `ro` | Romanian |
+| `ru` | Russian |
+| `tr` | Turkish |
 
 ## Locale resolution
 
@@ -12424,6 +12428,8 @@ To add a new language:
 2. Translate all string values, keeping the same key structure, and annotate the object with `typeof en` (see the example below)
 3. Run `pnpm run typecheck` — the `typeof en` annotation makes missing, extra, or misnested keys fail at compile time
 4. Run `pnpm run test` to verify placeholder parity — tests check that every `{placeholder}` token in the English strings also appears in your translations
+
+Use a `{ one, other }` plural entry for a string whose number must agree with a word. A language can add `few` and `many` forms, as Polish and Russian do. `Intl.PluralRules` selects the form for the locale; missing `few` or `many` forms fall back to `other`. A guard test rejects a string with `{count}` that is not a plural entry.
 
 There is no registration step. The supported-locale list is derived from the files in `locales/` at build time, so dropping in `<locale>.ts` is all it takes — `init({ locale: '<locale>' })` picks it up automatically.
 
@@ -18004,6 +18010,8 @@ packages/quality/src/localization/messages/
   index.ts    ← exports formatLocalizationMessage(), getLocalizationMessages()
 ```
 
+Each listed message directory and the vague-text dictionary also contains `pl.ts`, `ro.ts`, `ru.ts`, and `tr.ts` for Polish, Romanian, Russian, and Turkish.
+
 ## Adding a locale
 
 You need one message file per linter and optionally a vague-text dictionary. Drop the files and they're picked up automatically — every locale registry is built at compile time via `import.meta.glob`, so there's no map to update.
@@ -18127,7 +18135,7 @@ Create `localization/messages/<lang>.ts` from `localization/messages/en.ts`. Use
 
 Translate both `message` and `suggestion` for `localization.untranslated`, `localization.stale`, and `localization.merge-tags-differ`. Preserve every `{field}` placeholder in both fields. `import.meta.glob` loads the file automatically; no registry edit is needed. `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` exposes the bundled locale keys; `getLocalizationMessages` and `formatLocalizationMessage` use the new map.
 
-Update `tests/localization/messages.test.ts`: include the added locale in the expected `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` list and extend rule-key and placeholder parity checks to the new map, comparing both `message` and `suggestion` with English. The current cases compare `en` and `de`. Then run `pnpm --filter @templatical/quality run typecheck` and `pnpm --filter @templatical/quality run test`. Call `formatLocalizationMessage` for the new locale and verify that both returned fields are translated and the `{field}` parameter is substituted.
+Update `tests/localization/messages.test.ts`: include the added locale in the expected `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` list and extend rule-key and placeholder parity checks to the new map, comparing both `message` and `suggestion` with English. The tests discover every locale file and also compare `en` and `de` explicitly. Then run `pnpm --filter @templatical/quality run typecheck` and `pnpm --filter @templatical/quality run test`. Call `formatLocalizationMessage` for the new locale and verify that both returned fields are translated and the `{field}` parameter is substituted.
 
 ---
 
@@ -19252,7 +19260,7 @@ You're not building a customer-facing product — you need a controlled tool for
 
 **Templatical fits because:**
 - Self-hostable in full.
-- UI in 9 languages and language versions of a template: English, German, Portuguese, Spanish, Catalan, French, Dutch, Japanese and Danish UI, plus opt-in [template language versions](/guide/localized-templates).
+- Multilingual UI and language versions of a template: English, German, Portuguese, Spanish, Catalan, French, Dutch, Japanese, Danish, Polish, Romanian, Russian and Turkish UI, plus opt-in [template language versions](/guide/localized-templates).
 - TypeScript-strict end-to-end, which makes it easy to wire into existing internal tooling and codegen pipelines.
 
 **Likely setup:** [`@templatical/editor`](https://www.npmjs.com/package/@templatical/editor) inside your internal portal, [`@templatical/renderer`](https://www.npmjs.com/package/@templatical/renderer) in your job runners or send pipeline.
