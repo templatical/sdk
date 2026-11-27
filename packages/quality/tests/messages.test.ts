@@ -30,6 +30,15 @@ const localeCodes = discoveredLocales.map(
 );
 
 describe("quality plural message parity", () => {
+  it("leaves inherited object property names as unknown placeholders in strings", () => {
+    expect(
+      formatMessagePair(
+        { message: "{toString} {name}", suggestion: "{constructor}" },
+        { name: "Ada" },
+      ),
+    ).toEqual({ message: "{toString} Ada", suggestion: "{constructor}" });
+  });
+
   it("keeps the real structure and deliverability forms aligned", () => {
     expect(
       messageParityErrors(

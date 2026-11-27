@@ -16,7 +16,8 @@ export function formatMessagePair(
 ): FormattedMessage {
   const interpolate = (text: string) =>
     text.replace(/\{(\w+)\}/g, (_, key: string) => {
-      const value = params?.[key];
+      const value =
+        params && Object.hasOwn(params, key) ? params[key] : undefined;
       return value === undefined ? `{${key}}` : String(value);
     });
   const resolve = (value: string | PluralString): string => {

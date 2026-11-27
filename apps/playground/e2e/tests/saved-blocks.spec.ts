@@ -414,7 +414,9 @@ test.describe("saved blocks — crowded card confirm", () => {
   /** The strings this spec reads from a locale file. */
   interface LocaleStrings {
     savedBlocks: { deleteConfirmShort: string };
-    time: { daysAgo: { one: string; other: string } };
+    time: {
+      daysAgo: { one: string; few?: string; many?: string; other: string };
+    };
   }
 
   /**
@@ -493,8 +495,9 @@ test.describe("saved blocks — crowded card confirm", () => {
         const oneLine = button.getBoundingClientRect().height;
         button.style.whiteSpace = "";
         if (text) {
-          row.querySelector('[data-testid="saved-block-updated"]')!.textContent =
-            text.stamp;
+          row.querySelector(
+            '[data-testid="saved-block-updated"]',
+          )!.textContent = text.stamp;
         }
         const box = button.getBoundingClientRect();
         return {
@@ -521,10 +524,14 @@ test.describe("saved blocks — crowded card confirm", () => {
       )) as { default: LocaleStrings };
       const label = t.savedBlocks.deleteConfirmShort;
       expect(label, `${locale} label`).toBeTruthy();
+      const form = new Intl.PluralRules(locale).select(280);
+      const entry = t.time.daysAgo;
+      const template =
+        (entry as Record<string, string | undefined>)[form] ?? entry.other;
 
       const row = await measureRow({
         label,
-        stamp: t.time.daysAgo.other.replace("{days}", "280"),
+        stamp: template.replace("{days}", "280"),
       });
       expect(row.height, `${locale} confirm height`).toBe(row.oneLine);
       expect(row.overflow, `${locale} overflow`).toBeLessThanOrEqual(0);
