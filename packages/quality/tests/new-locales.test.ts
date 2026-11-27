@@ -99,6 +99,10 @@ describe("localized lint output", () => {
     expect(duplicateIdMessage("ro", 25)).toBe(
       "25 de apariții ale aceluiași ID de bloc în arbore.",
     );
+    expect(
+      formatStructureMessage("ro", "structure.duplicate-block-id", { count: 2 })
+        .suggestion,
+    ).toBe("Atribuiți fiecărui bloc un ID unic.");
   });
 
   it("uses an unchanged Turkish noun with counts 1 and 5", () => {
