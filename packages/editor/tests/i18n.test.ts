@@ -85,10 +85,14 @@ function placeholderErrors(
     (form) => {
       const baseline = form === "one" ? enValue.one : enValue.other;
       const text = localeValue[form];
-      return text &&
-        getPlaceholders(text).join(",") === getPlaceholders(baseline).join(",")
-        ? []
-        : [`${key}.${form}`];
+      const required = getPlaceholders(baseline);
+      const actual = text ? getPlaceholders(text) : [];
+      const exact = actual.join(",") === required.join(",");
+      const withCount =
+        form === "one" &&
+        !required.includes("{count}") &&
+        actual.join(",") === [...required, "{count}"].sort().join(",");
+      return text && (exact || withCount) ? [] : [`${key}.${form}`];
     },
   );
 }
@@ -316,6 +320,39 @@ describe("plural shape parity", () => {
       "count.one",
       "count.other",
       "count.unexpected",
+    ]);
+  });
+
+  const agentBaseline = {
+    one: "{who} changed a block.",
+    other: "{who} changed {count} blocks.",
+  };
+
+  it("allows a count in one when English one has no count", () => {
+    const locale = {
+      one: "{who} изменил {count} блок.",
+      other: "{who} изменил {count} блоков.",
+    };
+    expect(placeholderErrors(agentBaseline, locale, "agent")).toEqual([]);
+  });
+
+  it("still rejects another extra placeholder in one", () => {
+    const locale = {
+      one: "{who} и {who2} изменили {count} блок.",
+      other: "{who} изменил {count} блоков.",
+    };
+    expect(placeholderErrors(agentBaseline, locale, "agent")).toEqual([
+      "agent.one",
+    ]);
+  });
+
+  it("still rejects a missing English placeholder in one", () => {
+    const locale = {
+      one: "Изменён {count} блок.",
+      other: "{who} изменил {count} блоков.",
+    };
+    expect(placeholderErrors(agentBaseline, locale, "agent")).toEqual([
+      "agent.one",
     ]);
   });
 });
