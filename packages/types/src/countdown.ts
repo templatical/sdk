@@ -21,6 +21,8 @@ const COUNTDOWN_LABELS = {
   ca: "Compta enrere",
   ja: "カウントダウン",
   da: "Nedtælling",
+  pl: "Odliczanie",
+  ru: "Обратный отсчёт",
 } as const;
 
 /** Locales covered by the countdown alt text table. */
