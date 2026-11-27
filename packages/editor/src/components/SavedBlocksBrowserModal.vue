@@ -48,6 +48,15 @@ const confirmDeleteId = ref<string | null>(null);
 const renamingId = ref<string | null>(null);
 const renameDraft = ref("");
 const renameCategoryDraft = ref("");
+const renameCategoryOptions = computed(() => {
+  const categories = savedBlocks.categoryList.value ?? [];
+  const current = savedBlocks.savedBlocks.value.find(
+    (block) => block.id === renamingId.value,
+  )?.category;
+  return current?.trim() && !categories.includes(current)
+    ? [...categories, current]
+    : categories;
+});
 const renameInput = ref<HTMLInputElement | null>(null);
 const searchInput = ref<HTMLInputElement | null>(null);
 const confirmButton = ref<HTMLButtonElement | null>(null);
@@ -281,15 +290,19 @@ async function commitRename(id: string): Promise<void> {
   // otherwise fire a second, unwanted update.
   if (renamingId.value !== id) return;
   const nextName = renameDraft.value.trim();
-  const nextCategory = renameCategoryDraft.value.trim();
   const current = savedBlocks.savedBlocks.value.find((b) => b.id === id);
+  const currentCategory = current?.category ?? "";
+  const nextCategory =
+    renameCategoryDraft.value === currentCategory
+      ? currentCategory
+      : renameCategoryDraft.value.trim();
 
   // An empty name is not a rename — fall back to what's stored, so clearing
   // the field and blurring can't wipe the entry's name.
   const patch: Partial<{ name: string; category: string }> = {};
   if (nextName && nextName !== current?.name) patch.name = nextName;
   // "" is meaningful here: it clears the category. Only skip when unchanged.
-  if (nextCategory !== (current?.category ?? "")) patch.category = nextCategory;
+  if (nextCategory !== currentCategory) patch.category = nextCategory;
 
   // Skip the round-trip when nothing actually changed.
   if (Object.keys(patch).length === 0) {
@@ -440,7 +453,10 @@ function handleKeydown(event: KeyboardEvent): void {
           </div>
 
           <!-- Suggestions for the inline category editor, shared by every row -->
-          <datalist id="tpl-saved-block-browser-categories">
+          <datalist
+            v-if="!savedBlocks.usesCategoryList.value"
+            id="tpl-saved-block-browser-categories"
+          >
             <option
               v-for="option in savedBlocks.categories.value"
               :key="option"
@@ -498,7 +514,27 @@ function handleKeydown(event: KeyboardEvent): void {
                     @keydown.enter.prevent.stop="commitRenameByKey(item.id)"
                     @keydown.esc.prevent.stop="cancelRenameByKey(item.id)"
                   />
+                  <select
+                    v-if="savedBlocks.usesCategoryList.value"
+                    v-model="renameCategoryDraft"
+                    data-testid="saved-blocks-edit-category-select"
+                    :aria-label="t.savedBlocks.category"
+                    class="tpl:h-7 tpl:w-full tpl:rounded-md tpl:border tpl:px-2 tpl:text-xs tpl:outline-none tpl:focus:border-[var(--tpl-primary)] tpl:focus:shadow-[var(--tpl-ring)] tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg)] tpl:text-[var(--tpl-text)]"
+                    :disabled="savedBlocks.categoryList.value === null"
+                    @keydown.enter.prevent.stop="commitRenameByKey(item.id)"
+                    @keydown.esc.prevent.stop="cancelRenameByKey(item.id)"
+                  >
+                    <option value="">{{ t.savedBlocks.noCategory }}</option>
+                    <option
+                      v-for="option in renameCategoryOptions"
+                      :key="option"
+                      :value="option"
+                    >
+                      {{ option }}
+                    </option>
+                  </select>
                   <input
+                    v-else
                     v-model="renameCategoryDraft"
                     type="text"
                     data-testid="saved-blocks-edit-category"

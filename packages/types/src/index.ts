@@ -120,6 +120,7 @@ export {
 export type {
   SavedBlock,
   SavedBlockInput,
+  SavedBlockInsertMeta,
   SavedBlockPatch,
   SavedBlocksListParams,
   SavedBlocksOptions,

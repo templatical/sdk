@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick, reactive } from 'vue';
-import { mount } from '@vue/test-utils';
+import { defineComponent, h, nextTick, reactive, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createSectionBlock, createTitleBlock } from '@templatical/types';
-import type { SavedBlock, SavedBlocksProvider } from '@templatical/types';
+import type { Block, SavedBlock, SavedBlocksProvider } from '@templatical/types';
 import {
   useSavedBlocksFeature,
   type UseSavedBlocksFeatureReturn,
@@ -30,8 +30,13 @@ function withFeature(options: {
   provider?: SavedBlocksProvider;
   addBlock?: ReturnType<typeof vi.fn>;
   previewMode?: boolean;
+  onError?: (error: Error) => void;
 }) {
-  const addBlock = options.addBlock ?? vi.fn();
+  const content = ref<{ blocks: Block[] }>({ blocks: [] });
+  const addBlock = options.addBlock ?? vi.fn((block: Block, _section?: string, _column?: number, index?: number) => {
+    if (index === undefined) content.value.blocks.push(block);
+    else content.value.blocks.splice(index, 0, block);
+  });
   const provider = options.provider ?? createMockProvider();
   const state = reactive({ previewMode: options.previewMode ?? false });
   let feature!: UseSavedBlocksFeatureReturn;
@@ -41,14 +46,15 @@ function withFeature(options: {
       setup() {
         feature = useSavedBlocksFeature({
           provider,
-          editor: { addBlock, state },
+          editor: { addBlock, state, content },
+          onError: options.onError,
         });
         return () => h('div');
       },
     }),
   );
 
-  return { feature, addBlock, provider, state, wrapper };
+  return { feature, addBlock, content, provider, state, wrapper };
 }
 
 describe('useSavedBlocksFeature', () => {
@@ -179,6 +185,86 @@ describe('useSavedBlocksFeature', () => {
   });
 
   describe('insert', () => {
+    it('notifies after insert with fresh top-level ids in content order', () => {
+      const onInserted = vi.fn();
+      const a = createTitleBlock();
+      const b = createTitleBlock();
+      const saved: SavedBlock = { id: 'saved', name: 'Pair', content: [a, b] };
+      const { feature, content } = withFeature({
+        provider: createMockProvider({ onInserted }),
+      });
+
+      feature.insert(saved, 0);
+
+      const blockIds = content.value.blocks.map((block) => block.id);
+      expect(blockIds).toHaveLength(2);
+      expect(blockIds[0]).not.toBe(a.id);
+      expect(blockIds[1]).not.toBe(b.id);
+      expect(onInserted).toHaveBeenCalledOnce();
+      expect(onInserted).toHaveBeenCalledWith(saved, { blockIds });
+    });
+
+    it('reports inserted ids in their final canvas order', () => {
+      const onInserted = vi.fn();
+      const a = createTitleBlock();
+      const b = createTitleBlock();
+      let landed: Block[] = [];
+      const addBlock = vi.fn((block: Block) => landed.unshift(block));
+      const { feature, content } = withFeature({ provider: createMockProvider({ onInserted }), addBlock });
+      landed = content.value.blocks;
+      const saved: SavedBlock = { id: 'saved', name: 'Pair', content: [a, b] };
+
+      feature.insert(saved, undefined);
+
+      expect(content.value.blocks).toHaveLength(2);
+      expect(onInserted).toHaveBeenCalledWith(saved, {
+        blockIds: content.value.blocks.map((block) => block.id),
+      });
+    });
+
+    it('excludes refused blocks and does not notify when none lands', () => {
+      const onInserted = vi.fn();
+      const a = createTitleBlock();
+      const b = createTitleBlock();
+      let landed: Block[] = [];
+      const addBlock = vi.fn((block: Block) => {
+        if (addBlock.mock.calls.length === 2) landed.push(block);
+      });
+      const { feature, content } = withFeature({ provider: createMockProvider({ onInserted }), addBlock });
+      landed = content.value.blocks;
+      const saved: SavedBlock = { id: 'saved', name: 'Pair', content: [a, b] };
+      feature.insert(saved, undefined);
+      expect(content.value.blocks).toHaveLength(1);
+      expect(onInserted).toHaveBeenCalledWith(saved, {
+        blockIds: [content.value.blocks[0].id],
+      });
+
+      content.value.blocks.splice(0);
+      addBlock.mockImplementation(() => {});
+      onInserted.mockClear();
+      feature.insert(saved, undefined);
+      expect(content.value.blocks).toHaveLength(0);
+      expect(onInserted).not.toHaveBeenCalled();
+    });
+
+    it('reports a throwing insert handler without undoing the insert', () => {
+      const error = new Error('analytics failed');
+      const onError = vi.fn();
+      const onInserted = vi.fn(() => { throw error; });
+      const saved: SavedBlock = { id: 'saved', name: 'One', content: [createTitleBlock()] };
+      const { feature, content } = withFeature({
+        provider: createMockProvider({ onInserted }), onError,
+      });
+
+      feature.insert(saved, undefined);
+
+      expect(content.value.blocks).toHaveLength(1);
+      expect(onInserted).toHaveBeenCalledWith(saved, {
+        blockIds: [content.value.blocks[0].id],
+      });
+      expect(onError).toHaveBeenCalledWith(error);
+    });
+
     it('adds every block and regenerates their ids', () => {
       const { feature, addBlock } = withFeature({});
       const a = createTitleBlock();
@@ -272,6 +358,44 @@ describe('useSavedBlocksFeature', () => {
   });
 
   describe('availability', () => {
+    it('fetches categories lazily on each browser and save-dialog open', async () => {
+      const listCategories = vi.fn().mockResolvedValue(['Promos']);
+      const provider = createMockProvider({ listCategories });
+      const { feature } = withFeature({ provider });
+      await nextTick();
+      expect(listCategories).not.toHaveBeenCalled();
+
+      feature.openBrowser();
+      await nextTick();
+      expect(listCategories).toHaveBeenCalledTimes(1);
+      feature.closeBrowser();
+      feature.openBrowser();
+      await nextTick();
+      expect(listCategories).toHaveBeenCalledTimes(2);
+
+      feature.startPicking('picked');
+      feature.confirmPicking();
+      await nextTick();
+      expect(listCategories).toHaveBeenCalledTimes(3);
+    });
+
+    it('reports a category fetch failure without closing the browser', async () => {
+      const error = new Error('category endpoint failed');
+      const onError = vi.fn();
+      const provider = createMockProvider({
+        listCategories: vi.fn().mockRejectedValue(error),
+      });
+      const { feature } = withFeature({ provider, onError });
+
+      feature.openBrowser();
+      await nextTick();
+      await flushPromises();
+
+      expect(onError).toHaveBeenCalledWith(error);
+      expect(feature.headless.categoryListStatus.value).toBe('failed');
+      expect(feature.isBrowserOpen.value).toBe(true);
+    });
+
     it('defaults to available', async () => {
       const provider = createMockProvider();
       const { feature } = withFeature({ provider });
@@ -346,7 +470,7 @@ describe('useSavedBlocksFeature', () => {
           setup() {
             feature = useSavedBlocksFeature({
               provider,
-              editor: { addBlock: vi.fn(), state: reactive({ previewMode: false }) },
+              editor: { addBlock: vi.fn(), content: ref({ blocks: [] }), state: reactive({ previewMode: false }) },
               onError,
             });
             return () => h('div');

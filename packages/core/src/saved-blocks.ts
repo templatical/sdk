@@ -31,6 +31,16 @@ export interface UseSavedBlocksReturn {
    * are strings with no given order.
    */
   categories: ComputedRef<string[]>;
+  /** Whether the provider supplies an authoritative category list. */
+  hasCategoryList: ComputedRef<boolean>;
+  /** Use the host list until a fetch fails, then resume only after success. */
+  usesCategoryList: ComputedRef<boolean>;
+  /** Normalized host categories, or `null` until the first successful fetch. */
+  categoryList: Ref<string[] | null>;
+  /** Progress of the latest category-list fetch. */
+  categoryListStatus: Ref<"idle" | "loading" | "ready" | "failed">;
+  /** Fetch and normalize host categories; reports and rethrows failures. */
+  loadCategories: () => Promise<void>;
   /**
    * Whether the provider supplied each mutation at all — `false` on the
    * provider means the capability does not exist for this user, and the UI
@@ -85,6 +95,18 @@ export function useSavedBlocks(
 
   const savedBlocks = ref<SavedBlock[]>([]);
   const isLoading = ref(false);
+  const hasCategoryList = computed(
+    () => typeof provider.listCategories === "function",
+  );
+  const categoryListFailed = ref(false);
+  const usesCategoryList = computed(
+    () => hasCategoryList.value && !categoryListFailed.value,
+  );
+  const categoryList = ref<string[] | null>(null);
+  const categoryListStatus = ref<"idle" | "loading" | "ready" | "failed">(
+    "idle",
+  );
+  let categoryRequestToken = 0;
 
   const categories = computed(() => {
     const seen = new Set<string>();
@@ -138,6 +160,38 @@ export function useSavedBlocks(
       throw error;
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  async function loadCategories(): Promise<void> {
+    if (!provider.listCategories) return;
+    const requestToken = ++categoryRequestToken;
+    categoryListStatus.value = "loading";
+    try {
+      const values = await provider.listCategories();
+      if (!Array.isArray(values)) {
+        throw new TypeError(
+          "[Templatical] Saved blocks: listCategories() must resolve to an array.",
+        );
+      }
+      const seen = new Set<string>();
+      for (const value of values) {
+        if (typeof value !== "string") continue;
+        const category = value.trim();
+        if (category) seen.add(category);
+      }
+      if (requestToken === categoryRequestToken) {
+        categoryList.value = [...seen];
+        categoryListStatus.value = "ready";
+        categoryListFailed.value = false;
+      }
+    } catch (error) {
+      if (requestToken === categoryRequestToken) {
+        categoryListStatus.value = "failed";
+        categoryListFailed.value = true;
+        options.onError?.(error as Error);
+      }
+      throw error;
     }
   }
 
@@ -222,6 +276,11 @@ export function useSavedBlocks(
     savedBlocks,
     isLoading,
     categories,
+    hasCategoryList,
+    usesCategoryList,
+    categoryList,
+    categoryListStatus,
+    loadCategories,
     canCreate,
     canUpdate,
     canDelete,
