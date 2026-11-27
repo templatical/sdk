@@ -67,6 +67,12 @@ describe("plural", () => {
       }),
     ).toBe("Ada: 1 {missing}");
   });
+
+  it("leaves inherited object property names as unknown placeholders", () => {
+    expect(plural({ one: "one", other: "{toString} {count}" }, 2, "en")).toBe(
+      "{toString} 2",
+    );
+  });
 });
 
 describe("isPluralString", () => {

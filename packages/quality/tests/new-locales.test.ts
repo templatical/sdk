@@ -41,9 +41,13 @@ describe("all quality message locales", () => {
     }
     for (const locale of ["pl", "ro", "ru", "tr"]) {
       it(`${category} discovers ${locale}`, () => {
+        const module = modules[`../src/${category}/messages/${locale}.ts`];
+        if (!module) {
+          throw new Error(`Missing ${category} message module for ${locale}`);
+        }
         expect(
-          modules[`../src/${category}/messages/${locale}.ts`]?.default,
-        ).toBeDefined();
+          Object.keys(module.default as Record<string, unknown>).sort(),
+        ).toEqual(Object.keys(en as Record<string, unknown>).sort());
       });
     }
   }

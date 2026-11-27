@@ -45,6 +45,8 @@ export function plural(
           : entry.other;
   const values = { ...params, count };
   return template.replace(/\{(\w+)\}/g, (placeholder, key: string) =>
-    key in values ? String(values[key as keyof typeof values]) : placeholder,
+    Object.hasOwn(values, key)
+      ? String(values[key as keyof typeof values])
+      : placeholder,
   );
 }
