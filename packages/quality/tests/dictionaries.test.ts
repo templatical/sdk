@@ -22,7 +22,12 @@ const locales = Object.entries(dictionaries)
 describe("dictionaries", () => {
   it("includes Romanian click-here variants in both vague-text lists", () => {
     const dict = getDictionary("ro");
-    for (const phrase of ["fă clic aici", "apasă aici"]) {
+    for (const phrase of [
+      "fă clic aici",
+      "faceți clic aici",
+      "apasă aici",
+      "apăsați aici",
+    ]) {
       expect(dict.vagueLinkText).toContain(phrase);
       expect(dict.vagueButtonLabels).toContain(phrase);
     }

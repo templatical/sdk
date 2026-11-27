@@ -13,11 +13,13 @@ const ro: typeof en = {
     "acest link",
     "link",
     "apasă aici",
+    "apăsați aici",
   ],
   vagueButtonLabels: [
     "faceți clic aici",
     "fă clic aici",
     "apasă aici",
+    "apăsați aici",
     "apasă",
     "trimite",
     "continuă",

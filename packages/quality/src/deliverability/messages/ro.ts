@@ -5,17 +5,17 @@ const ro: typeof en = {
     message:
       "Textul linkului arată {textHost}, dar linkul duce la {linkHost}. Filtrele antispam pot considera astfel de linkuri phishing.",
     suggestion:
-      "Fă textul să corespundă destinației sau folosește cuvinte în loc de adresă.",
+      "Faceți ca textul să corespundă destinației sau folosiți cuvinte în loc de adresă.",
   },
   "deliverability.url-shortener": {
     message:
       "Acest link trece prin serviciul de scurtare {host}. Filtrele antispam suspectează linkurile scurtate deoarece ascund destinația.",
-    suggestion: "Trimite direct la destinație.",
+    suggestion: "Trimiteți direct la destinație.",
   },
   "deliverability.ip-address-url": {
     message:
       "Acest link duce la adresa IP {host}, nu la un domeniu. Filtrele antispam pot marca astfel de linkuri ca spam.",
-    suggestion: "Folosește un link către domeniul tău.",
+    suggestion: "Folosiți un link către domeniul dumneavoastră.",
   },
   "deliverability.low-text": {
     message: {
@@ -24,7 +24,7 @@ const ro: typeof en = {
       other:
         "Acest e-mail conține imagini, dar numai {count} de caractere de text (minimum: {min}). Unele filtre antispam penalizează mesajele cu prea puțin text, iar cititorii care blochează imaginile nu văd aproape nimic.",
     },
-    suggestion: "Adaugă text care transmite mesajul.",
+    suggestion: "Adăugați text care transmite mesajul.",
   },
 };
 
