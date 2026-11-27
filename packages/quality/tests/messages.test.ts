@@ -7,6 +7,83 @@ import {
   SUPPORTED_MESSAGE_LOCALES,
 } from "../src/accessibility/messages";
 import { ACCESSIBILITY_RULES } from "../src";
+import type { PluralString } from "@templatical/types";
+import { formatMessagePair } from "../src/format-message";
+import { messageParityErrors } from "./helpers/messageParity";
+import structureEn from "../src/structure/messages/en";
+import structureDe from "../src/structure/messages/de";
+import deliverabilityEn from "../src/deliverability/messages/en";
+import deliverabilityDe from "../src/deliverability/messages/de";
+
+describe("quality plural message parity", () => {
+  it("keeps the real structure and deliverability forms aligned", () => {
+    expect(
+      messageParityErrors(
+        structureEn["structure.duplicate-block-id"],
+        structureDe["structure.duplicate-block-id"],
+      ),
+    ).toEqual([]);
+    expect(
+      messageParityErrors(
+        deliverabilityEn["deliverability.low-text"],
+        deliverabilityDe["deliverability.low-text"],
+      ),
+    ).toEqual([]);
+  });
+  it("accepts extra few and many forms with other placeholders", () => {
+    expect(
+      messageParityErrors(
+        {
+          message: { one: "{count} item", other: "{count} items" },
+          suggestion: "",
+        },
+        {
+          message: {
+            one: "{count} plik",
+            few: "{count} pliki",
+            many: "{count} plików",
+            other: "{count} pliku",
+          },
+          suggestion: "",
+        },
+      ),
+    ).toEqual([]);
+  });
+  it("rejects an unrelated extra form", () => {
+    expect(
+      messageParityErrors(
+        {
+          message: { one: "{count} item", other: "{count} items" },
+          suggestion: "",
+        },
+        {
+          message: {
+            one: "{count} plik",
+            other: "{count} pliku",
+            unexpected: "extra",
+          } as PluralString,
+          suggestion: "",
+        },
+      ),
+    ).toEqual(["message"]);
+  });
+  it("formats a plural suggestion using the lint locale", () => {
+    expect(
+      formatMessagePair(
+        {
+          message: "Check",
+          suggestion: {
+            one: "{count} Datei",
+            few: "{count} Dateien",
+            other: "{count} Dateien",
+          },
+        },
+        { count: 2 },
+        "ro",
+      ),
+    ).toEqual({ message: "Check", suggestion: "2 Dateien" });
+  });
+});
 
 describe("rule messages", () => {
   it("en and de share the same key set", () => {
@@ -43,7 +120,10 @@ describe("rule messages", () => {
       length: 200,
       max: 125,
     });
-    expect(out).toEqual({ message: "Alt text is 200 characters.", suggestion: "Keep alt text under 125 characters." });
+    expect(out).toEqual({
+      message: "Alt text is 200 characters.",
+      suggestion: "Keep alt text under 125 characters.",
+    });
   });
 
   it("uses the German template when locale=de", () => {

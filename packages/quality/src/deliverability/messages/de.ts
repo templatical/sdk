@@ -18,8 +18,11 @@ const de: typeof en = {
     suggestion: "Verlinke auf deine Domain.",
   },
   "deliverability.low-text": {
-    message:
-      "Diese E-Mail enthält Bilder, aber nur {count} Zeichen Text (weniger als {min}). Manche Spamfilter bewerten bildlastige E-Mails mit wenig Text negativ, und wer Bilder blockiert, sieht fast nichts.",
+    message: {
+      one: "Diese E-Mail enthält Bilder, aber nur {count} Zeichen Text (weniger als {min}). Manche Spamfilter bewerten bildlastige E-Mails mit wenig Text negativ, und wer Bilder blockiert, sieht fast nichts.",
+      other:
+        "Diese E-Mail enthält Bilder, aber nur {count} Zeichen Text (weniger als {min}). Manche Spamfilter bewerten bildlastige E-Mails mit wenig Text negativ, und wer Bilder blockiert, sieht fast nichts.",
+    },
     suggestion: "Ergänze Text, der die Botschaft trägt.",
   },
 };

@@ -7,6 +7,7 @@ import {
   SUPPORTED_STRUCTURE_MESSAGE_LOCALES,
 } from "../../src/structure/messages";
 import { STRUCTURE_RULES } from "../../src";
+import { messageParityErrors } from "../helpers/messageParity";
 
 describe("structure rule messages", () => {
   it("en and de share the same key set", () => {
@@ -36,12 +37,8 @@ describe("structure rule messages", () => {
   });
 
   it("placeholders match between locales for every key", () => {
-    const placeholders = (s: { message: string; suggestion: string }) =>
-      Array.from((s.message + " " + s.suggestion).matchAll(/\{(\w+)\}/g))
-        .map((m) => m[1])
-        .sort();
     for (const key of Object.keys(en) as Array<keyof typeof en>) {
-      expect(placeholders(de[key])).toEqual(placeholders(en[key]));
+      expect(messageParityErrors(en[key], de[key]), key).toEqual([]);
     }
   });
 
@@ -61,6 +58,24 @@ describe("structure rule messages", () => {
       message: "Block id appears 3 times in the tree.",
       suggestion: "Give each block a unique id.",
     });
+  });
+
+  it("uses the singular English form for one duplicate id", () => {
+    expect(
+      formatStructureMessage("en", "structure.duplicate-block-id", { count: 1 })
+        .message,
+    ).toBe("Block id appears 1 time in the tree.");
+  });
+
+  it("keeps the German -mal wording for one and three duplicates", () => {
+    expect(
+      formatStructureMessage("de", "structure.duplicate-block-id", { count: 1 })
+        .message,
+    ).toBe("Block-ID erscheint 1-mal im Baum.");
+    expect(
+      formatStructureMessage("de", "structure.duplicate-block-id", { count: 3 })
+        .message,
+    ).toBe("Block-ID erscheint 3-mal im Baum.");
   });
 
   it("uses the German template when locale=de", () => {

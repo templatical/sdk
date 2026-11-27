@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from "../../../composables/useI18n";
-import type { CustomBlockRepeatableField } from "@templatical/types";
+import { plural, type CustomBlockRepeatableField } from "@templatical/types";
 import { Plus, Trash2 } from "@lucide/vue";
-import { computed } from "vue";
+import { computed, inject } from "vue";
+import { UI_LOCALE_KEY } from "../../../keys";
 import { resolveFieldComponent } from "./index";
 import FieldWrapper from "./FieldWrapper.vue";
 import { addItemBtnClass } from "../../../constants/styleConstants";
@@ -18,7 +19,8 @@ const emit = defineEmits<{
   (e: "update:modelValue", value: Record<string, unknown>[]): void;
 }>();
 
-const { t, format } = useI18n();
+const { t } = useI18n();
+const uiLocale = inject(UI_LOCALE_KEY, undefined);
 
 const items = computed(() => props.modelValue || []);
 
@@ -129,9 +131,11 @@ function updateItemField(index: number, key: string, value: unknown): void {
         class="tpl:m-0 tpl:text-center tpl:text-xs tpl:text-[var(--tpl-text-dim)]"
       >
         {{
-          format(t.customBlocks.fields.minItemsRequired, {
-            count: field.minItems ?? 0,
-          })
+          plural(
+            t.customBlocks.fields.minItemsRequired,
+            field.minItems ?? 0,
+            uiLocale ?? "en",
+          )
         }}
       </p>
     </div>

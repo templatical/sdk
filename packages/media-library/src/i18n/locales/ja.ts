@@ -53,7 +53,10 @@ const translations: typeof en = {
     deleteWarningUsageNote:
       "次のファイルはテンプレートで使用されています。削除するとテンプレートが正しく表示されなくなる可能性があります。",
     deleteAnyway: "削除する",
-    usedInTemplates: "{count} 件のテンプレートで使用中",
+    usedInTemplates: {
+      one: "{count} 件のテンプレートで使用中",
+      other: "{count} 件のテンプレートで使用中",
+    },
     viewGrid: "グリッド表示",
     viewList: "リスト表示",
     showFolders: "フォルダーを表示",
@@ -67,8 +70,11 @@ const translations: typeof en = {
     replaceWarningTitle: "ファイルを差し替え",
     replaceWarningMessage:
       "このファイルを差し替えます。差し替えるファイルの拡張子は同じ（{extension}）である必要があります。",
-    replaceWarningUsageNote:
-      "このファイルは {count} 件のテンプレートで使用されています。差し替え後に確認してください。",
+    replaceWarningUsageNote: {
+      one: "このファイルは {count} 件のテンプレートで使用されています。差し替え後に確認してください。",
+      other:
+        "このファイルは {count} 件のテンプレートで使用されています。差し替え後に確認してください。",
+    },
     replaceSelectFile: "差し替えるファイルを選択",
     replace: "差し替える",
     replacing: "差し替え中...",

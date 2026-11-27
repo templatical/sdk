@@ -50,7 +50,10 @@ const es = {
     deleteWarningUsageNote:
       "Los siguientes archivos se utilizan en plantillas. Si los eliminas, es posible que esas plantillas dejen de funcionar correctamente.",
     deleteAnyway: "Eliminar",
-    usedInTemplates: "Usado en {count} plantilla(s)",
+    usedInTemplates: {
+      one: "Usado en {count} plantilla",
+      other: "Usado en {count} plantillas",
+    },
     viewGrid: "Vista de cuadrícula",
     viewList: "Vista de lista",
     showFolders: "Mostrar carpetas",
@@ -64,8 +67,11 @@ const es = {
     replaceWarningTitle: "Reemplazar archivo",
     replaceWarningMessage:
       "Estás a punto de reemplazar este archivo. El archivo de reemplazo debe tener la misma extensión ({extension}).",
-    replaceWarningUsageNote:
-      "Este archivo se utiliza en {count} plantilla(s). Revísalas después de reemplazarlo.",
+    replaceWarningUsageNote: {
+      one: "Este archivo se utiliza en {count} plantilla. Revísala después de reemplazarlo.",
+      other:
+        "Este archivo se utiliza en {count} plantillas. Revísalas después de reemplazarlo.",
+    },
     replaceSelectFile: "Seleccionar archivo de reemplazo",
     replace: "Reemplazar",
     replacing: "Reemplazando...",

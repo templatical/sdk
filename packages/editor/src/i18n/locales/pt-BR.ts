@@ -147,9 +147,9 @@ const ptBR: typeof en = {
   // updated line, saved blocks, comments and version history.
   time: {
     justNow: "Agora mesmo",
-    minutesAgo: "há {minutes}min",
-    hoursAgo: "há {hours}h",
-    daysAgo: "há {days}d",
+    minutesAgo: { one: "há {minutes}min", other: "há {minutes}min" },
+    hoursAgo: { one: "há {hours}h", other: "há {hours}h" },
+    daysAgo: { one: "há {days}d", other: "há {days}d" },
   },
 
   // History (undo/redo)
@@ -570,7 +570,10 @@ const ptBR: typeof en = {
       addItem: "Adicionar item",
       removeItem: "Remover",
       maxItemsReached: "Número máximo de itens atingido",
-      minItemsRequired: "Mínimo de {count} itens obrigatório",
+      minItemsRequired: {
+        one: "Mínimo de {count} item obrigatório",
+        other: "Mínimo de {count} itens obrigatórios",
+      },
     },
     toolbar: {
       noDefinition:
@@ -793,7 +796,7 @@ const ptBR: typeof en = {
     delete: "Excluir",
     deleteConfirm: "Excluir este bloco salvo?",
     deleteConfirmShort: "Excluir?",
-    blockCount: "{count} bloco(s)",
+    blockCount: { one: "{count} bloco", other: "{count} blocos" },
     browse: "Explorar Blocos Salvos",
     selectToPreview: "Selecione um bloco salvo para visualizar",
     insertAtBeginning: "No início",
@@ -802,9 +805,15 @@ const ptBR: typeof en = {
     insertPosition: "Posição de inserção",
     close: "Fechar",
     pickToolbar: "Seleção de bloco salvo",
-    pickCount: "{count} bloco(s) selecionado(s)",
+    pickCount: {
+      one: "{count} bloco selecionado",
+      other: "{count} blocos selecionados",
+    },
     pickHint: "Clique nos blocos para adicionar ou remover",
-    savingCount: "Salvando {count} bloco(s):",
+    savingCount: {
+      one: "Salvando {count} bloco:",
+      other: "Salvando {count} blocos:",
+    },
     reorderHint: "Arraste para reordenar — os blocos são salvos nesta ordem",
     reorderHandle: "Reordenar {block}, posição {position} de {total}",
     reorderAnnouncement: "{block} movido para a posição {position} de {total}",
@@ -838,8 +847,7 @@ const ptBR: typeof en = {
     ownedByYou: "Você",
     edited: "editado",
     resolvedBy: "Resolvido por {name}",
-    replyOne: "{count} Resposta",
-    replyMany: "{count} Respostas",
+    replies: { one: "{count} Resposta", other: "{count} Respostas" },
     missingBlock: "Bloco ausente",
   },
   collaboration: {
@@ -864,13 +872,15 @@ const ptBR: typeof en = {
     anAgent: "Um agente",
     agentFor: "{client} para {name}",
     aiFor: "IA (para {name})",
-    agentChangedBlock: "{who} alterou um bloco.",
-    agentChangedBlocks: "{who} alterou {count} blocos.",
+    agentChangedBlocks: {
+      one: "{who} alterou um bloco.",
+      other: "{who} alterou {count} blocos.",
+    },
     agentChangedSettings: "{who} alterou as configurações do template.",
-    agentChangedBlockAndSettings:
-      "{who} alterou um bloco e as configurações do template.",
-    agentChangedBlocksAndSettings:
-      "{who} alterou {count} blocos e as configurações do template.",
+    agentChangedBlocksAndSettings: {
+      one: "{who} alterou um bloco e as configurações do template.",
+      other: "{who} alterou {count} blocos e as configurações do template.",
+    },
     agentUpdatedTemplate: "{who} atualizou o template.",
   },
   ai: {
@@ -975,8 +985,10 @@ const ptBR: typeof en = {
       stop: "Parar",
       placeholder: "Descreva o e-mail desejado ou peça uma alteração neste.",
       loadingHistory: "Carregando a conversa...",
-      appliedChange: "1 alteração aplicada",
-      appliedChanges: "{count} alterações aplicadas",
+      appliedChanges: {
+        one: "{count} alteração aplicada",
+        other: "{count} alterações aplicadas",
+      },
       undone: "Desfeito",
       undo: "Desfazer",
       redo: "Refazer",
@@ -1089,7 +1101,7 @@ const ptBR: typeof en = {
     sizeOutdated: "O conteúdo mudou desde a verificação.",
     sizeError: "Não foi possível verificar o tamanho: {error}",
     learnMore: "Saiba mais",
-    issueCountTooltip: "{count} problema(s)",
+    issueCountTooltip: { one: "{count} problema", other: "{count} problemas" },
   },
 
   smallScreen: {

@@ -28,9 +28,9 @@ const TRANSLATIONS = {
   // below exists to work around.
   time: {
     justNow: "Just now",
-    minutesAgo: "{minutes}m ago",
-    hoursAgo: "{hours}h ago",
-    daysAgo: "{days}d ago",
+    minutesAgo: { one: "{minutes}m ago", other: "{minutes}m ago" },
+    hoursAgo: { one: "{hours}h ago", other: "{hours}h ago" },
+    daysAgo: { one: "{days}d ago", other: "{days}d ago" },
   },
 } as unknown as Translations;
 
@@ -40,9 +40,11 @@ function ago(ms: number): string {
   return new Date(NOW.getTime() - ms).toISOString();
 }
 
-function mountStamp(
-  props: { iso: string; kind?: "updatedAt" | "createdAt"; locale?: string },
-) {
+function mountStamp(props: {
+  iso: string;
+  kind?: "updatedAt" | "createdAt";
+  locale?: string;
+}) {
   return mountEditor(TemplateTimestamp, {
     props: { iso: props.iso, kind: props.kind ?? "updatedAt" },
     provides: {
@@ -75,7 +77,10 @@ describe("TemplateTimestamp", () => {
 
     it("labels a createdAt fallback as created, never as updated", () => {
       // The store said when it made the template, not when it changed it.
-      const wrapper = mountStamp({ iso: ago(3 * 3_600_000), kind: "createdAt" });
+      const wrapper = mountStamp({
+        iso: ago(3 * 3_600_000),
+        kind: "createdAt",
+      });
 
       expect(label(wrapper).text()).toBe("Created 3h ago");
     });

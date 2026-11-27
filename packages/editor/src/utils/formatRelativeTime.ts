@@ -1,12 +1,14 @@
+import { plural, type PluralString } from "@templatical/types";
+
 const MS_PER_MINUTE = 60000;
 const MS_PER_HOUR = 3600000;
 const MS_PER_DAY = 86400000;
 
 export interface RelativeTimeLabels {
   justNow: string;
-  minutesAgo: string;
-  hoursAgo: string;
-  daysAgo: string;
+  minutesAgo: PluralString;
+  hoursAgo: PluralString;
+  daysAgo: PluralString;
 }
 
 /**
@@ -19,10 +21,7 @@ export interface RelativeTimeLabels {
 export function formatRelativeTime(
   dateString: string,
   labels: RelativeTimeLabels,
-  format?: (
-    template: string,
-    values: Record<string, string | number>,
-  ) => string,
+  locale: string,
   maxDays?: number,
 ): string | null {
   const date = new Date(dateString);
@@ -40,22 +39,16 @@ export function formatRelativeTime(
   if (minutes < 1) return labels.justNow;
 
   if (minutes < 60) {
-    return format
-      ? format(labels.minutesAgo, { minutes })
-      : labels.minutesAgo.replace("{minutes}", String(minutes));
+    return plural(labels.minutesAgo, minutes, locale, { minutes });
   }
 
   if (hours < 24) {
-    return format
-      ? format(labels.hoursAgo, { hours })
-      : labels.hoursAgo.replace("{hours}", String(hours));
+    return plural(labels.hoursAgo, hours, locale, { hours });
   }
 
   if (maxDays !== undefined && days >= maxDays) {
     return null;
   }
 
-  return format
-    ? format(labels.daysAgo, { days })
-    : labels.daysAgo.replace("{days}", String(days));
+  return plural(labels.daysAgo, days, locale, { days });
 }

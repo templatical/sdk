@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { plural } from "../src/i18n/plural";
+import { plural } from "@templatical/types";
 
 describe("plural", () => {
   it.each([

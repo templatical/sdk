@@ -6,13 +6,14 @@ import { useI18n } from "../composables";
 import {
   CUSTOM_BLOCK_DEFINITIONS_KEY,
   EDITOR_KEY,
+  UI_LOCALE_KEY,
   SAVED_BLOCKS_KEY,
   requireInject,
 } from "../keys";
 import { getBlockLabel } from "../utils/blockTypeLabels";
 import { LoaderCircle } from "@lucide/vue";
 import { VueDraggable } from "vue-draggable-plus";
-import type { Block } from "@templatical/types";
+import { plural, type Block } from "@templatical/types";
 import { computed, inject, ref, watch } from "vue";
 
 const props = defineProps<{
@@ -32,6 +33,7 @@ const emit = defineEmits<{
 }>();
 
 const { t, format } = useI18n();
+const uiLocale = inject(UI_LOCALE_KEY, undefined);
 const editor = requireInject(EDITOR_KEY, "SaveBlockDialog");
 const savedBlocks = requireInject(SAVED_BLOCKS_KEY, "SaveBlockDialog");
 // Optional: a consumer with no custom blocks never provides definitions, and
@@ -135,7 +137,7 @@ async function handleSave(): Promise<void> {
 
   const blocks = pickedBlocks.value;
   // Defence in depth: never persist an empty saved block (it would list as
-  // "0 block(s)" and insert nothing). Guards a pick set whose ids no longer
+  // "0 blocks" and insert nothing). Guards a pick set whose ids no longer
   // resolve to anything on the canvas.
   if (blocks.length === 0) return;
 
@@ -250,7 +252,13 @@ function handleKeydown(event: KeyboardEvent): void {
         data-testid="saved-blocks-save-summary"
         class="tpl:mb-1.5 tpl:shrink-0 tpl:text-xs tpl:text-[var(--tpl-text-muted)]"
       >
-        {{ format(t.savedBlocks.savingCount, { count: pickedBlocks.length }) }}
+        {{
+          plural(
+            t.savedBlocks.savingCount,
+            pickedBlocks.length,
+            uiLocale ?? "en",
+          )
+        }}
         <span class="tpl:text-[var(--tpl-text-dim)]">{{ summary }}</span>
       </p>
 

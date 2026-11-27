@@ -40,7 +40,7 @@ const translationsStub = {
     emptyState: "No issues — looking good.",
     badgeError: "Has errors",
     badgeWarning: "Has warnings",
-    issueCountTooltip: "{count} issue(s)",
+    issueCountTooltip: { one: "{count} issue", other: "{count} issues" },
     learnMore: "Learn more",
     emailSize: "Email size",
     sizeExplainer: "Gmail cuts off emails over about 102 KB.",
@@ -249,7 +249,7 @@ describe("IssuesPanel", () => {
       },
     ];
     const wrapper = mountPanel(issues);
-    expect(wrapper.find('[title*="2 issue"]').exists()).toBe(true);
+    expect(wrapper.find('[title="2 issues"]').exists()).toBe(true);
   });
 
   it("shows the suggestion and opens the reference safely", () => {

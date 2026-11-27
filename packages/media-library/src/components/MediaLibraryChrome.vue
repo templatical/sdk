@@ -11,10 +11,11 @@ import StorageProgressRing from "./media/StorageProgressRing.vue";
 import { useMediaCategories } from "../composables/useMediaCategories";
 import { useMediaLibraryUI } from "../composables/useMediaLibraryUI";
 import { useMediaLibrary } from "../composable";
-import type {
-  MediaAsset,
-  MediaCategory,
-  MediaProvider,
+import {
+  plural,
+  type MediaAsset,
+  type MediaCategory,
+  type MediaProvider,
 } from "@templatical/types";
 import {
   Check,
@@ -32,9 +33,10 @@ import {
   onBeforeUnmount,
   provide,
   watch,
+  inject,
 } from "vue";
 import type { MediaTranslations } from "../i18n";
-import { MEDIA_LIMITS_KEY } from "../keys";
+import { MEDIA_LIMITS_KEY, UI_LOCALE_KEY } from "../keys";
 
 const props = defineProps<{
   provider: MediaProvider;
@@ -58,6 +60,7 @@ const MediaEditModal = defineAsyncComponent(
 );
 
 const t = computed(() => props.translations);
+const uiLocale = inject(UI_LOCALE_KEY, null);
 const resolvedConfirmTestId = computed(
   () => props.confirmTestId ?? "media-confirm",
 );
@@ -594,9 +597,10 @@ defineExpose({ nestedDialogOpen, handleEscape, library, ui });
                 <span style="color: var(--tpl-text-muted)">
                   -
                   {{
-                    t.mediaLibrary.usedInTemplates.replace(
-                      "{count}",
-                      info.templateCount.toString(),
+                    plural(
+                      t.mediaLibrary.usedInTemplates,
+                      info.templateCount,
+                      uiLocale ?? "en",
                     )
                   }}
                 </span>

@@ -32,5 +32,5 @@ export function formatLocalizationMessage(
   params?: Record<string, string | number>,
 ): { message: string; suggestion: string } {
   const map = getLocalizationMessages(locale);
-  return formatMessagePair(map[ruleId] ?? en[ruleId], params);
+  return formatMessagePair(map[ruleId] ?? en[ruleId], params, locale);
 }

@@ -1,4 +1,6 @@
 // Blocks
+export type { PluralString } from "./plural";
+export { plural, isPluralString } from "./plural";
 export type {
   BaseBlock,
   Block,

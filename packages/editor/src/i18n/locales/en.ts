@@ -1,3 +1,5 @@
+import type { PluralString } from "@templatical/types";
+
 export default {
   localization: {
     tagsDiffer: "Merge tags differ",
@@ -6,7 +8,7 @@ export default {
     notTranslatedCount: {
       one: "{count} not translated",
       other: "{count} not translated",
-    },
+    } as PluralString,
     missingExplanation:
       "Not translated yet. The email shows the {default} text.",
     staleExplanation: "{default} changed since this was translated.",
@@ -15,12 +17,12 @@ export default {
     changedProperties: {
       one: "{count} property differs from {default}.",
       other: "{count} properties differ from {default}.",
-    },
+    } as PluralString,
     resetChanges: "Reset changes",
     staleLanguages: {
       one: "Out of date in {count} language",
       other: "Out of date in {count} languages",
-    },
+    } as PluralString,
     open: "Open",
     resetToDefault: "Reset to {default}",
     hiddenExplanation: "This block isn't in the {language} email.",
@@ -30,37 +32,37 @@ export default {
     translateFields: {
       one: "Translate {count} field",
       other: "Translate {count} fields",
-    },
+    } as PluralString,
     translationConfirmation: {
       one: "Translate all {count} field again?",
       other: "Translate all {count} fields again?",
-    },
+    } as PluralString,
     translateAllFields: {
       one: "Translate all {count} field",
       other: "Translate all {count} fields",
-    },
+    } as PluralString,
     translationDescription:
       "This replaces the current {language} translations, including manual edits. You can undo it.",
     translatedFields: {
       one: "Translated {count} field.",
       other: "Translated {count} fields.",
-    },
+    } as PluralString,
     translationTagsChanged: {
       one: "{count} kept because their tags changed.",
       other: "{count} kept because their tags changed.",
-    },
+    } as PluralString,
     translationSkippedLocked: {
       one: "{count} skipped because someone is editing them.",
       other: "{count} skipped because someone is editing them.",
-    },
+    } as PluralString,
     translationMissing: {
       one: "{count} not returned.",
       other: "{count} not returned.",
-    },
+    } as PluralString,
     translationTooLarge: {
       one: "{count} field is too long to translate.",
       other: "{count} fields are too long to translate.",
-    },
+    } as PluralString,
     translationError: "The translation service said: {message}",
     defaultRefused: "Couldn't make {language} the default language: {reason}",
     defaultLockedReason: "someone else is editing this template",
@@ -74,22 +76,28 @@ export default {
     removeDescription:
       "This deletes the {language} text and changes. You can undo it.",
     defaultChanged: "{language} is now the default language.",
-    missingCount: { one: "{count} missing", other: "{count} missing" },
-    staleCount: { one: "{count} out of date", other: "{count} out of date" },
+    missingCount: {
+      one: "{count} missing",
+      other: "{count} missing",
+    } as PluralString,
+    staleCount: {
+      one: "{count} out of date",
+      other: "{count} out of date",
+    } as PluralString,
     hiddenBeforeDefault: {
       one: "Show the {count} block hidden in {language} first",
       other: "Show the {count} blocks hidden in {language} first",
-    },
+    } as PluralString,
     defaultNotEnabled: "Add {default} to the enabled languages first",
     defaultGaps: {
       one: "{count} field has no {language} text and keeps its {default} text. Translate it first. {default} keeps a copy; later {language} edits mark it out of date.",
       other:
         "{count} fields have no {language} text and keep their {default} text. Translate them first. {default} keeps a copy; later {language} edits mark it out of date.",
-    },
+    } as PluralString,
     defaultRemaining: {
       one: "{count} field is still in {old}.",
       other: "{count} fields are still in {old}.",
-    },
+    } as PluralString,
     translateAllAgain: "Translate everything again…",
     translate: "Translate",
     retranslate: "Re-translate",
@@ -139,9 +147,12 @@ export default {
   // updated line, saved blocks, comments and version history.
   time: {
     justNow: "Just now",
-    minutesAgo: "{minutes}m ago",
-    hoursAgo: "{hours}h ago",
-    daysAgo: "{days}d ago",
+    minutesAgo: {
+      one: "{minutes}m ago",
+      other: "{minutes}m ago",
+    } as PluralString,
+    hoursAgo: { one: "{hours}h ago", other: "{hours}h ago" } as PluralString,
+    daysAgo: { one: "{days}d ago", other: "{days}d ago" } as PluralString,
   },
 
   // History (undo/redo)
@@ -563,7 +574,10 @@ export default {
       addItem: "Add item",
       removeItem: "Remove",
       maxItemsReached: "Maximum items reached",
-      minItemsRequired: "Minimum {count} items required",
+      minItemsRequired: {
+        one: "Minimum {count} item required",
+        other: "Minimum {count} items required",
+      } as PluralString,
     },
     toolbar: {
       noDefinition:
@@ -788,7 +802,10 @@ export default {
     // so the label must stay part of the question (WCAG 2.5.3).
     deleteConfirm: "Delete this saved block?",
     deleteConfirmShort: "Delete?",
-    blockCount: "{count} block(s)",
+    blockCount: {
+      one: "{count} block",
+      other: "{count} blocks",
+    } as PluralString,
     browse: "Browse Saved Blocks",
     selectToPreview: "Select a saved block to preview",
     insertAtBeginning: "At beginning",
@@ -797,9 +814,15 @@ export default {
     insertPosition: "Insert position",
     close: "Close",
     pickToolbar: "Saved block selection",
-    pickCount: "{count} block(s) selected",
+    pickCount: {
+      one: "{count} block selected",
+      other: "{count} blocks selected",
+    } as PluralString,
     pickHint: "Click blocks to add or remove them",
-    savingCount: "Saving {count} block(s):",
+    savingCount: {
+      one: "Saving {count} block:",
+      other: "Saving {count} blocks:",
+    } as PluralString,
     reorderHint: "Drag to reorder — blocks are saved in this order",
     reorderHandle: "Reorder {block}, position {position} of {total}",
     reorderAnnouncement: "{block} moved to position {position} of {total}",
@@ -833,8 +856,7 @@ export default {
     ownedByYou: "You",
     edited: "edited",
     resolvedBy: "Resolved by {name}",
-    replyOne: "{count} Reply",
-    replyMany: "{count} Replies",
+    replies: { one: "{count} Reply", other: "{count} Replies" } as PluralString,
     missingBlock: "Missing block",
   },
   collaboration: {
@@ -858,13 +880,15 @@ export default {
     anAgent: "An agent",
     agentFor: "{client} for {name}",
     aiFor: "AI (for {name})",
-    agentChangedBlock: "{who} changed a block.",
-    agentChangedBlocks: "{who} changed {count} blocks.",
+    agentChangedBlocks: {
+      one: "{who} changed a block.",
+      other: "{who} changed {count} blocks.",
+    } as PluralString,
     agentChangedSettings: "{who} changed the template settings.",
-    agentChangedBlockAndSettings:
-      "{who} changed a block and the template settings.",
-    agentChangedBlocksAndSettings:
-      "{who} changed {count} blocks and the template settings.",
+    agentChangedBlocksAndSettings: {
+      one: "{who} changed a block and the template settings.",
+      other: "{who} changed {count} blocks and the template settings.",
+    } as PluralString,
     agentUpdatedTemplate: "{who} updated the template.",
   },
   ai: {
@@ -966,8 +990,10 @@ export default {
       placeholder:
         "Describe the email you want, or ask for a change to this one.",
       loadingHistory: "Loading the conversation...",
-      appliedChange: "Applied 1 change",
-      appliedChanges: "Applied {count} changes",
+      appliedChanges: {
+        one: "Applied {count} change",
+        other: "Applied {count} changes",
+      } as PluralString,
       undone: "Undone",
       undo: "Undo",
       redo: "Redo",
@@ -1078,7 +1104,10 @@ export default {
     sizeOutdated: "Content changed since the check.",
     sizeError: "Could not check size: {error}",
     learnMore: "Learn more",
-    issueCountTooltip: "{count} issue(s)",
+    issueCountTooltip: {
+      one: "{count} issue",
+      other: "{count} issues",
+    } as PluralString,
   },
 
   smallScreen: {

@@ -14,7 +14,7 @@ import {
   CUSTOM_BLOCK_DEFINITIONS_KEY,
   UI_LOCALE_KEY,
 } from "../../keys";
-import { plural } from "../../i18n/plural";
+import { plural } from "@templatical/types";
 import { useLanguageName } from "../../composables/useLanguageName";
 import {
   ghostBtnCompactClass,

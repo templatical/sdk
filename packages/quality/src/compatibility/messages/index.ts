@@ -28,7 +28,7 @@ export function formatCompatibilityMessage(
 ): FormattedMessage {
   const map = getCompatibilityMessages(locale);
   const hand = (map.hand as Record<string, FormattedMessage>)[ruleId];
-  if (hand) return formatMessagePair(hand, params);
+  if (hand) return formatMessagePair(hand, params, locale);
   const slug = ruleId.slice("compat.".length);
   const entry = (
     map.features as Record<string, { feature: string; suggestion: string }>
@@ -43,6 +43,7 @@ export function formatCompatibilityMessage(
   const feature = formatMessagePair(
     { message: entry.feature, suggestion: entry.suggestion },
     params,
+    locale,
   );
   return formatMessagePair(
     {
@@ -50,5 +51,6 @@ export function formatCompatibilityMessage(
       suggestion: feature.suggestion,
     },
     { ...params, feature: feature.message },
+    locale,
   );
 }
