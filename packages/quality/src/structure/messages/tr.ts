@@ -1,0 +1,74 @@
+import type en from "./en";
+
+const tr: typeof en = {
+  "structure.duplicate-block-id": {
+    message: {
+      one: "Blok kimliği ağaçta {count} kez görünüyor.",
+      other: "Blok kimliği ağaçta {count} kez görünüyor.",
+    },
+    suggestion: "Her bloğa benzersiz bir kimlik verin.",
+  },
+  "structure.section-column-mismatch": {
+    message:
+      'Bölüm "{layout}" düzenini kullanıyor (beklenen sütun sayısı: {expected}), ancak farklı sayıda sütunu var ({actual}).',
+    suggestion:
+      "Sütun sayısını {expected} olarak düzeltin veya uygun bir düzen seçin.",
+  },
+  "structure.nested-section": {
+    message:
+      "Bir bölüm başka bir bölümün içinde. Bölümler iç içe olamaz; görüntüleme bozulur.",
+    suggestion: "İçteki bölümü dıştaki bölümün dışına taşıyın.",
+  },
+  "structure.empty-section": {
+    message: "Bölümde blok yok.",
+    suggestion: "Bölümü kaldırın veya içerik ekleyin.",
+  },
+  "structure.empty-column": {
+    message: "Bu bölümün {columnIndex}. sütunu boş.",
+    suggestion: "İçerik ekleyin veya sütun sayısını azaltın.",
+  },
+  "structure.wrapper-color-over-background-image": {
+    message:
+      "Windows için Outlook, kapsayıcının arka plan rengini bu bölümün arka plan görselinin üzerine boyar.",
+    suggestion: "Kapsayıcı rengini kaldırın veya görseli kapsayıcıya taşıyın.",
+  },
+  "structure.nested-background-image": {
+    message:
+      "Bu bölümde ve kapsayıcısında arka plan görseli var. Windows için Outlook bunları üst üste gösteremez ve düzen bozulur.",
+    suggestion: "Görseli yalnızca birinde bırakın.",
+  },
+  "structure.hero-not-applied.columns": {
+    message:
+      "Öne çıkan bölüm modu tek sütun gerektirir; bu nedenle bölüm normal görüntülenir.",
+    suggestion: "Tek sütuna dönün veya öne çıkan bölüm modunu kapatın.",
+  },
+  "structure.hero-not-applied.image": {
+    message:
+      "Öne çıkan bölüm modu arka plan görseli gerektirir; bu nedenle bölüm normal görüntülenir.",
+    suggestion: "Arka plan görseli ekleyin veya modu kapatın.",
+  },
+  "structure.hero-not-applied.size": {
+    message:
+      "Arka plan görselinin boyutu bilinmediğinden (birleştirme etiketli URL veya ölçülmemiş görsel) öne çıkan bölüm modu uygulanamıyor; bölüm normal görüntülenir.",
+    suggestion:
+      "Sabit yükseklik verin veya görsel dosyasının boyutunu belirtin.",
+  },
+  "structure.column-widths-ignored.count": {
+    message:
+      "Sütun genişlikleri bölümün sütun sayısıyla eşleşmiyor; düzenin bölünmesi kullanılacak.",
+    suggestion: "Her sütun için bir genişlik verin veya genişlikleri kaldırın.",
+  },
+  "structure.column-widths-ignored.value": {
+    message:
+      "Sütun genişliklerinden biri sıfırdan büyük sonlu bir sayı değil; düzenin bölünmesi kullanılacak.",
+    suggestion:
+      "Her sütun için pozitif bir sayı kullanın veya genişlikleri kaldırın.",
+  },
+  "structure.social-icon-missing-image": {
+    message: "{iconIndex}. simge özel bir simge ancak görseli yok.",
+    suggestion:
+      "Görsel URL'si ekleyin, bir platform seçin veya simgeyi kaldırın.",
+  },
+};
+
+export default tr;

@@ -7,9 +7,34 @@ import {
   SUPPORTED_STRUCTURE_MESSAGE_LOCALES,
 } from "../../src/structure/messages";
 import { STRUCTURE_RULES } from "../../src";
-import { messageParityErrors } from "../helpers/messageParity";
+import {
+  messageMapParityErrors,
+  messageParityErrors,
+} from "../helpers/messageParity";
+
+const localeModules = import.meta.glob<{ default: typeof en }>(
+  "../../src/structure/messages/*.ts",
+  { eager: true },
+);
+const discoveredLocales = Object.entries(localeModules).filter(
+  ([path]) => !path.endsWith("/index.ts"),
+);
+const localeCodes = discoveredLocales.map(
+  ([path]) => path.match(/\/([^/]+)\.ts$/)![1],
+);
 
 describe("structure rule messages", () => {
+  it("checks every discovered locale for keys and placeholders", () => {
+    for (const [path, module] of discoveredLocales) {
+      expect(messageMapParityErrors(en, module.default), path).toEqual([]);
+      for (const rule of STRUCTURE_RULES) {
+        const ids = rule.meta.messageVariants?.map(
+          (variant) => `${rule.meta.id}.${variant}`,
+        ) ?? [rule.meta.id];
+        for (const id of ids) expect(module.default, path).toHaveProperty([id]);
+      }
+    }
+  });
   it("en and de share the same key set", () => {
     expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
   });
@@ -84,6 +109,8 @@ describe("structure rule messages", () => {
   });
 
   it("exports the supported locale list", () => {
-    expect(SUPPORTED_STRUCTURE_MESSAGE_LOCALES.sort()).toEqual(["de", "en"]);
+    expect(SUPPORTED_STRUCTURE_MESSAGE_LOCALES.sort()).toEqual(
+      localeCodes.sort(),
+    );
   });
 });

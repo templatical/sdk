@@ -6,8 +6,25 @@ import {
   formatCompatibilityMessage,
   SUPPORTED_COMPATIBILITY_MESSAGE_LOCALES,
 } from "../../src/compatibility/messages";
+import { messageMapParityErrors } from "../helpers/messageParity";
+
+const localeModules = import.meta.glob<{ default: typeof en }>(
+  "../../src/compatibility/messages/*.ts",
+  { eager: true },
+);
+const discoveredLocales = Object.entries(localeModules).filter(
+  ([path]) => !path.endsWith("/index.ts"),
+);
+const localeCodes = discoveredLocales.map(
+  ([path]) => path.match(/\/([^/]+)\.ts$/)![1],
+);
 
 describe("compatibility messages", () => {
+  it("checks every discovered locale for keys and placeholders", () => {
+    for (const [path, module] of discoveredLocales) {
+      expect(messageMapParityErrors(en, module.default), path).toEqual([]);
+    }
+  });
   it("keeps EN and DE placeholders in every authored field", () => {
     const placeholders = (value: string) =>
       [...value.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
@@ -40,10 +57,9 @@ describe("compatibility messages", () => {
   });
 
   it("discovers EN and DE and falls back to EN", () => {
-    expect(SUPPORTED_COMPATIBILITY_MESSAGE_LOCALES.sort()).toEqual([
-      "de",
-      "en",
-    ]);
+    expect(SUPPORTED_COMPATIBILITY_MESSAGE_LOCALES.sort()).toEqual(
+      localeCodes.sort(),
+    );
     expect(getCompatibilityMessages("de-AT")).toBe(de);
     expect(getCompatibilityMessages("fr")).toBe(en);
   });

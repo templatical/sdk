@@ -6,6 +6,13 @@ import { loadMediaTranslations } from "../src/i18n";
 import { useI18n } from "../src/composables/useI18n";
 import { isPluralString, type PluralString } from "@templatical/types";
 
+const newLocalePluralForms = {
+  pl: ["one", "few", "many", "other"],
+  ro: ["one", "few", "other"],
+  ru: ["one", "few", "many", "other"],
+  tr: ["one", "other"],
+} as const;
+
 describe("i18n locales", () => {
   it("English has all expected top-level keys", () => {
     expect(en.mediaLibrary).toBeDefined();
@@ -140,6 +147,29 @@ describe("i18n locales", () => {
 });
 
 describe("loadMediaTranslations", () => {
+  it.each(Object.entries(newLocalePluralForms))(
+    "%s declares the required plural forms",
+    async (locale, forms) => {
+      const translations = await loadMediaTranslations(locale);
+      expect(Object.keys(translations.mediaLibrary.usedInTemplates)).toEqual(
+        forms,
+      );
+      expect(
+        Object.keys(translations.mediaLibrary.replaceWarningUsageNote),
+      ).toEqual(forms);
+    },
+  );
+  it.each([
+    ["pl", "Biblioteka multimediów"],
+    ["ro", "Bibliotecă media"],
+    ["ru", "Медиатека"],
+    ["tr", "Medya Kütüphanesi"],
+    ["pl-PL", "Biblioteka multimediów"],
+  ])("loads %s translations", async (locale, title) => {
+    const translations = await loadMediaTranslations(locale);
+    expect(translations.mediaLibrary.title).toBe(title);
+  });
+
   it("loads English translations", async () => {
     const translations = await loadMediaTranslations("en");
     expect(translations.mediaLibrary.title).toBe("Media Library");
