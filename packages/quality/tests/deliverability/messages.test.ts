@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import en from "../../src/deliverability/messages/en";
 import de from "../../src/deliverability/messages/de";
-import { messageParityErrors } from "../helpers/messageParity";
+import {
+  messageMapParityErrors,
+  messageParityErrors,
+} from "../helpers/messageParity";
 import {
   DELIVERABILITY_RULES,
   formatDeliverabilityMessage,
@@ -9,7 +12,26 @@ import {
   SUPPORTED_DELIVERABILITY_MESSAGE_LOCALES,
 } from "../../src";
 
+const localeModules = import.meta.glob<{ default: typeof en }>(
+  "../../src/deliverability/messages/*.ts",
+  { eager: true },
+);
+const discoveredLocales = Object.entries(localeModules).filter(
+  ([path]) => !path.endsWith("/index.ts"),
+);
+const localeCodes = discoveredLocales.map(
+  ([path]) => path.match(/\/([^/]+)\.ts$/)![1],
+);
+
 describe("deliverability messages", () => {
+  it("checks every discovered locale for keys and placeholders", () => {
+    for (const [path, module] of discoveredLocales) {
+      expect(messageMapParityErrors(en, module.default), path).toEqual([]);
+      for (const rule of DELIVERABILITY_RULES) {
+        expect(module.default, path).toHaveProperty(rule.meta.id);
+      }
+    }
+  });
   it("has key and placeholder parity between English and German", () => {
     expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
     for (const key of Object.keys(en) as Array<keyof typeof en>) {
@@ -27,10 +49,9 @@ describe("deliverability messages", () => {
   it("resolves regional German and unknown locales", () => {
     expect(getDeliverabilityMessages("de-AT")).toBe(de);
     expect(getDeliverabilityMessages("xx")).toBe(en);
-    expect(SUPPORTED_DELIVERABILITY_MESSAGE_LOCALES.sort()).toEqual([
-      "de",
-      "en",
-    ]);
+    expect(SUPPORTED_DELIVERABILITY_MESSAGE_LOCALES.sort()).toEqual(
+      localeCodes.sort(),
+    );
   });
 
   it("interpolates params and preserves missing tokens", () => {

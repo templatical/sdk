@@ -24,6 +24,14 @@ export function messageParityErrors(
       errors.push(field);
       continue;
     }
+    if (
+      Object.keys(b).some(
+        (form) => !["one", "few", "many", "other"].includes(form),
+      )
+    ) {
+      errors.push(field);
+      continue;
+    }
     for (const [form, value] of Object.entries(b)) {
       const baseline = form === "one" ? a.one : a.other;
       if (placeholders(baseline).join(",") !== placeholders(value).join(","))
@@ -31,4 +39,47 @@ export function messageParityErrors(
     }
   }
   return errors;
+}
+
+/** Compare nested category maps, including compatibility templates and features. */
+export function messageMapParityErrors(
+  source: unknown,
+  translated: unknown,
+  path = "",
+): string[] {
+  if (typeof source === "string" && typeof translated === "string") {
+    return placeholders(source).join(",") === placeholders(translated).join(",")
+      ? []
+      : [path];
+  }
+  if (isPluralString(source) && isPluralString(translated)) {
+    const forms = Object.keys(translated);
+    if (forms.some((form) => !["one", "few", "many", "other"].includes(form)))
+      return [path];
+    return forms.flatMap((form) => {
+      const baseline = form === "one" ? source.one : source.other;
+      return placeholders(baseline).join(",") ===
+        placeholders(translated[form as keyof PluralString]!).join(",")
+        ? []
+        : [`${path}.${form}`];
+    });
+  }
+  if (
+    source &&
+    translated &&
+    typeof source === "object" &&
+    typeof translated === "object" &&
+    !Array.isArray(source) &&
+    !Array.isArray(translated)
+  ) {
+    const a = source as Record<string, unknown>;
+    const b = translated as Record<string, unknown>;
+    const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])];
+    return keys.flatMap((key) =>
+      key in a && key in b
+        ? messageMapParityErrors(a[key], b[key], path ? `${path}.${key}` : key)
+        : [path ? `${path}.${key}` : key],
+    );
+  }
+  return [path];
 }

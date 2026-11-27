@@ -9,11 +9,25 @@ import {
 import { ACCESSIBILITY_RULES } from "../src";
 import type { PluralString } from "@templatical/types";
 import { formatMessagePair } from "../src/format-message";
-import { messageParityErrors } from "./helpers/messageParity";
+import {
+  messageMapParityErrors,
+  messageParityErrors,
+} from "./helpers/messageParity";
 import structureEn from "../src/structure/messages/en";
 import structureDe from "../src/structure/messages/de";
 import deliverabilityEn from "../src/deliverability/messages/en";
 import deliverabilityDe from "../src/deliverability/messages/de";
+
+const localeModules = import.meta.glob<{ default: typeof en }>(
+  "../src/accessibility/messages/*.ts",
+  { eager: true },
+);
+const discoveredLocales = Object.entries(localeModules).filter(
+  ([path]) => !path.endsWith("/index.ts"),
+);
+const localeCodes = discoveredLocales.map(
+  ([path]) => path.match(/\/([^/]+)\.ts$/)![1],
+);
 
 describe("quality plural message parity", () => {
   it("keeps the real structure and deliverability forms aligned", () => {
@@ -86,6 +100,14 @@ describe("quality plural message parity", () => {
 });
 
 describe("rule messages", () => {
+  it("checks every discovered locale for keys and placeholders", () => {
+    for (const [path, module] of discoveredLocales) {
+      expect(messageMapParityErrors(en, module.default), path).toEqual([]);
+      for (const rule of ACCESSIBILITY_RULES) {
+        expect(module.default, path).toHaveProperty(rule.meta.id);
+      }
+    }
+  });
   it("en and de share the same key set", () => {
     expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
   });
@@ -137,6 +159,6 @@ describe("rule messages", () => {
   });
 
   it("exports the supported locale list", () => {
-    expect(SUPPORTED_MESSAGE_LOCALES.sort()).toEqual(["de", "en"]);
+    expect(SUPPORTED_MESSAGE_LOCALES.sort()).toEqual(localeCodes.sort());
   });
 });

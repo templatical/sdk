@@ -3,15 +3,58 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import en from "../src/accessibility/dictionaries/en";
-import de from "../src/accessibility/dictionaries/de";
 import {
   getDictionary,
   SUPPORTED_DICTIONARY_LOCALES,
 } from "../src/accessibility/dictionaries";
 
+const dictionaries = import.meta.glob<{ default: typeof en }>(
+  "../src/accessibility/dictionaries/*.ts",
+  { eager: true },
+);
+const locales = Object.entries(dictionaries)
+  .filter(([path]) => !path.endsWith("/index.ts"))
+  .map(([path, module]) => ({
+    code: path.match(/\/([^/]+)\.ts$/)![1],
+    dictionary: module.default,
+  }));
+
 describe("dictionaries", () => {
-  it("en and de share the same key set", () => {
-    expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
+  it("includes Romanian click-here variants in both vague-text lists", () => {
+    const dict = getDictionary("ro");
+    for (const phrase of ["fă clic aici", "apasă aici"]) {
+      expect(dict.vagueLinkText).toContain(phrase);
+      expect(dict.vagueButtonLabels).toContain(phrase);
+    }
+  });
+
+  it("excludes cross-locale word collisions", () => {
+    const dict = getDictionary("en");
+    for (const phrase of ["al", "git", "kup"]) {
+      expect(dict.linkedImageActionHints).not.toContain(phrase);
+    }
+    for (const phrase of ["git", "tak", "nie", "da", "nu"]) {
+      expect(dict.vagueButtonLabels).not.toContain(phrase);
+    }
+  });
+  it("discovers all four new dictionaries", () => {
+    for (const code of ["pl", "ro", "ru", "tr"]) {
+      expect(locales.map((entry) => entry.code)).toContain(code);
+    }
+  });
+  it("every discovered dictionary has the English keys and lowercase phrases", () => {
+    for (const { code, dictionary } of locales) {
+      expect(Object.keys(dictionary).sort(), code).toEqual(
+        Object.keys(en).sort(),
+      );
+      for (const key of Object.keys(en) as Array<keyof typeof en>) {
+        expect(dictionary[key].length, `${code}.${key}`).toBeGreaterThan(0);
+        for (const phrase of dictionary[key]) {
+          expect(phrase, `${code}.${key}`).toBe(phrase.toLocaleLowerCase(code));
+          expect(phrase.trim(), `${code}.${key}`).toBe(phrase);
+        }
+      }
+    }
   });
 
   it("returns the union regardless of unknown locale (no crash, full coverage)", () => {
@@ -46,11 +89,13 @@ describe("dictionaries", () => {
   });
 
   it("exports the supported locale list", () => {
-    expect(SUPPORTED_DICTIONARY_LOCALES.sort()).toEqual(["de", "en"]);
+    expect(SUPPORTED_DICTIONARY_LOCALES.sort()).toEqual(
+      locales.map(({ code }) => code).sort(),
+    );
   });
 
   it("each locale has non-empty phrase arrays", () => {
-    for (const locale of [en, de]) {
+    for (const { dictionary: locale } of locales) {
       expect(locale.vagueLinkText.length).toBeGreaterThan(0);
       expect(locale.vagueButtonLabels.length).toBeGreaterThan(0);
     }
