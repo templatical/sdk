@@ -19,8 +19,8 @@
   },
   "devDependencies": {
     "@types/mjml": "~5.4.2",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.10",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "typescript": "^6.0.3"
   }
