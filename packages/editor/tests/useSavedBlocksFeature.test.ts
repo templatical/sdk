@@ -265,6 +265,23 @@ describe('useSavedBlocksFeature', () => {
       expect(onError).toHaveBeenCalledWith(error);
     });
 
+    it('wraps a non-Error thrown by the insert handler before reporting it', () => {
+      const onError = vi.fn();
+      const onInserted = vi.fn(() => { throw 'analytics offline'; });
+      const saved: SavedBlock = { id: 'saved', name: 'One', content: [createTitleBlock()] };
+      const { feature } = withFeature({
+        provider: createMockProvider({ onInserted }), onError,
+      });
+
+      feature.insert(saved, undefined);
+
+      expect(onError).toHaveBeenCalledOnce();
+      const reported = onError.mock.calls[0][0] as Error;
+      expect(reported).toBeInstanceOf(Error);
+      expect(reported.message).toBe('analytics offline');
+      expect(reported.cause).toBe('analytics offline');
+    });
+
     it('closes the browser even when onError rethrows a handler error', () => {
       const onError = vi.fn(() => { throw new Error('reporter failed'); });
       const onInserted = vi.fn(() => { throw new Error('analytics failed'); });
