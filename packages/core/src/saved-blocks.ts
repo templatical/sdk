@@ -182,6 +182,9 @@ export function useSavedBlocks(
       }
       if (requestToken === categoryRequestToken) {
         categoryList.value = [...seen];
+        // A synchronous watcher on the list can start a newer request; that
+        // request owns the status from here.
+        if (requestToken !== categoryRequestToken) return;
         categoryListStatus.value = "ready";
         categoryListFailed.value = false;
       }

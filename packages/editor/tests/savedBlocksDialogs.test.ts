@@ -1739,6 +1739,44 @@ describe('SavedBlocksBrowserModal', () => {
       expect(editCategoryInput().value).toBe('Promos');
     });
 
+    it('drops a free-text rename draft the recovered list cannot show', async () => {
+      const headless = makeHeadless([entry], {}, { values: null, status: 'failed' });
+      mountBrowser([entry], undefined, null, headless);
+      await nextTick();
+      await flushPromises();
+      await click(get('button[aria-label="savedBlocks.rename"]'));
+      await setValue(editCategoryInput(), 'Typed');
+
+      headless.categoryList.value = ['Headers'];
+      headless.categoryListStatus.value = 'ready';
+      headless.usesCategoryList.value = true;
+      await nextTick();
+
+      const select = get<HTMLSelectElement>('[data-testid="saved-blocks-edit-category-select"]');
+      expect(select.value).toBe('Promos');
+      await keydown(select, 'Enter');
+      expect(headless.update).not.toHaveBeenCalled();
+    });
+
+    it('keeps a free-text rename draft that the recovered list offers', async () => {
+      const headless = makeHeadless([entry], {}, { values: null, status: 'failed' });
+      mountBrowser([entry], undefined, null, headless);
+      await nextTick();
+      await flushPromises();
+      await click(get('button[aria-label="savedBlocks.rename"]'));
+      await setValue(editCategoryInput(), 'Headers');
+
+      headless.categoryList.value = ['Headers'];
+      headless.categoryListStatus.value = 'ready';
+      headless.usesCategoryList.value = true;
+      await nextTick();
+
+      const select = get<HTMLSelectElement>('[data-testid="saved-blocks-edit-category-select"]');
+      expect(select.value).toBe('Headers');
+      await keydown(select, 'Enter');
+      expect(headless.update).toHaveBeenCalledWith('a', { category: 'Headers' });
+    });
+
     it('seeds the editor with the current category', async () => {
       mountBrowser([entry]);
       await nextTick();

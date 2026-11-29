@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { watch } from 'vue';
 import { useSavedBlocks } from '../src/saved-blocks';
 import type { SavedBlock, SavedBlocksProvider } from '@templatical/types';
 
@@ -897,6 +898,30 @@ describe('useSavedBlocks category list', () => {
     expect(listCategories).toHaveBeenCalledTimes(2);
     expect(state.categoryList.value).toEqual(['Newer', 'Promos']);
     expect(state.categoryListStatus.value).toBe('ready');
+  });
+
+  it('leaves the status to a newer request started by a watcher on the list', async () => {
+    const first = deferred<string[]>();
+    const second = deferred<string[]>();
+    const listCategories = vi.fn()
+      .mockImplementationOnce(() => first.promise)
+      .mockImplementationOnce(() => second.promise);
+    const state = useSavedBlocks({ provider: createMockProvider({ listCategories }) });
+    let started: Promise<void> | null = null;
+    watch(state.categoryList, () => {
+      if (!started) started = state.loadCategories();
+    }, { flush: 'sync' });
+
+    const pending = state.loadCategories();
+    first.resolve(['Promos']);
+    await pending;
+
+    expect(listCategories).toHaveBeenCalledTimes(2);
+    expect(state.categoryListStatus.value).toBe('loading');
+    second.resolve(['Headers']);
+    await started;
+    expect(state.categoryListStatus.value).toBe('ready');
+    expect(state.categoryList.value).toEqual(['Headers']);
   });
 
   it('ignores an older rejection after a newer success but rethrows to its caller', async () => {

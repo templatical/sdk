@@ -181,14 +181,20 @@ export function useSavedBlocksFeature(
       .map((block) => block.id)
       .filter((id) => cloned.has(id));
     if (blockIds.length > 0) {
-      try {
-        provider.onInserted?.(saved, { blockIds });
-      } catch (error) {
+      const report = (error: unknown): void => {
         options.onError?.(
           error instanceof Error
             ? error
             : new Error(String(error), { cause: error }),
         );
+      };
+      try {
+        // Typed as returning nothing, but an async handler returns a promise;
+        // its rejection is reported like a synchronous throw.
+        const result: unknown = provider.onInserted?.(saved, { blockIds });
+        if (result instanceof Promise) result.catch(report);
+      } catch (error) {
+        report(error);
       }
     }
   }

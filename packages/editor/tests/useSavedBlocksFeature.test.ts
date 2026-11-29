@@ -282,6 +282,25 @@ describe('useSavedBlocksFeature', () => {
       expect(reported.cause).toBe('analytics offline');
     });
 
+    it('reports a rejection from an async insert handler', async () => {
+      const error = new Error('tracking failed');
+      const onError = vi.fn();
+      const onInserted = vi.fn(async () => { throw error; });
+      const saved: SavedBlock = { id: 'saved', name: 'One', content: [createTitleBlock()] };
+      const { feature, content } = withFeature({
+        provider: createMockProvider({ onInserted }), onError,
+      });
+      feature.openBrowser();
+
+      feature.insert(saved, undefined);
+      expect(feature.isBrowserOpen.value).toBe(false);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(content.value.blocks).toHaveLength(1);
+      expect(onError).toHaveBeenCalledWith(error);
+    });
+
     it('closes the browser even when onError rethrows a handler error', () => {
       const onError = vi.fn(() => { throw new Error('reporter failed'); });
       const onInserted = vi.fn(() => { throw new Error('analytics failed'); });

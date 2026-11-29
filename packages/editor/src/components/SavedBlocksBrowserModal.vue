@@ -57,6 +57,21 @@ const renameCategoryOptions = computed(() => {
     ? [...categories, current]
     : categories;
 });
+// A category typed during the free-text fallback can't be shown by the select
+// once the list loads, and committing it would send a value the user can't
+// see. Fall back to the stored category, which the select always offers.
+watch(
+  [() => savedBlocks.usesCategoryList.value, () => renameCategoryOptions.value],
+  ([usesCategoryList, options]) => {
+    if (!usesCategoryList || renamingId.value === null) return;
+    if (savedBlocks.categoryList.value === null) return;
+    const draft = renameCategoryDraft.value;
+    if (draft === "" || options.includes(draft)) return;
+    renameCategoryDraft.value =
+      savedBlocks.savedBlocks.value.find((b) => b.id === renamingId.value)
+        ?.category ?? "";
+  },
+);
 const renameInput = ref<HTMLInputElement | null>(null);
 const searchInput = ref<HTMLInputElement | null>(null);
 const confirmButton = ref<HTMLButtonElement | null>(null);
