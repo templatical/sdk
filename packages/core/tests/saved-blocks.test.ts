@@ -924,6 +924,27 @@ describe('useSavedBlocks category list', () => {
     expect(state.categoryList.value).toEqual(['Headers']);
   });
 
+  it('keeps the failure from a request a status watcher starts on ready', async () => {
+    const error = new Error('categories down');
+    const listCategories = vi.fn()
+      .mockImplementationOnce(async () => ['Promos'])
+      .mockImplementationOnce(() => { throw error; });
+    const onError = vi.fn();
+    const state = useSavedBlocks({ provider: createMockProvider({ listCategories }), onError });
+    let started: Promise<void> | null = null;
+    watch(state.categoryListStatus, (status) => {
+      if (status === 'ready' && !started) started = state.loadCategories().catch(() => {});
+    }, { flush: 'sync' });
+
+    await state.loadCategories();
+    await started;
+
+    expect(listCategories).toHaveBeenCalledTimes(2);
+    expect(state.categoryListStatus.value).toBe('failed');
+    expect(state.usesCategoryList.value).toBe(false);
+    expect(onError).toHaveBeenCalledWith(error);
+  });
+
   it('ignores an older rejection after a newer success but rethrows to its caller', async () => {
     const older = deferred<string[]>();
     const newer = deferred<string[]>();

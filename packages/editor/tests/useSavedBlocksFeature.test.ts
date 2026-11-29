@@ -301,6 +301,22 @@ describe('useSavedBlocksFeature', () => {
       expect(onError).toHaveBeenCalledWith(error);
     });
 
+    it('reports a rejection from a thenable that is not a native promise', async () => {
+      const error = new Error('frame tracking failed');
+      const onError = vi.fn();
+      const foreign = { then: (_resolve: unknown, reject: (reason: unknown) => void) => reject(error) };
+      const onInserted = vi.fn(() => foreign as unknown as void);
+      const saved: SavedBlock = { id: 'saved', name: 'One', content: [createTitleBlock()] };
+      const { feature } = withFeature({
+        provider: createMockProvider({ onInserted }), onError,
+      });
+
+      feature.insert(saved, undefined);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(onError).toHaveBeenCalledWith(error);
+    });
+
     it('closes the browser even when onError rethrows a handler error', () => {
       const onError = vi.fn(() => { throw new Error('reporter failed'); });
       const onInserted = vi.fn(() => { throw new Error('analytics failed'); });

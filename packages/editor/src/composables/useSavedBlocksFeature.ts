@@ -190,9 +190,16 @@ export function useSavedBlocksFeature(
       };
       try {
         // Typed as returning nothing, but an async handler returns a promise;
-        // its rejection is reported like a synchronous throw.
+        // its rejection is reported like a synchronous throw. Checked as a
+        // thenable, so a promise from another realm (a parent frame) counts.
         const result: unknown = provider.onInserted?.(saved, { blockIds });
-        if (result instanceof Promise) result.catch(report);
+        if (
+          typeof result === "object" &&
+          result !== null &&
+          typeof (result as PromiseLike<unknown>).then === "function"
+        ) {
+          Promise.resolve(result).catch(report);
+        }
       } catch (error) {
         report(error);
       }

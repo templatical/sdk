@@ -182,11 +182,12 @@ export function useSavedBlocks(
       }
       if (requestToken === categoryRequestToken) {
         categoryList.value = [...seen];
-        // A synchronous watcher on the list can start a newer request; that
-        // request owns the status from here.
+        // A synchronous watcher on the list or the status can start a newer
+        // request; that request owns the state from here, so the flag is
+        // cleared before the status write that could trigger it.
         if (requestToken !== categoryRequestToken) return;
-        categoryListStatus.value = "ready";
         categoryListFailed.value = false;
+        categoryListStatus.value = "ready";
       }
     } catch (error) {
       if (requestToken === categoryRequestToken) {
