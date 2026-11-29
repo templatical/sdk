@@ -945,6 +945,48 @@ describe('useSavedBlocks category list', () => {
     expect(onError).toHaveBeenCalledWith(error);
   });
 
+  it('keeps the failure from a request a usesCategoryList watcher starts', async () => {
+    const error = new Error('categories down');
+    const listCategories = vi.fn()
+      .mockImplementationOnce(() => { throw new Error('first down'); })
+      .mockImplementationOnce(async () => ['Promos'])
+      .mockImplementationOnce(() => { throw error; });
+    const state = useSavedBlocks({ provider: createMockProvider({ listCategories }), onError: () => {} });
+    await state.loadCategories().catch(() => {});
+    expect(state.usesCategoryList.value).toBe(false);
+    let started: Promise<void> | null = null;
+    watch(state.usesCategoryList, (uses) => {
+      if (uses && !started) started = state.loadCategories().catch(() => {});
+    }, { flush: 'sync' });
+
+    await state.loadCategories();
+    await started;
+
+    expect(listCategories).toHaveBeenCalledTimes(3);
+    expect(state.categoryListStatus.value).toBe('failed');
+    expect(state.usesCategoryList.value).toBe(false);
+  });
+
+  it('keeps a failed newer request when a status watcher starts it during a failure', async () => {
+    const listCategories = vi.fn()
+      .mockImplementationOnce(() => { throw new Error('first down'); })
+      .mockImplementationOnce(async () => ['Promos']);
+    const onError = vi.fn();
+    const state = useSavedBlocks({ provider: createMockProvider({ listCategories }), onError });
+    let started: Promise<void> | null = null;
+    watch(state.categoryListStatus, (status) => {
+      if (status === 'failed' && !started) started = state.loadCategories();
+    }, { flush: 'sync' });
+
+    await state.loadCategories().catch(() => {});
+    await started;
+
+    expect(listCategories).toHaveBeenCalledTimes(2);
+    expect(state.categoryListStatus.value).toBe('ready');
+    expect(state.usesCategoryList.value).toBe(true);
+    expect(state.categoryList.value).toEqual(['Promos']);
+  });
+
   it('ignores an older rejection after a newer success but rethrows to its caller', async () => {
     const older = deferred<string[]>();
     const newer = deferred<string[]>();

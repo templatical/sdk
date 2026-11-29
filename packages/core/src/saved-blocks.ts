@@ -166,6 +166,10 @@ export function useSavedBlocks(
   async function loadCategories(): Promise<void> {
     if (!provider.listCategories) return;
     const requestToken = ++categoryRequestToken;
+    // Each write below can run a synchronous watcher (on the list, the status
+    // or `usesCategoryList`) that starts a newer request. That request owns
+    // the state from then on, so ownership is checked before every write.
+    const owns = (): boolean => requestToken === categoryRequestToken;
     categoryListStatus.value = "loading";
     try {
       const values = await provider.listCategories();
@@ -180,19 +184,16 @@ export function useSavedBlocks(
         const category = value.trim();
         if (category) seen.add(category);
       }
-      if (requestToken === categoryRequestToken) {
-        categoryList.value = [...seen];
-        // A synchronous watcher on the list or the status can start a newer
-        // request; that request owns the state from here, so the flag is
-        // cleared before the status write that could trigger it.
-        if (requestToken !== categoryRequestToken) return;
-        categoryListFailed.value = false;
-        categoryListStatus.value = "ready";
-      }
+      if (!owns()) return;
+      categoryList.value = [...seen];
+      if (!owns()) return;
+      categoryListFailed.value = false;
+      if (!owns()) return;
+      categoryListStatus.value = "ready";
     } catch (error) {
-      if (requestToken === categoryRequestToken) {
+      if (owns()) {
         categoryListStatus.value = "failed";
-        categoryListFailed.value = true;
+        if (owns()) categoryListFailed.value = true;
         options.onError?.(error as Error);
       }
       throw error;
