@@ -967,10 +967,12 @@ describe('useSavedBlocks category list', () => {
     expect(state.usesCategoryList.value).toBe(false);
   });
 
-  it('keeps a failed newer request when a status watcher starts it during a failure', async () => {
+  it('stays in free-text mode while a retry started on failure is pending', async () => {
+    const first = new Error('first down');
+    const retry = deferred<string[]>();
     const listCategories = vi.fn()
-      .mockImplementationOnce(() => { throw new Error('first down'); })
-      .mockImplementationOnce(async () => ['Promos']);
+      .mockImplementationOnce(async () => { throw first; })
+      .mockImplementationOnce(() => retry.promise);
     const onError = vi.fn();
     const state = useSavedBlocks({ provider: createMockProvider({ listCategories }), onError });
     let started: Promise<void> | null = null;
@@ -979,12 +981,35 @@ describe('useSavedBlocks category list', () => {
     }, { flush: 'sync' });
 
     await state.loadCategories().catch(() => {});
-    await started;
 
     expect(listCategories).toHaveBeenCalledTimes(2);
-    expect(state.categoryListStatus.value).toBe('ready');
+    expect(state.usesCategoryList.value).toBe(false);
+    expect(onError).toHaveBeenCalledWith(first);
+    retry.resolve(['Promos']);
+    await started;
     expect(state.usesCategoryList.value).toBe(true);
-    expect(state.categoryList.value).toEqual(['Promos']);
+    expect(state.categoryListStatus.value).toBe('ready');
+  });
+
+  it('reports only the newer failure when a status watcher retries and it fails at once', async () => {
+    const older = new Error('older down');
+    const newer = new Error('newer down');
+    const listCategories = vi.fn()
+      .mockImplementationOnce(async () => { throw older; })
+      .mockImplementationOnce(() => { throw newer; });
+    const onError = vi.fn();
+    const state = useSavedBlocks({ provider: createMockProvider({ listCategories }), onError });
+    let started: Promise<void> | null = null;
+    watch(state.usesCategoryList, (value) => {
+      if (value === false && !started) started = state.loadCategories().catch(() => {});
+    }, { flush: 'sync' });
+
+    await state.loadCategories().catch(() => {});
+    await started;
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(newer);
+    expect(state.categoryListStatus.value).toBe('failed');
   });
 
   it('ignores an older rejection after a newer success but rethrows to its caller', async () => {

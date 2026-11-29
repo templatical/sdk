@@ -191,11 +191,14 @@ export function useSavedBlocks(
       if (!owns()) return;
       categoryListStatus.value = "ready";
     } catch (error) {
-      if (owns()) {
-        categoryListStatus.value = "failed";
-        if (owns()) categoryListFailed.value = true;
-        options.onError?.(error as Error);
-      }
+      // The fallback flag goes first, so a retry a watcher starts on
+      // "failed" keeps free-text mode until it succeeds. The error is
+      // reported before the status write that can start that retry, and only
+      // while this request still owns the state, so the last report a host
+      // sees is the current failure.
+      if (owns()) categoryListFailed.value = true;
+      if (owns()) options.onError?.(error as Error);
+      if (owns()) categoryListStatus.value = "failed";
       throw error;
     }
   }

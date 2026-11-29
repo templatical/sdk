@@ -78,6 +78,15 @@ export interface UseSavedBlocksFeatureReturn {
  * Must be called from `setup()`: it `provide()`s the headless instance under
  * {@link SAVED_BLOCKS_KEY} for the dialogs to inject.
  */
+/** `String()` throws for a value with no conversion (`Object.create(null)`). */
+function describeThrown(value: unknown): string {
+  try {
+    return String(value);
+  } catch {
+    return "onInserted threw a value that is not an Error";
+  }
+}
+
 export function useSavedBlocksFeature(
   options: UseSavedBlocksFeatureOptions,
 ): UseSavedBlocksFeatureReturn {
@@ -185,7 +194,7 @@ export function useSavedBlocksFeature(
         options.onError?.(
           error instanceof Error
             ? error
-            : new Error(String(error), { cause: error }),
+            : new Error(describeThrown(error), { cause: error }),
         );
       };
       try {
