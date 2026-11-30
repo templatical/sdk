@@ -11,7 +11,7 @@
     "@codemirror/theme-one-dark": "^6.1.3",
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
-    "@lezer/javascript": "^1.5.6",
+    "@lezer/javascript": "^1.5.7",
     "@lucide/vue": "^1.82.0",
     "@templatical/ai-kit": "workspace:*",
     "@templatical/editor": "workspace:*",
