@@ -143,7 +143,7 @@ Das zweite Argument jedes Handlers trägt `origin` — `'local'` für einen Schr
 
 ## Ereignisse für gespeicherte Blöcke
 
-Ein `savedBlocks`-Provider trägt Events über `list` / `create` / `update` / `delete` hinaus — `onCreated`, `onUpdated` und `onDeleted` —, die ausgelöst werden, sobald der Editor die Änderung in seiner eigenen Liste übernommen hat.
+Ein `savedBlocks`-Provider trägt `onCreated`, `onUpdated`, `onDeleted` und `onInserted` neben seinen Speichermethoden und dem optionalen `listCategories`. Die ersten drei Events werden ausgelöst, sobald der Editor eine Änderung in seiner Liste übernommen hat; `onInserted` folgt, wenn mindestens ein Block der obersten Ebene auf der Arbeitsfläche eingefügt wurde.
 
 ```ts
 const editor = await init({
@@ -153,11 +153,16 @@ const editor = await init({
     onDeleted(block) {
       logRemoval(block.id);
     },
+    onInserted(block, { blockIds }) {
+      console.log(block.id, blockIds);
+    },
   },
 });
 ```
 
 `onDeleted` erhält den entfernten `SavedBlock` selbst, keine ID — `delete` löst zu nichts auf, daher übergibt der Editor den Eintrag, den er vor dem Entfernen erfasst hat. Die vollständige Referenz finden Sie unter [Events](/de/backend/saved-blocks#events).
+
+`onInserted(block, { blockIds })` erhält den gespeicherten Block und die neuen IDs seiner eingefügten Kopien der obersten Ebene, in Inhaltsreihenfolge. Das Event kommt nur aus dem Editor; das Headless-`useSavedBlocks` bietet kein Einfügen. Rückgängigmachen löst kein Event aus. Die vollständige Referenz finden Sie unter [Events](/de/backend/saved-blocks#events).
 
 ## Versionsverlauf-Ereignisse
 

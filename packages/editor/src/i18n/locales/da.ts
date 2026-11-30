@@ -781,6 +781,7 @@ const da: typeof en = {
     search: "Søg i gemte blokke...",
     loading: "Henter gemte blokke…",
     category: "Kategori",
+    noCategory: "Ingen kategori",
     categoryPlaceholder: "fx Sidehoveder, Kampagner... (valgfrit)",
     allCategories: "Alle kategorier",
     filterByCategory: "Filtrér efter kategori",

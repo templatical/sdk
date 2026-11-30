@@ -25,12 +25,10 @@ export interface SavedBlock {
    */
   content: Block[];
   /**
-   * Optional free-text grouping, surfaced in the browser as a filter.
-   *
-   * Flat and free-text by design — there is no category registry and no
-   * nesting. The editor derives the set of available categories from the
-   * entries it has loaded, so a category exists exactly as long as something
-   * carries it; an entry without one is simply uncategorised.
+   * Optional flat grouping, surfaced in the browser as a filter. The editor
+   * offers free text unless the provider supplies a fixed category list.
+   * The browser filter derives its categories from loaded entries in either
+   * mode.
    */
   category?: string;
   /**
@@ -96,6 +94,16 @@ export type SavedBlockPatch = Partial<{
   category: string;
 }>;
 
+/** Second argument of `SavedBlocksOptions.onInserted`. */
+export interface SavedBlockInsertMeta {
+  /**
+   * Ids of the top-level blocks the insert placed on the canvas, in content
+   * order. These are the fresh ids `cloneBlock` generated, not the ids stored
+   * in `SavedBlock.content`.
+   */
+  blockIds: string[];
+}
+
 /**
  * Outward notifications for saved-block mutations. Every member is optional.
  *
@@ -119,6 +127,8 @@ export interface SavedBlocksOptions {
    * to pass, so this does not fire.
    */
   onDeleted?: (block: SavedBlock) => void;
+  /** A saved block's content was inserted into the canvas. */
+  onInserted?: (block: SavedBlock, meta: SavedBlockInsertMeta) => void;
 }
 
 /**
@@ -171,6 +181,12 @@ export interface SavedBlocksProvider extends SavedBlocksOptions {
    * to show.
    */
   list(params?: SavedBlocksListParams): Promise<SavedBlock[]>;
+  /**
+   * The complete set of categories a saved block may use. Optional.
+   * When set, the category field in the save dialog and in rename is a select
+   * of these values plus "No category", instead of free text.
+   */
+  listCategories?: () => Promise<string[]>;
   /**
    * Persist a new saved block and return it with its store-assigned `id`, or
    * `false` to disable saving entirely — the block chrome's bookmark action

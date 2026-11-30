@@ -785,6 +785,7 @@ const ptBR: typeof en = {
     search: "Buscar blocos salvos...",
     loading: "Carregando blocos salvos…",
     category: "Categoria",
+    noCategory: "Sem categoria",
     categoryPlaceholder: "ex.: Cabeçalhos, Promoções... (opcional)",
     allCategories: "Todas as categorias",
     filterByCategory: "Filtrar por categoria",

@@ -11,6 +11,7 @@ import type { EditorCapabilities } from "../types/editor-capabilities";
 
 /** Minimal slice of the editor this feature needs. */
 interface SavedBlocksEditor {
+  content: { readonly value: { readonly blocks: readonly Block[] } };
   addBlock: (
     block: Block,
     targetSectionId?: string,
@@ -77,6 +78,15 @@ export interface UseSavedBlocksFeatureReturn {
  * Must be called from `setup()`: it `provide()`s the headless instance under
  * {@link SAVED_BLOCKS_KEY} for the dialogs to inject.
  */
+/** `String()` throws for a value with no conversion (`Object.create(null)`). */
+function describeThrown(value: unknown): string {
+  try {
+    return String(value);
+  } catch {
+    return "onInserted threw a value that is not an Error";
+  }
+}
+
 export function useSavedBlocksFeature(
   options: UseSavedBlocksFeatureOptions,
 ): UseSavedBlocksFeatureReturn {
@@ -131,11 +141,10 @@ export function useSavedBlocksFeature(
     // saving. `closeSaveDialog` is what clears it.
     picking.value = false;
     isSaveDialogOpen.value = true;
-    // The dialog offers the categories already in use as suggestions, and those
-    // are derived from the loaded list — without this they'd be empty for anyone
-    // who saves without ever opening the browser, and the derived-category model
-    // would drift into near-duplicates.
+    // Both the saved entries and the optional host category list are read when
+    // the save dialog opens.
     refresh();
+    void headless.loadCategories().catch(() => {});
   }
 
   function closeSaveDialog(): void {
@@ -155,6 +164,7 @@ export function useSavedBlocksFeature(
   function openBrowser(): void {
     isBrowserOpen.value = true;
     refresh();
+    void headless.loadCategories().catch(() => {});
   }
 
   function closeBrowser(): void {
@@ -162,15 +172,42 @@ export function useSavedBlocksFeature(
   }
 
   function insert(saved: SavedBlock, insertIndex: number | undefined): void {
+    const clonedIds: string[] = [];
     for (let i = 0; i < saved.content.length; i++) {
       // cloneBlock regenerates ids (recursively for section children) so the
       // inserted copy never collides with the stored one, or with blocks
       // already on the canvas from a previous insert of the same entry.
       const cloned = cloneBlock(saved.content[i]);
+      clonedIds.push(cloned.id);
       const position = insertIndex !== undefined ? insertIndex + i : undefined;
       editor.addBlock(cloned, undefined, undefined, position);
     }
+    // Closed before notifying, so a handler error that escapes through a
+    // throwing `onError` cannot leave the browser open over a finished insert.
     isBrowserOpen.value = false;
+    const cloned = new Set(clonedIds);
+    const blockIds = editor.content.value.blocks
+      .map((block) => block.id)
+      .filter((id) => cloned.has(id));
+    if (blockIds.length > 0) {
+      const report = (error: unknown): void => {
+        options.onError?.(
+          error instanceof Error
+            ? error
+            : new Error(describeThrown(error), { cause: error }),
+        );
+      };
+      try {
+        // Typed as returning nothing, but an async handler returns a promise;
+        // its rejection is reported like a synchronous throw. Promise.resolve
+        // adopts any thenable, a promise from another realm included, and
+        // resolves a plain return value harmlessly.
+        const result: unknown = provider.onInserted?.(saved, { blockIds });
+        Promise.resolve(result).catch(report);
+      } catch (error) {
+        report(error);
+      }
+    }
   }
 
   function refresh(): void {
