@@ -125,6 +125,23 @@ watch(
   { immediate: true },
 );
 
+watch(
+  [
+    () => savedBlocks.usesCategoryList.value,
+    () => savedBlocks.categoryList.value,
+  ],
+  ([usesCategoryList, categoryList]) => {
+    if (
+      usesCategoryList &&
+      categoryList !== null &&
+      category.value !== "" &&
+      !categoryList.includes(category.value)
+    ) {
+      category.value = "";
+    }
+  },
+);
+
 const canSave = computed(
   () =>
     name.value.trim().length > 0 &&
@@ -215,10 +232,8 @@ function handleKeydown(event: KeyboardEvent): void {
         />
       </div>
 
-      <!-- Category: free text, with the already-used categories offered as
-           suggestions. A datalist rather than a <select> because the set is
-           derived from existing entries — there is no registry to pick from,
-           and the first entry in a category has to be able to name it. -->
+      <!-- A host category list is authoritative. Without one, the loaded
+           entries supply free-text suggestions. -->
       <div class="tpl:mb-3 tpl:shrink-0">
         <label
           for="tpl-save-block-category"
@@ -226,7 +241,25 @@ function handleKeydown(event: KeyboardEvent): void {
         >
           {{ t.savedBlocks.category }}
         </label>
+        <select
+          v-if="savedBlocks.usesCategoryList.value"
+          id="tpl-save-block-category"
+          v-model="category"
+          data-testid="saved-blocks-category-select"
+          class="tpl:h-9 tpl:w-full tpl:rounded-md tpl:border tpl:px-3 tpl:py-1 tpl:text-sm tpl:shadow-[var(--tpl-shadow-sm)] tpl:outline-none tpl:focus:border-[var(--tpl-primary)] tpl:focus:shadow-[var(--tpl-ring)] tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg)] tpl:text-[var(--tpl-text)]"
+          :disabled="isSaving || savedBlocks.categoryList.value === null"
+        >
+          <option value="">{{ t.savedBlocks.noCategory }}</option>
+          <option
+            v-for="option in savedBlocks.categoryList.value ?? []"
+            :key="option"
+            :value="option"
+          >
+            {{ option }}
+          </option>
+        </select>
         <input
+          v-else
           id="tpl-save-block-category"
           v-model="category"
           type="text"
@@ -236,7 +269,10 @@ function handleKeydown(event: KeyboardEvent): void {
           class="tpl:h-9 tpl:w-full tpl:rounded-md tpl:border tpl:px-3 tpl:py-1 tpl:text-sm tpl:shadow-[var(--tpl-shadow-sm)] tpl:outline-none tpl:focus:border-[var(--tpl-primary)] tpl:focus:shadow-[var(--tpl-ring)] tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg)] tpl:text-[var(--tpl-text)]"
           :disabled="isSaving"
         />
-        <datalist id="tpl-saved-block-categories">
+        <datalist
+          v-if="!savedBlocks.usesCategoryList.value"
+          id="tpl-saved-block-categories"
+        >
           <option
             v-for="option in savedBlocks.categories.value"
             :key="option"

@@ -789,6 +789,7 @@ const es: typeof en = {
     search: "Buscar bloques guardados...",
     loading: "Cargando bloques guardados…",
     category: "Categoría",
+    noCategory: "Sin categoría",
     categoryPlaceholder: "p. ej. Cabeceras, Promociones... (opcional)",
     allCategories: "Todas las categorías",
     filterByCategory: "Filtrar por categoría",

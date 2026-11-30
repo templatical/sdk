@@ -718,6 +718,7 @@ const fr: typeof en = {
     search: "Rechercher des blocs enregistrés...",
     loading: "Chargement des blocs enregistrés…",
     category: "Catégorie",
+    noCategory: "Aucune catégorie",
     categoryPlaceholder: "p. ex. En-têtes, Promos... (facultatif)",
     allCategories: "Toutes les catégories",
     filterByCategory: "Filtrer par catégorie",

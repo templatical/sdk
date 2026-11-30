@@ -700,6 +700,7 @@ const translations: typeof en = {
     search: "保存済みブロックを検索...",
     loading: "保存済みブロックを読み込み中…",
     category: "カテゴリー",
+    noCategory: "カテゴリなし",
     categoryPlaceholder: "例: ヘッダー、キャンペーン... (任意)",
     allCategories: "すべてのカテゴリー",
     filterByCategory: "カテゴリーで絞り込む",

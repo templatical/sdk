@@ -791,6 +791,7 @@ const ca: typeof en = {
     search: "Cerca blocs desats...",
     loading: "S'estan carregant els blocs desats…",
     category: "Categoria",
+    noCategory: "Sense categoria",
     categoryPlaceholder: "p. ex. Capçaleres, Promocions... (opcional)",
     allCategories: "Totes les categories",
     filterByCategory: "Filtra per categoria",

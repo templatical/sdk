@@ -30,11 +30,12 @@ Einträge landen im `localStorage` unter `templatical:saved-blocks`. Geeignet f�
 
 ## Eigenen Speicher anbinden
 
-`savedBlocks` akzeptiert jedes Objekt, das `SavedBlocksProvider` implementiert — vier Mitglieder. `list` ist eine Methode; jede Mutation ist **entweder eine Funktion oder `false`**:
+`savedBlocks` akzeptiert jedes Objekt, das `SavedBlocksProvider` implementiert. `list` ist eine Methode; jede Mutation ist **entweder eine Funktion oder `false`**:
 
 ```ts
 interface SavedBlocksProvider {
   list(params?: { search?: string; category?: string }): Promise<SavedBlock[]>;
+  listCategories?: () => Promise<string[]>;
 
   create: false | ((input: SavedBlockInput) => Promise<SavedBlock>);
   update: false | ((id: string, patch: SavedBlockPatch) => Promise<SavedBlock>);
@@ -98,7 +99,7 @@ interface SavedBlock {
   id: string;            // vom Provider zugewiesen, von create() zurückgegeben
   name: string;
   content: Block[];      // Blöcke der obersten Ebene; eine Section enthält ihre eigenen Kinder
-  category?: string;     // optional — freie Gruppierung, steuert den Filter im Browser
+  category?: string;     // optional — Freitext oder feste Liste, steuert den Browserfilter
   canUpdate?: boolean;   // optional — fehlt = erlaubt; false verbietet
   canDelete?: boolean;
   createdAt?: string;    // optional — nur Anzeige, ohne Einfluss auf die Reihenfolge
@@ -123,6 +124,40 @@ type SavedBlockPatch = Partial<{
 - **Die Reihenfolge kommt vom Provider.** Der Editor stellt die Reihenfolge von `list()` dar und sortiert nie um; Filtern grenzt ein, ohne umzuordnen. Sortieren Sie serverseitig, bevor `list()` zurückgibt.
 - **Das Filtern geschieht im Editor.** Suchfeld und Kategoriefilter arbeiten im Speicher auf dem, was `list()` zurückgegeben hat. `list()` akzeptiert `{ search, category }`, doch der Editor sendet es nie — dieser Weg existiert für Aufrufer, die `useSavedBlocks` direkt ansteuern (siehe [Headless-Nutzung](#headless-nutzung)). Welche Einträge jemand überhaupt sehen darf, wird in `list()` entschieden.
 - **Zeitstempel dienen nur der Anzeige.** Jeder Eintrag zeigt eine relative Angabe wie „vor 5 Min." (aus `updatedAt`, ersatzweise `createdAt`), das absolute Datum beim Überfahren. Lassen Sie beide weg, entfällt die Angabe.
+
+### Eine feste Kategorieliste {#fixed-categories}
+
+```ts
+listCategories?: () => Promise<string[]>;
+```
+
+- **Optional.** Ohne `listCategories` bleiben die Kategoriefelder Freitext mit Vorschlägen aus geladenen gespeicherten Blöcken.
+- **Auswahl.** Mit `listCategories` verwenden der Speicherdialog und die Umbenennung eine Auswahlliste mit den Kategorien des Hosts und „Keine Kategorie“. Bei der ersten Abfrage bleibt die Auswahlliste bis zum Abschluss deaktiviert. Der Editor entfernt Leerzeichen am Rand, verwirft leere und doppelte Werte und behält die Reihenfolge des Hosts bei. „Keine Kategorie“ lässt `category` beim Speichern weg und sendet beim Umbenennen `category: ""`.
+- **Laden.** Der Editor lädt die Liste beim Öffnen des Browsers oder Speicherdialogs und bei jedem weiteren Öffnen erneut. Beim Laden des Editors erfolgt keine Abfrage. Während einer erneuten Abfrage bleibt die bisherige Liste sichtbar.
+- **Fehler.** Eine abgelehnte Anfrage wird an `onError` gemeldet; das Kategoriefeld fällt auf Freitext mit Vorschlägen aus geladenen Blöcken zurück. Nach einer erfolgreichen späteren Abfrage erscheint wieder die Auswahlliste.
+- **Vorhandene Kategorien.** Liegt die Kategorie eines Blocks außerhalb der Liste, bietet die Umbenennung seine aktuelle Kategorie zusätzlich an. Der Kategoriefilter im Browser zeigt weiterhin nur Kategorien geladener Blöcke.
+
+Für eine browserlokale Bibliothek gespeicherter Blöcke mit Kategorien aus Ihrem Backend:
+
+```ts
+import { init, createLocalStorageSavedBlocksProvider } from '@templatical/editor';
+import type { SavedBlocksProvider } from '@templatical/editor';
+
+const savedBlocks: SavedBlocksProvider = {
+  ...createLocalStorageSavedBlocksProvider(),
+  listCategories: async () => {
+    const res = await fetch('/api/saved-block-categories');
+    if (!res.ok) throw new Error(`Anfrage für Kategorien fehlgeschlagen: ${res.status}`);
+    return res.json() as Promise<string[]>;
+  },
+};
+
+await init({ container: '#editor', savedBlocks });
+```
+
+::: tip Kategorien validieren
+Die Auswahlliste beschränkt die Oberfläche des Editors. Provider-Methoden laufen im Browser; Ihr Backend muss die Kategorien daher weiterhin validieren.
+:::
 
 ## Berechtigungen steuern
 
@@ -189,7 +224,7 @@ Jede Methode kann ablehnen. Der Editor meldet den Fehler über den `onError`-Cal
 
   ![Eine Auswahl-Sitzung auf der Arbeitsfläche: zwei ausgewählte Blöcke sind umrandet, darunter eine schwebende Leiste mit „2 Blöcke ausgewählt“ neben „Abbrechen" und „Block speichern"](/images/saved-blocks-pick-selector.png)
 
-  Beim Bestätigen öffnet sich ein Dialog, der den Namen und eine optionale **Kategorie** erfragt und dabei die bereits verwendeten vorschlägt. Die Vorschau listet die Blöcke in der Reihenfolge auf, in der Sie sie ausgewählt haben. Jede Zeile hat einen Anfasser, mit dem Sie sie ziehen können — oder Pfeil nach oben / Pfeil nach unten, während der Anfasser fokussiert ist —, sodass Sie vor dem Speichern umsortieren können. In der Reihenfolge, in der die Liste am Ende steht, werden die Blöcke gespeichert.
+  Beim Bestätigen öffnet sich ein Dialog, der den Namen und eine optionale **Kategorie** erfragt. Ohne `listCategories` schlägt das Kategoriefeld bereits verwendete Kategorien vor; mit der Methode ist es eine Auswahlliste. Die Vorschau listet die Blöcke in der Reihenfolge auf, in der Sie sie ausgewählt haben. Jede Zeile hat einen Anfasser, mit dem Sie sie ziehen können — oder Pfeil nach oben / Pfeil nach unten, während der Anfasser fokussiert ist —, sodass Sie vor dem Speichern umsortieren können. In der Reihenfolge, in der die Liste am Ende steht, werden die Blöcke gespeichert.
 
   ![Der Dialog „Als Block speichern" — ein Namens- und ein Kategoriefeld über einer umsortierbaren Vorschau der beiden ausgewählten Blöcke, jede Zeile mit einem Anfasser](/images/saved-blocks-save.png)
 
@@ -197,7 +232,7 @@ Jede Methode kann ablehnen. Der Editor meldet den Fehler über den `onError`-Cal
 
   ![Das Modal „Gespeicherte Blöcke durchsuchen" — links Suche und Kategoriefilter über der Liste der Einträge, rechts die Live-Vorschau und die Auswahl der Einfügeposition](/images/saved-blocks-browse.png)
 
-- **Kategorisieren** — eine Kategorie ist freier Text, flach und optional; es gibt weder Ordner noch Verschachtelung. Sobald irgendetwas kategorisiert ist, zeigt der Browser einen Kategoriefilter mit genau den verwendeten Kategorien — eine Kategorie existiert so lange, wie ein Eintrag sie trägt. Suche und Kategoriefilter grenzen die Liste gemeinsam ein.
+- **Kategorisieren** — eine Kategorie ist flach und optional; das Feld ist Freitext oder verwendet die feste Liste des Providers. Es gibt weder Ordner noch Verschachtelung. Sobald irgendetwas kategorisiert ist, zeigt der Browser einen Kategoriefilter mit genau den verwendeten Kategorien — eine Kategorie existiert so lange, wie ein Eintrag sie trägt. Suche und Kategoriefilter grenzen die Liste gemeinsam ein.
 - **Einfügen** — wählen Sie eine Position (am Anfang, nach einem bestehenden Block oder am Ende) und fügen Sie ein. Eingefügte Blöcke erhalten immer **neue IDs**, sodass zweimaliges Einfügen desselben Eintrags nie kollidiert.
 - **Umbenennen / Umkategorisieren / Löschen** — direkt in jeder Zeile des Browsers; die Bearbeitungszeile umfasst Name und Kategorie, und ein leeres Kategoriefeld hebt die Kategorisierung auf. Das Löschen wird zuvor bestätigt.
 
@@ -213,10 +248,13 @@ savedBlocks: {
   onCreated: (block) => {},
   onUpdated: (block) => {},
   onDeleted: (block) => {},
+  onInserted: (block, { blockIds }) => {},
 }
 ```
 
-Jedes löst aus, sobald der Editor die Änderung in seiner eigenen Liste übernommen hat: `onCreated` stellt nach einem Speichern den neuen Eintrag voran, `onUpdated` ersetzt ihn nach einer Änderung, `onDeleted` filtert ihn nach dem Entfernen heraus.
+Die Handler für Listenänderungen lösen aus, sobald der Editor die Änderung in seiner eigenen Liste übernommen hat: `onCreated` stellt nach einem Speichern den neuen Eintrag voran, `onUpdated` ersetzt ihn nach einer Änderung, `onDeleted` filtert ihn nach dem Entfernen heraus.
+
+`onInserted?: (block: SavedBlock, meta: SavedBlockInsertMeta) => void` wird vom Editor nach dem Einfügen des Inhalts eines gespeicherten Blocks ausgelöst. `meta.blockIds: string[]` enthält die neuen IDs der tatsächlich auf der Arbeitsfläche eingefügten Kopien der obersten Ebene, in Inhaltsreihenfolge; es sind nicht die IDs in `block.content`. Das Event wird nur ausgelöst, wenn mindestens ein Block eingefügt wurde. Das Headless-`useSavedBlocks` bietet kein Einfügen; das Rückgängigmachen eines Einfügens löst kein Event aus.
 
 ::: tip `onDeleted` trägt den Block, keine ID
 `delete` löst zu nichts auf, daher übergibt der Editor den Eintrag, den er unmittelbar vor dem Entfernen erfasst hat.
@@ -226,7 +264,7 @@ Jedes löst aus, sobald der Editor die Änderung in seiner eigenen Liste überno
 Der erfasste Eintrag muss bereits in der Liste des Editors vorhanden sein. Das Löschen einer ID, die der Editor nie geladen hat — etwa durch einen Headless-Aufrufer, der mit einer ID von anderswo arbeitet —, löscht weiterhin erfolgreich; es gibt dann aber nichts, das an `onDeleted` übergeben werden könnte, weshalb es nicht auslöst.
 :::
 
-Eine Handler-Funktion, die einen Fehler wirft, wird abgefangen und an `onError` gemeldet — sie lässt das auslösende Erstellen, Aktualisieren oder Löschen nie fehlschlagen.
+Eine Handler-Funktion, die einen Fehler wirft, wird abgefangen und an `onError` gemeldet — sie lässt das auslösende Erstellen, Aktualisieren, Löschen oder Einfügen nie fehlschlagen.
 
 ## Headless-Nutzung
 
@@ -239,12 +277,17 @@ const {
   savedBlocks, // Ref<SavedBlock[]>
   isLoading,   // Ref<boolean>
   categories,  // ComputedRef<string[]> — verwendete Kategorien, sortiert
+  hasCategoryList, // ComputedRef<boolean> — hat der Provider listCategories?
+  usesCategoryList, // ComputedRef<boolean> — false nach einem fehlgeschlagenen Abruf, bis einer gelingt
+  categoryList, // Ref<string[] | null> — null bis zur ersten erfolgreichen Abfrage
+  categoryListStatus, // Ref<'idle' | 'loading' | 'ready' | 'failed'>
   canCreate,   // ComputedRef<boolean> — hat der Provider create geliefert?
   canUpdate,
   canDelete,
   canUpdateBlock, // (block) => boolean — Fähigkeit UND das Flag des Eintrags
   canDeleteBlock,
   load,        // (params?: { search?, category? }) => Promise<void>
+  loadCategories, // () => Promise<void>
   create,      // (name, content, category?) => Promise<SavedBlock>
   update,      // (id, patch) => Promise<SavedBlock>
   remove,      // (id) => Promise<void>
@@ -257,6 +300,8 @@ const {
 ```
 
 Die Liste bleibt nach jedem erfolgreichen Aufruf synchron — beim Erstellen vorangestellt, beim Aktualisieren ersetzt, beim Löschen entfernt — und Fehler werden nach der Meldung an `onError` erneut geworfen.
+
+`loadCategories()` liest und bereinigt die optionale feste Liste. Ohne `listCategories` geschieht nichts; bei einem Fehler meldet die Methode ihn an `onError`, behält die bisherige `categoryList`, setzt `categoryListStatus` auf `'failed'` und wirft ihn erneut. Ein Ergebnis, das kein Array ist, gilt als Fehler; Einträge, die keine Strings sind, werden übersprungen. Nur der jüngste Aufruf ändert den Zustand, eine ältere, verspätete Antwort wird ignoriert. Nach `usesCategoryList` richten sich die Felder zum Speichern und Umbenennen im Editor: Nach einem fehlgeschlagenen Abruf ist der Wert `false`, nach dem nächsten erfolgreichen wieder `true`.
 
 Prüfen Sie `canCreate` / `canUpdateBlock` / `canDeleteBlock`, bevor Sie eine Aktion in Ihrer eigenen Oberfläche anbieten. Der Aufruf einer Mutation, die der Provider vorenthält — oder die ein Eintrag verbietet —, wird abgelehnt statt still erfüllt, sodass niemand eine Ablehnung für ein Speichern halten kann.
 

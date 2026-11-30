@@ -31,6 +31,16 @@ export interface UseSavedBlocksReturn {
    * are strings with no given order.
    */
   categories: ComputedRef<string[]>;
+  /** Whether the provider supplies an authoritative category list. */
+  hasCategoryList: ComputedRef<boolean>;
+  /** Use the host list until a fetch fails, then resume only after success. */
+  usesCategoryList: ComputedRef<boolean>;
+  /** Normalized host categories, or `null` until the first successful fetch. */
+  categoryList: Ref<string[] | null>;
+  /** Progress of the latest category-list fetch. */
+  categoryListStatus: Ref<"idle" | "loading" | "ready" | "failed">;
+  /** Fetch and normalize host categories; reports and rethrows failures. */
+  loadCategories: () => Promise<void>;
   /**
    * Whether the provider supplied each mutation at all — `false` on the
    * provider means the capability does not exist for this user, and the UI
@@ -85,6 +95,18 @@ export function useSavedBlocks(
 
   const savedBlocks = ref<SavedBlock[]>([]);
   const isLoading = ref(false);
+  const hasCategoryList = computed(
+    () => typeof provider.listCategories === "function",
+  );
+  const categoryListFailed = ref(false);
+  const usesCategoryList = computed(
+    () => hasCategoryList.value && !categoryListFailed.value,
+  );
+  const categoryList = ref<string[] | null>(null);
+  const categoryListStatus = ref<"idle" | "loading" | "ready" | "failed">(
+    "idle",
+  );
+  let categoryRequestToken = 0;
 
   const categories = computed(() => {
     const seen = new Set<string>();
@@ -138,6 +160,46 @@ export function useSavedBlocks(
       throw error;
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  async function loadCategories(): Promise<void> {
+    if (!provider.listCategories) return;
+    const requestToken = ++categoryRequestToken;
+    // Each write below can run a synchronous watcher (on the list, the status
+    // or `usesCategoryList`) that starts a newer request. That request owns
+    // the state from then on, so ownership is checked before every write.
+    const owns = (): boolean => requestToken === categoryRequestToken;
+    categoryListStatus.value = "loading";
+    try {
+      const values = await provider.listCategories();
+      if (!Array.isArray(values)) {
+        throw new TypeError(
+          "[Templatical] Saved blocks: listCategories() must resolve to an array.",
+        );
+      }
+      const seen = new Set<string>();
+      for (const value of values) {
+        if (typeof value !== "string") continue;
+        const category = value.trim();
+        if (category) seen.add(category);
+      }
+      if (!owns()) return;
+      categoryList.value = [...seen];
+      if (!owns()) return;
+      categoryListFailed.value = false;
+      if (!owns()) return;
+      categoryListStatus.value = "ready";
+    } catch (error) {
+      // The fallback flag goes first, so a retry a watcher starts on
+      // "failed" keeps free-text mode until it succeeds. The error is
+      // reported before the status write that can start that retry, and only
+      // while this request still owns the state, so the last report a host
+      // sees is the current failure.
+      if (owns()) categoryListFailed.value = true;
+      if (owns()) options.onError?.(error as Error);
+      if (owns()) categoryListStatus.value = "failed";
+      throw error;
     }
   }
 
@@ -222,6 +284,11 @@ export function useSavedBlocks(
     savedBlocks,
     isLoading,
     categories,
+    hasCategoryList,
+    usesCategoryList,
+    categoryList,
+    categoryListStatus,
+    loadCategories,
     canCreate,
     canUpdate,
     canDelete,

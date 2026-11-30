@@ -719,6 +719,7 @@ const nl: typeof en = {
     search: "Opgeslagen blokken zoeken...",
     loading: "Opgeslagen blokken laden…",
     category: "Categorie",
+    noCategory: "Geen categorie",
     categoryPlaceholder: "bv. Kopteksten, Promoties... (optioneel)",
     allCategories: "Alle categorieën",
     filterByCategory: "Filteren op categorie",

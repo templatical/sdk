@@ -143,7 +143,7 @@ Each handler's second argument carries `origin` — `'local'` for a write this e
 
 ## Saved Block Events
 
-A `savedBlocks` provider carries events beyond `list` / `create` / `update` / `delete` — `onCreated`, `onUpdated` and `onDeleted` — fired once the editor has applied the change to its own list.
+A `savedBlocks` provider carries `onCreated`, `onUpdated`, `onDeleted` and `onInserted` alongside its storage methods and optional `listCategories`. The first three fire once the editor has applied a list change; `onInserted` fires after at least one top-level block lands on the canvas.
 
 ```ts
 const editor = await init({
@@ -153,11 +153,16 @@ const editor = await init({
     onDeleted(block) {
       logRemoval(block.id);
     },
+    onInserted(block, { blockIds }) {
+      console.log(block.id, blockIds);
+    },
   },
 });
 ```
 
 `onDeleted` receives the removed `SavedBlock` itself, not an id — `delete` resolves to nothing, so the editor passes the entry it captured before removing it. See [Events](/backend/saved-blocks#events) for the full reference.
+
+`onInserted(block, { blockIds })` receives the saved block and the fresh IDs of its inserted top-level copies, in content order. It fires from the editor only; headless `useSavedBlocks` has no insert action. Undoing an insert fires nothing. See [Events](/backend/saved-blocks#events) for the full reference.
 
 ## Version History Events
 

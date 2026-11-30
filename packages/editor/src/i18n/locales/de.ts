@@ -789,6 +789,7 @@ const de: typeof en = {
     search: "Gespeicherte Blöcke suchen...",
     loading: "Gespeicherte Blöcke werden geladen…",
     category: "Kategorie",
+    noCategory: "Keine Kategorie",
     categoryPlaceholder: "z. B. Kopfzeilen, Aktionen... (optional)",
     allCategories: "Alle Kategorien",
     filterByCategory: "Nach Kategorie filtern",
