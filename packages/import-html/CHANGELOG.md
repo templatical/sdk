@@ -1,5 +1,13 @@
 # @templatical/import-html
 
+## 0.64.0
+
+### Patch Changes
+
+- Updated dependencies [c81a556]
+- Updated dependencies [842268a]
+  - @templatical/types@0.64.0
+
 ## 0.63.5
 
 ### Patch Changes

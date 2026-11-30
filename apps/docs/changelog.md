@@ -15,6 +15,28 @@ Installing or upgrading is covered in [Installation](/getting-started/installati
 
 ::: v-pre
 
+## 0.64.0
+
+<time datetime="2026-11-30">2026-11-30</time>
+
+### Features
+
+**Saved-block providers can optionally supply `listCategories()` to show a fixed category list in the save and rename controls. Providers can optionally use `onInserted(block, { blockIds })` to observe successful canvas inserts and the fresh IDs of inserted top-level blocks. Existing providers continue to work without either member.**
+
+`@templatical/core` · `@templatical/editor` · `@templatical/types`
+
+**Breaking changes:**
+
+`@templatical/editor` · `@templatical/media-library` · `@templatical/quality` · `@templatical/types`
+
+- In `@templatical/quality`, the `message` of `structure.duplicate-block-id` in `getStructureMessages`/`StructureMessageMap` and `deliverability.low-text` in `getDeliverabilityMessages`/`DeliverabilityMessageMap` changes from `string` to `PluralString`. Read the text through `formatStructureMessage(locale, ruleId, params)` or `formatDeliverabilityMessage(locale, ruleId, params)`, which return strings, or pass the entry to `plural()` from `@templatical/types`.
+
+`init({ locale })` accepts `pl`, `ro`, `ru` and `tr` (Polish, Romanian, Russian, Turkish), which fell back to English before. The editor, the media library and `@templatical/quality`'s issue messages and vague-text dictionaries ship all four. The new translations are machine-drafted and reviewed; native-speaker corrections are welcome.
+
+Counted strings in every locale follow that language's plural rules. The selection bar reads "1 block selected" / "2 blocks selected" instead of "2 block(s) selected", media usage reads "Used in 2 templates", French shows "0 réponse" for a thread with no replies, and German shows "vor 1 Tag".
+
+`@templatical/types` exports `PluralString` (`{ one, few?, many?, other }`) and `plural(entry, count, locale, params?)`, which picks a form with `Intl.PluralRules` and falls back to `other`.
+
 ## 0.63.5
 
 <time datetime="2026-11-26">2026-11-26</time>

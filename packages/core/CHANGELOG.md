@@ -1,5 +1,17 @@
 # @templatical/core
 
+## 0.64.0
+
+### Minor Changes
+
+- 842268a: Saved-block providers can optionally supply `listCategories()` to show a fixed category list in the save and rename controls. Providers can optionally use `onInserted(block, { blockIds })` to observe successful canvas inserts and the fresh IDs of inserted top-level blocks. Existing providers continue to work without either member.
+
+### Patch Changes
+
+- Updated dependencies [c81a556]
+- Updated dependencies [842268a]
+  - @templatical/types@0.64.0
+
 ## 0.63.5
 
 ### Patch Changes
