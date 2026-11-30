@@ -59,7 +59,10 @@ export const SUPPORTED_DICTIONARY_LOCALES = Object.keys(DICTIONARIES);
  * all collapse to "click here" so the dictionary's plain phrase matches.
  */
 export function normalizeForMatch(input: string): string {
+  // Turkish "İ" lower-cases to "i" + a combining dot, which never equals a
+  // dictionary entry; a Turkish-locale lowercase would turn ASCII "I" into "ı".
   return input
+    .replace(/İ/g, "i")
     .toLowerCase()
     .replace(/\s+/g, " ")
     .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")

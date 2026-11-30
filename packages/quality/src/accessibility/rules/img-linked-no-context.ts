@@ -16,7 +16,10 @@ export const imgLinkedNoContext: Rule = {
     if (!block.linkUrl || block.linkUrl.trim() === "") return null;
     const alt = (block.alt ?? "").trim();
     if (alt === "") return null;
+    // Turkish "İ" lower-cases to "i" + a combining dot outside a Turkish
+    // locale, and the split below treats that dot as a separator.
     const tokens = alt
+      .replace(/İ/g, "i")
       .toLocaleLowerCase()
       .split(/[^\p{L}\p{N}]+/u)
       .filter(Boolean);

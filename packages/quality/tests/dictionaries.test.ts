@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import en from "../src/accessibility/dictionaries/en";
 import {
   getDictionary,
+  normalizeForMatch,
   SUPPORTED_DICTIONARY_LOCALES,
 } from "../src/accessibility/dictionaries";
 
@@ -18,6 +19,19 @@ const locales = Object.entries(dictionaries)
     code: path.match(/\/([^/]+)\.ts$/)![1],
     dictionary: module.default,
   }));
+
+describe("normalizeForMatch with Turkish dotted capital I", () => {
+  // Outside a Turkish runtime locale, "İ".toLowerCase() is "i" plus a
+  // combining dot (U+0307), which never equals a dictionary entry.
+  it("folds İ to a plain i", () => {
+    expect(normalizeForMatch("İLERİ")).toBe("ileri");
+    expect(normalizeForMatch("SİPARİŞ VER")).toBe("sipariş ver");
+  });
+
+  it("leaves ASCII I as i for English text", () => {
+    expect(normalizeForMatch("CLICK HERE")).toBe("click here");
+  });
+});
 
 describe("linked-image action hints", () => {
   // a11y.img-linked-no-context compares single alt-text tokens against this

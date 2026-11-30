@@ -160,6 +160,8 @@ describe("a11y.img-linked-no-context", () => {
     "Hemen satın alın",
     "Alışveriş fırsatı",
     "ALIŞVERIŞ FIRSATI",
+    "ALIŞVERİŞ FIRSATI",
+    "SİPARİŞ VERİN",
     "Sipariş verin",
   ])("does not fire for Turkish action alt %s under locale=tr", (alt) => {
     const block = createImageBlock({ src: "x.png", alt, linkUrl: "/shop" });
