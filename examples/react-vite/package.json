@@ -9,14 +9,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@templatical/editor": "^0.63.5",
-    "@templatical/quality": "^0.63.5",
-    "@templatical/renderer": "^0.63.5",
+    "@templatical/editor": "^0.64.0",
+    "@templatical/quality": "^0.64.0",
+    "@templatical/renderer": "^0.64.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@templatical/types": "^0.63.5",
+    "@templatical/types": "^0.64.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
