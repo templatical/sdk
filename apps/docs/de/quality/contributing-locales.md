@@ -106,8 +106,14 @@ export default pt;
 import type en from "./en";
 
 const pt: typeof en = {
-  "structure.duplicate-block-id":
-    { message: "ID de bloco aparece {count} vezes na árvore.", suggestion: "Dê a cada bloco um ID único." },
+  "structure.duplicate-block-id": {
+    // Eine gezählte Nachricht ist ein Plural-Eintrag; plural() wählt die Form.
+    message: {
+      one: "ID de bloco aparece {count} vez na árvore.",
+      other: "ID de bloco aparece {count} vezes na árvore.",
+    },
+    suggestion: "Dê a cada bloco um ID único.",
+  },
   "structure.section-column-mismatch":
     { message: "Seção usa layout {layout}: esperadas {expected} colunas, encontradas {actual}.", suggestion: "Corrija as colunas." },
   // …ein Key pro Struktur-Regel

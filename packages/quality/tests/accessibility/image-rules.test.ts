@@ -156,6 +156,18 @@ describe("a11y.img-linked-no-context", () => {
     expect(issuesFor(block, "a11y.img-linked-no-context")).toHaveLength(1);
   });
 
+  it.each([
+    "Hemen satın alın",
+    "Alışveriş fırsatı",
+    "ALIŞVERIŞ FIRSATI",
+    "Sipariş verin",
+  ])("does not fire for Turkish action alt %s under locale=tr", (alt) => {
+    const block = createImageBlock({ src: "x.png", alt, linkUrl: "/shop" });
+    expect(
+      issuesFor(block, "a11y.img-linked-no-context", { locale: "tr" }),
+    ).toEqual([]);
+  });
+
   it("does not fire when image is not linked", () => {
     const block = createImageBlock({ src: "x.png", alt: "Smiling person" });
     expect(issuesFor(block, "a11y.img-linked-no-context")).toEqual([]);

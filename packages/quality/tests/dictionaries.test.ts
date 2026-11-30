@@ -19,6 +19,23 @@ const locales = Object.entries(dictionaries)
     dictionary: module.default,
   }));
 
+describe("linked-image action hints", () => {
+  // a11y.img-linked-no-context compares single alt-text tokens against this
+  // list, so a hint with a space or punctuation can never match.
+  const dictionaries = import.meta.glob<{
+    default: { linkedImageActionHints: string[] };
+  }>("../src/accessibility/dictionaries/*.ts", { eager: true });
+  for (const [path, mod] of Object.entries(dictionaries)) {
+    if (path.endsWith("/index.ts")) continue;
+    it(`${path.split("/").at(-1)} has only single-token hints`, () => {
+      const multiToken = mod.default.linkedImageActionHints.filter(
+        (hint) => hint.split(/[^\p{L}\p{N}]+/u).filter(Boolean).length !== 1,
+      );
+      expect(multiToken).toEqual([]);
+    });
+  }
+});
+
 describe("dictionaries", () => {
   it("includes Romanian click-here variants in both vague-text lists", () => {
     const dict = getDictionary("ro");
