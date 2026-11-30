@@ -824,6 +824,7 @@ const ro: typeof en = {
     search: "Căutați blocuri salvate...",
     loading: "Se încarcă blocurile salvate...",
     category: "Categorie",
+    noCategory: "Fără categorie",
     categoryPlaceholder: "de ex. Anteturi, promoții... (opțional)",
     allCategories: "Toate categoriile",
     filterByCategory: "Filtrați după categorie",

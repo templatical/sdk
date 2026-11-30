@@ -759,6 +759,7 @@ const ru: typeof en = {
     search: "Поиск сохранённых блоков…",
     loading: "Загрузка сохранённых блоков…",
     category: "Категория",
+    noCategory: "Без категории",
     categoryPlaceholder: "Например, заголовки, акции… (необязательно)",
     allCategories: "Все категории",
     filterByCategory: "Фильтр по категории",

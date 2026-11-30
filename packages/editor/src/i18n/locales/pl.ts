@@ -762,6 +762,7 @@ const pl: typeof en = {
     search: "Szukaj zapisanych bloków…",
     loading: "Wczytywanie zapisanych bloków…",
     category: "Kategoria",
+    noCategory: "Bez kategorii",
     categoryPlaceholder: "np. Nagłówki, Promocje… (opcjonalnie)",
     allCategories: "Wszystkie kategorie",
     filterByCategory: "Filtruj według kategorii",

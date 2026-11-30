@@ -799,6 +799,7 @@ const tr: typeof en = {
     search: "Kayıtlı blokları ara...",
     loading: "Kayıtlı bloklar yükleniyor…",
     category: "Kategori",
+    noCategory: "Kategori yok",
     categoryPlaceholder: "örn. Başlıklar, kampanyalar... (isteğe bağlı)",
     allCategories: "Tüm kategoriler",
     filterByCategory: "Kategoriye göre filtrele",
