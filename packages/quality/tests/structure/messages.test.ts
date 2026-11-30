@@ -7,8 +7,34 @@ import {
   SUPPORTED_STRUCTURE_MESSAGE_LOCALES,
 } from "../../src/structure/messages";
 import { STRUCTURE_RULES } from "../../src";
+import {
+  messageMapParityErrors,
+  messageParityErrors,
+} from "../helpers/messageParity";
+
+const localeModules = import.meta.glob<{ default: typeof en }>(
+  "../../src/structure/messages/*.ts",
+  { eager: true },
+);
+const discoveredLocales = Object.entries(localeModules).filter(
+  ([path]) => !path.endsWith("/index.ts"),
+);
+const localeCodes = discoveredLocales.map(
+  ([path]) => path.match(/\/([^/]+)\.ts$/)![1],
+);
 
 describe("structure rule messages", () => {
+  it("checks every discovered locale for keys and placeholders", () => {
+    for (const [path, module] of discoveredLocales) {
+      expect(messageMapParityErrors(en, module.default), path).toEqual([]);
+      for (const rule of STRUCTURE_RULES) {
+        const ids = rule.meta.messageVariants?.map(
+          (variant) => `${rule.meta.id}.${variant}`,
+        ) ?? [rule.meta.id];
+        for (const id of ids) expect(module.default, path).toHaveProperty([id]);
+      }
+    }
+  });
   it("en and de share the same key set", () => {
     expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
   });
@@ -36,12 +62,8 @@ describe("structure rule messages", () => {
   });
 
   it("placeholders match between locales for every key", () => {
-    const placeholders = (s: { message: string; suggestion: string }) =>
-      Array.from((s.message + " " + s.suggestion).matchAll(/\{(\w+)\}/g))
-        .map((m) => m[1])
-        .sort();
     for (const key of Object.keys(en) as Array<keyof typeof en>) {
-      expect(placeholders(de[key])).toEqual(placeholders(en[key]));
+      expect(messageParityErrors(en[key], de[key]), key).toEqual([]);
     }
   });
 
@@ -63,12 +85,32 @@ describe("structure rule messages", () => {
     });
   });
 
+  it("uses the singular English form for one duplicate id", () => {
+    expect(
+      formatStructureMessage("en", "structure.duplicate-block-id", { count: 1 })
+        .message,
+    ).toBe("Block id appears 1 time in the tree.");
+  });
+
+  it("keeps the German -mal wording for one and three duplicates", () => {
+    expect(
+      formatStructureMessage("de", "structure.duplicate-block-id", { count: 1 })
+        .message,
+    ).toBe("Block-ID erscheint 1-mal im Baum.");
+    expect(
+      formatStructureMessage("de", "structure.duplicate-block-id", { count: 3 })
+        .message,
+    ).toBe("Block-ID erscheint 3-mal im Baum.");
+  });
+
   it("uses the German template when locale=de", () => {
     const out = formatStructureMessage("de", "structure.empty-section");
     expect(out.message).toContain("Sektion");
   });
 
   it("exports the supported locale list", () => {
-    expect(SUPPORTED_STRUCTURE_MESSAGE_LOCALES.sort()).toEqual(["de", "en"]);
+    expect(SUPPORTED_STRUCTURE_MESSAGE_LOCALES.sort()).toEqual(
+      localeCodes.sort(),
+    );
   });
 });

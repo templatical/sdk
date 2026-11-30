@@ -50,7 +50,10 @@ const ptBR = {
     deleteWarningUsageNote:
       "Os arquivos a seguir estão sendo usados em templates. Excluí-los pode quebrar esses templates.",
     deleteAnyway: "Excluir",
-    usedInTemplates: "Usado em {count} template(s)",
+    usedInTemplates: {
+      one: "Usado em {count} template",
+      other: "Usado em {count} templates",
+    },
     viewGrid: "Visualização em grade",
     viewList: "Visualização em lista",
     showFolders: "Mostrar pastas",
@@ -64,8 +67,11 @@ const ptBR = {
     replaceWarningTitle: "Substituir Arquivo",
     replaceWarningMessage:
       "Você está prestes a substituir este arquivo. O substituto deve ter a mesma extensão ({extension}).",
-    replaceWarningUsageNote:
-      "Este arquivo é usado em {count} template(s). Verifique-os depois de substituí-lo.",
+    replaceWarningUsageNote: {
+      one: "Este arquivo é usado em {count} template. Verifique-o depois de substituí-lo.",
+      other:
+        "Este arquivo é usado em {count} templates. Verifique-os depois de substituí-lo.",
+    },
     replaceSelectFile: "Selecionar arquivo substituto",
     replace: "Substituir",
     replacing: "Substituindo...",

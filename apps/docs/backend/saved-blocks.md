@@ -222,7 +222,7 @@ Any method may reject. The editor reports the failure through `onError` and leav
 
   During a session, plain clicks add or remove blocks and a bar over the canvas shows the count with Save and Cancel. Clicking inside a section picks the whole section — section children aren't individually savable, since a section carries its columns and their contents with it. Escape cancels, Enter confirms.
 
-  ![A pick session on the canvas — two picked blocks outlined, with a floating bar below reading "2 block(s) selected" beside Cancel and Save Block](/images/saved-blocks-pick-selector.png)
+  ![A pick session on the canvas — two picked blocks outlined, with a floating bar below reading "2 blocks selected" beside Cancel and Save Block](/images/saved-blocks-pick-selector.png)
 
   Confirming opens a dialog asking for a name and an optional **category**. Without `listCategories`, the category field suggests categories already in use; with it, the field is a select. The preview lists blocks in pick order, each row draggable by its grip handle — or Arrow Up / Arrow Down with the handle focused. Whatever order the list ends in is the order the blocks are stored in.
 

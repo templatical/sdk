@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from "../../composables/useI18n";
 import { useFocusTrap } from "../../composables/useFocusTrap";
-import { POPOVER_TARGET_KEY, UI_THEME_KEY } from "../../keys";
-import type { MediaAsset, MediaUsageInfo } from "@templatical/types";
+import { POPOVER_TARGET_KEY, UI_THEME_KEY, UI_LOCALE_KEY } from "../../keys";
+import {
+  plural,
+  type MediaAsset,
+  type MediaUsageInfo,
+} from "@templatical/types";
 import { computed, inject, ref, watch } from "vue";
 
 const props = defineProps<{
@@ -19,6 +23,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const uiLocale = inject(UI_LOCALE_KEY, null);
 const tplUiTheme = inject(UI_THEME_KEY, null);
 const popoverTarget = inject(POPOVER_TARGET_KEY, ref<HTMLElement | null>(null));
 
@@ -133,9 +138,10 @@ function handleKeydown(event: KeyboardEvent): void {
             style="color: var(--tpl-text-muted)"
           >
             {{
-              t.mediaLibrary.replaceWarningUsageNote.replace(
-                "{count}",
-                usageInfo!.templateCount.toString(),
+              plural(
+                t.mediaLibrary.replaceWarningUsageNote,
+                usageInfo!.templateCount,
+                uiLocale ?? "en",
               )
             }}
           </p>

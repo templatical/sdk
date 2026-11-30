@@ -14,6 +14,7 @@ import {
 } from "../src/i18n";
 import { useI18n } from "../src/composables/useI18n";
 import { TRANSLATIONS_KEY } from "../src/keys";
+import { isPluralString, type PluralString } from "@templatical/types";
 
 function withProvide<T>(
   setup: () => T,
@@ -42,18 +43,13 @@ function withProvide<T>(
 function getNestedEntries(
   obj: Record<string, unknown>,
   prefix = "",
-): Array<[string, string | { one: string; other: string }]> {
-  const entries: Array<[string, string | { one: string; other: string }]> = [];
+): Array<[string, string | PluralString]> {
+  const entries: Array<[string, string | PluralString]> = [];
   for (const key of Object.keys(obj)) {
     const fullKey = prefix ? `${prefix}.${key}` : key;
     const value = obj[key];
-    if (
-      typeof value === "object" &&
-      value !== null &&
-      "one" in value &&
-      "other" in value
-    ) {
-      entries.push([fullKey, value as { one: string; other: string }]);
+    if (isPluralString(value)) {
+      entries.push([fullKey, value]);
     } else if (
       typeof value === "object" &&
       value !== null &&
@@ -69,15 +65,36 @@ function getNestedEntries(
   return entries;
 }
 
-function getPlaceholders(
-  value: string | { one: string; other: string },
-): string[] {
-  if (typeof value !== "string") {
-    const one = getPlaceholders(value.one);
-    expect(getPlaceholders(value.other)).toEqual(one);
-    return one;
-  }
+function getPlaceholders(value: string): string[] {
   return (value.match(/\{[a-zA-Z0-9_]+\}/g) ?? []).slice().sort();
+}
+
+function placeholderErrors(
+  enValue: string | PluralString,
+  localeValue: string | PluralString,
+  key: string,
+): string[] {
+  if (typeof enValue === "string" && typeof localeValue === "string") {
+    return getPlaceholders(enValue).join(",") ===
+      getPlaceholders(localeValue).join(",")
+      ? []
+      : [key];
+  }
+  if (!isPluralString(enValue) || !isPluralString(localeValue)) return [key];
+  return (Object.keys(localeValue) as Array<keyof PluralString>).flatMap(
+    (form) => {
+      const baseline = form === "one" ? enValue.one : enValue.other;
+      const text = localeValue[form];
+      const required = getPlaceholders(baseline);
+      const actual = text ? getPlaceholders(text) : [];
+      const exact = actual.join(",") === required.join(",");
+      const withCount =
+        form === "one" &&
+        !required.includes("{count}") &&
+        actual.join(",") === [...required, "{count}"].sort().join(",");
+      return text && (exact || withCount) ? [] : [`${key}.${form}`];
+    },
+  );
 }
 
 function localeFromPath(path: string): string {
@@ -261,24 +278,89 @@ describe("OSS locale parity", () => {
 
       it("preserves placeholder tokens for every key", () => {
         const localeMap = new Map(localeEntries);
-        const mismatches: Array<{
-          key: string;
-          en: string[];
-          locale: string[];
-        }> = [];
+        const mismatches: string[] = [];
         for (const [key, enValue] of enEntries) {
           const localeValue = localeMap.get(key);
           if (localeValue === undefined) continue;
-          const enPh = getPlaceholders(enValue);
-          const localePh = getPlaceholders(localeValue);
-          if (enPh.join(",") !== localePh.join(",")) {
-            mismatches.push({ key, en: enPh, locale: localePh });
-          }
+          mismatches.push(...placeholderErrors(enValue, localeValue, key));
         }
         expect(mismatches).toEqual([]);
       });
     });
   }
+});
+
+describe("plural shape parity", () => {
+  const baseline = { count: { one: "{count} item", other: "{count} items" } };
+  it("allows optional few and many forms with the other placeholders", () => {
+    const locale = {
+      count: {
+        one: "{count} plik",
+        few: "{count} pliki",
+        many: "{count} plików",
+        other: "{count} pliku",
+      },
+    };
+    expect(getNestedEntries(locale).map(([key]) => key)).toEqual(
+      getNestedEntries(baseline).map(([key]) => key),
+    );
+    expect(placeholderErrors(baseline.count, locale.count, "count")).toEqual(
+      [],
+    );
+  });
+  it("rejects an extra key under a plural entry", () => {
+    const locale = {
+      count: {
+        one: "{count} plik",
+        other: "{count} pliku",
+        unexpected: "extra",
+      },
+    };
+    expect(getNestedEntries(locale).map(([key]) => key)).toEqual([
+      "count.one",
+      "count.other",
+      "count.unexpected",
+    ]);
+  });
+
+  const agentBaseline = {
+    one: "{who} changed a block.",
+    other: "{who} changed {count} blocks.",
+  };
+
+  it("allows a count in one when English one has no count", () => {
+    const locale = {
+      one: "{who} изменил {count} блок.",
+      other: "{who} изменил {count} блоков.",
+    };
+    expect(placeholderErrors(agentBaseline, locale, "agent")).toEqual([]);
+  });
+
+  it("still rejects another extra placeholder in one", () => {
+    const locale = {
+      one: "{who} и {who2} изменили {count} блок.",
+      other: "{who} изменил {count} блоков.",
+    };
+    expect(placeholderErrors(agentBaseline, locale, "agent")).toEqual([
+      "agent.one",
+    ]);
+  });
+
+  it("still rejects a missing English placeholder in one", () => {
+    const locale = {
+      one: "Изменён {count} блок.",
+      other: "{who} изменил {count} блоков.",
+    };
+    expect(placeholderErrors(agentBaseline, locale, "agent")).toEqual([
+      "agent.one",
+    ]);
+  });
+});
+
+describe("AI applied changes", () => {
+  it("uses the plural key without a separate singular key", () => {
+    expect(Object.hasOwn(en.ai.chat, "appliedChange")).toBe(false);
+  });
 });
 
 describe("useI18n", () => {

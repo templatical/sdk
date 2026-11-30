@@ -148,9 +148,9 @@ const ca: typeof en = {
   // updated line, saved blocks, comments and version history.
   time: {
     justNow: "Ara mateix",
-    minutesAgo: "fa {minutes} min",
-    hoursAgo: "fa {hours} h",
-    daysAgo: "fa {days} d",
+    minutesAgo: { one: "fa {minutes} min", other: "fa {minutes} min" },
+    hoursAgo: { one: "fa {hours} h", other: "fa {hours} h" },
+    daysAgo: { one: "fa {days} d", other: "fa {days} d" },
   },
 
   // History (undo/redo)
@@ -572,7 +572,10 @@ const ca: typeof en = {
       addItem: "Afegeix un element",
       removeItem: "Elimina",
       maxItemsReached: "S'ha arribat al límit màxim d'elements",
-      minItemsRequired: "Es requereix un mínim de {count} elements",
+      minItemsRequired: {
+        one: "Es requereix un mínim de {count} element",
+        other: "Es requereix un mínim de {count} elements",
+      },
     },
     toolbar: {
       noDefinition:
@@ -797,7 +800,7 @@ const ca: typeof en = {
     delete: "Elimina",
     deleteConfirm: "Vols eliminar aquest bloc desat?",
     deleteConfirmShort: "Eliminar?",
-    blockCount: "{count} bloc(s)",
+    blockCount: { one: "{count} bloc", other: "{count} blocs" },
     browse: "Explora els blocs desats",
     selectToPreview: "Selecciona un bloc desat per previsualitzar-lo",
     insertAtBeginning: "Al principi",
@@ -806,9 +809,15 @@ const ca: typeof en = {
     insertPosition: "Posició d'inserció",
     close: "Tanca",
     pickToolbar: "Selecció de bloc desat",
-    pickCount: "{count} bloc(s) seleccionat(s)",
+    pickCount: {
+      one: "{count} bloc seleccionat",
+      other: "{count} blocs seleccionats",
+    },
     pickHint: "Fes clic als blocs per afegir-los o treure'ls",
-    savingCount: "S'estan desant {count} bloc(s):",
+    savingCount: {
+      one: "S'està desant {count} bloc:",
+      other: "S'estan desant {count} blocs:",
+    },
     reorderHint: "Arrossega per reordenar: els blocs es desen en aquest ordre",
     reorderHandle: "Reordena {block}, posició {position} de {total}",
     reorderAnnouncement: "{block} mogut a la posició {position} de {total}",
@@ -842,8 +851,7 @@ const ca: typeof en = {
     ownedByYou: "Tu",
     edited: "editat",
     resolvedBy: "Resolt per {name}",
-    replyOne: "{count} resposta",
-    replyMany: "{count} respostes",
+    replies: { one: "{count} resposta", other: "{count} respostes" },
     missingBlock: "Bloc no trobat",
   },
   collaboration: {
@@ -868,13 +876,16 @@ const ca: typeof en = {
     anAgent: "Un agent",
     agentFor: "{client} per a {name}",
     aiFor: "IA (per a {name})",
-    agentChangedBlock: "{who} ha canviat un bloc.",
-    agentChangedBlocks: "{who} ha canviat {count} blocs.",
+    agentChangedBlocks: {
+      one: "{who} ha canviat un bloc.",
+      other: "{who} ha canviat {count} blocs.",
+    },
     agentChangedSettings: "{who} ha canviat la configuració de la plantilla.",
-    agentChangedBlockAndSettings:
-      "{who} ha canviat un bloc i la configuració de la plantilla.",
-    agentChangedBlocksAndSettings:
-      "{who} ha canviat {count} blocs i la configuració de la plantilla.",
+    agentChangedBlocksAndSettings: {
+      one: "{who} ha canviat un bloc i la configuració de la plantilla.",
+      other:
+        "{who} ha canviat {count} blocs i la configuració de la plantilla.",
+    },
     agentUpdatedTemplate: "{who} ha actualitzat la plantilla.",
   },
   ai: {
@@ -982,8 +993,10 @@ const ca: typeof en = {
       placeholder:
         "Descriviu el correu que voleu o demaneu un canvi en aquest.",
       loadingHistory: "S'està carregant la conversa...",
-      appliedChange: "S'ha aplicat 1 canvi",
-      appliedChanges: "S'han aplicat {count} canvis",
+      appliedChanges: {
+        one: "S'ha aplicat {count} canvi",
+        other: "S'han aplicat {count} canvis",
+      },
       undone: "Desfet",
       undo: "Desfés",
       redo: "Refés",
@@ -1097,7 +1110,7 @@ const ca: typeof en = {
     sizeOutdated: "El contingut ha canviat des de la comprovació.",
     sizeError: "No s'ha pogut comprovar la mida: {error}",
     learnMore: "Més informació",
-    issueCountTooltip: "{count} problema/es",
+    issueCountTooltip: { one: "{count} problema", other: "{count} problemes" },
   },
 
   smallScreen: {

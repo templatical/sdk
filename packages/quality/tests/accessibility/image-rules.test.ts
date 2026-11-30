@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createDefaultTemplateContent,
   createImageBlock,
@@ -154,6 +154,41 @@ describe("a11y.img-linked-no-context", () => {
       linkUrl: "/reset",
     });
     expect(issuesFor(block, "a11y.img-linked-no-context")).toHaveLength(1);
+  });
+
+  it.each([
+    "Hemen satın alın",
+    "Alışveriş fırsatı",
+    "ALIŞVERIŞ FIRSATI",
+    "ALIŞVERİŞ FIRSATI",
+    "SİPARİŞ VERİN",
+    "Sipariş verin",
+  ])("does not fire for Turkish action alt %s under locale=tr", (alt) => {
+    const block = createImageBlock({ src: "x.png", alt, linkUrl: "/shop" });
+    expect(
+      issuesFor(block, "a11y.img-linked-no-context", { locale: "tr" }),
+    ).toEqual([]);
+  });
+
+  it("matches English hints on a host whose default locale is Turkish", () => {
+    // toLocaleLowerCase() with no argument follows the host locale, where
+    // "VIEW" lower-cases to "vıew"; simulate that host.
+    const original = String.prototype.toLocaleLowerCase;
+    const spy = vi
+      .spyOn(String.prototype, "toLocaleLowerCase")
+      .mockImplementation(function (this: string, locales?: string | string[]) {
+        return original.call(this, locales ?? "tr");
+      });
+    try {
+      const block = createImageBlock({
+        src: "x.png",
+        alt: "VIEW THE COLLECTION",
+        linkUrl: "/shop",
+      });
+      expect(issuesFor(block, "a11y.img-linked-no-context")).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("does not fire when image is not linked", () => {

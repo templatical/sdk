@@ -50,7 +50,10 @@ const fr = {
     deleteWarningUsageNote:
       "Les fichiers suivants sont utilisés dans des modèles. Les supprimer peut casser ces modèles.",
     deleteAnyway: "Supprimer",
-    usedInTemplates: "Utilisé dans {count} modèle(s)",
+    usedInTemplates: {
+      one: "Utilisé dans {count} modèle",
+      other: "Utilisé dans {count} modèles",
+    },
     viewGrid: "Vue en grille",
     viewList: "Vue en liste",
     showFolders: "Afficher les dossiers",
@@ -64,8 +67,11 @@ const fr = {
     replaceWarningTitle: "Remplacer le fichier",
     replaceWarningMessage:
       "Vous êtes sur le point de remplacer ce fichier. Le remplacement doit avoir la même extension ({extension}).",
-    replaceWarningUsageNote:
-      "Ce fichier est utilisé dans {count} modèle(s). Vérifiez-les après l'avoir remplacé.",
+    replaceWarningUsageNote: {
+      one: "Ce fichier est utilisé dans {count} modèle. Vérifiez-le après l'avoir remplacé.",
+      other:
+        "Ce fichier est utilisé dans {count} modèles. Vérifiez-les après l'avoir remplacé.",
+    },
     replaceSelectFile: "Sélectionner le fichier de remplacement",
     replace: "Remplacer",
     replacing: "Remplacement...",

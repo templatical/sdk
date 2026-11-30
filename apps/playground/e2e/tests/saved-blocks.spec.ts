@@ -157,7 +157,7 @@ test.describe("saved blocks", () => {
     const cards = page.locator(SELECTORS.savedBlocksCard);
     await expect(cards).toHaveCount(2);
     await expect(cards.first()).toContainText("Hero Header");
-    await expect(cards.first()).toContainText("2 block(s)");
+    await expect(cards.first()).toContainText("2 blocks");
 
     // Select "Hero Header" and insert it at the beginning.
     await cards.first().click();
@@ -312,7 +312,7 @@ test.describe("saved blocks", () => {
 
     // The select button is named by the entry alone, not by its actions.
     await expect(
-      card.getByRole("button", { name: "Hero Header 2 block(s)", exact: true }),
+      card.getByRole("button", { name: "Hero Header 2 blocks", exact: true }),
     ).toHaveAttribute("aria-pressed", "false");
 
     await card.getByRole("button", { name: "Delete", exact: true }).click();
@@ -345,7 +345,7 @@ test.describe("saved blocks", () => {
     await expect(page.locator(SELECTORS.savedBlocksCard)).toHaveCount(2);
     const select = page
       .locator(SELECTORS.savedBlocksCard, { hasText: "Hero Header" })
-      .getByRole("button", { name: "Hero Header 2 block(s)", exact: true });
+      .getByRole("button", { name: "Hero Header 2 blocks", exact: true });
 
     // Tab from the search box, so focus is keyboard focus (:focus-visible).
     // SEEDED has no categories, so no filter sits between it and the card.
@@ -414,7 +414,9 @@ test.describe("saved blocks — crowded card confirm", () => {
   /** The strings this spec reads from a locale file. */
   interface LocaleStrings {
     savedBlocks: { deleteConfirmShort: string };
-    time: { daysAgo: string };
+    time: {
+      daysAgo: { one: string; few?: string; many?: string; other: string };
+    };
   }
 
   /**
@@ -493,8 +495,9 @@ test.describe("saved blocks — crowded card confirm", () => {
         const oneLine = button.getBoundingClientRect().height;
         button.style.whiteSpace = "";
         if (text) {
-          row.querySelector('[data-testid="saved-block-updated"]')!.textContent =
-            text.stamp;
+          row.querySelector(
+            '[data-testid="saved-block-updated"]',
+          )!.textContent = text.stamp;
         }
         const box = button.getBoundingClientRect();
         return {
@@ -521,10 +524,14 @@ test.describe("saved blocks — crowded card confirm", () => {
       )) as { default: LocaleStrings };
       const label = t.savedBlocks.deleteConfirmShort;
       expect(label, `${locale} label`).toBeTruthy();
+      const form = new Intl.PluralRules(locale).select(280);
+      const entry = t.time.daysAgo;
+      const template =
+        (entry as Record<string, string | undefined>)[form] ?? entry.other;
 
       const row = await measureRow({
         label,
-        stamp: t.time.daysAgo.replace("{days}", "280"),
+        stamp: template.replace("{days}", "280"),
       });
       expect(row.height, `${locale} confirm height`).toBe(row.oneLine);
       expect(row.overflow, `${locale} overflow`).toBeLessThanOrEqual(0);
@@ -580,7 +587,7 @@ test.describe("saved blocks — keyboard focus", () => {
     await expect(
       page
         .locator(SELECTORS.savedBlocksCard, { hasText: "Footer CTA" })
-        .getByRole("button", { name: "Footer CTA 1 block(s)", exact: true }),
+        .getByRole("button", { name: "Footer CTA 1 block", exact: true }),
     ).toBeFocused();
   });
 

@@ -31,5 +31,5 @@ export function formatLinkMessage(
 ): { message: string; suggestion: string } {
   const map = getLinkMessages(locale);
   const template = map[ruleId] ?? en[ruleId];
-  return formatMessagePair(template, params);
+  return formatMessagePair(template, params, locale);
 }

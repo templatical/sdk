@@ -133,9 +133,9 @@ const translations: typeof en = {
   },
   time: {
     justNow: "たった今",
-    minutesAgo: "{minutes}分前",
-    hoursAgo: "{hours}時間前",
-    daysAgo: "{days}日前",
+    minutesAgo: { one: "{minutes}分前", other: "{minutes}分前" },
+    hoursAgo: { one: "{hours}時間前", other: "{hours}時間前" },
+    daysAgo: { one: "{days}日前", other: "{days}日前" },
   },
   history: {
     undo: "元に戻す",
@@ -501,7 +501,10 @@ const translations: typeof en = {
       addItem: "項目を追加",
       removeItem: "削除",
       maxItemsReached: "追加できる項目の上限に達しました",
-      minItemsRequired: "少なくとも {count} 項目必要です",
+      minItemsRequired: {
+        one: "少なくとも {count} 項目必要です",
+        other: "少なくとも {count} 項目必要です",
+      },
     },
     toolbar: {
       noDefinition:
@@ -706,7 +709,7 @@ const translations: typeof en = {
     delete: "削除",
     deleteConfirm: "この保存済みブロックを削除しますか？",
     deleteConfirmShort: "削除しますか？",
-    blockCount: "{count} 個のブロック",
+    blockCount: { one: "{count} 個のブロック", other: "{count} 個のブロック" },
     browse: "保存済みブロックを参照",
     selectToPreview: "プレビューする保存済みブロックを選択",
     insertAtBeginning: "先頭",
@@ -715,9 +718,15 @@ const translations: typeof en = {
     insertPosition: "挿入位置",
     close: "閉じる",
     pickToolbar: "保存するブロックの選択",
-    pickCount: "{count} 個のブロックを選択中",
+    pickCount: {
+      one: "{count} 個のブロックを選択中",
+      other: "{count} 個のブロックを選択中",
+    },
     pickHint: "ブロックをクリックして選択・選択解除",
-    savingCount: "{count} 個のブロックを保存:",
+    savingCount: {
+      one: "{count} 個のブロックを保存:",
+      other: "{count} 個のブロックを保存:",
+    },
     reorderHint: "ドラッグで並べ替えられます。この順序で保存されます",
     reorderHandle: "{block} を並べ替え。{total} 個中 {position} 番目",
     reorderAnnouncement:
@@ -752,8 +761,7 @@ const translations: typeof en = {
     ownedByYou: "あなた",
     edited: "編集済み",
     resolvedBy: "{name} が解決しました",
-    replyOne: "{count} 件の返信",
-    replyMany: "{count} 件の返信",
+    replies: { one: "{count} 件の返信", other: "{count} 件の返信" },
     missingBlock: "ブロックが見つかりません",
   },
   collaboration: {
@@ -778,13 +786,15 @@ const translations: typeof en = {
     anAgent: "エージェント",
     agentFor: "{name}さんの{client}",
     aiFor: "AI（{name}さんの依頼）",
-    agentChangedBlock: "{who}がブロックを変更しました。",
-    agentChangedBlocks: "{who}が{count}個のブロックを変更しました。",
+    agentChangedBlocks: {
+      one: "{who}がブロックを変更しました。",
+      other: "{who}が{count}個のブロックを変更しました。",
+    },
     agentChangedSettings: "{who}がテンプレートの設定を変更しました。",
-    agentChangedBlockAndSettings:
-      "{who}がブロックとテンプレートの設定を変更しました。",
-    agentChangedBlocksAndSettings:
-      "{who}が{count}個のブロックとテンプレートの設定を変更しました。",
+    agentChangedBlocksAndSettings: {
+      one: "{who}がブロックとテンプレートの設定を変更しました。",
+      other: "{who}が{count}個のブロックとテンプレートの設定を変更しました。",
+    },
     agentUpdatedTemplate: "{who}がテンプレートを更新しました。",
   },
   ai: {
@@ -889,8 +899,10 @@ const translations: typeof en = {
       placeholder:
         "作成したいメールを説明するか、このメールへの変更を依頼してください。",
       loadingHistory: "会話を読み込み中...",
-      appliedChange: "1件の変更を適用しました",
-      appliedChanges: "{count}件の変更を適用しました",
+      appliedChanges: {
+        one: "{count}件の変更を適用しました",
+        other: "{count}件の変更を適用しました",
+      },
       undone: "元に戻しました",
       undo: "元に戻す",
       redo: "やり直す",
@@ -997,7 +1009,7 @@ const translations: typeof en = {
     sizeOutdated: "確認後に内容が変更されました。",
     sizeError: "サイズを確認できませんでした: {error}",
     learnMore: "詳細を見る",
-    issueCountTooltip: "{count} 件の問題",
+    issueCountTooltip: { one: "{count} 件の問題", other: "{count} 件の問題" },
   },
   smallScreen: {
     title: "より大きな画面で開いてください",

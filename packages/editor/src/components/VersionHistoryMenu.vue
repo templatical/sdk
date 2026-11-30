@@ -34,7 +34,7 @@ const emit = defineEmits<{
   (e: "navigate", version: TemplateVersion): void;
 }>();
 
-const { t, format } = useI18n();
+const { t } = useI18n();
 const uiLocale = inject(UI_LOCALE_KEY, undefined);
 
 const isOpen = ref(false);
@@ -87,7 +87,7 @@ function selectVersion(version: TemplateVersion): void {
 }
 
 function formatDate(dateString: string): string {
-  const result = formatRelativeTime(dateString, t.time, format, 7);
+  const result = formatRelativeTime(dateString, t.time, uiLocale ?? "en", 7);
   if (result !== null) return result;
 
   // Past the relative window, `Intl` builds the label — in the EDITOR's locale,

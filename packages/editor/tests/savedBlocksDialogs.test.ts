@@ -695,7 +695,7 @@ describe('SaveBlockDialog', () => {
   });
 
   // Defence in depth: ids that no longer resolve must never produce an empty
-  // saved block (it would list as "0 block(s)" and insert nothing).
+  // saved block (it would list as "0 blocks" and insert nothing).
   it('never creates a saved block from ids that no longer resolve', async () => {
     const a = createTitleBlock();
     const { headless } = mountDialog([a], ['deleted-mid-session']);
@@ -998,7 +998,7 @@ describe('SavedBlocksBrowserModal', () => {
       const texts = Array.from(select.querySelectorAll('span'))
         .filter((span) => span.children.length === 0)
         .map((span) => span.textContent?.trim());
-      expect(texts).toEqual(['Dated', '1 block(s)', 'Promos']);
+      expect(texts).toEqual(['Dated', '1 block', 'Promos']);
       expect(
         cardEls()[0]
           .querySelector('[data-testid="saved-block-updated"]')

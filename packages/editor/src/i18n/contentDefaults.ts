@@ -108,6 +108,38 @@ const STRINGS: Record<string, ContentDefaultStrings> = {
     seconds: "Sekunder",
     expired: "Dette tilbud er udløbet",
   },
+  pl: {
+    video: "Wideo",
+    days: "Dni",
+    hours: "Godziny",
+    minutes: "Minuty",
+    seconds: "Sekundy",
+    expired: "Ta oferta wygasła",
+  },
+  ru: {
+    video: "Видео",
+    days: "Дни",
+    hours: "Часы",
+    minutes: "Минуты",
+    seconds: "Секунды",
+    expired: "Срок действия предложения истёк",
+  },
+  ro: {
+    video: "Video",
+    days: "Zile",
+    hours: "Ore",
+    minutes: "Minute",
+    seconds: "Secunde",
+    expired: "Această ofertă a expirat",
+  },
+  tr: {
+    video: "Video",
+    days: "Gün",
+    hours: "Saat",
+    minutes: "Dakika",
+    seconds: "Saniye",
+    expired: "Bu teklifin süresi doldu",
+  },
 };
 
 /** The locales this table covers. Asserted against the UI bundles in tests. */

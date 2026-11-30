@@ -9,6 +9,9 @@
  * (`useSavedBlocksFeature` cancels it if preview turns on).
  */
 import { useI18n } from "../composables";
+import { plural } from "@templatical/types";
+import { inject } from "vue";
+import { UI_LOCALE_KEY } from "../keys";
 import {
   primaryBtnClass,
   secondaryBtnClass,
@@ -24,7 +27,8 @@ const emit = defineEmits<{
   (e: "cancel"): void;
 }>();
 
-const { t, format } = useI18n();
+const { t } = useI18n();
+const uiLocale = inject(UI_LOCALE_KEY, undefined);
 
 function handleConfirm(): void {
   if (props.count > 0) emit("confirm");
@@ -52,7 +56,7 @@ function handleConfirm(): void {
           data-testid="saved-blocks-pick-count"
           class="tpl:text-sm tpl:font-medium tpl:text-[var(--tpl-text)]"
         >
-          {{ format(t.savedBlocks.pickCount, { count }) }}
+          {{ plural(t.savedBlocks.pickCount, count, uiLocale ?? "en") }}
         </span>
         <span class="tpl:text-[10px] tpl:text-[var(--tpl-text-dim)]">
           {{ t.savedBlocks.pickHint }}

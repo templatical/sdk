@@ -1,6 +1,11 @@
+import type { PluralString } from "@templatical/types";
+
 const en = {
   "structure.duplicate-block-id": {
-    message: "Block id appears {count} times in the tree.",
+    message: {
+      one: "Block id appears {count} time in the tree.",
+      other: "Block id appears {count} times in the tree.",
+    } as PluralString,
     suggestion: "Give each block a unique id.",
   },
   "structure.section-column-mismatch": {

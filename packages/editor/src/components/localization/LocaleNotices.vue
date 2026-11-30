@@ -3,7 +3,7 @@ import { Check, X } from "@lucide/vue";
 import { computed, inject } from "vue";
 import { useI18n } from "../../composables/useI18n";
 import { TONE_STYLES } from "../../constants/noticeTones";
-import { plural } from "../../i18n/plural";
+import { plural } from "@templatical/types";
 import { UI_LOCALE_KEY } from "../../keys";
 import { useLanguageName } from "../../composables/useLanguageName";
 

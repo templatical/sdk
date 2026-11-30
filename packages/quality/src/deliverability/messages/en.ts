@@ -1,3 +1,5 @@
+import type { PluralString } from "@templatical/types";
+
 const en = {
   "deliverability.link-text-domain-mismatch": {
     message:
@@ -16,8 +18,11 @@ const en = {
     suggestion: "Link to your domain.",
   },
   "deliverability.low-text": {
-    message:
-      "This email has images but only {count} characters of text (under {min}). Some spam filters score image-heavy emails with little text, and readers who block images see almost nothing.",
+    message: {
+      one: "This email has images but only {count} character of text (under {min}). Some spam filters score image-heavy emails with little text, and readers who block images see almost nothing.",
+      other:
+        "This email has images but only {count} characters of text (under {min}). Some spam filters score image-heavy emails with little text, and readers who block images see almost nothing.",
+    } as PluralString,
     suggestion: "Add text that carries the message.",
   },
 };

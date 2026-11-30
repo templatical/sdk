@@ -3,15 +3,94 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import en from "../src/accessibility/dictionaries/en";
-import de from "../src/accessibility/dictionaries/de";
 import {
   getDictionary,
+  normalizeForMatch,
   SUPPORTED_DICTIONARY_LOCALES,
 } from "../src/accessibility/dictionaries";
 
+const dictionaries = import.meta.glob<{ default: typeof en }>(
+  "../src/accessibility/dictionaries/*.ts",
+  { eager: true },
+);
+const locales = Object.entries(dictionaries)
+  .filter(([path]) => !path.endsWith("/index.ts"))
+  .map(([path, module]) => ({
+    code: path.match(/\/([^/]+)\.ts$/)![1],
+    dictionary: module.default,
+  }));
+
+describe("normalizeForMatch with Turkish dotted capital I", () => {
+  // Outside a Turkish runtime locale, "İ".toLowerCase() is "i" plus a
+  // combining dot (U+0307), which never equals a dictionary entry.
+  it("folds İ to a plain i", () => {
+    expect(normalizeForMatch("İLERİ")).toBe("ileri");
+    expect(normalizeForMatch("SİPARİŞ VER")).toBe("sipariş ver");
+  });
+
+  it("leaves ASCII I as i for English text", () => {
+    expect(normalizeForMatch("CLICK HERE")).toBe("click here");
+  });
+});
+
+describe("linked-image action hints", () => {
+  // a11y.img-linked-no-context compares single alt-text tokens against this
+  // list, so a hint with a space or punctuation can never match.
+  const dictionaries = import.meta.glob<{
+    default: { linkedImageActionHints: string[] };
+  }>("../src/accessibility/dictionaries/*.ts", { eager: true });
+  for (const [path, mod] of Object.entries(dictionaries)) {
+    if (path.endsWith("/index.ts")) continue;
+    it(`${path.split("/").at(-1)} has only single-token hints`, () => {
+      const multiToken = mod.default.linkedImageActionHints.filter(
+        (hint) => hint.split(/[^\p{L}\p{N}]+/u).filter(Boolean).length !== 1,
+      );
+      expect(multiToken).toEqual([]);
+    });
+  }
+});
+
 describe("dictionaries", () => {
-  it("en and de share the same key set", () => {
-    expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
+  it("includes Romanian click-here variants in both vague-text lists", () => {
+    const dict = getDictionary("ro");
+    for (const phrase of [
+      "fă clic aici",
+      "faceți clic aici",
+      "apasă aici",
+      "apăsați aici",
+    ]) {
+      expect(dict.vagueLinkText).toContain(phrase);
+      expect(dict.vagueButtonLabels).toContain(phrase);
+    }
+  });
+
+  it("excludes cross-locale word collisions", () => {
+    const dict = getDictionary("en");
+    for (const phrase of ["al", "git", "kup"]) {
+      expect(dict.linkedImageActionHints).not.toContain(phrase);
+    }
+    for (const phrase of ["git", "tak", "nie", "da", "nu"]) {
+      expect(dict.vagueButtonLabels).not.toContain(phrase);
+    }
+  });
+  it("discovers all four new dictionaries", () => {
+    for (const code of ["pl", "ro", "ru", "tr"]) {
+      expect(locales.map((entry) => entry.code)).toContain(code);
+    }
+  });
+  it("every discovered dictionary has the English keys and lowercase phrases", () => {
+    for (const { code, dictionary } of locales) {
+      expect(Object.keys(dictionary).sort(), code).toEqual(
+        Object.keys(en).sort(),
+      );
+      for (const key of Object.keys(en) as Array<keyof typeof en>) {
+        expect(dictionary[key].length, `${code}.${key}`).toBeGreaterThan(0);
+        for (const phrase of dictionary[key]) {
+          expect(phrase, `${code}.${key}`).toBe(phrase.toLocaleLowerCase(code));
+          expect(phrase.trim(), `${code}.${key}`).toBe(phrase);
+        }
+      }
+    }
   });
 
   it("returns the union regardless of unknown locale (no crash, full coverage)", () => {
@@ -46,11 +125,13 @@ describe("dictionaries", () => {
   });
 
   it("exports the supported locale list", () => {
-    expect(SUPPORTED_DICTIONARY_LOCALES.sort()).toEqual(["de", "en"]);
+    expect(SUPPORTED_DICTIONARY_LOCALES.sort()).toEqual(
+      locales.map(({ code }) => code).sort(),
+    );
   });
 
   it("each locale has non-empty phrase arrays", () => {
-    for (const locale of [en, de]) {
+    for (const { dictionary: locale } of locales) {
       expect(locale.vagueLinkText.length).toBeGreaterThan(0);
       expect(locale.vagueButtonLabels.length).toBeGreaterThan(0);
     }

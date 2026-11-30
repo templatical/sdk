@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { X } from "@lucide/vue";
-import { computed } from "vue";
+import { computed, inject } from "vue";
+import { plural } from "@templatical/types";
+import { UI_LOCALE_KEY } from "../../keys";
 import type {
   CollaborationNoticeView,
   UseCollaborationFeatureReturn,
@@ -13,6 +15,7 @@ const props = defineProps<{
 }>();
 
 const { t, format } = useI18n();
+const uiLocale = inject(UI_LOCALE_KEY, "en") ?? "en";
 
 const notice = computed(() => props.feature.notices.value.at(-1) ?? null);
 
@@ -54,15 +57,21 @@ function agentMessage(
   const values = { who, count: view.blocks };
   if (view.templateUpdated)
     return format(t.collaboration.agentUpdatedTemplate, values);
-  if (view.settings && view.blocks > 1)
-    return format(t.collaboration.agentChangedBlocksAndSettings, values);
-  if (view.settings && view.blocks === 1)
-    return format(t.collaboration.agentChangedBlockAndSettings, values);
+  if (view.settings && view.blocks > 0)
+    return plural(
+      t.collaboration.agentChangedBlocksAndSettings,
+      view.blocks,
+      uiLocale,
+      values,
+    );
   if (view.settings)
     return format(t.collaboration.agentChangedSettings, values);
-  if (view.blocks === 1)
-    return format(t.collaboration.agentChangedBlock, values);
-  return format(t.collaboration.agentChangedBlocks, values);
+  return plural(
+    t.collaboration.agentChangedBlocks,
+    view.blocks,
+    uiLocale,
+    values,
+  );
 }
 
 function message(view: CollaborationNoticeView): string {

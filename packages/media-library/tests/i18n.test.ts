@@ -4,6 +4,14 @@ import de from "../src/i18n/locales/de";
 import ptBR from "../src/i18n/locales/pt-BR";
 import { loadMediaTranslations } from "../src/i18n";
 import { useI18n } from "../src/composables/useI18n";
+import { isPluralString, type PluralString } from "@templatical/types";
+
+const newLocalePluralForms = {
+  pl: ["one", "few", "many", "other"],
+  ro: ["one", "few", "other"],
+  ru: ["one", "few", "many", "other"],
+  tr: ["one", "other"],
+} as const;
 
 describe("i18n locales", () => {
   it("English has all expected top-level keys", () => {
@@ -19,12 +27,14 @@ describe("i18n locales", () => {
   function getNestedEntries(
     obj: Record<string, unknown>,
     prefix = "",
-  ): Array<[string, string]> {
-    const entries: Array<[string, string]> = [];
+  ): Array<[string, string | PluralString]> {
+    const entries: Array<[string, string | PluralString]> = [];
     for (const key of Object.keys(obj)) {
       const fullKey = prefix ? `${prefix}.${key}` : key;
       const value = obj[key];
-      if (
+      if (isPluralString(value)) {
+        entries.push([fullKey, value]);
+      } else if (
         typeof value === "object" &&
         value !== null &&
         !Array.isArray(value)
@@ -82,19 +92,84 @@ describe("i18n locales", () => {
         for (const [key, enValue] of enEntries) {
           const localeValue = localeMap.get(key);
           if (localeValue === undefined) continue;
-          const enPh = getPlaceholders(enValue);
-          const localePh = getPlaceholders(localeValue);
-          if (enPh.join(",") !== localePh.join(",")) {
-            mismatches.push({ key, en: enPh, locale: localePh });
+          if (typeof enValue !== typeof localeValue) {
+            mismatches.push({ key, en: [], locale: [] });
+          } else if (
+            typeof enValue === "string" &&
+            typeof localeValue === "string"
+          ) {
+            const enPh = getPlaceholders(enValue);
+            const localePh = getPlaceholders(localeValue);
+            if (enPh.join(",") !== localePh.join(","))
+              mismatches.push({ key, en: enPh, locale: localePh });
+          } else if (isPluralString(enValue) && isPluralString(localeValue)) {
+            for (const [form, value] of Object.entries(localeValue)) {
+              const enPh = getPlaceholders(
+                form === "one" ? enValue.one : enValue.other,
+              );
+              const localePh = getPlaceholders(value);
+              if (enPh.join(",") !== localePh.join(","))
+                mismatches.push({
+                  key: `${key}.${form}`,
+                  en: enPh,
+                  locale: localePh,
+                });
+            }
           }
         }
         expect(mismatches).toEqual([]);
       });
     });
   }
+
+  const baseline = { label: { one: "{count} item", other: "{count} items" } };
+  it("allows few and many forms", () => {
+    const locale = {
+      label: {
+        one: "{count} plik",
+        few: "{count} pliki",
+        many: "{count} plików",
+        other: "{count} pliku",
+      },
+    };
+    expect(getNestedEntries(locale).map(([key]) => key)).toEqual(
+      getNestedEntries(baseline).map(([key]) => key),
+    );
+    expect(locale.label.few.match(/\{\w+\}/g)).toEqual(["{count}"]);
+  });
+  it("rejects another extra form", () => {
+    expect(
+      getNestedEntries({
+        label: { ...baseline.label, unexpected: "extra" },
+      }).map(([key]) => key),
+    ).toEqual(["label.one", "label.other", "label.unexpected"]);
+  });
 });
 
 describe("loadMediaTranslations", () => {
+  it.each(Object.entries(newLocalePluralForms))(
+    "%s declares the required plural forms",
+    async (locale, forms) => {
+      const translations = await loadMediaTranslations(locale);
+      expect(Object.keys(translations.mediaLibrary.usedInTemplates)).toEqual(
+        forms,
+      );
+      expect(
+        Object.keys(translations.mediaLibrary.replaceWarningUsageNote),
+      ).toEqual(forms);
+    },
+  );
+  it.each([
+    ["pl", "Biblioteka multimediów"],
+    ["ro", "Bibliotecă media"],
+    ["ru", "Медиатека"],
+    ["tr", "Medya Kütüphanesi"],
+    ["pl-PL", "Biblioteka multimediów"],
+  ])("loads %s translations", async (locale, title) => {
+    const translations = await loadMediaTranslations(locale);
+    expect(translations.mediaLibrary.title).toBe(title);
+  });
+
   it("loads English translations", async () => {
     const translations = await loadMediaTranslations("en");
     expect(translations.mediaLibrary.title).toBe("Media Library");

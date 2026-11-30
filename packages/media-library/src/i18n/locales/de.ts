@@ -53,7 +53,10 @@ const de: typeof en = {
     deleteWarningUsageNote:
       "Die folgenden Dateien werden in Vorlagen verwendet. Das Löschen kann diese Vorlagen beschädigen.",
     deleteAnyway: "Löschen",
-    usedInTemplates: "In {count} Vorlage(n) verwendet",
+    usedInTemplates: {
+      one: "In {count} Vorlage verwendet",
+      other: "In {count} Vorlagen verwendet",
+    },
     viewGrid: "Rasteransicht",
     viewList: "Listenansicht",
     showFolders: "Ordner anzeigen",
@@ -67,8 +70,11 @@ const de: typeof en = {
     replaceWarningTitle: "Datei ersetzen",
     replaceWarningMessage:
       "Sie sind dabei, diese Datei zu ersetzen. Die Ersatzdatei muss dieselbe Dateierweiterung haben ({extension}).",
-    replaceWarningUsageNote:
-      "Diese Datei wird in {count} Vorlage(n) verwendet. Prüfen Sie diese nach dem Ersetzen.",
+    replaceWarningUsageNote: {
+      one: "Diese Datei wird in {count} Vorlage verwendet. Prüfen Sie sie nach dem Ersetzen.",
+      other:
+        "Diese Datei wird in {count} Vorlagen verwendet. Prüfen Sie diese nach dem Ersetzen.",
+    },
     replaceSelectFile: "Ersatzdatei auswählen",
     replace: "Ersetzen",
     replacing: "Wird ersetzt...",

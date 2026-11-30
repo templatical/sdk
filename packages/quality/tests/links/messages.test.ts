@@ -7,8 +7,28 @@ import {
   SUPPORTED_LINK_MESSAGE_LOCALES,
 } from "../../src/links/messages";
 import { LINK_RULES } from "../../src";
+import { messageMapParityErrors } from "../helpers/messageParity";
+
+const localeModules = import.meta.glob<{ default: typeof en }>(
+  "../../src/links/messages/*.ts",
+  { eager: true },
+);
+const discoveredLocales = Object.entries(localeModules).filter(
+  ([path]) => !path.endsWith("/index.ts"),
+);
+const localeCodes = discoveredLocales.map(
+  ([path]) => path.match(/\/([^/]+)\.ts$/)![1],
+);
 
 describe("link rule messages", () => {
+  it("checks every discovered locale for keys and placeholders", () => {
+    for (const [path, module] of discoveredLocales) {
+      expect(messageMapParityErrors(en, module.default), path).toEqual([]);
+      for (const rule of LINK_RULES) {
+        expect(module.default, path).toHaveProperty(rule.meta.id);
+      }
+    }
+  });
   it("en and de share the same key set", () => {
     expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
   });
@@ -71,14 +91,17 @@ describe("link rule messages", () => {
 
   it("interpolates {protocol} for javascript-protocol", () => {
     expect(
-      formatLinkMessage("en", "link.javascript-protocol", { protocol: "data" }).message,
+      formatLinkMessage("en", "link.javascript-protocol", { protocol: "data" })
+        .message,
     ).toContain('"data:"');
     expect(
-      formatLinkMessage("en", "link.javascript-protocol", { protocol: "vbscript" }).message,
+      formatLinkMessage("en", "link.javascript-protocol", {
+        protocol: "vbscript",
+      }).message,
     ).toContain('"vbscript:"');
   });
 
   it("exports the supported locale list", () => {
-    expect(SUPPORTED_LINK_MESSAGE_LOCALES.sort()).toEqual(["de", "en"]);
+    expect(SUPPORTED_LINK_MESSAGE_LOCALES.sort()).toEqual(localeCodes.sort());
   });
 });

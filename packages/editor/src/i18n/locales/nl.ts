@@ -139,9 +139,12 @@ const nl: typeof en = {
   // updated line, saved blocks, comments and version history.
   time: {
     justNow: "Zojuist",
-    minutesAgo: "{minutes} min geleden",
-    hoursAgo: "{hours} u geleden",
-    daysAgo: "{days} d geleden",
+    minutesAgo: {
+      one: "{minutes} min geleden",
+      other: "{minutes} min geleden",
+    },
+    hoursAgo: { one: "{hours} u geleden", other: "{hours} u geleden" },
+    daysAgo: { one: "{days} d geleden", other: "{days} d geleden" },
   },
 
   // Toolbar - Paragraph
@@ -515,7 +518,10 @@ const nl: typeof en = {
       addItem: "Item toevoegen",
       removeItem: "Verwijderen",
       maxItemsReached: "Maximaal aantal items bereikt",
-      minItemsRequired: "Minimaal {count} items vereist",
+      minItemsRequired: {
+        one: "Minimaal {count} item vereist",
+        other: "Minimaal {count} items vereist",
+      },
     },
     toolbar: {
       noDefinition:
@@ -722,7 +728,7 @@ const nl: typeof en = {
     delete: "Verwijderen",
     deleteConfirm: "Dit opgeslagen blok verwijderen?",
     deleteConfirmShort: "Verwijderen?",
-    blockCount: "{count} blok(ken)",
+    blockCount: { one: "{count} blok", other: "{count} blokken" },
     browse: "Opgeslagen blokken bekijken",
     selectToPreview: "Selecteer een opgeslagen blok voor een voorbeeld",
     insertAtBeginning: "Aan het begin",
@@ -731,9 +737,15 @@ const nl: typeof en = {
     insertPosition: "Invoegpositie",
     close: "Sluiten",
     pickToolbar: "Selectie van opgeslagen blokken",
-    pickCount: "{count} blok(ken) geselecteerd",
+    pickCount: {
+      one: "{count} blok geselecteerd",
+      other: "{count} blokken geselecteerd",
+    },
     pickHint: "Klik op blokken om ze toe te voegen of te verwijderen",
-    savingCount: "{count} blok(ken) opslaan:",
+    savingCount: {
+      one: "{count} blok opslaan:",
+      other: "{count} blokken opslaan:",
+    },
     reorderHint:
       "Sleep om te herschikken — blokken worden in deze volgorde opgeslagen",
     reorderHandle: "{block} herschikken, positie {position} van {total}",
@@ -769,8 +781,7 @@ const nl: typeof en = {
     ownedByYou: "Jij",
     edited: "bewerkt",
     resolvedBy: "Opgelost door {name}",
-    replyOne: "{count} antwoord",
-    replyMany: "{count} antwoorden",
+    replies: { one: "{count} antwoord", other: "{count} antwoorden" },
     missingBlock: "Blok ontbreekt",
   },
   collaboration: {
@@ -795,13 +806,16 @@ const nl: typeof en = {
     anAgent: "Een agent",
     agentFor: "{client} voor {name}",
     aiFor: "AI (voor {name})",
-    agentChangedBlock: "{who} heeft een blok gewijzigd.",
-    agentChangedBlocks: "{who} heeft {count} blokken gewijzigd.",
+    agentChangedBlocks: {
+      one: "{who} heeft een blok gewijzigd.",
+      other: "{who} heeft {count} blokken gewijzigd.",
+    },
     agentChangedSettings: "{who} heeft de template-instellingen gewijzigd.",
-    agentChangedBlockAndSettings:
-      "{who} heeft een blok en de template-instellingen gewijzigd.",
-    agentChangedBlocksAndSettings:
-      "{who} heeft {count} blokken en de template-instellingen gewijzigd.",
+    agentChangedBlocksAndSettings: {
+      one: "{who} heeft een blok en de template-instellingen gewijzigd.",
+      other:
+        "{who} heeft {count} blokken en de template-instellingen gewijzigd.",
+    },
     agentUpdatedTemplate: "{who} heeft de template bijgewerkt.",
   },
   ai: {
@@ -907,8 +921,10 @@ const nl: typeof en = {
       placeholder:
         "Beschrijf de gewenste e-mail of vraag om een wijziging aan deze e-mail.",
       loadingHistory: "Gesprek laden...",
-      appliedChange: "1 wijziging toegepast",
-      appliedChanges: "{count} wijzigingen toegepast",
+      appliedChanges: {
+        one: "{count} wijziging toegepast",
+        other: "{count} wijzigingen toegepast",
+      },
       undone: "Ongedaan gemaakt",
       undo: "Ongedaan maken",
       redo: "Opnieuw uitvoeren",
@@ -1016,7 +1032,7 @@ const nl: typeof en = {
     sizeOutdated: "De inhoud is gewijzigd sinds de controle.",
     sizeError: "Grootte kon niet worden gecontroleerd: {error}",
     learnMore: "Meer informatie",
-    issueCountTooltip: "{count} probleem(en)",
+    issueCountTooltip: { one: "{count} probleem", other: "{count} problemen" },
   },
   smallScreen: {
     title: "Groter scherm vereist",

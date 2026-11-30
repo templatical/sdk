@@ -144,9 +144,9 @@ const de: typeof en = {
   // updated line, saved blocks, comments and version history.
   time: {
     justNow: "Gerade eben",
-    minutesAgo: "vor {minutes} Min.",
-    hoursAgo: "vor {hours} Std.",
-    daysAgo: "vor {days} Tagen",
+    minutesAgo: { one: "vor {minutes} Min.", other: "vor {minutes} Min." },
+    hoursAgo: { one: "vor {hours} Std.", other: "vor {hours} Std." },
+    daysAgo: { one: "vor {days} Tag", other: "vor {days} Tagen" },
   },
 
   // History (undo/redo)
@@ -569,7 +569,10 @@ const de: typeof en = {
       addItem: "Element hinzufügen",
       removeItem: "Entfernen",
       maxItemsReached: "Maximale Anzahl erreicht",
-      minItemsRequired: "Mindestens {count} Elemente erforderlich",
+      minItemsRequired: {
+        one: "Mindestens {count} Element erforderlich",
+        other: "Mindestens {count} Elemente erforderlich",
+      },
     },
     toolbar: {
       noDefinition:
@@ -795,7 +798,7 @@ const de: typeof en = {
     delete: "Löschen",
     deleteConfirm: "Diesen gespeicherten Block löschen?",
     deleteConfirmShort: "Löschen?",
-    blockCount: "{count} Block/Blöcke",
+    blockCount: { one: "{count} Block", other: "{count} Blöcke" },
     browse: "Gespeicherte Blöcke durchsuchen",
     selectToPreview: "Gespeicherten Block für Vorschau auswählen",
     insertAtBeginning: "Am Anfang",
@@ -804,9 +807,15 @@ const de: typeof en = {
     insertPosition: "Einfügeposition",
     close: "Schließen",
     pickToolbar: "Auswahl für gespeicherten Block",
-    pickCount: "{count} Block/Blöcke ausgewählt",
+    pickCount: {
+      one: "{count} Block ausgewählt",
+      other: "{count} Blöcke ausgewählt",
+    },
     pickHint: "Blöcke anklicken, um sie hinzuzufügen oder zu entfernen",
-    savingCount: "{count} Block/Blöcke werden gespeichert:",
+    savingCount: {
+      one: "{count} Block wird gespeichert:",
+      other: "{count} Blöcke werden gespeichert:",
+    },
     reorderHint:
       "Zum Umsortieren ziehen — in dieser Reihenfolge werden die Blöcke gespeichert",
     reorderHandle: "{block} umsortieren, Position {position} von {total}",
@@ -842,8 +851,7 @@ const de: typeof en = {
     ownedByYou: "Sie",
     edited: "bearbeitet",
     resolvedBy: "Gelöst von {name}",
-    replyOne: "{count} Antwort",
-    replyMany: "{count} Antworten",
+    replies: { one: "{count} Antwort", other: "{count} Antworten" },
     missingBlock: "Fehlender Block",
   },
   collaboration: {
@@ -869,13 +877,15 @@ const de: typeof en = {
     anAgent: "Ein Agent",
     agentFor: "{client} für {name}",
     aiFor: "KI (für {name})",
-    agentChangedBlock: "{who} hat einen Block geändert.",
-    agentChangedBlocks: "{who} hat {count} Blöcke geändert.",
+    agentChangedBlocks: {
+      one: "{who} hat einen Block geändert.",
+      other: "{who} hat {count} Blöcke geändert.",
+    },
     agentChangedSettings: "{who} hat die Vorlageneinstellungen geändert.",
-    agentChangedBlockAndSettings:
-      "{who} hat einen Block und die Vorlageneinstellungen geändert.",
-    agentChangedBlocksAndSettings:
-      "{who} hat {count} Blöcke und die Vorlageneinstellungen geändert.",
+    agentChangedBlocksAndSettings: {
+      one: "{who} hat einen Block und die Vorlageneinstellungen geändert.",
+      other: "{who} hat {count} Blöcke und die Vorlageneinstellungen geändert.",
+    },
     agentUpdatedTemplate: "{who} hat die Vorlage aktualisiert.",
   },
   ai: {
@@ -982,8 +992,10 @@ const de: typeof en = {
       placeholder:
         "Beschreiben Sie die gewünschte E-Mail oder bitten Sie um eine Änderung an dieser.",
       loadingHistory: "Verlauf wird geladen...",
-      appliedChange: "1 Änderung angewendet",
-      appliedChanges: "{count} Änderungen angewendet",
+      appliedChanges: {
+        one: "{count} Änderung angewendet",
+        other: "{count} Änderungen angewendet",
+      },
       undone: "Rückgängig gemacht",
       undo: "Rückgängig",
       redo: "Wiederholen",
@@ -1096,7 +1108,7 @@ const de: typeof en = {
     sizeOutdated: "Der Inhalt wurde seit der Prüfung geändert.",
     sizeError: "Größe konnte nicht geprüft werden: {error}",
     learnMore: "Mehr erfahren",
-    issueCountTooltip: "{count} Problem(e)",
+    issueCountTooltip: { one: "{count} Problem", other: "{count} Probleme" },
   },
 
   smallScreen: {

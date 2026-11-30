@@ -16,8 +16,12 @@ export const imgLinkedNoContext: Rule = {
     if (!block.linkUrl || block.linkUrl.trim() === "") return null;
     const alt = (block.alt ?? "").trim();
     if (alt === "") return null;
+    // Turkish "İ" lower-cases to "i" + a combining dot, which the split below
+    // treats as a separator. toLowerCase(), not toLocaleLowerCase(): a host
+    // running in Turkish would turn "VIEW" into "vıew".
     const tokens = alt
-      .toLocaleLowerCase()
+      .replace(/İ/g, "i")
+      .toLowerCase()
       .split(/[^\p{L}\p{N}]+/u)
       .filter(Boolean);
     const hints = getDictionary(opts.locale).linkedImageActionHints;

@@ -28,7 +28,7 @@ const label = computed(() => {
   // Depended on for its side effect: `formatRelativeTime` reads the clock
   // itself, so the tick is the only thing that can invalidate this.
   void tick.value;
-  const relative = formatRelativeTime(props.iso, t.time, format);
+  const relative = formatRelativeTime(props.iso, t.time, uiLocale ?? "en");
   // Null covers a value that does not parse and one further into the future
   // than clock skew explains. Falling back to an absolute date would put a
   // number where the eye expects chrome, so the line is dropped instead.

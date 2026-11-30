@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import type { MediaAsset } from "@templatical/types";
 import MediaReplaceModal from "../src/components/media/MediaReplaceModal.vue";
+import de from "../src/i18n/locales/de";
+import { TRANSLATIONS_KEY, UI_LOCALE_KEY } from "../src/keys";
+import { ref } from "vue";
 
 function createAsset(overrides: Partial<MediaAsset> = {}): MediaAsset {
   return {
@@ -35,6 +38,7 @@ function mountReplace(
     isReplacing?: boolean;
     error?: string | null;
   } = {},
+  provides: Record<symbol, unknown> = {},
 ): VueWrapper {
   const wrapper = mount(MediaReplaceModal, {
     props: {
@@ -46,6 +50,7 @@ function mountReplace(
     },
     attachTo: document.body,
     global: {
+      provide: provides,
       stubs: {
         Transition: {
           inheritAttrs: false,
@@ -64,6 +69,7 @@ function mountReplace(
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   while (wrappers.length) {
     wrappers.pop()?.unmount();
   }
@@ -111,9 +117,36 @@ describe("MediaReplaceModal", () => {
     // Promises nothing about references: a provider may give the new file a
     // new URL, leaving templates on the old one.
     expect(document.body.textContent).toContain(
-      "This file is used in 3 template(s). Check them after replacing it.",
+      "This file is used in 3 templates. Check them after replacing it.",
     );
     expect(document.body.textContent).not.toContain("update all references");
+  });
+
+  it.each([
+    [
+      1,
+      "Diese Datei wird in 1 Vorlage verwendet. Prüfen Sie sie nach dem Ersetzen.",
+    ],
+    [
+      3,
+      "Diese Datei wird in 3 Vorlagen verwendet. Prüfen Sie diese nach dem Ersetzen.",
+    ],
+  ])("uses the exact German replacement warning for %i uses", async (count, expected) => {
+    const locale = ref("de");
+    const rules = vi.spyOn(Intl, "PluralRules");
+    mountReplace(
+      { usageInfo: { templateCount: count, templateNames: [] } },
+      {
+        [TRANSLATIONS_KEY]: ref(de),
+        [UI_LOCALE_KEY]: locale,
+      },
+    );
+    await flushPromises();
+    const warning = Array.from(document.querySelectorAll("p")).find((node) =>
+      node.textContent?.includes("Diese Datei wird in"),
+    );
+    expect(warning?.textContent?.trim()).toBe(expected);
+    expect(rules).toHaveBeenCalledWith("de");
   });
 
   it("surfaces a replace error on the file input", async () => {
