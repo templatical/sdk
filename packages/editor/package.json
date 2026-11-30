@@ -4,7 +4,7 @@
   "version": "0.63.5",
   "bugs": "https://github.com/templatical/sdk/issues",
   "devDependencies": {
-    "@lucide/vue": "^1.78.0",
+    "@lucide/vue": "^1.82.0",
     "@templatical/core": "workspace:*",
     "@templatical/media-library": "workspace:*",
     "@templatical/types": "workspace:*",
@@ -32,8 +32,8 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vanilla-colorful": "^0.7.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
     "vue": "^3.5.46",
     "vue-draggable-plus": "^0.6.1",
     "vue-tsc": "^3.3.14"
