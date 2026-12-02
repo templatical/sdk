@@ -265,7 +265,17 @@ export function runStrings(args: ParsedArgs): number {
       { ...options, tokens: current.tokens },
     );
     if (result.rejected.length) {
-      rejected.push(...result.rejected);
+      // The CLI passes no extraction `targets`, so `target_changed` can't
+      // occur; stale entries are caught by the hash check above.
+      rejected.push(
+        ...result.rejected.filter(
+          (
+            item,
+          ): item is typeof item & {
+            reason: Exclude<typeof item.reason, "target_changed">;
+          } => item.reason !== "target_changed",
+        ),
+      );
       continue;
     }
     const tokens = current.tokens[entry.id];

@@ -322,21 +322,22 @@ export function unmaskTags(text: string, tokens: string[]): string | null {
 
 /**
  * Which extracted tokens sat in an HTML attribute, read from the current
- * default. Only when that default still holds the extraction's tokens in the
- * same order: a default edited since then describes a different string, and
- * the response is checked as it was before attributes were tracked.
+ * default. Only when that default is the one the response was extracted from
+ * (its hash matches): a default edited since then describes a different
+ * string, and the response is checked as it was before attributes were
+ * tracked.
  */
 function attributeContext(
   source: string,
-  tokens: readonly string[],
+  extractedHash: string,
   syntax: SyntaxPreset,
   format: Format,
   options?: { doNotTranslate?: readonly string[] },
 ): boolean[] | undefined {
-  const ranges = maskingRanges(source, syntax, format, options);
-  return ranges.length === tokens.length &&
-    ranges.every((range, index) => range.markup === tokens[index])
-    ? ranges.map((range) => range.attribute)
+  return sourceHash(source) === extractedHash
+    ? maskingRanges(source, syntax, format, options).map(
+        (range) => range.attribute,
+      )
     : undefined;
 }
 
@@ -635,7 +636,7 @@ export function applyLocaleStrings(
         options,
         attributeContext(
           field.source,
-          tokens,
+          value.sourceHash,
           options.syntax,
           field.format,
           options,
