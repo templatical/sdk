@@ -5,6 +5,7 @@ interface CssRule {
   selectors: string[];
   declarations: Record<string, string>;
   important?: Record<string, true>;
+  lineDecoration?: { value: string; important: boolean };
 }
 
 /**
@@ -36,6 +37,11 @@ function stripAtRules(css: string): string {
       else if (char === "\\") escaped = true;
       else if (char === quote) quote = "";
       i++;
+      continue;
+    }
+    if (char === "\\") {
+      boundary = false;
+      i += 2;
       continue;
     }
     if (char === '"' || char === "'") {
@@ -92,6 +98,10 @@ function skipAtRule(css: string, start: number): number {
       else if (char === quote) quote = "";
       continue;
     }
+    if (char === "\\") {
+      i++;
+      continue;
+    }
     if (char === '"' || char === "'") quote = char;
     else if (char === "(") parens++;
     else if (char === ")") parens = Math.max(0, parens - 1);
@@ -112,9 +122,11 @@ function skipAtRule(css: string, start: number): number {
 function parseDeclarations(text: string): {
   declarations: Record<string, string>;
   important: Record<string, true>;
+  lineDecoration?: { value: string; important: boolean };
 } {
   const declarations: Record<string, string> = {};
   const important: Record<string, true> = {};
+  let lineDecoration: { value: string; important: boolean } | undefined;
   for (const decl of splitTopLevel(text, ";")) {
     const idx = decl.indexOf(":");
     if (idx === -1) continue;
@@ -127,8 +139,14 @@ function parseDeclarations(text: string): {
     if (!key || !value || (important[key] && !isImportant)) continue;
     declarations[key] = value;
     if (isImportant) important[key] = true;
+    if (
+      (key === "text-decoration" || key === "text-decoration-line") &&
+      (!lineDecoration?.important || isImportant)
+    ) {
+      lineDecoration = { value, important: isImportant };
+    }
   }
-  return { declarations, important };
+  return { declarations, important, lineDecoration };
 }
 
 /**
@@ -191,13 +209,23 @@ export function parseStyleSheet(css: string): CssRule[] {
       .filter(isSupportedSelector);
     if (selectors.length === 0) continue;
 
-    const { declarations, important } = parseDeclarations(declarationPart);
+    const { declarations, important, lineDecoration } =
+      parseDeclarations(declarationPart);
     if (Object.keys(declarations).length === 0) continue;
 
     rules.push(
       Object.keys(important).length
-        ? { selectors, declarations, important }
-        : { selectors, declarations },
+        ? {
+            selectors,
+            declarations,
+            important,
+            ...(lineDecoration ? { lineDecoration } : {}),
+          }
+        : {
+            selectors,
+            declarations,
+            ...(lineDecoration ? { lineDecoration } : {}),
+          },
     );
   }
 
@@ -221,16 +249,11 @@ export function readLinkUnderline($: CheerioAPI): boolean | undefined {
     for (const rule of parseStyleSheet($(el).text())) {
       if (!rule.selectors.some((selector) => selector.toLowerCase() === "a"))
         continue;
-      const decoration =
-        rule.declarations["text-decoration"] ??
-        rule.declarations["text-decoration-line"];
-      if (decoration === undefined) continue;
-      const priority = Boolean(
-        rule.important?.["text-decoration"] ??
-        rule.important?.["text-decoration-line"],
-      );
+      const decoration = rule.lineDecoration;
+      if (!decoration) continue;
+      const priority = decoration.important;
       if (important && !priority) continue;
-      underline = /\bunderline\b/i.test(decoration);
+      underline = /\bunderline\b/i.test(decoration.value);
       important = priority;
     }
   });

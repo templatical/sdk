@@ -116,6 +116,84 @@ describe("processTable — promoted packaging", () => {
 });
 
 describe("processTable — fixed-width content inside a full-width band", () => {
+  it("puts band padding on a data-table fallback before a layout section", () => {
+    const { content, report } = convertHtmlTemplate(`<body>
+      <table width="100%" bgcolor="#eeeeee"><tr><td style="padding:20px 0 30px">
+        <table width="480"><tr><th>SKU</th><th>Qty</th></tr><tr><td>A</td><td>1</td></tr></table>
+        <table role="presentation" width="480"><tr><td><p>Copy</p></td></tr></table>
+      </td></tr></table></body>`);
+    expect(content.settings.width).toBe(480);
+    expect(content.blocks.map((block) => block.type)).toEqual([
+      "html",
+      "section",
+    ]);
+    const [fallback, section] = content.blocks;
+    expect(fallback.styles.padding.top).toBe(20);
+    expect(fallback.styles.backgroundColor).toBe("#eeeeee");
+    expect(
+      report.entries.find((entry) => entry.templaticalBlockType === "html"),
+    ).toMatchObject({ status: "html-fallback" });
+    if (section.type !== "section") throw new Error("expected a section");
+    expect(section.wrapper).toEqual({
+      backgroundColor: "#eeeeee",
+      padding: { top: 0, right: 0, bottom: 30, left: 0 },
+      fullWidth: true,
+    });
+  });
+
+  it("reports a band image that an HTML fallback cannot carry", () => {
+    const { content, report } = convertHtmlTemplate(`<body>
+      <table width="100%" style="background-image:url(https://cdn.example/band.png);background-size:100%"><tr><td>
+        <table width="480"><tr><th>SKU</th><th>Qty</th></tr><tr><td>A</td><td>1</td></tr></table>
+        <table role="presentation" width="480"><tr><td><p>Copy</p></td></tr></table>
+      </td></tr></table></body>`);
+    const [fallback, section] = content.blocks;
+    expect(fallback.type).toBe("html");
+    expect(
+      report.entries.find((entry) => entry.templaticalBlockType === "html"),
+    ).toMatchObject({
+      status: "approximated",
+      note: expect.stringContaining("https://cdn.example/band.png"),
+    });
+    if (section.type !== "section") throw new Error("expected a section");
+    expect(section.wrapper?.backgroundImage?.url).toBe(
+      "https://cdn.example/band.png",
+    );
+  });
+
+  it("puts band bottom padding on a final data-table fallback", () => {
+    const { content } = convertHtmlTemplate(`<body>
+      <table width="100%" bgcolor="#eeeeee"><tr><td style="padding:20px 0 30px">
+        <table role="presentation" width="480"><tr><td><p>Copy</p></td></tr></table>
+        <table width="480"><tr><th>SKU</th><th>Qty</th></tr><tr><td>A</td><td>1</td></tr></table>
+      </td></tr></table></body>`);
+    expect(content.blocks.map((block) => block.type)).toEqual([
+      "section",
+      "html",
+    ]);
+    const [section, fallback] = content.blocks;
+    if (section.type !== "section") throw new Error("expected a section");
+    expect(section.wrapper?.padding?.top).toBe(20);
+    expect(section.wrapper?.padding?.bottom ?? 0).toBe(0);
+    expect(fallback.styles.padding.bottom).toBe(30);
+  });
+
+  it("leaves an interior data-table fallback without band edge padding", () => {
+    const { content } = convertHtmlTemplate(`<body>
+      <table width="100%" bgcolor="#eeeeee"><tr><td style="padding:20px 0 30px">
+        <table role="presentation" width="480"><tr><td><p>First</p></td></tr></table>
+        <table width="480"><tr><th>SKU</th><th>Qty</th></tr><tr><td>A</td><td>1</td></tr></table>
+        <table role="presentation" width="480"><tr><td><p>Last</p></td></tr></table>
+      </td></tr></table></body>`);
+    expect(content.blocks.map((block) => block.type)).toEqual([
+      "section",
+      "html",
+      "section",
+    ]);
+    expect(content.blocks[1].styles.padding.top).toBe(0);
+    expect(content.blocks[1].styles.padding.bottom).toBe(0);
+  });
+
   it("keeps a 480px content room and places vertical cell padding on the first and last wrappers", () => {
     const { content, report } = convertHtmlTemplate(
       fixture("padded-full-width-band.html"),

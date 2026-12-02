@@ -1,6 +1,10 @@
 import { load } from "cheerio";
 import { describe, expect, it } from "vitest";
-import { parseStyleSheet, resolveCssStyles } from "../css-resolver";
+import {
+  parseStyleSheet,
+  readLinkUnderline,
+  resolveCssStyles,
+} from "../css-resolver";
 import { expectLinear } from "./expectLinear";
 
 describe("parseStyleSheet", () => {
@@ -9,6 +13,15 @@ describe("parseStyleSheet", () => {
     expectLinear((n) => {
       const value = "div;".repeat(n);
       return () => parseStyleSheet(value);
+    }, 100);
+  });
+  it("scans escaped selectors and at-rules linearly", () => {
+    expectLinear((n) => {
+      const css =
+        '@import url(theme\\(.css); .q\\" { color:black } @media screen { p { color:blue } } '.repeat(
+          n,
+        ) + "p { color:red }";
+      return () => parseStyleSheet(css);
     }, 100);
   });
   it("keeps brace-free inner rules after malformed outer bodies", () => {
@@ -112,6 +125,33 @@ describe("parseStyleSheet", () => {
     const rules = parseStyleSheet("@import url('x.css')");
     expect(rules).toEqual([]);
   });
+
+  it("keeps rules after an escaped parenthesis in an unquoted @import URL", () => {
+    expect(
+      parseStyleSheet("@import url(theme\\(.css); p { color:red }"),
+    ).toEqual([{ selectors: ["p"], declarations: { color: "red" } }]);
+  });
+});
+
+describe("readLinkUnderline — decoration cascade", () => {
+  it("keeps an important longhand over a normal shorthand in the same and later rules", () => {
+    const $ = load(
+      "<style>a { text-decoration:none; text-decoration-line:underline!important } a { text-decoration:underline }</style><a>Link</a>",
+    );
+    expect(readLinkUnderline($)).toBe(true);
+  });
+
+  it("keeps an earlier important longhand over a later normal shorthand", () => {
+    const $ = load(
+      "<style>a { text-decoration-line:underline!important; text-decoration:none }</style><a>Link</a>",
+    );
+    expect(readLinkUnderline($)).toBe(true);
+  });
+
+  it("ignores a bare link rule without text decoration", () => {
+    const $ = load("<style>a { color:red }</style><a>Link</a>");
+    expect(readLinkUnderline($)).toBeUndefined();
+  });
 });
 
 describe("resolveCssStyles", () => {
@@ -149,6 +189,14 @@ describe("resolveCssStyles", () => {
     );
     resolveCssStyles($);
     expect($("p").attr("style")).toBeUndefined();
+  });
+
+  it("keeps an escaped selector quote from exposing a media rule", () => {
+    const $ = load(
+      '<style>.q\\" { color:black } @media screen { p { color:blue!important } } p { color:red }</style><p>Copy</p>',
+    );
+    resolveCssStyles($);
+    expect($("p").attr("style")).toBe("color: red");
   });
 
   it("class selectors apply to matching elements", () => {
