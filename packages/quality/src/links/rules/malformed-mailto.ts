@@ -15,15 +15,15 @@ export const meta: RuleMeta = {
 const MERGE_TAG_RECIPIENT = /^\{+[^{}]+\}+$/;
 
 /**
- * Split address delimiters outside quoted local parts and outside braces: a
- * merge tag such as `{{ email | default: 'a@b.com', x: 1 }}` holds commas
- * that don't separate recipients.
+ * Mark the positions inside each complete, unquoted `{…}` pair. A merge tag
+ * such as `{{ email | default: 'a@b.com', x: 1 }}` holds commas that don't
+ * separate recipients; an unmatched brace is a literal character and shields
+ * nothing.
  */
-function splitUnquoted(value: string, delimiter: string): string[] | null {
-  const parts: string[] = [];
-  let start = 0;
+function bracePairMask(value: string): boolean[] {
+  const depth = new Array<number>(value.length + 1).fill(0);
+  const opens: number[] = [];
   let quoted = false;
-  let braces = 0;
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quoted && char === "\\") {
@@ -31,9 +31,43 @@ function splitUnquoted(value: string, delimiter: string): string[] | null {
       continue;
     }
     if (char === '"') quoted = !quoted;
-    else if (!quoted && char === "{") braces++;
-    else if (!quoted && char === "}" && braces > 0) braces--;
-    if (char === delimiter && !quoted && braces === 0) {
+    else if (!quoted && char === "{") opens.push(i);
+    else if (!quoted && char === "}" && opens.length > 0) {
+      depth[opens.pop()!]++;
+      depth[i + 1]--;
+    }
+  }
+  const mask: boolean[] = [];
+  let open = 0;
+  for (let i = 0; i < value.length; i++) {
+    open += depth[i];
+    mask.push(open > 0);
+  }
+  return mask;
+}
+
+/**
+ * Split address delimiters outside quoted local parts. With `shieldTags`,
+ * delimiters inside a complete brace pair don't split either; that applies
+ * to the recipient list only, since `{` is a legal local-part character.
+ */
+function splitUnquoted(
+  value: string,
+  delimiter: string,
+  shieldTags = false,
+): string[] | null {
+  const shielded = shieldTags ? bracePairMask(value) : null;
+  const parts: string[] = [];
+  let start = 0;
+  let quoted = false;
+  for (let i = 0; i < value.length; i++) {
+    const char = value[i];
+    if (quoted && char === "\\") {
+      i++;
+      continue;
+    }
+    if (char === '"') quoted = !quoted;
+    if (char === delimiter && !quoted && !shielded?.[i]) {
       parts.push(value.slice(start, i));
       start = i + 1;
     }
@@ -65,7 +99,7 @@ function isMalformedMailto(url: string): boolean {
   }
   if (recipients.trim() === "") return true;
 
-  const list = splitUnquoted(recipients, ",");
+  const list = splitUnquoted(recipients, ",", true);
   if (!list) return true;
   for (const recipient of list) {
     const trimmedRecipient = recipient.trim();

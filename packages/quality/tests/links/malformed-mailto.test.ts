@@ -80,6 +80,28 @@ describe("link.malformed-mailto", () => {
     ).toEqual([block.id]);
   });
 
+  it("checks the recipient after an unmatched brace on its own", () => {
+    const content = createDefaultTemplateContent();
+    const block = createButtonBlock({ url: "mailto:a@example.com%7B,nobody" });
+    content.blocks = [block];
+    expect(
+      lintLinks(content)
+        .filter((i) => i.ruleId === "link.malformed-mailto")
+        .map((i) => i.blockId),
+    ).toEqual([block.id]);
+  });
+
+  it("accepts a literal brace in the local part", () => {
+    const content = createDefaultTemplateContent();
+    content.blocks = [
+      createButtonBlock({ url: "mailto:%7Buser@example.com" }),
+      createButtonBlock({ url: "mailto:us%7Der@example.com" }),
+    ];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
+    ).toEqual([]);
+  });
+
   it("accepts a percent-encoded recipient", () => {
     const content = createDefaultTemplateContent();
     content.blocks = [
