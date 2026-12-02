@@ -124,9 +124,6 @@ watch(
       pause();
       return;
     }
-    if (!previous) {
-      return;
-    }
     const [wasLoading, previousItems, previousHasMore] = previous;
     if (
       wasLoading &&

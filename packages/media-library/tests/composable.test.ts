@@ -603,6 +603,70 @@ describe("useMediaLibrary", () => {
   });
 
   describe("upload edge cases", () => {
+    it("stops the remaining files when the scope is disposed by an upload notification", async () => {
+      const create = vi.fn(async ({ file }: { file: File }) =>
+        createAsset(file.name),
+      );
+      const scope = effectScope();
+      const lib = scope.run(() =>
+        useMediaLibrary({
+          provider: fakeProvider({ create, onCreated: () => scope.stop() }),
+        }),
+      )!;
+
+      await lib.uploadFiles([
+        new File(["a"], "first.jpg"),
+        new File(["b"], "second.jpg"),
+      ]);
+
+      expect(create.mock.calls.map(([input]) => input.file.name)).toEqual([
+        "first.jpg",
+      ]);
+      expect(lib.items.value.map((item) => item.id)).toEqual(["first.jpg"]);
+      expect(lib.uploadProgress.value).toBeNull();
+      expect(lib.isUploading.value).toBe(false);
+    });
+
+    it("uses the template selected at upload time for a batch", async () => {
+      const create = vi.fn(async ({ file }: { file: File }) =>
+        createAsset(file.name),
+      );
+      const templateId = ref<string | undefined>("tpl-batch");
+      const lib = useMediaLibrary({
+        provider: fakeProvider({ create }),
+        templateId,
+      });
+
+      await lib.uploadFiles([new File(["a"], "first.jpg")]);
+
+      expect(create).toHaveBeenCalledWith({
+        file: expect.objectContaining({ name: "first.jpg" }),
+        templateId: "tpl-batch",
+      });
+      expect(lib.items.value.map((item) => item.id)).toEqual(["first.jpg"]);
+    });
+
+    it("does not start a batch upload when scope disposal happens in the template getter", async () => {
+      const scope = effectScope();
+      const create = vi.fn(async () => createAsset("unexpected"));
+      const lib = scope.run(() =>
+        useMediaLibrary({
+          provider: fakeProvider({ create }),
+          templateId: () => {
+            scope.stop();
+            return "tpl-late";
+          },
+        }),
+      )!;
+
+      await lib.uploadFiles([new File(["a"], "first.jpg")]);
+
+      expect(create).not.toHaveBeenCalled();
+      expect(lib.items.value).toEqual([]);
+      expect(lib.uploadProgress.value).toBeNull();
+      expect(lib.isUploading.value).toBe(false);
+    });
+
     it("does not start a single upload after its effect scope is stopped", async () => {
       const create = vi.fn(async () => createAsset("late"));
       const scope = effectScope();

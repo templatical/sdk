@@ -273,7 +273,7 @@ async function handleSave(): Promise<void> {
           const file = await canvasToFile(
             resizedCanvas,
             item.filename ?? "image",
-            getExportSettings(item.mimeType ?? ""),
+            getExportSettings(item.mimeType!),
           );
           cropData = { file };
           sentCrop = submittedCrop;

@@ -155,6 +155,7 @@ describe("standalone visual", () => {
       unmount: ReturnType<typeof vi.fn>;
     }>;
     throwOnMount?: Error;
+    onBeforeReady?: () => void;
   }) {
     const { h: mockH, createApp: mockCreateApp } = await import("vue");
     vi.mocked(mockH).mockImplementation(
@@ -174,6 +175,7 @@ describe("standalone visual", () => {
           if (options?.throwOnMount) {
             throw options.throwOnMount;
           }
+          options?.onBeforeReady?.();
           (capturedProps?.onReady as (() => void) | undefined)?.();
         }),
         unmount: vi.fn(),
@@ -252,6 +254,26 @@ describe("standalone visual", () => {
     await initFn({ container, provider: fakeProvider() });
     unmountFn();
     expect(apps[0].unmount).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects an init unmounted during mount even if a late ready event arrives", async () => {
+    await mockTranslations();
+    let mountedApp!: {
+      mount: ReturnType<typeof vi.fn>;
+      unmount: ReturnType<typeof vi.fn>;
+    };
+    await mockApp({
+      onMount: (app) => {
+        mountedApp = app;
+      },
+      onBeforeReady: () => unmountFn(),
+    });
+    const container = document.createElement("div");
+
+    await expect(initFn({ container, provider: fakeProvider() })).rejects.toThrow(
+      "Media library init cancelled",
+    );
+    expect(mountedApp.unmount).toHaveBeenCalledTimes(1);
   });
 
   it("unmount is idempotent after first call", async () => {
