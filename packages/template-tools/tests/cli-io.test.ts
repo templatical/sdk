@@ -1,0 +1,107 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  chmodSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { writeTemplateFile } from "../src/cli/io";
+
+const failWrite = vi.hoisted(() => ({
+  current: false,
+  dest: "",
+}));
+
+vi.mock("node:fs", async () => {
+  const actual = await vi.importActual<typeof import("node:fs")>("node:fs");
+  return {
+    ...actual,
+    writeFileSync(
+      path: Parameters<typeof actual.writeFileSync>[0],
+      data: Parameters<typeof actual.writeFileSync>[1],
+      options?: Parameters<typeof actual.writeFileSync>[2],
+    ) {
+      const target = String(path);
+      if (failWrite.current && target === failWrite.dest) {
+        // A direct write to the destination truncates on open, then fails.
+        actual.writeFileSync(path, "", options);
+        const error = new Error("ENOSPC: no space left on device");
+        (error as NodeJS.ErrnoException).code = "ENOSPC";
+        throw error;
+      }
+      actual.writeFileSync(path, data, options);
+      if (failWrite.current) {
+        const error = new Error("ENOSPC: no space left on device");
+        (error as NodeJS.ErrnoException).code = "ENOSPC";
+        throw error;
+      }
+    },
+  };
+});
+
+describe("writeTemplateFile", () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "tt-io-"));
+    failWrite.current = false;
+    failWrite.dest = "";
+  });
+
+  afterEach(() => {
+    failWrite.current = false;
+    failWrite.dest = "";
+  });
+
+  it("writes formatted JSON and leaves no temp file beside it", () => {
+    const file = join(dir, "template.json");
+    expect(writeTemplateFile(file, { keep: false })).toBe(file);
+    expect(readFileSync(file, "utf8")).toBe(
+      `${JSON.stringify({ keep: false }, null, 2)}\n`,
+    );
+    expect(readdirSync(dir)).toEqual(["template.json"]);
+  });
+
+  it("leaves the original bytes in place when the write fails", () => {
+    const file = join(dir, "template.json");
+    const original = `${JSON.stringify({ keep: true }, null, 2)}\n`;
+    writeTemplateFile(file, { keep: true });
+    expect(readFileSync(file, "utf8")).toBe(original);
+    failWrite.current = true;
+    failWrite.dest = file;
+    expect(() => writeTemplateFile(file, { keep: false })).toThrow(
+      /ENOSPC: no space left on device/,
+    );
+    expect(readFileSync(file, "utf8")).toBe(original);
+    expect(readdirSync(dir)).toEqual(["template.json"]);
+  });
+
+  it("keeps an existing file's permission bits across the replace", () => {
+    const previous = process.umask(0o022);
+    try {
+      const file = join(dir, "template.json");
+      writeTemplateFile(file, { keep: true });
+      chmodSync(file, 0o600);
+      writeTemplateFile(file, { keep: false });
+      expect(readFileSync(file, "utf8")).toBe(
+        `${JSON.stringify({ keep: false }, null, 2)}\n`,
+      );
+      expect(readdirSync(dir)).toEqual(["template.json"]);
+      // Windows cannot express a 0600 mode. macOS and Linux can.
+      if (process.platform !== "win32") {
+        expect(statSync(file).mode & 0o777).toBe(0o600);
+      }
+
+      const created = join(dir, "fresh.json");
+      writeTemplateFile(created, { keep: true });
+      if (process.platform !== "win32") {
+        expect(statSync(created).mode & 0o777).toBe(0o644);
+      }
+    } finally {
+      process.umask(previous);
+    }
+  });
+});
