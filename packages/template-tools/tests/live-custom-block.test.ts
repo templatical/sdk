@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { connect } from "node:net";
 import { createServer, request as httpRequest, type Server } from "node:http";
-import { startBridge, type BridgeHandle, type StartBridgeOptions } from "../src/live/index";
+import { startBridge, startBridgePreferring, type BridgeHandle, type StartBridgeOptions } from "../src/live/index";
 
 const JSON_HDR = { "content-type": "application/json" };
 const SECRET = "tok_supersecret_987";
@@ -139,6 +139,25 @@ describe("bridge custom-block mode", () => {
     const withRecipe = (url: string) => def({ dataSourcePreview: { label: "F", request: { url }, map: { text: "quote" } } });
     type Block = { id: string; type: string; content?: string; fieldValues?: Record<string, unknown>; dataSourceFetched?: boolean };
     const blocks = async (get: (p: string) => Promise<Response>) => ((await (await get("/template")).json()).blocks as Block[]);
+
+    it("sends the first request once when the preferred port is busy", async () => {
+      const up = await upstream();
+      const busy = createServer();
+      servers.push(busy);
+      await new Promise<void>((r) => busy.listen(0, "127.0.0.1", r));
+      const busyPort = (busy.address() as { port: number }).port;
+
+      const cwd = mkdtempSync(join(tmpdir(), "tt-live-cb-"));
+      mkdirSync(join(cwd, ".templatical/custom-blocks"), { recursive: true });
+      const file = ".templatical/custom-blocks/quote.json";
+      writeFileSync(join(cwd, file), JSON.stringify(withRecipe(`${up.base}/q/{{ id }}`)));
+      const h = await startBridgePreferring({ cwd, customBlock: file, preferredPort: busyPort, fetch: { values: { id: "42" } } });
+      open.push(h);
+
+      expect(h.fellBack).toBe(true);
+      expect(up.seen.map((s) => s.url)).toEqual(["/q/42"]);
+      expect(h.lastFetch()).toEqual({ ok: true, unmapped: [] });
+    });
 
     it("leads the sheet, filled from the API and marked fetched", async () => {
       const up = await upstream();

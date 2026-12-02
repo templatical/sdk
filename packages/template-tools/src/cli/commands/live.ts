@@ -121,6 +121,17 @@ function fetchLine(fetch: FetchSummary): string {
     : "Fetched state: filled from the API.";
 }
 
+/** `--port` as a TCP port; `0` lets the system pick a free one. */
+function parsePort(raw: string): number {
+  const port = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+  if (!(port <= 65535)) {
+    throw new UsageError(
+      `--port must be a whole number from 0 to 65535, got "${raw}".`,
+    );
+  }
+  return port;
+}
+
 export async function runLive(args: ParsedArgs): Promise<number> {
   const sub = args.positional[0];
   const cwd = resolveFrom(flagValue(args, "cwd") ?? ".", process.cwd());
@@ -216,7 +227,7 @@ export async function runLive(args: ParsedArgs): Promise<number> {
 
   // start
   const portFlag = flagValue(args, "port");
-  const preferredPort = portFlag ? Number(portFlag) : DEFAULT_PORT;
+  const preferredPort = portFlag ? parsePort(portFlag) : DEFAULT_PORT;
   const file = flagValue(args, "file");
   const customBlock = flagValue(args, "custom-block");
   const host = flagValue(args, "host");
