@@ -988,16 +988,18 @@ export function walkContentNodes(
     // source order. That caller already passes the column's room into
     // `convertElement`, and the one-image arm is what sizes a linked image
     // by it: a width that reaches the room becomes `"full"`, a percentage
-    // under 100% becomes px of the room. The clone leaves the source tree
-    // as it was. One image is not intercepted, so it reaches that same arm
-    // on the caller's own call.
+    // under 100% becomes px of the room. Cheerio's `.clone()` copies every
+    // descendant, so the emptied shell is cloned once and each image is
+    // appended onto a copy of that shell. The source tree stays as it was.
+    // One image is not intercepted, so it reaches that same arm on the
+    // caller's own call.
     if (tag === "a" && isImageOnlyAnchor($child)) {
       const images = $child.find("img").toArray();
       if (images.length > 1) {
         flushInlineRun();
+        const $empty = $child.clone().empty();
         for (const img of images) {
-          const $one = $child.clone();
-          $one.empty();
+          const $one = $empty.clone();
           $one.append($(img).clone());
           onElement($one, "a");
         }
@@ -1449,10 +1451,13 @@ function containedBy(node: AnyNode, ancestor: AnyNode): boolean {
  * Text is not the whole test. An `<img>` adds no text, so a logo beside a
  * styled link compares equal and the cell walk would keep only the button.
  * A replaced element outside the anchor is content; an empty wrapper is not.
+ * An `<hr>` that draws nothing is not content: the divider rule already
+ * drops it, so it must not block a whole-cell button.
  */
 function isWholeCellAnchor(
   $el: Cheerio<Element>,
   $anchor: Cheerio<Element>,
+  $: CheerioAPI,
 ): boolean {
   if (normalizeCellText($el.text()) !== normalizeCellText($anchor.text())) {
     return false;
@@ -1460,6 +1465,12 @@ function isWholeCellAnchor(
 
   const anchor = $anchor[0];
   for (const node of $el.find(VISIBLE_REPLACED_SELECTOR).toArray()) {
+    if (
+      tagOf(node) === "hr" &&
+      undrawnHrHeight($(node) as unknown as Cheerio<Element>) !== undefined
+    ) {
+      continue;
+    }
     if (!containedBy(node, anchor)) return false;
   }
   return true;
@@ -1486,7 +1497,7 @@ export function isButtonCell(
   // button labelled from that empty text is the factory default — the image
   // is discarded. Mixed image-plus-text is the same loss of the image.
   if (isImageAnchor(anchor)) return { match: false };
-  if (!isWholeCellAnchor($el, anchor)) return { match: false };
+  if (!isWholeCellAnchor($el, anchor, $)) return { match: false };
 
   if (looksLikeButton(getStyles(anchor))) return { match: true, anchor };
   // Cell-level styling (bg, padding) wrapping a plain anchor reads as a

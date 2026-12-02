@@ -229,6 +229,56 @@ describe("resolveCssStyles", () => {
     expect($("p").attr("style")).toContain("color: green");
   });
 
+  it("lets a real ID beat a class that escapes a hash in its name", () => {
+    const $ = load(
+      "<style>.a\\#b { color:red } #target { color:blue }</style>" +
+        '<p class="a#b" id="target">Hi</p>',
+    );
+    resolveCssStyles($);
+    expect($("p").attr("style")).toBe("color: blue");
+  });
+
+  it("consumes a hex identifier escape and its whitespace terminator", () => {
+    const $ = load(
+      "<style>.a\\23 b { color:red } #target { color:blue }</style>" +
+        '<p class="a#b" id="target">Hi</p>',
+    );
+    resolveCssStyles($);
+    expect($("p").attr("style")).toBe("color: blue");
+  });
+
+  it("consumes a six-digit hex identifier escape", () => {
+    const $ = load(
+      "<style>.a\\000023b { color:red } #target { color:blue }</style>" +
+        '<p class="a#b" id="target">Hi</p>',
+    );
+    resolveCssStyles($);
+    expect($("p").attr("style")).toBe("color: blue");
+  });
+
+  it("scans a trailing identifier backslash and a newline escape without hanging", () => {
+    const $ = load("<style></style><p>Hi</p>");
+    $("style").text(
+      "\\#x { color:red } svg|rect { color:red } .a\\ { color:red }" +
+        " .b\\\nc { color:green } .b\\\rc { color:green } .b\\\fc { color:green }" +
+        " .d\\23\r\ne { color:navy } .d\\23\tb { color:navy } .d\\23\nb { color:navy }" +
+        " .d\\23\rb { color:navy } .d\\23\fb { color:navy } .a\\23 { color:navy }" +
+        " p { color:blue }",
+    );
+    resolveCssStyles($);
+    expect($("p").attr("style")).toBe("color: blue");
+  });
+
+  it("counts identifier escapes in a selector linearly", () => {
+    expectLinear((n) => {
+      const css = `.x${"\\#y".repeat(n)} { color:red }`;
+      const html = `<style>${css}</style><p class="x${"#y".repeat(n)}">Hi</p>`;
+      return () => {
+        resolveCssStyles(load(html));
+      };
+    }, 40);
+  });
+
   it("silently skips a selector cheerio cannot parse and still applies the next rule", () => {
     // `p[` passes the pseudo-class filter (no `:` / `@`) but makes cheerio's
     // matcher throw — the try/catch must swallow it. The following valid `p`
