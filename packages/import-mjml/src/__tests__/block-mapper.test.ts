@@ -1,16 +1,20 @@
+import { createRequire } from "node:module";
 import { load } from "cheerio";
 import type { Cheerio, CheerioAPI } from "cheerio";
 import type { Element } from "domhandler";
 import { describe, expect, it } from "vitest";
+import { renderToMjml } from "@templatical/renderer";
 import type {
   ButtonBlock,
   DividerBlock,
   ImageBlock,
+  SectionBlock,
   SpacerBlock,
 } from "@templatical/types";
 import { buildAttributeCascade } from "../attribute-resolver";
 import { convertElement } from "../block-mapper";
-import type { ConvertContext } from "../block-base";
+import { convertMjmlTemplate } from "../converter";
+import { mjmlHorizontalInset, type ConvertContext } from "../block-base";
 
 function ctxFor(mjml: string): { ctx: ConvertContext; $: CheerioAPI } {
   const $ = load(mjml, { xml: { xmlMode: false, recognizeSelfClosing: true } });
@@ -129,6 +133,41 @@ describe("mj-image", () => {
       left: 10,
     });
     expect(block.borderRadius).toBe(8);
+  });
+
+  it("lets explicit padding longhands override the shorthand, including zero", () => {
+    const { result } = convert(
+      '<mj-image src="a.png" padding="20px" padding-top="4px" padding-right="8px" padding-bottom="12px" padding-left="0px" />',
+      "mj-image",
+    );
+
+    expect((result!.block as ImageBlock).styles.padding).toEqual({
+      top: 4,
+      right: 8,
+      bottom: 12,
+      left: 0,
+    });
+    expect(result!.entry.status).toBe("converted");
+  });
+
+  it("treats a blank padding longhand as absent", () => {
+    const { result } = convert(
+      '<mj-image src="a.png" padding="20px 10px" padding-left="" />',
+      "mj-image",
+    );
+
+    expect((result!.block as ImageBlock).styles.padding).toEqual({
+      top: 20,
+      right: 10,
+      bottom: 20,
+      left: 10,
+    });
+    expect(
+      mjmlHorizontalInset({
+        padding: "20px 10px",
+        "padding-left": "",
+      }),
+    ).toBe(20);
   });
 
   it("omits borderRadius when the attribute is absent", () => {
@@ -288,6 +327,34 @@ describe("mj-button", () => {
       "mj-button",
     );
     expect(result).toBe(null);
+  });
+
+  it("keeps an image-only button and its link in an HTML fallback", () => {
+    const { result } = convert(
+      '<mj-button href="https://shop.test/buy" target="_blank"><img src="buy.png" alt="Buy"></mj-button>',
+      "mj-button",
+    );
+
+    expect(result!.block!.type).toBe("html");
+    expect((result!.block as { content: string }).content).toBe(
+      '<a href="https://shop.test/buy" target="_blank"><img src="buy.png" alt="Buy"></a>',
+    );
+    expect(result!.entry).toEqual({
+      sourceTag: "mj-button",
+      templaticalBlockType: "html",
+      status: "approximated",
+      note: "Button HTML and link were kept; MJML button styling was not retained.",
+    });
+
+    const imported = convertMjmlTemplate(
+      '<mjml><mj-body><mj-section><mj-column><mj-button href="https://shop.test/buy"><img src="buy.png" alt="Buy"></mj-button></mj-column></mj-section></mj-body></mjml>',
+    );
+    expect(imported.report.entries).toContainEqual({
+      sourceTag: "mj-button",
+      templaticalBlockType: "html",
+      status: "approximated",
+      note: "Button HTML and link were kept; MJML button styling was not retained.",
+    });
   });
 });
 
@@ -981,6 +1048,46 @@ describe("the fallback ladder", () => {
     ).toBe("html-fallback");
   });
 
+  it("renders carousel images as HTML with links and reports the lost interaction", () => {
+    const { result } = convert(
+      '<mj-carousel><mj-carousel-image src="first.png" alt="First" href="https://shop.test/first" /><mj-carousel-image src="second.png" alt="Second" /></mj-carousel>',
+      "mj-carousel",
+    );
+
+    expect(result!.block!.type).toBe("html");
+    expect((result!.block as { content: string }).content).toBe(
+      '<a href="https://shop.test/first"><img src="first.png" alt="First"></a><img src="second.png" alt="Second">',
+    );
+    expect(result!.entry).toEqual({
+      sourceTag: "mj-carousel",
+      templaticalBlockType: "html",
+      status: "approximated",
+      note: "Carousel interaction has no Templatical equivalent; its 2 images were kept as static HTML.",
+    });
+  });
+
+  it("keeps carousel images visible after rendering and MJML compilation", async () => {
+    const source =
+      '<mjml><mj-body><mj-section><mj-column><mj-carousel><mj-carousel-image src="first.png" alt="First" href="https://shop.test/first" /><mj-carousel-image src="second.png" alt="Second" /></mj-carousel></mj-column></mj-section></mj-body></mjml>';
+    const imported = convertMjmlTemplate(source);
+    const rendered = await renderToMjml(imported.content);
+    // The renderer package has MJML as a devDependency; this importer does not.
+    const mjml2html = createRequire(
+      new URL("../../../renderer/package.json", import.meta.url),
+    )("mjml") as (source: string) => Promise<{ html: string }>;
+    const html = (await mjml2html(rendered)).html;
+
+    expect(
+      imported.report.entries.some(
+        (entry) => entry.sourceTag === "mj-carousel",
+      ),
+    ).toBe(true);
+    expect(html).toContain('<img src="first.png"');
+    expect(rendered).not.toContain("<mj-carousel-image");
+    expect(html).toContain('src="second.png"');
+    expect(html).toContain('href="https://shop.test/first"');
+  });
+
   it("skips mj-include and names the path it could not resolve", () => {
     const { result } = convert(
       '<mj-include path="./header.mjml" />',
@@ -998,22 +1105,123 @@ describe("the fallback ladder", () => {
     });
   });
 
-  it("falls back for an unknown mj-* tag, keeping its own attributes", () => {
+  it("flattens an unknown mj-* wrapper to visible HTML", () => {
     const { result } = convert(
-      '<mj-widget data-widget-id="42" />',
+      '<mj-widget data-widget-id="42"><mj-image src="widget.png" alt="Widget" /></mj-widget>',
       "mj-widget",
     );
 
     expect(result!.block!.type).toBe("html");
-    // Outer serialization: mj-widget has no children, so this only passes
-    // when the element's own attribute is captured — `$el.html()`
-    // (inner-only) would return an empty string here.
-    expect((result!.block as { content: string }).content).toContain(
-      'data-widget-id="42"',
+    expect((result!.block as { content: string }).content).toBe(
+      '<img src="widget.png" alt="Widget">',
+    );
+    expect(result!.entry.status).toBe("html-fallback");
+    expect(result!.entry.note).toContain("<mj-widget>");
+    expect(result!.entry.note).toContain("<mj-image>");
+  });
+
+  it("compiles a nested unknown widget's image to a visible image", async () => {
+    const source =
+      '<mjml><mj-body><mj-section><mj-column><mj-widget><mj-image src="widget.png" alt="Widget" /></mj-widget></mj-column></mj-section></mj-body></mjml>';
+    const imported = convertMjmlTemplate(source);
+    const rendered = await renderToMjml(imported.content);
+    const mjml2html = createRequire(
+      new URL("../../../renderer/package.json", import.meta.url),
+    )("mjml") as (source: string) => Promise<{ html: string }>;
+    const html = (await mjml2html(rendered)).html;
+
+    expect(html).toContain('<img src="widget.png" alt="Widget"');
+    expect(html).not.toContain("<mj-widget");
+  });
+
+  it("compiles a lone carousel image in a column with its link", async () => {
+    const source =
+      '<mjml><mj-body><mj-section><mj-column><mj-carousel-image src="lone.png" alt="Lone" href="https://shop.test/lone" /></mj-column></mj-section></mj-body></mjml>';
+    const imported = convertMjmlTemplate(source);
+    const rendered = await renderToMjml(imported.content);
+    const mjml2html = createRequire(
+      new URL("../../../renderer/package.json", import.meta.url),
+    )("mjml") as (source: string) => Promise<{ html: string }>;
+    const html = (await mjml2html(rendered)).html;
+
+    expect(html).toContain(
+      '<a href="https://shop.test/lone"><img src="lone.png" alt="Lone"',
+    );
+    expect(html).not.toContain("<mj-carousel-image");
+    expect(imported.report.entries).toContainEqual(
+      expect.objectContaining({
+        sourceTag: "mj-carousel-image",
+        status: "html-fallback",
+        note: expect.stringContaining("<mj-carousel-image>"),
+      }),
+    );
+  });
+
+  it("compiles a column-nested hero's text and image", async () => {
+    const source =
+      '<mjml><mj-body><mj-section><mj-column><mj-hero><mj-text><p>Hello hero</p></mj-text><mj-image src="hero.png" alt="Hero" /></mj-hero></mj-column></mj-section></mj-body></mjml>';
+    const imported = convertMjmlTemplate(source);
+    const section = imported.content.blocks[0] as SectionBlock;
+    const fallback = section.children[0][0] as {
+      type: "html";
+      content: string;
+    };
+    const rendered = await renderToMjml(imported.content);
+    const mjml2html = createRequire(
+      new URL("../../../renderer/package.json", import.meta.url),
+    )("mjml") as (source: string) => Promise<{ html: string }>;
+    const html = (await mjml2html(rendered)).html;
+
+    expect(fallback.content).toBe(
+      '<p>Hello hero</p><img src="hero.png" alt="Hero">',
+    );
+    expect(html).toContain("<p>Hello hero</p>");
+    expect(html).toContain('<img src="hero.png" alt="Hero"');
+    expect(html).not.toContain("<mj-hero");
+    expect(imported.report.entries).toContainEqual(
+      expect.objectContaining({
+        sourceTag: "mj-hero",
+        status: "html-fallback",
+      }),
+    );
+  });
+
+  it("maps common MJML leaves while retaining ordinary HTML", () => {
+    const { result } = convert(
+      '<mj-widget><div class="card"><mj-text><strong>Hi</strong></mj-text><mj-button href="https://shop.test">Buy</mj-button><mj-divider /><mj-spacer height="10px" /><mj-raw><em>Raw</em></mj-raw></div></mj-widget>',
+      "mj-widget",
+    );
+
+    expect((result!.block as { content: string }).content).toBe(
+      '<div class="card"><strong>Hi</strong><a href="https://shop.test">Buy</a><hr><em>Raw</em></div>',
+    );
+    expect(result!.entry.status).toBe("html-fallback");
+  });
+
+  it("keeps ordinary HTML unchanged in a fallback", () => {
+    const { result } = convert(
+      '<div class="card"><span data-id="42">Hello</span></div>',
+      "div",
+    );
+
+    expect((result!.block as { content: string }).content).toBe(
+      '<div class="card"><span data-id="42">Hello</span></div>',
     );
     expect(result!.entry.status).toBe("html-fallback");
     expect(result!.entry.note).toBe(
-      "<mj-widget> is not a known MJML element (a custom component?); the original markup is preserved.",
+      "<div> is not an MJML element; its HTML markup was preserved.",
     );
+  });
+
+  it("keeps accordion title and body visible while flattening MJML tags", () => {
+    const { result } = convert(
+      "<mj-accordion><mj-accordion-element><mj-accordion-title>Details</mj-accordion-title><mj-accordion-text><p>Body</p></mj-accordion-text></mj-accordion-element></mj-accordion>",
+      "mj-accordion",
+    );
+
+    expect((result!.block as { content: string }).content).toBe(
+      "Details<p>Body</p>",
+    );
+    expect(result!.entry.note).toContain("<mj-accordion-text>");
   });
 });
