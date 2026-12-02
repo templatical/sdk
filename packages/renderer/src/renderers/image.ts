@@ -51,13 +51,12 @@ export function renderImage(block: ImageBlock, context: RenderContext): string {
   const decorative = block.decorative === true;
   const alt = decorative ? "" : escapeAttr(block.alt);
   const align = escapeAttr(block.align);
-  const roleAttr = decorative ? ' role="presentation"' : "";
 
   return `<mj-image
   src="${src}"
   alt="${alt}"
   width="${width}"${height}${fluid}
   align="${align}"
-  padding="${padding}"${bgColor}${borderAttrStr}${borderRadiusAttrStr}${linkAttr}${visibilityAttr}${roleAttr}
+  padding="${padding}"${bgColor}${borderAttrStr}${borderRadiusAttrStr}${linkAttr}${visibilityAttr}
 />`;
 }

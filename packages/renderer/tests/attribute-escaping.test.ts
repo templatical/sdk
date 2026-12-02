@@ -19,6 +19,30 @@ const escapedBreakout =
   "#fff&quot;&gt;&lt;mj-raw&gt;&lt;img src=x onerror=alert(1)&gt;&lt;/mj-raw&gt;&lt;mj-section x=&quot;";
 
 describe("template values in MJML attributes", () => {
+  it("keeps a menu colour from adding a CSS declaration", async () => {
+    const content = createDefaultTemplateContent();
+    content.blocks = [
+      createMenuBlock({
+        color: "red; background:url(//x/log)",
+        items: [
+          {
+            id: "home",
+            text: "Home",
+            url: "https://example.com",
+            openInNewTab: false,
+            bold: false,
+            underline: false,
+          },
+        ],
+      }),
+    ];
+
+    const mjml = await renderToMjml(content);
+    expect(mjml).toContain('color="red background:url(//x/log)"');
+    const html = (await mjml2html(mjml)).html;
+    expect(html).not.toMatch(/;\s*background:url\(\/\/x\/log\)/);
+  });
+
   it("uses a safe body background for markup and preserves a valid colour", async () => {
     const content = createDefaultTemplateContent();
     content.settings.backgroundColor = breakout;

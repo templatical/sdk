@@ -10,6 +10,7 @@ import type {
 } from "@templatical/types";
 import {
   RICH_TEXT_SPACING,
+  resolveParagraphGap,
   encodeCssUrl,
   resolveBackgroundImage,
   resolveHero,
@@ -227,7 +228,7 @@ export function getBlockWrapperStyle(
   if (block.type === "paragraph" || block.type === "title") {
     const gap =
       block.type === "paragraph"
-        ? (block.paragraphSpacing ?? RICH_TEXT_SPACING.paragraphGap)
+        ? resolveParagraphGap(block.paragraphSpacing)
         : RICH_TEXT_SPACING.paragraphGap;
     style["--tpl-doc-paragraph-spacing"] = `${gap}px`;
   }
