@@ -52,6 +52,7 @@ import type {
 import {
   decodeEntitiesInHtml,
   decodeEntitiesInTokens,
+  decodeEntitiesInTokensForAttribute,
   decodePlainTextEntities,
   restoreDoubledNbsp,
   trimHighlightedTokenPadding,
@@ -190,17 +191,32 @@ function toLineStyle(
 }
 
 /**
- * Strip every `<…>` from a button label and reject any stray `<` or `>`
- * left behind (e.g. a truncated `<script`). The original
- * `value.replace(/<[^>]*>/g, "")` was both polynomial-ReDoS over
- * `<<<<…` inputs and an incomplete sanitizer — an unterminated `<script`
- * would survive the strip. Downstream HTML-escapes the label at render
- * time, but stripping here keeps the imported JSON clean.
+ * Strip markup from a button label while preserving literal operators inside
+ * merge tokens. Discard stray `<` or `>` and trailing unterminated tags. Each
+ * token kind with no closer is searched only once, keeping the scan linear.
+ * The renderer escapes the resulting plain text when it writes HTML.
  */
 function stripTagsPlain(text: string): string {
   let out = "";
   let i = 0;
+  const missingClosers = new Set<string>();
   while (i < text.length) {
+    const closer = text.startsWith("{{", i)
+      ? "}}"
+      : text.startsWith("{%", i)
+        ? "%}"
+        : text.startsWith("{#", i)
+          ? "#}"
+          : undefined;
+    if (closer && !missingClosers.has(closer)) {
+      const end = text.indexOf(closer, i + 2);
+      if (end !== -1) {
+        out += text.slice(i, end + 2);
+        i = end + 2;
+        continue;
+      }
+      missingClosers.add(closer);
+    }
     if (text[i] === "<") {
       const close = text.indexOf(">", i + 1);
       if (close === -1) {
@@ -2445,11 +2461,13 @@ function convertButton(descriptor: BeeFreeeModuleDescriptor): {
     unreadLineHeight,
     uncarriedWidth,
   );
+  const href = button.href ? decodeEntitiesInTokens(button.href) : "#";
+  const unsafeHref = !isSafeHtmlUrl(href, "href");
 
   return {
     block: createButtonBlock({
       text: label,
-      url: button.href ? decodeEntitiesInTokens(button.href) : "#",
+      url: unsafeHref ? "" : href,
       backgroundColor: buttonBackgroundColor(style["background-color"]),
       textColor: parseColor(style.color) || "#ffffff",
       borderRadius: parsePxValue(style["border-radius"]),
@@ -2468,9 +2486,11 @@ function convertButton(descriptor: BeeFreeeModuleDescriptor): {
       buttonPadding: padding,
       styles: makeStyles(descriptor),
     }),
-    notes: [note, widthNote].filter(
-      (item): item is string => item !== undefined,
-    ),
+    notes: [
+      note,
+      widthNote,
+      unsafeHref ? `Dropped the unsafe button link "${href}".` : undefined,
+    ].filter((item): item is string => item !== undefined),
   };
 }
 
@@ -3021,6 +3041,16 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
+/** Preserve sender operators in token-bearing attributes after escaping quotes. */
+function escapeIconAttribute(value: string): string {
+  return decodeEntitiesInTokensForAttribute(escapeHtml(value));
+}
+
+/** A token's `<` must remain text even when the sender expression contains it. */
+function escapeIconLabel(value: string): string {
+  return decodeEntitiesInHtml(escapeHtml(value)).replaceAll("<", "&lt;");
+}
+
 function stringField(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
@@ -3142,7 +3172,7 @@ function iconsHtml(descriptor: BeeFreeeModuleDescriptor): string {
     const target = stringField(item.target);
     const link = (inner: string, linkStyle: string) =>
       href
-        ? `<a href="${escapeHtml(href)}"${target ? ` target="${escapeHtml(target)}"` : ""} style=${quoteStyleValue(linkStyle)}>${inner}</a>`
+        ? `<a href="${escapeIconAttribute(href)}"${target ? ` target="${escapeIconAttribute(target)}"` : ""} style=${quoteStyleValue(linkStyle)}>${inner}</a>`
         : inner;
 
     const src = stringField(item.image);
@@ -3157,7 +3187,7 @@ function iconsHtml(descriptor: BeeFreeeModuleDescriptor): string {
     ]
       .filter(Boolean)
       .join(" ");
-    const img = `<img src="${escapeHtml(src)}" alt="${escapeHtml(stringField(item.alt))}"${title ? ` title="${escapeHtml(title)}"` : ""}${width === undefined ? "" : ` width="${width}"`} height="${height}" style=${quoteStyleValue(imgStyle)}>`;
+    const img = `<img src="${escapeIconAttribute(src)}" alt="${escapeIconAttribute(stringField(item.alt))}"${title ? ` title="${escapeIconAttribute(title)}"` : ""}${width === undefined ? "" : ` width="${width}"`} height="${height}" style=${quoteStyleValue(imgStyle)}>`;
     const iconCell = src
       ? `<td${cellAlign} style=${quoteStyleValue(`${iconPadding}vertical-align: middle;`)}>${link(img, "text-decoration: none;")}</td>`
       : "";
@@ -3165,7 +3195,7 @@ function iconsHtml(descriptor: BeeFreeeModuleDescriptor): string {
     const text = stringField(item.text);
     const textCell = text
       ? `<td${cellAlign} style=${quoteStyleValue(`vertical-align: middle;${textStyle ? ` ${textStyle}` : ""}`)}>${link(
-          escapeHtml(text),
+          escapeIconLabel(text),
           `${color ? `color: ${color}; ` : ""}text-decoration: none;`,
         )}</td>`
       : "";
@@ -3185,12 +3215,7 @@ function iconsHtml(descriptor: BeeFreeeModuleDescriptor): string {
   });
 
   const tableAlign = align === "left" ? "" : ` align="${align}"`;
-  // `escapeHtml` re-encodes `&` and `>`. Decoding the finished table puts
-  // those characters back inside tokens, and a quote in an attribute stays
-  // `&quot;`.
-  return decodeEntitiesInHtml(
-    `<table role="presentation" border="0" cellpadding="0" cellspacing="0"${tableAlign} style="border-collapse: collapse;"><tr>${items.join("")}</tr></table>`,
-  );
+  return `<table role="presentation" border="0" cellpadding="0" cellspacing="0"${tableAlign} style="border-collapse: collapse;"><tr>${items.join("")}</tr></table>`;
 }
 
 /**
@@ -3204,9 +3229,9 @@ function safeIconItems(
   warnings: string[],
 ): BeeFreeeIconItem[] {
   return iconItems(descriptor).map((item) => {
-    // Decode before the URL check and before `escapeHtml`. The table decodes
-    // again after escaping: a text node in full, an attribute with a quote
-    // left encoded.
+    // Decode tokens before checking URLs. The per-field escape helpers then
+    // restore token operators in the generated HTML while keeping attributes
+    // quoted and label markup escaped.
     const safe: BeeFreeeIconItem = {
       ...item,
       image: decodeEntitiesInTokens(stringField(item.image)),
@@ -3575,6 +3600,8 @@ function convertHtmlFallback(module: BeeFreeeModule): Block {
   // Try common content fields
   if (descriptor.text?.html) html = descriptor.text.html;
   else if (descriptor.html?.html) html = descriptor.html.html;
+  else if (descriptor.paragraph?.html) html = descriptor.paragraph.html;
+  else if (descriptor.list?.html) html = descriptor.list.html;
   else if (descriptor.heading?.text) html = descriptor.heading.text;
   else html = `<!-- Unsupported Beefree module: ${module.type} -->`;
 

@@ -1114,6 +1114,34 @@ describe("convertModule", () => {
       }
     });
 
+    it("drops a disallowed button destination and reports the approximation", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "Buy", href: "javascript:alert(1)" },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.url).toBe("");
+      expect(entry.status).toBe("approximated");
+      expect(entry.note).toContain("Dropped the unsafe button link");
+    });
+
+    it("keeps literal operators in a plain merge token while stripping label markup", () => {
+      const { block } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: {
+            label: "<strong>{% if n > 1 %}Buy{% endif %}</strong>",
+          },
+        }),
+        [],
+      );
+      expect(block.type === "button" && block.text).toBe(
+        "{% if n > 1 %}Buy{% endif %}",
+      );
+    });
+
     it("uses default styles when no button descriptor", () => {
       const warnings: string[] = [];
       const mod = makeModule("mailup-bee-newsletter-modules-button", {});
@@ -2325,6 +2353,48 @@ describe("convertModule", () => {
       const anchor = attributesOf(firstOpenTag(content, "a"));
       expect(anchor.filter((attr) => attr.name === "href")).toHaveLength(1);
       expect(anchor.some((attr) => attr.name === "onmouseover")).toBe(false);
+    });
+
+    it("decodes icon link token operators while escaping plain ampersands", () => {
+      const { content } = html(
+        iconsModule([
+          {
+            ...gift,
+            text: "Gift",
+            href: "https://example.com/?plain=1&raw=2&q={{ q &amp; r }}&cmp={{ a &lt; b }}",
+          },
+        ]),
+      );
+      expect(content).toContain(
+        'href="https://example.com/?plain=1&amp;raw=2&amp;q={{ q & r }}&amp;cmp={{ a < b }}"',
+      );
+    });
+
+    it("decodes icon image attribute tokens without opening a quoted attribute", () => {
+      const { content } = html(
+        iconsModule([
+          {
+            ...gift,
+            text: "Gift",
+            image: "https://example.com/{{ a &lt; b }}.png",
+            alt: "{{ a &amp; b }}",
+            title: "{{ a &lt; b &gt; c }}",
+            target: "{{ open(&quot;x&quot;) }}",
+          },
+        ]),
+      );
+      expect(content).toContain('src="https://example.com/{{ a < b }}.png"');
+      expect(content).toContain('alt="{{ a & b }}"');
+      expect(content).toContain('title="{{ a < b > c }}"');
+      expect(content).toContain('target="{{ open(&quot;x&quot;) }}"');
+    });
+
+    it("keeps decoded merge-token angle brackets as label text", () => {
+      const { content } = html(
+        iconsModule([{ ...gift, text: "{{ '&lt;em&gt;' }}" }]),
+      );
+      expect(content).toContain("{{ '&lt;em>' }}");
+      expect(content).not.toContain("{{ '<em>' }}");
     });
 
     it("rebuilds an item without an image as its text alone", () => {
@@ -4785,6 +4855,18 @@ describe("convertModule", () => {
         expect(b3.content).toContain("Unsupported Beefree module");
         expect(b3.content).toContain("some-unknown-type");
       }
+    });
+
+    it.each([
+      ["paragraph", "<p>Keep me</p>"],
+      ["list", "<ul><li>Keep me</li></ul>"],
+    ] as const)("keeps %s HTML in an unknown-module fallback", (key, html) => {
+      const { block, entry } = convertModule(
+        makeModule("some-unknown-type", { [key]: { html } }),
+        [],
+      );
+      expect(block.type === "html" && block.content).toBe(html);
+      expect(entry.status).toBe("html-fallback");
     });
   });
 
