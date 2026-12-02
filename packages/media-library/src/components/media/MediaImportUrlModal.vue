@@ -53,6 +53,12 @@ useFocusTrap(dialogRef, trapActive);
 function handleKeydown(event: KeyboardEvent): void {
   event.stopPropagation();
   if (event.key === "Enter") {
+    const target = event.target as HTMLElement | null;
+    // Cancel and Import activate themselves. Enter in the URL field still
+    // starts the import.
+    if (target?.closest("button")) {
+      return;
+    }
     event.preventDefault();
     handleImport();
   }

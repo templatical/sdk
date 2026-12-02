@@ -131,23 +131,26 @@ describe("MediaReplaceModal", () => {
       3,
       "Diese Datei wird in 3 Vorlagen verwendet. Prüfen Sie diese nach dem Ersetzen.",
     ],
-  ])("uses the exact German replacement warning for %i uses", async (count, expected) => {
-    const locale = ref("de");
-    const rules = vi.spyOn(Intl, "PluralRules");
-    mountReplace(
-      { usageInfo: { templateCount: count, templateNames: [] } },
-      {
-        [TRANSLATIONS_KEY]: ref(de),
-        [UI_LOCALE_KEY]: locale,
-      },
-    );
-    await flushPromises();
-    const warning = Array.from(document.querySelectorAll("p")).find((node) =>
-      node.textContent?.includes("Diese Datei wird in"),
-    );
-    expect(warning?.textContent?.trim()).toBe(expected);
-    expect(rules).toHaveBeenCalledWith("de");
-  });
+  ])(
+    "uses the exact German replacement warning for %i uses",
+    async (count, expected) => {
+      const locale = ref("de");
+      const rules = vi.spyOn(Intl, "PluralRules");
+      mountReplace(
+        { usageInfo: { templateCount: count, templateNames: [] } },
+        {
+          [TRANSLATIONS_KEY]: ref(de),
+          [UI_LOCALE_KEY]: locale,
+        },
+      );
+      await flushPromises();
+      const warning = Array.from(document.querySelectorAll("p")).find((node) =>
+        node.textContent?.includes("Diese Datei wird in"),
+      );
+      expect(warning?.textContent?.trim()).toBe(expected);
+      expect(rules).toHaveBeenCalledWith("de");
+    },
+  );
 
   it("surfaces a replace error on the file input", async () => {
     mountReplace({ error: "too large" });
@@ -177,6 +180,28 @@ describe("MediaReplaceModal", () => {
 
     buttonByText("Cancel").click();
     expect(wrapper.emitted("close")!.length).toBe(2);
+  });
+
+  it("does not close on Escape or the backdrop while a replace is in flight", async () => {
+    const wrapper = mountReplace({ isReplacing: true });
+    await flushPromises();
+
+    const overlay = document.querySelector('[role="dialog"]')!.parentElement!;
+    overlay.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    overlay.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await flushPromises();
+
+    expect(buttonByText("Cancel").disabled).toBe(true);
+    expect(wrapper.emitted("close")).toBeUndefined();
+
+    await wrapper.setProps({ isReplacing: false });
+    overlay.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    await flushPromises();
+    expect(wrapper.emitted("close")).toHaveLength(1);
   });
 
   it("clears the chosen file when the dialog closes", async () => {

@@ -13,12 +13,34 @@ vi.mock("@vueuse/core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@vueuse/core")>();
   return {
     ...actual,
+    // Mirrors VueUse 15: pause disconnects, resume observes again and
+    // delivers the target's current intersection. The last entry the test
+    // reported stands in for that fresh notification.
     useIntersectionObserver: (
       _el: unknown,
       cb: (entries: Array<{ isIntersecting: boolean }>) => void,
     ) => {
-      observers.cbs.push(cb);
-      return { stop: vi.fn() };
+      let active = true;
+      let latest: Array<{ isIntersecting: boolean }> | undefined;
+      const deliver = (entries: Array<{ isIntersecting: boolean }>) => {
+        latest = entries;
+        if (active) {
+          cb(entries);
+        }
+      };
+      observers.cbs.push(deliver);
+      return {
+        stop: vi.fn(),
+        pause() {
+          active = false;
+        },
+        resume() {
+          active = true;
+          if (latest) {
+            cb(latest);
+          }
+        },
+      };
     },
   };
 });
@@ -100,6 +122,39 @@ describe("MediaGrid", () => {
     await item.trigger("keydown", { key: "a" });
     expect(wrapper.emitted("select")).toHaveLength(2);
   });
+
+  it.each(["grid", "list"] as const)(
+    "leaves Enter and Space on the %s edit and replace buttons to those buttons",
+    (layout) => {
+      const wrapper = mountGrid(layout === "list" ? { layout: "list" } : {});
+      const row = wrapper.get('[data-testid="media-library-item"]');
+
+      for (const key of ["Enter", " "]) {
+        for (const testid of ["media-edit", "media-replace"]) {
+          const event = new KeyboardEvent("keydown", {
+            key,
+            bubbles: true,
+            cancelable: true,
+          });
+          wrapper.get(`[data-testid="${testid}"]`).element.dispatchEvent(event);
+          expect(event.defaultPrevented).toBe(false);
+        }
+      }
+
+      expect(wrapper.emitted("select")).toBeUndefined();
+      expect(wrapper.emitted("edit")).toBeUndefined();
+      expect(wrapper.emitted("replace")).toBeUndefined();
+
+      const select = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      row.element.dispatchEvent(select);
+      expect(select.defaultPrevented).toBe(true);
+      expect(wrapper.emitted("select")?.[0]?.[0]).toMatchObject({ id: "hero" });
+    },
+  );
 
   it("does not confirm a file the accept filter rejects", async () => {
     const wrapper = mountGrid(
@@ -207,6 +262,74 @@ describe("MediaGrid", () => {
     await wrapper.setProps({ isLoading: true, items: [createAsset("hero")] });
     await nextTick();
     observers.cbs[0]([{ isIntersecting: true }]);
+    expect(wrapper.emitted("loadMore")).toHaveLength(1);
+  });
+
+  it("requests another page when loading ends while the sentinel stays visible", async () => {
+    const firstPage = [createAsset("only")];
+    const wrapper = mountGrid({
+      hasMore: true,
+      isLoading: true,
+      items: firstPage,
+    });
+
+    observers.cbs[0]([{ isIntersecting: true }]);
+    expect(wrapper.emitted("loadMore")).toBeUndefined();
+
+    await wrapper.setProps({
+      isLoading: false,
+      items: [...firstPage, createAsset("two")],
+    });
+    expect(wrapper.emitted("loadMore")).toEqual([[]]);
+
+    await wrapper.setProps({ isLoading: true, hasMore: true });
+    observers.cbs[0]([{ isIntersecting: true }]);
+    await wrapper.setProps({ isLoading: false, hasMore: false });
+    expect(wrapper.emitted("loadMore")).toHaveLength(1);
+
+    await wrapper.setProps({ isLoading: true, hasMore: true });
+    observers.cbs[0]([{ isIntersecting: false }]);
+    await wrapper.setProps({
+      isLoading: false,
+      hasMore: true,
+      items: [...firstPage, createAsset("two"), createAsset("three")],
+    });
+    expect(wrapper.emitted("loadMore")).toHaveLength(1);
+  });
+
+  it("makes exactly one request when a page fails and the sentinel stays visible", async () => {
+    const items = [createAsset("only")];
+    const wrapper = mountGrid({ hasMore: true, isLoading: false, items });
+
+    observers.cbs[0]([{ isIntersecting: true }]);
+    expect(wrapper.emitted("loadMore")).toHaveLength(1);
+
+    await wrapper.setProps({ isLoading: true });
+    // Rejection clears the loading flag and leaves the cursor and the rows.
+    await wrapper.setProps({ isLoading: false, hasMore: true, items });
+    await nextTick();
+    observers.cbs[0]([{ isIntersecting: true }]);
+
+    expect(wrapper.emitted("loadMore")).toHaveLength(1);
+  });
+
+  it("requests another page after an empty successful page while the sentinel stays visible", async () => {
+    const first = [createAsset("only")];
+    const wrapper = mountGrid({
+      hasMore: true,
+      isLoading: true,
+      items: first,
+    });
+
+    observers.cbs[0]([{ isIntersecting: true }]);
+    expect(wrapper.emitted("loadMore")).toBeUndefined();
+
+    await wrapper.setProps({
+      isLoading: false,
+      hasMore: true,
+      items: [...first],
+    });
+
     expect(wrapper.emitted("loadMore")).toHaveLength(1);
   });
 
