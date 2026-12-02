@@ -64,13 +64,13 @@ const NON_DOMAIN_EXTENSIONS = new Set([
   "yml",
 ]);
 
-function hostnameTld(text: string): string | undefined {
+/** The label's top-level domain; called only once `DOMAIN_LABEL` matched. */
+function hostnameTld(text: string): string {
   const host = text
     .replace(/^https?:\/\//i, "")
     .split(/[/?#]/, 1)[0]
     .replace(/:\d+$/, "");
-  const tld = host.split(".").pop()?.toLowerCase();
-  return tld === "" ? undefined : tld;
+  return host.slice(host.lastIndexOf(".") + 1).toLowerCase();
 }
 
 function labelUrl(label: string | undefined): URL | null {
@@ -79,8 +79,7 @@ function labelUrl(label: string | undefined): URL | null {
   if (text.startsWith("<") && text.endsWith(">")) text = text.slice(1, -1);
   text = text.replace(/[.,;:!?)]+$/, "");
   if (!DOMAIN_LABEL.test(text)) return null;
-  const tld = hostnameTld(text);
-  if (tld !== undefined && NON_DOMAIN_EXTENSIONS.has(tld)) return null;
+  if (NON_DOMAIN_EXTENSIONS.has(hostnameTld(text))) return null;
   return parseHttpUrl(/^https?:\/\//i.test(text) ? text : `http://${text}`);
 }
 
