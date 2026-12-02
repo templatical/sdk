@@ -703,6 +703,35 @@ describe("applyLocaleStrings", () => {
     });
   });
 
+  it("applies an extraction's response after the default reorders its tags", () => {
+    const content = fixture();
+    content.blocks = [
+      createParagraphBlock({
+        id: "p",
+        content: '<p><a href="{{url}}">{{name}}</a></p>',
+      }),
+    ];
+    const extracted = localeStrings(content, "de", { ...options, only: "all" });
+    const masked = extracted.strings[0].source;
+    expect(masked).toBe('<p><a href="__x1__"><x id="2"/></a></p>');
+    (content.blocks[0] as { content: string }).content =
+      '<p>{{name}} <a href="{{url}}">Link</a></p>';
+    const applied = applyLocaleStrings(
+      content,
+      "de",
+      [
+        {
+          id: "p/content",
+          text: '<p><a href="__x1__"><x id="2"/></a></p>',
+          sourceHash: extracted.strings[0].sourceHash,
+        },
+      ],
+      { syntax: liquid, tokens: extracted.tokens },
+    );
+    expect(applied.rejected).toEqual([]);
+    expect(applied.operations).toHaveLength(1);
+  });
+
   it("rejects a protected attribute term moved into a link label", () => {
     const content = fixture();
     content.blocks = [

@@ -320,6 +320,26 @@ export function unmaskTags(text: string, tokens: string[]): string | null {
   return valid && seen.size === tokens.length ? result : null;
 }
 
+/**
+ * Which extracted tokens sat in an HTML attribute, read from the current
+ * default. Only when that default still holds the extraction's tokens in the
+ * same order: a default edited since then describes a different string, and
+ * the response is checked as it was before attributes were tracked.
+ */
+function attributeContext(
+  source: string,
+  tokens: readonly string[],
+  syntax: SyntaxPreset,
+  format: Format,
+  options?: { doNotTranslate?: readonly string[] },
+): boolean[] | undefined {
+  const ranges = maskingRanges(source, syntax, format, options);
+  return ranges.length === tokens.length &&
+    ranges.every((range, index) => range.markup === tokens[index])
+    ? ranges.map((range) => range.attribute)
+    : undefined;
+}
+
 function maskTranslation(
   text: string,
   tokens: string[],
@@ -613,8 +633,12 @@ export function applyLocaleStrings(
         options.syntax,
         field.format,
         options,
-        maskingRanges(field.source, options.syntax, field.format, options).map(
-          (range) => range.attribute,
+        attributeContext(
+          field.source,
+          tokens,
+          options.syntax,
+          field.format,
+          options,
         ),
       ) === null
     ) {
