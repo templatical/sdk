@@ -994,6 +994,36 @@ function fixedContentWidth($el: Cheerio<Element>): boolean {
   );
 }
 
+/** CSS width is the displayed width when both it and the legacy attr exist. */
+function displayedFixedWidth($el: Cheerio<Element>): number {
+  return parsePxValue(getStyles($el).width ?? $el.attr("width"));
+}
+
+/** The shared fixed width of a painted viewport band's content tables. */
+export function fixedWidthInsideBand(
+  $table: Cheerio<Element>,
+  $: CheerioAPI,
+): number | undefined {
+  let width: number | undefined;
+  const rows = getDirectRows($table, $);
+  if (rows.length === 0) return undefined;
+  for (const row of rows) {
+    const cells = getDirectCells(row, $);
+    const inners = packagingRowTables(row, cells, $);
+    if (!inners || !readFullWidthBand($table, cells[0], inners, undefined)) {
+      return undefined;
+    }
+    for (const inner of inners) {
+      const displayed = displayedFixedWidth(inner);
+      if (!(displayed > 0) || (width !== undefined && width !== displayed)) {
+        return undefined;
+      }
+      width = displayed;
+    }
+  }
+  return width;
+}
+
 /**
  * A 100% table or cell painted around fixed-width inner tables is a viewport
  * band. The nearer of the cell and the table supplies the colour and image.
@@ -1082,14 +1112,23 @@ export function processTable(
       const carriedImage: CarriedImage | null = cellImage
         ? { read: cellImage, entries: [] }
         : tableImage;
-      // Flattened, the descended blocks land in the parent column, so the
-      // wrapper cell's padding insets them as it would have had the walk
-      // stopped at the cell, and narrows their room with it.
+      // The fixed content table already occupies `room` inside a viewport
+      // band. Other packaging cells still narrow the room they pass down.
       const wrapperPadding = readHostPadding(cells[0]);
-      const innerRoom = flattenInline ? narrow(room, wrapperPadding) : room;
-      const band = !flattenInline
-        ? readFullWidthBand($table, cells[0], packaging, innerRoom)
+      const candidateBand = !flattenInline
+        ? readFullWidthBand($table, cells[0], packaging, room)
         : null;
+      const fixedRoomBand =
+        candidateBand !== null &&
+        room !== undefined &&
+        packaging.every((inner) => displayedFixedWidth(inner) === room);
+      const innerRoom = fixedRoomBand ? room : narrow(room, wrapperPadding);
+      const band =
+        innerRoom === room
+          ? candidateBand
+          : !flattenInline
+            ? readFullWidthBand($table, cells[0], packaging, innerRoom)
+            : null;
       const descended: Block[] = [];
       if (band) {
         const before = entries.length;
@@ -1114,13 +1153,36 @@ export function processTable(
         // desktop paints a wrapper colour over that image. The band image
         // still sits on the wrapper.
         const droppedBand: number[] = [];
+        const droppedOuter: { index: number; note: string }[] = [];
         let sectionIndex = 0;
         for (const block of descended) {
           if (block.type !== "section") continue;
           const image = band.image ? copyImage(band.image.image) : undefined;
           const dropColor =
             Boolean(band.color) && Boolean(block.backgroundImage);
-          if ((band.color && !dropColor) || image) {
+          if (block.wrapper) {
+            const lost: string[] = [];
+            if (
+              band.color &&
+              !dropColor &&
+              block.wrapper.backgroundColor !== band.color
+            ) {
+              lost.push(`colour ${band.color}`);
+            }
+            if (
+              image &&
+              JSON.stringify(block.wrapper.backgroundImage) !==
+                JSON.stringify(image)
+            ) {
+              lost.push(`background image ${image.url}`);
+            }
+            if (lost.length > 0) {
+              droppedOuter.push({
+                index: sectionIndex,
+                note: `The outer band ${lost.join(" and ")} was dropped because this section already has a nearer full-width wrapper.`,
+              });
+            }
+          } else if ((band.color && !dropColor) || image) {
             block.wrapper = {
               ...(band.color && !dropColor
                 ? { backgroundColor: band.color }
@@ -1128,6 +1190,26 @@ export function processTable(
               ...(image ? { backgroundImage: image } : {}),
               fullWidth: true,
             };
+          }
+          if (fixedRoomBand) {
+            const top = sectionIndex === 0 ? wrapperPadding.top : 0;
+            const bottom =
+              sectionIndex === sectionEntries.length - 1
+                ? wrapperPadding.bottom
+                : 0;
+            if (top || bottom) {
+              const prior = block.wrapper?.padding ?? emptyPadding();
+              block.wrapper = {
+                ...block.wrapper,
+                padding: {
+                  top: prior.top + top,
+                  right: prior.right,
+                  bottom: prior.bottom + bottom,
+                  left: prior.left,
+                },
+                fullWidth: true,
+              };
+            }
           }
           if (dropColor) droppedBand.push(sectionIndex);
           sectionIndex += 1;
@@ -1148,6 +1230,11 @@ export function processTable(
             entry.note = entry.note ? `${entry.note} ${note}` : note;
           }
         }
+        for (const { index, note } of droppedOuter) {
+          const entry = sectionEntries[index];
+          entry.status = "approximated";
+          entry.note = entry.note ? `${entry.note} ${note}` : note;
+        }
         if (band.image && sectionEntries.length > 1) {
           const note = `A background image behind ${sectionEntries.length} sections was applied to each of them — Templatical has no multi-section band.`;
           for (const entry of sectionEntries) {
@@ -1155,7 +1242,15 @@ export function processTable(
             entry.note = entry.note ? `${entry.note} ${note}` : note;
           }
         }
+        if (fixedRoomBand && (wrapperPadding.left || wrapperPadding.right)) {
+          const note = `The band cell's horizontal inset (left ${wrapperPadding.left}px, right ${wrapperPadding.right}px) was dropped: MJML caps a full-width wrapper with side padding.`;
+          for (const entry of sectionEntries) {
+            entry.status = "approximated";
+            entry.note = entry.note ? `${entry.note} ${note}` : note;
+          }
+        }
         if (cellImage && carriedImage) noteSpread(carriedImage);
+        if (!fixedRoomBand) insetColumns([descended], wrapperPadding);
         sections.push(...descended);
         continue;
       }
@@ -1174,7 +1269,7 @@ export function processTable(
         );
       }
       if (cellImage && carriedImage) noteSpread(carriedImage);
-      if (flattenInline) insetColumns([descended], wrapperPadding);
+      insetColumns([descended], wrapperPadding);
       sections.push(...descended);
       continue;
     }

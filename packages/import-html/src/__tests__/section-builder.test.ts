@@ -77,6 +77,144 @@ function runCell(
   return { ...r, blocks: leaves(r.blocks) };
 }
 
+describe("processTable — promoted packaging", () => {
+  it("keeps wrapper-cell padding around promoted columns", () => {
+    const { content } = convertHtmlTemplate(
+      fixture("padded-wrapper-cell.html"),
+    );
+    expect(content.blocks).toHaveLength(1);
+    const section = content.blocks[0];
+    if (section.type !== "section") throw new Error("expected a section");
+    expect(section.columns).toBe("2");
+    expect(section.styles.padding).toEqual({
+      top: 20,
+      right: 20,
+      bottom: 20,
+      left: 20,
+    });
+    const image = section.children[0]?.find((block) => block.type === "image");
+    expect(image?.type === "image" && image.width).toBe("full");
+  });
+
+  it("keeps the nearer wrapper and reports the dropped outer paint", () => {
+    const { content, report } = convertHtmlTemplate(
+      fixture("nested-painted-bands.html"),
+    );
+    const section = content.blocks[0];
+    if (section.type !== "section") throw new Error("expected a section");
+    expect(section.wrapper).toEqual({
+      backgroundColor: "#222222",
+      fullWidth: true,
+    });
+    expect(
+      report.entries.find((entry) => entry.templaticalBlockType === "section"),
+    ).toMatchObject({
+      status: "approximated",
+      note: expect.stringContaining("#111111"),
+    });
+  });
+});
+
+describe("processTable — fixed-width content inside a full-width band", () => {
+  it("keeps a 480px content room and places vertical cell padding on the first and last wrappers", () => {
+    const { content, report } = convertHtmlTemplate(
+      fixture("padded-full-width-band.html"),
+    );
+    expect(content.settings.width).toBe(480);
+    const sections = content.blocks as SectionBlock[];
+    expect(sections).toHaveLength(2);
+    expect(sections[0].children[0]?.[0]).toMatchObject({
+      type: "image",
+      width: "full",
+    });
+    expect(sections.map((section) => section.styles.padding)).toEqual([
+      { top: 0, right: 0, bottom: 0, left: 0 },
+      { top: 0, right: 0, bottom: 0, left: 0 },
+    ]);
+    expect(sections.map((section) => section.wrapper)).toEqual([
+      {
+        backgroundColor: "#eeeeee",
+        padding: { top: 20, right: 0, bottom: 0, left: 0 },
+        fullWidth: true,
+      },
+      {
+        backgroundColor: "#eeeeee",
+        padding: { top: 0, right: 0, bottom: 20, left: 0 },
+        fullWidth: true,
+      },
+    ]);
+    expect(
+      report.entries
+        .filter((entry) => entry.templaticalBlockType === "section")
+        .map(({ status, note }) => ({ status, note })),
+    ).toEqual([
+      {
+        status: "approximated",
+        note: "The band cell's horizontal inset (left 20px, right 20px) was dropped: MJML caps a full-width wrapper with side padding.",
+      },
+      {
+        status: "approximated",
+        note: "The band cell's horizontal inset (left 20px, right 20px) was dropped: MJML caps a full-width wrapper with side padding.",
+      },
+    ]);
+  });
+
+  it("keeps a 600px content room when the band uses cellpadding", () => {
+    const { content, report } = convertHtmlTemplate(
+      fixture("cellpadding-full-width-band.html"),
+    );
+    expect(content.settings.width).toBe(600);
+    const section = content.blocks[0];
+    if (section.type !== "section") throw new Error("expected a section");
+    expect(section.children[0]?.[0]).toMatchObject({
+      type: "image",
+      width: "full",
+    });
+    expect(section.styles.padding).toEqual({
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    });
+    expect(section.wrapper).toEqual({
+      backgroundColor: "#eeeeee",
+      padding: { top: 10, right: 0, bottom: 10, left: 0 },
+      fullWidth: true,
+    });
+    expect(
+      report.entries.find((entry) => entry.templaticalBlockType === "section"),
+    ).toMatchObject({
+      status: "approximated",
+      note: "The band cell's horizontal inset (left 10px, right 10px) was dropped: MJML caps a full-width wrapper with side padding.",
+    });
+  });
+
+  it("converts vertical-only band padding without an approximation", () => {
+    const { content, report } = convertHtmlTemplate(
+      fixture("vertical-padding-band.html"),
+    );
+    expect(content.settings.width).toBe(480);
+    const section = content.blocks[0];
+    if (section.type !== "section") throw new Error("expected a section");
+    expect(section.children[0]?.[0]).toMatchObject({
+      type: "image",
+      width: "full",
+    });
+    expect(section.wrapper).toEqual({
+      backgroundColor: "#eeeeee",
+      padding: { top: 24, right: 0, bottom: 24, left: 0 },
+      fullWidth: true,
+    });
+    expect(
+      report.entries.find((entry) => entry.templaticalBlockType === "section"),
+    ).toEqual({
+      sourceTag: "tr",
+      templaticalBlockType: "section",
+      status: "converted",
+    });
+  });
+});
+
 describe("processTable — nested layout table flattens into parent column", () => {
   it("a 2-level nested table with an image flattens into the parent cell column", () => {
     const { content } = convertHtmlTemplate(fixture("nested-table.html"));
