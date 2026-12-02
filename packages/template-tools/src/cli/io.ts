@@ -8,6 +8,7 @@ import {
   mkdirSync,
   readFileSync,
   readlinkSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -81,7 +82,9 @@ function writeTarget(path: string): string {
       return current;
     }
     if (!link) return current;
-    current = resolve(dirname(current), readlinkSync(current));
+    // From the link's real directory: `path.resolve` collapses `..`
+    // lexically, which is wrong when a parent directory is itself a link.
+    current = resolve(realpathSync(dirname(current)), readlinkSync(current));
   }
   throw new UsageError(`${path} has too many levels of symbolic links.`);
 }

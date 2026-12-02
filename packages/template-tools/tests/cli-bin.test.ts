@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SdkError } from "@templatical/types";
-import { exitCodeForError, isEntryPoint, main } from "../src/bin";
+import { exitCodeForError, isEntryPoint, main, runCli } from "../src/bin";
 import {
   InvalidTemplateError,
   MissingDependencyError,
@@ -170,5 +170,24 @@ describe("exitCodeForError", () => {
     const err = new SdkError("Nope.", 409, "lock_held");
     expect(exitCodeForError(err)).toBe(2);
     expect(stderr.join("")).toBe("Unexpected error: Nope.\n");
+  });
+});
+
+describe("runCli", () => {
+  afterEach(() => {
+    process.exitCode = undefined;
+  });
+
+  it("records the command's exit code without exiting", async () => {
+    await runCli(["help"]);
+    expect(process.exitCode).toBe(0);
+  });
+
+  it("records the mapped exit code when the command throws", async () => {
+    await expect(main(["validate"])).rejects.toThrow();
+    stderr.length = 0;
+    await runCli(["validate"]);
+    expect(process.exitCode).toBe(2);
+    expect(stderr.join("")).not.toBe("");
   });
 });

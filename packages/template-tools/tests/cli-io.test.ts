@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   chmodSync,
   lstatSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -190,5 +191,18 @@ describe("writeTemplateFile", () => {
     expect(() => writeTemplateFile(join(dir, "a.json"), {})).toThrow(
       /symbolic links/,
     );
+  });
+
+  it("resolves a link's relative target from its real directory", () => {
+    if (process.platform === "win32") return;
+    const real = join(dir, "real", "nested");
+    mkdirSync(real, { recursive: true });
+    symlinkSync(real, join(dir, "alias"));
+    symlinkSync("../shared.json", join(real, "link.json"));
+    writeTemplateFile(join(dir, "alias", "link.json"), { keep: true });
+    expect(readFileSync(join(dir, "real", "shared.json"), "utf8")).toBe(
+      `${JSON.stringify({ keep: true }, null, 2)}\n`,
+    );
+    expect(existsSync(join(dir, "shared.json"))).toBe(false);
   });
 });
