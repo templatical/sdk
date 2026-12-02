@@ -28,4 +28,13 @@ describe("localized client summaries", () => {
   ])("uses the full locale and catalog summary in %s", (locale, expected) => {
     expect(formatClientGroups(clients, "unsupported", locale)).toBe(expected);
   });
+
+  it("falls back to English for a malformed locale, even with one client", () => {
+    expect(
+      formatClientGroups(clients.slice(0, 1), "unsupported", "__proto__"),
+    ).toBe("Gmail");
+    expect(formatClientGroups(clients, "unsupported", "__proto__")).toBe(
+      "Gmail, Outlook, Apple Mail, Yahoo! Mail, and 2 more",
+    );
+  });
 });

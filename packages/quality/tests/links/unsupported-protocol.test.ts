@@ -28,6 +28,8 @@ describe("link.unsupported-protocol", () => {
       createButtonBlock({ url: "localhost:3000/path" }),
       createButtonBlock({ url: "example.com:8080" }),
       createButtonBlock({ url: "localhost:3000" }),
+      createButtonBlock({ url: "example.com:8080?view=full" }),
+      createButtonBlock({ url: "localhost:3000#top" }),
       createButtonBlock({ url: "C:/Windows/note.txt" }),
       createButtonBlock({ url: "C:\\Windows\\note.txt" }),
     ];
@@ -36,6 +38,48 @@ describe("link.unsupported-protocol", () => {
         (i) => i.ruleId === "link.unsupported-protocol",
       ),
     ).toEqual([]);
+  });
+
+  it("reports a one-letter scheme with an explicit scheme separator", () => {
+    const content = createDefaultTemplateContent();
+    const block = createButtonBlock({ url: "x://example.com" });
+    content.blocks = [block];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.unsupported-protocol"),
+    ).toEqual([
+      {
+        blockId: block.id,
+        ruleId: "link.unsupported-protocol",
+        severity: "warning",
+        message:
+          'URL uses the "x" protocol, which most email clients do not support.',
+        suggestion: "Use http, https, mailto, tel, or sms.",
+        reference:
+          "https://docs.templatical.com/quality/links/rule-catalog#unsupported-protocols",
+        fix: undefined,
+      },
+    ]);
+  });
+
+  it("reports a custom scheme with a numeric payload", () => {
+    const content = createDefaultTemplateContent();
+    const block = createButtonBlock({ url: "myapp:1234" });
+    content.blocks = [block];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.unsupported-protocol"),
+    ).toEqual([
+      {
+        blockId: block.id,
+        ruleId: "link.unsupported-protocol",
+        severity: "warning",
+        message:
+          'URL uses the "myapp" protocol, which most email clients do not support.',
+        suggestion: "Use http, https, mailto, tel, or sms.",
+        reference:
+          "https://docs.templatical.com/quality/links/rule-catalog#unsupported-protocols",
+        fix: undefined,
+      },
+    ]);
   });
 
   it("does not fire on relative URLs or bare paths", () => {

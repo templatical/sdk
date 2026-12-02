@@ -75,6 +75,26 @@ describe("link.malformed-mailto", () => {
     ).toEqual([]);
   });
 
+  it("accepts an encoded quoted local part containing @", () => {
+    const content = createDefaultTemplateContent();
+    content.blocks = [
+      createButtonBlock({ url: "mailto:%22not%40me%22@example.org" }),
+    ];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
+    ).toEqual([]);
+  });
+
+  it("accepts a quoted local part containing a recipient comma", () => {
+    const content = createDefaultTemplateContent();
+    content.blocks = [
+      createButtonBlock({ url: 'mailto:"a,b"@example.org,next@example.org' }),
+    ];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
+    ).toEqual([]);
+  });
+
   it("fires when percent-decoding the recipient fails", () => {
     const content = createDefaultTemplateContent();
     // A literal "@" would pass the shape check; the broken escape is the defect.
@@ -151,5 +171,21 @@ describe("link.malformed-mailto", () => {
 
     expect(lintLinks(content, { disabled: true })).toEqual([]);
     expect(lintLinks(content, { links: false })).toEqual([]);
+  });
+
+  it.each([
+    ["an escaped quote inside a quoted local part", 'mailto:%22a%5C%22b%22@example.org', false],
+    ["an unclosed quote in the recipient list", 'mailto:%22abc@example.org', true],
+    ["an unclosed quote in one recipient", 'mailto:a@x.com,%22b@y.com', true],
+    ["an empty recipient between commas", "mailto:a@x.com,,b@y.com", true],
+  ])("treats %s correctly", (_label, url, malformed) => {
+    const content = createDefaultTemplateContent();
+    const button = createButtonBlock({ url });
+    content.blocks = [button];
+    expect(
+      lintLinks(content)
+        .filter((i) => i.ruleId === "link.malformed-mailto")
+        .map((i) => i.blockId),
+    ).toEqual(malformed ? [button.id] : []);
   });
 });

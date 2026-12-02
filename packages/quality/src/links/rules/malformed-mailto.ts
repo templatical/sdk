@@ -14,11 +14,33 @@ export const meta: RuleMeta = {
  */
 const MERGE_TAG_RECIPIENT = /^\{+[^{}]+\}+$/;
 
+/** Split address delimiters outside quoted local parts. */
+function splitUnquoted(value: string, delimiter: string): string[] | null {
+  const parts: string[] = [];
+  let start = 0;
+  let quoted = false;
+  for (let i = 0; i < value.length; i++) {
+    const char = value[i];
+    if (quoted && char === "\\") {
+      i++;
+      continue;
+    }
+    if (char === '"') quoted = !quoted;
+    if (char === delimiter && !quoted) {
+      parts.push(value.slice(start, i));
+      start = i + 1;
+    }
+  }
+  if (quoted) return null;
+  parts.push(value.slice(start));
+  return parts;
+}
+
 /**
  * Pragmatic RFC-5321-ish sanity check, not a full validator. Splits on `?`,
  * percent-decodes the recipient list, and requires each address to contain
- * exactly one `@` with a non-empty local part and a domain that includes at
- * least one dot. A broken escape is malformed.
+ * exactly one unquoted `@` with a non-empty local part and a domain that
+ * includes at least one dot. A broken escape is malformed.
  *
  * Multi-recipient `mailto:a@x.com,b@y.com` is accepted (commas pass through;
  * each recipient is validated individually).
@@ -36,12 +58,14 @@ function isMalformedMailto(url: string): boolean {
   }
   if (recipients.trim() === "") return true;
 
-  const list = recipients.split(",").map((recipient) => recipient.trim());
+  const list = splitUnquoted(recipients, ",");
+  if (!list) return true;
   for (const recipient of list) {
-    if (recipient === "") return true;
-    if (MERGE_TAG_RECIPIENT.test(recipient)) continue;
-    const at = recipient.split("@");
-    if (at.length !== 2) return true;
+    const trimmedRecipient = recipient.trim();
+    if (trimmedRecipient === "") return true;
+    if (MERGE_TAG_RECIPIENT.test(trimmedRecipient)) continue;
+    const at = splitUnquoted(trimmedRecipient, "@");
+    if (!at || at.length !== 2) return true;
     const [local, domain] = at;
     if (local === "" || domain === "") return true;
     if (!domain.includes(".")) return true;
