@@ -1,5 +1,5 @@
 import { load, type Cheerio, type CheerioAPI } from "cheerio";
-import type { Element } from "domhandler";
+import type { AnyNode, Element } from "domhandler";
 import { createHtmlBlock, createSectionBlock } from "@templatical/types";
 import type { Block, SpacingValue } from "@templatical/types";
 import {
@@ -23,6 +23,7 @@ import {
 } from "./css";
 import {
   bandImage,
+  blocksFromHtml,
   imageLayer,
   imageOf,
   pushEntry,
@@ -137,20 +138,43 @@ function blocksInContainer(
   room?: number,
 ): Block[] {
   const out: Block[] = [];
-  const seen = new Set<Element>();
+  const split = new Set<Element>();
   $frame.find("[class]").each((_, node) => {
     const $el = $(node) as Cheerio<Element>;
-    if (!tokenStartingWith($el, "esd-block-")) return;
-    const nested = $el
-      .parents()
-      .toArray()
-      .some((p) => tokenStartingWith($(p) as Cheerio<Element>, "esd-block-"));
-    if (nested) return;
-    if (seen.has(node)) return;
-    seen.add(node);
-    out.push(...convertEsdBlock($el, $, ctx, room));
+    if (!isHidden($el) && !tokenStartingWith($el, "esd-block-")) return;
+    let parent = node.parent as Element;
+    while (parent !== $frame[0]) {
+      split.add(parent);
+      parent = parent.parent as Element;
+    }
+    split.add(node);
   });
-  if (out.length === 0) return labelledInnerBlocks($frame, $, ctx);
+  if (split.size === 0) return labelledInnerBlocks($frame, $, ctx);
+  let pending = "";
+  const flush = () => {
+    if (pending.trim()) out.push(...blocksFromHtml(pending, ctx));
+    pending = "";
+  };
+  const visit = (node: AnyNode) => {
+    if (node.type !== "tag") {
+      if (node.type === "text") pending += node.data;
+      return;
+    }
+    const $el = $(node) as Cheerio<Element>;
+    if (isHidden($el)) return;
+    if (tokenStartingWith($el, "esd-block-")) {
+      flush();
+      out.push(...convertEsdBlock($el, $, ctx, room));
+      return;
+    }
+    if (split.has(node)) {
+      for (const child of $el.contents().toArray()) visit(child);
+      return;
+    }
+    pending += $.html(node);
+  };
+  for (const node of $frame.contents().toArray()) visit(node);
+  flush();
   return out;
 }
 
@@ -208,7 +232,16 @@ function sectionFromStructure(
     .toArray()
     .map((n) => $(n) as Cheerio<Element>)
     .filter(($el) => {
-      if (isHidden($el)) return false;
+      if (isHidden($el)) {
+        pushEntry(
+          ctx,
+          "esd-container-frame",
+          null,
+          "skipped",
+          "Hidden frame omitted.",
+        );
+        return false;
+      }
       return (
         $el.parents("[class~='esd-container-frame']").filter((_, p) => {
           return $(p).closest($structure).length > 0;
@@ -300,18 +333,26 @@ function sectionFromStructure(
 
 export function convertEditor(html: string, ctx: ConvertCtx): Block[] {
   const $ = load(html);
-  const structures = topLevelWithToken($, "esd-structure");
-  if (structures.length > 0) {
-    return structures.map(($s) => sectionFromStructure($s, $, ctx));
-  }
-  const stripes = topLevelWithToken($, "esd-stripe");
-  if (stripes.length === 0) {
-    return labelledInnerBlocks($.root() as unknown as Cheerio<Element>, $, ctx);
-  }
-  return stripes.map(($stripe) => {
-    const inner = $stripe.find("[class~='esd-structure']");
-    if (inner.length > 0) {
-      return sectionFromStructure(inner.first() as Cheerio<Element>, $, ctx);
+  const out: Block[] = [];
+  let sawRegion = false;
+  $("[class~='esd-stripe'], [class~='esd-structure']").each((_, node) => {
+    const $region = $(node) as Cheerio<Element>;
+    if (
+      $region.parents("[class~='esd-stripe'], [class~='esd-structure']")
+        .length > 0
+    )
+      return;
+    sawRegion = true;
+    if ($region.is("[class~='esd-structure']")) {
+      out.push(sectionFromStructure($region, $, ctx));
+      return;
+    }
+    const $stripe = $region;
+    const structures = topLevelWithToken($, "esd-structure", $stripe);
+    if (structures.length > 0) {
+      for (const $structure of structures)
+        out.push(sectionFromStructure($structure, $, ctx));
+      return;
     }
     const image = resolveSectionImage({
       structure: null,
@@ -346,6 +387,9 @@ export function convertEditor(html: string, ctx: ConvertCtx): Block[] {
       ...(wrapper ? { wrapper } : {}),
       ...(image.image ? { backgroundImage: image.image } : {}),
     });
-    return withBackground(section, paint.backgroundColor);
+    out.push(withBackground(section, paint.backgroundColor));
   });
+  return sawRegion
+    ? out
+    : labelledInnerBlocks($.root() as unknown as Cheerio<Element>, $, ctx);
 }

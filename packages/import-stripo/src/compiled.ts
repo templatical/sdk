@@ -508,7 +508,12 @@ function sectionsFromStripe(
   if (isHidden($stripe)) return [];
   const token = stripeToken($stripe) ?? "es-content";
   const $body = $stripe.find(BODY_SELECTOR).first() as Cheerio<Element>;
-  const rows = $body.length > 0 ? directRows($body, $) : directRows($stripe, $);
+  const $rowTable =
+    $stripe.is("td, th") && $body.length === 0
+      ? ($stripe.find("table").first() as Cheerio<Element>)
+      : $stripe;
+  const rows =
+    $body.length > 0 ? directRows($body, $) : directRows($rowTable, $);
   const $width = $body.length > 0 ? $body : $stripe;
   const bodyWidth = emailBodyWidth($width.attr("width"), $width.attr("style"));
   const paint = resolveSectionPaint(
