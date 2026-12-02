@@ -25,6 +25,7 @@ import type {
 import { safeClone } from "./clone";
 import type { CustomBlockDefinition, CustomBlockField } from "./custom-blocks";
 import type { BlockDefaults } from "./defaults";
+import { getColumnCount } from "./operations";
 import {
   BUTTON_BLOCK_DEFAULTS,
   COUNTDOWN_BLOCK_DEFAULTS,
@@ -64,6 +65,24 @@ function applyDefaults<T extends object>(
  */
 function copyDefaults<T>(defaults: T | undefined): T | undefined {
   return defaults === undefined ? undefined : safeClone(defaults);
+}
+
+/**
+ * Section defaults can carry whole blocks in `children`. The copy above keeps
+ * their ids, and operations find a block by id across the template, so each
+ * insert gets new ids for those descendants. The caller's defaults are left
+ * as given.
+ */
+function remintCopiedSectionChildren(
+  partial: Partial<SectionBlock> | undefined,
+): Partial<SectionBlock> | undefined {
+  if (!partial?.children) return partial;
+  return {
+    ...partial,
+    children: partial.children.map((column) =>
+      column.map((child) => cloneBlock(child)),
+    ),
+  };
 }
 
 export function generateId(): string {
@@ -140,14 +159,24 @@ export function createDividerBlock(
   return applyDefaults(base, partial);
 }
 
+/** One empty column array per `getColumnCount(layout)`. */
+function columnSlots(layout: unknown): Block[][] {
+  return Array.from({ length: getColumnCount(layout) }, () => []);
+}
+
 export function createSectionBlock(
   partial: Partial<SectionBlock> = {},
 ): SectionBlock {
+  // `children` the caller passes is kept by reference, even when it is
+  // shorter than `columns`. Omitted children follow the layout.
   const base: SectionBlock = {
     id: generateId(),
     type: "section",
     ...SECTION_BLOCK_DEFAULTS,
-    children: [[]],
+    children:
+      partial.children === undefined
+        ? columnSlots(partial.columns ?? SECTION_BLOCK_DEFAULTS.columns ?? "1")
+        : [[]],
     styles: createDefaultStyles(20),
   } as SectionBlock;
   return applyDefaults(base, partial);
@@ -312,7 +341,9 @@ export function createBlock(
 ): Block {
   switch (type) {
     case "section":
-      return createSectionBlock(copyDefaults(blockDefaults?.section));
+      return createSectionBlock(
+        remintCopiedSectionChildren(copyDefaults(blockDefaults?.section)),
+      );
     case "title":
       return createTitleBlock(copyDefaults(blockDefaults?.title));
     case "paragraph":

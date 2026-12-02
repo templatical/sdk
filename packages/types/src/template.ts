@@ -1,4 +1,5 @@
 import type { Block } from "./blocks";
+import { safeClone } from "./clone";
 import { DEFAULT_TEMPLATE_DEFAULTS } from "./defaults";
 import type { TemplateDefaults } from "./defaults";
 import type { ContentDirection } from "./direction";
@@ -65,12 +66,14 @@ export function createDefaultTemplateContent(
   defaultFontFamily = "Arial",
   templateDefaults?: TemplateDefaults,
 ): TemplateContent {
+  // One `templateDefaults` object seeds every new template. Nested `locales`
+  // and `l10n` are copied so editing one template cannot change the next.
   return {
     blocks: [],
-    settings: {
+    settings: safeClone({
       ...DEFAULT_TEMPLATE_DEFAULTS,
       fontFamily: defaultFontFamily,
       ...templateDefaults,
-    } as TemplateSettings,
+    } as TemplateSettings),
   };
 }
