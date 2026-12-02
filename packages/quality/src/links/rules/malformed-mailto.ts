@@ -14,11 +14,16 @@ export const meta: RuleMeta = {
  */
 const MERGE_TAG_RECIPIENT = /^\{+[^{}]+\}+$/;
 
-/** Split address delimiters outside quoted local parts. */
+/**
+ * Split address delimiters outside quoted local parts and outside braces: a
+ * merge tag such as `{{ email | default: 'a@b.com', x: 1 }}` holds commas
+ * that don't separate recipients.
+ */
 function splitUnquoted(value: string, delimiter: string): string[] | null {
   const parts: string[] = [];
   let start = 0;
   let quoted = false;
+  let braces = 0;
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quoted && char === "\\") {
@@ -26,7 +31,9 @@ function splitUnquoted(value: string, delimiter: string): string[] | null {
       continue;
     }
     if (char === '"') quoted = !quoted;
-    if (char === delimiter && !quoted) {
+    else if (!quoted && char === "{") braces++;
+    else if (!quoted && char === "}" && braces > 0) braces--;
+    if (char === delimiter && !quoted && braces === 0) {
       parts.push(value.slice(start, i));
       start = i + 1;
     }

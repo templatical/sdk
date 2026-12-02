@@ -55,10 +55,29 @@ describe("link.malformed-mailto", () => {
       createButtonBlock({ url: "mailto:{{ email }}" }),
       createButtonBlock({ url: "mailto:hi@example.com,{{ email }}" }),
       createButtonBlock({ url: "mailto:%7B%20email%20%7D" }),
+      createButtonBlock({
+        url: "mailto:{{ email | default: 'support@example.com', allow_false: true }}",
+      }),
+      createButtonBlock({
+        url: "mailto:hi@example.com,{{ email | default: 'a@b.com', x: 1 }}",
+      }),
     ];
     expect(
       lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
     ).toEqual([]);
+  });
+
+  it("still flags a bad address next to a comma-bearing merge tag", () => {
+    const content = createDefaultTemplateContent();
+    const block = createButtonBlock({
+      url: "mailto:{{ email | default: 'a@b.com', x: 1 }},nobody",
+    });
+    content.blocks = [block];
+    expect(
+      lintLinks(content)
+        .filter((i) => i.ruleId === "link.malformed-mailto")
+        .map((i) => i.blockId),
+    ).toEqual([block.id]);
   });
 
   it("accepts a percent-encoded recipient", () => {
@@ -174,9 +193,17 @@ describe("link.malformed-mailto", () => {
   });
 
   it.each([
-    ["an escaped quote inside a quoted local part", 'mailto:%22a%5C%22b%22@example.org', false],
-    ["an unclosed quote in the recipient list", 'mailto:%22abc@example.org', true],
-    ["an unclosed quote in one recipient", 'mailto:a@x.com,%22b@y.com', true],
+    [
+      "an escaped quote inside a quoted local part",
+      "mailto:%22a%5C%22b%22@example.org",
+      false,
+    ],
+    [
+      "an unclosed quote in the recipient list",
+      "mailto:%22abc@example.org",
+      true,
+    ],
+    ["an unclosed quote in one recipient", "mailto:a@x.com,%22b@y.com", true],
     ["an empty recipient between commas", "mailto:a@x.com,,b@y.com", true],
   ])("treats %s correctly", (_label, url, malformed) => {
     const content = createDefaultTemplateContent();

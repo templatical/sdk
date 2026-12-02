@@ -17,7 +17,7 @@ export const meta: RuleMeta = {
 const FILENAME_PATTERNS: RegExp[] = [
   /\.(?:jpe?g|png|gif|webp|svg)$/i,
   /^IMG[_-]?\d+/i,
-  /^Untitled(?:[\s._-]*\d+)?$/i,
+  /^Untitled(?:[\s._-]*(?:\d+|\(\d+\)))?$/i,
   /^Screen[\s_-]?Shot(?:[\s._()-]*\d[\d\s._()-]*)?$/i,
   /^DSC[_-]?\d+/i,
 ];

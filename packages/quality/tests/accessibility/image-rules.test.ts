@@ -55,7 +55,10 @@ describe("a11y.img-alt-is-filename", () => {
   });
 
   it("does not fire for descriptive alt", () => {
-    const block = createImageBlock({ src: "x.png", alt: "Spring sale 30% off" });
+    const block = createImageBlock({
+      src: "x.png",
+      alt: "Spring sale 30% off",
+    });
     expect(issuesFor(block, "a11y.img-alt-is-filename")).toEqual([]);
   });
 
@@ -63,6 +66,7 @@ describe("a11y.img-alt-is-filename", () => {
     for (const alt of [
       "Screenshot of the account settings page",
       "Untitled painting by the featured artist",
+      "Untitled portrait of a garden",
     ]) {
       const block = createImageBlock({ src: "x.png", alt });
       expect(issuesFor(block, "a11y.img-alt-is-filename")).toEqual([]);
@@ -70,7 +74,12 @@ describe("a11y.img-alt-is-filename", () => {
   });
 
   it("still flags a generated filename label", () => {
-    for (const alt of ["Screenshot.png", "IMG_1234", "Untitled-1"]) {
+    for (const alt of [
+      "Screenshot.png",
+      "IMG_1234",
+      "Untitled-1",
+      "Untitled (1)",
+    ]) {
       const block = createImageBlock({ src: "x.png", alt });
       expect(issuesFor(block, "a11y.img-alt-is-filename")).toEqual([
         {
@@ -119,7 +128,9 @@ describe("a11y.img-decorative-needs-empty-alt", () => {
       alt: "ignored",
       decorative: true,
     });
-    expect(issuesFor(block, "a11y.img-decorative-needs-empty-alt")).toHaveLength(1);
+    expect(
+      issuesFor(block, "a11y.img-decorative-needs-empty-alt"),
+    ).toHaveLength(1);
   });
 
   it("does not fire when decorative + empty alt", () => {
