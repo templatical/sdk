@@ -65,12 +65,12 @@ function validatorFor(defName: string): ValidateFunction {
   if (cached) return cached;
 
   const definitions = structuredClone(schema.definitions);
-  // A section's `children` holds nested blocks (Block[][]); we recurse into
-  // them separately for precise paths, so stub the deep check here.
+  // A section's `children` holds nested blocks (Block[][]). Keep the column
+  // shape here; we validate the blocks separately for precise paths.
   if (defName === "SectionBlock") {
     const section = definitions.SectionBlock;
     if (section?.properties) {
-      section.properties.children = { type: "array" };
+      section.properties.children = { type: "array", items: { type: "array" } };
     }
   }
   const compiled = ajv.compile({
@@ -332,7 +332,10 @@ export function validateTemplate(
   flattenBlocks(doc.blocks, "blocks", flat);
   for (const { path, block } of flat) {
     const type = block?.type;
-    const defName = typeof type === "string" ? typeToDef[type] : undefined;
+    const defName =
+      typeof type === "string" && Object.hasOwn(typeToDef, type)
+        ? typeToDef[type]
+        : undefined;
     if (!defName) {
       const known = Object.keys(typeToDef).join(", ");
       errors.push(
