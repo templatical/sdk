@@ -4,6 +4,7 @@ import {
 } from "./data/caniemail.generated";
 import pinnedNotes from "./pinned-notes.json";
 import type { ClientSupport } from "../types";
+import { getCompatibilityMessages } from "./messages";
 
 type Feature = {
   url: string;
@@ -139,9 +140,12 @@ export function formatClientGroups(
   const limited = groups.slice(0, 4);
   if (groups.length > 4)
     limited.push(
-      `${groups.length - 4} ${locale.startsWith("de") ? "weitere" : "more"}`,
+      getCompatibilityMessages(locale).more.replace(
+        "{n}",
+        String(groups.length - 4),
+      ),
     );
-  return new Intl.ListFormat(locale.startsWith("de") ? "de" : "en", {
+  return new Intl.ListFormat(locale, {
     type: "conjunction",
   }).format(limited);
 }
