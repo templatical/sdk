@@ -56,6 +56,45 @@ describe(id, () => {
     expect(check(url).issues).toEqual([]);
   });
 
+  it.each(["Bit.ly", "www.bit.ly", "  WWW.Bit.ly  "])(
+    "matches a custom shortener host written as %s",
+    (entry) => {
+      const { block, issues } = check("https://bit.ly/x", {
+        deliverability: { shortenerHosts: [entry] },
+      });
+      expect(issues).toEqual([
+        {
+          blockId: block.id,
+          ruleId: id,
+          severity: "warning",
+          message:
+            "This link goes through the URL shortener bit.ly. Spam filters treat shortener links with suspicion because they hide the destination.",
+          suggestion: "Link to the destination instead.",
+          reference: "https://docs.rspamd.com/modules/phishing/",
+          fix: undefined,
+        },
+      ]);
+    },
+  );
+
+  it("matches a subdomain of a mixed-case custom shortener", () => {
+    const { block, issues } = check("https://www.sub.bit.ly/x", {
+      deliverability: { shortenerHosts: ["www.Bit.ly"] },
+    });
+    expect(issues).toEqual([
+      {
+        blockId: block.id,
+        ruleId: id,
+        severity: "warning",
+        message:
+          "This link goes through the URL shortener sub.bit.ly. Spam filters treat shortener links with suspicion because they hide the destination.",
+        suggestion: "Link to the destination instead.",
+        reference: "https://docs.rspamd.com/modules/phishing/",
+        fix: undefined,
+      },
+    ]);
+  });
+
   it("replaces or extends the default host list", () => {
     expect(check("https://bit.ly/x", { deliverability: { shortenerHosts: ["go.example.com"] } }).issues).toEqual([]);
     expect(check("https://go.example.com/x", { deliverability: { shortenerHosts: ["go.example.com"] } }).issues.map((issue) => issue.ruleId)).toEqual([id]);
