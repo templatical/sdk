@@ -982,6 +982,9 @@ export function startBridge({
       (err: unknown) =>
         new Promise<never>((_resolve, rejectPromise) => {
           server.close(() => rejectPromise(err));
+          // close() waits for open connections, and one still sending its
+          // headers would hold the startup error until the headers timeout.
+          server.closeAllConnections();
         }),
     );
   });

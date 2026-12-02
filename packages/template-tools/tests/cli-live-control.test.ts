@@ -53,6 +53,18 @@ afterEach(() => {
 });
 
 describe("live --port", () => {
+  it.each([[["--port"]], [["--port="]]])(
+    "rejects %j with no value instead of falling back to the default",
+    async (flag) => {
+      await expect(
+        runLive(parseArgs(["live", "--cwd", dir, ...flag])),
+      ).rejects.toThrow(
+        new UsageError('--port must be a whole number from 0 to 65535, got "".'),
+      );
+      expect(live.startBridgePreferring).not.toHaveBeenCalled();
+    },
+  );
+
   it.each(["abc", "70000", "-1", "1.5"])(
     "rejects --port %s as a usage error before starting",
     async (port) => {

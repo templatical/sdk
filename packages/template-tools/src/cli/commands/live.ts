@@ -226,8 +226,13 @@ export async function runLive(args: ParsedArgs): Promise<number> {
   }
 
   // start
-  const portFlag = flagValue(args, "port");
-  const preferredPort = portFlag ? parsePort(portFlag) : DEFAULT_PORT;
+  // A flag given with no value (`--port`, `--port=`) is a mistake, not a
+  // request for the default port.
+  const portFlag = args.flags.port;
+  const preferredPort =
+    portFlag === undefined
+      ? DEFAULT_PORT
+      : parsePort(typeof portFlag === "string" ? portFlag : "");
   const file = flagValue(args, "file");
   const customBlock = flagValue(args, "custom-block");
   const host = flagValue(args, "host");
