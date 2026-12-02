@@ -247,7 +247,13 @@ export function runStrings(args: ParsedArgs): number {
   // Rejected text strings whose refusal the human output explains.
   const lessThanHints = new Set<string>();
   let applied = 0;
-  for (const entry of data.strings) {
+  // The last entry for a field wins. Every operation carries the field's
+  // pre-import text as its precondition, so applying two entries for one
+  // field would fail the second and abort the whole import.
+  const entries = [
+    ...new Map(data.strings.map((entry) => [entry.id, entry])).values(),
+  ];
+  for (const entry of entries) {
     if (entry.text === undefined) {
       skipped.push({
         id: entry.id,
