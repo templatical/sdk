@@ -184,6 +184,28 @@ describe("title inference", () => {
 });
 
 describe("table inference", () => {
+  it("splits a table followed by a paragraph element", () => {
+    const { results } = convert(
+      "<table><tr><td>A</td></tr></table><p>After</p>",
+    );
+
+    expect(results.map((item) => item.block?.type)).toEqual([
+      "table",
+      "paragraph",
+    ]);
+    expect((results[0]!.block as TableBlock).rows[0].cells[0].content).toBe(
+      "A",
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content: "<p>After</p>",
+    });
+    expect(results.map((item) => item.entry.status)).toEqual([
+      "converted",
+      "converted",
+    ]);
+  });
+
   it("keeps nested table markup in its outer cell exactly once", () => {
     const { result } = convert(
       "<table><tr><td>Outer<table><tr><td>Inner</td></tr></table></td></tr><tr><td>Last</td></tr></table>",
@@ -314,6 +336,56 @@ describe("table inference", () => {
 });
 
 describe("menu inference", () => {
+  it("keeps links with intervening comments and repeated separator spans as a menu", () => {
+    const { result } = convert(
+      '<a href="/one">One</a><!-- gap --><span>|</span><span>|</span><!-- gap --><a href="/two">Two</a>',
+    );
+
+    expect(result.block).toMatchObject({
+      type: "menu",
+      items: [
+        { text: "One", url: "/one" },
+        { text: "Two", url: "/two" },
+      ],
+      separator: "|",
+    });
+    expect(result.entry).toMatchObject({
+      status: "converted",
+      templaticalBlockType: "menu",
+    });
+  });
+
+  it("keeps significant text after a separator as paragraph content", () => {
+    const { result } = convert(
+      '<a href="/one">One</a><span>|</span> and <a href="/two">Two</a>',
+    );
+
+    expect(result.block).toMatchObject({
+      type: "paragraph",
+      content:
+        '<p><a href="/one">One</a><span>|</span> and <a href="/two">Two</a></p>',
+    });
+    expect(result.entry).toMatchObject({
+      status: "converted",
+      templaticalBlockType: "paragraph",
+    });
+  });
+
+  it("keeps a non-link after a separator as paragraph content", () => {
+    const { result } = convert(
+      '<a href="/one">One</a><span>|</span><b>Text</b>',
+    );
+
+    expect(result.block).toMatchObject({
+      type: "paragraph",
+      content: '<p><a href="/one">One</a><span>|</span><b>Text</b></p>',
+    });
+    expect(result.entry).toMatchObject({
+      status: "converted",
+      templaticalBlockType: "paragraph",
+    });
+  });
+
   it("keeps a Word menu wrapper with dir as paragraph content", () => {
     const input =
       '<div dir="rtl" style="mso-line-height-alt:21px"><a href="/">Home</a></div>';

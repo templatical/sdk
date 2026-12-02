@@ -322,7 +322,7 @@ function fallbackHtml($el: Cheerio<Element>, ctx: ConvertContext): string {
       $node.replaceWith(imageHtml(attrs, ctx));
     } else if (tag === "mj-button") {
       $node.replaceWith(
-        linkedHtml($node.html() ?? "", attrs.href, attrs.target, ctx),
+        linkedHtml($node.html()!, attrs.href, attrs.target, ctx),
       );
     } else if (tag === "mj-divider") {
       $node.replaceWith("<hr>");
@@ -336,7 +336,7 @@ function fallbackHtml($el: Cheerio<Element>, ctx: ConvertContext): string {
   };
 
   for (const child of $host.contents().toArray()) flatten(child);
-  return $host.html() ?? "";
+  return $host.html()!;
 }
 
 /** Preserve visible fallback content as HTML inside the renderer's mj-text. */

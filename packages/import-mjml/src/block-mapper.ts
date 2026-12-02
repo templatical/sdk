@@ -244,7 +244,7 @@ function convertButton(
   ctx: ConvertContext,
 ): Converted | null {
   const text = ($el.text() ?? "").trim();
-  const markup = $el.html() ?? "";
+  const markup = $el.html()!;
   if (!text && !markup.trim()) return null;
   // MJML permits HTML inside a button's link. A text label cannot carry an
   // image (or non-text markup without a label), so keep that content and href.

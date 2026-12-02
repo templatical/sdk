@@ -1033,6 +1033,55 @@ describe("visibility", () => {
 });
 
 describe("the fallback ladder", () => {
+  it("omits an image without src inside a fallback", () => {
+    const { result } = convert(
+      "<mj-unknown><mj-image /><mj-text>Visible</mj-text></mj-unknown>",
+      "mj-unknown",
+    );
+
+    expect(result!.block).toMatchObject({
+      type: "html",
+      content: "Visible",
+    });
+    expect(result!.entry).toMatchObject({
+      sourceTag: "mj-unknown",
+      status: "html-fallback",
+      note: expect.stringContaining("<mj-image>"),
+    });
+  });
+
+  it("keeps carousel images with no alt and reports an omitted image", () => {
+    const { result } = convert(
+      '<mj-carousel><mj-carousel-image /><mj-carousel-image src="kept.png" /></mj-carousel>',
+      "mj-carousel",
+    );
+
+    expect(result!.block).toMatchObject({
+      type: "html",
+      content: '<img src="kept.png" alt>',
+    });
+    expect(result!.entry).toEqual({
+      sourceTag: "mj-carousel",
+      templaticalBlockType: "html",
+      status: "approximated",
+      note: "Carousel interaction has no Templatical equivalent; its 1 images were kept as static HTML. 1 image(s) without src were omitted.",
+    });
+  });
+
+  it("falls back when every carousel image lacks src", () => {
+    const { result } = convert(
+      "<mj-carousel><mj-carousel-image /></mj-carousel>",
+      "mj-carousel",
+    );
+
+    expect(result!.block).toMatchObject({ type: "html", content: "" });
+    expect(result!.entry).toMatchObject({
+      sourceTag: "mj-carousel",
+      status: "html-fallback",
+      note: expect.stringContaining("<mj-carousel-image>"),
+    });
+  });
+
   it("converts mj-raw to an html block, preserving inner markup", () => {
     const { result } = convert(
       "<mj-raw><!--[if mso]>x<![endif]--></mj-raw>",
