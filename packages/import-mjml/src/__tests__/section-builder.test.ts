@@ -1453,3 +1453,42 @@ describe("buildWrapper background image", () => {
     });
   });
 });
+
+describe("omitted section and wrapper children", () => {
+  it("reports an include in a column and retains the following block", () => {
+    const { blocks, entries } = build(
+      '<mj-section><mj-column><mj-include path="missing.mjml" /><mj-text>After</mj-text></mj-column></mj-section>',
+    );
+    const section = blocks[0] as SectionBlock;
+
+    expect(section.children[0]).toMatchObject([
+      { type: "paragraph", content: "<p>After</p>" },
+    ]);
+    expect(entries).toMatchObject([
+      { sourceTag: "mj-section", status: "converted" },
+      {
+        sourceTag: "mj-include",
+        status: "skipped",
+        templaticalBlockType: null,
+      },
+      { sourceTag: "mj-text", status: "converted" },
+    ]);
+  });
+
+  it("reports a wrapper with no section or hero", () => {
+    const { blocks, entries } = build(
+      "<mj-wrapper><mj-raw>Unused</mj-raw></mj-wrapper>",
+      "wrapper",
+    );
+
+    expect(blocks).toEqual([]);
+    expect(entries).toEqual([
+      {
+        sourceTag: "mj-wrapper",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "An <mj-wrapper> with no <mj-section> or <mj-hero> children produces nothing.",
+      },
+    ]);
+  });
+});

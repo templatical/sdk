@@ -53,6 +53,96 @@ function fixture(name: string): string {
 }
 
 describe("convertMjmlTemplate end to end", () => {
+  it("omits an image with no src while retaining its sibling", () => {
+    const { content, report } = convertMjmlTemplate(
+      '<mjml><mj-body><mj-image alt="Unusable" /><mj-text>Visible</mj-text></mj-body></mjml>',
+    );
+
+    expect((content.blocks[0] as SectionBlock).children[0]).toMatchObject([
+      { type: "paragraph", content: "<p>Visible</p>" },
+    ]);
+    expect(report.entries).toMatchObject([
+      { sourceTag: "mj-text", status: "converted" },
+    ]);
+  });
+
+  it("keeps a guard on every block from a loose mixed mj-text", () => {
+    const { content, report } = convertMjmlTemplate(
+      "<mjml><mj-body><mj-raw>{% if offer %}</mj-raw><mj-text><h2>Offer</h2>Ends Friday</mj-text><mj-raw>{% endif %}</mj-raw></mj-body></mjml>",
+    );
+    const section = content.blocks[0] as SectionBlock;
+
+    expect(section.children[0]).toMatchObject([
+      { type: "title", content: "Offer" },
+      { type: "paragraph", content: "<p>Ends Friday</p>" },
+    ]);
+    expect(section.children[0].map((block) => block.displayCondition)).toEqual([
+      {
+        label: "{% if offer %}",
+        before: "{% if offer %}",
+        after: "{% endif %}",
+      },
+      {
+        label: "{% if offer %}",
+        before: "{% if offer %}",
+        after: "{% endif %}",
+      },
+    ]);
+    expect(report.entries.map((entry) => entry.status)).toEqual([
+      "converted",
+      "converted",
+    ]);
+  });
+
+  it("keeps a body-level fallback outside the loose section", () => {
+    const { content, report } = convertMjmlTemplate(
+      "<mjml><mj-body><mj-text>Before</mj-text><mj-unknown><mj-text>Foreign</mj-text></mj-unknown><mj-text>After</mj-text></mj-body></mjml>",
+    );
+
+    expect(content.blocks.map((block) => block.type)).toEqual([
+      "section",
+      "html",
+      "section",
+    ]);
+    expect(content.blocks[1]).toMatchObject({
+      type: "html",
+      content: "Foreign",
+    });
+    expect((content.blocks[0] as SectionBlock).children[0][0]).toMatchObject({
+      type: "paragraph",
+      content: "<p>Before</p>",
+    });
+    expect((content.blocks[2] as SectionBlock).children[0][0]).toMatchObject({
+      type: "paragraph",
+      content: "<p>After</p>",
+    });
+    expect(report.entries.map((entry) => entry.status)).toEqual([
+      "converted",
+      "html-fallback",
+      "converted",
+    ]);
+  });
+
+  it("reports a body-level include and keeps neighboring content", () => {
+    const { content, report } = convertMjmlTemplate(
+      '<mjml><mj-body><mj-text>Before</mj-text><mj-include path="missing.mjml" /><mj-text>After</mj-text></mj-body></mjml>',
+    );
+
+    expect((content.blocks[0] as SectionBlock).children[0]).toMatchObject([
+      { type: "paragraph", content: "<p>Before</p>" },
+      { type: "paragraph", content: "<p>After</p>" },
+    ]);
+    expect(report.entries).toMatchObject([
+      { sourceTag: "mj-text", status: "converted" },
+      {
+        sourceTag: "mj-include",
+        status: "skipped",
+        templaticalBlockType: null,
+      },
+      { sourceTag: "mj-text", status: "converted" },
+    ]);
+  });
+
   it("reads settings from the head and body", () => {
     const { content } = convertMjmlTemplate(fixture("newsletter.mjml"));
 

@@ -206,7 +206,7 @@ function readColumns(
       // box, and an absent width is an equal slice of the group.
       const share =
         parsePercent(width) !== null
-          ? ((stated ?? 0) * groupShare) / 100
+          ? (stated! * groupShare) / 100
           : (stated ?? groupShare / groupColumns.length);
       columns.push($column);
       percents.push(share);

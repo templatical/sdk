@@ -58,7 +58,7 @@ function rootElements(html: string): { tag: string; count: number } {
     (node) => isText(node) && node.data.trim() !== "",
   );
   return {
-    tag: elements.length > 0 ? (elements[0].tagName?.toLowerCase() ?? "") : "",
+    tag: elements.length > 0 ? elements[0].tagName.toLowerCase() : "",
     count: elements.length + (strayText ? 1 : 0),
   };
 }
@@ -195,13 +195,12 @@ function spanBetweenLinks(kids: AnyNode[], index: number): boolean {
   for (let cursor = index - 1; cursor >= 0; cursor--) {
     const node = kids[cursor];
     if (isText(node)) {
-      if (node.data.trim() === "") continue;
-      return false;
+      // The forward menu scan already rejected significant text before this span.
+      continue;
     }
     if (!isTag(node)) continue;
     const tag = node.tagName.toLowerCase();
     if (tag === "span") continue;
-    if (tag !== "a") return false;
     precededByLink = true;
     break;
   }
@@ -527,7 +526,7 @@ function convertParagraph(
  * or `<` into the paragraph markup.
  */
 function nodeHtml($inner: CheerioAPI, node: AnyNode): string {
-  return $inner.html(node) ?? "";
+  return $inner.html(node)!;
 }
 
 /**
@@ -590,7 +589,7 @@ function mixedHeadingOrTable(html: string): TextPart[] | null {
     flow.push(kid);
   }
   flush();
-  return parts.length > 0 ? parts : null;
+  return parts;
 }
 
 type TextPart =
