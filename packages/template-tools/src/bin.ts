@@ -122,43 +122,41 @@ export function isEntryPoint(): boolean {
   }
 }
 
-// A pipe write that does not fit in the kernel buffer stays queued in this
-// process. Exiting from here drops that queue, so a result larger than the
-// buffer arrives short. Recording the code and returning lets the write
-// finish; with nothing else scheduled, the process ends with that code.
-// The live command's promise stays pending while its server is up.
-function finish(code: number): void {
-  process.exitCode = code;
+/** Reports an error from `main` on stderr and returns its exit code. */
+export function exitCodeForError(err: unknown): number {
+  if (err instanceof SdkError && err.code === "unknown_locale") {
+    note(`${err.code}: ${err.message}`);
+    return EXIT.invalid;
+  }
+  if (err instanceof InvalidTemplateError) {
+    note(err.message);
+    for (const e of err.errors) note(`  - ${e}`);
+    return EXIT.invalid;
+  }
+  if (err instanceof MissingDependencyError) {
+    note(err.message);
+    return EXIT.missingDep;
+  }
+  if (err instanceof UsageError) {
+    note(err.message);
+    return EXIT.usage;
+  }
+  note(`Unexpected error: ${(err as Error)?.message ?? String(err)}`);
+  return EXIT.usage;
 }
 
+// Set the exit code and return, never `process.exit`: a pipe write that does
+// not fit in the kernel buffer stays queued in this process, and exiting drops
+// it, so a large result arrives short. With nothing else scheduled, the
+// process ends with this code. The live command's promise stays pending while
+// its server is up.
 if (isEntryPoint()) {
-  main(process.argv.slice(2))
-    .then((code) => {
-      finish(code);
-    })
-    .catch((err: unknown) => {
-      if (err instanceof SdkError && err.code === "unknown_locale") {
-        note(`${err.code}: ${err.message}`);
-        finish(EXIT.invalid);
-        return;
-      }
-      if (err instanceof InvalidTemplateError) {
-        note(err.message);
-        for (const e of err.errors) note(`  - ${e}`);
-        finish(EXIT.invalid);
-        return;
-      }
-      if (err instanceof MissingDependencyError) {
-        note(err.message);
-        finish(EXIT.missingDep);
-        return;
-      }
-      if (err instanceof UsageError) {
-        note(err.message);
-        finish(EXIT.usage);
-        return;
-      }
-      note(`Unexpected error: ${(err as Error)?.message ?? String(err)}`);
-      finish(EXIT.usage);
-    });
+  main(process.argv.slice(2)).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (err: unknown) => {
+      process.exitCode = exitCodeForError(err);
+    },
+  );
 }

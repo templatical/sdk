@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   readFileSync,
   renameSync,
@@ -83,13 +84,7 @@ export function writeTemplateFile(
     writeFileSync(tmp, body, "utf8");
     // The temp file is created under the process umask. Copy the target's
     // permission bits onto it before the rename, which keeps that mode.
-    let mode: number | undefined;
-    try {
-      mode = statSync(path).mode & 0o7777;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    }
-    if (mode !== undefined) chmodSync(tmp, mode);
+    if (existsSync(path)) chmodSync(tmp, statSync(path).mode & 0o7777);
     renameSync(tmp, path);
   } catch (error) {
     rmSync(tmp, { force: true });

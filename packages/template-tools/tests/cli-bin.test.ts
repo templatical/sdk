@@ -3,7 +3,13 @@ import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isEntryPoint, main } from "../src/bin";
+import { SdkError } from "@templatical/types";
+import { exitCodeForError, isEntryPoint, main } from "../src/bin";
+import {
+  InvalidTemplateError,
+  MissingDependencyError,
+  UsageError,
+} from "../src/cli/io";
 import { setJsonMode } from "../src/cli/output";
 
 let stderr: string[];
@@ -125,5 +131,44 @@ describe("isEntryPoint", () => {
     symlinkSync(realBinPath, linkPath);
     process.argv[1] = linkPath;
     expect(isEntryPoint()).toBe(true);
+  });
+});
+
+describe("exitCodeForError", () => {
+  it("maps an unknown locale to exit 1 with its code on stderr", () => {
+    const err = new SdkError('Unknown locale "xx".', undefined, "unknown_locale");
+    expect(exitCodeForError(err)).toBe(1);
+    expect(stderr.join("")).toBe('unknown_locale: Unknown locale "xx".\n');
+  });
+
+  it("maps an invalid template to exit 1 and lists its errors", () => {
+    const err = new InvalidTemplateError("Template is invalid.", ["a", "b"]);
+    expect(exitCodeForError(err)).toBe(1);
+    expect(stderr.join("")).toBe("Template is invalid.\n  - a\n  - b\n");
+  });
+
+  it("maps a missing optional dependency to exit 3", () => {
+    const err = new MissingDependencyError("mjml", "Install mjml.");
+    expect(exitCodeForError(err)).toBe(3);
+    expect(stderr.join("")).toBe("Install mjml.\n");
+  });
+
+  it("maps misuse to exit 2", () => {
+    expect(exitCodeForError(new UsageError("--cwd needs a value."))).toBe(2);
+    expect(stderr.join("")).toBe("--cwd needs a value.\n");
+  });
+
+  it("maps any other error, and a non-Error, to exit 2", () => {
+    expect(exitCodeForError(new Error("boom"))).toBe(2);
+    expect(exitCodeForError("plain")).toBe(2);
+    expect(stderr.join("")).toBe(
+      "Unexpected error: boom\nUnexpected error: plain\n",
+    );
+  });
+
+  it("reports another SdkError code as an unexpected error", () => {
+    const err = new SdkError("Nope.", 409, "lock_held");
+    expect(exitCodeForError(err)).toBe(2);
+    expect(stderr.join("")).toBe("Unexpected error: Nope.\n");
   });
 });

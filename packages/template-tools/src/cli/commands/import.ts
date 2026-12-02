@@ -145,7 +145,6 @@ function detectJsonExport(content: string): string | null | undefined {
   } catch {
     return undefined;
   }
-  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
   // Unlayer designs come from editor.saveDesign(): { body: { rows } }.
   if (obj.body?.rows) return "unlayer";
   // Beefree templates: { page: { rows } }.
