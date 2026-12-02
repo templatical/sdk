@@ -16,14 +16,21 @@ export function parseStyleAttribute(
   styleAttr: string | undefined,
 ): Record<string, string> {
   const result: Record<string, string> = {};
+  const important = new Set<string>();
   if (!styleAttr) return result;
 
   for (const decl of splitTopLevel(styleAttr, ";")) {
     const idx = decl.indexOf(":");
     if (idx === -1) continue;
     const key = decl.slice(0, idx).trim().toLowerCase();
-    const value = decl.slice(idx + 1).trim();
-    if (key && value) result[key] = value;
+    // Consumers read property values; the cascade resolver handles priority
+    // separately before this flat parser reads resolved inline styles.
+    const raw = decl.slice(idx + 1).trim();
+    const priority = /!\s*important\s*$/i.test(raw);
+    const value = priority ? raw.replace(/\s*!\s*important\s*$/i, "") : raw;
+    if (!key || !value || (important.has(key) && !priority)) continue;
+    result[key] = value;
+    if (priority) important.add(key);
   }
 
   return result;
@@ -39,10 +46,19 @@ export function splitTopLevel(value: string, separator: string): string[] {
   const parts: string[] = [];
   let depth = 0;
   let quote = "";
+  let escaped = false;
   let start = 0;
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quote) {
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (char === "\\") {
+        escaped = true;
+        continue;
+      }
       if (char === quote) quote = "";
       continue;
     }
@@ -651,11 +667,20 @@ function cssUrl(value: string | undefined): string {
   while (i < text.length && /\s/.test(text[i])) i++;
   const quote = text[i];
   if (quote === '"' || quote === "'") {
-    const close = text.indexOf(quote, i + 1);
-    if (close === -1) return "";
-    let j = close + 1;
+    let url = "";
+    i++;
+    while (i < text.length && text[i] !== quote) {
+      // CSS string escapes consume the following character, including a quote.
+      if (text[i] === "\\") {
+        i++;
+        if (i === text.length) return "";
+      }
+      url += text[i++];
+    }
+    if (i === text.length) return "";
+    let j = i + 1;
     while (j < text.length && /\s/.test(text[j])) j++;
-    return text[j] === ")" ? text.slice(i + 1, close).trim() : "";
+    return text[j] === ")" ? url.trim() : "";
   }
   const close = text.indexOf(")", i);
   if (close === -1) return "";
@@ -671,6 +696,7 @@ function cssTokens(value: string): string[] {
   const tokens: string[] = [];
   let depth = 0;
   let quote = "";
+  let escaped = false;
   let current = "";
   const push = (): void => {
     if (current) tokens.push(current);
@@ -679,6 +705,14 @@ function cssTokens(value: string): string[] {
   for (const char of value) {
     if (quote) {
       current += char;
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (char === "\\") {
+        escaped = true;
+        continue;
+      }
       if (char === quote) quote = "";
       continue;
     }
