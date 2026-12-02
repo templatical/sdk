@@ -5,6 +5,9 @@ import { join } from "node:path";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import type { MediaAsset, MediaProvider } from "@templatical/types";
 import MediaLibrary from "../src/standalone/MediaLibrary.vue";
+import MediaMovePicker from "../src/components/media/MediaMovePicker.vue";
+import MediaBreadcrumb from "../src/components/media/MediaBreadcrumb.vue";
+import MediaFolderTree from "../src/components/media/MediaFolderTree.vue";
 import en from "../src/i18n/locales/en";
 
 const SRC = join(import.meta.dirname, "..", "src");
@@ -109,6 +112,105 @@ describe("standalone MediaLibrary source", () => {
 });
 
 describe("standalone MediaLibrary chrome", () => {
+  it("emits ready even when the first browse rejects", async () => {
+    const wrapper = await mountLibrary(
+      fakeProvider({
+        list: vi.fn(async () => {
+          throw new Error("offline");
+        }),
+      }),
+    );
+
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+    expect(wrapper.find('[data-testid="media-upload-zone"]').exists()).toBe(true);
+  });
+
+  it("keeps chrome actions from submitting a host form", async () => {
+    const form = document.createElement("form");
+    document.body.appendChild(form);
+    const submit = vi.fn((event: Event) => event.preventDefault());
+    form.addEventListener("submit", submit);
+    const asset = createAsset("hero");
+    const wrapper = mount(MediaLibrary, {
+      props: {
+        provider: fakeProvider({ list: vi.fn(async () => ({ items: [asset] })) }),
+        translations: en,
+        onSelect: vi.fn(),
+      },
+      attachTo: form,
+    });
+    wrappers.push(wrapper);
+    await flushPromises();
+
+    const importButton = form.querySelector<HTMLButtonElement>(
+      '[data-testid="media-import-url"]',
+    )!;
+    expect(importButton.type).toBe("button");
+    importButton.click();
+    await flushPromises();
+    expect(submit).not.toHaveBeenCalled();
+
+    form.querySelector<HTMLElement>(".tpl-media-item")!.click();
+    await flushPromises();
+    const action = (label: string) =>
+      Array.from(form.querySelectorAll<HTMLButtonElement>("button")).find(
+        (button) => button.textContent?.trim() === label,
+      )!;
+    for (const label of ["Copy URL", "Move", "Delete", "Select File"]) {
+      expect(action(label).type, label).toBe("button");
+    }
+
+    action("Delete").click();
+    await flushPromises();
+    const dialog = form.querySelector(
+      '[aria-labelledby="tpl-media-delete-title"]',
+    )!;
+    for (const button of dialog.querySelectorAll<HTMLButtonElement>("button")) {
+      expect(button.type, button.textContent?.trim()).toBe("button");
+    }
+
+    const folders = [
+      {
+        id: "parent",
+        name: "Parent",
+        parentId: null,
+        children: [
+          { id: "child", name: "Child", parentId: "parent", children: [] },
+        ],
+      },
+    ];
+    const controls = [
+      mount(MediaMovePicker, {
+        props: { folders, currentFolderId: "child" },
+        attachTo: form,
+      }),
+      mount(MediaBreadcrumb, {
+        props: { folders, currentFolderId: "child" },
+        attachTo: form,
+      }),
+      mount(MediaFolderTree, {
+        props: {
+          folders,
+          currentFolderId: "child",
+          viewMode: "files",
+          hasFrequentlyUsed: true,
+          canCreateFolder: true,
+        },
+        attachTo: form,
+      }),
+    ];
+    wrappers.push(...controls);
+    for (const control of controls) {
+      for (const button of control.findAll("button")) {
+        expect((button.element as HTMLButtonElement).type).toBe("button");
+        if (!(button.element as HTMLButtonElement).disabled) {
+          (button.element as HTMLButtonElement).click();
+        }
+      }
+    }
+    expect(submit).not.toHaveBeenCalled();
+  });
+
   it("hides the upload zone when create is false", async () => {
     await mountLibrary(fakeProvider());
     expect(
