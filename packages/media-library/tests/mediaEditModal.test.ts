@@ -172,7 +172,14 @@ afterEach(() => {
   }
   document.body.innerHTML = "";
   cropGetResult.mockClear();
+  cropGetResult.mockImplementation(() => ({
+    canvas: { width: 800, height: 600 },
+    coordinates: { left: 0, top: 0, width: 800, height: 600 },
+  }));
   canvasToFile.mockClear();
+  canvasToFile.mockImplementation(
+    async () => new File(["cropped"], "hero.jpg", { type: "image/jpeg" }),
+  );
   resizeCanvas.mockClear();
   resizeCanvas.mockImplementation((canvas: HTMLCanvasElement) => canvas);
 });
@@ -520,6 +527,33 @@ describe("MediaEditModal failures stay visible", () => {
     expect(wrapper.emitted("close")).toHaveLength(1);
   });
 
+  it("shows the save error when save rejects, then Save works and Cancel closes", async () => {
+    const save = vi
+      .fn<MediaEditSave>()
+      .mockRejectedValueOnce(new Error("provider failed"))
+      .mockResolvedValueOnce("failed");
+    const { wrapper } = mountEdit(createAsset(), { save });
+    await nextTick();
+
+    buttonByText("Save").click();
+    await flushPromises();
+
+    expect(wrapper.emitted("close")).toBeUndefined();
+    expect(errorText()).toBe("Couldn't save your changes. Try again.");
+    expect(buttonByText("Save").disabled).toBe(false);
+    expect(buttonByText("Cancel").disabled).toBe(false);
+
+    buttonByText("Save").click();
+    await flushPromises();
+
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(wrapper.emitted("close")).toBeUndefined();
+    expect(buttonByText("Save").disabled).toBe(false);
+
+    buttonByText("Cancel").click();
+    expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
   it("does not send the cropped file again after it was already replaced", async () => {
     const save = vi
       .fn<MediaEditSave>()
@@ -550,6 +584,102 @@ describe("MediaEditModal failures stay visible", () => {
         ?.value,
     ).toBe("");
     cropGetResult.mockReset();
+  });
+
+  it("keeps a crop made while saving after the submitted crop was replaced", async () => {
+    const cropA = { left: 10, top: 20, width: 100, height: 80 };
+    const cropB = { left: 40, top: 50, width: 140, height: 90 };
+    const canvasA = { width: 100, height: 80 } as HTMLCanvasElement;
+    const canvasB = { width: 140, height: 90 } as HTMLCanvasElement;
+    const fileA = new File(["crop-a"], "crop-a.jpg", { type: "image/jpeg" });
+    const fileB = new File(["crop-b"], "crop-b.jpg", { type: "image/jpeg" });
+    canvasToFile.mockImplementation(async (canvas: HTMLCanvasElement) =>
+      canvas === canvasB ? fileB : fileA,
+    );
+    let finish!: (result: MediaEditSaveResult) => void;
+    const save = vi.fn<MediaEditSave>(
+      () =>
+        new Promise<MediaEditSaveResult>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { wrapper } = mountEdit(createAsset(), { save });
+    await nextTick();
+    await loadImage(wrapper);
+    await moveCrop(wrapper, cropA);
+    cropGetResult.mockImplementation(() => ({
+      canvas: canvasA,
+      coordinates: cropA,
+    }));
+
+    buttonByText("Save").click();
+    await nextTick();
+    expect(save.mock.calls[0][3]?.file).toBe(fileA);
+
+    cropGetResult.mockImplementation(() => ({
+      canvas: canvasB,
+      coordinates: cropB,
+    }));
+    await moveCrop(wrapper, cropB);
+    finish("replaced");
+    await flushPromises();
+
+    expect(errorText()).toBe("Couldn't save your changes. Try again.");
+
+    save.mockImplementationOnce(async () => "saved");
+    buttonByText("Save").click();
+    await flushPromises();
+
+    expect(canvasToFile).toHaveBeenNthCalledWith(
+      2,
+      canvasB,
+      "hero.jpg",
+      expect.objectContaining({ mimeType: "image/jpeg", quality: 0.92 }),
+    );
+    expect(save.mock.calls[1][3]?.file).toBe(fileB);
+    expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
+  it("keeps a max width entered while saving after the submitted resize was replaced", async () => {
+    const scaled = { width: 300, height: 225 } as HTMLCanvasElement;
+    resizeCanvas.mockImplementation(() => scaled);
+    let finish!: (result: MediaEditSaveResult) => void;
+    const save = vi.fn<MediaEditSave>(
+      () =>
+        new Promise<MediaEditSaveResult>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { wrapper } = mountEdit(createAsset(), { save });
+    await nextTick();
+    await loadImage(wrapper);
+    await typeMaxWidth("300");
+
+    buttonByText("Save").click();
+    await nextTick();
+    expect(resizeCanvas).toHaveBeenCalledWith(SOURCE_CANVAS, 300, undefined);
+    expect(save.mock.calls[0][3]?.file).toBeInstanceOf(File);
+
+    await typeMaxWidth("500");
+    finish("replaced");
+    await flushPromises();
+
+    expect(
+      document.querySelectorAll<HTMLInputElement>('input[type="number"]')[0]
+        ?.value,
+    ).toBe("500");
+
+    save.mockImplementationOnce(async () => "saved");
+    buttonByText("Save").click();
+    await flushPromises();
+
+    expect(resizeCanvas).toHaveBeenLastCalledWith(
+      SOURCE_CANVAS,
+      500,
+      undefined,
+    );
+    expect(save.mock.calls[1][3]?.file).toBeInstanceOf(File);
+    expect(wrapper.emitted("close")).toHaveLength(1);
   });
 
   it("ignores Cancel, Escape and the backdrop while a save is in flight", async () => {
@@ -634,6 +764,55 @@ describe("MediaEditModal keyboard and overlay", () => {
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
     );
     await flushPromises();
+    expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
+  it("saves on Enter in the filename and alt fields", async () => {
+    const save = vi.fn<MediaEditSave>(async () => "failed");
+    mountEdit(createAsset(), { save });
+    await nextTick();
+
+    for (const id of ["#tpl-media-filename", "#tpl-media-alt"]) {
+      const event = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      document.querySelector(id)!.dispatchEvent(event);
+      expect(event.defaultPrevented, id).toBe(true);
+      await flushPromises();
+    }
+    expect(save.mock.calls).toEqual([
+      ["hero", "hero.jpg", "Launch hero", undefined],
+      ["hero", "hero.jpg", "Launch hero", undefined],
+    ]);
+  });
+
+  it("does not steal Enter from Cancel or an aspect-ratio button", async () => {
+    const save = vi.fn<MediaEditSave>(async () => "saved");
+    const { wrapper } = mountEdit(createAsset(), { save });
+    await nextTick();
+
+    for (const label of ["Cancel", "1:1"]) {
+      const event = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      buttonByText(label).dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    await flushPromises();
+    expect(save).not.toHaveBeenCalled();
+    expect(wrapper.emitted("close")).toBeUndefined();
+
+    buttonByText("1:1").click();
+    await nextTick();
+    expect(cropper(wrapper).props("stencilProps")).toEqual({
+      aspectRatio: 1,
+    });
+
+    buttonByText("Cancel").click();
     expect(wrapper.emitted("close")).toHaveLength(1);
   });
 

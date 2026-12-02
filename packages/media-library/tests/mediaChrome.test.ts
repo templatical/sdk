@@ -203,6 +203,45 @@ describe("MediaImportUrlModal", () => {
     expect(wrapper.emitted("import")).toHaveLength(2);
   });
 
+  it("imports on Enter in the URL field and leaves the buttons their Enter", async () => {
+    const wrapper = mountImport();
+    await flushPromises();
+
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="url"]')!;
+    input.value = "https://cdn.example.com/a.png";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await flushPromises();
+
+    const fromField = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(fromField);
+    await flushPromises();
+    expect(fromField.defaultPrevented).toBe(true);
+    expect(wrapper.emitted("import")).toEqual([
+      ["https://cdn.example.com/a.png"],
+    ]);
+
+    for (const label of ["Cancel", "Import"]) {
+      const event = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      button(label).dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    await flushPromises();
+    expect(wrapper.emitted("import")).toHaveLength(1);
+    expect(wrapper.emitted("close")).toBeUndefined();
+
+    button("Cancel").click();
+    expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
   it("closes on Escape unless an import is in flight", async () => {
     const wrapper = mountImport();
     await flushPromises();

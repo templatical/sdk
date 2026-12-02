@@ -92,6 +92,8 @@ interface CropBox {
 // the baseline, not an edit: treated as one, every alt-text save re-encoded
 // and replaced the image.
 let baselineCoordinates: CropBox | null = null;
+// Latest box from the cropper, including edits made while a save is in flight.
+let latestCrop: CropBox | null = null;
 
 // GIF is excluded: the canvas export holds one frame, so a crop would save a
 // still image in place of an animation.
@@ -147,6 +149,7 @@ watch(
       hasModifiedCrop.value = false;
       saveError.value = null;
       baselineCoordinates = null;
+      latestCrop = null;
 
       if (props.item.width && props.item.height) {
         originalAspectRatio.value = props.item.width / props.item.height;
@@ -181,6 +184,7 @@ function handleCropChange(result: CropperResult): void {
     return;
   }
   const box = roundBox(result.coordinates);
+  latestCrop = box;
   cropCoordinates.value = { width: box.width, height: box.height };
 
   if (!baselineCoordinates) {
@@ -235,67 +239,95 @@ async function handleSave(): Promise<void> {
   isSaving.value = true;
   saveError.value = null;
 
-  if (
-    isCroppableImage.value &&
-    cropperRef.value &&
-    (hasModifiedCrop.value || hasResize.value)
-  ) {
-    try {
-      const { canvas } = cropperRef.value.getResult();
-      if (!canvas) {
-        throw new Error("The cropper returned no canvas");
-      }
-      const resizedCanvas = resizeCanvas(
-        canvas,
-        maxWidth.value,
-        maxHeight.value,
-      );
-      // A max larger than the image resizes nothing, so there is no file.
-      if (hasModifiedCrop.value || resizedCanvas !== canvas) {
-        const file = await canvasToFile(
-          resizedCanvas,
-          item.filename ?? "image",
-          getExportSettings(item.mimeType ?? ""),
+  let sentCrop: CropBox | null = null;
+  let submittedMaxWidth: number | undefined;
+  let submittedMaxHeight: number | undefined;
+
+  try {
+    if (
+      isCroppableImage.value &&
+      cropperRef.value &&
+      (hasModifiedCrop.value || hasResize.value)
+    ) {
+      try {
+        const cropResult = cropperRef.value.getResult();
+        const { canvas } = cropResult;
+        if (!canvas) {
+          throw new Error("The cropper returned no canvas");
+        }
+        const submittedCrop = cropResult.coordinates
+          ? roundBox(cropResult.coordinates)
+          : latestCrop;
+        if (submittedCrop) {
+          latestCrop = submittedCrop;
+        }
+        submittedMaxWidth = maxWidth.value;
+        submittedMaxHeight = maxHeight.value;
+        const resizedCanvas = resizeCanvas(
+          canvas,
+          submittedMaxWidth,
+          submittedMaxHeight,
         );
-        cropData = { file };
+        // A max larger than the image resizes nothing, so there is no file.
+        if (hasModifiedCrop.value || resizedCanvas !== canvas) {
+          const file = await canvasToFile(
+            resizedCanvas,
+            item.filename ?? "image",
+            getExportSettings(item.mimeType ?? ""),
+          );
+          cropData = { file };
+          sentCrop = submittedCrop;
+        }
+      } catch {
+        saveError.value = "crop";
+        return;
       }
-    } catch {
-      saveError.value = "crop";
-      isSaving.value = false;
+    }
+
+    const result = await props.save(
+      item.id,
+      trimmedFilename,
+      isImage ? altTextValue.value : undefined,
+      cropData,
+    );
+    if (result === "saved") {
+      emit("close");
       return;
     }
+    if (result === "replaced" && sentCrop) {
+      markCropApplied(sentCrop, submittedMaxWidth, submittedMaxHeight);
+    }
+    saveError.value = "save";
+  } catch {
+    // `save` has no no-rejection contract. A throw from the callback, or
+    // from the host's onError, is the same failed save to the person editing.
+    saveError.value = "save";
+  } finally {
+    isSaving.value = false;
   }
-
-  const result = await props.save(
-    item.id,
-    trimmedFilename,
-    isImage ? altTextValue.value : undefined,
-    cropData,
-  );
-  isSaving.value = false;
-  if (result === "saved") {
-    emit("close");
-    return;
-  }
-  if (result === "replaced") {
-    markCropApplied();
-  }
-  saveError.value = "save";
 }
 
-// The stored image now matches what is on screen, so a retry sends only the
-// metadata. Re-sending the file would write a second version on a provider
-// that mints a new URL per replace.
-function markCropApplied(): void {
-  const box = cropperRef.value?.getResult().coordinates;
-  if (box) {
-    baselineCoordinates = roundBox(box);
+// The file already stored is the crop and max size from submit time, so a
+// retry sends only the metadata. A box or a max size changed while that
+// request was in flight still has to go out on the retry. Re-sending an
+// unchanged file would write a second version on a provider that mints a
+// new URL per replace.
+function markCropApplied(
+  submitted: CropBox,
+  submittedMaxWidth: number | undefined,
+  submittedMaxHeight: number | undefined,
+): void {
+  baselineCoordinates = submitted;
+  hasModifiedCrop.value = latestCrop ? !sameBox(latestCrop, submitted) : false;
+  if (
+    maxWidth.value === submittedMaxWidth &&
+    maxHeight.value === submittedMaxHeight
+  ) {
+    maxWidth.value = undefined;
+    maxHeight.value = undefined;
+    maxWidthInput.value = "";
+    maxHeightInput.value = "";
   }
-  hasModifiedCrop.value = false;
-  maxWidth.value = undefined;
-  maxHeight.value = undefined;
-  maxWidthInput.value = "";
-  maxHeightInput.value = "";
 }
 
 function requestClose(): void {
@@ -312,7 +344,9 @@ function handleKeydown(event: KeyboardEvent): void {
   event.stopPropagation();
   if (event.key === "Enter" && !isSaving.value) {
     const target = event.target as HTMLElement | null;
-    if (target?.closest("textarea, [contenteditable]")) {
+    // Enter on a button is that button's activation (Cancel, Save, a crop
+    // preset). The filename and alt fields keep Enter-to-save.
+    if (target?.closest("button, textarea, [contenteditable]")) {
       return;
     }
     event.preventDefault();
