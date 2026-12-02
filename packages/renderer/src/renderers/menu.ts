@@ -33,7 +33,9 @@ export function renderMenu(block: MenuBlock, context: RenderContext): string {
   const fontSize = block.fontSize;
   // Emit the color only when set; otherwise the `mj-text` inherits the
   // document `textColor` and the item anchors below inherit it in turn.
-  const colorAttr = block.color ? `\n  color="${escapeAttr(block.color)}"` : "";
+  const colorAttr = block.color
+    ? `\n  color="${escapeCssValue(block.color)}"`
+    : "";
 
   const content = renderMenuItems(block);
   const alt = outlookLineHeightPx(PARAGRAPH_LINE_HEIGHT, fontSize);

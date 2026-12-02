@@ -327,6 +327,19 @@ p{color:red}\3c /mj-style>\3c mj-raw>\3c script>x\3c /script>\3c /mj-raw>\3c mj-
     },
   );
 
+  it.each(["content", "resolver"] as const)(
+    "keeps a < that opens no tag in %s CSS, so range media queries still match",
+    async (source) => {
+      const css =
+        "@media (width < 600px) { .a { color: red; } }\n@media (400px <= width) { .b { color: blue; } }";
+      const mjml = await render(source, css);
+      expect(mjml).toContain(`\n    <mj-style>\n${css}\n    </mj-style>`);
+      const html = (await mjml2html(mjml)).html;
+      expect(html).toContain("@media (width < 600px)");
+      expect(html).toContain("@media (400px <= width)");
+    },
+  );
+
   it("leaves a stylesheet without < byte-identical", async () => {
     const mjml = await render("content", "p{color:red}");
     expect(mjml).toContain("\n    <mj-style>\np{color:red}\n    </mj-style>");

@@ -32,7 +32,10 @@ export const RICH_TEXT_CSS_CLASS = "tpl-rich-text";
  * back to the default.
  */
 export function richTextGapClass(gap: number): string {
-  return `${RICH_TEXT_CSS_CLASS}-${gap}`;
+  // A fractional gap keeps its exact value: `4.5` → `tpl-rich-text-4_5`.
+  // `.tpl-rich-text-4.5` would be an invalid selector, and the CSS inliner
+  // drops the whole rule.
+  return `${RICH_TEXT_CSS_CLASS}-${String(gap).replace(/[^\w-]/g, "_")}`;
 }
 
 /**
@@ -94,13 +97,17 @@ export function richTextStylesheet(
  * The fallback must produce a *rule* rather than nothing: silence hands the
  * paragraph back to MJML's `p { margin: 13px 0 }` skeleton default and reopens
  * the canvas/export mismatch. `0` is a legitimate gap, so this tests for
- * absence rather than falsiness.
+ * absence rather than falsiness. Stored JSON can hold any value here, so
+ * anything but a finite number takes the default too: the gap is written into
+ * a class name and into `<mj-style>`, where a string could close the element.
  *
  * Mirrored on the canvas side by `getBlockWrapperStyle` in
  * `@templatical/editor`.
  */
 export function resolveParagraphGap(spacing: number | undefined): number {
-  return spacing ?? RICH_TEXT_SPACING.paragraphGap;
+  return typeof spacing === "number" && Number.isFinite(spacing)
+    ? spacing
+    : RICH_TEXT_SPACING.paragraphGap;
 }
 
 /**

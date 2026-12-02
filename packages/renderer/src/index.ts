@@ -621,11 +621,14 @@ function renderCustomBlockStylesheets(stylesheets: string[]): string {
   return (
     stylesheets
       // MJML parses tags inside `<mj-style>`, so a stored stylesheet could close
-      // it or open an element of its own. `\3c ` is CSS's escape for `<`: the
-      // stylesheet means the same and carries no tag. CSS without `<` is unchanged.
+      // it or open an element of its own. A `<` opens a tag only before a
+      // letter, `/`, `!` or `?`; those become `\3c `, CSS's escape for `<`, so
+      // the stylesheet means the same and carries no tag. Any other `<` stays:
+      // escaped, the comparison in `@media (width < 600px)` reads as an
+      // identifier and the query never matches.
       .map(
         (css) =>
-          `\n    <mj-style>\n${css.replaceAll("<", "\\3c ")}\n    </mj-style>`,
+          `\n    <mj-style>\n${css.replace(/<(?=[A-Za-z/!?])/g, "\\3c ")}\n    </mj-style>`,
       )
       .join("")
   );
