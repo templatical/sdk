@@ -48,6 +48,55 @@ describe("link.malformed-mailto", () => {
     expect(issues[0].severity).toBe("warning");
   });
 
+  it("does not fire on a merge-tag recipient", () => {
+    const content = createDefaultTemplateContent();
+    content.blocks = [
+      createButtonBlock({ url: "mailto:{ email }" }),
+      createButtonBlock({ url: "mailto:{{ email }}" }),
+      createButtonBlock({ url: "mailto:hi@example.com,{{ email }}" }),
+      createButtonBlock({ url: "mailto:%7B%20email%20%7D" }),
+    ];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
+    ).toEqual([]);
+  });
+
+  it("accepts a percent-encoded recipient", () => {
+    const content = createDefaultTemplateContent();
+    content.blocks = [
+      createButtonBlock({ url: "mailto:user%40example.com" }),
+      createButtonBlock({
+        url: "mailto:user%40example.com?subject=Hi%20there",
+      }),
+      createButtonBlock({ url: "mailto:a%40x.com%2Cb%40y.com" }),
+    ];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
+    ).toEqual([]);
+  });
+
+  it("fires when percent-decoding the recipient fails", () => {
+    const content = createDefaultTemplateContent();
+    // A literal "@" would pass the shape check; the broken escape is the defect.
+    const block = createButtonBlock({ url: "mailto:hi@example.com%ZZ" });
+    content.blocks = [block];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
+    ).toEqual([
+      {
+        blockId: block.id,
+        ruleId: "link.malformed-mailto",
+        severity: "warning",
+        message: "mailto: link is malformed.",
+        suggestion:
+          "Put a single recipient address before any query string (e.g. mailto:hello@example.com).",
+        reference:
+          "https://docs.templatical.com/quality/links/rule-catalog#malformed-uris",
+        fix: undefined,
+      },
+    ]);
+  });
+
   it("fires when the address has no `@`", () => {
     const content = createDefaultTemplateContent();
     content.blocks = [createButtonBlock({ url: "mailto:notanemail" })];

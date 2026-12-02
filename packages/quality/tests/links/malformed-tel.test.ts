@@ -71,6 +71,20 @@ describe("link.malformed-tel", () => {
     ).toEqual([]);
   });
 
+  it.each(["tel:+", "tel:---", "tel:( ) ."])(
+    "flags %s, which has no digit",
+    (url) => {
+      const content = createDefaultTemplateContent();
+      const button = createButtonBlock({ url });
+      content.blocks = [button];
+      expect(
+        lintLinks(content)
+          .filter((i) => i.ruleId === "link.malformed-tel")
+          .map((i) => i.blockId),
+      ).toEqual([button.id]);
+    },
+  );
+
   it("respects severity override and `off` disables the rule", () => {
     const content = createDefaultTemplateContent();
     content.blocks = [createButtonBlock({ url: "tel:CALL-NOW" })];

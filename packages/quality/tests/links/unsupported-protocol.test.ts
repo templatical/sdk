@@ -22,6 +22,22 @@ describe("link.unsupported-protocol", () => {
     expect(issues).toEqual([]);
   });
 
+  it("does not treat a scheme-less host:port or a Windows drive path as a protocol", () => {
+    const content = createDefaultTemplateContent();
+    content.blocks = [
+      createButtonBlock({ url: "localhost:3000/path" }),
+      createButtonBlock({ url: "example.com:8080" }),
+      createButtonBlock({ url: "localhost:3000" }),
+      createButtonBlock({ url: "C:/Windows/note.txt" }),
+      createButtonBlock({ url: "C:\\Windows\\note.txt" }),
+    ];
+    expect(
+      lintLinks(content).filter(
+        (i) => i.ruleId === "link.unsupported-protocol",
+      ),
+    ).toEqual([]);
+  });
+
   it("does not fire on relative URLs or bare paths", () => {
     const content = createDefaultTemplateContent();
     content.blocks = [

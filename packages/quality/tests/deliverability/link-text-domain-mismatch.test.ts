@@ -50,6 +50,33 @@ describe(id, () => {
     expect(issues[0].message).toContain(`shows ${textHost}, but the link goes to ${linkHost}`);
   });
 
+  it("does not treat a product or file name as a hostname", () => {
+    const content = createDefaultTemplateContent();
+    const paragraph = createParagraphBlock({
+      content: '<a href="https://example.com/docs">Node.js</a>',
+    });
+    content.blocks = [paragraph];
+    expect(hits(content)).toEqual([]);
+
+    for (const label of ["Vue.js", "report.pdf", "Read more.Now"]) {
+      expect(hits(button(label, "https://example.com/docs").content)).toEqual(
+        [],
+      );
+    }
+  });
+
+  it("still flags a URL whose path ends in a file name", () => {
+    const { content } = button(
+      "https://example.com/report.pdf",
+      "https://other.com",
+    );
+    const issues = hits(content);
+    expect(issues).toHaveLength(1);
+    expect(issues[0].message).toContain(
+      "shows example.com, but the link goes to other.com",
+    );
+  });
+
   it("reads anchor and menu-item, and ignores image-link alt", () => {
     const content = createDefaultTemplateContent();
     const paragraph = createParagraphBlock({ content: '<a href="https://other.com">example.com</a>' });
