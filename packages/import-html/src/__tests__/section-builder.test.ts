@@ -183,6 +183,130 @@ describe("processTable — fixed-width content inside a full-width band", () => 
     );
   });
 
+  it("paints every HTML fallback when one packaged table returns two of them", () => {
+    const { content, report } = convertHtmlTemplate(`<body>
+      <table width="100%" bgcolor="#eeeeee"><tr><td>
+        <table width="480">
+          <tr><td>
+            <table><tr><th>SKU</th><th>Qty</th></tr><tr><td>A</td><td>1</td></tr></table>
+          </td></tr>
+          <tr><td>
+            <table><tr><th>Name</th></tr><tr><td>Ada</td></tr></table>
+          </td></tr>
+        </table>
+      </td></tr></table></body>`);
+    const htmlBlocks = content.blocks.filter((block) => block.type === "html");
+    expect(htmlBlocks).toHaveLength(2);
+    expect(htmlBlocks.map((block) => block.styles.backgroundColor)).toEqual([
+      "#eeeeee",
+      "#eeeeee",
+    ]);
+    expect(
+      report.entries.filter((entry) => entry.templaticalBlockType === "html"),
+    ).toEqual([
+      {
+        sourceTag: "table",
+        templaticalBlockType: "html",
+        status: "html-fallback",
+        note: "Data table preserved as HTML block.",
+      },
+      {
+        sourceTag: "table",
+        templaticalBlockType: "html",
+        status: "html-fallback",
+        note: "Data table preserved as HTML block.",
+      },
+    ]);
+  });
+
+  it("reports a band image dropped from each HTML fallback a packaged table returns", () => {
+    const { content, report } = convertHtmlTemplate(`<body>
+      <table width="100%" style="background-image:url(https://cdn.example/band.png);background-size:100%"><tr><td>
+        <table width="480">
+          <tr><td>
+            <table><tr><th>SKU</th></tr><tr><td>A</td></tr></table>
+          </td></tr>
+          <tr><td>
+            <table><tr><th>Name</th></tr><tr><td>Ada</td></tr></table>
+          </td></tr>
+        </table>
+      </td></tr></table></body>`);
+    expect(
+      content.blocks.filter((block) => block.type === "html"),
+    ).toHaveLength(2);
+    const htmlEntries = report.entries.filter(
+      (entry) => entry.templaticalBlockType === "html",
+    );
+    expect(htmlEntries).toHaveLength(2);
+    expect(htmlEntries.map((entry) => entry.status)).toEqual([
+      "approximated",
+      "approximated",
+    ]);
+    expect(htmlEntries[0]?.note).toContain("https://cdn.example/band.png");
+    expect(htmlEntries[1]?.note).toContain("https://cdn.example/band.png");
+  });
+
+  it("paints an HTML fallback returned beside a layout section from one packaged table", () => {
+    const { content } = convertHtmlTemplate(`<body>
+      <table width="100%" bgcolor="#eeeeee"><tr><td>
+        <table width="480">
+          <tr><td>
+            <table><tr><th>SKU</th></tr><tr><td>A</td></tr></table>
+          </td></tr>
+          <tr><td><p>Copy</p></td></tr>
+        </table>
+      </td></tr></table></body>`);
+    expect(content.blocks.map((block) => block.type)).toEqual([
+      "html",
+      "section",
+    ]);
+    expect(content.blocks[0]?.styles.backgroundColor).toBe("#eeeeee");
+    const section = content.blocks[1];
+    if (section.type !== "section") throw new Error("expected a section");
+    expect(section.wrapper?.backgroundColor).toBe("#eeeeee");
+  });
+
+  it("paints an HTML fallback that follows a layout section in one packaged table", () => {
+    const { content } = convertHtmlTemplate(`<body>
+      <table width="100%" bgcolor="#eeeeee"><tr><td>
+        <table width="480">
+          <tr><td><p>Copy</p></td></tr>
+          <tr><td>
+            <table><tr><th>SKU</th></tr><tr><td>A</td></tr></table>
+          </td></tr>
+        </table>
+      </td></tr></table></body>`);
+    expect(content.blocks.map((block) => block.type)).toEqual([
+      "section",
+      "html",
+    ]);
+    const section = content.blocks[0];
+    if (section.type !== "section") throw new Error("expected a section");
+    expect(section.wrapper?.backgroundColor).toBe("#eeeeee");
+    expect(content.blocks[1]?.styles.backgroundColor).toBe("#eeeeee");
+  });
+
+  it("reports horizontal padding dropped from an HTML fallback in a fixed-width band", () => {
+    const { content, report } = convertHtmlTemplate(`<body>
+      <table width="100%" bgcolor="#eeeeee"><tr>
+        <td style="padding:0 20px">
+          <table width="480"><tr><th>SKU</th><th>Qty</th></tr><tr><td>A</td><td>1</td></tr></table>
+        </td>
+      </tr></table></body>`);
+    expect(content.settings.width).toBe(480);
+    expect(content.blocks).toHaveLength(1);
+    expect(content.blocks[0]?.type).toBe("html");
+    expect(content.blocks[0]?.styles.backgroundColor).toBe("#eeeeee");
+    expect(
+      report.entries.find((entry) => entry.templaticalBlockType === "html"),
+    ).toMatchObject({
+      status: "approximated",
+      note: expect.stringContaining(
+        "The band cell's horizontal inset (left 20px, right 20px) was dropped: MJML caps a full-width wrapper with side padding.",
+      ),
+    });
+  });
+
   it("puts band bottom padding on a final data-table fallback", () => {
     const { content } = convertHtmlTemplate(`<body>
       <table width="100%" bgcolor="#eeeeee"><tr><td style="padding:20px 0 30px">
@@ -763,6 +887,26 @@ describe("extractCellBlocks — a button cell is one whose whole content is the 
     expect(entries).toEqual([
       { sourceTag: "td", templaticalBlockType: "button", status: "converted" },
       { sourceTag: "tr", templaticalBlockType: "section", status: "converted" },
+    ]);
+  });
+
+  it("maps a padded coloured cell with a zero-height undrawn divider beside Buy as a button", () => {
+    const { blocks, entries } = runCell(
+      '<hr style="border:0;height:0;margin:0">' +
+        '<a href="https://shop.test/buy">Buy</a>',
+      'style="background:#0b7285;padding:14px"',
+    );
+
+    expect(blocks.map((block) => block.type)).toEqual(["button"]);
+    const button = blocks[0];
+    if (button.type !== "button") throw new Error("expected button block");
+    expect(button.text).toBe("Buy");
+    expect(button.url).toBe("https://shop.test/buy");
+    expect(button.backgroundColor).toBe("#0b7285");
+    expect(
+      entries.filter((entry) => entry.templaticalBlockType !== "section"),
+    ).toEqual([
+      { sourceTag: "td", templaticalBlockType: "button", status: "converted" },
     ]);
   });
 

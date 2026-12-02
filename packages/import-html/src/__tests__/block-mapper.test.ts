@@ -12,6 +12,7 @@ import {
   isSpacerCell,
   looksLikeButton,
   skippedElementEntry,
+  walkContentNodes,
 } from "../block-mapper";
 import type { Element } from "domhandler";
 import type { Cheerio } from "cheerio";
@@ -188,6 +189,61 @@ describe("convertElement — paragraphs", () => {
         '<p>Copy</p><pre title="a>b">\n\nSample</pre><!-- </p> -->'.repeat(n);
       return () => applyFontStylesToParagraphs(html, "color: #cc0000");
     }, 4_000);
+  });
+
+  it("hands the caller one image-only anchor per image and leaves the source tree in place", () => {
+    const html =
+      '<div><a href="https://shop.test/look">' +
+      '<img src="https://cdn.test/one.jpg" alt="One">' +
+      '<img src="https://cdn.test/two.jpg" alt="Two">' +
+      '<img src="https://cdn.test/three.jpg" alt="Three">' +
+      "</a></div>";
+    const $ = load(html);
+    const $host = $("div").first() as unknown as Cheerio<Element>;
+    const before = $("a img")
+      .toArray()
+      .map((el) => $(el).attr("src"));
+    const walked: string[] = [];
+    walkContentNodes(
+      $host,
+      $,
+      () => {
+        throw new Error("image-only split must not emit a text run");
+      },
+      ($child, tag) => {
+        expect(tag).toBe("a");
+        walked.push($child.find("img").attr("src") ?? "");
+        expect($child.find("img")).toHaveLength(1);
+        expect($child.attr("href")).toBe("https://shop.test/look");
+      },
+    );
+    expect(walked).toEqual(before);
+    expect(
+      $("a img")
+        .toArray()
+        .map((el) => $(el).attr("src")),
+    ).toEqual(before);
+  });
+
+  it("splits an image-only link in linear time", () => {
+    expectLinear((n) => {
+      const images = Array.from(
+        { length: n },
+        (_, i) => `<img src="https://cdn.test/${i}.jpg" alt="${i}">`,
+      ).join("");
+      const $ = load(
+        `<div><a href="https://shop.test/look">${images}</a></div>`,
+      );
+      const $host = $("div").first() as unknown as Cheerio<Element>;
+      return () => {
+        walkContentNodes(
+          $host,
+          $,
+          () => undefined,
+          () => undefined,
+        );
+      };
+    }, 24);
   });
 
   it("applies text-align on the <p>", () => {
@@ -1515,6 +1571,30 @@ describe("isButtonCell", () => {
         '<a style="background:#f00;padding:8px 16px" href="https://shop.test/autumn">' +
         '<img src="https://cdn.test/autumn-hero.jpg" alt="Autumn sale banner">' +
         "Shop now</a></td></tr></table>",
+      "td",
+    );
+    expect(isButtonCell($el, $).match).toBe(false);
+  });
+
+  it("matches a padded coloured cell whose only extra node is a zero-height undrawn divider", () => {
+    const { $, $el } = firstEl(
+      '<table><tr><td style="background:#0b7285;padding:14px">' +
+        '<hr style="border:0;height:0;margin:0">' +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table>",
+      "td",
+    );
+    const r = isButtonCell($el, $);
+    expect(r.match).toBe(true);
+    expect(r.anchor?.attr("href")).toBe("https://shop.test/buy");
+  });
+
+  it("does not match a padded coloured cell that holds a drawn divider beside the anchor", () => {
+    const { $, $el } = firstEl(
+      '<table><tr><td style="background:#0b7285;padding:14px">' +
+        "<hr>" +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table>",
       "td",
     );
     expect(isButtonCell($el, $).match).toBe(false);

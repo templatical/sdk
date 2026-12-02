@@ -1047,6 +1047,30 @@ function readFullWidthBand(
 }
 
 /**
+ * Report entries for top-level HTML fallbacks in `blocks`. Nested table
+ * fallbacks sit among a section's content entries and are skipped when that
+ * section block is reached, so a later HTML block is not paired with them.
+ */
+function htmlFallbackEntriesFor(
+  blocks: Block[],
+  added: ImportReportEntry[],
+): ImportReportEntry[] {
+  const matched: ImportReportEntry[] = [];
+  let index = 0;
+  for (const block of blocks) {
+    if (block.type !== "section") {
+      matched.push(added[index++]);
+      continue;
+    }
+    while (added[index].templaticalBlockType !== "section") {
+      index += 1;
+    }
+    index += 1;
+  }
+  return matched;
+}
+
+/**
  * Walk a `<table>` and produce Section blocks (one per row).
  *
  * @param flattenInline - When true (used for nested tables), drop the section
@@ -1132,7 +1156,9 @@ export function processTable(
       const descended: Block[] = [];
       if (band) {
         const before = entries.length;
+        const htmlBandEntries: ImportReportEntry[] = [];
         for (const $inner of packaging) {
+          const from = entries.length;
           const innerBlocks = processTable(
             $inner,
             $,
@@ -1143,27 +1169,36 @@ export function processTable(
             innerRoom,
             null,
           );
-          // A plain data table returns one HTML fallback and one report entry.
-          if (innerBlocks.length === 1 && innerBlocks[0].type === "html") {
-            // A nearer band already painted this block; one colour fits, so
-            // the outer band's is the one reported as dropped.
-            const nearer = innerBlocks[0].styles?.backgroundColor;
+          // Recursion can return several top-level HTML fallbacks, one per
+          // packaged data table. Each gets the outer band's paint and its
+          // own report entry; a nearer colour already on the block is the
+          // one that stays.
+          const htmlBlocks = innerBlocks.filter(
+            (block) => block.type === "html",
+          );
+          const htmlEntries = htmlFallbackEntriesFor(
+            innerBlocks,
+            entries.slice(from),
+          );
+          for (let i = 0; i < htmlBlocks.length; i++) {
+            const block = htmlBlocks[i]!;
+            const entry = htmlEntries[i]!;
+            const nearer = block.styles?.backgroundColor;
             if (band.color && nearer && nearer !== band.color) {
-              const entry = entries[entries.length - 1];
               entry.status = "approximated";
               entry.note = `${entry.note} The outer band colour ${band.color} was dropped because this block already has a nearer band colour.`;
             } else if (band.color) {
-              innerBlocks[0].styles = {
-                ...innerBlocks[0].styles,
+              block.styles = {
+                ...block.styles,
                 backgroundColor: band.color,
               };
             }
             if (band.image) {
-              const entry = entries[entries.length - 1];
               entry.status = "approximated";
               entry.note = `${entry.note} The band background image ${band.image.image.url} was dropped from the HTML fallback.`;
             }
           }
+          htmlBandEntries.push(...htmlEntries);
           descended.push(...innerBlocks);
         }
         const sectionEntries = entries
@@ -1270,7 +1305,7 @@ export function processTable(
         }
         if (fixedRoomBand && (wrapperPadding.left || wrapperPadding.right)) {
           const note = `The band cell's horizontal inset (left ${wrapperPadding.left}px, right ${wrapperPadding.right}px) was dropped: MJML caps a full-width wrapper with side padding.`;
-          for (const entry of sectionEntries) {
+          for (const entry of [...sectionEntries, ...htmlBandEntries]) {
             entry.status = "approximated";
             entry.note = entry.note ? `${entry.note} ${note}` : note;
           }

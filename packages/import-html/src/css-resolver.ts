@@ -271,6 +271,63 @@ export function readLinkUnderline($: CheerioAPI): boolean | undefined {
  */
 type Specificity = [number, number, number];
 
+function isCssIdentChar(char: string): boolean {
+  return /[\w-]/.test(char);
+}
+
+function isHexDigit(char: string): boolean {
+  return /[0-9a-fA-F]/.test(char);
+}
+
+function isCssWhitespace(char: string): boolean {
+  return (
+    char === " " ||
+    char === "\t" ||
+    char === "\n" ||
+    char === "\r" ||
+    char === "\f"
+  );
+}
+
+/**
+ * Advance past one CSS identifier escape at `index`, which is a backslash.
+ * A hex escape consumes one to six digits and its optional whitespace
+ * terminator, including a CRLF pair as one terminator. Any other escape
+ * consumes the next character except a newline, which stays in place.
+ */
+function consumeIdentEscape(selector: string, index: number): number {
+  let i = index + 1;
+  if (i >= selector.length) return i;
+  const hexStart = i;
+  while (i - hexStart < 6 && i < selector.length && isHexDigit(selector[i])) {
+    i += 1;
+  }
+  if (i > hexStart) {
+    if (selector.startsWith("\r\n", i)) return i + 2;
+    if (i < selector.length && isCssWhitespace(selector[i])) return i + 1;
+    return i;
+  }
+  const next = selector[i];
+  if (next === "\n" || next === "\r" || next === "\f") return i;
+  return i + 1;
+}
+
+function consumeIdent(selector: string, index: number): number {
+  let i = index;
+  while (i < selector.length) {
+    if (selector[i] === "\\") {
+      i = consumeIdentEscape(selector, i);
+      continue;
+    }
+    if (isCssIdentChar(selector[i])) {
+      i += 1;
+      continue;
+    }
+    break;
+  }
+  return i;
+}
+
 /** Count ID, class/attribute and type selectors in a supported selector. */
 function selectorSpecificity(selector: string): Specificity {
   const score: Specificity = [0, 0, 0];
@@ -306,9 +363,9 @@ function selectorSpecificity(selector: string): Specificity {
     } else {
       if (typePosition) score[2]++;
       typePosition = false;
-      if (!/[\w-]/.test(char)) i++;
+      if (char !== "\\" && !isCssIdentChar(char)) i++;
     }
-    while (i < selector.length && /[\w-]/.test(selector[i])) i++;
+    i = consumeIdent(selector, i);
   }
   return score;
 }
