@@ -1,5 +1,5 @@
 import type { Cheerio, CheerioAPI } from "cheerio";
-import type { Element } from "domhandler";
+import type { AnyNode, Element } from "domhandler";
 import { BORDER_SIDES, createHtmlBlock } from "@templatical/types";
 import type {
   Block,
@@ -16,10 +16,13 @@ import {
   parseBorderRadius,
   parseColor,
   parsePaddingShorthand,
+  parsePxValue,
 } from "./attribute-parser";
 import {
   readForeignCssClasses,
   readVisibility,
+  resolveAttributes,
+  tagOf,
   type Attrs,
   type AttributeCascade,
 } from "./attribute-resolver";
@@ -93,10 +96,15 @@ export function baseFields(
     placement === "native" ? "background-color" : "container-background-color";
   const backgroundColor = parseColor(attrs[bgKey]);
   const visibility = readVisibility(attrs);
+  const padding = parsePaddingShorthand(attrs.padding);
+  for (const side of ["top", "right", "bottom", "left"] as const) {
+    const own = attrs[`padding-${side}`];
+    if (own) padding[side] = parsePxValue(own);
+  }
 
   return {
     styles: {
-      padding: parsePaddingShorthand(attrs.padding),
+      padding,
       ...(backgroundColor ? { backgroundColor } : {}),
     },
     ...(visibility ? { visibility } : {}),
@@ -262,14 +270,83 @@ export function isNewTab(attrs: Attrs): boolean {
   return (attrs.target ?? "").trim().toLowerCase() === "_blank";
 }
 
-/**
- * Wrap the element's own markup in an HTML block — the lossless fallback.
- */
+/** Serialize a linked HTML fragment with Cheerio escaping the link attributes. */
+export function linkedHtml(
+  markup: string,
+  href: string | undefined,
+  target: string | undefined,
+  ctx: ConvertContext,
+): string {
+  if (!href?.trim()) return markup;
+  const $link = ctx.$("<a></a>");
+  $link.attr("href", href.trim());
+  if (target) $link.attr("target", target);
+  $link.html(markup);
+  return ctx.$.html($link);
+}
+
+/** An MJML image's visible HTML, shared by carousel and generic fallbacks. */
+export function imageHtml(attrs: Attrs, ctx: ConvertContext): string {
+  const src = attrs.src?.trim();
+  if (!src) return "";
+  const $img = ctx.$("<img>");
+  $img.attr("src", src);
+  $img.attr("alt", attrs.alt ?? "");
+  return linkedHtml(ctx.$.html($img), attrs.href, attrs.target, ctx);
+}
+
+/** The MJML tags a fallback flattens, in first-seen order for its report note. */
+export function fallbackTagList($el: Cheerio<Element>): string {
+  const seen = new Set<string>();
+  for (const node of [$el[0], ...$el.find("*").toArray()]) {
+    const tag = tagOf(node);
+    if (tag.startsWith("mj-")) seen.add(`<${tag}>`);
+  }
+  return [...seen].join(", ");
+}
+
+/** Flatten MJML in a cloned subtree so HTML blocks contain renderable HTML. */
+function fallbackHtml($el: Cheerio<Element>, ctx: ConvertContext): string {
+  const $host = ctx.$("<div></div>");
+  $host.append($el.clone());
+
+  const flatten = (node: AnyNode): void => {
+    const $node = ctx.$(node);
+    for (const child of $node.contents().toArray()) flatten(child);
+
+    const tag = tagOf(node);
+    if (!tag.startsWith("mj-")) return;
+    const attrs = resolveAttributes($node as Cheerio<Element>, ctx.cascade);
+
+    if (tag === "mj-image" || tag === "mj-carousel-image") {
+      $node.replaceWith(imageHtml(attrs, ctx));
+    } else if (tag === "mj-button") {
+      $node.replaceWith(
+        linkedHtml($node.html() ?? "", attrs.href, attrs.target, ctx),
+      );
+    } else if (tag === "mj-divider") {
+      $node.replaceWith("<hr>");
+    } else if (tag === "mj-spacer") {
+      $node.remove();
+    } else {
+      // Text, raw and accordion text expose their inner HTML; other MJML
+      // wrappers expose the children that their unknown tag would hide.
+      $node.replaceWith($node.contents());
+    }
+  };
+
+  for (const child of $host.contents().toArray()) flatten(child);
+  return $host.html() ?? "";
+}
+
+/** Preserve visible fallback content as HTML inside the renderer's mj-text. */
 export function convertHtmlFallback(
   $el: Cheerio<Element>,
   ctx: ConvertContext,
   attrs: Attrs,
 ): Block {
-  const outer = ctx.$.html($el) ?? "";
-  return createHtmlBlock({ content: outer, ...baseFields(attrs) });
+  return createHtmlBlock({
+    content: fallbackHtml($el, ctx),
+    ...baseFields(attrs),
+  });
 }

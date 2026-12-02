@@ -28,8 +28,11 @@ import {
 import {
   baseFields,
   convertHtmlFallback,
+  fallbackTagList,
+  imageHtml,
   mjmlHorizontalInset,
   isNewTab,
+  linkedHtml,
   readBorder,
   readBorderRadius,
   warnForeignClasses,
@@ -241,7 +244,27 @@ function convertButton(
   ctx: ConvertContext,
 ): Converted | null {
   const text = ($el.text() ?? "").trim();
-  if (!text) return null;
+  const markup = $el.html() ?? "";
+  if (!text && !markup.trim()) return null;
+  // MJML permits HTML inside a button's link. A text label cannot carry an
+  // image (or non-text markup without a label), so keep that content and href.
+  if (
+    !text ||
+    $el.find("img,svg,picture,video,canvas,iframe,object,embed").length > 0
+  ) {
+    return {
+      block: createHtmlBlock({
+        content: linkedHtml(markup, attrs.href, attrs.target, ctx),
+        ...baseFields(attrs),
+      }),
+      entry: {
+        sourceTag: "mj-button",
+        templaticalBlockType: "html",
+        status: "approximated",
+        note: "Button HTML and link were kept; MJML button styling was not retained.",
+      },
+    };
+  }
 
   const backgroundColor = parseColor(attrs["background-color"]);
   const textColor = parseColor(attrs.color);
@@ -290,6 +313,43 @@ function convertButton(
       templaticalBlockType: "button",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
+    },
+  };
+}
+
+/** Static HTML keeps carousel images visible when the renderer compiles MJML. */
+function convertCarousel(
+  $el: Cheerio<Element>,
+  attrs: Attrs,
+  ctx: ConvertContext,
+): Converted | null {
+  const images = $el.children("mj-carousel-image").toArray();
+  if (images.length === 0) return null;
+
+  const fragments: string[] = [];
+  let omitted = 0;
+  for (const image of images) {
+    const imageAttrs = resolveAttributes(ctx.$(image), ctx.cascade);
+    const src = imageAttrs.src?.trim();
+    if (!src) {
+      omitted++;
+      continue;
+    }
+    fragments.push(imageHtml(imageAttrs, ctx));
+  }
+
+  if (fragments.length === 0) return null;
+  const note = `Carousel interaction has no Templatical equivalent; its ${fragments.length} images were kept as static HTML.${omitted > 0 ? ` ${omitted} image(s) without src were omitted.` : ""}`;
+  return {
+    block: createHtmlBlock({
+      content: fragments.join(""),
+      ...baseFields(attrs),
+    }),
+    entry: {
+      sourceTag: "mj-carousel",
+      templaticalBlockType: "html",
+      status: "approximated",
+      note,
     },
   };
 }
@@ -475,26 +535,33 @@ export function convertElement(
   }
 
   if (NO_EQUIVALENT_TAGS.has(tag)) {
+    if (tag === "mj-carousel") {
+      const carousel = convertCarousel($el, attrs, ctx);
+      if (carousel) return carousel;
+    }
     return {
       block: convertHtmlFallback($el, ctx, attrs),
       entry: {
         sourceTag: tag,
         templaticalBlockType: "html",
         status: "html-fallback",
-        note: `<${tag}> has no Templatical block equivalent; the original markup is preserved.`,
+        note: `<${tag}> has no Templatical block equivalent; flattened ${fallbackTagList($el)} into HTML.`,
       },
     };
   }
 
   if (STRUCTURAL_TAGS.has(tag)) return null;
 
+  const flattened = fallbackTagList($el);
   return {
     block: convertHtmlFallback($el, ctx, attrs),
     entry: {
       sourceTag: tag,
       templaticalBlockType: "html",
       status: "html-fallback",
-      note: `<${tag}> is not a known MJML element (a custom component?); the original markup is preserved.`,
+      note: flattened
+        ? `<${tag}> is not a known MJML element (a custom component?); flattened ${flattened} into HTML.`
+        : `<${tag}> is not an MJML element; its HTML markup was preserved.`,
     },
   };
 }
