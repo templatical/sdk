@@ -161,6 +161,77 @@ describe("convertHtmlTemplate — preheader", () => {
   });
 });
 
+describe("convertHtmlTemplate — packaging bands", () => {
+  it("uses the fixed inner content width for settings and image sizing", () => {
+    const { content } = convertHtmlTemplate(fixture("fixed-content-band.html"));
+    expect(content.settings.width).toBe(480);
+    const image = findBlock(content.blocks, "image");
+    expect(image?.width).toBe("full");
+  });
+
+  it("keeps the fallback width when inner tables disagree", () => {
+    const { content } = convertHtmlTemplate(
+      fixture("ambiguous-content-band.html"),
+    );
+    expect(content.settings.width).toBe(600);
+  });
+});
+
+describe("convertHtmlTemplate — hidden content", () => {
+  it("keeps a hidden leading link as preheader without importing hidden nodes", () => {
+    const { content, report } = convertHtmlTemplate(
+      fixture("hidden-content.html"),
+    );
+    expect(content.settings.preheaderText).toBe("Preview");
+    expect(content.blocks).toHaveLength(1);
+    expect(findBlock(content.blocks, "paragraph")?.content).toBe(
+      "<p>Visible</p>",
+    );
+    expect(
+      report.entries.filter(
+        (entry) => entry.templaticalBlockType === "section",
+      ),
+    ).toHaveLength(1);
+    expect(
+      report.entries.filter((entry) => entry.status === "skipped"),
+    ).toEqual([
+      {
+        sourceTag: "table",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "Hidden content was not imported because @media rules that could reveal it are not applied.",
+      },
+      {
+        sourceTag: "div",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "Hidden content was not imported because @media rules that could reveal it are not applied.",
+      },
+    ]);
+  });
+
+  it("sizes settings from visible content after removing a hidden band", () => {
+    const { content, report } = convertHtmlTemplate(
+      fixture("hidden-width-band.html"),
+    );
+    expect(content.settings.width).toBe(600);
+    expect(content.settings.preheaderText).toBeUndefined();
+    expect(
+      report.entries.filter((entry) => entry.status === "skipped"),
+    ).toEqual([
+      {
+        sourceTag: "table",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "Hidden content was not imported because @media rules that could reveal it are not applied.",
+      },
+    ]);
+    expect(findBlock(content.blocks, "paragraph")?.content).toBe(
+      "<p>Visible</p>",
+    );
+  });
+});
+
 describe("convertHtmlTemplate — spacer and divider", () => {
   const result = convertHtmlTemplate(fixture("spacer-and-divider.html"));
 
