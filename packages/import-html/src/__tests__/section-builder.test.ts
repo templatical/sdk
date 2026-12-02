@@ -141,6 +141,28 @@ describe("processTable — fixed-width content inside a full-width band", () => 
     });
   });
 
+  it("keeps a nearer band's colour on a data-table fallback and reports the outer one", () => {
+    const { content, report } = convertHtmlTemplate(`<body>
+      <table width="100%" bgcolor="#eeeeee"><tr><td>
+        <table width="480"><tr><td>
+          <table width="100%" bgcolor="#2255aa"><tr><td>
+            <table width="480"><tr><th>SKU</th><th>Qty</th></tr><tr><td>A</td><td>1</td></tr></table>
+          </td></tr></table>
+        </td></tr></table>
+        <table role="presentation" width="480"><tr><td><p>Copy</p></td></tr></table>
+      </td></tr></table></body>`);
+    const fallback = content.blocks.find((block) => block.type === "html");
+    expect(fallback?.styles.backgroundColor).toBe("#2255aa");
+    expect(
+      report.entries.find((entry) => entry.templaticalBlockType === "html"),
+    ).toMatchObject({
+      status: "approximated",
+      note: expect.stringContaining(
+        "The outer band colour #eeeeee was dropped because this block already has a nearer band colour.",
+      ),
+    });
+  });
+
   it("reports a band image that an HTML fallback cannot carry", () => {
     const { content, report } = convertHtmlTemplate(`<body>
       <table width="100%" style="background-image:url(https://cdn.example/band.png);background-size:100%"><tr><td>

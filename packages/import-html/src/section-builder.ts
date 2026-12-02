@@ -1145,7 +1145,14 @@ export function processTable(
           );
           // A plain data table returns one HTML fallback and one report entry.
           if (innerBlocks.length === 1 && innerBlocks[0].type === "html") {
-            if (band.color) {
+            // A nearer band already painted this block; one colour fits, so
+            // the outer band's is the one reported as dropped.
+            const nearer = innerBlocks[0].styles?.backgroundColor;
+            if (band.color && nearer && nearer !== band.color) {
+              const entry = entries[entries.length - 1];
+              entry.status = "approximated";
+              entry.note = `${entry.note} The outer band colour ${band.color} was dropped because this block already has a nearer band colour.`;
+            } else if (band.color) {
               innerBlocks[0].styles = {
                 ...innerBlocks[0].styles,
                 backgroundColor: band.color,
