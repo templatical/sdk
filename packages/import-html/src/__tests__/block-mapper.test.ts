@@ -1,5 +1,6 @@
 import { load } from "cheerio";
 import { describe, expect, it } from "vitest";
+import { expectLinear } from "./expectLinear";
 import {
   convertElement,
   convertHtmlFallback,
@@ -98,6 +99,97 @@ describe("convertElement — paragraphs", () => {
       throw new Error("expected paragraph block");
     expect(r.block.content).toContain("color: #0000ff");
     expect(r.block.content).toContain("font-size: 18px");
+  });
+
+  it("applies a container's font styles only to real paragraphs", () => {
+    // `<pre>` starts with `<p`, so a scan that is not a parsed paragraph
+    // opens on the pre and closes on the following `</p>`.
+    const { $, $el } = firstEl(
+      '<div style="color:#cc0000"><pre>Sample</pre><p>Copy</p></div>',
+      "div",
+    );
+    const r = convertElement($el, $)!;
+    expect(r.entry).toEqual({
+      sourceTag: "div",
+      templaticalBlockType: "paragraph",
+      status: "converted",
+    });
+    if (r.block.type !== "paragraph")
+      throw new Error("expected paragraph block");
+    expect(r.block.content).toBe(
+      '<pre>Sample</pre><p><span style="color: #cc0000">Copy</span></p>',
+    );
+  });
+
+  it("keeps a pre's leading newline beside a styled paragraph", () => {
+    // The HTML parser drops the newline immediately after `<pre>`, so three
+    // source newlines are the fragment `<p>Copy</p><pre>\n\nSample</pre>`.
+    // Styling the paragraph must leave those two newlines in place.
+    const { $, $el } = firstEl(
+      '<div style="color:#cc0000"><p>Copy</p><pre>\n\n\nSample</pre></div>',
+      "div",
+    );
+    const r = convertElement($el, $)!;
+    if (r.block.type !== "paragraph")
+      throw new Error("expected paragraph block");
+    expect(r.block.content).toBe(
+      '<p><span style="color: #cc0000">Copy</span></p><pre>\n\nSample</pre>',
+    );
+  });
+
+  it("does not split a pre that a synthetic paragraph wraps", () => {
+    const { $, $el } = firstEl(
+      '<div style="color:#cc0000"><pre>Sample</pre></div>',
+      "div",
+    );
+    const r = convertElement($el, $)!;
+    if (r.block.type !== "paragraph")
+      throw new Error("expected paragraph block");
+    expect(r.block.content).toBe(
+      '<p><span style="color: #cc0000"><pre>Sample</pre></span></p>',
+    );
+  });
+
+  it("does not style a param or a picture as a paragraph", () => {
+    const { $, $el } = firstEl(
+      '<div style="color:#cc0000">' +
+        '<param name="movie" value="a.swf">' +
+        '<picture><source src="x"></picture>' +
+        "<p>Copy</p></div>",
+      "div",
+    );
+    const r = convertElement($el, $)!;
+    if (r.block.type !== "paragraph")
+      throw new Error("expected paragraph block");
+    expect(r.block.content).toBe(
+      '<param name="movie" value="a.swf">' +
+        '<picture><source src="x"></picture>' +
+        '<p><span style="color: #cc0000">Copy</span></p>',
+    );
+  });
+
+  it("leaves merge tags and entities inside a styled paragraph as written", () => {
+    const { $, $el } = firstEl(
+      '<div style="color:#cc0000"><p>Hello {{ name }} {% if x %} &amp;&nbsp;</p></div>',
+      "div",
+    );
+    const r = convertElement($el, $)!;
+    if (r.block.type !== "paragraph")
+      throw new Error("expected paragraph block");
+    expect(r.block.content).toBe(
+      '<p><span style="color: #cc0000">Hello {{ name }} {% if x %} &amp;&nbsp;</span></p>',
+    );
+  });
+
+  it("wraps paragraph font styles in linear time", () => {
+    expectLinear((n) => {
+      const inner = "<p>Copy</p><pre>\n\nSample</pre>".repeat(n);
+      const { $, $el } = firstEl(
+        `<div style="color:#cc0000">${inner}</div>`,
+        "div",
+      );
+      return () => convertElement($el, $);
+    }, 200);
   });
 
   it("applies text-align on the <p>", () => {
@@ -265,6 +357,35 @@ describe("convertElement — images", () => {
       expect(unknown.entry.note).toBe(
         "Image width 50% has no known column to resolve against; imported as full width.",
       );
+    });
+
+    it("uses the CSS width before the HTML width attribute", () => {
+      // A browser shows the style, so the attribute is only the fallback.
+      // `auto` and `100%` are responsive: they fill the column rather than
+      // pinning the attribute's pixels.
+      expect(
+        image('<img src="x" width="300" style="width:120px" />', 600).block
+          .width,
+      ).toBe(120);
+      expect(
+        image('<img src="x" width="300" style="width:100%" />', 600).block
+          .width,
+      ).toBe("full");
+      expect(
+        image('<img src="x" width="300" style="width:auto" />', 600).block
+          .width,
+      ).toBe("full");
+
+      const half = image('<img src="x" width="300" style="width:50%" />', 600);
+      expect(half.block.width).toBe(300);
+      expect(half.entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image width 50% imported as 300px, which keeps its size on a phone.",
+      });
+
+      expect(image('<img src="x" width="300" />', 600).block.width).toBe(300);
     });
 
     it("reads the room for an image-only link too", () => {
@@ -1300,6 +1421,18 @@ describe("isButtonCell", () => {
       "td",
     );
     expect(isButtonCell($el, $).match).toBe(false);
+  });
+
+  it("still matches a sole styled anchor inside otherwise empty wrappers", () => {
+    const { $, $el } = firstEl(
+      "<table><tr><td><div><p>" +
+        '<a href="https://shop.test/buy" style="background:#0b7285;padding:12px 20px">Buy</a>' +
+        "</p></div></td></tr></table>",
+      "td",
+    );
+    const r = isButtonCell($el, $);
+    expect(r.match).toBe(true);
+    expect(r.anchor?.attr("href")).toBe("https://shop.test/buy");
   });
 
   it("still matches an anchor carrying its own button styling in a whole-cell position", () => {
