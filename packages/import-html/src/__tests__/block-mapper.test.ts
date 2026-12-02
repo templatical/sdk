@@ -344,6 +344,32 @@ describe("convertElement — images", () => {
       );
     });
 
+    it("approximates CSS auto using the stated width when intrinsic size is unavailable", () => {
+      const sized = image(
+        '<img src="x" width="300" style="width:auto" />',
+        600,
+      );
+      expect(sized.block.width).toBe(300);
+      expect(sized.entry).toMatchObject({
+        status: "approximated",
+        note: expect.stringContaining("intrinsic size"),
+      });
+
+      const unstated = image('<img src="x" style="width:auto" />', 600);
+      expect(unstated.block.width).toBe("full");
+      expect(unstated.entry).toMatchObject({
+        status: "approximated",
+        note: expect.stringContaining("intrinsic size"),
+      });
+
+      const capped = image(
+        '<img src="x" width="900" style="width:auto" />',
+        600,
+      );
+      expect(capped.block.width).toBe("full");
+      expect(capped.entry.status).toBe("approximated");
+    });
+
     it("turns a percentage into px of the room, with a note", () => {
       const half = image('<img src="x" width="50%" />', 600);
       expect(half.block.width).toBe(300);
@@ -361,8 +387,8 @@ describe("convertElement — images", () => {
 
     it("uses the CSS width before the HTML width attribute", () => {
       // A browser shows the style, so the attribute is only the fallback.
-      // `auto` and `100%` are responsive: they fill the column rather than
-      // pinning the attribute's pixels.
+      // `auto` needs the unavailable intrinsic size and uses the stated
+      // attribute as an approximation; `100%` fills the column.
       expect(
         image('<img src="x" width="300" style="width:120px" />', 600).block
           .width,
@@ -374,7 +400,7 @@ describe("convertElement — images", () => {
       expect(
         image('<img src="x" width="300" style="width:auto" />', 600).block
           .width,
-      ).toBe("full");
+      ).toBe(300);
 
       const half = image('<img src="x" width="300" style="width:50%" />', 600);
       expect(half.block.width).toBe(300);

@@ -1133,18 +1133,31 @@ export function processTable(
       if (band) {
         const before = entries.length;
         for (const $inner of packaging) {
-          descended.push(
-            ...processTable(
-              $inner,
-              $,
-              entries,
-              warnings,
-              flattenInline,
-              "",
-              innerRoom,
-              null,
-            ),
+          const innerBlocks = processTable(
+            $inner,
+            $,
+            entries,
+            warnings,
+            flattenInline,
+            "",
+            innerRoom,
+            null,
           );
+          // A plain data table returns one HTML fallback and one report entry.
+          if (innerBlocks.length === 1 && innerBlocks[0].type === "html") {
+            if (band.color) {
+              innerBlocks[0].styles = {
+                ...innerBlocks[0].styles,
+                backgroundColor: band.color,
+              };
+            }
+            if (band.image) {
+              const entry = entries[entries.length - 1];
+              entry.status = "approximated";
+              entry.note = `${entry.note} The band background image ${band.image.image.url} was dropped from the HTML fallback.`;
+            }
+          }
+          descended.push(...innerBlocks);
         }
         const sectionEntries = entries
           .slice(before)
@@ -1155,8 +1168,19 @@ export function processTable(
         const droppedBand: number[] = [];
         const droppedOuter: { index: number; note: string }[] = [];
         let sectionIndex = 0;
-        for (const block of descended) {
-          if (block.type !== "section") continue;
+        for (const [blockIndex, block] of descended.entries()) {
+          const top =
+            fixedRoomBand && blockIndex === 0 ? wrapperPadding.top : 0;
+          const bottom =
+            fixedRoomBand && blockIndex === descended.length - 1
+              ? wrapperPadding.bottom
+              : 0;
+          if (block.type !== "section") {
+            if (top || bottom) {
+              insetBlock(block, { top, right: 0, bottom, left: 0 });
+            }
+            continue;
+          }
           const image = band.image ? copyImage(band.image.image) : undefined;
           const dropColor =
             Boolean(band.color) && Boolean(block.backgroundImage);
@@ -1192,11 +1216,6 @@ export function processTable(
             };
           }
           if (fixedRoomBand) {
-            const top = sectionIndex === 0 ? wrapperPadding.top : 0;
-            const bottom =
-              sectionIndex === sectionEntries.length - 1
-                ? wrapperPadding.bottom
-                : 0;
             if (top || bottom) {
               const prior = block.wrapper?.padding ?? emptyPadding();
               block.wrapper = {

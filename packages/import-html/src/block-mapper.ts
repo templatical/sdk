@@ -670,13 +670,14 @@ export function convertInlineRun(
 
 /**
  * An `<img>`'s shown width as `ImageBlock.width`: the CSS `width`, else the
- * HTML `width` attribute. The style is what a browser shows, including
- * `auto` and `100%`; the attribute applies only when no CSS width does. No
- * width, `auto`, or `100%` is `"full"`, as is a px width that reaches
- * `room`, the column less the image's side padding, when the caller knows
- * it. A percentage under 100% becomes px of `room` and pushes a note, since
- * a px width keeps its size on a phone where a percentage shrinks with the
- * column; with no `room` to resolve against it is `"full"`.
+ * HTML `width` attribute. The style is what a browser shows; the attribute
+ * applies only when no CSS width does. An `auto` width needs the image's
+ * intrinsic size, which this block cannot store, so its stated attribute
+ * width is an approximation. No width or `100%` is `"full"`, as is a px width
+ * that reaches `room`, the column less the image's side padding, when the
+ * caller knows it. A percentage under 100% becomes px of `room` and pushes a
+ * note, since a px width keeps its size on a phone where a percentage shrinks
+ * with the column; with no `room` to resolve against it is `"full"`.
  */
 function resolveImageWidth(
   values: (string | undefined)[],
@@ -686,9 +687,15 @@ function resolveImageWidth(
   for (const raw of values) {
     const value = (raw ?? "").trim();
     if (!value) continue;
-    // An explicit `auto` is responsive. Falling through would pin the HTML
-    // attribute's pixels, which a browser does not show.
-    if (value.toLowerCase() === "auto") return "full";
+    if (value.toLowerCase() === "auto") {
+      const stated = parsePxValue(values[1]);
+      const width =
+        stated > 0 && (room === undefined || stated < room) ? stated : "full";
+      notes.push(
+        `Image width auto uses an unavailable intrinsic size; imported as ${width === "full" ? "full width" : `${width}px from the stated width`}.`,
+      );
+      return width;
+    }
     const percent = value.match(/^(\d+(?:\.\d+)?)\s*%$/);
     if (percent) {
       const share = parseFloat(percent[1]);
