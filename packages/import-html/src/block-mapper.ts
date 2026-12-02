@@ -358,8 +358,7 @@ function isHtmlWhitespace(char: string | undefined): boolean {
   return char !== undefined && HTML_WHITESPACE.has(char);
 }
 
-function isAsciiLetter(char: string | undefined): boolean {
-  if (char === undefined) return false;
+function isAsciiLetter(char: string): boolean {
   const code = char.charCodeAt(0);
   return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
 }
@@ -370,8 +369,9 @@ function isAsciiLetter(char: string | undefined): boolean {
  */
 function endOfTag(html: string, start: number): number {
   let quote = "";
-  for (let index = start + 1; index < html.length; index++) {
-    const char = html[index] ?? "";
+  let index = start + 1;
+  for (; index < html.length; index++) {
+    const char = html[index];
     if (quote) {
       if (char === quote) quote = "";
       continue;
@@ -380,9 +380,9 @@ function endOfTag(html: string, start: number): number {
       quote = char;
       continue;
     }
-    if (char === ">") return index;
+    if (char === ">") break;
   }
-  return html.length;
+  return index;
 }
 
 /**
@@ -394,7 +394,6 @@ function paragraphTagKind(
   html: string,
   index: number,
 ): "open" | "close" | null {
-  if (html[index] !== "<") return null;
   let cursor = index + 1;
   let close = false;
   if (html[cursor] === "/") {
@@ -416,8 +415,8 @@ function isSelfClosingTag(html: string, start: number, gt: number): boolean {
 
 /** A `<` that begins a tag, as opposed to `a < b`. */
 function isMarkupTag(html: string, index: number): boolean {
-  const next = html[index + 1];
-  if (next === "/") return isAsciiLetter(html[index + 2]);
+  const next = html.charAt(index + 1);
+  if (next === "/") return isAsciiLetter(html.charAt(index + 2));
   if (next === "!" || next === "?") return true;
   return isAsciiLetter(next);
 }
@@ -468,8 +467,6 @@ function applyFontStylesToParagraphs(html: string, spanStyle: string): string {
     }
 
     const gt = endOfTag(html, index);
-    if (gt >= html.length) break;
-
     if (kind === "open" && !isSelfClosingTag(html, index, gt)) {
       opens.push(gt + 1);
     } else if (kind === "close") {
@@ -1447,10 +1444,7 @@ function isWholeCellAnchor(
   $el: Cheerio<Element>,
   $anchor: Cheerio<Element>,
 ): boolean {
-  if (
-    normalizeCellText($el.text() ?? "") !==
-    normalizeCellText($anchor.text() ?? "")
-  ) {
+  if (normalizeCellText($el.text()) !== normalizeCellText($anchor.text())) {
     return false;
   }
 
