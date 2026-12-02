@@ -100,11 +100,10 @@ function usableWidth(width: ColumnWidth): ColumnWidth | null {
  * The width a column host declares, read from the strongest signal it carries.
  *
  * Priority is by how specifically each signal states a *column's* share: an
- * `mj-column-*` class names it outright; `max-width` is the cap that decides
- * an inline-block column's rendered width and so wins over the `width:100%`
- * sitting beside it; a `width` style and the legacy `width` attribute come
- * last, style before attribute because CSS beats a presentational attribute in
- * every browser.
+ * `mj-column-*` class names it outright; a px `max-width` caps a px style
+ * width, while it supplies the width for a fluid `width:100%`; a `width` style
+ * and the legacy `width` attribute come last, style before attribute because
+ * CSS beats a presentational attribute in every browser.
  *
  * Takes primitives rather than a Cheerio node so the whole ratio decision is
  * testable without a DOM.
@@ -114,12 +113,14 @@ export function readColumnWidth(
   styles: Record<string, string>,
   widthAttr: string | undefined,
 ): ColumnWidth | null {
-  return (
-    parseColumnClass(className) ??
-    parseWidth(styles["max-width"]) ??
-    parseWidth(styles.width) ??
-    parseWidth(widthAttr)
-  );
+  const columnClass = parseColumnClass(className);
+  if (columnClass) return columnClass;
+  const cap = parseWidth(styles["max-width"]);
+  const width = parseWidth(styles.width);
+  if (cap?.unit === "px" && width?.unit === "px") {
+    return { unit: "px", value: Math.min(cap.value, width.value) };
+  }
+  return cap ?? width ?? parseWidth(widthAttr);
 }
 
 /**
