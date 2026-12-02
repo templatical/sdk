@@ -626,6 +626,7 @@ function handleKeydown(event: KeyboardEvent): void {
             class="tpl:flex tpl:shrink-0 tpl:justify-end tpl:gap-2 tpl:p-5 tpl:pt-4"
           >
             <button
+              type="button"
               class="tpl:cursor-pointer tpl:rounded-md tpl:border tpl:px-3 tpl:py-1.5 tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150"
               style="
                 border-color: var(--tpl-border);
@@ -638,6 +639,7 @@ function handleKeydown(event: KeyboardEvent): void {
               {{ t.mediaLibrary.cancel }}
             </button>
             <button
+              type="button"
               class="tpl:cursor-pointer tpl:rounded-md tpl:px-3 tpl:py-1.5 tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150 tpl:hover:bg-[var(--tpl-primary-hover)] tpl:disabled:cursor-not-allowed tpl:disabled:opacity-50"
               style="
                 background-color: var(--tpl-primary);
