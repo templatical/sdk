@@ -1010,6 +1010,25 @@ describe("strings import in process", () => {
     expect(read(file).blocks[3].l10n).toBeUndefined();
   });
 
+  it("keeps a translation when a copy of the field without text follows it", () => {
+    const data = exported();
+    const entry = data.strings.find((s) => s.id === "missing/content")!;
+    const tag = '<x id="1"/>';
+    const { text: _omitted, ...copy } = entry;
+    const strings = join(dir, "strings.json");
+    write(strings, {
+      ...data,
+      strings: [{ ...entry, text: `Hallo ${tag} Sable` }, copy],
+    });
+    expect(runStrings(parseArgs(["strings", "import", file, strings]))).toBe(0);
+    expect(stdout.join("")).toBe(
+      `Applied 1 strings to ${file}\n  Skipped missing/content: missing\n`,
+    );
+    expect(read(file).blocks[0].l10n.de.text.content.value).toBe(
+      "Hallo {{name}} Sable",
+    );
+  });
+
   it("applies the last entry when a strings file lists a field twice", () => {
     const data = exported();
     const entry = data.strings.find((s) => s.id === "missing/content")!;
