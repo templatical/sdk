@@ -96,7 +96,12 @@ function tagRanges(
               pattern.lastIndex = cursor;
               let match = pattern.exec(segment);
               while (match && match[0].length === 0) {
-                pattern.lastIndex = match.index + 1;
+                pattern.lastIndex =
+                  match.index +
+                  ((pattern.unicode || pattern.flags.includes("v")) &&
+                  (segment.codePointAt(match.index) ?? 0) > 0xffff
+                    ? 2
+                    : 1);
                 match = pattern.exec(segment);
               }
               nextMatches[index] = match
@@ -321,23 +326,31 @@ function maskTranslation(
   syntax: SyntaxPreset,
   format: Format,
   options?: { doNotTranslate?: readonly string[] },
+  attributeTokens?: readonly boolean[],
 ): string | null {
   const ranges = maskingRanges(text, syntax, format, options);
   const used = new Set<number>();
-  const claim = (matches: (token: string) => boolean) => {
+  const claim = (range: Range, matches: (token: string) => boolean) => {
     const index = tokens.findIndex(
-      (token, i) => !used.has(i) && matches(token),
+      (token, i) =>
+        !used.has(i) &&
+        (attributeTokens === undefined ||
+          attributeTokens[i] === range.attribute) &&
+        matches(token),
     );
     if (index >= 0) used.add(index);
     return index;
   };
   // Exact spellings first, so another spelling of a term keeps its own bytes.
   const indexes = ranges.map((range) =>
-    claim((token) => token === range.markup),
+    claim(range, (token) => token === range.markup),
   );
   ranges.forEach((range, i) => {
     if (indexes[i] < 0 && range.term !== undefined && format === "html")
-      indexes[i] = claim((token) => decodeHtmlEntities(token) === range.term);
+      indexes[i] = claim(
+        range,
+        (token) => decodeHtmlEntities(token) === range.term,
+      );
   });
   // A term beyond the protected occurrences is plain text; a tag isn't.
   if (
@@ -395,8 +408,12 @@ function eligibleFields(
       if (
         typeof source !== "string" ||
         source === "" ||
-        Object.keys(layer?.set ?? {}).some(
-          (key) => key === path || path.startsWith(`${key}.`),
+        Object.entries(layer?.set ?? {}).some(
+          ([key, replacement]) =>
+            (key === path || path.startsWith(`${key}.`)) &&
+            (key === path
+              ? replacement
+              : readPath(replacement, path.slice(key.length + 1))) !== source,
         )
       )
         continue;
@@ -445,7 +462,12 @@ export function localeStrings(
     blockId?: string;
     doNotTranslate?: readonly string[];
   },
-): { strings: LocaleString[]; tokens: Record<string, string[]> } {
+): {
+  strings: LocaleString[];
+  tokens: Record<string, string[]>;
+  /** Target values and source hashes at extraction, or null when absent; round-trips through JSON. */
+  targets: Record<string, LocalizedText | null>;
+} {
   // Coverage lists every eligible field (its default isn't empty), so only
   // gaps need it to select.
   const coverage =
@@ -456,6 +478,7 @@ export function localeStrings(
     coverage && new Set([...coverage.missing, ...coverage.stale]);
   const strings: LocaleString[] = [];
   const tokens: Record<string, string[]> = {};
+  const targets: Record<string, LocalizedText | null> = {};
   for (const [id, field] of eligibleFields(
     content,
     locale,
@@ -481,6 +504,12 @@ export function localeStrings(
           options.syntax,
           field.format,
           options,
+          maskingRanges(
+            field.source,
+            options.syntax,
+            field.format,
+            options,
+          ).map((range) => range.attribute),
         )
       : undefined;
     strings.push({
@@ -491,8 +520,9 @@ export function localeStrings(
       ...(text === undefined || text === null ? {} : { text }),
     });
     tokens[id] = masked.tokens;
+    targets[id] = field.text ? { ...field.text } : null;
   }
-  return { strings, tokens };
+  return { strings, tokens, targets };
 }
 
 /** Build locale operations without mutating content; preserve each extraction hash. */
@@ -504,13 +534,16 @@ export function applyLocaleStrings(
     definitions?: readonly CustomBlockDefinition[];
     syntax: SyntaxPreset;
     tokens: Record<string, string[]>;
+    /** Extraction-time target values and source hashes, including null for absent targets; round-trips through JSON. */
+    targets?: Record<string, LocalizedText | null>;
     doNotTranslate?: readonly string[];
   },
 ): {
   operations: Operation[];
   rejected: {
     id: string;
-    reason: "tags_changed" | "unknown_field" | "not_translatable";
+    reason:
+      "tags_changed" | "unknown_field" | "not_translatable" | "target_changed";
   }[];
 } {
   const fields = eligibleFields(content, locale, options.definitions);
@@ -525,11 +558,15 @@ export function applyLocaleStrings(
   };
   walk(content.blocks);
   const grouped = new Map<string, Record<string, LocalizedText>>();
+  const blockExpected = new Map<string, Record<string, LocalizedText | null>>();
   let settingsText: Record<string, LocalizedText> | undefined;
+  const settingsExpected: Record<string, LocalizedText | null> = {};
   const rejected: {
     id: string;
-    reason: "tags_changed" | "unknown_field" | "not_translatable";
+    reason:
+      "tags_changed" | "unknown_field" | "not_translatable" | "target_changed";
   }[] = [];
+  const targets = options.targets;
   for (const value of values) {
     const field = fields.get(value.id);
     if (!field) {
@@ -553,6 +590,16 @@ export function applyLocaleStrings(
       });
       continue;
     }
+    const expected = targets?.[value.id];
+    if (
+      targets &&
+      Object.hasOwn(targets, value.id) &&
+      (field.text?.value !== (expected?.value ?? undefined) ||
+        field.text?.sourceHash !== (expected?.sourceHash ?? undefined))
+    ) {
+      rejected.push({ id: value.id, reason: "target_changed" });
+      continue;
+    }
     const tokens = Object.hasOwn(options.tokens, value.id)
       ? options.tokens[value.id]
       : undefined;
@@ -560,8 +607,16 @@ export function applyLocaleStrings(
     if (
       !tokens ||
       text === null ||
-      maskTranslation(text, tokens, options.syntax, field.format, options) ===
-        null
+      maskTranslation(
+        text,
+        tokens,
+        options.syntax,
+        field.format,
+        options,
+        maskingRanges(field.source, options.syntax, field.format, options).map(
+          (range) => range.attribute,
+        ),
+      ) === null
     ) {
       rejected.push({ id: value.id, reason: "tags_changed" });
       continue;
@@ -571,12 +626,28 @@ export function applyLocaleStrings(
         ? (settingsText ??= {})
         : (grouped.get(field.target.blockId) ?? {});
     texts[field.path] = { value: text, sourceHash: value.sourceHash };
-    if (field.target.kind === "block") grouped.set(field.target.blockId, texts);
+    if (field.target.kind === "block") {
+      grouped.set(field.target.blockId, texts);
+      const expectedText = blockExpected.get(field.target.blockId) ?? {};
+      expectedText[field.path] = expected ?? field.text ?? null;
+      blockExpected.set(field.target.blockId, expectedText);
+    } else settingsExpected[field.path] = expected ?? field.text ?? null;
   }
   const operations: Operation[] = [];
   for (const [blockId, text] of grouped)
-    operations.push({ op: "updateBlockLocale", blockId, locale, text });
+    operations.push({
+      op: "updateBlockLocale",
+      blockId,
+      locale,
+      text,
+      expect: { text: blockExpected.get(blockId)! },
+    });
   if (settingsText)
-    operations.push({ op: "updateSettingsLocale", locale, text: settingsText });
+    operations.push({
+      op: "updateSettingsLocale",
+      locale,
+      text: settingsText,
+      expect: { text: settingsExpected },
+    });
   return { operations, rejected };
 }
