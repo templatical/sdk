@@ -6,6 +6,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -64,13 +65,19 @@ export function readTemplateFile(file: string, cwd = process.cwd()): unknown {
   }
 }
 
-/** Write a template, creating the parent directory. Returns the path written. */
+/**
+ * Write a template, creating the parent directory. Returns the path the
+ * caller asked for, even when a symbolic link was written through.
+ */
 export function writeTemplateFile(
   file: string,
   content: unknown,
   cwd = process.cwd(),
 ): string {
-  const path = resolveFrom(file, cwd);
+  const requested = resolveFrom(file, cwd);
+  // A symbolic link is written through to its target, so the link survives
+  // and every other path to the shared template sees the change.
+  const path = existsSync(requested) ? realpathSync(requested) : requested;
   const directory = dirname(path);
   mkdirSync(directory, { recursive: true });
   const body = `${JSON.stringify(content, null, 2)}\n`;
@@ -81,14 +88,20 @@ export function writeTemplateFile(
     `.${basename(path)}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`,
   );
   try {
-    writeFileSync(tmp, body, "utf8");
-    // The temp file is created under the process umask. Copy the target's
-    // permission bits onto it before the rename, which keeps that mode.
-    if (existsSync(path)) chmodSync(tmp, statSync(path).mode & 0o7777);
+    // Replacing a file: create the temp file owner-only and exclusively, so
+    // no other user can read the new contents before it takes the target's
+    // mode. A new file is created at the default mode it keeps anyway.
+    const existing = existsSync(path) ? statSync(path).mode & 0o7777 : null;
+    writeFileSync(tmp, body, {
+      encoding: "utf8",
+      mode: existing === null ? 0o666 : 0o600,
+      flag: "wx",
+    });
+    if (existing !== null) chmodSync(tmp, existing);
     renameSync(tmp, path);
   } catch (error) {
     rmSync(tmp, { force: true });
     throw error;
   }
-  return path;
+  return requested;
 }

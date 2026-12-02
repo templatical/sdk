@@ -60,10 +60,12 @@ function withoutElements(html: string, tag: string): string {
 function markupClassTokens(html: string): string[] {
   const stripped = withoutElements(withoutElements(html, "style"), "script");
   const tokens: string[] = [];
-  const re = /\bclass\s*=\s*(["'])([^"']*)\1/gi;
+  // A real `class` attribute only (not `data-class`), quoted or unquoted, the
+  // same tokens the template-tools CLI reads when it routes a file here.
+  const re = /(?<![\w-])class\s*=\s*(?:(["'])([^"']*)\1|([^\s"'=<>`]+))/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(stripped))) {
-    tokens.push(...m[2].trim().split(/\s+/).filter(Boolean));
+    tokens.push(...(m[2] ?? m[3]).trim().split(/\s+/).filter(Boolean));
   }
   return tokens;
 }

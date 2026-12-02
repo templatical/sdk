@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   chmodSync,
+  lstatSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   statSync,
+  symlinkSync,
+  writeFileSync as realWriteFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,6 +16,8 @@ import { writeTemplateFile } from "../src/cli/io";
 const failWrite = vi.hoisted(() => ({
   current: false,
   dest: "",
+  /** The mode each temp file existed with straight after its write. */
+  tempModes: [] as number[],
 }));
 
 vi.mock("node:fs", async () => {
@@ -33,6 +38,9 @@ vi.mock("node:fs", async () => {
         throw error;
       }
       actual.writeFileSync(path, data, options);
+      if (target.endsWith(".tmp")) {
+        failWrite.tempModes.push(actual.statSync(target).mode & 0o777);
+      }
       if (failWrite.current) {
         const error = new Error("ENOSPC: no space left on device");
         (error as NodeJS.ErrnoException).code = "ENOSPC";
@@ -49,6 +57,7 @@ describe("writeTemplateFile", () => {
     dir = mkdtempSync(join(tmpdir(), "tt-io-"));
     failWrite.current = false;
     failWrite.dest = "";
+    failWrite.tempModes = [];
   });
 
   afterEach(() => {
@@ -103,5 +112,36 @@ describe("writeTemplateFile", () => {
     } finally {
       process.umask(previous);
     }
+  });
+
+  it("never leaves the new contents readable before the final mode is set", () => {
+    if (process.platform === "win32") return;
+    const previous = process.umask(0o022);
+    try {
+      const file = join(dir, "template.json");
+      writeTemplateFile(file, { keep: true });
+      chmodSync(file, 0o600);
+      writeTemplateFile(file, { keep: false });
+      // A new file starts at its final default mode; a replacement starts
+      // owner-only and takes the target's mode afterwards.
+      expect(failWrite.tempModes).toEqual([0o644, 0o600]);
+      expect(statSync(file).mode & 0o777).toBe(0o600);
+    } finally {
+      process.umask(previous);
+    }
+  });
+
+  it("writes through a symbolic link and keeps the link", () => {
+    if (process.platform === "win32") return;
+    const target = join(dir, "shared.json");
+    realWriteFileSync(target, "{}\n");
+    const link = join(dir, "link.json");
+    symlinkSync(target, link);
+    expect(writeTemplateFile(link, { keep: false })).toBe(link);
+    expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(readFileSync(target, "utf8")).toBe(
+      `${JSON.stringify({ keep: false }, null, 2)}\n`,
+    );
+    expect(readdirSync(dir).sort()).toEqual(["link.json", "shared.json"]);
   });
 });
