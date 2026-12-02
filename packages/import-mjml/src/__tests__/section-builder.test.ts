@@ -861,7 +861,7 @@ describe("buildSection", () => {
     expect(section.children[0][0].type).toBe("html");
     const entry = entries.find((e) => e.status === "html-fallback")!;
     expect(entry.note).toBe(
-      "MJML forbids <mj-section> inside <mj-column>; the nested section's markup is preserved as an html block.",
+      "MJML forbids <mj-section> inside <mj-column>; the nested section is an html block, with <mj-section>, <mj-column> flattened into HTML.",
     );
   });
 
@@ -877,7 +877,7 @@ describe("buildSection", () => {
       sourceTag: "mj-wrapper",
       templaticalBlockType: "html",
       status: "html-fallback",
-      note: "MJML forbids <mj-wrapper> inside <mj-column>; the nested wrapper's markup is preserved as an html block.",
+      note: "MJML forbids <mj-wrapper> inside <mj-column>; the nested wrapper is an html block, with <mj-wrapper>, <mj-section>, <mj-column> flattened into HTML.",
     });
   });
 

@@ -33,6 +33,7 @@ import { convertElement, listConverted } from "./block-mapper";
 import {
   baseFields,
   convertHtmlFallback,
+  fallbackTagList,
   mjmlHorizontalInset,
   mjmlVerticalPadding,
   readBorder,
@@ -254,7 +255,7 @@ function convertColumnChildren(
         sourceTag: tag,
         templaticalBlockType: "html",
         status: "html-fallback",
-        note: `MJML forbids <${tag}> inside <mj-column>; the nested ${noun}'s markup is preserved as an html block.`,
+        note: `MJML forbids <${tag}> inside <mj-column>; the nested ${noun} is an html block, with ${fallbackTagList(unit.$el)} flattened into HTML.`,
       });
       continue;
     }
