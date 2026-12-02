@@ -111,6 +111,27 @@ describe("MediaBreadcrumb", () => {
     expect(wrapper.emitted("navigate")?.[1]).toEqual(["photos"]);
     expect(wrapper.findAll("button")).toHaveLength(2);
   });
+
+  it("keeps every breadcrumb navigation button from submitting a host form", async () => {
+    const form = document.createElement("form");
+    document.body.appendChild(form);
+    const wrapper = mount(MediaBreadcrumb, {
+      props: { folders: tree, currentFolderId: "2024" },
+      attachTo: form,
+    });
+    wrappers.push(wrapper);
+
+    const buttons = wrapper.findAll("button");
+    expect(buttons.map((button) => button.element.type)).toEqual([
+      "button",
+      "button",
+    ]);
+    expect(buttons.map((button) => button.text())).toEqual([
+      "All Files",
+      "Photos",
+    ]);
+    expect(wrapper.find("span").text()).toBe("2024");
+  });
 });
 
 describe("MediaUploadZone", () => {

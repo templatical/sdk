@@ -586,6 +586,62 @@ describe("MediaEditModal failures stay visible", () => {
     cropGetResult.mockReset();
   });
 
+  it("uses the last visible crop when the export result omits coordinates", async () => {
+    const box = { left: 20, top: 30, width: 250, height: 180 };
+    const save = vi
+      .fn<MediaEditSave>()
+      .mockResolvedValueOnce("replaced")
+      .mockResolvedValueOnce("saved");
+    const { wrapper } = mountEdit(createAsset(), { save });
+    await nextTick();
+    await loadImage(wrapper);
+    await moveCrop(wrapper, box);
+    cropGetResult.mockImplementation(() => ({
+      canvas: SOURCE_CANVAS,
+      coordinates: null as never,
+    }));
+
+    buttonByText("Save").click();
+    await flushPromises();
+    expect(save.mock.calls[0][3]?.file.name).toBe("hero.jpg");
+    expect(errorText()).toBe("Couldn't save your changes. Try again.");
+
+    buttonByText("Save").click();
+    await flushPromises();
+    expect(save.mock.calls[1]).toEqual([
+      "hero",
+      "hero.jpg",
+      "Launch hero",
+      undefined,
+    ]);
+    expect(canvasToFile).toHaveBeenCalledTimes(1);
+    expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
+  it("exports with a fallback source name when an unnamed image is renamed", async () => {
+    const { wrapper, save } = mountEdit(createAsset({ filename: undefined }));
+    await nextTick();
+    await loadImage(wrapper);
+    await moveCrop(wrapper, { left: 20, top: 30, width: 250, height: 180 });
+    const filename = document.querySelector<HTMLInputElement>(
+      "#tpl-media-filename",
+    )!;
+    filename.value = "renamed.jpg";
+    filename.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+
+    buttonByText("Save").click();
+    await flushPromises();
+
+    expect(canvasToFile).toHaveBeenCalledWith(
+      SOURCE_CANVAS,
+      "image",
+      expect.objectContaining({ mimeType: "image/jpeg" }),
+    );
+    expect(save.mock.calls[0][1]).toBe("renamed.jpg");
+    expect(save.mock.calls[0][3]?.file).toBeInstanceOf(File);
+  });
+
   it("keeps a crop made while saving after the submitted crop was replaced", async () => {
     const cropA = { left: 10, top: 20, width: 100, height: 80 };
     const cropB = { left: 40, top: 50, width: 140, height: 90 };
@@ -680,6 +736,42 @@ describe("MediaEditModal failures stay visible", () => {
     );
     expect(save.mock.calls[1][3]?.file).toBeInstanceOf(File);
     expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
+  it("clears a submitted resize after the dialog is reopened during a pending save", async () => {
+    const scaled = { width: 300, height: 225 } as HTMLCanvasElement;
+    resizeCanvas.mockImplementation(() => scaled);
+    let finish!: (result: MediaEditSaveResult) => void;
+    const save = vi.fn<MediaEditSave>(
+      () =>
+        new Promise<MediaEditSaveResult>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { wrapper } = mountEdit(createAsset(), { save });
+    await nextTick();
+    await loadImage(wrapper);
+    await typeMaxWidth("300");
+
+    buttonByText("Save").click();
+    await nextTick();
+    expect(save.mock.calls[0][3]?.file).toBeInstanceOf(File);
+
+    await wrapper.setProps({ visible: false });
+    await wrapper.setProps({ visible: true });
+    await typeMaxWidth("300");
+    finish("replaced");
+    await flushPromises();
+
+    expect(
+      document.querySelectorAll<HTMLInputElement>('input[type="number"]')[0]
+        ?.value,
+    ).toBe("");
+    save.mockImplementationOnce(async () => "saved");
+    buttonByText("Save").click();
+    await flushPromises();
+    expect(save.mock.calls[1][3]).toBeUndefined();
+    expect(canvasToFile).toHaveBeenCalledTimes(1);
   });
 
   it("ignores Cancel, Escape and the backdrop while a save is in flight", async () => {
