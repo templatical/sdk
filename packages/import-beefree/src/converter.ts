@@ -905,7 +905,8 @@ function processRow(
       },
       entries,
       warnings,
-      percentageMediaColumnWidth(contentWidths[index] ?? 0, columnPadding),
+      // One content width per resolved column, so every index has one.
+      percentageMediaColumnWidth(contentWidths[index]!, columnPadding),
     );
     foldColumnPadding(blocks, columnPadding);
     return blocks;

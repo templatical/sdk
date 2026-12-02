@@ -4406,6 +4406,22 @@ describe("percentage media width", () => {
     });
   });
 
+  it("keeps a fullwidth image full even when its computed width is a percentage", () => {
+    const { block, report } = halfColumns(
+      {
+        type: "mailup-bee-newsletter-modules-image",
+        descriptor: {
+          image: { src: "https://example.com/photo.png", alt: "Photo" },
+          computedStyle: { class: "center fullwidth", width: "50%" },
+        },
+      },
+      { "padding-left": "20px", "padding-right": "20px" },
+    );
+
+    expect(block.type === "image" && block.width).toBe("full");
+    expect(report.entries[0].status).toBe("converted");
+  });
+
   it("resolves a 50% image in a padded single column to 280px", () => {
     const { content, report } = imported({
       columns: [

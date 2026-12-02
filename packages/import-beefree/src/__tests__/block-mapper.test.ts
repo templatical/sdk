@@ -1142,6 +1142,23 @@ describe("convertModule", () => {
       );
     });
 
+    it("keeps a comment token and strips markup after an unclosed token", () => {
+      const label = (html: string) => {
+        const { block } = convertModule(
+          makeModule("mailup-bee-newsletter-modules-button", {
+            button: { label: html },
+          }),
+          [],
+        );
+        return block.type === "button" ? block.text : null;
+      };
+
+      expect(label("<strong>{# a > b #}Buy</strong>")).toBe("{# a > b #}Buy");
+      expect(label("{{ name <b>Hi</b> {{ more <i>x</i>")).toBe(
+        "{{ name Hi {{ more x",
+      );
+    });
+
     it("uses default styles when no button descriptor", () => {
       const warnings: string[] = [];
       const mod = makeModule("mailup-bee-newsletter-modules-button", {});
