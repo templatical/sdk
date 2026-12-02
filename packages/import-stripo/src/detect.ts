@@ -1,3 +1,4 @@
+import { load } from "cheerio";
 const EDITOR_TOKENS = new Set([
   "esd-stripe",
   "esd-structure",
@@ -59,12 +60,19 @@ function withoutElements(html: string, tag: string): string {
  */
 function markupClassTokens(html: string): string[] {
   const stripped = withoutElements(withoutElements(html, "style"), "script");
+  // Parsed elements only: a `class=` inside another attribute's value (an
+  // href query, say) or a `data-class` attribute is not a class. Quoted and
+  // unquoted values both count, as in the template-tools CLI's routing.
+  // htmlparser2 (cheerio's `xml` mode, HTML rules) keeps every element as
+  // written; the HTML5 parser drops a `<td>` outside a table.
+  const $ = load(stripped, { xml: { xmlMode: false } });
   const tokens: string[] = [];
-  const re = /\bclass\s*=\s*(["'])([^"']*)\1/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(stripped))) {
-    tokens.push(...m[2].trim().split(/\s+/).filter(Boolean));
-  }
+  $("[class]").each((_, element) => {
+    // `[class]` matched, so the attribute is there.
+    tokens.push(
+      ...String($(element).attr("class")).split(/\s+/).filter(Boolean),
+    );
+  });
   return tokens;
 }
 

@@ -13,7 +13,7 @@ const tr: typeof en = {
   },
   "a11y.img-alt-too-long": {
     message: "Alternatif metin çok uzun (uzunluk: {length}).",
-    suggestion: "Alternatif metni {max} karakterin altında tutun.",
+    suggestion: "Alternatif metni en fazla {max} karakterle sınırlayın.",
   },
   "a11y.img-decorative-needs-empty-alt": {
     message: "Dekoratif görselin alternatif metni var.",

@@ -1,6 +1,8 @@
 // Argv parsing for the CLI. Deliberately hand-rolled: the package has no
 // runtime dependency for this, and the surface is a dozen flags.
 
+import { UsageError } from "./io";
+
 const LOCALIZATION_VALUE_FLAGS = new Set([
   "locale",
   "only",
@@ -58,14 +60,26 @@ export function parseArgs(argv: string[]): ParsedArgs {
       json = true;
       continue;
     }
-    // A value flag at the end of argv has no value; record it as present so the
-    // command reports a useful usage error rather than reading `undefined`.
-    flags[bare] =
-      VALUE_FLAGS.has(bare) &&
-      i + 1 < argv.length &&
-      !(LOCALIZATION_VALUE_FLAGS.has(bare) && argv[i + 1].startsWith("-"))
-        ? argv[++i]
-        : true;
+    if (VALUE_FLAGS.has(bare)) {
+      const next = argv[i + 1];
+      // A following option is not an operand. A value that starts with "-"
+      // is written as `--flag=value`. A localization flag with no operand
+      // stays present (`true`) so the command reports its own message. Any
+      // other value flag with no operand is misuse: callers would treat it
+      // as absent and apply the default, including editing whatever
+      // directory the process is in.
+      const missing = next === undefined || next.startsWith("-");
+      if (missing) {
+        if (LOCALIZATION_VALUE_FLAGS.has(bare)) {
+          flags[bare] = true;
+          continue;
+        }
+        throw new UsageError(`${arg} needs a value.`);
+      }
+      flags[bare] = argv[++i];
+      continue;
+    }
+    flags[bare] = true;
   }
 
   return { command: positional.shift(), positional, json, flags };

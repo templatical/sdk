@@ -840,6 +840,58 @@ describe("strings import diagnostics", () => {
 });
 
 describe("strings import inline styles", () => {
+  it("rejects a translated list when the default is a paragraph", () => {
+    const content = fixture();
+    content.blocks = [
+      createParagraphBlock({ id: "copy", content: "<p>Hello</p>" }),
+    ];
+    write(file, content);
+    const data = exported();
+    data.strings[0].text = "<ul><li>Hallo</li></ul>";
+    const strings = join(dir, "strings.json");
+    write(strings, data);
+    const result = run("import", file, strings, "--json");
+    expect(result.status).toBe(1);
+    expect(JSON.parse(result.stdout)).toEqual({
+      applied: 0,
+      rejected: [{ id: "copy/content", reason: "unsafe_html" }],
+      skipped: [],
+      file,
+    });
+    expect(read(file).blocks[0].l10n).toBeUndefined();
+  });
+
+  it.each([
+    ["unordered", "<ul><li>Hello</li></ul>", "<ul><li>Hallo</li></ul>"],
+    ["ordered", "<ol><li>Hello</li></ol>", "<ol><li>Hallo</li></ol>"],
+  ])(
+    "round-trips an existing %s list when only its words change",
+    (_kind, source, translated) => {
+      const content = fixture();
+      content.blocks = [
+        createParagraphBlock({
+          id: "copy",
+          content: source,
+        }),
+      ];
+      write(file, content);
+      const data = exported();
+      expect(data.strings[0].source).toBe(source);
+      data.strings[0].text = translated;
+      const strings = join(dir, "strings.json");
+      write(strings, data);
+      const result = run("import", file, strings, "--json");
+      expect(result.status, result.stderr).toBe(0);
+      expect(JSON.parse(result.stdout)).toEqual({
+        applied: 1,
+        rejected: [],
+        skipped: [],
+        file,
+      });
+      expect(read(file).blocks[0].l10n.de.text.content.value).toBe(translated);
+    },
+  );
+
   it.each([
     ["<p>Hello</p>", '<p style="color:red">Hallo</p>', false],
     [

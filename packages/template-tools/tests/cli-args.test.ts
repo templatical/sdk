@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseArgs } from "../src/cli/args";
+import { UsageError } from "../src/cli/io";
 
 describe("parseArgs", () => {
   it("reads the command and positionals", () => {
@@ -16,7 +17,14 @@ describe("parseArgs", () => {
   });
 
   it("reads value flags and their values", () => {
-    const a = parseArgs(["render", "x.json", "--format", "html", "-o", "out.html"]);
+    const a = parseArgs([
+      "render",
+      "x.json",
+      "--format",
+      "html",
+      "-o",
+      "out.html",
+    ]);
     expect(a.flags.format).toBe("html");
     expect(a.flags.o).toBe("out.html");
   });
@@ -33,10 +41,71 @@ describe("parseArgs", () => {
   });
 
   it("supports --flag=value", () => {
-    expect(parseArgs(["render", "x.json", "--format=mjml"]).flags.format).toBe("mjml");
+    expect(parseArgs(["render", "x.json", "--format=mjml"]).flags.format).toBe(
+      "mjml",
+    );
   });
 
   it("returns no command for an empty argv", () => {
     expect(parseArgs([]).command).toBeUndefined();
+  });
+
+  it("rejects a value flag that has no operand", () => {
+    expect(() =>
+      parseArgs(["edit", "template.json", "--ops", "operations.json", "--cwd"]),
+    ).toThrow(new UsageError("--cwd needs a value."));
+    expect(() =>
+      parseArgs(["edit", "template.json", "--ops", "operations.json", "--op"]),
+    ).toThrow(new UsageError("--op needs a value."));
+    expect(() =>
+      parseArgs(["edit", "template.json", "--op", "{}", "--ops"]),
+    ).toThrow(new UsageError("--ops needs a value."));
+  });
+
+  it("keeps the default when a value flag is absent", () => {
+    const args = parseArgs([
+      "edit",
+      "template.json",
+      "--ops",
+      "operations.json",
+    ]);
+    expect(args.flags.cwd).toBeUndefined();
+    expect(args.flags.op).toBeUndefined();
+    expect(args.flags.ops).toBe("operations.json");
+  });
+
+  it("keeps an explicit empty operand", () => {
+    expect(parseArgs(["edit", "t.json", "--op", ""]).flags.op).toBe("");
+    expect(parseArgs(["edit", "t.json", "--op="]).flags.op).toBe("");
+  });
+
+  it("records a trailing localization flag as present without a value", () => {
+    // validate/render reject this with "--locale needs a language tag."
+    const trailing = parseArgs(["validate", "t.json", "--locale"]);
+    expect(trailing.flags.locale).toBe(true);
+    const followed = parseArgs(["validate", "t.json", "--locale", "--json"]);
+    expect(followed.flags.locale).toBe(true);
+    expect(followed.json).toBe(true);
+    const fallback = parseArgs([
+      "import",
+      "design.html",
+      "--default-locale",
+      "--json",
+    ]);
+    expect(fallback.flags["default-locale"]).toBe(true);
+    expect(fallback.json).toBe(true);
+  });
+
+  it("rejects a following option as a missing operand and keeps --flag=value", () => {
+    expect(() =>
+      parseArgs(["render", "welcome.json", "--format", "--json"]),
+    ).toThrow(new UsageError("--format needs a value."));
+    expect(() =>
+      parseArgs(["edit", "template.json", "--cwd", "--json"]),
+    ).toThrow(new UsageError("--cwd needs a value."));
+    expect(() => parseArgs(["schema", "--out", "--json"])).toThrow(
+      new UsageError("--out needs a value."),
+    );
+    expect(parseArgs(["schema", "--out=-x.json"]).flags.out).toBe("-x.json");
   });
 });

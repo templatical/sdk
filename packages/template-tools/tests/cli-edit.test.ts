@@ -219,6 +219,44 @@ describe("edit command", () => {
     expect(() => runEdit(parseArgs(["edit", file]))).toThrow(UsageError);
   });
 
+  it("rejects a valueless --cwd instead of editing under the process cwd", () => {
+    const before = readFileSync(file, "utf8");
+    const ops = join(dir, "ops.json");
+    writeFileSync(
+      ops,
+      JSON.stringify([
+        {
+          op: "updateBlock",
+          blockId: "title_1",
+          set: { content: "Changed" },
+        },
+      ]),
+    );
+    expect(() =>
+      runEdit(parseArgs(["edit", file, "--ops", ops, "--cwd"])),
+    ).toThrow(new UsageError("--cwd needs a value."));
+    expect(readFileSync(file, "utf8")).toBe(before);
+  });
+
+  it("rejects a trailing --op instead of running the --ops batch", () => {
+    const before = readFileSync(file, "utf8");
+    const ops = join(dir, "ops.json");
+    writeFileSync(
+      ops,
+      JSON.stringify([
+        {
+          op: "updateBlock",
+          blockId: "title_1",
+          set: { content: "Changed" },
+        },
+      ]),
+    );
+    expect(() =>
+      runEdit(parseArgs(["edit", file, "--ops", ops, "--op"])),
+    ).toThrow(new UsageError("--op needs a value."));
+    expect(readFileSync(file, "utf8")).toBe(before);
+  });
+
   it("refuses both --op and --ops together", () => {
     const ops = join(dir, "ops.json");
     writeFileSync(ops, "[]");

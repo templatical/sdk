@@ -61,6 +61,23 @@ function forTags(templates: liquidjs.Template[]): liquidjs.ForTag[] {
   );
 }
 
+/** Keep nested tag arguments and else branches when a loop rebinds this local. */
+function templatesForLocal(
+  templates: liquidjs.Template[],
+  local: string,
+): liquidjs.Template[] {
+  return templates.map((template) => {
+    if (!template.children) return template;
+    const scoped = Object.create(template) as liquidjs.Template;
+    scoped.children = function* () {
+      return template instanceof liquidjs.ForTag && template.variable === local
+        ? templatesForLocal(template.elseTemplates, local)
+        : templatesForLocal(childTemplates(template), local);
+    };
+    return scoped;
+  });
+}
+
 /** Names of the file-loading tags in the tree, each once, in source order. */
 export function fileTags(templates: liquidjs.Template[]): string[] {
   const names = allTemplates(templates)
@@ -188,7 +205,7 @@ export function checkLiquid(def: CustomBlockWorkingFile): CustomBlockIssue[] {
       continue;
     }
     for (const [head, sub] of engine.variableSegmentsSync(
-      loop.templates,
+      templatesForLocal(loop.templates, local),
       NO_PARTIALS,
     )) {
       if (String(head) !== local || typeof sub !== "string") continue;

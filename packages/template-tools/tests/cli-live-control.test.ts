@@ -52,6 +52,39 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("live --port", () => {
+  it("rejects a bare --port at parse time instead of using the default", () => {
+    expect(() => parseArgs(["live", "--cwd", dir, "--port"])).toThrow(
+      new UsageError("--port needs a value."),
+    );
+  });
+
+  it("rejects --port= with an empty value instead of using the default", async () => {
+    await expect(
+      runLive(parseArgs(["live", "--cwd", dir, "--port="])),
+    ).rejects.toThrow(
+      new UsageError('--port must be a whole number from 0 to 65535, got "".'),
+    );
+    expect(live.startBridgePreferring).not.toHaveBeenCalled();
+  });
+
+  // `--port=` form: the parser treats a dash-led following token as a missing
+  // operand, so `-1` only reaches the port check written this way.
+  it.each(["abc", "70000", "-1", "1.5"])(
+    "rejects --port=%s as a usage error before starting",
+    async (port) => {
+      await expect(
+        runLive(parseArgs(["live", "--cwd", dir, `--port=${port}`])),
+      ).rejects.toThrow(
+        new UsageError(
+          `--port must be a whole number from 0 to 65535, got "${port}".`,
+        ),
+      );
+      expect(live.startBridgePreferring).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("live already-running / reload / stop", () => {
   it("reports the existing server instead of starting another", async () => {
     live.readPidfile.mockReturnValue({ pid: 4242, port: 4747 });
@@ -360,6 +393,17 @@ describe("live start for a custom block", () => {
     for (const l of process.listeners("SIGINT")) if (!before.int.includes(l)) process.removeListener("SIGINT", l);
     for (const l of process.listeners("SIGTERM")) if (!before.term.includes(l)) process.removeListener("SIGTERM", l);
   };
+
+  it.each([
+    ["5151", 5151],
+    ["0", 0],
+  ])("passes --port %s on as the preferred port", async (raw, port) => {
+    live.startBridgePreferring.mockResolvedValue(bridge());
+    await startDetached(["live", "--port", raw, "--no-open", "--cwd", dir]);
+    expect(live.startBridgePreferring).toHaveBeenCalledWith(
+      expect.objectContaining({ preferredPort: port }),
+    );
+  });
 
   it("rejects --file together with --custom-block", async () => {
     await expect(

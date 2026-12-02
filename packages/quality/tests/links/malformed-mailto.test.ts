@@ -48,6 +48,122 @@ describe("link.malformed-mailto", () => {
     expect(issues[0].severity).toBe("warning");
   });
 
+  it("does not fire on a merge-tag recipient", () => {
+    const content = createDefaultTemplateContent();
+    content.blocks = [
+      createButtonBlock({ url: "mailto:{ email }" }),
+      createButtonBlock({ url: "mailto:{{ email }}" }),
+      createButtonBlock({ url: "mailto:hi@example.com,{{ email }}" }),
+      createButtonBlock({ url: "mailto:%7B%20email%20%7D" }),
+      createButtonBlock({
+        url: "mailto:hi@example.com, {{ email | default: 'a@b.com', x: 1 }} ,x@y.co",
+      }),
+      createButtonBlock({
+        url: "mailto:{{ email | default: 'support@example.com', allow_false: true }}",
+      }),
+      createButtonBlock({
+        url: "mailto:hi@example.com,{{ email | default: 'a@b.com', x: 1 }}",
+      }),
+    ];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
+    ).toEqual([]);
+  });
+
+  it("still flags a bad address next to a comma-bearing merge tag", () => {
+    const content = createDefaultTemplateContent();
+    const block = createButtonBlock({
+      url: "mailto:{{ email | default: 'a@b.com', x: 1 }},nobody",
+    });
+    content.blocks = [block];
+    expect(
+      lintLinks(content)
+        .filter((i) => i.ruleId === "link.malformed-mailto")
+        .map((i) => i.blockId),
+    ).toEqual([block.id]);
+  });
+
+  it("checks the recipient after an unmatched brace on its own", () => {
+    const content = createDefaultTemplateContent();
+    const block = createButtonBlock({ url: "mailto:a@example.com%7B,nobody" });
+    content.blocks = [block];
+    expect(
+      lintLinks(content)
+        .filter((i) => i.ruleId === "link.malformed-mailto")
+        .map((i) => i.blockId),
+    ).toEqual([block.id]);
+  });
+
+  it("accepts a literal brace in the local part", () => {
+    const content = createDefaultTemplateContent();
+    content.blocks = [
+      createButtonBlock({ url: "mailto:%7Buser@example.com" }),
+      createButtonBlock({ url: "mailto:us%7Der@example.com" }),
+      createButtonBlock({
+        url: "mailto:%7Buser@example.com,other%7D@example.org",
+      }),
+    ];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
+    ).toEqual([]);
+  });
+
+  it("accepts a percent-encoded recipient", () => {
+    const content = createDefaultTemplateContent();
+    content.blocks = [
+      createButtonBlock({ url: "mailto:user%40example.com" }),
+      createButtonBlock({
+        url: "mailto:user%40example.com?subject=Hi%20there",
+      }),
+      createButtonBlock({ url: "mailto:a%40x.com%2Cb%40y.com" }),
+    ];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
+    ).toEqual([]);
+  });
+
+  it("accepts an encoded quoted local part containing @", () => {
+    const content = createDefaultTemplateContent();
+    content.blocks = [
+      createButtonBlock({ url: "mailto:%22not%40me%22@example.org" }),
+    ];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
+    ).toEqual([]);
+  });
+
+  it("accepts a quoted local part containing a recipient comma", () => {
+    const content = createDefaultTemplateContent();
+    content.blocks = [
+      createButtonBlock({ url: 'mailto:"a,b"@example.org,next@example.org' }),
+    ];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
+    ).toEqual([]);
+  });
+
+  it("fires when percent-decoding the recipient fails", () => {
+    const content = createDefaultTemplateContent();
+    // A literal "@" would pass the shape check; the broken escape is the defect.
+    const block = createButtonBlock({ url: "mailto:hi@example.com%ZZ" });
+    content.blocks = [block];
+    expect(
+      lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
+    ).toEqual([
+      {
+        blockId: block.id,
+        ruleId: "link.malformed-mailto",
+        severity: "warning",
+        message: "mailto: link is malformed.",
+        suggestion:
+          "Put a single recipient address before any query string (e.g. mailto:hello@example.com).",
+        reference:
+          "https://docs.templatical.com/quality/links/rule-catalog#malformed-uris",
+        fix: undefined,
+      },
+    ]);
+  });
+
   it("fires when the address has no `@`", () => {
     const content = createDefaultTemplateContent();
     content.blocks = [createButtonBlock({ url: "mailto:notanemail" })];
@@ -102,5 +218,29 @@ describe("link.malformed-mailto", () => {
 
     expect(lintLinks(content, { disabled: true })).toEqual([]);
     expect(lintLinks(content, { links: false })).toEqual([]);
+  });
+
+  it.each([
+    [
+      "an escaped quote inside a quoted local part",
+      "mailto:%22a%5C%22b%22@example.org",
+      false,
+    ],
+    [
+      "an unclosed quote in the recipient list",
+      "mailto:%22abc@example.org",
+      true,
+    ],
+    ["an unclosed quote in one recipient", "mailto:a@x.com,%22b@y.com", true],
+    ["an empty recipient between commas", "mailto:a@x.com,,b@y.com", true],
+  ])("treats %s correctly", (_label, url, malformed) => {
+    const content = createDefaultTemplateContent();
+    const button = createButtonBlock({ url });
+    content.blocks = [button];
+    expect(
+      lintLinks(content)
+        .filter((i) => i.ruleId === "link.malformed-mailto")
+        .map((i) => i.blockId),
+    ).toEqual(malformed ? [button.id] : []);
   });
 });
