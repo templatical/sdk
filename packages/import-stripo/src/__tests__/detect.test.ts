@@ -27,6 +27,10 @@ describe("detectStripoKind", () => {
     expect(detectStripoKind("<td class=esd-stripe>x</td>")).toBe("editor");
   });
 
+  it("does not read class= text inside another attribute's value", () => {
+    expect(detectStripoKind('<a href="?class=es-wrapper">x</a>')).toBe(null);
+  });
+
   it("does not read data-class as class", () => {
     expect(detectStripoKind('<div data-class="esd-stripe">x</div>')).toBe(null);
   });

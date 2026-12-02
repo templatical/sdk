@@ -6,6 +6,7 @@ import {
   readdirSync,
   readFileSync,
   statSync,
+  existsSync,
   symlinkSync,
   writeFileSync as realWriteFileSync,
 } from "node:fs";
@@ -143,5 +144,27 @@ describe("writeTemplateFile", () => {
       `${JSON.stringify({ keep: false }, null, 2)}\n`,
     );
     expect(readdirSync(dir).sort()).toEqual(["link.json", "shared.json"]);
+  });
+
+  it("writes through a dangling symbolic link, creating its target", () => {
+    if (process.platform === "win32") return;
+    const target = join(dir, "shared.json");
+    const link = join(dir, "link.json");
+    symlinkSync("shared.json", link);
+    expect(existsSync(target)).toBe(false);
+    expect(writeTemplateFile(link, { keep: true })).toBe(link);
+    expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(readFileSync(target, "utf8")).toBe(
+      `${JSON.stringify({ keep: true }, null, 2)}\n`,
+    );
+  });
+
+  it("writes a destination whose name is near the filesystem limit", () => {
+    const file = join(dir, `${"a".repeat(245)}.json`);
+    expect(writeTemplateFile(file, { keep: true })).toBe(file);
+    expect(readFileSync(file, "utf8")).toBe(
+      `${JSON.stringify({ keep: true }, null, 2)}\n`,
+    );
+    expect(readdirSync(dir)).toEqual([`${"a".repeat(245)}.json`]);
   });
 });

@@ -4,15 +4,17 @@ import { randomBytes } from "node:crypto";
 import {
   chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
+  readlinkSync,
   realpathSync,
   renameSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 
 export const EXIT = {
   ok: 0,
@@ -66,6 +68,23 @@ export function readTemplateFile(file: string, cwd = process.cwd()): unknown {
 }
 
 /**
+ * The file a write lands in: a symbolic link's target, even when that target
+ * doesn't exist yet, so the link survives; otherwise the path itself.
+ */
+function writeTarget(path: string): string {
+  let link: boolean;
+  try {
+    link = lstatSync(path).isSymbolicLink();
+  } catch {
+    return path;
+  }
+  if (!link) return path;
+  return existsSync(path)
+    ? realpathSync(path)
+    : resolve(dirname(path), readlinkSync(path));
+}
+
+/**
  * Write a template, creating the parent directory. Returns the path the
  * caller asked for, even when a symbolic link was written through.
  */
@@ -77,16 +96,15 @@ export function writeTemplateFile(
   const requested = resolveFrom(file, cwd);
   // A symbolic link is written through to its target, so the link survives
   // and every other path to the shared template sees the change.
-  const path = existsSync(requested) ? realpathSync(requested) : requested;
+  const path = writeTarget(requested);
   const directory = dirname(path);
   mkdirSync(directory, { recursive: true });
   const body = `${JSON.stringify(content, null, 2)}\n`;
   // Beside the target, so the replace stays on one filesystem. The original
   // is untouched until this write has returned and the rename has replaced it.
-  const tmp = join(
-    directory,
-    `.${basename(path)}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`,
-  );
+  // A short fixed-length name: the destination's own name can already be
+  // close to the filesystem's 255-byte limit.
+  const tmp = join(directory, `.tt-${randomBytes(8).toString("hex")}.tmp`);
   try {
     // Replacing a file: create the temp file owner-only and exclusively, so
     // no other user can read the new contents before it takes the target's
