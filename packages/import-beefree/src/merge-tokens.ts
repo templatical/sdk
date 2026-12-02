@@ -393,9 +393,27 @@ interface HtmlContext {
 }
 
 /**
+ * A `<` opens markup only before an ASCII letter, `/`, `!` or `?`.
+ * Anything else, including a space or a digit, is the character `<`.
+ */
+function startsMarkup(html: string, at: number): boolean {
+  if (at + 1 >= html.length) return false;
+  const next = html[at + 1];
+  const code = next.charCodeAt(0);
+  return (
+    (code >= 65 && code <= 90) ||
+    (code >= 97 && code <= 122) ||
+    next === "/" ||
+    next === "!" ||
+    next === "?"
+  );
+}
+
+/**
  * Context of each index. Text and comments stay `CTX_TEXT`. An attribute
  * value is marked for its quotes. The rest of a closed tag is opaque.
  * `limit` stops the token scan at an unclosed tag, which is left as written.
+ * A `<` that cannot start markup stays text, so the scan continues.
  */
 function markHtmlContext(html: string): HtmlContext {
   const ctx = new Uint8Array(html.length);
@@ -407,6 +425,10 @@ function markHtmlContext(html: string): HtmlContext {
       const end = html.indexOf("-->", lt + 4);
       if (end === -1) break;
       i = end + 3;
+      continue;
+    }
+    if (!startsMarkup(html, lt)) {
+      i = lt + 1;
       continue;
     }
     const next = markTag(html, lt, ctx);
