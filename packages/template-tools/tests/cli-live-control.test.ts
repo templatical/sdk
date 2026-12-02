@@ -53,23 +53,28 @@ afterEach(() => {
 });
 
 describe("live --port", () => {
-  it.each([[["--port"]], [["--port="]]])(
-    "rejects %j with no value instead of falling back to the default",
-    async (flag) => {
-      await expect(
-        runLive(parseArgs(["live", "--cwd", dir, ...flag])),
-      ).rejects.toThrow(
-        new UsageError('--port must be a whole number from 0 to 65535, got "".'),
-      );
-      expect(live.startBridgePreferring).not.toHaveBeenCalled();
-    },
-  );
+  it("rejects a bare --port at parse time instead of using the default", () => {
+    expect(() => parseArgs(["live", "--cwd", dir, "--port"])).toThrow(
+      new UsageError("--port needs a value."),
+    );
+  });
 
+  it("rejects --port= with an empty value instead of using the default", async () => {
+    await expect(
+      runLive(parseArgs(["live", "--cwd", dir, "--port="])),
+    ).rejects.toThrow(
+      new UsageError('--port must be a whole number from 0 to 65535, got "".'),
+    );
+    expect(live.startBridgePreferring).not.toHaveBeenCalled();
+  });
+
+  // `--port=` form: the parser treats a dash-led following token as a missing
+  // operand, so `-1` only reaches the port check written this way.
   it.each(["abc", "70000", "-1", "1.5"])(
-    "rejects --port %s as a usage error before starting",
+    "rejects --port=%s as a usage error before starting",
     async (port) => {
       await expect(
-        runLive(parseArgs(["live", "--cwd", dir, "--port", port])),
+        runLive(parseArgs(["live", "--cwd", dir, `--port=${port}`])),
       ).rejects.toThrow(
         new UsageError(
           `--port must be a whole number from 0 to 65535, got "${port}".`,
