@@ -235,7 +235,10 @@ export function runStrings(args: ParsedArgs): number {
       | "tags_changed"
       | "unknown_field"
       | "not_translatable"
-      | "unsafe_html";
+      | "unsafe_html"
+      // From the library's type; the CLI passes no extraction `targets`, so
+      // it never occurs here.
+      | "target_changed";
   }[] = [];
   const stale = new Set(
     localeCoverage(template, data.targetLocale, definitions).stale,
@@ -265,17 +268,7 @@ export function runStrings(args: ParsedArgs): number {
       { ...options, tokens: current.tokens },
     );
     if (result.rejected.length) {
-      // The CLI passes no extraction `targets`, so `target_changed` can't
-      // occur; stale entries are caught by the hash check above.
-      rejected.push(
-        ...result.rejected.filter(
-          (
-            item,
-          ): item is typeof item & {
-            reason: Exclude<typeof item.reason, "target_changed">;
-          } => item.reason !== "target_changed",
-        ),
-      );
+      rejected.push(...result.rejected);
       continue;
     }
     const tokens = current.tokens[entry.id];
