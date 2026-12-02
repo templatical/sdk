@@ -191,6 +191,42 @@ function toLineStyle(
 }
 
 /**
+ * Remove inline markup that splits a merge token (`{{ first<strong>_name</strong> }}`)
+ * while keeping its operators (`n < 2`, `m > 1`) and quoted text (`'<em>'`). A
+ * `<` starts markup only outside quotes and before a letter, `/` or `!`, and
+ * only when a `>` closes it. Once no `>` follows, none is searched for again,
+ * which keeps the scan linear.
+ */
+function stripTagsInToken(token: string): string {
+  let out = "";
+  let quote = "";
+  let closes = true;
+  for (let i = 0; i < token.length; i++) {
+    const char = token[i];
+    if (quote) {
+      if (char === quote) quote = "";
+      out += char;
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      out += char;
+      continue;
+    }
+    if (closes && char === "<" && /[A-Za-z/!]/.test(token.charAt(i + 1))) {
+      const close = token.indexOf(">", i + 2);
+      if (close !== -1) {
+        i = close;
+        continue;
+      }
+      closes = false;
+    }
+    out += char;
+  }
+  return out;
+}
+
+/**
  * Strip markup from a button label while preserving literal operators inside
  * merge tokens. Discard stray `<` or `>` and trailing unterminated tags. Each
  * token kind with no closer is searched only once, keeping the scan linear.
@@ -211,7 +247,7 @@ function stripTagsPlain(text: string): string {
     if (closer && !missingClosers.has(closer)) {
       const end = text.indexOf(closer, i + 2);
       if (end !== -1) {
-        out += text.slice(i, end + 2);
+        out += stripTagsInToken(text.slice(i, end + 2));
         i = end + 2;
         continue;
       }

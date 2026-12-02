@@ -1159,6 +1159,41 @@ describe("convertModule", () => {
       );
     });
 
+    it("removes inline markup that splits a merge token in a label", () => {
+      const label = (html: string) => {
+        const { block } = convertModule(
+          makeModule("mailup-bee-newsletter-modules-button", {
+            button: { label: html },
+          }),
+          [],
+        );
+        return block.type === "button" ? block.text : null;
+      };
+
+      expect(label("{{ first<strong>_name</strong> }}")).toBe(
+        "{{ first_name }}",
+      );
+      expect(label("{% if a<b>1</b> %}Hi{% endif %}")).toBe(
+        "{% if a1 %}Hi{% endif %}",
+      );
+      expect(label("{{ '<em>' }} {{ \"<b>\" }}")).toBe(
+        "{{ '<em>' }} {{ \"<b>\" }}",
+      );
+      expect(label("{% if n < 2 and m > 1 %}Go{% endif %}")).toBe(
+        "{% if n < 2 and m > 1 %}Go{% endif %}",
+      );
+      expect(label("{{ a <x }}")).toBe("{{ a <x }}");
+    });
+
+    it("strips markup inside a merge token in linear time", () => {
+      expectLinear((n) => {
+        const mod = makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: `{{ ${"<a".repeat(n)} }}` },
+        });
+        return () => convertModule(mod, []);
+      }, 20_000);
+    });
+
     it("uses default styles when no button descriptor", () => {
       const warnings: string[] = [];
       const mod = makeModule("mailup-bee-newsletter-modules-button", {});
