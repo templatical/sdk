@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { request as httpRequest } from "node:http";
 import { startBridge, type BridgeHandle } from "../src/live/index";
 
 let dir: string;
@@ -23,6 +24,38 @@ async function putNote(id: string, body: unknown): Promise<Response> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
+}
+
+/**
+ * Starts a PUT whose body is held open, so another request can land while the
+ * bridge waits for it. `finish` sends the rest and resolves with the status.
+ */
+function heldPut(id: string, text: string) {
+  const body = JSON.stringify({ text });
+  const req = httpRequest({
+    host: "127.0.0.1",
+    port: bridge.port,
+    path: `/annotations/${id}`,
+    method: "PUT",
+    headers: {
+      "content-type": "application/json",
+      "content-length": Buffer.byteLength(body),
+    },
+  });
+  const status = new Promise<number>((resolveStatus, reject) => {
+    req.on("response", (res) => {
+      res.resume();
+      res.on("end", () => resolveStatus(res.statusCode ?? 0));
+    });
+    req.on("error", reject);
+  });
+  req.write(body.slice(0, 4));
+  return {
+    finish: () => {
+      req.end(body.slice(4));
+      return status;
+    },
+  };
 }
 
 async function deleteNote(id: string): Promise<Response> {
@@ -271,6 +304,34 @@ describe("annotation channel", () => {
       label: "Shop now",
       createdAt: created.createdAt,
     });
+  });
+
+  it("edits the right note when an earlier one is deleted mid-request", async () => {
+    const first = await (await post("/annotations", { text: "first" })).json();
+    const second = await (await post("/annotations", { text: "second" })).json();
+
+    const put = heldPut(second.id, "edited");
+    // The body is still open, so the handler has already found the note.
+    await new Promise((r) => setTimeout(r, 50));
+    expect((await deleteNote(first.id)).status).toBe(204);
+
+    expect(await put.finish()).toBe(200);
+    const notes = (await getContent()).annotations;
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ id: second.id, text: "edited" });
+  });
+
+  it("404s an edit whose note a reload consumed mid-request", async () => {
+    const note = await (await post("/annotations", { text: "only" })).json();
+
+    const put = heldPut(note.id, "edited");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(
+      await (await post("/reload", { consumeAnnotations: true })).json(),
+    ).toMatchObject({ consumed: true });
+
+    expect(await put.finish()).toBe(404);
+    expect((await getContent()).annotations).toEqual([]);
   });
 
   it("rejects an empty edit and an unknown id", async () => {
