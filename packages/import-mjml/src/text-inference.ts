@@ -49,10 +49,17 @@ function rendererRichText(attrs: Attrs): boolean {
 
 function rootElements(html: string): { tag: string; count: number } {
   const $inner = parseInner(html);
-  const kids = $inner("body").children().toArray();
+  // `.children()` is elements only. A non-whitespace text sibling is content
+  // a title or table would drop, so it counts here and the block stays a
+  // paragraph. Whitespace around a lone heading or table does not.
+  const kids = $inner("body").contents().toArray();
+  const elements = kids.filter((node) => isTag(node));
+  const strayText = kids.some(
+    (node) => isText(node) && node.data.trim() !== "",
+  );
   return {
-    tag: kids.length > 0 ? (kids[0].tagName?.toLowerCase() ?? "") : "",
-    count: kids.length,
+    tag: elements.length > 0 ? (elements[0].tagName?.toLowerCase() ?? "") : "",
+    count: elements.length + (strayText ? 1 : 0),
   };
 }
 
@@ -179,6 +186,42 @@ function menuLabelNode(node: AnyNode): boolean {
 }
 
 /**
+ * A span separator has to sit between two links. Another span along that
+ * same run is still between those links; anything else (prose before the
+ * first link, or a span after the last) is not a separator.
+ */
+function spanBetweenLinks(kids: AnyNode[], index: number): boolean {
+  let precededByLink = false;
+  for (let cursor = index - 1; cursor >= 0; cursor--) {
+    const node = kids[cursor];
+    if (isText(node)) {
+      if (node.data.trim() === "") continue;
+      return false;
+    }
+    if (!isTag(node)) continue;
+    const tag = node.tagName.toLowerCase();
+    if (tag === "span") continue;
+    if (tag !== "a") return false;
+    precededByLink = true;
+    break;
+  }
+  if (!precededByLink) return false;
+
+  for (let cursor = index + 1; cursor < kids.length; cursor++) {
+    const node = kids[cursor];
+    if (isText(node)) {
+      if (node.data.trim() === "") continue;
+      return false;
+    }
+    if (!isTag(node)) continue;
+    const tag = node.tagName.toLowerCase();
+    if (tag === "span") continue;
+    return tag === "a";
+  }
+  return false;
+}
+
+/**
  * A menu is top-level anchors with optional `<span>` separators between them —
  * exactly what `renderers/menu.ts` emits, and deliberately not matched when a
  * `<p>` wrapper is present (that is a paragraph containing links).
@@ -186,7 +229,8 @@ function menuLabelNode(node: AnyNode): boolean {
  * `.children()` is elements only. A non-whitespace text-node sibling must
  * veto: an `mj-text` of prose plus a trailing `<a>` becomes a menu labelled
  * from the links and the prose is discarded. Whitespace-only nodes (newlines
- * between `<a>`/`<span>`) must not.
+ * between `<a>`/`<span>`) must not. A span that is not between two links is
+ * the same kind of prose: `convertMenu` would store it as the separator.
  */
 function looksLikeMenu(html: string, requireRenderedSequence = false): boolean {
   const $inner = parseInner(html);
@@ -197,7 +241,8 @@ function looksLikeMenu(html: string, requireRenderedSequence = false): boolean {
   let expectAnchor = true;
   let separatorText: string | undefined;
   let separatorStyle: string | undefined;
-  for (const kid of kids) {
+  for (let index = 0; index < kids.length; index++) {
+    const kid = kids[index];
     if (isText(kid)) {
       if (kid.data.trim() !== "") return false;
       continue;
@@ -212,6 +257,7 @@ function looksLikeMenu(html: string, requireRenderedSequence = false): boolean {
         return false;
       }
     } else if (tag === "span") {
+      if (!spanBetweenLinks(kids, index)) return false;
       const text = $inner(kid).text();
       const style = $inner(kid).attr("style");
       if (
@@ -476,6 +522,83 @@ function convertParagraph(
 }
 
 /**
+ * Outer HTML of one root node, encoded the way cheerio serializes the
+ * document. A text node's own `data` is decoded, so it would put a raw `&`
+ * or `<` into the paragraph markup.
+ */
+function nodeHtml($inner: CheerioAPI, node: AnyNode): string {
+  return $inner.html(node) ?? "";
+}
+
+/**
+ * Top-level headings and tables that share an `mj-text` with anything else,
+ * in source order. `null` when the existing single-shape arms apply: one
+ * heading, one table, or neither.
+ *
+ * The paragraph editor's StarterKit sets `heading: false` and ships no table
+ * node (`ParagraphEditor.vue`), so a heading or table left inside paragraph
+ * markup is flattened to its text on the first edit. Each one is its own
+ * block instead. Whitespace and comments around a lone heading or table stay
+ * on the single-shape path.
+ */
+function mixedHeadingOrTable(html: string): TextPart[] | null {
+  const $inner = parseInner(html);
+  const kids = $inner("body").contents().toArray();
+  const elements = kids.filter((node) => isTag(node));
+  const structural = elements.filter((node) => {
+    const tag = node.tagName.toLowerCase();
+    return tag === "table" || HEADING_LEVELS[tag] !== undefined;
+  });
+  if (structural.length === 0) return null;
+
+  const strayText = kids.some(
+    (node) => isText(node) && node.data.trim() !== "",
+  );
+  const otherElements = elements.length - structural.length;
+  if (structural.length === 1 && !strayText && otherElements === 0) return null;
+
+  const parts: TextPart[] = [];
+  let flow: AnyNode[] = [];
+  const flush = () => {
+    const meaningful = flow.some(
+      (node) => isTag(node) || (isText(node) && node.data.trim() !== ""),
+    );
+    if (meaningful) {
+      parts.push({
+        kind: "flow",
+        html: flow.map((node) => nodeHtml($inner, node)).join(""),
+      });
+    }
+    flow = [];
+  };
+
+  for (const kid of kids) {
+    if (isTag(kid)) {
+      const tag = kid.tagName.toLowerCase();
+      const level = HEADING_LEVELS[tag];
+      if (level) {
+        flush();
+        parts.push({ kind: "title", level, html: nodeHtml($inner, kid) });
+        continue;
+      }
+      if (tag === "table") {
+        flush();
+        parts.push({ kind: "table", html: nodeHtml($inner, kid) });
+        continue;
+      }
+    }
+    flow.push(kid);
+  }
+  flush();
+  return parts.length > 0 ? parts : null;
+}
+
+type TextPart =
+  | { kind: "title"; level: number; html: string }
+  | { kind: "table"; html: string }
+  | { kind: "flow"; html: string };
+
+/**
  * Resolve an `mj-text` to Title, Table, Menu or Paragraph by the shape of its
  * content — the reverse of the four renderers that all emit `mj-text`.
  *
@@ -485,14 +608,36 @@ function convertParagraph(
  * and narrowing the Title/Table shapes to compensate would break the common
  * case to serve the rare one. See §10 of the design.
  *
- * Paragraph is the terminal arm and always reachable, so this is total.
+ * A heading or table that shares the element with other content is several
+ * blocks, in source order (`mixedHeadingOrTable`). Paragraph is the terminal
+ * arm for everything else and always reachable, so this is total.
  */
 export function convertTextElement(
   $el: Cheerio<Element>,
   attrs: Attrs,
   ctx: ConvertContext,
-): Converted {
+): Converted[] {
   const html = $el.html() ?? "";
+  const mixed = mixedHeadingOrTable(html);
+  if (mixed) {
+    return mixed.map((part) => {
+      if (part.kind === "title") {
+        return convertTitle(part.html, attrs, part.level, ctx.cascade);
+      }
+      if (part.kind === "table") {
+        return convertTable(part.html, attrs, ctx.cascade);
+      }
+      return convertParagraph(part.html, attrs, ctx);
+    });
+  }
+  return [inferTextElement(html, attrs, ctx)];
+}
+
+function inferTextElement(
+  html: string,
+  attrs: Attrs,
+  ctx: ConvertContext,
+): Converted {
   const root = rootElements(html);
 
   if (root.count === 1 && HEADING_LEVELS[root.tag]) {

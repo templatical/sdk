@@ -10,7 +10,14 @@ import type {
 } from "@templatical/types";
 import { buildAttributeCascade } from "../attribute-resolver";
 import { convertElement } from "../block-mapper";
-import type { ConvertContext } from "../block-base";
+import type { ConvertContext, Converted } from "../block-base";
+
+function oneBlock(converted: Converted | Converted[] | null): Converted | null {
+  if (Array.isArray(converted)) {
+    throw new Error("expected a single converted block");
+  }
+  return converted;
+}
 
 function ctxFor(mjml: string): { ctx: ConvertContext; $: CheerioAPI } {
   const $ = load(mjml, { xml: { xmlMode: false, recognizeSelfClosing: true } });
@@ -36,7 +43,7 @@ function convert(
   const { ctx: base, $ } = ctxFor(`<mjml><mj-body>${mjml}</mj-body></mjml>`);
   const ctx = { ...base, ...overrides };
   const $el = $(selector).first() as unknown as Cheerio<Element>;
-  return { result: convertElement($el, ctx), warnings: ctx.warnings };
+  return { result: oneBlock(convertElement($el, ctx)), warnings: ctx.warnings };
 }
 
 describe("mj-image", () => {
@@ -569,7 +576,7 @@ describe("mj-button font-family", () => {
   function fontOf(mjml: string) {
     const { ctx, $ } = ctxFor(mjml);
     const $el = $("mj-button").first() as unknown as Cheerio<Element>;
-    const block = convertElement($el, ctx)!.block as ButtonBlock;
+    const block = oneBlock(convertElement($el, ctx))!.block as ButtonBlock;
     return "fontFamily" in block ? block.fontFamily : "absent";
   }
 

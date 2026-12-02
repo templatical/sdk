@@ -66,6 +66,24 @@ describe("convertMjmlTemplate end to end", () => {
     expect(content.settings.locale).toBe("en");
   });
 
+  it("splits a loose mj-text of prose plus a table into paragraph then table", () => {
+    const { content, report } = convertMjmlTemplate(
+      "<mjml><mj-body><mj-text>Before<table><tr><td>A</td></tr></table></mj-text></mj-body></mjml>",
+    );
+    const section = content.blocks[0] as SectionBlock;
+
+    expect(content.blocks).toHaveLength(1);
+    expect(section.children[0]).toMatchObject([
+      { type: "paragraph", content: "<p>Before</p>" },
+      { type: "table" },
+    ]);
+    expect(
+      report.entries
+        .filter((entry) => entry.sourceTag === "mj-text")
+        .map((entry) => entry.status),
+    ).toEqual(["converted", "converted"]);
+  });
+
   it("produces one top-level block per section, wrapper, fallback and loose run", () => {
     const { content } = convertMjmlTemplate(fixture("newsletter.mjml"));
 

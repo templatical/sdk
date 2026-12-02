@@ -48,10 +48,12 @@ function convertWithHead(
   // declaration means "mj-text" alone would match that declaration first,
   // not the content element under test.
   const $el = $("mj-body mj-text").first() as unknown as Cheerio<Element>;
-  return {
-    result: convertTextElement($el, resolveAttributes($el, ctx.cascade), ctx),
+  const results = convertTextElement(
+    $el,
+    resolveAttributes($el, ctx.cascade),
     ctx,
-  };
+  );
+  return { result: results[0]!, results, ctx };
 }
 
 describe("title inference", () => {
@@ -79,9 +81,75 @@ describe("title inference", () => {
     );
   });
 
-  it("does not read two headings as a title", () => {
-    const { result } = convert("<h1>A</h1><h2>B</h2>");
-    expect(result.block!.type).toBe("paragraph");
+  it("reads two headings as two titles", () => {
+    // The paragraph editor's StarterKit sets heading: false, so both headings
+    // would flatten to text inside one paragraph.
+    const { results } = convert("<h1>A</h1><h2>B</h2>");
+
+    expect(results.map((item) => item.block?.type)).toEqual(["title", "title"]);
+    expect(results.map((item) => (item.block as TitleBlock).level)).toEqual([
+      1, 2,
+    ]);
+    expect(results.map((item) => (item.block as TitleBlock).content)).toEqual([
+      "A",
+      "B",
+    ]);
+    expect(results.map((item) => item.entry)).toEqual([
+      {
+        sourceTag: "mj-text",
+        templaticalBlockType: "title",
+        status: "converted",
+      },
+      {
+        sourceTag: "mj-text",
+        templaticalBlockType: "title",
+        status: "converted",
+      },
+    ]);
+  });
+
+  it("splits a heading and trailing prose into a title and a paragraph", () => {
+    const { results } = convert("<h2>Offer</h2>Ends Friday");
+
+    expect(results.map((item) => item.block?.type)).toEqual([
+      "title",
+      "paragraph",
+    ]);
+    expect(results[0]!.block).toMatchObject({
+      type: "title",
+      level: 2,
+      content: "Offer",
+    });
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content: "<p>Ends Friday</p>",
+    });
+    expect(results.map((item) => item.entry)).toEqual([
+      {
+        sourceTag: "mj-text",
+        templaticalBlockType: "title",
+        status: "converted",
+      },
+      {
+        sourceTag: "mj-text",
+        templaticalBlockType: "paragraph",
+        status: "converted",
+      },
+    ]);
+  });
+
+  it("still reads a heading whose only sibling is whitespace", () => {
+    const { result } = convert("<h2>Offer</h2>\n  ");
+    const block = result.block as TitleBlock;
+
+    expect(block.type).toBe("title");
+    expect(block.level).toBe(2);
+    expect(block.content).toBe("Offer");
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "converted",
+    });
   });
 
   it("reads alignment", () => {
@@ -139,6 +207,67 @@ describe("table inference", () => {
     expect(
       block.rows.map((row) => row.cells.map((cell) => cell.content)),
     ).toEqual([["H"], ["B"], ["F"]]);
+  });
+
+  it("splits a table and trailing prose into a table and a paragraph", () => {
+    const { results } = convert(
+      "<table><tr><td>A</td></tr></table>Ends Friday",
+    );
+
+    expect(results).toHaveLength(2);
+    expect(results[0]!.block).toMatchObject({ type: "table" });
+    expect(
+      (results[0]!.block as TableBlock).rows.map((row) =>
+        row.cells.map((cell) => cell.content),
+      ),
+    ).toEqual([["A"]]);
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content: "<p>Ends Friday</p>",
+    });
+    expect(results.map((item) => item.entry)).toEqual([
+      {
+        sourceTag: "mj-text",
+        templaticalBlockType: "table",
+        status: "converted",
+      },
+      {
+        sourceTag: "mj-text",
+        templaticalBlockType: "paragraph",
+        status: "converted",
+      },
+    ]);
+  });
+
+  it("splits prose before a table into a paragraph and a table", () => {
+    const { results } = convert("Before<table><tr><td>A</td></tr></table>");
+
+    expect(results.map((item) => item.block?.type)).toEqual([
+      "paragraph",
+      "table",
+    ]);
+    expect(results[0]!.block).toMatchObject({
+      type: "paragraph",
+      content: "<p>Before</p>",
+    });
+    expect(
+      (results[1]!.block as TableBlock).rows.map((row) =>
+        row.cells.map((cell) => cell.content),
+      ),
+    ).toEqual([["A"]]);
+    expect(results.map((item) => item.entry.status)).toEqual([
+      "converted",
+      "converted",
+    ]);
+  });
+
+  it("still reads a table whose only sibling is whitespace", () => {
+    const { result } = convert("<table><tr><td>A</td></tr></table>\n");
+    const block = result.block as TableBlock;
+
+    expect(block.type).toBe("table");
+    expect(block.rows[0].cells.map((cell) => cell.content)).toEqual(["A"]);
+    expect(result.entry.templaticalBlockType).toBe("table");
   });
 
   it("reads a single table root as a table block", () => {
@@ -406,6 +535,37 @@ describe("menu inference", () => {
     ]);
     expect(block.separator).toBe("|");
     expect(result.entry.templaticalBlockType).toBe("menu");
+  });
+
+  it("keeps a leading span as prose instead of a menu separator", () => {
+    // A span is a separator only between two links. The span before the first
+    // link is the sentence the link finishes, and a menu would store it as
+    // the separator and keep only the link label.
+    const input = '<span>Read our </span><a href="/policy">policy</a>';
+    const { result } = convert(input);
+    const block = result.block as ParagraphBlock;
+
+    expect(block.type).toBe("paragraph");
+    expect(block.content).toBe(`<p>${input}</p>`);
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "paragraph",
+      status: "converted",
+    });
+  });
+
+  it("keeps a trailing span as prose instead of a menu separator", () => {
+    const input = '<a href="/policy">policy</a><span> today</span>';
+    const { result } = convert(input);
+    const block = result.block as ParagraphBlock;
+
+    expect(block.type).toBe("paragraph");
+    expect(block.content).toBe(`<p>${input}</p>`);
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "paragraph",
+      status: "converted",
+    });
   });
 
   it("does not read prose plus a trailing anchor as a menu", () => {
