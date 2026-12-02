@@ -2765,6 +2765,7 @@ export interface SetDefaultLocaleOperation {
 ```ts
 import type {
   CustomBlockDefinition,
+  LocalizedText,
   Operation,
   SyntaxPreset,
   TemplateContent,
@@ -2841,7 +2842,11 @@ export declare function localeStrings(
     blockId?: string;
     doNotTranslate?: readonly string[];
   },
-): { strings: LocaleString[]; tokens: Record<string, string[]> };
+): {
+  strings: LocaleString[];
+  tokens: Record<string, string[]>;
+  targets: Record<string, LocalizedText | null>;
+};
 
 export declare function applyLocaleStrings(
   content: TemplateContent,
@@ -2852,12 +2857,17 @@ export declare function applyLocaleStrings(
     syntax: SyntaxPreset;
     tokens: Record<string, string[]>;
     doNotTranslate?: readonly string[];
+    targets?: Record<string, LocalizedText | null>;
   },
 ): {
   operations: Operation[];
   rejected: {
     id: string;
-    reason: "tags_changed" | "unknown_field" | "not_translatable";
+    reason:
+      | "tags_changed"
+      | "unknown_field"
+      | "not_translatable"
+      | "target_changed";
   }[];
 };
 ```
@@ -2868,9 +2878,9 @@ export declare function applyLocaleStrings(
 
 Pass the same `doNotTranslate?: readonly string[]` to `maskTags`, `localeStrings` and `applyLocaleStrings` to protect configured terms in text and HTML attribute values. Terms are trimmed, case-sensitive whole words (Unicode letters, numbers and `_` are word characters), matched longest first without overlaps; tags and chips take precedence. Terms share the tags’ id sequence, and the exact check restores each occurrence byte for byte or rejects it as `tags_changed`. The option defaults to no terms. See [translation masking](/backend/translation#provider-contract) for limits and the editor configuration.
 
-`localeStrings` requires `only: "gaps" | "all"` explicitly; the editor defaults to gaps. It skips empty defaults, covering `set` overrides and hidden blocks. `blockId` limits selection to that block. Existing translations are masked with source ids. Coverage alone selects gaps (missing and stale) or all fields (also current). If stored tags or protected terms cannot be masked with the current source's tokens, the field still includes its masked current default and `sourceHash`, with `text` omitted; translation starts from that current default. It returns extraction-time `sourceHash` values from unmasked defaults.
+`localeStrings` requires `only: "gaps" | "all"` explicitly; the editor defaults to gaps. It skips empty defaults, covering `set` overrides and hidden blocks. `blockId` limits selection to that block. Existing translations are masked with source ids. Coverage alone selects gaps (missing and stale) or all fields (also current). If stored tags or protected terms cannot be masked with the current source's tokens, the field still includes its masked current default and `sourceHash`, with `text` omitted; translation starts from that current default. It returns extraction-time `sourceHash` values from unmasked defaults, and `targets`: each string's stored translation at extraction (`{ value, sourceHash }`, or `null` when there was none), keyed by `id`. `targets` is plain JSON, so it survives a round trip with the strings.
 
-`applyLocaleStrings` returns operations without applying them: one `updateBlockLocale` per block and at most one `updateSettingsLocale`. It stamps each translation with the supplied extraction hash, never a hash recomputed at apply time, so an out-of-date entry from `localeStrings`, whose `text` is its stored translation, becomes current when applied unchanged. Overlapping `set` overrides project shallowest path first, so deeper paths take precedence. Rejections are `tags_changed`, `unknown_field` or `not_translatable`. These helpers do not sanitize HTML. See [the JSON round trip](/guide/localized-templates#translating) and [the provider contract](/backend/translation).
+`applyLocaleStrings` returns operations without applying them: one `updateBlockLocale` per block and at most one `updateSettingsLocale`. It stamps each translation with the supplied extraction hash, never a hash recomputed at apply time, so an out-of-date entry from `localeStrings`, whose `text` is its stored translation, becomes current when applied unchanged. Overlapping `set` overrides project shallowest path first, so deeper paths take precedence. Pass the extraction's `targets` as an option and a field whose stored translation changed since extraction (a manual edit while the provider worked) is rejected as `target_changed` instead of overwritten; each operation also carries an `expect.text` precondition on the values it replaces. Without `targets`, there is no extraction-time comparison. Rejections are `tags_changed`, `unknown_field`, `not_translatable` or `target_changed`. These helpers do not sanitize HTML. See [the JSON round trip](/guide/localized-templates#translating) and [the provider contract](/backend/translation).
 
 ## HTML URL policy
 
@@ -6306,6 +6316,7 @@ For a static page without a bundler, mount from the CDN as in the [Quick Start](
 ```ts
 import type {
   CustomBlockDefinition,
+  LocalizedText,
   Operation,
   SyntaxPreset,
   TemplateContent,
@@ -6382,7 +6393,11 @@ export declare function localeStrings(
     blockId?: string;
     doNotTranslate?: readonly string[];
   },
-): { strings: LocaleString[]; tokens: Record<string, string[]> };
+): {
+  strings: LocaleString[];
+  tokens: Record<string, string[]>;
+  targets: Record<string, LocalizedText | null>;
+};
 
 export declare function applyLocaleStrings(
   content: TemplateContent,
@@ -6393,12 +6408,17 @@ export declare function applyLocaleStrings(
     syntax: SyntaxPreset;
     tokens: Record<string, string[]>;
     doNotTranslate?: readonly string[];
+    targets?: Record<string, LocalizedText | null>;
   },
 ): {
   operations: Operation[];
   rejected: {
     id: string;
-    reason: "tags_changed" | "unknown_field" | "not_translatable";
+    reason:
+      | "tags_changed"
+      | "unknown_field"
+      | "not_translatable"
+      | "target_changed";
   }[];
 };
 ```

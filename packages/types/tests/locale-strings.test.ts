@@ -158,26 +158,39 @@ describe("maskTags", () => {
     });
   });
 
-  it("advances past an empty Unicode match before an emoji", () => {
-    const syntax = { value: /\[\[\w+\]\]/g, logic: /(?=😀)|<if>/gu };
-    const original = RegExp.prototype.exec;
-    let calls = 0;
-    const spy = vi.spyOn(RegExp.prototype, "exec").mockImplementation(function (
-      this: RegExp,
-      text: string,
-    ) {
-      if (this.source === syntax.logic.source && ++calls > 10)
-        throw new Error("empty Unicode match did not advance");
-      return original.call(this, text);
+  it.each(["gu", "gv"])(
+    "advances past an empty match before an emoji with the %s flags",
+    (flags) => {
+      const syntax = {
+        value: /\[\[\w+\]\]/g,
+        logic: new RegExp("(?=😀)|<if>", flags),
+      };
+      const original = RegExp.prototype.exec;
+      let calls = 0;
+      const spy = vi
+        .spyOn(RegExp.prototype, "exec")
+        .mockImplementation(function (this: RegExp, text: string) {
+          if (this.source === syntax.logic.source && ++calls > 10)
+            throw new Error("empty Unicode match did not advance");
+          return original.call(this, text);
+        });
+      try {
+        expect(maskTags("😀<if> [[name]]", syntax, "text")).toEqual({
+          text: '😀<x id="1"/> <x id="2"/>',
+          tokens: ["<if>", "[[name]]"],
+        });
+      } finally {
+        spy.mockRestore();
+      }
+    },
+  );
+
+  it("ends the scan after an empty Unicode match at the end of the text", () => {
+    const syntax = { value: /\[\[\w+\]\]/g, logic: /<if>|$/gu };
+    expect(maskTags("Hi <if> [[name]]", syntax, "text")).toEqual({
+      text: 'Hi <x id="1"/> <x id="2"/>',
+      tokens: ["<if>", "[[name]]"],
     });
-    try {
-      expect(maskTags("😀<if> [[name]]", syntax, "text")).toEqual({
-        text: '😀<x id="1"/> <x id="2"/>',
-        tokens: ["<if>", "[[name]]"],
-      });
-    } finally {
-      spy.mockRestore();
-    }
   });
 
   it("masks many unclosed built-in openers linearly", () => {

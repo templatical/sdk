@@ -175,7 +175,7 @@ export function createSectionBlock(
     ...SECTION_BLOCK_DEFAULTS,
     children:
       partial.children === undefined
-        ? columnSlots(partial.columns ?? SECTION_BLOCK_DEFAULTS.columns ?? "1")
+        ? columnSlots(partial.columns ?? SECTION_BLOCK_DEFAULTS.columns)
         : [[]],
     styles: createDefaultStyles(20),
   } as SectionBlock;
