@@ -8,7 +8,7 @@ const modules = import.meta.glob<{ default: LocalizationMessageMap }>(
   "./*.ts",
   { eager: true },
 );
-const MESSAGES: Record<string, LocalizationMessageMap> = {};
+const MESSAGES: Record<string, LocalizationMessageMap> = Object.create(null);
 for (const path in modules) {
   const match = /\.\/([^/]+)\.ts$/.exec(path);
   if (!match) continue;
