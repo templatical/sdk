@@ -145,7 +145,13 @@ export function formatClientGroups(
         String(groups.length - 4),
       ),
     );
-  return new Intl.ListFormat(locale, {
-    type: "conjunction",
-  }).format(limited);
+  let formatter: Intl.ListFormat;
+  try {
+    formatter = new Intl.ListFormat(locale, { type: "conjunction" });
+  } catch {
+    // A malformed locale tag (the options are fixed, so only the tag can be
+    // rejected): format in English rather than fail the whole report.
+    formatter = new Intl.ListFormat("en", { type: "conjunction" });
+  }
+  return formatter.format(limited);
 }
