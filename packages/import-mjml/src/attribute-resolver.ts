@@ -203,18 +203,19 @@ const RICH_TEXT_CSS_CLASS = "tpl-rich-text";
 
 /**
  * Matches the per-block paragraph-gap class the same two renderers append,
- * e.g. `tpl-rich-text-8` (`richTextGapClass` in `rich-text.ts`). The gap
- * accepts a decimal (`tpl-rich-text-8.5`) because `ParagraphBlock.paragraphSpacing`
- * is a plain `number` that a headless caller can set to a fractional value,
- * even though the editor UI clamps it to an integer. Negative gaps are out of
- * scope — the renderer never emits one, so there is nothing here that needs to
- * recognise it.
+ * e.g. `tpl-rich-text-8` (`richTextGapClass` in `rich-text.ts`). A fractional
+ * gap is written `tpl-rich-text-8_5`, since `.5` is not a valid class
+ * selector; `tpl-rich-text-8.5` is still read, because older renderers wrote
+ * that form and their MJML still exists. `ParagraphBlock.paragraphSpacing` is
+ * a plain `number`, and the editor's number field accepts a fraction.
+ * Negative gaps are out of scope — the renderer never emits one, so there is
+ * nothing here that needs to recognise it.
  *
  * Shared by `readForeignCssClasses` (which classes to exclude) and
  * `readParagraphGap` (which class to decode), so the two can never disagree
  * about what a gap class looks like.
  */
-const RICH_TEXT_GAP_CLASS = /^tpl-rich-text-(\d+(?:\.\d+)?)$/;
+const RICH_TEXT_GAP_CLASS = /^tpl-rich-text-(\d+(?:[._]\d+)?)$/;
 
 /**
  * Marks a rendered full-width button — mirrors `BUTTON_FULL_WIDTH_CSS_CLASS`
@@ -266,7 +267,7 @@ export function readVisibility(attrs: Attrs): BlockVisibility | undefined {
 export function readParagraphGap(attrs: Attrs): number | null {
   for (const name of cssClasses(attrs)) {
     const match = RICH_TEXT_GAP_CLASS.exec(name);
-    if (match) return parseFloat(match[1]);
+    if (match) return parseFloat(match[1].replace("_", "."));
   }
   return null;
 }
