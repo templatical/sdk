@@ -11,7 +11,14 @@ import type {
   MediaStorageInfo,
   MediaUsageInfo,
 } from "@templatical/types";
-import { ref, toValue, type MaybeRefOrGetter, type Ref } from "vue";
+import {
+  getCurrentScope,
+  onScopeDispose,
+  ref,
+  toValue,
+  type MaybeRefOrGetter,
+  type Ref,
+} from "vue";
 
 export type MediaViewMode = "files" | "frequently-used";
 
@@ -72,6 +79,17 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
   // switch / search change before the previous request settled) cannot
   // overwrite the current view with stale data.
   let browseRequestId = 0;
+  let uploadTail: Promise<void> = Promise.resolve();
+  let pendingUploads = 0;
+  let pendingUploadBatches = 0;
+  let disposed = false;
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      disposed = true;
+      isUploading.value = false;
+      uploadProgress.value = null;
+    });
+  }
 
   /**
    * A handler that throws must not turn a completed write into a rejected
@@ -195,65 +213,100 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
     await loadFrequentlyUsed();
   }
 
+  function canPrependUpload(destinationFolderId: string | null): boolean {
+    return (
+      !disposed &&
+      viewMode.value === "files" &&
+      searchQuery.value === "" &&
+      currentFolderId.value === destinationFolderId
+    );
+  }
+
   async function uploadFile(file: File): Promise<MediaAsset | null> {
     const { create } = provider;
-    if (typeof create !== "function") {
+    if (typeof create !== "function" || disposed) {
       return null;
     }
 
+    const destinationFolderId = currentFolderId.value;
+    pendingUploads += 1;
     isUploading.value = true;
     try {
       const input: MediaCreateInput = { file };
-      if (currentFolderId.value != null) {
-        input.folderId = currentFolderId.value;
+      if (destinationFolderId != null) {
+        input.folderId = destinationFolderId;
       }
       const templateId = resolvedTemplateId();
       if (templateId) {
         input.templateId = templateId;
       }
       const media = await create(input);
-      items.value = [media, ...items.value];
+      if (canPrependUpload(destinationFolderId)) {
+        items.value = [media, ...items.value];
+      }
       notify(() => provider.onCreated?.(media));
       return media;
     } catch (error) {
       options.onError?.(error as Error);
       return null;
     } finally {
-      isUploading.value = false;
+      pendingUploads -= 1;
+      if (!disposed && pendingUploads === 0) {
+        isUploading.value = false;
+      }
     }
   }
 
-  async function uploadFiles(files: File[]): Promise<void> {
+  function uploadFiles(files: File[]): Promise<void> {
     const { create } = provider;
-    if (typeof create !== "function") {
-      return;
+    if (typeof create !== "function" || disposed) {
+      return Promise.resolve();
     }
 
+    const destinationFolderId = currentFolderId.value;
+    pendingUploads += 1;
+    pendingUploadBatches += 1;
     isUploading.value = true;
-    uploadProgress.value = { current: 0, total: files.length };
-    try {
-      for (let i = 0; i < files.length; i++) {
-        uploadProgress.value = { current: i + 1, total: files.length };
-        try {
-          const input: MediaCreateInput = { file: files[i] };
-          if (currentFolderId.value != null) {
-            input.folderId = currentFolderId.value;
+    const batch = uploadTail.then(async () => {
+      try {
+        if (disposed) return;
+        uploadProgress.value = { current: 0, total: files.length };
+        for (let i = 0; i < files.length; i++) {
+          if (disposed) return;
+          uploadProgress.value = { current: i + 1, total: files.length };
+          try {
+            const input: MediaCreateInput = { file: files[i] };
+            if (destinationFolderId != null) {
+              input.folderId = destinationFolderId;
+            }
+            const templateId = resolvedTemplateId();
+            if (templateId) {
+              input.templateId = templateId;
+            }
+            if (disposed) return;
+            const media = await create(input);
+            if (disposed) return;
+            if (canPrependUpload(destinationFolderId)) {
+              items.value = [media, ...items.value];
+            }
+            notify(() => provider.onCreated?.(media));
+          } catch (error) {
+            options.onError?.(error as Error);
           }
-          const templateId = resolvedTemplateId();
-          if (templateId) {
-            input.templateId = templateId;
-          }
-          const media = await create(input);
-          items.value = [media, ...items.value];
-          notify(() => provider.onCreated?.(media));
-        } catch (error) {
-          options.onError?.(error as Error);
+        }
+      } finally {
+        pendingUploads -= 1;
+        pendingUploadBatches -= 1;
+        if (!disposed && pendingUploadBatches === 0) {
+          uploadProgress.value = null;
+        }
+        if (!disposed && pendingUploads === 0) {
+          isUploading.value = false;
         }
       }
-    } finally {
-      isUploading.value = false;
-      uploadProgress.value = null;
-    }
+    });
+    uploadTail = batch.catch(() => {});
+    return batch;
   }
 
   async function moveSelected(targetFolderId: string | null): Promise<void> {
