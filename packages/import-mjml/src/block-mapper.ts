@@ -452,16 +452,28 @@ function convertSpacer(attrs: Attrs): Block {
 }
 
 /**
+ * One element's conversions as a list. An `mj-text` that holds a heading or
+ * table beside other content is several blocks; every other element is one.
+ */
+export function listConverted(
+  converted: Converted | Converted[] | null,
+): Converted[] {
+  if (converted == null) return [];
+  return Array.isArray(converted) ? converted : [converted];
+}
+
+/**
  * Convert one MJML element to a Templatical block.
  *
  * Returns `null` for an element that produces nothing *and* warrants no report
  * entry — an image with no `src`, a button with no label. A `Converted` whose
- * `block` is null is a *skip*, which does get an entry.
+ * `block` is null is a *skip*, which does get an entry. An array is an
+ * `mj-text` split into several blocks, in source order.
  */
 export function convertElement(
   $el: Cheerio<Element>,
   ctx: ConvertContext,
-): Converted | null {
+): Converted | Converted[] | null {
   const tag = tagOf($el[0]);
   if (!tag) return null;
 
@@ -482,7 +494,8 @@ export function convertElement(
   }
 
   if (tag === "mj-text") {
-    return convertTextElement($el, attrs, ctx);
+    const parts = convertTextElement($el, attrs, ctx);
+    return parts.length === 1 ? parts[0]! : parts;
   }
 
   if (tag === "mj-social") {
