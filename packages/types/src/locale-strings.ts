@@ -626,12 +626,16 @@ export function applyLocaleStrings(
         ? (settingsText ??= {})
         : (grouped.get(field.target.blockId) ?? {});
     texts[field.path] = { value: text, sourceHash: value.sourceHash };
+    // A copy: the stored translation object can be edited in place after
+    // this returns, and the precondition must keep the value it had now.
+    const current = expected ?? field.text;
+    const snapshot = current ? { ...current } : null;
     if (field.target.kind === "block") {
       grouped.set(field.target.blockId, texts);
       const expectedText = blockExpected.get(field.target.blockId) ?? {};
-      expectedText[field.path] = expected ?? field.text ?? null;
+      expectedText[field.path] = snapshot;
       blockExpected.set(field.target.blockId, expectedText);
-    } else settingsExpected[field.path] = expected ?? field.text ?? null;
+    } else settingsExpected[field.path] = snapshot;
   }
   const operations: Operation[] = [];
   for (const [blockId, text] of grouped)

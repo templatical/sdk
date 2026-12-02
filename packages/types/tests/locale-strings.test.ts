@@ -1007,6 +1007,25 @@ describe("applyLocaleStrings", () => {
     ]);
   });
 
+  it("snapshots the expected translation, so an in-place edit can't follow it", () => {
+    const content = fixture();
+    content.blocks[1].l10n = {
+      de: { text: { alt: { value: "Held", sourceHash: "old" } } },
+    };
+    const extracted = extract(content);
+    const { operations } = applyLocaleStrings(
+      content,
+      "de",
+      [{ id: "img/alt", text: "Neu", sourceHash: sourceHash("Hero") }],
+      { syntax: liquid, tokens: extracted.tokens },
+    );
+    content.blocks[1].l10n!.de.text!.alt!.value = "Edited by hand";
+    expect(operations[0]).toMatchObject({
+      blockId: "img",
+      expect: { text: { alt: { value: "Held", sourceHash: "old" } } },
+    });
+  });
+
   it.each(["empty", "set", "hidden", "html", "removed", "settings-set"])(
     "re-checks %s eligibility at apply time",
     (change) => {
