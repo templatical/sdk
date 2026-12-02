@@ -8,7 +8,6 @@ import {
   mkdirSync,
   readFileSync,
   readlinkSync,
-  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -68,20 +67,23 @@ export function readTemplateFile(file: string, cwd = process.cwd()): unknown {
 }
 
 /**
- * The file a write lands in: a symbolic link's target, even when that target
- * doesn't exist yet, so the link survives; otherwise the path itself.
+ * The file a write lands in: the end of a symbolic-link chain, even when that
+ * file doesn't exist yet, so every link survives; otherwise the path itself.
+ * Follows at most 40 links, the same limit Linux applies (`ELOOP`).
  */
 function writeTarget(path: string): string {
-  let link: boolean;
-  try {
-    link = lstatSync(path).isSymbolicLink();
-  } catch {
-    return path;
+  let current = path;
+  for (let hops = 0; hops <= 40; hops++) {
+    let link: boolean;
+    try {
+      link = lstatSync(current).isSymbolicLink();
+    } catch {
+      return current;
+    }
+    if (!link) return current;
+    current = resolve(dirname(current), readlinkSync(current));
   }
-  if (!link) return path;
-  return existsSync(path)
-    ? realpathSync(path)
-    : resolve(dirname(path), readlinkSync(path));
+  throw new UsageError(`${path} has too many levels of symbolic links.`);
 }
 
 /**

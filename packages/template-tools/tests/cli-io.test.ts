@@ -167,4 +167,28 @@ describe("writeTemplateFile", () => {
     );
     expect(readdirSync(dir)).toEqual([`${"a".repeat(245)}.json`]);
   });
+
+  it("follows a chain of dangling links to the final target", () => {
+    if (process.platform === "win32") return;
+    const link = join(dir, "link.json");
+    symlinkSync("intermediate.json", link);
+    symlinkSync("shared.json", join(dir, "intermediate.json"));
+    writeTemplateFile(link, { keep: true });
+    expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(lstatSync(join(dir, "intermediate.json")).isSymbolicLink()).toBe(
+      true,
+    );
+    expect(readFileSync(join(dir, "shared.json"), "utf8")).toBe(
+      `${JSON.stringify({ keep: true }, null, 2)}\n`,
+    );
+  });
+
+  it("refuses a symbolic-link cycle instead of looping", () => {
+    if (process.platform === "win32") return;
+    symlinkSync("b.json", join(dir, "a.json"));
+    symlinkSync("a.json", join(dir, "b.json"));
+    expect(() => writeTemplateFile(join(dir, "a.json"), {})).toThrow(
+      /symbolic links/,
+    );
+  });
 });
