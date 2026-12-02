@@ -250,12 +250,13 @@ Ein Spacer wird in seiner Höhe gerendert, daher nimmt ein Spacer am Rand einer 
 
 `<style>`-Blöcke werden vor der Konvertierung auf passende Elemente aufgelöst:
 
-- **Inline-Styles haben Vorrang** vor Regeln aus `<style>`-Blöcken.
+- **Kaskadenreihenfolge**: zuerst die Wichtigkeit, dann die Spezifität des Selektors (ID, dann Klasse oder Attribut, dann Typ), dann die Reihenfolge im Quelltext. Ein normaler Inline-Style schlägt jede normale `<style>`-Regel; eine `!important`-Regel aus `<style>` schlägt einen normalen Inline-Style, und ein `!important`-Inline-Style schlägt wiederum sie.
 - **`@media`-Queries werden übersprungen** — sie würden beim Flachlegen immer greifen. Der Editor rendert in einem festen Viewport.
 - **`@font-face`, `@keyframes`, `@supports`** werden übersprungen.
 - **Pseudo-Klassen (`:hover`, `::before`)** werden übersprungen.
 - **Externe Stylesheets (`<link rel="stylesheet">`)** werden nicht geladen.
-- **`!important`-Marker** werden entfernt.
+- **`!important`-Marker** entscheiden die Kaskade und werden danach aus den importierten Werten entfernt.
+- **Ausgeblendete Inhalte** — ein mit `display: none` ausgeblendetes Element wird nicht importiert, weil `@media`-Regeln, die es auf dem Smartphone einblenden, übersprungen werden. Jeder ausgeblendete Bereich wird als `skipped` gemeldet; der ausgeblendete Preheader wird stattdessen als Preheader gelesen.
 
 Beste Treue erreichen Sie, indem Sie Styles vor dem Import inlinen. Produktions-Pipelines erledigen das in der Regel ohnehin.
 
@@ -263,7 +264,7 @@ Beste Treue erreichen Sie, indem Sie Styles vor dem Import inlinen. Produktions-
 
 Globale Template-Einstellungen werden aus dem Dokument gelesen:
 
-- **Breite** — `width`-Attribut bzw. `style="width:…"` der äußersten `<table>`. Standard: `600`.
+- **Breite** — `width`-Attribut bzw. `style="width:…"` der äußersten sichtbaren `<table>`. Ist diese Tabelle ein vollbreites, eingefärbtes Band um Inhaltstabellen gleicher fester Breite, gilt deren Breite. Standard: `600`.
 - **Hintergrundfarbe** — `background-color` des `<body>` oder die Farbe in seiner `background`-Kurzschreibweise. Standard: `#ffffff`.
 - **Hintergrundbild** — ein Hintergrundbild des `<body>` (Style oder `background`-Attribut) hat keine Templatical-Entsprechung. Es wird verworfen, und `report.warnings` nennt es.
 - **Schriftart** — `font-family` des `<body>`. Standard: `Arial`. Der gesamte Stack wird übernommen, sodass seine Fallbacks erhalten bleiben; ein Stack, der genau dem einer eingebauten Schriftart entspricht (`Arial, sans-serif`), wird als bloßer Name gespeichert.

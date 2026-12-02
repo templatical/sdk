@@ -15126,12 +15126,13 @@ A spacer renders at its height, so a spacer at a cell's edge takes that side's p
 
 `<style>` blocks are resolved onto matching elements before conversion:
 
-- **Inline styles always win** over rules from `<style>` blocks.
+- **Cascade order** is importance, then selector specificity (ID, then class or attribute, then type), then source order. A normal inline style beats every normal `<style>` rule; an `!important` `<style>` rule beats a normal inline style, and an `!important` inline style beats it back.
 - **`@media` queries are skipped** — they would always apply if flattened. Email is rendered at one viewport in the editor.
 - **`@font-face`, `@keyframes`, `@supports`** are skipped.
 - **Pseudo-classes (`:hover`, `::before`)** are skipped.
 - **External stylesheets (`<link rel="stylesheet">`)** are not fetched.
-- **`!important` markers** are dropped (no specificity conflicts to resolve).
+- **`!important` markers** decide the cascade and are then dropped from the imported values.
+- **Hidden content** — an element hidden with `display: none` is not imported, because `@media` rules that reveal it on a phone are skipped. Each hidden region is reported `skipped`; the hidden preheader is read as the preheader instead.
 
 For best fidelity, inline your styles before importing. Most production marketing emails are already inlined by their sending pipeline.
 
@@ -15139,7 +15140,7 @@ For best fidelity, inline your styles before importing. Most production marketin
 
 Global template settings are extracted from the document:
 
-- **Width** — outermost `<table>` `width` attribute or `style="width:…"`. Defaults to `600`.
+- **Width** — outermost visible `<table>` `width` attribute or `style="width:…"`. When that table is a full-width painted band around fixed-width content tables of one width, the content tables' width. Defaults to `600`.
 - **Background color** — `<body>` `background-color` style, or the colour in its `background` shorthand. Defaults to `#ffffff`.
 - **Background image** — a `<body>` background image (style or `background` attribute) has no Templatical equivalent. It's dropped, and `report.warnings` names it.
 - **Font family** — `<body>` `font-family` style. Defaults to `Arial`. The whole stack carries over, so its fallbacks survive; a stack that is exactly a built-in font's own (`Arial, sans-serif`) is stored as the bare name.
