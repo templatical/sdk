@@ -1,6 +1,7 @@
 import {
   RICH_TEXT_SPACING,
   findOpenTagEnd,
+  resolveParagraphGap,
   formatFontFamilies,
   isSection,
   isWrapper,
@@ -91,24 +92,7 @@ export function richTextStylesheet(
   ].join("\n      ");
 }
 
-/**
- * The paragraph gap a block asks for, or the built-in default.
- *
- * The fallback must produce a *rule* rather than nothing: silence hands the
- * paragraph back to MJML's `p { margin: 13px 0 }` skeleton default and reopens
- * the canvas/export mismatch. `0` is a legitimate gap, so this tests for
- * absence rather than falsiness. Stored JSON can hold any value here, so
- * anything but a finite number takes the default too: the gap is written into
- * a class name and into `<mj-style>`, where a string could close the element.
- *
- * Mirrored on the canvas side by `getBlockWrapperStyle` in
- * `@templatical/editor`.
- */
-export function resolveParagraphGap(spacing: number | undefined): number {
-  return typeof spacing === "number" && Number.isFinite(spacing)
-    ? spacing
-    : RICH_TEXT_SPACING.paragraphGap;
-}
+export { resolveParagraphGap };
 
 /**
  * Every paragraph gap the document uses, so the head can carry a rule for each.

@@ -299,12 +299,12 @@ describe("renderer — custom block stylesheets carry no markup", () => {
   }
 
   it.each(["content", "resolver"] as const)(
-    "writes every < in %s CSS as a CSS escape, so it cannot close its mj-style",
+    "escapes every tag opener in %s CSS, so it cannot close its mj-style",
     async (source) => {
       const mjml = await render(source, closing);
       expect(mjml).toContain(
         String.raw`    <mj-style>
-p{color:red}\3c /mj-style>\3c mj-raw>\3c script>x\3c /script>\3c /mj-raw>\3c mj-style>
+p{color:red}\3c /mj-style><\6d j-raw><\73 cript>x\3c /script>\3c /mj-raw><\6d j-style>
     </mj-style>`,
       );
       expect(mjml).not.toContain("<mj-raw>");
@@ -319,7 +319,7 @@ p{color:red}\3c /mj-style>\3c mj-raw>\3c script>x\3c /script>\3c /mj-raw>\3c mj-
     async (source) => {
       const mjml = await render(source, openingOnly);
       expect(mjml).toContain(
-        String.raw`p{color:red}\3c mj-raw>\3c p>INJECTED`,
+        String.raw`p{color:red}<\6d j-raw><\70 >INJECTED`,
       );
       const html = (await mjml2html(mjml)).html;
       expect(html).not.toMatch(/<p>INJECTED/);
@@ -337,6 +337,21 @@ p{color:red}\3c /mj-style>\3c mj-raw>\3c script>x\3c /script>\3c /mj-raw>\3c mj-
       const html = (await mjml2html(mjml)).html;
       expect(html).toContain("@media (width < 600px)");
       expect(html).toContain("@media (400px <= width)");
+    },
+  );
+
+  it.each(["content", "resolver"] as const)(
+    "keeps an unspaced range comparison in %s CSS, escaping the letter after <",
+    async (source) => {
+      const css =
+        "@media (400px<width) { .a { color: red; } }\n@media (400px<width<600px) { .b { color: blue; } }";
+      const mjml = await render(source, css);
+      // `\77 ` is CSS's escape for `w`: still the identifier `width`, so the
+      // `<` stays a comparison, and MJML no longer reads `<w` as a tag.
+      const escaped = String.raw`@media (400px<\77 idth) { .a { color: red; } }
+@media (400px<\77 idth<600px) { .b { color: blue; } }`;
+      expect(mjml).toContain(`\n    <mj-style>\n${escaped}\n    </mj-style>`);
+      expect((await mjml2html(mjml)).html).toContain(escaped);
     },
   );
 

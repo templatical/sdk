@@ -352,6 +352,18 @@ export const RICH_TEXT_SPACING = {
   listItemMarginY: 4,
 } as const;
 
+/**
+ * The paragraph gap to draw and render for a stored `paragraphSpacing`. Any
+ * finite number is kept, `0` and fractions included; anything else is
+ * `RICH_TEXT_SPACING.paragraphGap`. The canvas and the renderer both call
+ * this, so a block's gap on the canvas always equals its exported gap.
+ */
+export function resolveParagraphGap(spacing: unknown): number {
+  return typeof spacing === "number" && Number.isFinite(spacing)
+    ? spacing
+    : RICH_TEXT_SPACING.paragraphGap;
+}
+
 export interface TitleBlock extends BaseBlock {
   type: "title";
   content: string;

@@ -610,6 +610,30 @@ function collectCustomBlockStylesheets(
   return stylesheets;
 }
 
+/**
+ * MJML parses tags inside `<mj-style>`, so a stored stylesheet could close it
+ * or open an element of its own. A `<` opens a tag only before a letter, `/`,
+ * `!` or `?`, so only those are rewritten, and each rewrite means the same CSS:
+ *
+ * - Before a letter, the letter becomes its CSS escape (`<width` →
+ *   `<\77 idth`). It is still the same identifier, and the `<` stays a
+ *   comparison, so `@media (400px<width)` keeps matching. Escaping the `<`
+ *   instead turns the comparison into an identifier and the query never
+ *   matches.
+ * - Before `/`, `!` or `?`, the `<` becomes `\3c `, CSS's escape for `<`.
+ *   Nothing in CSS syntax puts those after a comparison.
+ *
+ * CSS decodes escapes inside strings and `url()` too, so content values keep
+ * their text. A `<` before anything else stays as it is.
+ */
+function escapeStyleTags(css: string): string {
+  return css.replace(/<([A-Za-z/!?])/g, (_match, next: string) =>
+    /[A-Za-z]/.test(next)
+      ? `<\\${next.charCodeAt(0).toString(16)} `
+      : `\\3c ${next}`,
+  );
+}
+
 function renderCustomBlockStylesheets(stylesheets: string[]): string {
   if (stylesheets.length === 0) {
     return "";
@@ -618,20 +642,9 @@ function renderCustomBlockStylesheets(stylesheets: string[]): string {
   // One `<mj-style>` per unique stylesheet so per-definition CSS can be
   // independently inspected in the rendered MJML, and authors can grep their
   // contribution without disentangling a merged blob.
-  return (
-    stylesheets
-      // MJML parses tags inside `<mj-style>`, so a stored stylesheet could close
-      // it or open an element of its own. A `<` opens a tag only before a
-      // letter, `/`, `!` or `?`; those become `\3c `, CSS's escape for `<`, so
-      // the stylesheet means the same and carries no tag. Any other `<` stays:
-      // escaped, the comparison in `@media (width < 600px)` reads as an
-      // identifier and the query never matches.
-      .map(
-        (css) =>
-          `\n    <mj-style>\n${css.replace(/<(?=[A-Za-z/!?])/g, "\\3c ")}\n    </mj-style>`,
-      )
-      .join("")
-  );
+  return stylesheets
+    .map((css) => `\n    <mj-style>\n${escapeStyleTags(css)}\n    </mj-style>`)
+    .join("");
 }
 
 // Re-export utilities for consumers
