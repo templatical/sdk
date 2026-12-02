@@ -1,7 +1,16 @@
 // Shared file IO and the error→exit-code contract.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, resolve } from "node:path";
+import { randomBytes } from "node:crypto";
+import {
+  chmodSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 
 export const EXIT = {
   ok: 0,
@@ -61,7 +70,30 @@ export function writeTemplateFile(
   cwd = process.cwd(),
 ): string {
   const path = resolveFrom(file, cwd);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify(content, null, 2)}\n`, "utf8");
+  const directory = dirname(path);
+  mkdirSync(directory, { recursive: true });
+  const body = `${JSON.stringify(content, null, 2)}\n`;
+  // Beside the target, so the replace stays on one filesystem. The original
+  // is untouched until this write has returned and the rename has replaced it.
+  const tmp = join(
+    directory,
+    `.${basename(path)}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`,
+  );
+  try {
+    writeFileSync(tmp, body, "utf8");
+    // The temp file is created under the process umask. Copy the target's
+    // permission bits onto it before the rename, which keeps that mode.
+    let mode: number | undefined;
+    try {
+      mode = statSync(path).mode & 0o7777;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    if (mode !== undefined) chmodSync(tmp, mode);
+    renameSync(tmp, path);
+  } catch (error) {
+    rmSync(tmp, { force: true });
+    throw error;
+  }
   return path;
 }

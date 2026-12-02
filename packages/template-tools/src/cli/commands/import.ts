@@ -5,6 +5,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
+import { Parser } from "htmlparser2";
 import { flagValue, type ParsedArgs } from "../args";
 import { emit } from "../output";
 import {
@@ -73,48 +74,22 @@ export const FORMATS: Record<string, FormatSpec> = {
   },
 };
 
-/** Strip a tag and its contents, so class scanning never reads CSS or script. */
-function withoutElements(html: string, tag: string): string {
-  const open = `<${tag}`;
-  const close = `</${tag}`;
-  const lower = html.toLowerCase();
-  let out = "";
-  let pos = 0;
-  while (pos < html.length) {
-    const start = lower.indexOf(open, pos);
-    if (start === -1) {
-      out += html.slice(pos);
-      break;
-    }
-    const next = lower[start + open.length];
-    // `<style` matches `<styles>` too unless the next char ends the tag name.
-    if (next !== undefined && /[a-z0-9-]/.test(next)) {
-      out += html.slice(pos, start + open.length);
-      pos = start + open.length;
-      continue;
-    }
-    out += html.slice(pos, start);
-    const gt = html.indexOf(">", start);
-    if (gt === -1) break;
-    const closeAt = lower.indexOf(close, gt + 1);
-    if (closeAt === -1) break;
-    const closeGt = html.indexOf(">", closeAt);
-    if (closeGt === -1) break;
-    out += " ";
-    pos = closeGt + 1;
-  }
-  return out;
-}
-
-/** Every class token in the markup, ignoring <style> and <script> contents. */
+/**
+ * Class tokens on real elements. The parser does not read `data-class` as
+ * `class`, and it does not turn style or script contents into elements, so a
+ * class name written in CSS or in a script string is not a Stripo signal.
+ */
 function markupClassTokens(html: string): string[] {
-  const stripped = withoutElements(withoutElements(html, "style"), "script");
   const tokens: string[] = [];
-  const re = /\bclass\s*=\s*(["'])([^"']*)\1/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(stripped))) {
-    tokens.push(...m[2].trim().split(/\s+/).filter(Boolean));
-  }
+  const parser = new Parser({
+    onopentag(name, attribs) {
+      if (name === "style" || name === "script") return;
+      const value = attribs.class;
+      if (!value) return;
+      tokens.push(...value.trim().split(/\s+/).filter(Boolean));
+    },
+  });
+  parser.end(html);
   return tokens;
 }
 
@@ -148,6 +123,54 @@ function hasStandardType(node: unknown): boolean {
   return false;
 }
 
+interface JsonExport {
+  body?: { rows?: unknown; type?: unknown };
+  page?: { rows?: unknown };
+  tagName?: unknown;
+  content?: { type?: unknown };
+  type?: unknown;
+  html?: unknown;
+}
+
+/**
+ * A parsed JSON object, or `undefined` when `content` is not JSON. `null`
+ * means it parsed and is not one of the known exports. String values are not
+ * scanned: a class name inside an Unlayer row is not a Stripo document. The
+ * `{ html, css }` envelope is the exception, and only its `html` field is.
+ */
+function detectJsonExport(content: string): string | null | undefined {
+  let obj: JsonExport;
+  try {
+    obj = JSON.parse(content) as JsonExport;
+  } catch {
+    return undefined;
+  }
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+  // Unlayer designs come from editor.saveDesign(): { body: { rows } }.
+  if (obj.body?.rows) return "unlayer";
+  // Beefree templates: { page: { rows } }.
+  if (obj.page?.rows) return "beefree";
+  // Topol designs are an MJML-shaped tree rooted at the global style.
+  if (obj.tagName === "mj-global-style") return "topol";
+  // Chamaileon getDocument(): { body: { type: "body" } }. Unlayer's
+  // { body: { rows } } is matched above, so the order between them matters.
+  if (obj.body?.type === "body") return "chamaileon";
+  // Easy Email Pro persist: { content: { type: "page" } } or a bare page,
+  // distinguished from OSS Easy Email by its `standard-*` node types.
+  const page =
+    obj.content?.type === "page"
+      ? obj.content
+      : obj.type === "page"
+        ? obj
+        : null;
+  if (page && hasStandardType(page)) return "easy-email-pro";
+  // A plugin host often persists the whole getTemplateData() object.
+  if (typeof obj.html === "string" && looksLikeStripoHtml(obj.html)) {
+    return "stripo";
+  }
+  return null;
+}
+
 /** Guess the source format, or null when the caller must pass --format. */
 export function detectFormat(fileName: string, content: string): string | null {
   const ext = extname(fileName).toLowerCase();
@@ -160,51 +183,23 @@ export function detectFormat(fileName: string, content: string): string | null {
   if (/^<(\?xml[^>]*\?>\s*)?<?\s*mjml[\s>]/i.test(trimmed)) return "mjml";
   if (/^<\s*mj-body[\s>]/i.test(trimmed)) return "mjml";
 
-  // Stripo's compiled File→HTML and its plugin storage are both `.html` (or a
-  // JSON `{ html, css }` blob), so the class check must run before the generic
-  // html branch or every Stripo export imports as table soup.
+  // JSON exports are objects. Their string values can contain Stripo class
+  // names, so the markup scan below does not see this text. A `.json` file
+  // whose text starts with `{` and does not parse is not markup either.
+  // Any other extension still falls through, so `{not json` in an `.html`
+  // file stays on the markup path.
+  if (trimmed.startsWith("{")) {
+    const detected = detectJsonExport(content);
+    if (detected !== undefined) return detected;
+    if (ext === ".json") return null;
+  }
+
+  // Stripo's compiled HTML shares `.html` and a leading `<` with generic HTML,
+  // so the class check runs before that branch.
   if (looksLikeStripoHtml(content)) return "stripo";
 
   if (ext === ".html" || ext === ".htm") return "html";
   if (trimmed.startsWith("<")) return "html";
-  if (trimmed.startsWith("{")) {
-    let obj: {
-      body?: { rows?: unknown; type?: unknown };
-      page?: { rows?: unknown };
-      tagName?: unknown;
-      content?: { type?: unknown };
-      type?: unknown;
-      html?: unknown;
-    };
-    try {
-      obj = JSON.parse(content);
-    } catch {
-      return null;
-    }
-    // Unlayer designs come from editor.saveDesign(): { body: { rows } }.
-    if (obj?.body?.rows) return "unlayer";
-    // Beefree templates: { page: { rows } }.
-    if (obj?.page?.rows) return "beefree";
-    // Topol designs are an MJML-shaped tree rooted at the global style.
-    if (obj?.tagName === "mj-global-style") return "topol";
-    // Chamaileon getDocument(): { body: { type: "body" } }. Unlayer's
-    // { body: { rows } } is matched above, so the order between them matters.
-    if (obj?.body?.type === "body") return "chamaileon";
-    // Easy Email Pro persist: { content: { type: "page" } } or a bare page,
-    // distinguished from OSS Easy Email by its `standard-*` node types.
-    const page =
-      obj?.content?.type === "page"
-        ? obj.content
-        : obj?.type === "page"
-          ? obj
-          : null;
-    if (page && hasStandardType(page)) return "easy-email-pro";
-    // A plugin host often persists the whole getTemplateData() object.
-    if (typeof obj?.html === "string" && looksLikeStripoHtml(obj.html)) {
-      return "stripo";
-    }
-    return null;
-  }
   return null;
 }
 

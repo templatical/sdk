@@ -122,28 +122,43 @@ export function isEntryPoint(): boolean {
   }
 }
 
+// A pipe write that does not fit in the kernel buffer stays queued in this
+// process. Exiting from here drops that queue, so a result larger than the
+// buffer arrives short. Recording the code and returning lets the write
+// finish; with nothing else scheduled, the process ends with that code.
+// The live command's promise stays pending while its server is up.
+function finish(code: number): void {
+  process.exitCode = code;
+}
+
 if (isEntryPoint()) {
   main(process.argv.slice(2))
-    .then((code) => process.exit(code))
+    .then((code) => {
+      finish(code);
+    })
     .catch((err: unknown) => {
       if (err instanceof SdkError && err.code === "unknown_locale") {
         note(`${err.code}: ${err.message}`);
-        process.exit(EXIT.invalid);
+        finish(EXIT.invalid);
+        return;
       }
       if (err instanceof InvalidTemplateError) {
         note(err.message);
         for (const e of err.errors) note(`  - ${e}`);
-        process.exit(EXIT.invalid);
+        finish(EXIT.invalid);
+        return;
       }
       if (err instanceof MissingDependencyError) {
         note(err.message);
-        process.exit(EXIT.missingDep);
+        finish(EXIT.missingDep);
+        return;
       }
       if (err instanceof UsageError) {
         note(err.message);
-        process.exit(EXIT.usage);
+        finish(EXIT.usage);
+        return;
       }
       note(`Unexpected error: ${(err as Error)?.message ?? String(err)}`);
-      process.exit(EXIT.usage);
+      finish(EXIT.usage);
     });
 }
