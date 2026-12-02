@@ -56,6 +56,9 @@ describe("link.malformed-mailto", () => {
       createButtonBlock({ url: "mailto:hi@example.com,{{ email }}" }),
       createButtonBlock({ url: "mailto:%7B%20email%20%7D" }),
       createButtonBlock({
+        url: "mailto:hi@example.com, {{ email | default: 'a@b.com', x: 1 }} ,x@y.co",
+      }),
+      createButtonBlock({
         url: "mailto:{{ email | default: 'support@example.com', allow_false: true }}",
       }),
       createButtonBlock({
@@ -96,6 +99,9 @@ describe("link.malformed-mailto", () => {
     content.blocks = [
       createButtonBlock({ url: "mailto:%7Buser@example.com" }),
       createButtonBlock({ url: "mailto:us%7Der@example.com" }),
+      createButtonBlock({
+        url: "mailto:%7Buser@example.com,other%7D@example.org",
+      }),
     ];
     expect(
       lintLinks(content).filter((i) => i.ruleId === "link.malformed-mailto"),
