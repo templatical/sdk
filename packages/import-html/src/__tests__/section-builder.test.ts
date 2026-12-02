@@ -24,6 +24,7 @@ function fixture(name: string): string {
 function runTable(
   html: string,
   flattenInline = false,
+  room?: number,
 ): {
   blocks: Block[];
   entries: ImportReportEntry[];
@@ -33,7 +34,15 @@ function runTable(
   const $table = $("table").first() as unknown as Cheerio<Element>;
   const entries: ImportReportEntry[] = [];
   const warnings: string[] = [];
-  const blocks = processTable($table, $, entries, warnings, flattenInline);
+  const blocks = processTable(
+    $table,
+    $,
+    entries,
+    warnings,
+    flattenInline,
+    "",
+    room,
+  );
   return { blocks, entries, warnings };
 }
 
@@ -54,6 +63,7 @@ function leaves(blocks: Block[]): Block[] {
 function runCell(
   inner: string,
   cellAttrs = "",
+  room?: number,
 ): {
   blocks: Block[];
   entries: ImportReportEntry[];
@@ -61,6 +71,8 @@ function runCell(
 } {
   const r = runTable(
     `<table role="presentation"><tr><td ${cellAttrs}>${inner}</td></tr></table>`,
+    false,
+    room,
   );
   return { ...r, blocks: leaves(r.blocks) };
 }
@@ -631,6 +643,114 @@ describe("extractCellBlocks — a linked image is an image, not a button or a pa
     const imageSame = sameTab.blocks[0];
     if (imageSame.type !== "image") throw new Error("expected image block");
     expect("linkOpenInNewTab" in imageSame).toBe(false);
+  });
+
+  it("keeps a logo that sits beside a styled Buy link", () => {
+    // The logo has no text, so a text comparison reads the cell as the link
+    // alone and the cell walk would return only the button.
+    const { blocks, entries } = runCell(
+      '<img src="https://cdn.test/logo.png" alt="">' +
+        '<a href="https://shop.test/buy" style="background:#0b7285;padding:12px 20px">Buy</a>',
+    );
+
+    expect(blocks.map((block) => block.type)).toEqual(["image", "button"]);
+    const logo = blocks[0];
+    if (logo.type !== "image") throw new Error("expected image block");
+    expect(logo.src).toBe("https://cdn.test/logo.png");
+    expect(logo.alt).toBe("");
+    const button = blocks[1];
+    if (button.type !== "button") throw new Error("expected button block");
+    expect(button.text).toBe("Buy");
+    expect(button.url).toBe("https://shop.test/buy");
+    expect(button.backgroundColor).toBe("#0b7285");
+    expect(
+      entries.filter((entry) => entry.templaticalBlockType !== "section"),
+    ).toEqual([
+      { sourceTag: "img", templaticalBlockType: "image", status: "converted" },
+      { sourceTag: "a", templaticalBlockType: "button", status: "converted" },
+    ]);
+  });
+
+  it("keeps every image in an image-only link, in source order", () => {
+    const { blocks, entries } = runCell(
+      '<a href="https://shop.test/look">' +
+        '<img src="https://cdn.test/one.jpg" alt="One">' +
+        '<img src="https://cdn.test/two.jpg" alt="Two">' +
+        "</a>",
+    );
+
+    expect(blocks.map((block) => block.type)).toEqual(["image", "image"]);
+    const first = blocks[0];
+    const second = blocks[1];
+    if (first.type !== "image" || second.type !== "image") {
+      throw new Error("expected image blocks");
+    }
+    expect(first.src).toBe("https://cdn.test/one.jpg");
+    expect(first.alt).toBe("One");
+    expect(first.linkUrl).toBe("https://shop.test/look");
+    expect(second.src).toBe("https://cdn.test/two.jpg");
+    expect(second.alt).toBe("Two");
+    expect(second.linkUrl).toBe("https://shop.test/look");
+    expect(
+      entries.filter((entry) => entry.templaticalBlockType === "image"),
+    ).toEqual([
+      { sourceTag: "a", templaticalBlockType: "image", status: "converted" },
+      { sourceTag: "a", templaticalBlockType: "image", status: "converted" },
+    ]);
+  });
+
+  it("sizes every image of an image-only link with the column room", () => {
+    const link = (width: string) =>
+      '<a href="https://shop.test/look">' +
+      `<img src="https://cdn.test/one.jpg" alt="One" width="${width}">` +
+      `<img src="https://cdn.test/two.jpg" alt="Two" width="${width}">` +
+      "</a>";
+    const note =
+      "Image width 50% imported as 300px, which keeps its size on a phone.";
+
+    const full = runCell(link("600"), "", 600);
+    const fullImages = full.blocks.filter((block) => block.type === "image");
+    expect(fullImages).toHaveLength(2);
+    if (fullImages[0].type !== "image" || fullImages[1].type !== "image") {
+      throw new Error("expected image blocks");
+    }
+    expect(fullImages[0].src).toBe("https://cdn.test/one.jpg");
+    expect(fullImages[0].width).toBe("full");
+    expect(fullImages[1].src).toBe("https://cdn.test/two.jpg");
+    expect(fullImages[1].width).toBe("full");
+    expect(
+      full.entries.filter((entry) => entry.templaticalBlockType === "image"),
+    ).toEqual([
+      { sourceTag: "a", templaticalBlockType: "image", status: "converted" },
+      { sourceTag: "a", templaticalBlockType: "image", status: "converted" },
+    ]);
+
+    const half = runCell(link("50%"), "", 600);
+    const halfImages = half.blocks.filter((block) => block.type === "image");
+    expect(halfImages).toHaveLength(2);
+    if (halfImages[0].type !== "image" || halfImages[1].type !== "image") {
+      throw new Error("expected image blocks");
+    }
+    expect(halfImages[0].src).toBe("https://cdn.test/one.jpg");
+    expect(halfImages[0].width).toBe(300);
+    expect(halfImages[1].src).toBe("https://cdn.test/two.jpg");
+    expect(halfImages[1].width).toBe(300);
+    expect(
+      half.entries.filter((entry) => entry.templaticalBlockType === "image"),
+    ).toEqual([
+      {
+        sourceTag: "a",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note,
+      },
+      {
+        sourceTag: "a",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note,
+      },
+    ]);
   });
 
   it("still converts a styled text anchor to a button with its label and url", () => {

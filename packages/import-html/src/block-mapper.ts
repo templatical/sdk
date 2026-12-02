@@ -352,6 +352,155 @@ function ensureParagraphWrapped(html: string): string {
   return `<p>${html}</p>`;
 }
 
+const HTML_WHITESPACE = new Set([" ", "\t", "\n", "\f", "\r"]);
+
+function isHtmlWhitespace(char: string | undefined): boolean {
+  return char !== undefined && HTML_WHITESPACE.has(char);
+}
+
+function isAsciiLetter(char: string | undefined): boolean {
+  if (char === undefined) return false;
+  const code = char.charCodeAt(0);
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+}
+
+/**
+ * Index of the `>` that ends the tag starting at `start`, or `html.length`
+ * when the tag never closes. A quoted `>` is part of an attribute value.
+ */
+function endOfTag(html: string, start: number): number {
+  let quote = "";
+  for (let index = start + 1; index < html.length; index++) {
+    const char = html[index] ?? "";
+    if (quote) {
+      if (char === quote) quote = "";
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      continue;
+    }
+    if (char === ">") return index;
+  }
+  return html.length;
+}
+
+/**
+ * `<p` or `</p` at `index`, only when the next character is whitespace, `>`
+ * or `/`. `<pre>`, `<param>` and `<picture>` share the two letters and are
+ * not paragraphs.
+ */
+function paragraphTagKind(
+  html: string,
+  index: number,
+): "open" | "close" | null {
+  if (html[index] !== "<") return null;
+  let cursor = index + 1;
+  let close = false;
+  if (html[cursor] === "/") {
+    close = true;
+    cursor++;
+  }
+  const name = html[cursor];
+  if (name !== "p" && name !== "P") return null;
+  const next = html[cursor + 1];
+  if (next !== ">" && next !== "/" && !isHtmlWhitespace(next)) return null;
+  return close ? "close" : "open";
+}
+
+function isSelfClosingTag(html: string, start: number, gt: number): boolean {
+  let cursor = gt - 1;
+  while (cursor > start && isHtmlWhitespace(html[cursor])) cursor--;
+  return html[cursor] === "/";
+}
+
+/** A `<` that begins a tag, as opposed to `a < b`. */
+function isMarkupTag(html: string, index: number): boolean {
+  const next = html[index + 1];
+  if (next === "/") return isAsciiLetter(html[index + 2]);
+  if (next === "!" || next === "?") return true;
+  return isAsciiLetter(next);
+}
+
+function addCount(counts: Map<number, number>, index: number): void {
+  counts.set(index, (counts.get(index) ?? 0) + 1);
+}
+
+/**
+ * Wrap the contents of every real `<p>` in a span carrying `spanStyle`.
+ *
+ * One forward pass over the original string. Re-parsing the fragment would
+ * rebuild every sibling: the newline a `<pre>` keeps is dropped, and a
+ * `<pre>` sitting inside the synthetic `<p>` from `ensureParagraphWrapped`
+ * is hoisted out of that `<p>`, leaving two empty styled paragraphs around
+ * it. Bytes outside a paragraph stay as written. A merge tag or an entity
+ * inside one is copied as written too: the span is inserted around that
+ * slice, and the slice is not parsed.
+ *
+ * An opening `<p` is wrapped only when its `</p>` is found, so a tag that
+ * never closes is left alone. A `</p>` inside a comment is not that close.
+ * `<p/>` has no contents to wrap.
+ */
+function applyFontStylesToParagraphs(html: string, spanStyle: string): string {
+  const openSpan = `<span style="${spanStyle}">`;
+  const closeSpan = "</span>";
+  const opens: number[] = [];
+  const openAt = new Map<number, number>();
+  const closeAt = new Map<number, number>();
+
+  let index = 0;
+  while (index < html.length) {
+    if (html.startsWith("<!--", index)) {
+      const end = html.indexOf("-->", index + 4);
+      index = end === -1 ? html.length : end + 3;
+      continue;
+    }
+
+    if (html[index] !== "<") {
+      index++;
+      continue;
+    }
+
+    const kind = paragraphTagKind(html, index);
+    if (kind === null && !isMarkupTag(html, index)) {
+      index++;
+      continue;
+    }
+
+    const gt = endOfTag(html, index);
+    if (gt >= html.length) break;
+
+    if (kind === "open" && !isSelfClosingTag(html, index, gt)) {
+      opens.push(gt + 1);
+    } else if (kind === "close") {
+      const contentStart = opens.pop();
+      if (contentStart !== undefined) {
+        addCount(openAt, contentStart);
+        addCount(closeAt, index);
+      }
+    }
+    index = gt + 1;
+  }
+
+  if (closeAt.size === 0) return html;
+
+  const points = [...new Set([...openAt.keys(), ...closeAt.keys()])].sort(
+    (left, right) => left - right,
+  );
+  const parts: string[] = [];
+  let cursor = 0;
+  for (const point of points) {
+    parts.push(html.slice(cursor, point));
+    const openCount = openAt.get(point) ?? 0;
+    if (openCount > 0) parts.push(openSpan.repeat(openCount));
+    const closeCount = closeAt.get(point) ?? 0;
+    if (closeCount > 0) parts.push(closeSpan.repeat(closeCount));
+    cursor = point;
+  }
+  parts.push(html.slice(cursor));
+  return parts.join("");
+}
+
 function safeHtmlComment(message: string, raw: string): string {
   const escapedMessage = message
     .replace(/&/g, "&amp;")
@@ -461,11 +610,7 @@ function buildParagraph(
     result = applyTextAlignToParagraphs(result, textAlign);
   }
   if (fontParts.length > 0) {
-    const span = fontParts.join("; ");
-    result = result.replace(
-      /<p([^>]*)>([\s\S]*?)<\/p>/g,
-      `<p$1><span style="${span}">$2</span></p>`,
-    );
+    result = applyFontStylesToParagraphs(result, fontParts.join("; "));
   }
 
   return createParagraphBlock({
@@ -527,12 +672,14 @@ export function convertInlineRun(
 }
 
 /**
- * An `<img>`'s shown width as `ImageBlock.width`: the `width` attribute, else
- * the `width` style. No width, or `100%`, is `"full"`, as is a px width that
- * reaches `room`, the column less the image's side padding, when the caller
- * knows it. A percentage under 100% becomes px of `room` and pushes a note,
- * since a px width keeps its size on a phone where a percentage shrinks with
- * the column; with no `room` to resolve against it is `"full"`.
+ * An `<img>`'s shown width as `ImageBlock.width`: the CSS `width`, else the
+ * HTML `width` attribute. The style is what a browser shows, including
+ * `auto` and `100%`; the attribute applies only when no CSS width does. No
+ * width, `auto`, or `100%` is `"full"`, as is a px width that reaches
+ * `room`, the column less the image's side padding, when the caller knows
+ * it. A percentage under 100% becomes px of `room` and pushes a note, since
+ * a px width keeps its size on a phone where a percentage shrinks with the
+ * column; with no `room` to resolve against it is `"full"`.
  */
 function resolveImageWidth(
   values: (string | undefined)[],
@@ -542,6 +689,9 @@ function resolveImageWidth(
   for (const raw of values) {
     const value = (raw ?? "").trim();
     if (!value) continue;
+    // An explicit `auto` is responsive. Falling through would pin the HTML
+    // attribute's pixels, which a browser does not show.
+    if (value.toLowerCase() === "auto") return "full";
     const percent = value.match(/^(\d+(?:\.\d+)?)\s*%$/);
     if (percent) {
       const share = parseFloat(percent[1]);
@@ -582,7 +732,7 @@ function convertImage(
     room === undefined ? undefined : room - padding.left - padding.right;
   const notes: string[] = [];
   const width = resolveImageWidth(
-    [$el.attr("width"), styles.width],
+    [styles.width, $el.attr("width")],
     imageRoom,
     notes,
   );
@@ -824,6 +974,30 @@ export function walkContentNodes(
     // An image-plus-text `<a>` is not one block: `convertElement` would drop
     // either the image or the text. Split it here so every walk — cell, body,
     // container — keeps both.
+    //
+    // Several images and no text miss that split: the text is empty, so
+    // `convertElement`'s image-only arm would keep the first image and report
+    // a successful conversion. Hand the caller one anchor per image, in
+    // source order. That caller already passes the column's room into
+    // `convertElement`, and the one-image arm is what sizes a linked image
+    // by it: a width that reaches the room becomes `"full"`, a percentage
+    // under 100% becomes px of the room. The clone leaves the source tree
+    // as it was. One image is not intercepted, so it reaches that same arm
+    // on the caller's own call.
+    if (tag === "a" && isImageOnlyAnchor($child)) {
+      const images = $child.find("img").toArray();
+      if (images.length > 1) {
+        flushInlineRun();
+        for (const img of images) {
+          const $one = $child.clone();
+          $one.empty();
+          $one.append($(img).clone());
+          onElement($one, "a");
+        }
+        continue;
+      }
+    }
+
     if (tag === "a" && isImageAnchor($child) && ($child.text() ?? "").trim()) {
       flushInlineRun();
       for (const converted of splitMixedImageAnchor($child, $host, $)) {
@@ -1237,6 +1411,25 @@ function normalizeCellText(value: string): string {
 }
 
 /**
+ * Elements that paint without contributing text. A logo is one: the cell's
+ * text equals the link's, and a text-only comparison then reads the link as
+ * the whole cell. Wrappers (`div`, `p`, `span`, `table`, …) are absent, so
+ * a sole CTA inside an otherwise empty wrapper still is the cell.
+ */
+const VISIBLE_REPLACED_SELECTOR =
+  "img, hr, svg, picture, video, canvas, iframe, object, embed, audio, input, button";
+
+/** Whether `node` is `ancestor` or sits inside it. */
+function containedBy(node: AnyNode, ancestor: AnyNode): boolean {
+  let current: AnyNode | null = node;
+  while (current) {
+    if (current === ancestor) return true;
+    current = current.parent ?? null;
+  }
+  return false;
+}
+
+/**
  * Whether the anchor *is* the cell rather than sitting inside its content.
  *
  * The hazard this guards: `buildCellButton` labels the button with the
@@ -1245,15 +1438,27 @@ function normalizeCellText(value: string): string {
  * constraint is that a cell only reads as a button when the link is its
  * entire content — and `find("a")` matches at any depth, so an outer callout
  * cell wrapping a real CTA reaches the same test.
+ *
+ * Text is not the whole test. An `<img>` adds no text, so a logo beside a
+ * styled link compares equal and the cell walk would keep only the button.
+ * A replaced element outside the anchor is content; an empty wrapper is not.
  */
 function isWholeCellAnchor(
   $el: Cheerio<Element>,
   $anchor: Cheerio<Element>,
 ): boolean {
-  return (
-    normalizeCellText($el.text() ?? "") ===
+  if (
+    normalizeCellText($el.text() ?? "") !==
     normalizeCellText($anchor.text() ?? "")
-  );
+  ) {
+    return false;
+  }
+
+  const anchor = $anchor[0];
+  for (const node of $el.find(VISIBLE_REPLACED_SELECTOR).toArray()) {
+    if (!containedBy(node, anchor)) return false;
+  }
+  return true;
 }
 
 /**
@@ -1340,7 +1545,11 @@ export function convertElement(
   if (tag === "a") {
     // Image-only is decided before looksLikeButton: an image-only anchor
     // carries no text, so a button built from it is labelled by the factory
-    // default and discards the image entirely.
+    // default and discards the image entirely. This arm is one image.
+    // `walkContentNodes` hands the caller one such anchor per image when the
+    // source wraps several, so the room on this call sizes every one of
+    // them. Called on the original anchor, only the first image comes back:
+    // one block cannot keep the rest.
     if (isImageOnlyAnchor($target)) {
       return convertLinkedImage(
         $target,
