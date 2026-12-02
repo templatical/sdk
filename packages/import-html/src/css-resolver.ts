@@ -320,7 +320,7 @@ export function resolveCssStyles($: CheerioAPI): void {
     ReturnType<typeof parseDeclarations>
   >();
   $("[style]").each((_, el) => {
-    inlineByEl.set(el as object, parseDeclarations($(el).attr("style") ?? ""));
+    inlineByEl.set(el as object, parseDeclarations($(el).attr("style")!));
   });
 
   // Second pass: later declarations win only at equal priority and specificity.
