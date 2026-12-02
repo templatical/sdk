@@ -11,7 +11,7 @@ const pl: typeof en = {
   },
   "a11y.img-alt-too-long": {
     message: "Tekst alternatywny jest za długi (długość: {length}).",
-    suggestion: "Skróć tekst alternatywny do mniej niż {max} znaków.",
+    suggestion: "Skróć tekst alternatywny do co najwyżej {max} znaków.",
   },
   "a11y.img-decorative-needs-empty-alt": {
     message: "Obraz dekoracyjny ma tekst alternatywny.",

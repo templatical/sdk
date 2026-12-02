@@ -20,7 +20,9 @@ function isMalformedTel(url: string): boolean {
   const value = trimmed.slice("tel:".length).trim();
   if (value === "") return true;
   const [subscriber, ...params] = value.split(";");
-  if (!VALID_SUBSCRIBER_CHARS.test(subscriber)) return true;
+  // RFC 3966 needs a subscriber number: punctuation alone (`tel:+`) is none.
+  if (!VALID_SUBSCRIBER_CHARS.test(subscriber) || !/\d/.test(subscriber))
+    return true;
   return params.some((p) => !VALID_PARAM.test(p));
 }
 

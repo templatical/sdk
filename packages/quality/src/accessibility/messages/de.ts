@@ -12,7 +12,7 @@ const de: typeof en = {
   },
   "a11y.img-alt-too-long": {
     message: "Alt-Text ist {length} Zeichen lang.",
-    suggestion: "Halte den Alt-Text unter {max} Zeichen.",
+    suggestion: "Halte den Alt-Text auf höchstens {max} Zeichen.",
   },
   "a11y.img-decorative-needs-empty-alt": {
     message: "Dekoratives Bild hat Alt-Text.",
