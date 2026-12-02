@@ -8,11 +8,17 @@ export const meta: RuleMeta = {
   severity: "warning",
 };
 
+/**
+ * Filename or generated-label shapes. A leading "Screenshot" or "Untitled"
+ * is not enough: the rest must be a counter or a number run, or the whole
+ * value must end in an image extension. "Screenshot of the account settings
+ * page" is a description.
+ */
 const FILENAME_PATTERNS: RegExp[] = [
-  /\.(jpe?g|png|gif|webp|svg)$/i,
+  /\.(?:jpe?g|png|gif|webp|svg)$/i,
   /^IMG[_-]?\d+/i,
-  /^Untitled/i,
-  /^Screen[\s_-]?Shot/i,
+  /^Untitled(?:[\s._-]*(?:\d+|\(\d+\)))?$/i,
+  /^Screen[\s_-]?Shot(?:[\s._()-]*\d[\d\s._()-]*)?$/i,
   /^DSC[_-]?\d+/i,
 ];
 
