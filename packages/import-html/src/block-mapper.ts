@@ -440,7 +440,10 @@ function addCount(counts: Map<number, number>, index: number): void {
  * never closes is left alone. A `</p>` inside a comment is not that close.
  * `<p/>` has no contents to wrap.
  */
-function applyFontStylesToParagraphs(html: string, spanStyle: string): string {
+export function applyFontStylesToParagraphs(
+  html: string,
+  spanStyle: string,
+): string {
   const openSpan = `<span style="${spanStyle}">`;
   const closeSpan = "</span>";
   const opens: number[] = [];

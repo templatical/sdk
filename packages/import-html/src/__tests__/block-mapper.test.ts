@@ -2,6 +2,7 @@ import { load } from "cheerio";
 import { describe, expect, it } from "vitest";
 import { expectLinear } from "./expectLinear";
 import {
+  applyFontStylesToParagraphs,
   convertElement,
   convertHtmlFallback,
   convertInlineRun,
@@ -183,13 +184,10 @@ describe("convertElement — paragraphs", () => {
 
   it("wraps paragraph font styles in linear time", () => {
     expectLinear((n) => {
-      const inner = "<p>Copy</p><pre>\n\nSample</pre>".repeat(n);
-      const { $, $el } = firstEl(
-        `<div style="color:#cc0000">${inner}</div>`,
-        "div",
-      );
-      return () => convertElement($el, $);
-    }, 200);
+      const html =
+        '<p>Copy</p><pre title="a>b">\n\nSample</pre><!-- </p> -->'.repeat(n);
+      return () => applyFontStylesToParagraphs(html, "color: #cc0000");
+    }, 4_000);
   });
 
   it("applies text-align on the <p>", () => {
