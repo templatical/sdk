@@ -1,6 +1,7 @@
 import {
   RICH_TEXT_SPACING,
   findOpenTagEnd,
+  resolveParagraphGap,
   formatFontFamilies,
   isSection,
   isWrapper,
@@ -32,7 +33,10 @@ export const RICH_TEXT_CSS_CLASS = "tpl-rich-text";
  * back to the default.
  */
 export function richTextGapClass(gap: number): string {
-  return `${RICH_TEXT_CSS_CLASS}-${gap}`;
+  // A fractional gap keeps its exact value: `4.5` → `tpl-rich-text-4_5`.
+  // `.tpl-rich-text-4.5` would be an invalid selector, and the CSS inliner
+  // drops the whole rule.
+  return `${RICH_TEXT_CSS_CLASS}-${String(gap).replace(/[^\w-]/g, "_")}`;
 }
 
 /**
@@ -88,20 +92,7 @@ export function richTextStylesheet(
   ].join("\n      ");
 }
 
-/**
- * The paragraph gap a block asks for, or the built-in default.
- *
- * The fallback must produce a *rule* rather than nothing: silence hands the
- * paragraph back to MJML's `p { margin: 13px 0 }` skeleton default and reopens
- * the canvas/export mismatch. `0` is a legitimate gap, so this tests for
- * absence rather than falsiness.
- *
- * Mirrored on the canvas side by `getBlockWrapperStyle` in
- * `@templatical/editor`.
- */
-export function resolveParagraphGap(spacing: number | undefined): number {
-  return spacing ?? RICH_TEXT_SPACING.paragraphGap;
-}
+export { resolveParagraphGap };
 
 /**
  * Every paragraph gap the document uses, so the head can carry a rule for each.

@@ -494,6 +494,31 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
     expect(normalize(content)).toEqual(normalize(expected));
   });
 
+  it("reads a fractional paragraph gap back without a foreign class", async () => {
+    const paragraph = createParagraphBlock({
+      content: "<p>One.</p><p>Two.</p>",
+    });
+    paragraph.paragraphSpacing = 4.5;
+    const original: TemplateContent = {
+      blocks: [paragraph],
+      settings: { ...buildFixtureTemplate().settings, width: 600 },
+    };
+    const mjml = await renderToMjml(original);
+    expect(mjml).toContain("tpl-rich-text-4_5");
+
+    const { content, report } = convertMjmlTemplate(mjml);
+    const imported = content.blocks
+      .flatMap((block) =>
+        block.type === "section" ? block.children.flat() : [block],
+      )
+      .find((block) => block.type === "paragraph");
+    expect(imported).toMatchObject({
+      type: "paragraph",
+      paragraphSpacing: 4.5,
+    });
+    expect(JSON.stringify(report)).not.toContain("tpl-rich-text-4_5");
+  });
+
   it("reads a 40% button back as 40% without a foreign tpl-button-full class", async () => {
     const original: TemplateContent = {
       blocks: [

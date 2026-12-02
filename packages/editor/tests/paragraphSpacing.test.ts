@@ -44,6 +44,25 @@ describe("paragraph spacing on the block wrapper", () => {
     ).toBe(`${RICH_TEXT_SPACING.paragraphGap}px`);
   });
 
+  it.each([
+    ["a string", "4"],
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+  ])("falls back to the built-in gap for %s, as the export does", (_label, gap) => {
+    const block = createParagraphBlock();
+    (block as { paragraphSpacing?: unknown }).paragraphSpacing = gap;
+
+    expect(getBlockWrapperStyle(block)["--tpl-doc-paragraph-spacing"]).toBe(
+      `${RICH_TEXT_SPACING.paragraphGap}px`,
+    );
+  });
+
+  it("keeps a fractional gap exact, as the export does", () => {
+    expect(
+      getBlockWrapperStyle(paragraph(4.5))["--tpl-doc-paragraph-spacing"],
+    ).toBe("4.5px");
+  });
+
   it("leaves the variable off blocks that hold no rich text", () => {
     const block = createParagraphBlock();
     const spacer = { ...block, type: "spacer" as const, height: 20 };
