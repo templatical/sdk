@@ -106,10 +106,17 @@ const sentinelRef = ref<HTMLElement | null>(null);
 // it for the request. Resuming creates a new observer, which reports the
 // sentinel again when it is still visible, so resume only after a page
 // result: a new items array (an empty page is still a new array) or a new
-// hasMore. Clearing isLoading alone is not a result.
+// hasMore. A request that ends with no result (a failed page) resumes too,
+// but ignores the sentinel until it has left the viewport: scrolling away
+// and back retries, and a failing endpoint isn't asked again in a loop.
+let waitForSentinelToLeave = false;
 const { pause, resume } = useIntersectionObserver(
   sentinelRef,
   ([{ isIntersecting }]) => {
+    if (waitForSentinelToLeave) {
+      if (!isIntersecting) waitForSentinelToLeave = false;
+      return;
+    }
     if (isIntersecting && props.hasMore && !props.isLoading) {
       emit("loadMore");
     }
@@ -125,12 +132,10 @@ watch(
       return;
     }
     const [wasLoading, previousItems, previousHasMore] = previous;
-    if (
-      wasLoading &&
-      (items !== previousItems || hasMore !== previousHasMore)
-    ) {
-      resume();
-    }
+    if (!wasLoading) return;
+    waitForSentinelToLeave =
+      items === previousItems && hasMore === previousHasMore;
+    resume();
   },
   { immediate: true },
 );

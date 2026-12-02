@@ -313,6 +313,22 @@ describe("MediaGrid", () => {
     expect(wrapper.emitted("loadMore")).toHaveLength(1);
   });
 
+  it("retries a failed page once the sentinel scrolls out and back in", async () => {
+    const items = [createAsset("only")];
+    const wrapper = mountGrid({ hasMore: true, isLoading: false, items });
+
+    observers.cbs[0]([{ isIntersecting: true }]);
+    await wrapper.setProps({ isLoading: true });
+    await wrapper.setProps({ isLoading: false, hasMore: true, items });
+    await nextTick();
+    expect(wrapper.emitted("loadMore")).toHaveLength(1);
+
+    observers.cbs[0]([{ isIntersecting: false }]);
+    observers.cbs[0]([{ isIntersecting: true }]);
+
+    expect(wrapper.emitted("loadMore")).toHaveLength(2);
+  });
+
   it("requests another page after an empty successful page while the sentinel stays visible", async () => {
     const first = [createAsset("only")];
     const wrapper = mountGrid({

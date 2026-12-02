@@ -667,6 +667,52 @@ describe("useMediaLibrary", () => {
       expect(lib.isUploading.value).toBe(false);
     });
 
+    it("does not create a single upload when scope disposal happens in the template getter", async () => {
+      const scope = effectScope();
+      const create = vi.fn(async () => createAsset("unexpected"));
+      const lib = scope.run(() =>
+        useMediaLibrary({
+          provider: fakeProvider({ create }),
+          templateId: () => {
+            scope.stop();
+            return "tpl-late";
+          },
+        }),
+      )!;
+
+      const result = await lib.uploadFile(new File(["a"], "single.jpg"));
+
+      expect(result).toBeNull();
+      expect(create).not.toHaveBeenCalled();
+      expect(lib.items.value).toEqual([]);
+      expect(lib.isUploading.value).toBe(false);
+    });
+
+    it("keeps the template from submit time for a queued batch", async () => {
+      const first = deferred<MediaAsset>();
+      const create = vi.fn(({ file }: { file: File }) =>
+        file.name === "first.jpg"
+          ? first.promise
+          : Promise.resolve(createAsset(file.name)),
+      );
+      const templateId = ref<string | undefined>("tpl-a");
+      const lib = useMediaLibrary({
+        provider: fakeProvider({ create }),
+        templateId,
+      });
+
+      const batchOne = lib.uploadFiles([new File(["1"], "first.jpg")]);
+      const batchTwo = lib.uploadFiles([new File(["2"], "second.jpg")]);
+      templateId.value = "tpl-b";
+      first.resolve(createAsset("first.jpg"));
+      await Promise.all([batchOne, batchTwo]);
+
+      expect(create.mock.calls.map(([input]) => input.templateId)).toEqual([
+        "tpl-a",
+        "tpl-a",
+      ]);
+    });
+
     it("does not start a single upload after its effect scope is stopped", async () => {
       const create = vi.fn(async () => createAsset("late"));
       const scope = effectScope();

@@ -240,6 +240,8 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
       if (templateId) {
         input.templateId = templateId;
       }
+      // The template getter is host code and may stop this scope.
+      if (disposed) return null;
       const media = await create(input);
       if (canPrependUpload(destinationFolderId)) {
         items.value = [media, ...items.value];
@@ -263,7 +265,12 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
       return Promise.resolve();
     }
 
+    // A queued batch uploads into the folder and template selected when it
+    // was submitted, never ones chosen while it waited.
     const destinationFolderId = currentFolderId.value;
+    const templateId = resolvedTemplateId();
+    // The template getter is host code and may stop this scope.
+    if (disposed) return Promise.resolve();
     pendingUploads += 1;
     pendingUploadBatches += 1;
     isUploading.value = true;
@@ -279,11 +286,9 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
             if (destinationFolderId != null) {
               input.folderId = destinationFolderId;
             }
-            const templateId = resolvedTemplateId();
             if (templateId) {
               input.templateId = templateId;
             }
-            if (disposed) return;
             const media = await create(input);
             if (disposed) return;
             if (canPrependUpload(destinationFolderId)) {

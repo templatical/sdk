@@ -738,6 +738,50 @@ describe("MediaEditModal failures stay visible", () => {
     expect(wrapper.emitted("close")).toHaveLength(1);
   });
 
+  it("re-exports at full size when a submitted max width is cleared while saving", async () => {
+    const scaled = { width: 300, height: 225 } as HTMLCanvasElement;
+    resizeCanvas.mockImplementation((canvas, width) =>
+      width === undefined ? canvas : scaled,
+    );
+    let finish!: (result: MediaEditSaveResult) => void;
+    const save = vi.fn<MediaEditSave>(
+      () =>
+        new Promise<MediaEditSaveResult>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { wrapper } = mountEdit(createAsset(), { save });
+    await nextTick();
+    await loadImage(wrapper);
+    await typeMaxWidth("300");
+
+    buttonByText("Save").click();
+    await nextTick();
+    expect(save.mock.calls[0][3]?.file).toBeInstanceOf(File);
+
+    await typeMaxWidth("");
+    finish("replaced");
+    await flushPromises();
+
+    save.mockImplementationOnce(async () => "saved");
+    buttonByText("Save").click();
+    await flushPromises();
+
+    expect(resizeCanvas).toHaveBeenLastCalledWith(
+      SOURCE_CANVAS,
+      undefined,
+      undefined,
+    );
+    expect(canvasToFile).toHaveBeenCalledTimes(2);
+    expect(canvasToFile).toHaveBeenLastCalledWith(
+      SOURCE_CANVAS,
+      "hero.jpg",
+      expect.objectContaining({ mimeType: "image/jpeg" }),
+    );
+    expect(save.mock.calls[1][3]?.file).toBeInstanceOf(File);
+    expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
   it("clears a submitted resize after the dialog is reopened during a pending save", async () => {
     const scaled = { width: 300, height: 225 } as HTMLCanvasElement;
     resizeCanvas.mockImplementation(() => scaled);

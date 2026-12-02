@@ -79,6 +79,9 @@ const cropCoordinates = ref<{ width: number; height: number } | null>(null);
 const imageLoaded = ref(false);
 const isSaving = ref(false);
 const hasModifiedCrop = ref(false);
+// The stored file was scaled by limits the person changed while that save was
+// in flight, a cleared limit included, so the next save must export again.
+const hasPendingResize = ref(false);
 const saveError = ref<"save" | "crop" | null>(null);
 
 interface CropBox {
@@ -147,6 +150,7 @@ watch(
       cropCoordinates.value = null;
       imageLoaded.value = false;
       hasModifiedCrop.value = false;
+      hasPendingResize.value = false;
       saveError.value = null;
       baselineCoordinates = null;
       latestCrop = null;
@@ -247,7 +251,7 @@ async function handleSave(): Promise<void> {
     if (
       isCroppableImage.value &&
       cropperRef.value &&
-      (hasModifiedCrop.value || hasResize.value)
+      (hasModifiedCrop.value || hasResize.value || hasPendingResize.value)
     ) {
       try {
         const cropResult = cropperRef.value.getResult();
@@ -269,7 +273,11 @@ async function handleSave(): Promise<void> {
           submittedMaxHeight,
         );
         // A max larger than the image resizes nothing, so there is no file.
-        if (hasModifiedCrop.value || resizedCanvas !== canvas) {
+        if (
+          hasModifiedCrop.value ||
+          hasPendingResize.value ||
+          resizedCanvas !== canvas
+        ) {
           const file = await canvasToFile(
             resizedCanvas,
             item.filename ?? "image",
@@ -327,6 +335,9 @@ function markCropApplied(
     maxHeight.value = undefined;
     maxWidthInput.value = "";
     maxHeightInput.value = "";
+    hasPendingResize.value = false;
+  } else {
+    hasPendingResize.value = true;
   }
 }
 
