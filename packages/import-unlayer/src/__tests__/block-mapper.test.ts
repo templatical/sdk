@@ -277,8 +277,10 @@ describe("convertContent", () => {
         [],
       ).block;
       if (family.type !== "paragraph") throw new Error("expected a paragraph");
+      // The font stack is normalised by @templatical/types, which writes a
+      // quote inside a family name as the CSS escape \22.
       expect(family.content).toBe(
-        `<p><span style="font-family: 'foo&quot;bar', serif">Hello</span></p>`,
+        `<p><span style="font-family: 'foo\\22 bar', serif">Hello</span></p>`,
       );
     });
 
