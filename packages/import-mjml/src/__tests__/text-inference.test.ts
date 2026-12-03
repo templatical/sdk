@@ -388,9 +388,27 @@ describe("table inference", () => {
 
     expect(results[1]!.block).toMatchObject({
       type: "paragraph",
-      content: '<p style="color:#ff0000;text-align:right">Prices</p>',
+      content:
+        '<p style="text-align: right;"><span style="color: #ff0000;">Prices</span></p>',
     });
     expect(results[1]!.entry.status).toBe("converted");
+  });
+
+  it("reports caption styles a paragraph can't keep", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table><caption style="background-color:#ffff00;font-size:12px">Prices</caption><tr><td>10</td></tr></table>',
+    );
+
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content: '<p><span style="font-size: 12px;">Prices</span></p>',
+    });
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "paragraph",
+      status: "approximated",
+      note: "Caption styles background-color cannot be represented by a paragraph.",
+    });
   });
 
   it("keeps nested table markup in its outer cell exactly once", () => {

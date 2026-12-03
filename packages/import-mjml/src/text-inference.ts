@@ -658,12 +658,7 @@ function mixedHeadingOrTable(html: string): TextPart[] | null {
         flush();
         const $caption = $inner(kid).children("caption").first();
         if ($caption.length > 0) {
-          // The caption's own styles move to its paragraph, which keeps them.
-          const style = $caption.attr("style")?.trim();
-          const open = style
-            ? `<p style="${style.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">`
-            : "<p>";
-          parts.push({ kind: "flow", html: `${open}${$caption.html()!}</p>` });
+          parts.push(captionPart($inner, $caption));
         }
         parts.push({ kind: "table", html: nodeHtml($inner, kid) });
         continue;
@@ -678,7 +673,38 @@ function mixedHeadingOrTable(html: string): TextPart[] | null {
 type TextPart =
   | { kind: "title"; level: number; html: string }
   | { kind: "table"; html: string }
-  | { kind: "flow"; html: string };
+  | { kind: "flow"; html: string; note?: string };
+
+/**
+ * A table caption as the paragraph before its table, in the shape the
+ * paragraph editor keeps through an edit: `text-align` on the `<p>`, colour
+ * and size on a span inside it. Any other caption style is named in a note.
+ */
+function captionPart($inner: CheerioAPI, $caption: Cheerio<Element>): TextPart {
+  const style: ParagraphStyle = { textAlign: "", color: "", fontSize: "" };
+  const dropped: string[] = [];
+  for (const match of ($caption.attr("style") ?? "").matchAll(
+    /(?:^|;)\s*([-\w]+)\s*:\s*([^;]*)/g,
+  )) {
+    const name = match[1].toLowerCase();
+    const value = match[2].trim();
+    if (name === "text-align") style.textAlign = value;
+    else if (name === "color") style.color = value;
+    else if (name === "font-size") style.fontSize = value;
+    else dropped.push(name);
+  }
+  const $p = $inner("<p></p>").html($caption.html()!);
+  styleParagraph($inner, $p as Cheerio<Element>, style);
+  return {
+    kind: "flow",
+    html: $inner.html($p),
+    ...(dropped.length > 0
+      ? {
+          note: `Caption styles ${dropped.join(", ")} cannot be represented by a paragraph.`,
+        }
+      : {}),
+  };
+}
 
 /**
  * Resolve an `mj-text` to Title, Table, Menu or Paragraph by the shape of its
@@ -710,7 +736,17 @@ export function convertTextElement(
       if (part.kind === "table") {
         return convertTable(part.html, partAttrs, ctx.cascade);
       }
-      return convertParagraph(part.html, partAttrs, ctx);
+      const paragraph = convertParagraph(part.html, partAttrs, ctx);
+      return part.note
+        ? {
+            ...paragraph,
+            entry: {
+              ...paragraph.entry,
+              status: "approximated",
+              note: part.note,
+            },
+          }
+        : paragraph;
     });
   }
   return [inferTextElement(html, attrs, ctx)];
