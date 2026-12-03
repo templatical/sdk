@@ -13,6 +13,42 @@ function converted(
   return { ...result, section, blocks: section.children[0] };
 }
 describe("Unlayer languages", () => {
+  it("reports an unsafe translated Lexical link and keeps its text", () => {
+    const source = structuredClone(multilingual) as any;
+    source.body.rows[0].columns[0].contents[1].values._languages.es_ES.textJson =
+      {
+        root: {
+          type: "root",
+          children: [
+            {
+              type: "paragraph",
+              children: [
+                {
+                  type: "link",
+                  url: "javascript:alert(1)",
+                  children: [{ type: "text", text: "Unsafe" }],
+                },
+              ],
+            },
+          ],
+        },
+      };
+    const { blocks, report } = converted(source);
+    expect(blocks[1].l10n?.["es-ES"].text?.content?.value).toBe(
+      "<p>Unsafe</p>",
+    );
+    expect(report.entries[1]).toMatchObject({
+      status: "approximated",
+      note: "An unsafe Lexical link URL was dropped; its text was kept.",
+    });
+    expect(
+      report.warnings.filter((warning) =>
+        warning.includes("unsafe Lexical link"),
+      ),
+    ).toEqual([
+      'Dropped unsafe Lexical link URL "javascript:alert(1)" in language "es-ES"; kept link text.',
+    ]);
+  });
   it.each([
     [0, "content", "<p>Hello</p>", "<p>Hola</p>"],
     [1, "content", "<p>Welcome</p>", "<p>Bienvenido</p>"],

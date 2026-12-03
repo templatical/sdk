@@ -47,6 +47,17 @@ interface ResolvedColumns {
   columnWidths?: number[];
 }
 
+function visibilityFrom(values: {
+  hideDesktop?: boolean;
+  hideMobile?: boolean;
+}): Block["visibility"] {
+  if (!values.hideDesktop && !values.hideMobile) return undefined;
+  return {
+    desktop: values.hideDesktop !== true,
+    mobile: values.hideMobile !== true,
+  };
+}
+
 /** The two-, three- and four-column presets, in the order a match is tried. */
 const PRESETS: readonly ColumnLayout[] = [
   "2",
@@ -173,6 +184,8 @@ function convertColumnContents(
       continue;
     }
     const { block, entry } = convertContent(content, warnings, context);
+    const visibility = visibilityFrom(content.values ?? {});
+    if (visibility) block.visibility = visibility;
     blocks.push(block);
     entries.push(entry);
   }
@@ -281,9 +294,11 @@ function processRow(
   }
 
   const paint = resolveRowPaint(row, settings.width, warnings);
+  const visibility = visibilityFrom(row.values ?? {});
 
   const section = createSectionBlock({
     columns: layout,
+    ...(visibility ? { visibility } : {}),
     ...(resolved.columnWidths ? { columnWidths: resolved.columnWidths } : {}),
     children,
     styles: {

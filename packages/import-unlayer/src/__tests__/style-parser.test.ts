@@ -32,6 +32,12 @@ describe("parsePxValue", () => {
     expect(parsePxValue("16em")).toBe(0);
     expect(parsePxValue("16rem")).toBe(0);
   });
+  it("rejects pixel magnitudes that cannot be represented as finite numbers", () => {
+    expect(parsePxValue(Infinity)).toBe(0);
+    expect(parsePxValue(-Infinity)).toBe(0);
+    expect(parsePxValue("9".repeat(310) + "px")).toBe(0);
+    expect(parsePxValue(12.4)).toBe(12);
+  });
 
   it("parses '12 px' with whitespace between number and unit", () => {
     expect(parsePxValue("12 px")).toBe(12);
