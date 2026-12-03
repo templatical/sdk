@@ -795,6 +795,190 @@ function dividerWidths(block: Block): Array<DividerBlock["width"]> {
   );
 }
 
+describe("reviewed page edge cases", () => {
+  it("rejects malformed top-level and nested child lists with the importer error", () => {
+    expect(() =>
+      convertEasyEmailProTemplate({ type: "page", children: [null] } as never),
+    ).toThrow(INVALID_MESSAGE);
+    expect(() =>
+      convertEasyEmailProTemplate({ type: "page", children: {} } as never),
+    ).toThrow(INVALID_MESSAGE);
+    expect(() =>
+      convertEasyEmailProTemplate({ type: "page", children: [{}] } as never),
+    ).toThrow(INVALID_MESSAGE);
+    expect(() =>
+      convertEasyEmailProTemplate({
+        type: "page",
+        children: [
+          {
+            type: "standard-section",
+            children: [{ type: "standard-column", children: [null] }],
+          },
+        ],
+      } as never),
+    ).toThrow(INVALID_MESSAGE);
+  });
+
+  it("accepts an omitted child list as an empty page", () => {
+    const { content, report } = convertEasyEmailProTemplate({ type: "page" });
+    expect(content.blocks).toEqual([]);
+    expect(report.warnings).toEqual([EMPTY_WARNING]);
+  });
+
+  it("keeps text-only conditional leaves and reports their lost logic", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-paragraph",
+          logic: { condition: "showGreeting" },
+          children: [{ text: "Hello" }],
+        },
+      ],
+    });
+    expect((content.blocks[0] as SectionBlock).children[0][0]).toMatchObject({
+      type: "paragraph",
+      content: "Hello",
+    });
+    expect(report.entries).toContainEqual({
+      sourceTag: "standard-paragraph",
+      templaticalBlockType: "paragraph",
+      status: "approximated",
+      note: "logic showGreeting",
+    });
+  });
+
+  it("reports dropped logic on leaves inside columns and skips empty logic", () => {
+    const page = pageWithParagraph();
+    const section = page.children![0] as EasyEmailProNode;
+    const column = section.children![0] as EasyEmailProNode;
+    const paragraph = column.children![0] as EasyEmailProNode;
+    paragraph.logic = { condition: "showGreeting" };
+    column.children!.push({
+      type: "standard-paragraph",
+      logic: { condition: "empty" },
+      children: [],
+    });
+    const { content, report } = convertEasyEmailProTemplate(page);
+    expect((content.blocks[0] as SectionBlock).children[0]).toHaveLength(1);
+    expect((content.blocks[0] as SectionBlock).children[0][0]).toMatchObject({
+      type: "paragraph",
+      content: "Hi",
+    });
+    expect(report.entries).toContainEqual({
+      sourceTag: "standard-paragraph",
+      templaticalBlockType: "paragraph",
+      status: "approximated",
+      note: "logic showGreeting",
+    });
+    expect(report.entries).toContainEqual({
+      sourceTag: "standard-paragraph",
+      templaticalBlockType: null,
+      status: "skipped",
+      note: "Skipped empty logic (empty)",
+    });
+  });
+
+  it("reports logic on nested columns and groups after flattening", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            {
+              type: "standard-column",
+              children: [
+                {
+                  type: "standard-column",
+                  logic: { condition: "inner" },
+                  children: [
+                    { type: "standard-paragraph", children: [{ text: "A" }] },
+                  ],
+                },
+                {
+                  type: "standard-group",
+                  logic: { condition: "group" },
+                  children: [
+                    {
+                      type: "standard-column",
+                      children: [
+                        {
+                          type: "standard-paragraph",
+                          children: [{ text: "B" }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(
+      (content.blocks[0] as SectionBlock).children[0].map(
+        (block) => (block as ParagraphBlock).content,
+      ),
+    ).toEqual(["A", "B"]);
+    expect(report.entries).toContainEqual({
+      sourceTag: "standard-paragraph",
+      templaticalBlockType: "paragraph",
+      status: "approximated",
+      note: "logic inner",
+    });
+    expect(report.entries).toContainEqual({
+      sourceTag: "standard-group",
+      templaticalBlockType: null,
+      status: "approximated",
+      note: "nested group flattened (1 columns) logic group",
+    });
+  });
+
+  it("falls back for a unit-only divider width and keeps zero percent", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [dividerSection("%", "0%")],
+    });
+    expect(dividerWidths(content.blocks[0])).toEqual(["full", "0%"]);
+    expect(
+      report.entries.find((entry) => entry.sourceTag === "standard-divider"),
+    ).toMatchObject({
+      status: "approximated",
+      note: 'Divider width "%" is unreadable; imported as full width.',
+    });
+  });
+
+  it("uses the default page width for non-finite pixel values", () => {
+    const { content } = convertEasyEmailProTemplate({
+      type: "page",
+      attributes: { width: "1e309px" },
+      children: [],
+    });
+    expect(content.settings.width).toBe(600);
+  });
+
+  it("sizes a divider against a section's padding shorthand", () => {
+    const { content } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          ...dividerSection("560px", "559px"),
+          attributes: { padding: "10px 20px" },
+        },
+      ],
+    });
+    expect((content.blocks[0] as SectionBlock).styles.padding).toEqual({
+      top: 10,
+      right: 20,
+      bottom: 10,
+      left: 20,
+    });
+    expect(dividerWidths(content.blocks[0])).toEqual(["full", 559]);
+  });
+});
+
 describe("custom column widths and percentage buttons", () => {
   function button(
     width: string,

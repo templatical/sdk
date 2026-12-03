@@ -433,16 +433,20 @@ function convertDivider(node: EasyEmailProNode, map: MapContext): Converted {
     map.contentWidth === undefined
       ? undefined
       : map.contentWidth - left - right;
+  const notes: string[] = [];
+  const width = dividerWidth(readAttr(node, "width", map.resolve), room, notes);
   return finish(
     createDividerBlock({
       ...(color ? { color } : {}),
       ...(thickness !== undefined ? { thickness } : {}),
       ...(lineStyle ? { lineStyle } : {}),
-      width: dividerWidth(readAttr(node, "width", map.resolve), room),
+      width,
       ...styles,
     }),
     node,
-    report("standard-divider", "divider", "converted"),
+    notes.length > 0
+      ? report("standard-divider", "divider", "approximated", notes.join(" "))
+      : report("standard-divider", "divider", "converted"),
   );
 }
 
@@ -456,17 +460,33 @@ function convertDivider(node: EasyEmailProNode, map: MapContext): Converted {
 function dividerWidth(
   value: unknown,
   room: number | undefined,
+  notes: string[],
 ): DividerBlock["width"] {
   if (isUnset(value)) return "full";
   if (typeof value === "string" && value.trim().endsWith("%")) {
     const percent = parsePercent(value);
-    if (percent === null) return "full";
+    if (percent === null) {
+      notes.push(
+        `Divider width "${noteValue(value)}" is unreadable; imported as full width.`,
+      );
+      return "full";
+    }
     const clamped = Math.min(100, Math.max(0, percent));
     const rounded = Math.round(clamped * 100) / 100;
+    if (clamped !== percent) {
+      notes.push(
+        `Divider width "${noteValue(value)}" was clamped to ${rounded}%.`,
+      );
+    }
     return rounded >= 100 ? "full" : `${rounded}%`;
   }
   const px = parsePx(value);
-  if (px === undefined) return "full";
+  if (px === undefined) {
+    notes.push(
+      `Divider width "${noteValue(value)}" is unreadable; imported as full width.`,
+    );
+    return "full";
+  }
   return room !== undefined && px >= room ? "full" : px;
 }
 
