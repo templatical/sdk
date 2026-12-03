@@ -1198,6 +1198,7 @@ describe("convertModule", () => {
         "{{ first_name }}",
       );
       expect(label('{{ "}}" }}')).toBe('{{ "}}" }}');
+      expect(label("{{ '<x }}_y' }} <b>go</b>")).toBe("{{ '<x }}_y' }} go");
       expect(label('{{ a<b title="}} }}')).toBe('{{ a<b title="}} }}');
     });
 

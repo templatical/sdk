@@ -233,13 +233,24 @@ function stripTagsInToken(token: string): string {
 /**
  * Where a merge token's closer starts, or -1. An opening tag inside the token
  * is skipped to its first unquoted `>`, so `title="}}"` doesn't end the
- * token; a closer in the token's own text ends it, as before. Linear: each
- * position is visited once.
+ * token. In the token's own quoted text a `<` is text, not a tag, and the
+ * first closer still ends the token, as before. Linear: each position is
+ * visited once.
  */
 function findTokenCloser(text: string, from: number, closer: string): number {
+  let quote = "";
   for (let i = from; i < text.length; i++) {
     if (text.startsWith(closer, i)) return i;
-    if (text[i] === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
+    const char = text[i];
+    if (quote) {
+      if (char === quote) quote = "";
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      continue;
+    }
+    if (char === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
       const end = findOpenTagEnd(text, i + 1);
       if (end === -1) return text.indexOf(closer, i + 1);
       i = end;
