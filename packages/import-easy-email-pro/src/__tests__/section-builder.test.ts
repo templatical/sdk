@@ -726,6 +726,88 @@ describe("buildTopLevel", () => {
     expect((two.blocks[0] as SectionBlock).wrapper?.borderRadius).toBe(8);
   });
 
+  it("reports the styling a nested full-width wrapper loses to a styled outer band", () => {
+    const { blocks, entries } = build({
+      type: "standard-wrapper",
+      data: {},
+      attributes: { "background-color": "#f5f5f5" },
+      children: [
+        {
+          type: "standard-wrapper",
+          data: {},
+          attributes: {
+            "full-width": "full-width",
+            "background-color": "#111111",
+            "border-radius": "8px",
+            "padding-top": "20px",
+            "padding-right": "20px",
+            "padding-bottom": "20px",
+            "padding-left": "20px",
+          },
+          children: [
+            {
+              type: "standard-section",
+              data: {},
+              attributes: {},
+              children: [col([para("Hi")])],
+            },
+          ],
+        },
+      ],
+    });
+    const section = blocks[0] as SectionBlock;
+    expect(section.styles.backgroundColor).toBe("#111111");
+    expect(
+      entries.filter((e) => e.templaticalBlockType === "section"),
+    ).toContainEqual(
+      expect.objectContaining({
+        status: "approximated",
+        note: "Dropped the inner wrapper's border radius 8px, padding; the outer band's styling is kept.",
+      }),
+    );
+  });
+
+  it("reports the styling a nested full-width wrapper loses to an unpainted viewport band", () => {
+    const { blocks, entries } = build({
+      type: "standard-wrapper",
+      data: {},
+      attributes: { "full-width": "full-width" },
+      children: [
+        {
+          type: "standard-wrapper",
+          data: {},
+          attributes: {
+            "full-width": "full-width",
+            "background-color": "#111111",
+            "border-radius": "8px",
+            "padding-top": "20px",
+            "padding-right": "20px",
+            "padding-bottom": "20px",
+            "padding-left": "20px",
+          },
+          children: [
+            {
+              type: "standard-section",
+              data: {},
+              attributes: {},
+              children: [col([para("Hi")])],
+            },
+          ],
+        },
+      ],
+    });
+    const section = blocks[0] as SectionBlock;
+    expect(section.wrapper?.backgroundColor).toBe("#111111");
+    expect(
+      entries.filter((e) => e.templaticalBlockType === "section"),
+    ).toContainEqual(
+      expect.objectContaining({
+        status: "approximated",
+        note: "Dropped the inner wrapper's border radius 8px, padding; the outer band's styling is kept.",
+      }),
+    );
+  });
+
   it("keeps a hero without a background-url as a 1-col section", () => {
     const { blocks, entries } = build({
       type: "standard-hero",

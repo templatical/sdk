@@ -289,6 +289,8 @@ export function applyWrapper(
     // A full-width section inside this wrapper does not bleed past it, unless
     // the wrapper is itself the viewport band and paints nothing of its own.
     if (lifted && wrapper.fullWidth === true && !wrapperPaints) {
+      const drop = droppedInnerNote(lifted, true);
+      if (drop) dropped.set(section, drop);
       const kept = cloneWrapper(lifted);
       section.wrapper = {
         ...cloneWrapper(wrapper),
@@ -303,6 +305,8 @@ export function applyWrapper(
       continue;
     }
     if (lifted) {
+      const drop = droppedInnerNote(lifted, true);
+      if (drop) dropped.set(section, drop);
       if (lifted.backgroundColor) {
         section.styles.backgroundColor = lifted.backgroundColor;
       }
@@ -651,12 +655,16 @@ function paddingStyled(padding: SpacingValue): boolean {
  * Styles on `inner` that assigning the outer band drops. A zero-padding
  * wrapper with nothing else adds none, so replacing it is not a loss.
  */
-function droppedInnerNote(inner: SectionWrapper): string | undefined {
+function droppedInnerNote(
+  inner: SectionWrapper,
+  keepsBackground = false,
+): string | undefined {
   const parts: string[] = [];
-  if (inner.backgroundColor) {
+  // A lifted full-width band keeps its background on the section.
+  if (inner.backgroundColor && !keepsBackground) {
     parts.push(`background ${noteValue(inner.backgroundColor)}`);
   }
-  if (inner.backgroundImage) parts.push("background image");
+  if (inner.backgroundImage && !keepsBackground) parts.push("background image");
   if (inner.borderRadius) {
     parts.push(`border radius ${noteValue(inner.borderRadius)}px`);
   }
