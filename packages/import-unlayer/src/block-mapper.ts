@@ -371,12 +371,26 @@ function resolveImageWidth(
     let px = Math.round(
       parsed.unit === "%" ? (room * parsed.value) / 100 : parsed.value,
     );
-    // A positive share can round to 0. 0 is not a width the image can draw.
-    if (room > 0 && px < 1) px = 1;
-    if (px >= room) return "full";
+    // A positive width can round to 0. 0 is not a width the image can draw.
+    const floored = room > 0 && px < 1;
+    if (floored) px = 1;
+    if (px >= room) {
+      if (floored || (room > 0 && parsed.unit === "%" && parsed.value < 100)) {
+        notes.push(
+          parsed.unit === "%"
+            ? `Unlayer shows this image at ${raw} of its column; imported as full width.`
+            : `Unlayer shows this image at ${raw}; imported as full width after rounding up to the smallest drawable width.`,
+        );
+      }
+      return "full";
+    }
     if (parsed.unit === "%") {
       notes.push(
         `Unlayer shows this image at ${raw} of its column; imported as ${px}px, which keeps its size on a phone.`,
+      );
+    } else if (floored) {
+      notes.push(
+        `Unlayer shows this image at ${raw}; imported as ${px}px, the smallest drawable width.`,
       );
     }
     return px;

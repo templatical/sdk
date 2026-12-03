@@ -598,11 +598,36 @@ describe("convertContent", () => {
         });
         expect(
           shown({ width: 1600, autoWidth: false, maxWidth: "0.4px" }, 60),
-        ).toEqual({ width: 1, status: "converted", note: undefined });
+        ).toEqual({
+          width: 1,
+          status: "approximated",
+          note: "Unlayer shows this image at 0.4px; imported as 1px, the smallest drawable width.",
+        });
         // 1px in a 1px room is the column, so it stays full.
         expect(
           shown({ width: 10, autoWidth: false, maxWidth: "0.4%" }, 1),
-        ).toEqual({ width: "full", status: "converted", note: undefined });
+        ).toEqual({
+          width: "full",
+          status: "approximated",
+          note: "Unlayer shows this image at 0.4% of its column; imported as full width.",
+        });
+        expect(
+          shown({ width: 10, autoWidth: false, maxWidth: "99.9%" }, 1),
+        ).toEqual({
+          width: "full",
+          status: "approximated",
+          note: "Unlayer shows this image at 99.9% of its column; imported as full width.",
+        });
+        expect(
+          shown({ width: 10, autoWidth: false, maxWidth: "0.4px" }, 1),
+        ).toEqual({
+          width: "full",
+          status: "approximated",
+          note: "Unlayer shows this image at 0.4px; imported as full width after rounding up to the smallest drawable width.",
+        });
+        expect(
+          shown({ width: 1600, autoWidth: false, maxWidth: "1px" }, 60),
+        ).toEqual({ width: 1, status: "converted", note: undefined });
         expect(
           shown({ width: 1600, autoWidth: false, maxWidth: "100%" }, 60),
         ).toEqual({ width: "full", status: "converted", note: undefined });

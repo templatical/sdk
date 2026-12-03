@@ -275,6 +275,30 @@ describe("Unlayer languages", () => {
     },
   );
 
+  it("projects a translated band at full width when the base row has no wrapper", () => {
+    const source = structuredClone(multilingual) as any;
+    const row = source.body.rows[0];
+    delete row.values.backgroundImage;
+    row.values._languages.es_ES.backgroundImage = {
+      url: "https://example.com/es-only-band.png",
+      fullWidth: true,
+    };
+    const { content, section } = converted(source);
+    expect(section.wrapper).toBeUndefined();
+    expect(section.l10n?.["es-ES"].set).toMatchObject({
+      "wrapper.backgroundImage": {
+        url: "https://example.com/es-only-band.png",
+      },
+      "wrapper.fullWidth": true,
+    });
+    const projected = resolveLocale(content, "es-ES").blocks[0];
+    expect(projected).toHaveProperty("wrapper.fullWidth", true);
+    expect(projected).toHaveProperty(
+      "wrapper.backgroundImage.url",
+      "https://example.com/es-only-band.png",
+    );
+  });
+
   it("clears a translated full-width image when the URL is empty", () => {
     const source = structuredClone(multilingual) as any;
     const row = source.body.rows[0];

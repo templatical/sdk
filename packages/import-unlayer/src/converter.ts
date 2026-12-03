@@ -344,7 +344,17 @@ function processRow(
         );
         if (read) {
           warnings.push(...read.notes);
+          // A locale path cannot create a missing parent, so seed the band
+          // wrapper before its nested image and full-width overrides.
+          if (
+            translatedIsBand &&
+            imagePath === "wrapper.backgroundImage" &&
+            !section.wrapper
+          )
+            set(section, locale, "wrapper", {});
           set(section, locale, imagePath, read.image);
+          if (translatedIsBand && imagePath === "wrapper.backgroundImage")
+            set(section, locale, "wrapper.fullWidth", true);
         } else if (typeof backgroundImage.url !== "string")
           warn(
             warnings,
