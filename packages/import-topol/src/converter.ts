@@ -92,8 +92,12 @@ export function convertTopolTemplate(
   const languages = topolDesign.langs ?? [];
   const primary =
     languages.find((language) => language.primary) ?? languages[0];
+  // Distinct from the locale below. The nodes hold this language's content
+  // only when its key is a usable tag. An unusable key falls through to
+  // `defaultLocale`, which may name a different language in `langs`.
+  const sourcePrimaryLocale = primary ? localeTag(primary.key, warnings) : null;
   style.settings.locale =
-    (primary ? localeTag(primary.key, warnings) : null) ??
+    sourcePrimaryLocale ??
     defaultLocaleOption(options.defaultLocale, warnings) ??
     "en";
   const uidMap: NonNullable<MapContext["uidMap"]> = new Map();
@@ -121,7 +125,21 @@ export function convertTopolTemplate(
 
   const preview = primary?.translations?.["mj-preview"]?.content;
   if (typeof preview === "string") content.settings.preheaderText = preview;
-  for (const language of languages) {
+  // The fallback language's translations become the base, and it keeps no
+  // layer of its own. Apply it before the others so their source hashes
+  // match the base they sit on, whatever order `langs` stored them in.
+  let languageOrder = languages;
+  if (sourcePrimaryLocale === null) {
+    const fallbackLanguages: typeof languages = [];
+    const otherLanguages: typeof languages = [];
+    for (const language of languages) {
+      if (localeTag(language.key, warnings) === content.settings.locale)
+        fallbackLanguages.push(language);
+      else otherLanguages.push(language);
+    }
+    languageOrder = [...fallbackLanguages, ...otherLanguages];
+  }
+  for (const language of languageOrder) {
     const locale = localeTag(language.key, warnings);
     if (!locale) continue;
     for (const [uid, translation] of Object.entries(
@@ -134,16 +152,24 @@ export function convertTopolTemplate(
         );
         continue;
       }
-      if (locale === content.settings.locale) continue;
+      // A usable source primary is already the base. A fallback locale is
+      // not, so its translation is written onto the base rather than dropped
+      // with the default-locale layer.
+      if (locale === content.settings.locale && sourcePrimaryLocale !== null)
+        continue;
+      const ontoBase = locale === content.settings.locale;
       if (uid === "mj-preview") {
-        if (typeof translation.content === "string")
-          text(
-            content.settings,
-            locale,
-            "preheaderText",
-            content.settings.preheaderText,
-            translation.content,
-          );
+        if (typeof translation.content === "string") {
+          if (ontoBase) content.settings.preheaderText = translation.content;
+          else
+            text(
+              content.settings,
+              locale,
+              "preheaderText",
+              content.settings.preheaderText,
+              translation.content,
+            );
+        }
         continue;
       }
       const target = uidMap.get(uid);
@@ -164,11 +190,13 @@ export function convertTopolTemplate(
           (block.type === "title" || block.type === "paragraph") &&
           converted &&
           (converted.type === "title" || converted.type === "paragraph")
-        )
-          text(block, locale, "content", block.content, converted.content);
-        else if (block.type === "button" && converted?.type === "button")
-          text(block, locale, "text", block.text, converted.text);
-        else
+        ) {
+          if (ontoBase) block.content = converted.content;
+          else text(block, locale, "content", block.content, converted.content);
+        } else if (block.type === "button" && converted?.type === "button") {
+          if (ontoBase) block.text = converted.text;
+          else text(block, locale, "text", block.text, converted.text);
+        } else
           warn(
             warnings,
             `Dropped language "${locale}" content for uid "${uid}": no language mapping for this format.`,
@@ -176,15 +204,19 @@ export function convertTopolTemplate(
       }
       for (const [key, value] of Object.entries(translation.attributes ?? {})) {
         if (typeof value !== "string") continue;
-        if (key === "alt" && block.type === "image")
-          text(block, locale, "alt", block.alt, value);
-        else if (key === "href" && block.type === "button")
-          set(block, locale, "url", value);
-        else if (key === "href" && block.type === "image")
-          set(block, locale, "linkUrl", value);
-        else if (key === "src" && block.type === "image")
-          set(block, locale, "src", value);
-        else
+        if (key === "alt" && block.type === "image") {
+          if (ontoBase) block.alt = value;
+          else text(block, locale, "alt", block.alt, value);
+        } else if (key === "href" && block.type === "button") {
+          if (ontoBase) block.url = value;
+          else set(block, locale, "url", value);
+        } else if (key === "href" && block.type === "image") {
+          if (ontoBase) block.linkUrl = value;
+          else set(block, locale, "linkUrl", value);
+        } else if (key === "src" && block.type === "image") {
+          if (ontoBase) block.src = value;
+          else set(block, locale, "src", value);
+        } else
           warn(
             warnings,
             `Dropped language "${locale}" attribute "${key}" for uid "${uid}": no language mapping for this format.`,
