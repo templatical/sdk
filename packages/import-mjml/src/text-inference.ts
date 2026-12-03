@@ -10,6 +10,9 @@ import {
   createTitleBlock,
   generateId,
   RICH_TEXT_SPACING,
+  roundHundredths,
+  TITLE_FONT_WEIGHT,
+  TITLE_LINE_HEIGHT,
 } from "@templatical/types";
 import type {
   HeadingLevel,
@@ -90,33 +93,89 @@ function convertTitle(
   // only when the block sets its own, so a value that only reached this
   // element through the document-wide `<mj-attributes>` cascade (§7) is not
   // this title's own and must not be read back onto it.
-  const color = parseColor(ownAttr(attrs, "color", "mj-text", cascade));
-  const fontFamily = canonicalFontStack(
-    ownAttr(attrs, "font-family", "mj-text", cascade),
+  const localColor = $heading.css("color");
+  const localAlign = $heading.css("text-align");
+  const localFont = $heading.css("font-family");
+  const inherited = (value: string | undefined) =>
+    value?.trim().toLowerCase() === "inherit" ? undefined : value;
+  const color = parseColor(
+    inherited(localColor) || ownAttr(attrs, "color", "mj-text", cascade),
   );
+  const fontFamily = canonicalFontStack(
+    inherited(localFont) || ownAttr(attrs, "font-family", "mj-text", cascade),
+  );
+  const textAlign = parseAlignment(
+    inherited(localAlign) || attrs.align,
+    "left",
+  );
+  // The renderer writes these fixed declarations on every title. They are
+  // already reproduced by the title block, so they do not imply style loss.
+  const rendererStyle = (name: string, value: string): boolean => {
+    if (name === "margin") return value === "0";
+    if (name === "font-size" || name === "line-height") {
+      return value === "inherit";
+    }
+    if (name === "font-weight") return value === String(TITLE_FONT_WEIGHT);
+    if (name === "mso-line-height-alt") {
+      const size = parsePxValue(attrs["font-size"]);
+      return (
+        size > 0 && value === `${roundHundredths(size * TITLE_LINE_HEIGHT)}px`
+      );
+    }
+    return false;
+  };
+  const unsupportedStyles = [
+    ...($heading.attr("style") ?? "").matchAll(
+      /(?:^|;)\s*([-\w]+)\s*:\s*([^;]*)/g,
+    ),
+  ]
+    .map((match) => ({
+      name: match[1].toLowerCase(),
+      value: match[2].trim().toLowerCase(),
+    }))
+    .filter(({ name, value }) => {
+      if (rendererStyle(name, value)) return false;
+      if (name === "color") return value !== "inherit" && !parseColor(value);
+      if (name === "text-align") {
+        return (
+          value !== "inherit" && !["left", "center", "right"].includes(value)
+        );
+      }
+      if (name === "font-family") {
+        return value !== "inherit" && !canonicalFontStack(value);
+      }
+      return true;
+    })
+    .map(({ name }) => name);
 
   const block = createTitleBlock({
     content: stripOutlookLineHeight($heading.html()!, rendererRichText(attrs)),
     level,
-    textAlign: parseAlignment(attrs.align, "left"),
+    textAlign,
     ...(color ? { color } : {}),
     ...(fontFamily ? { fontFamily } : {}),
     ...baseFields(attrs),
   });
 
-  const clamped = sourceLevel > 4;
+  const notes: string[] = [];
+  if (sourceLevel > 4) {
+    notes.push(
+      `Heading level h${sourceLevel} clamped to 4 — Templatical titles support h1-h4.`,
+    );
+  }
+  if (unsupportedStyles.length > 0) {
+    notes.push(
+      `Heading styles ${unsupportedStyles.join(", ")} cannot be represented by a title.`,
+    );
+  }
 
   return {
     block,
     entry: {
       sourceTag: "mj-text",
       templaticalBlockType: "title",
-      status: clamped ? "approximated" : "converted",
-      ...(clamped
-        ? {
-            note: `Heading level h${sourceLevel} clamped to 4 — Templatical titles support h1-h4.`,
-          }
-        : {}),
+      status: notes.length > 0 ? "approximated" : "converted",
+      ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
   };
 }
@@ -587,6 +646,10 @@ function mixedHeadingOrTable(html: string): TextPart[] | null {
       }
       if (tag === "table") {
         flush();
+        const $caption = $inner(kid).children("caption").first();
+        if ($caption.length > 0) {
+          parts.push({ kind: "flow", html: `<p>${$caption.html()!}</p>` });
+        }
         parts.push({ kind: "table", html: nodeHtml($inner, kid) });
         continue;
       }

@@ -1539,6 +1539,33 @@ describe("the fallback ladder", () => {
     ).toBe('<div style="height:20px"></div>Hi');
   });
 
+  it("keeps painted fallback divider widths within the line's available room", () => {
+    const html = (divider: string, overrides: Partial<ConvertContext> = {}) => {
+      const { result } = convert(
+        `<mj-widget>${divider}<mj-text>Hi</mj-text></mj-widget>`,
+        "mj-widget",
+        overrides,
+      );
+      return (result!.block as { content: string }).content;
+    };
+
+    expect(html("<mj-divider />")).toBe("<hr>Hi");
+    expect(html('<mj-divider width="100%" />')).toBe("<hr>Hi");
+    expect(html('<mj-divider width="40%" />')).toBe(
+      '<hr style="width:40%;margin-left:auto;margin-right:auto">Hi',
+    );
+    expect(html('<mj-divider width="120px" />')).toBe(
+      '<hr style="width:120px;margin-left:auto;margin-right:auto">Hi',
+    );
+    const room = { containerWidth: 300, columnPadding: 20 };
+    expect(html('<mj-divider width="239px" padding="0 20px" />', room)).toBe(
+      '<hr style="width:239px;margin-left:auto;margin-right:auto">Hi',
+    );
+    expect(html('<mj-divider width="240px" padding="0 20px" />', room)).toBe(
+      "<hr>Hi",
+    );
+  });
+
   it("keeps ordinary HTML unchanged in a fallback", () => {
     const { result } = convert(
       '<div class="card"><span data-id="42">Hello</span></div>',

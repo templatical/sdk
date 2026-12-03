@@ -58,7 +58,7 @@ function convertWithHead(
 
 describe("title inference", () => {
   it("reads a single heading root as a title, keeping its level", () => {
-    const { result } = convert('<h3 style="margin:0">Big news</h3>');
+    const { result } = convert("<h3>Big news</h3>");
     const block = result.block as TitleBlock;
 
     expect(block.type).toBe("title");
@@ -136,6 +136,45 @@ describe("title inference", () => {
         status: "converted",
       },
     ]);
+  });
+
+  it("keeps a split heading's own color, alignment and font over mj-text defaults", () => {
+    const { results } = convert(
+      '<h2 style="color:#ff0000;text-align:right;font-family:Georgia">Offer</h2>Details',
+      'color="#112233" align="center" font-family="Arial"',
+    );
+
+    expect(results[0]!.block).toMatchObject({
+      type: "title",
+      content: "Offer",
+      color: "#ff0000",
+      textAlign: "right",
+      fontFamily: "Georgia",
+    });
+    expect(results[0]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "converted",
+    });
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content:
+        '<p style="text-align: center;"><span style="color: #112233;">Details</span></p>',
+    });
+  });
+
+  it("reports heading-local styles that a title cannot keep", () => {
+    const { results } = convert(
+      '<h2 style="color:#ff0000;background-color:#ffff00;margin:4px">Offer</h2>Details',
+    );
+
+    expect((results[0]!.block as TitleBlock).color).toBe("#ff0000");
+    expect(results[0]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "approximated",
+      note: "Heading styles background-color, margin cannot be represented by a title.",
+    });
   });
 
   it("gives the outer vertical padding to the first and last split blocks only", () => {
@@ -295,6 +334,30 @@ describe("table inference", () => {
       content: "<p>After</p>",
     });
     expect(results.map((item) => item.entry.status)).toEqual([
+      "converted",
+      "converted",
+    ]);
+  });
+
+  it("keeps a split table caption before its native table", () => {
+    const { results } = convert(
+      "<h2>Offer</h2><table><caption>Prices include tax</caption><tr><td>10</td></tr></table>",
+    );
+
+    expect(results.map((item) => item.block?.type)).toEqual([
+      "title",
+      "paragraph",
+      "table",
+    ]);
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content: "<p>Prices include tax</p>",
+    });
+    expect((results[2]!.block as TableBlock).rows[0].cells[0].content).toBe(
+      "10",
+    );
+    expect(results.map((item) => item.entry.status)).toEqual([
+      "converted",
       "converted",
       "converted",
     ]);

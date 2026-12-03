@@ -10,6 +10,7 @@ import type {
   BorderSideValue,
   BorderValue,
   ContentDirection,
+  DividerBlock,
   SpacingValue,
 } from "@templatical/types";
 import {
@@ -433,12 +434,63 @@ function dividerVerticalPadding(attrs: Attrs): number {
 }
 
 /**
+ * `mj-divider`'s width as a share of the line or a px length. Both native
+ * dividers and painted HTML fallbacks use this same width rule.
+ */
+export function readDividerWidth(
+  value: string | undefined,
+  lineWidth: number,
+  notes: string[],
+): DividerBlock["width"] {
+  const raw = (value ?? "").trim();
+  if (!raw) return "full";
+
+  const match = /^(-?\d+(?:\.\d+)?)\s*(px|%)?$/i.exec(raw);
+  if (!match) {
+    notes.push(
+      `Divider width "${raw}" could not be read; imported as full width.`,
+    );
+    return "full";
+  }
+  const parsed = parseFloat(match[1]);
+
+  if (match[2] === "%") {
+    const percent = Math.min(100, Math.max(0, parsed));
+    if (percent !== parsed) {
+      notes.push(`Divider width ${raw} was clamped to ${percent}%.`);
+    }
+    const share = Math.round(percent * 100) / 100;
+    return share === 100 ? "full" : `${share}%`;
+  }
+
+  const px = Math.max(0, Math.round(parsed));
+  if (px !== Math.round(parsed)) {
+    notes.push(`Divider width ${raw} was clamped to 0px.`);
+  }
+  return px >= lineWidth ? "full" : px;
+}
+
+/**
  * Fallback HTML for an `mj-divider`. A border that paints nothing draws no
  * `<hr>`; its vertical room stays an empty block, or nothing at 0px.
  */
 function fallbackDividerHtml(attrs: Attrs, ctx: ConvertContext): string {
   const border = dividerBorderRoom(attrs);
-  if (border.drawn) return "<hr>";
+  if (border.drawn) {
+    const { left, right } = readBlockPadding(attrs);
+    const width = readDividerWidth(
+      attrs.width,
+      ctx.containerWidth - ctx.columnPadding - left - right,
+      [],
+    );
+    if (width === "full") return "<hr>";
+    const $line = ctx.$("<hr>");
+    $line.attr(
+      "style",
+      `width:${typeof width === "number" ? `${width}px` : width};margin-left:auto;margin-right:auto`,
+    );
+    return ctx.$.html($line);
+  }
   const height = dividerVerticalPadding(attrs) + border.width;
   if (height === 0) return "";
   const $gap = ctx.$("<div></div>");
