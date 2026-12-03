@@ -111,3 +111,34 @@ describe("Stripo review regressions", () => {
     ).toEqual([["es-content", "converted"]]);
   });
 });
+
+describe("unlabelled frame content beside hidden or labelled parts", () => {
+  const frame = (inner: string) =>
+    `<html><body><table><tr><td class="esd-structure"><table><tr><td class="esd-container-frame">${inner}</td></tr></table></td></tr></table></body></html>`;
+
+  it("keeps paragraph boundaries when hidden descendants are pruned", () => {
+    const { content } = convertStripoTemplate(
+      frame(
+        '<p>First<span class="esd-hidden">X</span></p><p>Second<span class="esd-hidden">Y</span><b class="lead">kept</b></p>',
+      ),
+    );
+    const html = contents(content.blocks).join("");
+    expect(html).toContain("First</p>");
+    expect(html).toContain("<p>Second");
+    expect(html).not.toContain("FirstSecond");
+    expect(html).not.toMatch(/X|Y/);
+    expect(html).toContain('<b class=\\"lead\\">kept</b>');
+  });
+
+  it("keeps escaped text as text beside a labelled block", () => {
+    const { content } = convertStripoTemplate(
+      frame(
+        '&lt;img src=x onerror=alert(1)&gt;<div class="esd-block-button"><a class="es-button" href="https://example.com">Buy</a></div>',
+      ),
+    );
+    const html = contents(content.blocks).join("");
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain('"type":"image"');
+  });
+});

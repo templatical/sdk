@@ -138,10 +138,18 @@ function blocksInContainer(
   room?: number,
 ): Block[] {
   const out: Block[] = [];
+  // Ancestors of a labelled block are unwrapped so the block can stand
+  // alone. An element that only holds hidden parts keeps its own markup
+  // (paragraph boundaries included) and drops just those parts.
   const split = new Set<Element>();
+  let hasHidden = false;
   $frame.find("[class]").each((_, node) => {
     const $el = $(node) as Cheerio<Element>;
-    if (!isHidden($el) && !tokenStartingWith($el, "esd-block-")) return;
+    if (isHidden($el)) {
+      hasHidden = true;
+      return;
+    }
+    if (!tokenStartingWith($el, "esd-block-")) return;
     let parent = node.parent as Element;
     while (parent !== $frame[0]) {
       split.add(parent);
@@ -149,7 +157,9 @@ function blocksInContainer(
     }
     split.add(node);
   });
-  if (split.size === 0) return labelledInnerBlocks($frame, $, ctx);
+  if (split.size === 0 && !hasHidden) {
+    return labelledInnerBlocks($frame, $, ctx);
+  }
   let pending = "";
   const flush = () => {
     if (pending.trim()) out.push(...blocksFromHtml(pending, ctx));
@@ -157,7 +167,8 @@ function blocksInContainer(
   };
   const visit = (node: AnyNode) => {
     if (node.type !== "tag") {
-      if (node.type === "text") pending += node.data;
+      // Serialized, not raw: decoded text such as `&lt;img&gt;` stays text.
+      if (node.type === "text") pending += $.html(node);
       return;
     }
     const $el = $(node) as Cheerio<Element>;
@@ -171,11 +182,21 @@ function blocksInContainer(
       for (const child of $el.contents().toArray()) visit(child);
       return;
     }
-    pending += $.html(node);
+    pending += visibleHtml($el, $);
   };
   for (const node of $frame.contents().toArray()) visit(node);
   flush();
   return out;
+}
+
+/** An element's markup without its hidden (`esd-hidden`) descendants. */
+function visibleHtml($el: Cheerio<Element>, $: CheerioAPI): string {
+  const $copy = $el.clone();
+  $copy.find("[class]").each((_, node) => {
+    const $node = $(node) as Cheerio<Element>;
+    if (isHidden($node)) $node.remove();
+  });
+  return $.html($copy);
 }
 
 function enclosing(
