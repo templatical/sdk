@@ -762,11 +762,20 @@ function convertImage(
   const imageRoom =
     room === undefined ? undefined : room - padding.left - padding.right;
   const notes: string[] = [];
-  const width = capImageWidth(
-    resolveImageWidth([styles.width, $el.attr("width")], imageRoom, notes),
-    styles["max-width"],
+  const resolved = resolveImageWidth(
+    [styles.width, $el.attr("width")],
     imageRoom,
+    notes,
   );
+  const width = capImageWidth(resolved, styles["max-width"], imageRoom);
+  // A note written for the uncapped width would name the wrong size.
+  if (width !== resolved && notes.length > 0) {
+    const before = resolved === "full" ? "full width" : `${resolved}px`;
+    notes[notes.length - 1] = notes[notes.length - 1].replace(
+      `imported as ${before}`,
+      `capped by max-width ${styles["max-width"]!.trim()}; imported as ${width}px`,
+    );
+  }
   // The style wins over the attribute, as it does in a browser: a responsive
   // `<img height="300" style="height: auto">` is shown at its aspect ratio, so
   // no height is pinned. "auto" parses to 0, which reads the same way.

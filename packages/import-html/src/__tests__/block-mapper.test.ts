@@ -476,6 +476,24 @@ describe("convertElement — images", () => {
       expect(
         image('<img src="x" style="max-width:240px" />', undefined).block.width,
       ).toBe(240);
+      const capped = image(
+        '<img src="x" style="width:50%;max-width:200px" />',
+        600,
+      );
+      expect(capped.block.width).toBe(200);
+      const autoCapped = image(
+        '<img src="x" style="width:auto;max-width:180px" />',
+        600,
+      );
+      expect(autoCapped.block.width).toBe(180);
+      expect(autoCapped.entry).toMatchObject({
+        status: "approximated",
+        note: "Image width auto uses an unavailable intrinsic size; capped by max-width 180px; imported as 180px.",
+      });
+      expect(capped.entry).toMatchObject({
+        status: "approximated",
+        note: "Image width 50% capped by max-width 200px; imported as 200px, which keeps its size on a phone.",
+      });
       expect(
         image('<img src="x" width="320" style="max-width:50%" />', undefined)
           .block.width,
