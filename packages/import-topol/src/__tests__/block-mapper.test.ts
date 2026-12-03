@@ -149,6 +149,20 @@ describe("mj-text", () => {
     );
   });
 
+  it("colours an anchor without href and keeps a link with an empty href", () => {
+    const result = convertLeaf(
+      node(
+        "mj-text",
+        { color: "#ff0000" },
+        '<p><a id="section">Heading</a> <a href="">Empty</a></p>',
+      ),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p><a id="section"><span style="color:#ff0000">Heading</span></a> <a href="">Empty</a></p>',
+    );
+  });
+
   it("keeps alignment declared by an ancestor and defaults its unstyled sibling", () => {
     const result = convertLeaf(
       node(

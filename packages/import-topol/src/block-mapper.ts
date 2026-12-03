@@ -300,8 +300,13 @@ function paragraphHtmlStyles(
           parts.push(tag);
         }
         if (!VOID_TAGS.has(name) && !/\/\s*>$/.test(tag)) {
+          // A hyperlink (an `<a>` with an `href`, empty included) keeps the
+          // link colour; an anchor without one is ordinary text.
+          const hyperlink =
+            name === "a" &&
+            getTagAttrValue(tag.slice(start[0].length, -1), "href") !== null;
           colored =
-            colored || name === "a" || COLOR_DECLARATION.test(declarations);
+            colored || hyperlink || COLOR_DECLARATION.test(declarations);
           // Only source declarations block the node default on descendants.
           aligned = aligned || ALIGN_DECLARATION.test(declarations);
           stack.push({ name, colored, aligned });
