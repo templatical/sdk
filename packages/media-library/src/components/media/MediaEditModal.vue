@@ -98,6 +98,9 @@ interface CropBox {
 // the baseline, not an edit: treated as one, every alt-text save re-encoded
 // and replaced the image.
 let baselineCoordinates: CropBox | null = null;
+// Counts openings, so a save submitted before a reopen can't reset the
+// reopened dialog's crop baseline.
+let opening = 0;
 // Latest box from the cropper, including edits made while a save is in flight.
 let latestCrop: CropBox | null = null;
 
@@ -142,6 +145,7 @@ watch(
   () => props.visible,
   (visible) => {
     if (visible && props.item) {
+      opening++;
       filenameValue.value = props.item.filename ?? "";
       altTextValue.value = props.item.alt ?? "";
       aspectRatio.value = "free";
@@ -250,6 +254,7 @@ async function handleSave(): Promise<void> {
   saveError.value = null;
 
   let sentCrop: CropBox | null = null;
+  const submittedIn = opening;
   let submittedMaxWidth: number | undefined;
   let submittedMaxHeight: number | undefined;
 
@@ -321,7 +326,12 @@ async function handleSave(): Promise<void> {
       return;
     }
     if (result === "replaced" && sentCrop) {
-      markCropApplied(sentCrop, submittedMaxWidth, submittedMaxHeight);
+      markCropApplied(
+        sentCrop,
+        submittedMaxWidth,
+        submittedMaxHeight,
+        submittedIn === opening,
+      );
     }
     saveError.value = "save";
   } catch {
@@ -342,12 +352,19 @@ function markCropApplied(
   submitted: CropBox,
   submittedMaxWidth: number | undefined,
   submittedMaxHeight: number | undefined,
+  sameOpening: boolean,
 ): void {
-  baselineCoordinates = submitted;
-  // `change` is debounced, so read the box the cropper shows right now.
-  const current = cropperRef.value?.getResult().coordinates;
-  if (current) latestCrop = roundBox(current);
-  hasModifiedCrop.value = latestCrop ? !sameBox(latestCrop, submitted) : false;
+  // A dialog reopened since submit has its own baseline from its own load;
+  // the older crop must not make that untouched cropper look edited.
+  if (sameOpening) {
+    baselineCoordinates = submitted;
+    // `change` is debounced, so read the box the cropper shows right now.
+    const current = cropperRef.value?.getResult().coordinates;
+    if (current) latestCrop = roundBox(current);
+    // A crop is only sent after `latestCrop` is set, and only a reopen
+    // clears it, so it is set within the opening that submitted.
+    hasModifiedCrop.value = !sameBox(latestCrop!, submitted);
+  }
   const limitsUnchanged =
     maxWidth.value === submittedMaxWidth &&
     maxHeight.value === submittedMaxHeight;
