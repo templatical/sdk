@@ -54,6 +54,23 @@ describe("convertSocial", () => {
     expect(entry.note).toMatch(/Mastodon/);
   });
 
+  it("maps inherited object keys to website and reports the approximation", () => {
+    const { block, entry } = convertSocial(
+      {
+        type: "social",
+        attrs: {
+          elements: [{ type: "constructor", link: "https://example.test" }],
+        },
+      },
+      ctx(),
+    );
+    expect((block as SocialIconsBlock).icons[0].platform).toBe("website");
+    expect(entry.status).toBe("approximated");
+    expect(entry.note).toBe(
+      'Unrecognised social platform "constructor" mapped to "website".',
+    );
+  });
+
   it("maps Xing", () => {
     const { block, entry } = convertSocial(
       {

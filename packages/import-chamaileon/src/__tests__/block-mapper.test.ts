@@ -21,6 +21,20 @@ const ctx = (): MapContext => ({
 const node = (partial: ChamaileonNode): ChamaileonNode => partial;
 
 describe("button", () => {
+  it("keeps a partly transparent fill without treating it as an outline", () => {
+    const { block, entry } = convertLeaf(
+      node({
+        type: "button",
+        attrs: { text: "Go", href: "https://example.test" },
+        style: { backgroundColor: "rgba(0,0,0,0.5)" },
+      }),
+      ctx(),
+    );
+    expect((block as ButtonBlock).backgroundColor).toBe("rgba(0,0,0,0.5)");
+    expect(entry.status).toBe("converted");
+    expect(entry.note).toBeUndefined();
+  });
+
   it("maps a 2.0 kebab-case filled button", () => {
     const { block, entry } = convertLeaf(
       node({
@@ -145,6 +159,14 @@ describe("button", () => {
       });
     });
 
+    it("bounds a long unreadable line height in the report note", () => {
+      expect(lineHeightOf({ lineHeight: "x".repeat(81) })).toEqual({
+        lineHeight: undefined,
+        status: "approximated",
+        note: `Button line-height "${"x".repeat(80)}…" could not be read; imported at 1.2.`,
+      });
+    });
+
     it("joins the outline note and the line-height note", () => {
       expect(
         lineHeightOf({ backgroundColor: null, lineHeight: "0px" }).note,
@@ -262,6 +284,25 @@ describe("divider", () => {
 });
 
 describe("text", () => {
+  it("does not inherit title style from a nested __proto__ key", () => {
+    const { block, entry } = convertLeaf(
+      node({
+        type: "text",
+        attrs: { text: "<h1>Welcome</h1>" },
+        style: JSON.parse(
+          '{"h1":{"__proto__":{"color":"red","fontFamily":"Arial"}}}',
+        ),
+      }),
+      ctx(),
+    );
+    const title = block as TitleBlock;
+    expect({ color: title.color, fontFamily: title.fontFamily }).toEqual({
+      color: undefined,
+      fontFamily: undefined,
+    });
+    expect(entry.status).toBe("converted");
+  });
+
   it("maps a sole h1 to a title", () => {
     const { block, entry } = convertLeaf(
       node({

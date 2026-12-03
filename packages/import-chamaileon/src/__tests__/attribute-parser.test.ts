@@ -48,6 +48,20 @@ describe("parseColor", () => {
   it("returns undefined for transparent", () => {
     expect(parseColor("transparent")).toBeUndefined();
   });
+  it("does not resolve inherited object keys as named colours", () => {
+    expect(parseColor("constructor")).toBeUndefined();
+    expect(parseColor("__proto__")).toBeUndefined();
+    expect(parseColor("red")).toBe("#ff0000");
+  });
+  it("keeps fully transparent rgba from becoming an opaque colour", () => {
+    expect(parseColor("rgba(0,0,0,0)")).toBeUndefined();
+    expect(parseColor("rgba(12, 34, 56, 1)")).toBe("#0c2238");
+    expect(parseColor("rgb(12, 34, 56)")).toBe("#0c2238");
+  });
+  it("keeps partial rgba transparency", () => {
+    expect(parseColor("rgba(0,0,0,0.5)")).toBe("rgba(0,0,0,0.5)");
+    expect(parseColor("  rgba(12, 34, 56, .5)  ")).toBe("rgba(12, 34, 56, .5)");
+  });
 });
 
 describe("parsePadding", () => {
