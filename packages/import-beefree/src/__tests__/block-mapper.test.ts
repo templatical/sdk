@@ -1207,10 +1207,20 @@ describe("convertModule", () => {
         "{{ first_name }}",
       );
       expect(label("{{ a<b c=d }}")).toBe("{{ a<b c=d }}");
+      expect(label("{{ a<b==c}}<span>Next</span>")).toBe("{{ a<b==c}}Next");
       expect(label('{{ a<b title="}} }}')).toBe('{{ a<b title="}} }}');
       expect(label("{{ first<!-- }} -->_name }}")).toBe("{{ first_name }}");
       expect(label("{{ a<!-- }} }}")).toBe("{{ a<!-- }} }}");
       expect(label("{{ first<!-- > }} -->_name }}")).toBe("{{ first_name }}");
+    });
+
+    it("stops speculating on unclosed tags across merge tokens in linear time", () => {
+      expectLinear((n) => {
+        const mod = makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{ first<span title=}} ".repeat(n) },
+        });
+        return () => convertModule(mod, []);
+      }, 4000);
     });
 
     it("skips unclosed comments across merge tokens in linear time", () => {

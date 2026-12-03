@@ -254,6 +254,7 @@ function findTokenCloser(
   from: number,
   closer: string,
   lastCommentClose: number,
+  scan: { tagsClose: boolean },
 ): number {
   let quote = "";
   for (let i = from; i < text.length; i++) {
@@ -273,10 +274,12 @@ function findTokenCloser(
       i = text.indexOf("-->", i + 4) + 2;
       continue;
     }
-    if (char === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
+    if (scan.tagsClose && char === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
       let attrQuote = "";
       let afterEquals = false;
       let inUnquotedValue = false;
+      let seenSpace = false;
+      let inAttrName = false;
       let j = i + 1;
       for (; j < text.length; j++) {
         const c = text[j];
@@ -304,13 +307,24 @@ function findTokenCloser(
           attrQuote = c;
           continue;
         }
-        if (c === "=") {
+        // `=` assigns only after an attribute name, which needs whitespace
+        // after the tag name: in `a<b==c}}` the `=` is a comparison.
+        if (c === "=" && inAttrName) {
           afterEquals = true;
+          inAttrName = false;
           continue;
         }
         if (text.startsWith(closer, j)) return j;
+        if (/\s/.test(c)) seenSpace = true;
+        else if (seenSpace && c !== "/" && c !== "=") inAttrName = true;
       }
-      if (j >= text.length) return text.indexOf(closer, i + 1);
+      // A tag that never closes here won't close for a later token either
+      // (the same suffix), so stop speculating: rescanning it per token
+      // would be quadratic.
+      if (j >= text.length) {
+        scan.tagsClose = false;
+        return text.indexOf(closer, i + 1);
+      }
       i = j;
     }
   }
@@ -328,6 +342,7 @@ function stripTagsPlain(text: string): string {
   let i = 0;
   const missingClosers = new Set<string>();
   const lastCommentClose = text.lastIndexOf("-->");
+  const scan = { tagsClose: true };
   while (i < text.length) {
     const closer = text.startsWith("{{", i)
       ? "}}"
@@ -337,7 +352,7 @@ function stripTagsPlain(text: string): string {
           ? "#}"
           : undefined;
     if (closer && !missingClosers.has(closer)) {
-      const end = findTokenCloser(text, i + 2, closer, lastCommentClose);
+      const end = findTokenCloser(text, i + 2, closer, lastCommentClose, scan);
       if (end !== -1) {
         out += stripTagsInToken(text.slice(i, end + 2));
         i = end + 2;
