@@ -1208,6 +1208,9 @@ describe("convertModule", () => {
       );
       expect(label("{{ a<b c=d }}")).toBe("{{ a<b c=d }}");
       expect(label("{{ a<b==c}}<span>Next</span>")).toBe("{{ a<b==c}}Next");
+      expect(
+        label(`{{ a<b title='}} {{ first<span title="}}">_name</span> }}`),
+      ).toBe("{{ a<b title='}} {{ first_name }}");
       expect(label('{{ a<b title="}} }}')).toBe('{{ a<b title="}} }}');
       expect(label("{{ first<!-- }} -->_name }}")).toBe("{{ first_name }}");
       expect(label("{{ a<!-- }} }}")).toBe("{{ a<!-- }} }}");
@@ -1218,6 +1221,15 @@ describe("convertModule", () => {
       expectLinear((n) => {
         const mod = makeModule("mailup-bee-newsletter-modules-button", {
           button: { label: "{{ first<span title=}} ".repeat(n) },
+        });
+        return () => convertModule(mod, []);
+      }, 4000);
+    });
+
+    it("bounds tag scans that run into one unclosed quote in linear time", () => {
+      expectLinear((n) => {
+        const mod = makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: `${"{{ a<b c=}} ".repeat(n)}' >` },
         });
         return () => convertModule(mod, []);
       }, 4000);

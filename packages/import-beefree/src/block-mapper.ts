@@ -254,7 +254,7 @@ function findTokenCloser(
   from: number,
   closer: string,
   lastCommentClose: number,
-  scan: { tagsClose: boolean },
+  scan: { budget: number },
 ): number {
   let quote = "";
   for (let i = from; i < text.length; i++) {
@@ -274,7 +274,11 @@ function findTokenCloser(
       i = text.indexOf("-->", i + 4) + 2;
       continue;
     }
-    if (scan.tagsClose && char === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
+    if (
+      scan.budget > 0 &&
+      char === "<" &&
+      /[A-Za-z]/.test(text.charAt(i + 1))
+    ) {
       let attrQuote = "";
       let afterEquals = false;
       let inUnquotedValue = false;
@@ -282,6 +286,7 @@ function findTokenCloser(
       let inAttrName = false;
       let j = i + 1;
       for (; j < text.length; j++) {
+        if (--scan.budget < 0) break;
         const c = text[j];
         if (attrQuote) {
           if (c === attrQuote) attrQuote = "";
@@ -318,11 +323,9 @@ function findTokenCloser(
         if (/\s/.test(c)) seenSpace = true;
         else if (seenSpace && c !== "/" && c !== "=") inAttrName = true;
       }
-      // A tag that never closes here won't close for a later token either
-      // (the same suffix), so stop speculating: rescanning it per token
-      // would be quadratic.
-      if (j >= text.length) {
-        scan.tagsClose = false;
+      // A tag that never closes, or a label that has spent its scan budget,
+      // reads the `<` as text and the next closer ends the token.
+      if (j >= text.length || scan.budget < 0) {
         return text.indexOf(closer, i + 1);
       }
       i = j;
@@ -342,7 +345,10 @@ function stripTagsPlain(text: string): string {
   let i = 0;
   const missingClosers = new Set<string>();
   const lastCommentClose = text.lastIndexOf("-->");
-  const scan = { tagsClose: true };
+  // Speculative tag scans share one budget, twice the label's length: a
+  // failed scan in one quote context doesn't stop a later token's tags from
+  // parsing, and the total work stays linear however the scans overlap.
+  const scan = { budget: text.length * 2 };
   while (i < text.length) {
     const closer = text.startsWith("{{", i)
       ? "}}"
