@@ -123,6 +123,27 @@ describe("parseColor", () => {
   it("converts rgb()", () => {
     expect(parseColor("rgb(255, 0, 128)")).toBe("#ff0080");
   });
+  it("treats a fully transparent rgba colour as unset", () => {
+    expect(parseColor("rgba(0,0,0,0)")).toBe("");
+    expect(parseColor("rgba(255, 0, 128, 1)")).toBe("#ff0080");
+  });
+  it("keeps partial rgba alpha instead of making it opaque", () => {
+    expect(parseColor("RGBA(255, 0, 128, 0.5)")).toBe("rgba(255, 0, 128, 0.5)");
+  });
+  it("rejects malformed, non-finite rgba alpha values", () => {
+    expect(parseColor("rgba(255,0,0,.)")).toBe("");
+    expect(parseColor("rgba(255,0,0,1.2.3)")).toBe("");
+  });
+  it("recognizes alternate zero-alpha spellings", () => {
+    expect(parseColor("rgba(0,0,0,.0)")).toBe("");
+    expect(parseColor("rgba(0,0,0,00)")).toBe("");
+    expect(parseColor("RGBA(0, 0, 0, .00)")).toBe("");
+  });
+  it("does not read inherited names from the colour table", () => {
+    expect(parseColor("constructor")).toBe("");
+    expect(parseColor("toString")).toBe("");
+    expect(parseColor("white")).toBe("#ffffff");
+  });
   it("maps a named colour", () => {
     expect(parseColor("white")).toBe("#ffffff");
   });

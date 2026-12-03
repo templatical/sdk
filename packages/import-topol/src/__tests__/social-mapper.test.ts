@@ -20,6 +20,25 @@ const social = (attributes: Record<string, unknown>): TopolNode =>
   ({ tagName: "mj-social", attributes }) as TopolNode;
 
 describe("convertSocial", () => {
+  it("maps inherited object names to website and reports the approximation", () => {
+    const result = convertSocial(
+      social({
+        display: "constructor:url",
+        "constructor-href": "https://example.test",
+      }),
+      ctx(),
+    )!;
+    expect(
+      (result.block as SocialIconsBlock).icons.map((icon) => [
+        icon.platform,
+        icon.url,
+      ]),
+    ).toEqual([["website", "https://example.test"]]);
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      'Unrecognised social platform "constructor" mapped to "website".',
+    );
+  });
   it("groups alias repeats and keeps distinct URLs", () => {
     const repeated = convertSocial(
       social({
@@ -211,6 +230,22 @@ describe("convertSocial", () => {
       bottom: 9,
       left: 9,
     });
+  });
+
+  it("uses the mj-social padding default when the node has none", () => {
+    const context = ctx();
+    context.style.tagDefaults["mj-social"] = { padding: "14px" };
+    const result = convertSocial(
+      social({ display: "facebook:url", "facebook-href": "https://fb.test" }),
+      context,
+    )!;
+    expect((result.block as SocialIconsBlock).styles.padding).toEqual({
+      top: 14,
+      right: 14,
+      bottom: 14,
+      left: 14,
+    });
+    expect(result.entry.status).toBe("converted");
   });
 
   it("reverses an exact icon size", () => {

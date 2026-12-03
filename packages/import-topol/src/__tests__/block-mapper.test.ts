@@ -10,6 +10,7 @@ import type {
 import { convertLeaf, type MapContext } from "../block-mapper";
 import { readGlobalStyle } from "../global-style";
 import type { TopolNode } from "../types";
+import { expectLinear } from "./expectLinear";
 
 function ctx(
   rootAttrs: Record<string, unknown> = {},
@@ -72,6 +73,356 @@ describe("mj-text", () => {
     expect(r.entry.templaticalBlockType).toBe("paragraph");
   });
 
+  it("uses the mj-text padding default and lets local sides override it", () => {
+    const style = ctx({
+      "mj-text": { padding: "20px", "padding-right": "5px" },
+    });
+    const inherited = convertLeaf(node("mj-text", {}, "<p>Hello</p>"), style)!;
+    expect(inherited.block!.styles.padding).toEqual({
+      top: 20,
+      right: 5,
+      bottom: 20,
+      left: 20,
+    });
+    const local = convertLeaf(
+      node(
+        "mj-text",
+        { padding: "8px", "padding-left": "3px" },
+        "<p>Hello</p>",
+      ),
+      style,
+    )!;
+    expect(local.block!.styles.padding).toEqual({
+      top: 8,
+      right: 5,
+      bottom: 8,
+      left: 3,
+    });
+    const ownSide = convertLeaf(
+      node(
+        "mj-text",
+        { padding: "8px", "padding-right": "2px" },
+        "<p>Hello</p>",
+      ),
+      style,
+    )!;
+    expect(ownSide.block!.styles.padding.right).toBe(2);
+  });
+
+  it("preserves text alignment and colour on an ordinary paragraph", () => {
+    const result = convertLeaf(
+      node("mj-text", { align: "right", color: "#ff0000" }, "<p>Hello</p>"),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p style="text-align:right"><span style="color:#ff0000">Hello</span></p>',
+    );
+    expect(result.entry.status).toBe("converted");
+  });
+
+  it("keeps existing paragraph alignment and run colour", () => {
+    const result = convertLeaf(
+      node(
+        "mj-text",
+        { align: "right", color: "#ff0000" },
+        '<p style="text-align:center"><span style="color:#00ff00">Green</span> Plain</p>',
+      ),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p style="text-align:center"><span style="color:#00ff00">Green</span><span style="color:#ff0000"> Plain</span></p>',
+    );
+    expect(result.entry.status).toBe("converted");
+  });
+
+  it("keeps the link colour for a bare anchor and its own inline colour", () => {
+    const result = convertLeaf(
+      node(
+        "mj-text",
+        { color: "#ff0000" },
+        '<p>Plain <a href="https://example.com">Link <strong>bold</strong></a> <a style="color:#00ff00" href="https://example.com">Green</a></p>',
+      ),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p><span style="color:#ff0000">Plain </span><a href="https://example.com">Link <strong>bold</strong></a> <a style="color:#00ff00" href="https://example.com">Green</a></p>',
+    );
+  });
+
+  it("colours an anchor without href and keeps a link with an empty href", () => {
+    const result = convertLeaf(
+      node(
+        "mj-text",
+        { color: "#ff0000" },
+        '<p><a id="section">Heading</a> <a href="">Empty</a> <a href>Bare</a> <a title="href">Titled</a> <a title= href>Loose</a> <a data-x href=y>Two</a></p>',
+      ),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p><a id="section"><span style="color:#ff0000">Heading</span></a> <a href="">Empty</a> <a href>Bare</a> <a title="href"><span style="color:#ff0000">Titled</span></a> <a title= href><span style="color:#ff0000">Loose</span></a> <a data-x href=y>Two</a></p>',
+    );
+  });
+
+  it("keeps alignment declared by an ancestor and defaults its unstyled sibling", () => {
+    const result = convertLeaf(
+      node(
+        "mj-text",
+        { align: "right" },
+        '<div style="text-align:center"><p>Hello</p></div><p>Else</p>',
+      ),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<div style="text-align:center"><p>Hello</p></div><p style="text-align:right">Else</p>',
+    );
+  });
+
+  it("keeps a root colour and aligns list items independently", () => {
+    const result = convertLeaf(
+      node(
+        "mj-text",
+        { align: "right", color: "#ff0000" },
+        '<ul><li style="color:#00ff00">Green</li><li>Red</li></ul>',
+      ),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<ul style="text-align:right"><li style="color:#00ff00;text-align:right">Green</li><li style="text-align:right"><span style="color:#ff0000">Red</span></li></ul>',
+    );
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      "Node alignment on <ul>, <li> is lost after the first editor edit; the paragraph editor keeps alignment only on paragraphs.",
+    );
+  });
+
+  it.each([
+    ["<ol><li>Hello</li></ol>", "<ol>, <li>"],
+    ["<div>Hello</div>", "<div>"],
+    ["<blockquote>Hello</blockquote>", "<blockquote>"],
+    [
+      "<table><tr><td>Hello</td><th>Head</th></tr></table>",
+      "<table>, <td>, <th>",
+    ],
+  ])("reports editor-lossy alignment on %s", (source, elements) => {
+    const result = convertLeaf(
+      node("mj-text", { align: "right" }, source),
+      ctx(),
+    )!;
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      `Node alignment on ${elements} is lost after the first editor edit; the paragraph editor keeps alignment only on paragraphs.`,
+    );
+  });
+
+  it("keeps alignment on paragraph-schema headings", () => {
+    const result = convertLeaf(
+      node("mj-text", { align: "right" }, "<h1>A</h1><h1>B</h1>"),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<h1 style="text-align:right">A</h1><h1 style="text-align:right">B</h1>',
+    );
+    expect(result.entry.status).toBe("converted");
+  });
+
+  it("passes through justify alignment on paragraph roots", () => {
+    const result = convertLeaf(
+      node("mj-text", { align: "justify" }, "<p>Hello</p>"),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p style="text-align:justify">Hello</p>',
+    );
+    expect(result.entry.status).toBe("converted");
+  });
+
+  it("reports an unknown paragraph alignment and uses the left fallback", () => {
+    const result = convertLeaf(
+      node("mj-text", { align: "diagonal" }, "<p>Hello</p>"),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p style="text-align:left">Hello</p>',
+    );
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      'Text alignment "diagonal" imported as left.',
+    );
+  });
+
+  it("keeps explicit paragraph colour and handles an unquoted style", () => {
+    const result = convertLeaf(
+      node(
+        "mj-text",
+        { align: "right", color: "#ff0000" },
+        "<p style=color:#00ff00>Green</p>",
+      ),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      "<p style=color:#00ff00;text-align:right>Green</p>",
+    );
+  });
+
+  it("keeps literal less-than signs inside coloured text and merge tags", () => {
+    for (const source of [
+      "{% if count < 10 %}yes{% endif %}",
+      "{{ a < b }}",
+      "price < 10",
+    ]) {
+      const result = convertLeaf(
+        node("mj-text", { align: "right", color: "#ff0000" }, source),
+        ctx(),
+      )!;
+      expect((result.block as ParagraphBlock).content).toBe(
+        `<p style="text-align:right"><span style="color:#ff0000">${source}</span></p>`,
+      );
+    }
+  });
+
+  it("keeps merge tags opaque while applying the paragraph colour", () => {
+    for (const source of [
+      "{{ a<b }}",
+      "{% if a<b %}yes{% endif %}",
+      "{# a<b #}yes",
+    ]) {
+      const result = convertLeaf(
+        node("mj-text", { color: "#ff0000" }, `<p>${source}</p>`),
+        ctx(),
+      )!;
+      expect((result.block as ParagraphBlock).content).toBe(
+        `<p><span style="color:#ff0000">${source}</span></p>`,
+      );
+    }
+  });
+
+  it("keeps an unfinished merge tag as text and recognizes an ordinary brace", () => {
+    const unfinished = convertLeaf(
+      node("mj-text", { color: "#ff0000" }, "<p>{{ a<b"),
+      ctx(),
+    )!;
+    expect((unfinished.block as ParagraphBlock).content).toBe(
+      '<p><span style="color:#ff0000">{{ a<b</span>',
+    );
+
+    const ordinary = convertLeaf(
+      node("mj-text", { color: "#ff0000" }, "<p>{x<b>Hi</b></p>"),
+      ctx(),
+    )!;
+    expect((ordinary.block as ParagraphBlock).content).toBe(
+      '<p><span style="color:#ff0000">{x</span><b><span style="color:#ff0000">Hi</span></b></p>',
+    );
+  });
+
+  it("finds the real style attribute after a quoted title value", () => {
+    const result = convertLeaf(
+      node(
+        "mj-text",
+        { align: "right", color: "#ff0000" },
+        '<p title="a style=b" style="color:red">Hello</p>',
+      ),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p title="a style=b" style="color:red;text-align:right">Hello</p>',
+    );
+    expect(result.entry.status).toBe("converted");
+  });
+
+  it("finds style after boolean and unquoted attributes with spaces around equals", () => {
+    const result = convertLeaf(
+      node(
+        "mj-text",
+        { align: "right", color: "#ff0000" },
+        '<p hidden title=hello style = "color:red">Hello</p>',
+      ),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p hidden title=hello style = "color:red;text-align:right">Hello</p>',
+    );
+  });
+
+  it("styles text around void tags without changing existing markup", () => {
+    const result = convertLeaf(
+      node(
+        "mj-text",
+        { align: "right", color: "#ff0000" },
+        "<p>Hi<br>There</p>",
+      ),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p style="text-align:right"><span style="color:#ff0000">Hi</span><br><span style="color:#ff0000">There</span></p>',
+    );
+  });
+
+  it("keeps comments, dangling tags, and trailing text while styling", () => {
+    const cases = [
+      [
+        "<p><!-- note -->Hi</p>",
+        '<p style="text-align:right"><!-- note --><span style="color:#ff0000">Hi</span></p>',
+      ],
+      [
+        "<p><!-- a > b -->Hi</p>",
+        '<p style="text-align:right"><!-- a > b --><span style="color:#ff0000">Hi</span></p>',
+      ],
+      ["<p><!-- unfinished", '<p style="text-align:right"><!-- unfinished'],
+      [
+        "<p><!doctype note>Hi</p>",
+        '<p style="text-align:right"><!doctype note><span style="color:#ff0000">Hi</span></p>',
+      ],
+      [
+        "<p><![CDATA[ a > b ]]>Hi</p>",
+        '<p style="text-align:right"><![CDATA[ a > b ]]><span style="color:#ff0000">Hi</span></p>',
+      ],
+      [
+        "<p><![CDATA[ unfinished",
+        '<p style="text-align:right"><![CDATA[ unfinished',
+      ],
+      [
+        "<p>Hi</p>tail",
+        '<p style="text-align:right"><span style="color:#ff0000">Hi</span></p><span style="color:#ff0000">tail</span>',
+      ],
+      [
+        "<p>Hi</p><broken",
+        '<p style="text-align:right"><span style="color:#ff0000">Hi</span></p><broken',
+      ],
+      [
+        "<p>Hi</span></p>",
+        '<p style="text-align:right"><span style="color:#ff0000">Hi</span></span></p>',
+      ],
+    ];
+    for (const [source, expected] of cases) {
+      const result = convertLeaf(
+        node("mj-text", { align: "right", color: "#ff0000" }, source),
+        ctx(),
+      )!;
+      expect((result.block as ParagraphBlock).content).toBe(expected);
+    }
+  });
+
+  it("styles long runs of paragraphs in linear time", () => {
+    expectLinear((n) => {
+      // One long quoted attribute and one long run of literal `<` expose a
+      // scanner that rechecks the remaining suffix at every candidate.
+      const source = `<p title="${"a style=b ".repeat(n)}">${"price < ".repeat(n)}</p>`;
+      return () =>
+        convertLeaf(
+          node("mj-text", { align: "right", color: "#ff0000" }, source),
+          ctx(),
+        );
+    }, 500);
+  });
+
+  it("styles repeated merge tags in linear time", () => {
+    expectLinear((n) => {
+      const source = `<p>${"{{ a<b }}".repeat(n)}</p>`;
+      return () =>
+        convertLeaf(node("mj-text", { color: "#ff0000" }, source), ctx());
+    }, 500);
+  });
+
   it("never sets a colour on a paragraph — paragraph colour is document-level", () => {
     const r = convertLeaf(
       node("mj-text", { color: "#445566" }, "<p>x</p>"),
@@ -101,6 +452,28 @@ describe("mj-text", () => {
     expect("color" in r.block!).toBe(false);
   });
 
+  it("reports title alignment values the title block cannot express", () => {
+    const justified = convertLeaf(
+      node("mj-text", { align: "justify" }, "<h2>Hi</h2>"),
+      ctx(),
+    )!;
+    expect((justified.block as TitleBlock).textAlign).toBe("left");
+    expect(justified.entry.status).toBe("approximated");
+    expect(justified.entry.note).toBe(
+      'Title alignment "justify" imported as left — titles support left, center and right.',
+    );
+
+    const unknown = convertLeaf(
+      node("mj-text", { align: "diagonal" }, "<h2>Hi</h2>"),
+      ctx(),
+    )!;
+    expect((unknown.block as TitleBlock).textAlign).toBe("left");
+    expect(unknown.entry.status).toBe("approximated");
+    expect(unknown.entry.note).toBe(
+      'Text alignment "diagonal" imported as left.',
+    );
+  });
+
   it("carries a font family onto a title", () => {
     const r = convertLeaf(
       node("mj-text", { "font-family": "Georgia, serif" }, "<h1>x</h1>"),
@@ -116,6 +489,52 @@ describe("mj-text", () => {
 });
 
 describe("mj-button", () => {
+  it("keeps a fully transparent fill transparent and a partial alpha intact", () => {
+    const transparent = convertLeaf(
+      node("mj-button", { "background-color": "rgba(0,0,0,0)" }, "Go"),
+      ctx(),
+    )!;
+    expect((transparent.block as ButtonBlock).backgroundColor).toBe(
+      "transparent",
+    );
+    expect(transparent.entry.status).toBe("converted");
+
+    for (const value of [
+      "rgba(0,0,0,.0)",
+      "rgba(0,0,0,00)",
+      "RGBA(0, 0, 0, .00)",
+    ]) {
+      const alternate = convertLeaf(
+        node("mj-button", { "background-color": value }, "Go"),
+        ctx(),
+      )!;
+      expect((alternate.block as ButtonBlock).backgroundColor).toBe(
+        "transparent",
+      );
+      expect(alternate.entry.status).toBe("converted");
+    }
+
+    const partial = convertLeaf(
+      node("mj-button", { "background-color": "rgba(255,0,0,0.5)" }, "Go"),
+      ctx(),
+    )!;
+    expect((partial.block as ButtonBlock).backgroundColor).toBe(
+      "rgba(255,0,0,0.5)",
+    );
+    expect(partial.entry.status).toBe("converted");
+
+    const keyword = convertLeaf(
+      node("mj-button", { "background-color": "transparent" }, "Go"),
+      ctx(),
+    )!;
+    expect((keyword.block as ButtonBlock).backgroundColor).toBe("transparent");
+
+    const invalid = convertLeaf(
+      node("mj-button", { "background-color": "rgba(bad)" }, "Go"),
+      ctx(),
+    )!;
+    expect((invalid.block as ButtonBlock).backgroundColor).toBe("#333333");
+  });
   it("converts label, url and appearance", () => {
     const r = convertLeaf(
       node(
