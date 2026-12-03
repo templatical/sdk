@@ -1449,6 +1449,36 @@ describe("convertHtmlTemplate — zero-width images", () => {
     ]);
   });
 
+  it("keeps an image whose zero max-width uses a non-length unit", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/seen.png" style="width:300px;max-width:0s" />',
+      ),
+    );
+    expect(JSON.stringify(content.blocks)).toContain("seen.png");
+    expect(report.entries.some((e) => e.status === "skipped")).toBe(false);
+  });
+
+  it("keeps the height a zero-width image takes as a spacer", () => {
+    for (const html of [
+      '<img src="https://example.com/z.png" style="display:block;width:300px;height:40px;max-width:0" />',
+      '<a href="/"><img src="https://example.com/z.png" height="40" style="width:300px;max-width:0" /></a>',
+      '<a href="/"><img src="https://example.com/z.png" style="height:40px;max-width:0" />Shop now</a>',
+    ]) {
+      const { content, report } = convertHtmlTemplate(doc(html));
+      const json = JSON.stringify(content.blocks);
+      expect(json).not.toContain("z.png");
+      expect(json).toContain('"type":"spacer","height":40');
+      expect(report.entries).toContainEqual(
+        expect.objectContaining({
+          templaticalBlockType: "spacer",
+          status: "approximated",
+          note: "The image's max-width of zero draws it at no width; its 40px height imported as a spacer.",
+        }),
+      );
+    }
+  });
+
   it("keeps the other image of a two-image link", () => {
     const { content, report } = convertHtmlTemplate(
       doc(

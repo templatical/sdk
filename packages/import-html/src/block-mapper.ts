@@ -778,7 +778,42 @@ function constrainImageWidth(
 
 /** An explicit zero CSS length in any unit: `0`, `0px`, `0em`, `0%`, `0.0rem`. */
 function isZeroLength(value: string | undefined): boolean {
-  return /^[+-]?0*\.?0+([a-z]+|%)?$/i.test((value ?? "").trim());
+  return ZERO_LENGTH.test((value ?? "").trim());
+}
+
+/** A zero CSS length: unitless, a percentage, or a length unit (never `0s`, `0fr`). */
+const ZERO_LENGTH =
+  /^[+-]?0*\.?0+(px|em|rem|ex|rex|ch|rch|cap|rcap|ic|ric|lh|rlh|vw|vh|vi|vb|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|cqw|cqh|cqi|cqb|cqmin|cqmax|cm|mm|q|in|pt|pc|%)?$/i;
+
+/**
+ * The height an image a zero max-width draws at no width still takes: its
+ * style height, else its height attribute. `auto` and no height are 0.
+ */
+function zeroWidthImageHeight($img: Cheerio<Element>): number {
+  const style = (getStyles($img).height ?? "").trim();
+  return Math.max(
+    0,
+    style ? parsePxValue(style) : parsePxValue($img.attr("height")),
+  );
+}
+
+/** A zero-width image that still takes vertical space, as a spacer of that height. */
+function zeroWidthImageSpacer(
+  height: number,
+  sourceTag: string,
+): { block: Block; entry: ImportReportEntry } {
+  return {
+    block: createSpacerBlock({
+      height,
+      styles: { padding: { top: 0, right: 0, bottom: 0, left: 0 } },
+    }),
+    entry: {
+      sourceTag,
+      templaticalBlockType: "spacer",
+      status: "approximated",
+      note: `The image's max-width of zero draws it at no width; its ${height}px height imported as a spacer.`,
+    },
+  };
 }
 
 /**
@@ -922,6 +957,10 @@ function convertLinkedImage(
   $img: Cheerio<Element>,
   room: number | undefined,
 ): { block: Block; entry: ImportReportEntry } {
+  const height = zeroWidthImageHeight($img);
+  if (imageDrawsNothing(getStyles($img)) && height > 0) {
+    return zeroWidthImageSpacer(height, "a");
+  }
   const { block, notes } = convertImage($img, room, {
     url: $anchor.attr("href") ?? "",
     openInNewTab: $anchor.attr("target") === "_blank",
@@ -946,7 +985,11 @@ function splitMixedImageAnchor(
   for (const img of $anchor.find("img").toArray()) {
     // An image a zero max-width draws at no width imports nothing; the text
     // beside it still carries the link.
-    if (imageDrawsNothing(getStyles($(img) as unknown as Cheerio<Element>))) {
+    const $img = $(img) as unknown as Cheerio<Element>;
+    if (
+      imageDrawsNothing(getStyles($img)) &&
+      zeroWidthImageHeight($img) === 0
+    ) {
       dropped++;
       continue;
     }
@@ -1437,7 +1480,8 @@ export function skippedElementEntry(
   if (
     $image.length === 1 &&
     tagOf($image[0]) === "img" &&
-    imageDrawsNothing(getStyles($image as Cheerio<Element>))
+    imageDrawsNothing(getStyles($image as Cheerio<Element>)) &&
+    zeroWidthImageHeight($image as Cheerio<Element>) === 0
   ) {
     return {
       sourceTag: "img",
@@ -1698,6 +1742,10 @@ export function convertElement(
   }
 
   if (tag === "img") {
+    const height = zeroWidthImageHeight($target);
+    if (imageDrawsNothing(styles) && height > 0) {
+      return zeroWidthImageSpacer(height, tag);
+    }
     const { block, notes } = convertImage($target, room);
     return { block, entry: imageEntry(tag, notes) };
   }
