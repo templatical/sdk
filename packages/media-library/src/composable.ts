@@ -246,7 +246,9 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
       if (canPrependUpload(destinationFolderId)) {
         items.value = [media, ...items.value];
       }
-      if (!disposed) notify(() => provider.onCreated?.(media));
+      // The asset is stored, so the host hears about it even after the
+      // library closed; only the closed library's listing is left alone.
+      notify(() => provider.onCreated?.(media));
       return media;
     } catch (error) {
       options.onError?.(error as Error);
@@ -285,7 +287,6 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
         if (disposed) return;
         uploadProgress.value = { current: 0, total: files.length };
         for (let i = 0; i < files.length; i++) {
-          if (disposed) return;
           uploadProgress.value = { current: i + 1, total: files.length };
           try {
             const input: MediaCreateInput = { file: files[i] };
@@ -298,11 +299,13 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
             // A sync watcher on uploadProgress can stop this scope.
             if (disposed) return;
             const media = await create(input);
-            if (disposed) return;
             if (canPrependUpload(destinationFolderId)) {
               items.value = [media, ...items.value];
             }
+            // The asset is stored, so the host hears about it even after the
+            // library closed; the rest of the batch stops there.
             notify(() => provider.onCreated?.(media));
+            if (disposed) return;
           } catch (error) {
             options.onError?.(error as Error);
           }

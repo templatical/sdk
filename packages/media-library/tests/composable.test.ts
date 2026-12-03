@@ -1715,7 +1715,10 @@ describe("useMediaLibrary", () => {
       expect(onCreated).toHaveBeenCalledWith(uploaded);
     });
 
-    it("does not notify the host when a pending single upload finishes after disposal", async () => {
+    it("notifies the host of an upload stored after disposal without touching the list", async () => {
+      // onCreated fires once create resolves (backend/media.md): the asset is
+      // stored, and the host may track it. Only the closed library's own
+      // listing is left alone.
       const created = deferred<MediaAsset>();
       const onCreated = vi.fn();
       const scope = effectScope();
@@ -1734,7 +1737,57 @@ describe("useMediaLibrary", () => {
       created.resolve(asset);
       expect(await upload).toEqual(asset);
       expect(lib.items.value).toEqual([]);
-      expect(onCreated).not.toHaveBeenCalled();
+      expect(onCreated).toHaveBeenCalledWith(asset);
+    });
+
+    it("notifies the host of a batch file stored after disposal and stops the batch", async () => {
+      const created = deferred<MediaAsset>();
+      const onCreated = vi.fn();
+      const create = vi.fn(() => created.promise);
+      const scope = effectScope();
+      const lib = scope.run(() =>
+        useMediaLibrary({ provider: fakeProvider({ create, onCreated }) }),
+      )!;
+      const batch = lib.uploadFiles([
+        new File(["1"], "first.jpg"),
+        new File(["2"], "second.jpg"),
+      ]);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      scope.stop();
+      const asset = createAsset("first");
+      created.resolve(asset);
+      await batch;
+      expect(onCreated).toHaveBeenCalledWith(asset);
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(lib.items.value).toEqual([]);
+    });
+
+    it("stops a batch after a file whose create rejects once the library closed", async () => {
+      let rejectCreate!: (error: Error) => void;
+      const failed = new Promise<MediaAsset>((_resolve, reject) => {
+        rejectCreate = reject;
+      });
+      const onError = vi.fn();
+      const create = vi.fn(() => failed);
+      const scope = effectScope();
+      const lib = scope.run(() =>
+        useMediaLibrary({ provider: fakeProvider({ create }), onError }),
+      )!;
+      const batch = lib.uploadFiles([
+        new File(["1"], "first.jpg"),
+        new File(["2"], "second.jpg"),
+      ]);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      scope.stop();
+      const failure = new Error("upload failed");
+      rejectCreate(failure);
+      await batch;
+      expect(onError).toHaveBeenCalledWith(failure);
+      expect(create).toHaveBeenCalledTimes(1);
     });
 
     it("does not fire onCreated when create rejects", async () => {
