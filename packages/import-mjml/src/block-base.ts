@@ -356,9 +356,10 @@ function fallbackHtml($el: Cheerio<Element>, ctx: ConvertContext): string {
       // The icon goes inside the element's own link, so it carries none.
       const { href: _href, ...iconAttrs } = attrs;
       const icon = imageHtml(iconAttrs, ctx);
-      // MJML has named default icons; without an imported src, keep the link visible.
+      // MJML has named default icons; without an imported src, its own text
+      // or its own image markup, keep the link visible with the name.
       const content =
-        !icon && !$node.text().trim()
+        !icon && !$node.text().trim() && $node.find("img").length === 0
           ? ctx
               .$("<span>")
               .text(attrs.name?.trim() || "social")

@@ -1250,6 +1250,17 @@ describe("the fallback ladder", () => {
     );
   });
 
+  it("keeps a social element's own image markup instead of a label", () => {
+    const { result } = convert(
+      '<mj-accordion><mj-accordion-text><mj-social><mj-social-element name="facebook" href="https://fb.test/me"><img src="https://site.test/icon.png" alt="Facebook"></mj-social-element></mj-social></mj-accordion-text></mj-accordion>',
+      "mj-accordion",
+    );
+
+    expect((result!.block as { content: string }).content).toBe(
+      '<a href="https://fb.test/me"><img src="https://site.test/icon.png" alt="Facebook"></a>',
+    );
+  });
+
   it("compiles a nested unknown widget's image to a visible image", async () => {
     const source =
       '<mjml><mj-body><mj-section><mj-column><mj-widget><mj-image src="widget.png" alt="Widget" /></mj-widget></mj-column></mj-section></mj-body></mjml>';
