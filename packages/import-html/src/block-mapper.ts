@@ -746,20 +746,48 @@ function constrainImageWidth(
   maxWidth: string | undefined,
   minWidth: string | undefined,
   room: number | undefined,
-): { width: ImageBlock["width"]; by: "max-width" | "min-width" | null } {
+): {
+  width: ImageBlock["width"];
+  by: "max-width" | "min-width" | null;
+  drawsNothing: boolean;
+} {
+  // `cssLengthPx` reads an unset or `none` cap as 0, so an explicit zero is
+  // told apart here: CSS caps the image at zero.
+  const zeroCap = isZeroLength(maxWidth);
   const cap = cssLengthPx(maxWidth, room);
   const floor = cssLengthPx(minWidth, room);
-  if (!(cap > 0) && !(floor > 0)) return { width, by: null };
+  if (!(cap > 0) && !zeroCap && !(floor > 0)) {
+    return { width, by: null, drawsNothing: false };
+  }
   // Padding wider than the column leaves no room, never a negative width.
   const shown = Math.max(0, width === "full" ? (room ?? Infinity) : width);
-  const capped = cap > 0 ? Math.min(shown, cap) : shown;
+  const capped = cap > 0 || zeroCap ? Math.min(shown, cap) : shown;
   const used = Math.max(floor, capped);
-  if (used === shown) return { width, by: null };
+  // An image block can't hold a zero width; the caller keeps the width and
+  // reports it.
+  if (used <= 0) return { width, by: null, drawsNothing: true };
+  if (used === shown) return { width, by: null, drawsNothing: false };
   // The constraint that sets the final width names it: a floor that lifts a
   // capped width decides it, even when the result stays under the stated width.
   const by = floor > capped ? "min-width" : "max-width";
-  if (room !== undefined && used >= room) return { width: "full", by };
-  return { width: used, by };
+  if (room !== undefined && used >= room) {
+    return { width: "full", by, drawsNothing: false };
+  }
+  return { width: used, by, drawsNothing: false };
+}
+
+/** An explicit zero CSS length: `0`, `0px`, `0%` and their decimal forms. */
+function isZeroLength(value: string | undefined): boolean {
+  return /^0*\.?0+(px|%)?$/i.test((value ?? "").trim());
+}
+
+/**
+ * Whether CSS draws an `<img>` at zero width whatever its column: an explicit
+ * zero `max-width` with no `min-width` that could lift it.
+ */
+function imageDrawsNothing(styles: Record<string, string>): boolean {
+  const floor = (styles["min-width"] ?? "").trim();
+  return isZeroLength(styles["max-width"]) && (!floor || isZeroLength(floor));
 }
 
 /**
@@ -798,12 +826,11 @@ function convertImage(
   const statedWidth = Boolean(
     ($el.attr("width") ?? "").trim() || (styles.width ?? "").trim(),
   );
-  const maxText = (styles["max-width"] ?? "").trim();
-  if (/^0*\.?0+(px|%)?$/i.test(maxText)) {
-    // `cssLengthPx` reads 0 as "no cap"; CSS caps the image at zero instead,
-    // which an image block can't hold.
+  if (constrained.drawsNothing) {
+    // Reached only where the skip pre-check can't see the image (inside a
+    // link, or a percentage min-width with no known column).
     notes.push(
-      `Image max-width ${maxText} draws it at zero width; imported as ${width === "full" ? "full width" : `${width}px`}.`,
+      `Image max-width ${styles["max-width"]!.trim()} draws it at zero width; imported as ${width === "full" ? "full width" : `${width}px`}.`,
     );
   } else if (constrained.by) {
     const value = styles[constrained.by]!.trim();
@@ -1378,13 +1405,22 @@ function undrawnHrHeight($el: Cheerio<Element>): number | undefined {
 
 /**
  * The report entry for an element that imports no block, or `undefined` when
- * it converts: an `<hr>` that draws nothing and takes no space.
+ * it converts: an `<hr>` that draws nothing and takes no space, or an `<img>`
+ * that CSS caps at zero width.
  */
 export function skippedElementEntry(
   $el: Cheerio<Element>,
   $: CheerioAPI,
 ): ImportReportEntry | undefined {
   const { $el: $target } = resolveWrappedBlock($el, $);
+  if (tagOf($target[0]) === "img" && imageDrawsNothing(getStyles($target))) {
+    return {
+      sourceTag: "img",
+      templaticalBlockType: null,
+      status: "skipped",
+      note: "The image's max-width of zero draws nothing.",
+    };
+  }
   if (tagOf($target[0]) !== "hr" || undrawnHrHeight($target) !== 0) {
     return undefined;
   }

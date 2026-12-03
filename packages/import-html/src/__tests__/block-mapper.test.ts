@@ -1195,6 +1195,38 @@ describe("convertElement — <hr> by what it draws", () => {
 });
 
 describe("skippedElementEntry", () => {
+  it("skips an <img> that a zero max-width draws at no width", () => {
+    const { $, $el } = firstEl(
+      '<img src="x" style="width:300px;max-width:0px" />',
+      "img",
+    );
+    expect(skippedElementEntry($el, $)).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: null,
+      status: "skipped",
+      note: "The image's max-width of zero draws nothing.",
+    });
+  });
+
+  it("keeps an <img> whose min-width lifts it over a zero max-width", () => {
+    const { $, $el } = firstEl(
+      '<img src="x" style="width:300px;max-width:0;min-width:120px" />',
+      "img",
+    );
+    expect(skippedElementEntry($el, $)).toBeUndefined();
+    const { block, entry } = convertElement($el, $, 600)!;
+    expect(block.type === "image" && block.width).toBe(120);
+    expect(entry.status).toBe("converted");
+  });
+
+  it("keeps an <img> whose max-width is none", () => {
+    const { $, $el } = firstEl(
+      '<img src="x" style="width:300px;max-width:none" />',
+      "img",
+    );
+    expect(skippedElementEntry($el, $)).toBeUndefined();
+  });
+
   // A negative margin pulls content up; a spacer can't be negative, and MJML
   // rejects a negative mj-spacer height.
   it("skips an <hr> whose margins add up to less than nothing", () => {

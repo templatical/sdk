@@ -1407,3 +1407,25 @@ describe("convertHtmlTemplate — <hr> that draws nothing", () => {
     expect([divider?.thickness, divider?.color]).toEqual([1, "#cccccc"]);
   });
 });
+
+describe("convertHtmlTemplate — zero-width images", () => {
+  it("skips an image a zero max-width draws at no width, and keeps its neighbours", () => {
+    const { content, report } = convertHtmlTemplate(
+      '<html><body><table width="600"><tr><td><p>Before</p><img src="https://example.com/a.png" style="width:300px;max-width:0" /><p>After</p></td></tr></table></body></html>',
+    );
+    const json = JSON.stringify(content.blocks);
+    expect(json).not.toContain("a.png");
+    expect(json).toContain("Before");
+    expect(json).toContain("After");
+    expect(report.entries.filter((entry) => entry.sourceTag === "img")).toEqual(
+      [
+        {
+          sourceTag: "img",
+          templaticalBlockType: null,
+          status: "skipped",
+          note: "The image's max-width of zero draws nothing.",
+        },
+      ],
+    );
+  });
+});
