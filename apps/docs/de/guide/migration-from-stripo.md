@@ -127,7 +127,7 @@ Die meisten Stripo-Templates sind in 10–20 Minuten umgezogen, sobald Sie eines
 
 ## Mapping des Plugin-HTML {#plugin-mapping}
 
-Plugin-Speicher ist ein Tabellenbaum mit `esd-*`-Klassen. Jedes `esd-structure` wird ein `SectionBlock`; seine `esd-container-frame`-Kinder sind die Spalten.
+Plugin-Speicher ist ein Tabellenbaum mit `esd-*`-Klassen. Jedes `esd-structure` wird ein `SectionBlock`; seine `esd-container-frame`-Kinder sind die Spalten. Ein Streifen ohne `esd-structure` wird ein Abschnitt aus seinen gekennzeichneten Blöcken, in Dokumentreihenfolge mit den strukturierten Streifen um ihn herum. Nicht gekennzeichneter Inhalt eines Frames (eigenes HTML neben einem gekennzeichneten Block) wird ebenfalls importiert, in Quellreihenfolge. Ein `esd-hidden`-Frame wird nicht importiert und als `skipped` gemeldet.
 
 | Stripo-Marker | Templatical-Block | Hinweise |
 |---|---|---|
@@ -148,7 +148,7 @@ Der kompilierte Export entfernt `esd-*` von den Elementen und behält `es-*`-Res
 
 | Stripo-Marker | Templatical-Block | Hinweise |
 |---|---|---|
-| `es-header` / `es-content` / `es-footer` | ein oder mehrere `SectionBlock`s | Ein Abschnitt je direkter Zeile des `es-*-body` im Streifen. Ein Streifen ohne `es-*-body` verwendet seine eigenen Zeilen. Eine leere Zeile entfällt. |
+| `es-header` / `es-content` / `es-footer` | ein oder mehrere `SectionBlock`s | Ein Abschnitt je direkter Zeile des `es-*-body` im Streifen. Ein Streifen ohne `es-*-body` verwendet seine eigenen Zeilen; ein `td`-Streifen verwendet die Zeilen der Inhaltstabelle, die er enthält. Eine leere Zeile entfällt. |
 | Inhalt neben den Spalten in derselben Zelle | einspaltiger `SectionBlock` | Führender Inhalt bleibt vor dem Spaltenabschnitt, nachfolgender Inhalt danach. Inhalt, der zwischen den Spalten stand, wird hinter den Spaltenabschnitt gesetzt (`approximated`). Eine Zelle mit Padding, die in mehr als einen Abschnitt zerfällt, ist `approximated`: das obere Padding bleibt am ersten Abschnitt, das untere am letzten, die Seiten an jedem. |
 | 1–4 `es-left` / `es-right` in einer Zeile | `columns` aus Anzahl und Breiten der Spalten; siehe Spaltengeometrie unter [Wo das Mapping verlustbehaftet ist](#lossy) | Gefloatete Tabellen in dieser Zeile, auch Tabellen in einem Wrapper. Spalten innerhalb eines weiteren `es-left` / `es-right` bleiben darin. |
 | 5+ gefloatete Tabellen in einer Zeile | `columns: "4"` | Weitere Spalten landen im vierten Slot; `approximated`. |

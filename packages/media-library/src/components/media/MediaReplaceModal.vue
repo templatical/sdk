@@ -72,6 +72,14 @@ function handleReplace(): void {
   }
 }
 
+// The in-flight replace writes its result into the shared replace state.
+// Closing here would let that result land on a dialog opened afterwards.
+function requestClose(): void {
+  if (!props.isReplacing) {
+    emit("close");
+  }
+}
+
 const dialogRef = ref<HTMLElement | null>(null);
 const trapActive = computed(() => props.visible && props.item !== null);
 useFocusTrap(dialogRef, trapActive);
@@ -79,7 +87,7 @@ useFocusTrap(dialogRef, trapActive);
 function handleKeydown(event: KeyboardEvent): void {
   event.stopPropagation();
   if (event.key === "Escape") {
-    emit("close");
+    requestClose();
   }
 }
 </script>
@@ -102,7 +110,7 @@ function handleKeydown(event: KeyboardEvent): void {
           'tpl:fixed tpl:inset-0 tpl:z-10 tpl:flex tpl:items-center tpl:justify-center tpl:p-4',
         ]"
         style="background-color: var(--tpl-overlay)"
-        @click.self="emit('close')"
+        @click.self="requestClose"
         @keydown="handleKeydown"
       >
         <div
@@ -196,6 +204,7 @@ function handleKeydown(event: KeyboardEvent): void {
           <!-- Actions -->
           <div class="tpl:flex tpl:justify-end tpl:gap-2">
             <button
+              type="button"
               class="tpl:cursor-pointer tpl:rounded-md tpl:border tpl:px-3 tpl:py-1.5 tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150"
               style="
                 border-color: var(--tpl-border);
@@ -203,11 +212,12 @@ function handleKeydown(event: KeyboardEvent): void {
                 background-color: var(--tpl-bg);
               "
               :disabled="isReplacing"
-              @click="emit('close')"
+              @click="requestClose"
             >
               {{ t.mediaLibrary.cancel }}
             </button>
             <button
+              type="button"
               class="tpl:cursor-pointer tpl:rounded-md tpl:px-3 tpl:py-1.5 tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150 tpl:hover:bg-[var(--tpl-primary-hover)] tpl:disabled:cursor-not-allowed tpl:disabled:opacity-50"
               style="
                 background-color: var(--tpl-primary);
