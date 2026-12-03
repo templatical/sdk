@@ -308,6 +308,74 @@ describe("buildFullwidth", () => {
     );
   });
 
+  it("approximates a lone box that only has padding", () => {
+    const { section, entries } = sectionOf({
+      type: "fullwidth",
+      children: [
+        {
+          type: "box",
+          style: { paddingTop: "20px" },
+          children: [text("<p>Inside</p>")],
+        },
+      ],
+    });
+
+    expect(section.styles.padding).toEqual({
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    });
+    expect(section.styles.backgroundColor).toBeUndefined();
+    expect((section.children[0][0] as ParagraphBlock).content).toBe(
+      "<p>Inside</p>",
+    );
+    expect(entries.filter((e) => e.sourceTag === "box")).toEqual([
+      {
+        sourceTag: "box",
+        templaticalBlockType: null,
+        status: "approximated",
+        note: "box padding/radius dropped",
+      },
+    ]);
+    expect(entries.find((e) => e.sourceTag === "fullwidth")?.status).toBe(
+      "converted",
+    );
+  });
+
+  it("copies a lone box fill and still approximates its padding", () => {
+    const { section, entries } = sectionOf({
+      type: "fullwidth",
+      style: { contentBackgroundColor: null },
+      children: [
+        {
+          type: "box",
+          style: { backgroundColor: "#FF6600", paddingTop: "20px" },
+          children: [text("<p>Card</p>")],
+        },
+      ],
+    });
+
+    expect(section.styles.backgroundColor).toBe("#ff6600");
+    expect(section.styles.padding).toEqual({
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    });
+    expect((section.children[0][0] as ParagraphBlock).content).toBe(
+      "<p>Card</p>",
+    );
+    expect(entries.filter((e) => e.sourceTag === "box")).toEqual([
+      {
+        sourceTag: "box",
+        templaticalBlockType: null,
+        status: "approximated",
+        note: "box padding/radius dropped",
+      },
+    ]);
+  });
+
   it("approximates a mixed fullwidth and puts the sibling divider in column 0", () => {
     const { section, entries } = sectionOf({
       type: "fullwidth",
@@ -344,6 +412,140 @@ describe("buildFullwidth", () => {
       "fullwidth mixes a multicolumn with sibling leaves; siblings were placed in column 0.",
     );
     expect(entries.filter((e) => e.sourceTag === "box")).toEqual([]);
+  });
+
+  const droppedBox = (note: string) => ({
+    sourceTag: "box",
+    templaticalBlockType: null,
+    status: "approximated",
+    note,
+  });
+
+  it("reports a childless box image as dropped and emits no section", () => {
+    expect(
+      build({
+        type: "fullwidth",
+        children: [
+          {
+            type: "box",
+            style: { backgroundImage: "url(https://cdn.test/box.jpg)" },
+          },
+        ],
+      }),
+    ).toEqual({
+      blocks: [],
+      entries: [droppedBox("box background image dropped")],
+    });
+  });
+
+  it("reports a childless box image as dropped when the box also has padding", () => {
+    // Padding used to be the only named loss. The image is the loss the
+    // note already uses whenever a background image is not kept.
+    expect(
+      build({
+        type: "fullwidth",
+        children: [
+          {
+            type: "box",
+            style: {
+              backgroundImage: "url(https://cdn.test/box.jpg)",
+              paddingTop: "20px",
+            },
+          },
+        ],
+      }),
+    ).toEqual({
+      blocks: [],
+      entries: [droppedBox("box background image dropped")],
+    });
+  });
+
+  it("reports a childless box fill as dropped and emits no section", () => {
+    expect(
+      build({
+        type: "fullwidth",
+        children: [
+          {
+            type: "box",
+            style: { backgroundColor: "#FF6600" },
+          },
+        ],
+      }),
+    ).toEqual({
+      blocks: [],
+      entries: [droppedBox("box fill #ff6600 dropped")],
+    });
+  });
+
+  it("reports an image on a box that holds only a placeholder", () => {
+    expect(
+      build({
+        type: "fullwidth",
+        children: [
+          {
+            type: "box",
+            style: { backgroundImage: "url(https://cdn.test/box.jpg)" },
+            children: [{ type: "placeholder" }],
+          },
+        ],
+      }),
+    ).toEqual({
+      blocks: [],
+      entries: [droppedBox("box background image dropped")],
+    });
+  });
+
+  it("reports an image on a box whose only child is an empty box", () => {
+    expect(
+      build({
+        type: "fullwidth",
+        children: [
+          {
+            type: "box",
+            style: { backgroundImage: "url(https://cdn.test/box.jpg)" },
+            children: [{ type: "box" }],
+          },
+        ],
+      }),
+    ).toEqual({
+      blocks: [],
+      entries: [droppedBox("box background image dropped")],
+    });
+  });
+
+  it("moves an image up through a nested box that holds text", () => {
+    const { section, entries } = sectionOf({
+      type: "fullwidth",
+      children: [
+        {
+          type: "box",
+          style: { backgroundImage: "url(https://cdn.test/box.jpg)" },
+          children: [{ type: "box", children: [text("<p>Hi</p>")] }],
+        },
+      ],
+    });
+    expect(section.backgroundImage?.url).toBe("https://cdn.test/box.jpg");
+    expect(entries.filter((entry) => entry.sourceTag === "box")).toEqual([]);
+    expect(
+      entries.find((entry) => entry.sourceTag === "fullwidth")?.status,
+    ).toBe("converted");
+  });
+
+  it("reports a childless painted box and emits no section", () => {
+    const { blocks, entries } = build({
+      type: "fullwidth",
+      children: [{ type: "box", style: { paddingTop: "20px" } }],
+    });
+    expect(blocks).toEqual([]);
+    expect(entries.filter((e) => e.sourceTag === "box")).toEqual([
+      {
+        sourceTag: "box",
+        templaticalBlockType: null,
+        status: "approximated",
+        note: "box padding/radius dropped",
+      },
+    ]);
+    expect(entries.some((e) => e.sourceTag === "fullwidth")).toBe(false);
   });
 
   it("returns nothing for an empty fullwidth", () => {

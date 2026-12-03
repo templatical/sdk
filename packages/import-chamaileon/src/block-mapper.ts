@@ -259,7 +259,7 @@ function readButtonLineHeight(
   const rounded = roundHundredths(ratio);
   if (!Number.isFinite(rounded) || !(rounded > 0)) {
     notes.push(
-      `Button line-height "${trimmed}" could not be read; imported at 1.2.`,
+      `Button line-height "${noteValue(trimmed)}" could not be read; imported at 1.2.`,
     );
     return undefined;
   }
@@ -423,7 +423,7 @@ function convertCode(node: ChamaileonNode, ctx: MapContext): Converted {
 
 function convertUnknown(node: ChamaileonNode, ctx: MapContext): Converted {
   const { style, attrs } = readNode(node, ctx);
-  const sourceTag = node.type ?? "unknown";
+  const sourceTag = String(node.type ?? "unknown");
   return finish(
     createHtmlBlock({
       content: JSON.stringify(node),
@@ -545,7 +545,7 @@ function readNested(value: unknown, ctx: MapContext): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return {};
   }
-  const out: Record<string, unknown> = {};
+  const out: Record<string, unknown> = Object.create(null);
   for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
     const unwrapped = unwrapValue(raw, ctx.variables, ctx.stats);
     if (isUnset(unwrapped)) continue;
