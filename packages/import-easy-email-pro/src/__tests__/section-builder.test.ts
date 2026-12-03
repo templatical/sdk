@@ -808,6 +808,55 @@ describe("buildTopLevel", () => {
     );
   });
 
+  it("keeps the multi-section warning on sections already approximated", () => {
+    const { entries } = build({
+      type: "standard-wrapper",
+      data: {},
+      attributes: { "background-color": "#eee" },
+      children: [
+        {
+          type: "standard-section",
+          data: {},
+          attributes: {},
+          children: [
+            {
+              type: "standard-group",
+              data: {},
+              attributes: { width: "50%" },
+              children: [col([para("Hi")])],
+            },
+          ],
+        },
+        {
+          type: "standard-section",
+          data: {},
+          attributes: {},
+          children: [
+            {
+              type: "standard-group",
+              data: {},
+              attributes: { width: "50%" },
+              children: [col([para("Hi")])],
+            },
+          ],
+        },
+      ],
+    });
+    const notes = entries
+      .filter((e) => e.templaticalBlockType === "section")
+      .map((e) => [e.status, e.note]);
+    expect(notes).toEqual([
+      [
+        "approximated",
+        "Group width 50% is narrower than the section; Templatical columns fill the section. standard-wrapper holding 2 sections was applied to each of them — Templatical has no multi-section band.",
+      ],
+      [
+        "approximated",
+        "Group width 50% is narrower than the section; Templatical columns fill the section. standard-wrapper holding 2 sections was applied to each of them — Templatical has no multi-section band.",
+      ],
+    ]);
+  });
+
   it("keeps a hero without a background-url as a 1-col section", () => {
     const { blocks, entries } = build({
       type: "standard-hero",

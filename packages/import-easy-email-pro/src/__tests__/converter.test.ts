@@ -919,7 +919,7 @@ describe("page-header and page-footer", () => {
         sourceTag: "standard-section",
         templaticalBlockType: "section",
         status: "approximated",
-        note: "page-header holding 2 sections was applied to each of them — Templatical has no multi-section band. Dropped the inner wrapper's background #0000ee; the outer band's styling is kept. Dropped the inner wrapper's background #111111; the outer band's styling is kept.",
+        note: "page-header holding 2 sections was applied to each of them — Templatical has no multi-section band. Dropped the inner wrapper's background #0000ee; the outer band's styling is kept. page-footer holding 2 sections was applied to each of them — Templatical has no multi-section band. Dropped the inner wrapper's background #111111; the outer band's styling is kept.",
       },
       {
         sourceTag: "standard-paragraph",
