@@ -1507,6 +1507,20 @@ describe("convertHtmlTemplate — zero-width images", () => {
     expect(report.entries.some((e) => e.sourceTag === "p")).toBe(false);
   });
 
+  it("counts an undrawn image's vertical padding in its spacer", () => {
+    const height = (style: string) => {
+      const { content } = convertHtmlTemplate(
+        doc(`<p>Before</p><img src="x.png" style="${style}" /><p>After</p>`),
+      );
+      const json = JSON.stringify(content.blocks);
+      return /"type":"spacer","height":(\d+)/.exec(json)?.[1];
+    };
+    expect(
+      height("max-width:0;height:40px;padding-top:10px;padding-bottom:10px"),
+    ).toBe("60");
+    expect(height("max-width:0;height:40px")).toBe("40");
+  });
+
   it("keeps the height of an image whose max-width rounds to zero as a spacer", () => {
     const { content } = convertHtmlTemplate(
       doc(

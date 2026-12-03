@@ -734,11 +734,11 @@ function cssLength(
 ): number | null {
   const text = (value ?? "").trim();
   if (isZeroLength(text)) return 0;
-  const percent = text.match(/^(\d+(?:\.\d+)?|\.\d+)\s*%$/);
+  const percent = text.match(/^\+?(\d+(?:\.\d+)?|\.\d+)\s*%$/);
   if (percent) {
     return room === undefined ? null : (room * parseFloat(percent[1])) / 100;
   }
-  const px = text.match(/^(\d+(?:\.\d+)?|\.\d+)\s*(?:px)?$/i);
+  const px = text.match(/^\+?(\d+(?:\.\d+)?|\.\d+)\s*(?:px)?$/i);
   return px ? parseFloat(px[1]) : null;
 }
 
@@ -771,7 +771,11 @@ function constrainImageWidth(
   const used = Math.round(Math.max(floor, capped));
   // An image block can't hold a zero width; the caller keeps the width and
   // reports it.
-  if (used <= 0) return { width, by: null, drawsNothing: true };
+  // Only a cap draws the image at zero width; a width that is already zero
+  // was resolved before this and stays as it was.
+  if (used <= 0) {
+    return { width, by: null, drawsNothing: cap !== null };
+  }
   // `used` is rounded, so compare it with the rounded shown width: a
   // fractional column room is not a change.
   if (used === Math.round(shown)) {
@@ -813,7 +817,13 @@ function zeroWidthImageHeight($img: Cheerio<Element>): number {
     isZeroLength(maxText) || parsePxValue(maxText) > 0
       ? Math.min(height, Math.max(0, parsePxValue(maxText)))
       : height;
-  return Math.max(capped, Math.max(0, parsePxValue(styles["min-height"])));
+  const content = Math.max(
+    capped,
+    Math.max(0, parsePxValue(styles["min-height"])),
+  );
+  // Vertical padding sits outside the content box and still takes room.
+  const padding = readPaddingFromStyles(styles);
+  return content + padding.top + padding.bottom;
 }
 
 /** A zero-width image that still takes vertical space, as a spacer of that height. */
