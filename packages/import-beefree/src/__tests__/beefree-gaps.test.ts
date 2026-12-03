@@ -1675,7 +1675,7 @@ describe("Beefree module gaps", () => {
       );
 
       expect(content).toBe(
-        `<div style="font-family:'Foo&quot;Bar', sans-serif;font-size:16px;line-height:normal;word-break:normal;text-align:center" align="center"><p>Hello</p></div>`,
+        `<div style="font-family:'Foo\\22 Bar', sans-serif;font-size:16px;line-height:normal;word-break:normal;text-align:center" align="center"><p>Hello</p></div>`,
       );
     });
 

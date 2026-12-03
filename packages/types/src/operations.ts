@@ -1552,11 +1552,10 @@ function updateBlockLocale(
   const locale = requireLocale(content, op, index);
   const blockId = readBlockId(op, index);
   const changes = readLocaleChanges(op, index, false);
-  const block = blocksIn(topLevelOf(content)).find(
-    (block) => block.id === blockId,
-  );
-  if (!block)
+  const location = locate(content, blockId);
+  if (!location)
     fail("block_missing", index, `No block with id "${blockId}".`, blockId);
+  const block = location.block;
   assertLocalePaths(block, changes, index, false);
   assertUnlockedLocale(engine, blockId, locale, index);
   assertLocaleExpected(
@@ -1565,6 +1564,14 @@ function updateBlockLocale(
     index,
     blockId,
   );
+  if (
+    isSection(block) &&
+    location.parent !== null &&
+    "wrapperId" in location.parent &&
+    changes.set.wrapper
+  ) {
+    fail("invalid_operation", index, SECTION_WRAPPER_IN_WRAPPER);
+  }
   // Without its slot, a layout can't compose that language at all.
   if (changes.hidden === true && holdsSlot(block))
     fail(

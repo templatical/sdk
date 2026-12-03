@@ -104,4 +104,28 @@ describe("createDefaultTemplateContent with templateDefaults", () => {
     expect(content.settings.backgroundColor).toBe("#ffffff");
     expect(content.settings.fontFamily).toBe("Arial");
   });
+
+  it("copies nested templateDefaults so later templates stay independent", () => {
+    const defaults = {
+      locales: ["de"],
+      l10n: {
+        de: { text: { preheaderText: { value: "Hallo", sourceHash: "h1" } } },
+      },
+    };
+    const first = createDefaultTemplateContent("Arial", defaults);
+    const second = createDefaultTemplateContent("Arial", defaults);
+
+    first.settings.locales!.push("fr");
+    first.settings.l10n!.de.text!.preheaderText.value = "Bonjour";
+
+    expect(second.settings.locales).toEqual(["de"]);
+    expect(second.settings.l10n).toEqual({
+      de: { text: { preheaderText: { value: "Hallo", sourceHash: "h1" } } },
+    });
+    expect(defaults.locales).toEqual(["de"]);
+    expect(defaults.l10n.de.text.preheaderText.value).toBe("Hallo");
+    expect(
+      createDefaultTemplateContent("Arial", defaults).settings.locales,
+    ).toEqual(["de"]);
+  });
 });
