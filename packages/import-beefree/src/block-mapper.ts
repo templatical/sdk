@@ -201,6 +201,9 @@ function stripTagsInToken(token: string): string {
   let out = "";
   let quote = "";
   let closes = true;
+  // A comment ends at `-->`, not at a `>` inside it. No `-->` after the last
+  // one means the comment is unclosed, decided without another search.
+  const lastCommentClose = token.lastIndexOf("-->");
   for (let i = 0; i < token.length; i++) {
     const char = token[i];
     if (quote) {
@@ -211,6 +214,10 @@ function stripTagsInToken(token: string): string {
     if (char === "'" || char === '"') {
       quote = char;
       out += char;
+      continue;
+    }
+    if (token.startsWith("<!--", i) && lastCommentClose >= i + 4) {
+      i = token.indexOf("-->", i + 4) + 2;
       continue;
     }
     if (closes && char === "<" && /[A-Za-z/!]/.test(token.charAt(i + 1))) {
@@ -235,14 +242,20 @@ function stripTagsInToken(token: string): string {
  * is skipped to its first unquoted `>`, so `title="}}"` doesn't end the
  * token; reaching an unquoted closer first means the `<` was a comparison
  * (`a<b }}`), and that closer ends the token. In the token's own quoted text
- * a `<` is text and the first closer still ends the token. Each position is
+ * a `<` is text and the first closer still ends the token. A complete
+ * comment is skipped to its `-->`, so a closer inside it doesn't end the
+ * token; `lastCommentClose` (the label's last `-->`) says whether a comment
+ * closes at all, so an unclosed one costs no search. Each position is
  * visited once, and the fallback search after an unclosed attribute quote
  * runs once and ends the search, so the scan is linear.
  */
-function findTokenCloser(text: string, from: number, closer: string): number {
+function findTokenCloser(
+  text: string,
+  from: number,
+  closer: string,
+  lastCommentClose: number,
+): number {
   let quote = "";
-  // Once a comment has no `-->`, no later one does: one search keeps it linear.
-  let commentsClose = true;
   for (let i = from; i < text.length; i++) {
     if (text.startsWith(closer, i)) return i;
     const char = text[i];
@@ -256,13 +269,9 @@ function findTokenCloser(text: string, from: number, closer: string): number {
     }
     // A closer inside a complete comment belongs to the comment, which
     // stripTagsInToken removes; an unclosed comment is text.
-    if (commentsClose && text.startsWith("<!--", i)) {
-      const end = text.indexOf("-->", i + 4);
-      if (end !== -1) {
-        i = end + 2;
-        continue;
-      }
-      commentsClose = false;
+    if (text.startsWith("<!--", i) && lastCommentClose >= i + 4) {
+      i = text.indexOf("-->", i + 4) + 2;
+      continue;
     }
     if (char === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
       let attrQuote = "";
@@ -297,6 +306,7 @@ function stripTagsPlain(text: string): string {
   let out = "";
   let i = 0;
   const missingClosers = new Set<string>();
+  const lastCommentClose = text.lastIndexOf("-->");
   while (i < text.length) {
     const closer = text.startsWith("{{", i)
       ? "}}"
@@ -306,7 +316,7 @@ function stripTagsPlain(text: string): string {
           ? "#}"
           : undefined;
     if (closer && !missingClosers.has(closer)) {
-      const end = findTokenCloser(text, i + 2, closer);
+      const end = findTokenCloser(text, i + 2, closer, lastCommentClose);
       if (end !== -1) {
         out += stripTagsInToken(text.slice(i, end + 2));
         i = end + 2;

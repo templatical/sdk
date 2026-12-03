@@ -1203,6 +1203,16 @@ describe("convertModule", () => {
       expect(label('{{ a<b title="}} }}')).toBe('{{ a<b title="}} }}');
       expect(label("{{ first<!-- }} -->_name }}")).toBe("{{ first_name }}");
       expect(label("{{ a<!-- }} }}")).toBe("{{ a<!-- }} }}");
+      expect(label("{{ first<!-- > }} -->_name }}")).toBe("{{ first_name }}");
+    });
+
+    it("skips unclosed comments across merge tokens in linear time", () => {
+      expectLinear((n) => {
+        const mod = makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{<!-- }}".repeat(n) },
+        });
+        return () => convertModule(mod, []);
+      }, 4000);
     });
 
     it("skips unclosed comments in merge tokens in linear time", () => {
