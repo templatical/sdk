@@ -8,7 +8,7 @@ import { useMediaCategories } from "../../composables/useMediaCategories";
 import type { MediaAsset, MediaCategory } from "@templatical/types";
 import { useIntersectionObserver } from "@vueuse/core";
 import { Check, File, LoaderCircle, Pencil, RefreshCw } from "@lucide/vue";
-import { inject, ref } from "vue";
+import { inject, ref, watch } from "vue";
 
 const props = defineProps<{
   items: MediaAsset[];
@@ -75,6 +75,11 @@ function handleItemKeydown(item: MediaAsset, event: KeyboardEvent): void {
   if (event.key !== "Enter" && event.key !== " ") {
     return;
   }
+  // Edit and replace sit inside the row. Enter or Space on those buttons
+  // is their own activation; handling it here would select the row instead.
+  if (event.target !== event.currentTarget) {
+    return;
+  }
   event.preventDefault();
   event.stopPropagation();
   emit("select", item);
@@ -95,14 +100,53 @@ const uiLocale = inject(UI_LOCALE_KEY, null);
 
 const sentinelRef = ref<HTMLElement | null>(null);
 
-useIntersectionObserver(
+// A short page leaves the sentinel on screen. The observer notifies on
+// intersection changes only, so the next page would never start once a
+// request that began while it was visible finishes. Pausing disconnects
+// it for the request. Resuming creates a new observer, which reports the
+// sentinel again when it is still visible, so resume only after a page
+// result: a new items array (an empty page is still a new array) or a new
+// hasMore. A request that ends with no result (a failed page) resumes too,
+// but ignores the sentinel until it has left the viewport: scrolling away
+// and back retries, and a failing endpoint isn't asked again in a loop.
+let waitForSentinelToLeave = false;
+const { pause, resume } = useIntersectionObserver(
   sentinelRef,
-  ([{ isIntersecting }]) => {
-    if (isIntersecting && props.hasMore && !props.isLoading) {
-      emit("loadMore");
+  (entries) => {
+    let requested = false;
+    for (const { isIntersecting } of entries) {
+      if (!isIntersecting) {
+        waitForSentinelToLeave = false;
+        continue;
+      }
+      if (
+        !requested &&
+        !waitForSentinelToLeave &&
+        props.hasMore &&
+        !props.isLoading
+      ) {
+        requested = true;
+        emit("loadMore");
+      }
     }
   },
   { threshold: 0.1 },
+);
+
+watch(
+  [() => props.isLoading, () => props.items, () => props.hasMore],
+  ([loading, items, hasMore], previous) => {
+    if (loading) {
+      pause();
+      return;
+    }
+    const [wasLoading, previousItems, previousHasMore] = previous;
+    if (!wasLoading) return;
+    waitForSentinelToLeave =
+      items === previousItems && hasMore === previousHasMore;
+    resume();
+  },
+  { immediate: true },
 );
 
 function formatDate(dateStr: string): string {

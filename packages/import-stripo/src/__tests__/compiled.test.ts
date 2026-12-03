@@ -171,6 +171,40 @@ const social = `<!DOCTYPE html>
 </body></html>`;
 
 describe("compiled pipeline", () => {
+  it.each([
+    [
+      "on the table",
+      '<table class="es-hidden"><tr><td><p>Secret</p></td></tr></table>',
+    ],
+    [
+      "on an ancestor",
+      '<div class="esd-hidden"><table><tr><td><p>Secret</p></td></tr></table></div>',
+    ],
+  ])("ignores a bodyless cell stripe's nested table hidden %s", (_, nested) => {
+    const html = `<html><body><table class="es-wrapper"><tr><td class="es-content"> ${nested}</td></tr></table></body></html>`;
+    const { content, report } = convertStripoTemplate(html);
+    expect(sections(content.blocks)).toEqual([]);
+    expect(
+      report.entries.filter(
+        (entry) => entry.templaticalBlockType === "section",
+      ),
+    ).toEqual([]);
+  });
+
+  it("takes a visible nested table after a hidden one", () => {
+    const html = `<html><body><table class="es-wrapper"><tr><td class="es-content"><div><table class="es-hidden"><tr><td><p>Secret</p></td></tr></table><table><tr><td><p>Visible</p></td></tr></table></div></td></tr></table></body></html>`;
+    const { content, report } = convertStripoTemplate(html);
+    expect(sections(content.blocks)).toHaveLength(1);
+    expect(JSON.stringify(content.blocks)).toContain("Visible");
+    expect(JSON.stringify(content.blocks)).not.toContain("Secret");
+    expect(
+      report.entries.filter(
+        (entry) => entry.templaticalBlockType === "section",
+      ),
+    ).toEqual([
+      expect.objectContaining({ sourceTag: "es-content", status: "converted" }),
+    ]);
+  });
   it("maps header/content/footer stripes to three sections", () => {
     const { content } = convertStripoTemplate(headerContentFooter);
     const secs = sections(content.blocks);

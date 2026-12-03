@@ -79,6 +79,12 @@ const cropCoordinates = ref<{ width: number; height: number } | null>(null);
 const imageLoaded = ref(false);
 const isSaving = ref(false);
 const hasModifiedCrop = ref(false);
+// The stored file was scaled by limits the person changed while that save was
+// in flight, a cleared limit included, so the next save must export again.
+const hasPendingResize = ref(false);
+// The max size in the inputs is already in the stored file, so it is not a
+// new resize; editing either input clears this.
+const limitsApplied = ref(false);
 const saveError = ref<"save" | "crop" | null>(null);
 
 interface CropBox {
@@ -92,6 +98,11 @@ interface CropBox {
 // the baseline, not an edit: treated as one, every alt-text save re-encoded
 // and replaced the image.
 let baselineCoordinates: CropBox | null = null;
+// Counts openings, so a save submitted before a reopen can't reset the
+// reopened dialog's crop baseline.
+let opening = 0;
+// Latest box from the cropper, including edits made while a save is in flight.
+let latestCrop: CropBox | null = null;
 
 // GIF is excluded: the canvas export holds one frame, so a crop would save a
 // still image in place of an animation.
@@ -134,6 +145,7 @@ watch(
   () => props.visible,
   (visible) => {
     if (visible && props.item) {
+      opening++;
       filenameValue.value = props.item.filename ?? "";
       altTextValue.value = props.item.alt ?? "";
       aspectRatio.value = "free";
@@ -145,8 +157,11 @@ watch(
       cropCoordinates.value = null;
       imageLoaded.value = false;
       hasModifiedCrop.value = false;
+      hasPendingResize.value = false;
+      limitsApplied.value = false;
       saveError.value = null;
       baselineCoordinates = null;
+      latestCrop = null;
 
       if (props.item.width && props.item.height) {
         originalAspectRatio.value = props.item.width / props.item.height;
@@ -181,6 +196,7 @@ function handleCropChange(result: CropperResult): void {
     return;
   }
   const box = roundBox(result.coordinates);
+  latestCrop = box;
   cropCoordinates.value = { width: box.width, height: box.height };
 
   if (!baselineCoordinates) {
@@ -213,12 +229,14 @@ function handleImageReady(): void {
 function handleMaxWidthInput(event: Event): void {
   const value = (event.target as HTMLInputElement).value;
   maxWidthInput.value = value;
+  limitsApplied.value = false;
   maxWidth.value = value ? parseInt(value, 10) || undefined : undefined;
 }
 
 function handleMaxHeightInput(event: Event): void {
   const value = (event.target as HTMLInputElement).value;
   maxHeightInput.value = value;
+  limitsApplied.value = false;
   maxHeight.value = value ? parseInt(value, 10) || undefined : undefined;
 }
 
@@ -235,63 +253,129 @@ async function handleSave(): Promise<void> {
   isSaving.value = true;
   saveError.value = null;
 
-  if (
-    isCroppableImage.value &&
-    cropperRef.value &&
-    (hasModifiedCrop.value || hasResize.value)
-  ) {
-    try {
-      const { canvas } = cropperRef.value.getResult();
-      if (!canvas) {
-        throw new Error("The cropper returned no canvas");
+  let sentCrop: CropBox | null = null;
+  const submittedIn = opening;
+  let submittedMaxWidth: number | undefined;
+  let submittedMaxHeight: number | undefined;
+
+  try {
+    if (
+      isCroppableImage.value &&
+      cropperRef.value &&
+      (imageLoaded.value ||
+        hasModifiedCrop.value ||
+        hasResize.value ||
+        hasPendingResize.value)
+    ) {
+      try {
+        const cropResult = cropperRef.value.getResult();
+        // `change` is debounced, so its last payload can lag behind the box
+        // the person sees when they press Save or retry.
+        if (cropResult.coordinates) handleCropChange(cropResult);
+        if (
+          hasModifiedCrop.value ||
+          (hasResize.value && !limitsApplied.value) ||
+          hasPendingResize.value
+        ) {
+          const { canvas } = cropResult;
+          if (!canvas) {
+            throw new Error("The cropper returned no canvas");
+          }
+          const submittedCrop = cropResult.coordinates
+            ? roundBox(cropResult.coordinates)
+            : latestCrop;
+          if (submittedCrop) {
+            latestCrop = submittedCrop;
+          }
+          submittedMaxWidth = maxWidth.value;
+          submittedMaxHeight = maxHeight.value;
+          const resizedCanvas = resizeCanvas(
+            canvas,
+            submittedMaxWidth,
+            submittedMaxHeight,
+          );
+          // A max larger than the image resizes nothing, so there is no file.
+          if (
+            hasModifiedCrop.value ||
+            hasPendingResize.value ||
+            resizedCanvas !== canvas
+          ) {
+            const file = await canvasToFile(
+              resizedCanvas,
+              item.filename ?? "image",
+              getExportSettings(item.mimeType!),
+            );
+            cropData = { file };
+            sentCrop = submittedCrop;
+          }
+        }
+      } catch {
+        saveError.value = "crop";
+        return;
       }
-      const resizedCanvas = resizeCanvas(
-        canvas,
-        maxWidth.value,
-        maxHeight.value,
-      );
-      // A max larger than the image resizes nothing, so there is no file.
-      if (hasModifiedCrop.value || resizedCanvas !== canvas) {
-        const file = await canvasToFile(
-          resizedCanvas,
-          item.filename ?? "image",
-          getExportSettings(item.mimeType ?? ""),
-        );
-        cropData = { file };
-      }
-    } catch {
-      saveError.value = "crop";
-      isSaving.value = false;
+    }
+
+    const result = await props.save(
+      item.id,
+      trimmedFilename,
+      isImage ? altTextValue.value : undefined,
+      cropData,
+    );
+    if (result === "saved") {
+      emit("close");
       return;
     }
+    if (result === "replaced" && sentCrop) {
+      markCropApplied(
+        sentCrop,
+        submittedMaxWidth,
+        submittedMaxHeight,
+        submittedIn === opening,
+      );
+    }
+    saveError.value = "save";
+  } catch {
+    // `save` has no no-rejection contract. A throw from the callback, or
+    // from the host's onError, is the same failed save to the person editing.
+    saveError.value = "save";
+  } finally {
+    isSaving.value = false;
   }
-
-  const result = await props.save(
-    item.id,
-    trimmedFilename,
-    isImage ? altTextValue.value : undefined,
-    cropData,
-  );
-  isSaving.value = false;
-  if (result === "saved") {
-    emit("close");
-    return;
-  }
-  if (result === "replaced") {
-    markCropApplied();
-  }
-  saveError.value = "save";
 }
 
-// The stored image now matches what is on screen, so a retry sends only the
-// metadata. Re-sending the file would write a second version on a provider
-// that mints a new URL per replace.
-function markCropApplied(): void {
-  const box = cropperRef.value?.getResult().coordinates;
-  if (box) {
-    baselineCoordinates = roundBox(box);
+// The file already stored is the crop and max size from submit time, so a
+// retry sends only the metadata. A box or a max size changed while that
+// request was in flight still has to go out on the retry. Re-sending an
+// unchanged file would write a second version on a provider that mints a
+// new URL per replace.
+function markCropApplied(
+  submitted: CropBox,
+  submittedMaxWidth: number | undefined,
+  submittedMaxHeight: number | undefined,
+  sameOpening: boolean,
+): void {
+  // A dialog reopened since submit has its own baseline from its own load;
+  // the older crop must not make that untouched cropper look edited.
+  if (sameOpening) {
+    baselineCoordinates = submitted;
+    // `change` is debounced, so read the box the cropper shows right now.
+    const current = cropperRef.value?.getResult().coordinates;
+    if (current) latestCrop = roundBox(current);
+    // A crop is only sent after `latestCrop` is set, and only a reopen
+    // clears it, so it is set within the opening that submitted.
+    hasModifiedCrop.value = !sameBox(latestCrop!, submitted);
   }
-  hasModifiedCrop.value = false;
+  const limitsUnchanged =
+    maxWidth.value === submittedMaxWidth &&
+    maxHeight.value === submittedMaxHeight;
+  // A changed (or cleared) limit has to reach the stored file on retry.
+  hasPendingResize.value = !limitsUnchanged;
+  if (!limitsUnchanged) return;
+  if (hasModifiedCrop.value) {
+    // A crop still pending is exported again with the same limits.
+    limitsApplied.value = true;
+    return;
+  }
   maxWidth.value = undefined;
   maxHeight.value = undefined;
   maxWidthInput.value = "";
@@ -312,7 +396,9 @@ function handleKeydown(event: KeyboardEvent): void {
   event.stopPropagation();
   if (event.key === "Enter" && !isSaving.value) {
     const target = event.target as HTMLElement | null;
-    if (target?.closest("textarea, [contenteditable]")) {
+    // Enter on a button is that button's activation (Cancel, Save, a crop
+    // preset). The filename and alt fields keep Enter-to-save.
+    if (target?.closest("button, textarea, [contenteditable]")) {
       return;
     }
     event.preventDefault();
@@ -592,6 +678,7 @@ function handleKeydown(event: KeyboardEvent): void {
             class="tpl:flex tpl:shrink-0 tpl:justify-end tpl:gap-2 tpl:p-5 tpl:pt-4"
           >
             <button
+              type="button"
               class="tpl:cursor-pointer tpl:rounded-md tpl:border tpl:px-3 tpl:py-1.5 tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150"
               style="
                 border-color: var(--tpl-border);
@@ -604,6 +691,7 @@ function handleKeydown(event: KeyboardEvent): void {
               {{ t.mediaLibrary.cancel }}
             </button>
             <button
+              type="button"
               class="tpl:cursor-pointer tpl:rounded-md tpl:px-3 tpl:py-1.5 tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150 tpl:hover:bg-[var(--tpl-primary-hover)] tpl:disabled:cursor-not-allowed tpl:disabled:opacity-50"
               style="
                 background-color: var(--tpl-primary);
