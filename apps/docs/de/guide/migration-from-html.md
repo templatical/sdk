@@ -96,7 +96,7 @@ HTML-Elemente werden auf ihre Templatical-Entsprechungen abgebildet:
 | `<p>` / Text-`<div>` / `<span>` | `paragraph` | Konvertiert |
 | `<td>` mit ausschließlich Text in einer Layout-Tabelle | `paragraph` | Konvertiert |
 | Reiner Text auf Body-Ebene oder direkt in einem Wrapper | `paragraph` | Konvertiert |
-| `<img>` | `image` | Konvertiert (angenähert, wenn eine Prozentbreite zu px wird; siehe [Bildbreite](#image-width)); übersprungen, wenn eine `max-width` von null oder eine prozentuale `max-width`, die in ihrer Spalte auf null rundet, es ohne Breite zeichnet und keine `min-width` es anhebt, auch in einem Link (der Text des Links behält den Link, angenähert); mit expliziter Höhe oder vertikalem Padding wird es ein Spacer dieser Höhe plus dem Padding, angenähert |
+| `<img>` | `image` | Konvertiert (angenähert, wenn eine Prozentbreite zu px wird; siehe [Bildbreite](#image-width)); übersprungen, wenn eine `max-width` von null oder eine prozentuale `width` oder `max-width`, die in ihrer Spalte auf null rundet, es ohne Breite zeichnet und keine `min-width` es anhebt, auch in einem Link (der Text des Links behält den Link, angenähert); mit expliziter Höhe oder vertikalem Padding wird es ein Spacer dieser Höhe plus dem Padding, angenähert |
 | `<a>` als Button gestaltet (Hintergrund, Padding, Border-Radius oder `display: inline-block`) | `button` | Konvertiert (angenähert, wenn `line-height` nicht lesbar ist; siehe [Zeilenhöhe von Buttons](#button-line-height)) |
 | `<a>` (Text-Link) | geht im umgebenden `paragraph` auf | Konvertiert |
 | `<a>`, das ein `<img>` umschließt | `image` mit `linkUrl` | Konvertiert |

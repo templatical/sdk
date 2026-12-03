@@ -96,7 +96,7 @@ HTML elements map to Templatical equivalents:
 | `<p>` / text-only `<div>` / `<span>` | `paragraph` | Converted |
 | Text-only `<td>` in a layout table | `paragraph` | Converted |
 | Bare text at body level or directly inside a wrapper | `paragraph` | Converted |
-| `<img>` | `image` | Converted (approximated when a percentage width becomes px; see [Image width](#image-width)); skipped when a `max-width` of zero, or a percentage `max-width` that rounds to zero in its column, draws it at no width and no `min-width` lifts it, inside a link too (the link's text keeps the link, approximated); with an explicit height or vertical padding it becomes a spacer of that height plus the padding, approximated |
+| `<img>` | `image` | Converted (approximated when a percentage width becomes px; see [Image width](#image-width)); skipped when a `max-width` of zero, or a percentage `width` or `max-width` that rounds to zero in its column, draws it at no width and no `min-width` lifts it, inside a link too (the link's text keeps the link, approximated); with an explicit height or vertical padding it becomes a spacer of that height plus the padding, approximated |
 | `<a>` styled as button (background color, padding, border-radius, or `display: inline-block`) | `button` | Converted (approximated when its `line-height` can't be read; see [Button line height](#button-line-height)) |
 | `<a>` (text link) | folded into the surrounding `paragraph` | Converted |
 | `<a>` wrapping an `<img>` | `image` with `linkUrl` | Converted |

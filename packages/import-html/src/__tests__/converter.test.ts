@@ -1507,6 +1507,40 @@ describe("convertHtmlTemplate — zero-width images", () => {
     expect(report.entries.some((e) => e.sourceTag === "p")).toBe(false);
   });
 
+  it("skips or spaces an image whose own width rounds to zero", () => {
+    const skipped = convertHtmlTemplate(
+      doc(
+        '<p>Before</p><img src="https://example.com/tiny.png" width="300" style="width:0.01%;min-width:0.1px" /><p>After</p>',
+      ),
+    );
+    expect(JSON.stringify(skipped.content.blocks)).not.toContain("tiny.png");
+    expect(
+      skipped.report.entries.filter((e) => e.status === "skipped"),
+    ).toEqual([
+      {
+        sourceTag: "img",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "The image's width 0.01% draws nothing in its column.",
+      },
+    ]);
+
+    const spaced = convertHtmlTemplate(
+      doc(
+        '<p>Before</p><img src="https://example.com/tiny.png" width="300" style="width:0.01%;min-width:0.1px;height:40px" /><p>After</p>',
+      ),
+    );
+    const json = JSON.stringify(spaced.content.blocks);
+    expect(json).not.toContain("tiny.png");
+    expect(json).toContain('"type":"spacer","height":40');
+    expect(spaced.report.entries).toContainEqual({
+      sourceTag: "img",
+      templaticalBlockType: "spacer",
+      status: "approximated",
+      note: "The image's width 0.01% draws it at no width; its 40px height imported as a spacer.",
+    });
+  });
+
   it("counts an undrawn image's vertical padding in its spacer", () => {
     const height = (style: string) => {
       const { content } = convertHtmlTemplate(

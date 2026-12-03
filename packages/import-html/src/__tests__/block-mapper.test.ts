@@ -402,14 +402,6 @@ describe("convertElement — images", () => {
       ).toBe(300);
     });
 
-    it("does not crash on a width that rounds to zero with no max-width", () => {
-      const { block } = image(
-        '<img src="x" width="300" style="width:0.01%;min-width:0.1px" />',
-        600,
-      );
-      expect(block.type).toBe("image");
-    });
-
     it("reads a long zero-like max-width in linear time", () => {
       expectLinear((n) => {
         const html = `<img src="x" style="width:300px;max-width:${"0".repeat(n)}x" />`;
