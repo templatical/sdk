@@ -246,7 +246,7 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
       if (canPrependUpload(destinationFolderId)) {
         items.value = [media, ...items.value];
       }
-      notify(() => provider.onCreated?.(media));
+      if (!disposed) notify(() => provider.onCreated?.(media));
       return media;
     } catch (error) {
       options.onError?.(error as Error);

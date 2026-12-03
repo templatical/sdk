@@ -171,7 +171,7 @@ afterEach(() => {
     wrappers.pop()?.unmount();
   }
   document.body.innerHTML = "";
-  cropGetResult.mockClear();
+  cropGetResult.mockReset();
   cropGetResult.mockImplementation(() => ({
     canvas: { width: 800, height: 600 },
     coordinates: { left: 0, top: 0, width: 800, height: 600 },
@@ -295,7 +295,12 @@ describe("MediaEditModal sends a file only for a real edit (#834)", () => {
   it("does not replace the image when only the alt text changed", async () => {
     const { wrapper, save } = mountEdit(createAsset());
     await nextTick();
-    await loadImage(wrapper, { left: 80, top: 60, width: 640, height: 480 });
+    const defaultBox = { left: 80, top: 60, width: 640, height: 480 };
+    await loadImage(wrapper, defaultBox);
+    cropGetResult.mockImplementation(() => ({
+      canvas: SOURCE_CANVAS,
+      coordinates: defaultBox,
+    }));
 
     const alt = document.querySelector<HTMLInputElement>("#tpl-media-alt")!;
     alt.value = "Launch hero, updated";
@@ -305,7 +310,7 @@ describe("MediaEditModal sends a file only for a real edit (#834)", () => {
     buttonByText("Save").click();
     await flushPromises();
 
-    expect(cropGetResult).not.toHaveBeenCalled();
+    expect(cropGetResult).toHaveBeenCalledTimes(1);
     expect(canvasToFile).not.toHaveBeenCalled();
     expect(save).toHaveBeenCalledWith(
       "hero",
@@ -314,6 +319,25 @@ describe("MediaEditModal sends a file only for a real edit (#834)", () => {
       undefined,
     );
     expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
+  it("saves metadata before the cropper is ready", async () => {
+    cropGetResult.mockImplementationOnce(() => {
+      throw new Error("image not ready");
+    });
+    const { save } = mountEdit(createAsset());
+    await nextTick();
+
+    buttonByText("Save").click();
+    await flushPromises();
+
+    expect(save.mock.calls[0]).toEqual([
+      "hero",
+      "hero.jpg",
+      "Launch hero",
+      undefined,
+    ]);
+    expect(cropGetResult).not.toHaveBeenCalled();
   });
 
   it("treats a later change with the load-time box as no crop", async () => {
@@ -348,7 +372,12 @@ describe("MediaEditModal sends a file only for a real edit (#834)", () => {
     const { wrapper, save } = mountEdit(createAsset());
     await nextTick();
     await loadImage(wrapper);
-    await moveCrop(wrapper, { left: 200, top: 150, width: 400, height: 300 });
+    const box = { left: 200, top: 150, width: 400, height: 300 };
+    await moveCrop(wrapper, box);
+    cropGetResult.mockImplementation(() => ({
+      canvas: SOURCE_CANVAS,
+      coordinates: box,
+    }));
 
     expect(document.body.textContent).toContain("400 x 300 px");
 
@@ -490,7 +519,7 @@ describe("MediaEditModal failures stay visible", () => {
   it("shows an error when the cropper has no canvas to export", async () => {
     cropGetResult.mockImplementationOnce(() => ({
       canvas: null,
-      coordinates: FULL_IMAGE,
+      coordinates: { left: 0, top: 0, width: 100, height: 100 },
     }));
     const { wrapper, save } = mountEdit(createAsset());
     await nextTick();
@@ -586,6 +615,31 @@ describe("MediaEditModal failures stay visible", () => {
     cropGetResult.mockReset();
   });
 
+  it("retries the cropped file when replacement failed", async () => {
+    const box = { left: 200, top: 150, width: 400, height: 300 };
+    const save = vi
+      .fn<MediaEditSave>()
+      .mockResolvedValueOnce("failed")
+      .mockResolvedValueOnce("saved");
+    const { wrapper } = mountEdit(createAsset(), { save });
+    await nextTick();
+    await loadImage(wrapper);
+    await moveCrop(wrapper, box);
+    cropGetResult.mockImplementation(() => ({
+      canvas: SOURCE_CANVAS,
+      coordinates: box,
+    }));
+
+    buttonByText("Save").click();
+    await flushPromises();
+    buttonByText("Save").click();
+    await flushPromises();
+
+    expect(save.mock.calls[0][3]?.file).toBeInstanceOf(File);
+    expect(save.mock.calls[1][3]?.file).toBeInstanceOf(File);
+    expect(canvasToFile).toHaveBeenCalledTimes(2);
+  });
+
   it("uses the last visible crop when the export result omits coordinates", async () => {
     const box = { left: 20, top: 30, width: 250, height: 180 };
     const save = vi
@@ -622,7 +676,12 @@ describe("MediaEditModal failures stay visible", () => {
     const { wrapper, save } = mountEdit(createAsset({ filename: undefined }));
     await nextTick();
     await loadImage(wrapper);
-    await moveCrop(wrapper, { left: 20, top: 30, width: 250, height: 180 });
+    const box = { left: 20, top: 30, width: 250, height: 180 };
+    await moveCrop(wrapper, box);
+    cropGetResult.mockImplementation(() => ({
+      canvas: SOURCE_CANVAS,
+      coordinates: box,
+    }));
     const filename = document.querySelector<HTMLInputElement>(
       "#tpl-media-filename",
     )!;
@@ -693,6 +752,68 @@ describe("MediaEditModal failures stay visible", () => {
       expect.objectContaining({ mimeType: "image/jpeg", quality: 0.92 }),
     );
     expect(save.mock.calls[1][3]?.file).toBe(fileB);
+    expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
+  it("exports a crop moved inside the change debounce before saving", async () => {
+    const movedBox = { left: 40, top: 50, width: 140, height: 90 };
+    const { wrapper, save } = mountEdit(createAsset());
+    await nextTick();
+    await loadImage(wrapper);
+    cropGetResult.mockImplementation(() => ({
+      canvas: SOURCE_CANVAS,
+      coordinates: movedBox,
+    }));
+
+    buttonByText("Save").click();
+    await flushPromises();
+
+    expect(save.mock.calls[0][3]?.file).toBeInstanceOf(File);
+    expect(canvasToFile).toHaveBeenCalledTimes(1);
+  });
+
+  it("reexports a crop moved during saving before its change event arrives", async () => {
+    const cropA = { left: 10, top: 20, width: 100, height: 80 };
+    const cropB = { left: 40, top: 50, width: 140, height: 90 };
+    const canvasA = { width: 100, height: 80 } as HTMLCanvasElement;
+    const canvasB = { width: 140, height: 90 } as HTMLCanvasElement;
+    const fileA = new File(["crop-a"], "crop-a.jpg");
+    const fileB = new File(["crop-b"], "crop-b.jpg");
+    canvasToFile.mockImplementation(async (canvas: HTMLCanvasElement) =>
+      canvas === canvasB ? fileB : fileA,
+    );
+    let finish!: (result: MediaEditSaveResult) => void;
+    const save = vi.fn<MediaEditSave>(
+      () =>
+        new Promise<MediaEditSaveResult>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { wrapper } = mountEdit(createAsset(), { save });
+    await nextTick();
+    await loadImage(wrapper);
+    await moveCrop(wrapper, cropA);
+    cropGetResult.mockImplementation(() => ({
+      canvas: canvasA,
+      coordinates: cropA,
+    }));
+
+    buttonByText("Save").click();
+    await nextTick();
+    expect(save.mock.calls[0][3]?.file).toBe(fileA);
+
+    cropGetResult.mockImplementation(() => ({
+      canvas: canvasB,
+      coordinates: cropB,
+    }));
+    finish("replaced");
+    await flushPromises();
+    save.mockImplementationOnce(async () => "saved");
+    buttonByText("Save").click();
+    await flushPromises();
+
+    expect(save.mock.calls[1][3]?.file).toBe(fileB);
+    expect(canvasToFile).toHaveBeenCalledTimes(2);
     expect(wrapper.emitted("close")).toHaveLength(1);
   });
 

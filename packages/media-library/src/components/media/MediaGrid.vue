@@ -112,13 +112,22 @@ const sentinelRef = ref<HTMLElement | null>(null);
 let waitForSentinelToLeave = false;
 const { pause, resume } = useIntersectionObserver(
   sentinelRef,
-  ([{ isIntersecting }]) => {
-    if (waitForSentinelToLeave) {
-      if (!isIntersecting) waitForSentinelToLeave = false;
-      return;
-    }
-    if (isIntersecting && props.hasMore && !props.isLoading) {
-      emit("loadMore");
+  (entries) => {
+    let requested = false;
+    for (const { isIntersecting } of entries) {
+      if (!isIntersecting) {
+        waitForSentinelToLeave = false;
+        continue;
+      }
+      if (
+        !requested &&
+        !waitForSentinelToLeave &&
+        props.hasMore &&
+        !props.isLoading
+      ) {
+        requested = true;
+        emit("loadMore");
+      }
     }
   },
   { threshold: 0.1 },

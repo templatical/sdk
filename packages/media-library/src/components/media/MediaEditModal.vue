@@ -251,40 +251,52 @@ async function handleSave(): Promise<void> {
     if (
       isCroppableImage.value &&
       cropperRef.value &&
-      (hasModifiedCrop.value || hasResize.value || hasPendingResize.value)
+      (imageLoaded.value ||
+        hasModifiedCrop.value ||
+        hasResize.value ||
+        hasPendingResize.value)
     ) {
       try {
         const cropResult = cropperRef.value.getResult();
-        const { canvas } = cropResult;
-        if (!canvas) {
-          throw new Error("The cropper returned no canvas");
-        }
-        const submittedCrop = cropResult.coordinates
-          ? roundBox(cropResult.coordinates)
-          : latestCrop;
-        if (submittedCrop) {
-          latestCrop = submittedCrop;
-        }
-        submittedMaxWidth = maxWidth.value;
-        submittedMaxHeight = maxHeight.value;
-        const resizedCanvas = resizeCanvas(
-          canvas,
-          submittedMaxWidth,
-          submittedMaxHeight,
-        );
-        // A max larger than the image resizes nothing, so there is no file.
+        // `change` is debounced, so its last payload can lag behind the box
+        // the person sees when they press Save or retry.
+        if (cropResult.coordinates) handleCropChange(cropResult);
         if (
           hasModifiedCrop.value ||
-          hasPendingResize.value ||
-          resizedCanvas !== canvas
+          hasResize.value ||
+          hasPendingResize.value
         ) {
-          const file = await canvasToFile(
-            resizedCanvas,
-            item.filename ?? "image",
-            getExportSettings(item.mimeType!),
+          const { canvas } = cropResult;
+          if (!canvas) {
+            throw new Error("The cropper returned no canvas");
+          }
+          const submittedCrop = cropResult.coordinates
+            ? roundBox(cropResult.coordinates)
+            : latestCrop;
+          if (submittedCrop) {
+            latestCrop = submittedCrop;
+          }
+          submittedMaxWidth = maxWidth.value;
+          submittedMaxHeight = maxHeight.value;
+          const resizedCanvas = resizeCanvas(
+            canvas,
+            submittedMaxWidth,
+            submittedMaxHeight,
           );
-          cropData = { file };
-          sentCrop = submittedCrop;
+          // A max larger than the image resizes nothing, so there is no file.
+          if (
+            hasModifiedCrop.value ||
+            hasPendingResize.value ||
+            resizedCanvas !== canvas
+          ) {
+            const file = await canvasToFile(
+              resizedCanvas,
+              item.filename ?? "image",
+              getExportSettings(item.mimeType!),
+            );
+            cropData = { file };
+            sentCrop = submittedCrop;
+          }
         }
       } catch {
         saveError.value = "crop";
