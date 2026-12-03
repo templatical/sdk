@@ -468,6 +468,24 @@ describe("table inference", () => {
     });
   });
 
+  it("lets a later inherit override an earlier table style", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="color:#ff0000;color:inherit;font-size:13.5px;font-size:inherit;background-color:#ff0;text-align:right;text-align:inherit"><tr><td>10</td></tr></table>',
+      'color="#123456" align="center"',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#123456",
+      textAlign: "center",
+    });
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "table",
+      status: "approximated",
+      note: "Table styles background-color cannot be represented by a table block.",
+    });
+  });
+
   it("keeps an unstyled split table native and converted", () => {
     const { results } = convert(
       "<h2>Offer</h2><table><tr><td>10</td></tr></table>",
