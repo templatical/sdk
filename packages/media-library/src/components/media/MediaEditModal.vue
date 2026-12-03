@@ -82,6 +82,9 @@ const hasModifiedCrop = ref(false);
 // The stored file was scaled by limits the person changed while that save was
 // in flight, a cleared limit included, so the next save must export again.
 const hasPendingResize = ref(false);
+// The max size in the inputs is already in the stored file, so it is not a
+// new resize; editing either input clears this.
+const limitsApplied = ref(false);
 const saveError = ref<"save" | "crop" | null>(null);
 
 interface CropBox {
@@ -151,6 +154,7 @@ watch(
       imageLoaded.value = false;
       hasModifiedCrop.value = false;
       hasPendingResize.value = false;
+      limitsApplied.value = false;
       saveError.value = null;
       baselineCoordinates = null;
       latestCrop = null;
@@ -221,12 +225,14 @@ function handleImageReady(): void {
 function handleMaxWidthInput(event: Event): void {
   const value = (event.target as HTMLInputElement).value;
   maxWidthInput.value = value;
+  limitsApplied.value = false;
   maxWidth.value = value ? parseInt(value, 10) || undefined : undefined;
 }
 
 function handleMaxHeightInput(event: Event): void {
   const value = (event.target as HTMLInputElement).value;
   maxHeightInput.value = value;
+  limitsApplied.value = false;
   maxHeight.value = value ? parseInt(value, 10) || undefined : undefined;
 }
 
@@ -263,7 +269,7 @@ async function handleSave(): Promise<void> {
         if (cropResult.coordinates) handleCropChange(cropResult);
         if (
           hasModifiedCrop.value ||
-          hasResize.value ||
+          (hasResize.value && !limitsApplied.value) ||
           hasPendingResize.value
         ) {
           const { canvas } = cropResult;
@@ -339,20 +345,21 @@ function markCropApplied(
 ): void {
   baselineCoordinates = submitted;
   hasModifiedCrop.value = latestCrop ? !sameBox(latestCrop, submitted) : false;
-  // A crop still pending has to be exported again, so it keeps the limits.
-  if (
-    !hasModifiedCrop.value &&
+  const limitsUnchanged =
     maxWidth.value === submittedMaxWidth &&
-    maxHeight.value === submittedMaxHeight
-  ) {
-    maxWidth.value = undefined;
-    maxHeight.value = undefined;
-    maxWidthInput.value = "";
-    maxHeightInput.value = "";
-    hasPendingResize.value = false;
-  } else {
-    hasPendingResize.value = true;
+    maxHeight.value === submittedMaxHeight;
+  // A changed (or cleared) limit has to reach the stored file on retry.
+  hasPendingResize.value = !limitsUnchanged;
+  if (!limitsUnchanged) return;
+  if (hasModifiedCrop.value) {
+    // A crop still pending is exported again with the same limits.
+    limitsApplied.value = true;
+    return;
   }
+  maxWidth.value = undefined;
+  maxHeight.value = undefined;
+  maxWidthInput.value = "";
+  maxHeightInput.value = "";
 }
 
 function requestClose(): void {

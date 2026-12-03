@@ -701,6 +701,49 @@ describe("MediaEditModal failures stay visible", () => {
     expect(save.mock.calls[0][3]?.file).toBeInstanceOf(File);
   });
 
+  it.each([
+    ["without a size limit", ""],
+    ["with a size limit", "300"],
+  ])(
+    "sends only metadata when a crop moved during the save is put back (%s)",
+    async (_label, limit) => {
+      const cropA = { left: 10, top: 20, width: 100, height: 80 };
+      const cropB = { left: 40, top: 50, width: 140, height: 90 };
+      resizeCanvas.mockImplementation((canvas) => canvas);
+      let finish!: (result: MediaEditSaveResult) => void;
+      const save = vi.fn<MediaEditSave>(
+        () =>
+          new Promise<MediaEditSaveResult>((resolve) => {
+            finish = resolve;
+          }),
+      );
+      const { wrapper } = mountEdit(createAsset(), { save });
+      await nextTick();
+      await loadImage(wrapper);
+      await moveCrop(wrapper, cropA);
+      if (limit) await typeMaxWidth(limit);
+      cropGetResult.mockImplementation(() => ({
+        canvas: SOURCE_CANVAS,
+        coordinates: cropA,
+      }));
+
+      buttonByText("Save").click();
+      await nextTick();
+      expect(save.mock.calls[0][3]?.file).toBeInstanceOf(File);
+
+      await moveCrop(wrapper, cropB);
+      finish("replaced");
+      await flushPromises();
+      await moveCrop(wrapper, cropA);
+
+      save.mockImplementationOnce(async () => "saved");
+      buttonByText("Save").click();
+      await flushPromises();
+      expect(save.mock.calls[1][3]).toBeUndefined();
+      expect(canvasToFile).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("keeps the submitted max width for a crop changed while saving", async () => {
     const cropA = { left: 10, top: 20, width: 100, height: 80 };
     const cropB = { left: 40, top: 50, width: 600, height: 400 };
