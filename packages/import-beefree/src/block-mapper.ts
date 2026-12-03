@@ -145,7 +145,7 @@ const ADDON_PAYLOADS = [
 ] as const;
 
 /** The converter a module goes to, or `undefined` when there is none. */
-function moduleKind(module: BeeFreeeModule): string | undefined {
+export function moduleKind(module: BeeFreeeModule): string | undefined {
   if (module.type !== ADDON_MODULE) return MODULE_TYPE_MAP[module.type];
   return ADDON_PAYLOADS.find(
     ([key]) => module.descriptor[key] !== undefined,
@@ -231,6 +231,24 @@ function stripTagsInToken(token: string): string {
 }
 
 /**
+ * Where a merge token's closer starts, or -1. An opening tag inside the token
+ * is skipped to its first unquoted `>`, so `title="}}"` doesn't end the
+ * token; a closer in the token's own text ends it, as before. Linear: each
+ * position is visited once.
+ */
+function findTokenCloser(text: string, from: number, closer: string): number {
+  for (let i = from; i < text.length; i++) {
+    if (text.startsWith(closer, i)) return i;
+    if (text[i] === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
+      const end = findOpenTagEnd(text, i + 1);
+      if (end === -1) return text.indexOf(closer, i + 1);
+      i = end;
+    }
+  }
+  return -1;
+}
+
+/**
  * Strip markup from a button label while preserving literal operators inside
  * merge tokens. Discard stray `<` or `>` and trailing unterminated tags. Each
  * token kind with no closer is searched only once, keeping the scan linear.
@@ -249,7 +267,7 @@ function stripTagsPlain(text: string): string {
           ? "#}"
           : undefined;
     if (closer && !missingClosers.has(closer)) {
-      const end = text.indexOf(closer, i + 2);
+      const end = findTokenCloser(text, i + 2, closer);
       if (end !== -1) {
         out += stripTagsInToken(text.slice(i, end + 2));
         i = end + 2;

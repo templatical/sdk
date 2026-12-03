@@ -4318,6 +4318,17 @@ describe("percentage media width", () => {
     });
   });
 
+  it("resolves a 50% image addon to 130px like an image module", () => {
+    const { block } = halfColumns(
+      { ...image("50%"), type: "mailup-bee-newsletter-modules-addon" },
+      { "padding-left": "20px", "padding-right": "20px" },
+    );
+
+    expect(block?.type).toBe("image");
+    if (block?.type !== "image") throw new Error("expected an image");
+    expect(block.width).toBe(130);
+  });
+
   it("resolves a 50% video to 130px in the same padded half column", () => {
     const { block, report } = halfColumns(video("50%"), {
       "padding-left": "20px",

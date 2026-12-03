@@ -1194,6 +1194,11 @@ describe("convertModule", () => {
       expect(label('{{ first<span title=">">_name</span> }}')).toBe(
         "{{ first_name }}",
       );
+      expect(label('{{ first<span title="}}">_name</span> }}')).toBe(
+        "{{ first_name }}",
+      );
+      expect(label('{{ "}}" }}')).toBe('{{ "}}" }}');
+      expect(label('{{ a<b title="}} }}')).toBe('{{ a<b title="}} }}');
     });
 
     it("strips markup inside a merge token in linear time", () => {

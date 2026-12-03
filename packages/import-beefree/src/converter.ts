@@ -44,6 +44,7 @@ import type {
 import {
   convertModule,
   FALLBACK_TEXT_COLOR,
+  moduleKind,
   skippedModuleEntry,
   type ModuleContext,
 } from "./block-mapper";
@@ -659,7 +660,8 @@ function isPercentMediaWidth(value: unknown): boolean {
  */
 function usesPercentageMediaWidth(module: BeeFreeeModule): boolean {
   const descriptor = module.descriptor;
-  if (module.type === "mailup-bee-newsletter-modules-image") {
+  // An image addon goes through the same image converter, so it is sized the same way.
+  if (moduleKind(module) === "image") {
     const classes = descriptor.computedStyle?.class;
     if (
       typeof classes === "string" &&
