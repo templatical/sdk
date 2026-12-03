@@ -1,7 +1,19 @@
 import { describe, it, expect } from "vitest";
-import { convertContent } from "../block-mapper";
+import { sourceHash } from "@templatical/types";
+import { convertContent as convert } from "../block-mapper";
 import type { UnlayerContent, UnlayerContentValues } from "../types";
 import { expectLinear } from "./expectLinear";
+
+function convertContent(...args: Parameters<typeof convert>): {
+  block: NonNullable<ReturnType<typeof convert>["block"]>;
+  entry: ReturnType<typeof convert>["entry"];
+} {
+  const result = convert(...args);
+  if (!result.block) {
+    throw new Error(`convertContent(${args[0].type}) returned no block`);
+  }
+  return { block: result.block, entry: result.entry };
+}
 
 function makeContent(
   type: string,
@@ -165,6 +177,139 @@ describe("convertContent", () => {
       );
       if (block.type !== "paragraph") throw new Error("expected a paragraph");
       expect(block.content).toBe("<p>Hi</p>");
+    });
+
+    // Alignment and weight are declarations the importer chooses. A value
+    // outside that set must not close the style attribute. Colour and font
+    // stacks are encoded into the attribute instead.
+    it("keeps imported style declarations inside the style attribute", () => {
+      const brokenAlign = convertContent(
+        makeContent("text", {
+          text: "<p>Hello</p>",
+          textAlign: 'center" onclick="alert(1)',
+        }),
+        [],
+      ).block;
+      if (brokenAlign.type !== "paragraph")
+        throw new Error("expected a paragraph");
+      expect(brokenAlign.content).toBe("<p>Hello</p>");
+
+      const justified = convertContent(
+        makeContent("text", { text: "<p>Hello</p>", textAlign: "justify" }),
+        [],
+      ).block;
+      if (justified.type !== "paragraph")
+        throw new Error("expected a paragraph");
+      expect(justified.content).toBe(
+        '<p style="text-align: justify">Hello</p>',
+      );
+
+      const right = convertContent(
+        makeContent("text", { text: "<p>Hello</p>", textAlign: "right" }),
+        [],
+      ).block;
+      if (right.type !== "paragraph") throw new Error("expected a paragraph");
+      expect(right.content).toBe('<p style="text-align: right">Hello</p>');
+
+      for (const fontWeight of ["normal", "400"] as const) {
+        const plain = convertContent(
+          makeContent("text", { text: "<p>Hello</p>", fontWeight }),
+          [],
+        ).block;
+        if (plain.type !== "paragraph") throw new Error("expected a paragraph");
+        expect(plain.content).toBe("<p>Hello</p>");
+      }
+
+      const bold = convertContent(
+        makeContent("text", { text: "<p>Hello</p>", fontWeight: "bold" }),
+        [],
+      ).block;
+      if (bold.type !== "paragraph") throw new Error("expected a paragraph");
+      expect(bold.content).toBe(
+        '<p><span style="font-weight: bold">Hello</span></p>',
+      );
+
+      const weighted = convertContent(
+        makeContent("text", {
+          text: "<p>Hello</p>",
+          fontWeight: 700,
+          color: "#112233",
+        }),
+        [],
+      ).block;
+      if (weighted.type !== "paragraph")
+        throw new Error("expected a paragraph");
+      expect(weighted.content).toBe(
+        '<p><span style="color: #112233; font-weight: 700">Hello</span></p>',
+      );
+
+      const brokenWeight = convertContent(
+        makeContent("text", {
+          text: "<p>Hello</p>",
+          fontWeight: '700" onclick="alert(1)',
+          color: "#112233",
+        }),
+        [],
+      ).block;
+      if (brokenWeight.type !== "paragraph")
+        throw new Error("expected a paragraph");
+      expect(brokenWeight.content).toBe(
+        '<p><span style="color: #112233">Hello</span></p>',
+      );
+
+      const encoded = convertContent(
+        makeContent("text", {
+          text: "<p>Hello</p>",
+          color: 'red&<>"',
+        }),
+        [],
+      ).block;
+      if (encoded.type !== "paragraph") throw new Error("expected a paragraph");
+      expect(encoded.content).toBe(
+        '<p><span style="color: red&amp;&lt;&gt;&quot;">Hello</span></p>',
+      );
+
+      const family = convertContent(
+        makeContent("text", {
+          text: "<p>Hello</p>",
+          fontFamily: { value: "'foo\"bar', serif" },
+        }),
+        [],
+      ).block;
+      if (family.type !== "paragraph") throw new Error("expected a paragraph");
+      expect(family.content).toBe(
+        `<p><span style="font-family: 'foo&quot;bar', serif">Hello</span></p>`,
+      );
+    });
+
+    it("appends alignment to a paragraph that already has a style", () => {
+      const { block } = convertContent(
+        makeContent("text", {
+          text: '<p style="line-height: 150%;">Hello</p>',
+          textAlign: "center",
+        }),
+        [],
+      );
+      if (block.type !== "paragraph") throw new Error("expected a paragraph");
+      // The source declaration already ends in `;`, and the alignment is
+      // appended after another separator.
+      expect(block.content).toBe(
+        '<p style="line-height: 150%;; text-align: center">Hello</p>',
+      );
+    });
+
+    it('puts the span after a quoted ">" in the paragraph tag', () => {
+      const { block } = convertContent(
+        makeContent("text", {
+          text: '<p title="2 > 1">Copy</p>',
+          color: "#123456",
+        }),
+        [],
+      );
+      if (block.type !== "paragraph") throw new Error("expected a paragraph");
+      expect(block.content).toBe(
+        '<p title="2 > 1"><span style="color: #123456">Copy</span></p>',
+      );
     });
 
     it("wraps bare text in <p> tags", () => {
@@ -438,6 +583,29 @@ describe("convertContent", () => {
       it("maxWidth of 100% is full and converted", () => {
         expect(
           shown({ width: 1600, autoWidth: false, maxWidth: "100%" }),
+        ).toEqual({ width: "full", status: "converted", note: undefined });
+      });
+
+      it("rounds a positive width under 1px up to 1px", () => {
+        expect(
+          shown({ width: 1600, autoWidth: false, maxWidth: "0.5%" }, 60),
+        ).toEqual({
+          width: 1,
+          status: "approximated",
+          note: "Unlayer shows this image at 0.5% of its column; imported as 1px, which keeps its size on a phone.",
+        });
+        expect(
+          shown({ width: 1600, autoWidth: false, maxWidth: "0.4px" }, 60),
+        ).toEqual({ width: 1, status: "converted", note: undefined });
+        // 1px in a 1px room is the column, so it stays full.
+        expect(
+          shown({ width: 10, autoWidth: false, maxWidth: "0.4%" }, 1),
+        ).toEqual({ width: "full", status: "converted", note: undefined });
+        expect(
+          shown({ width: 1600, autoWidth: false, maxWidth: "100%" }, 60),
+        ).toEqual({ width: "full", status: "converted", note: undefined });
+        expect(
+          shown({ width: 1600, autoWidth: false, maxWidth: "50%" }, 0),
         ).toEqual({ width: "full", status: "converted", note: undefined });
       });
 
@@ -985,6 +1153,27 @@ describe("convertContent", () => {
       expect(entry.status).toBe("converted");
     });
 
+    it("treats an inherited object key as an unknown platform", () => {
+      const warnings: string[] = [];
+      const { block } = convertContent(
+        makeContent("social", {
+          icons: {
+            icons: [
+              { name: "constructor", url: "https://example.com/c" },
+              { name: "Facebook", url: "https://fb.test/p" },
+            ],
+          },
+        }),
+        warnings,
+      );
+
+      expect(warnings).toEqual([
+        'Unrecognized social icon "constructor" was skipped.',
+      ]);
+      if (block.type !== "social") throw new Error("expected a social block");
+      expect(block.icons.map((icon) => icon.platform)).toEqual(["facebook"]);
+    });
+
     it("maps a Xing icon by name", () => {
       const warnings: string[] = [];
       const { block } = convertContent(
@@ -1042,16 +1231,24 @@ describe("convertContent", () => {
   });
 
   describe("form", () => {
-    it("returns skipped status with null block type and note", () => {
-      const { block, entry } = convertContent(makeContent("form", {}), []);
+    it("returns no block and a skipped entry", () => {
+      const warnings: string[] = [];
+      const result = convert(
+        makeContent("form", {
+          hideMobile: true,
+          _languages: { fr: { text: "<p>Formulaire</p>" } },
+        }),
+        warnings,
+      );
 
-      expect(block.type).toBe("html");
-      if (block.type === "html") {
-        expect(block.content).toContain("form");
-      }
-      expect(entry.status).toBe("skipped");
-      expect(entry.templaticalBlockType).toBeNull();
-      expect(entry.note).toContain("forms");
+      expect(result.block).toBeUndefined();
+      expect(result.entry).toEqual({
+        unlayerContentType: "form",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "Unlayer forms have no Templatical equivalent and are skipped. Most email clients block form submission anyway.",
+      });
+      expect(warnings).toEqual([]);
     });
   });
 
@@ -1184,6 +1381,445 @@ describe("convertContent", () => {
       if (block.type === "spacer") {
         expect(block.height).toBe(24);
       }
+    });
+  });
+
+  describe("visibility", () => {
+    it("maps hideMobile and hideDesktop and leaves both-visible unset", () => {
+      const mobile = convertContent(
+        makeContent("text", { text: "<p>Hi</p>", hideMobile: true }),
+        [],
+      );
+      expect(mobile.block.visibility).toEqual({ desktop: true, mobile: false });
+      expect(mobile.entry).toEqual({
+        unlayerContentType: "text",
+        templaticalBlockType: "paragraph",
+        status: "converted",
+      });
+
+      const desktop = convertContent(
+        makeContent("button", { text: "Go", hideDesktop: true }),
+        [],
+      ).block;
+      expect(desktop.visibility).toEqual({ desktop: false, mobile: true });
+
+      const both = convertContent(
+        makeContent("image", { hideMobile: true, hideDesktop: true }),
+        [],
+      ).block;
+      expect(both.visibility).toEqual({ desktop: false, mobile: false });
+
+      const shown = convertContent(
+        makeContent("text", {
+          text: "<p>Hi</p>",
+          hideMobile: false,
+          hideDesktop: false,
+        }),
+        [],
+      ).block;
+      expect(shown.visibility).toBeUndefined();
+    });
+  });
+
+  describe("language overrides", () => {
+    const base =
+      '<p><span style="font-size: 20px; color: #111111">Hello</span></p>';
+
+    it("keeps base styling when a translation also sends a colour", () => {
+      const warnings: string[] = [];
+      const { block } = convertContent(
+        makeContent("text", {
+          text: "<p>Hello</p>",
+          color: "#111111",
+          fontSize: "20px",
+          _languages: {
+            fr: { text: "<p>Bonjour</p>", color: "#ff0000" },
+          },
+        }),
+        warnings,
+      );
+      if (block.type !== "paragraph") throw new Error("expected a paragraph");
+      expect(block.content).toBe(base);
+      expect(block.l10n?.fr.text?.content).toEqual({
+        value:
+          '<p><span style="font-size: 20px; color: #111111">Bonjour</span></p>',
+        sourceHash: sourceHash(base),
+      });
+      expect(block.content).not.toContain("#ff0000");
+      expect(block.l10n?.fr.text?.content.value).not.toContain("#ff0000");
+      expect(warnings).toEqual([
+        'Dropped language "fr" key "color": no language mapping for this format.',
+      ]);
+    });
+
+    it("inherits base styling for a text-only translation", () => {
+      const warnings: string[] = [];
+      const { block } = convertContent(
+        makeContent("text", {
+          text: "<p>Hello</p>",
+          color: "#111111",
+          fontSize: "20px",
+          _languages: { fr: { text: "<p>Bonjour</p>" } },
+        }),
+        warnings,
+      );
+      if (block.type !== "paragraph") throw new Error("expected a paragraph");
+      expect(block.l10n?.fr.text?.content).toEqual({
+        value:
+          '<p><span style="font-size: 20px; color: #111111">Bonjour</span></p>',
+        sourceHash: sourceHash(base),
+      });
+      expect(warnings).toEqual([]);
+    });
+
+    it("drops a non-object language entry and keeps the base block", () => {
+      const warnings: string[] = [];
+      const { block, entry } = convertContent(
+        makeContent("text", {
+          text: "<p>Hello</p>",
+          _languages: { fr: null, es: { text: "<p>Hola</p>" } },
+        }),
+        warnings,
+      );
+      if (block.type !== "paragraph") throw new Error("expected a paragraph");
+      expect(block.content).toBe("<p>Hello</p>");
+      expect(block.l10n?.fr).toBeUndefined();
+      expect(block.l10n?.es.text?.content).toEqual({
+        value: "<p>Hola</p>",
+        sourceHash: sourceHash("<p>Hello</p>"),
+      });
+      expect(entry.status).toBe("converted");
+      expect(warnings).toEqual([
+        'Dropped language "fr" on "text": the translation is not an object.',
+      ]);
+
+      const arrayWarnings: string[] = [];
+      const arrayEntry = convertContent(
+        makeContent("text", {
+          text: "<p>Hello</p>",
+          _languages: { de: ["Hallo"] },
+        }),
+        arrayWarnings,
+      );
+      expect(arrayEntry.block.l10n).toBeUndefined();
+      expect(arrayWarnings).toEqual([
+        'Dropped language "de" on "text": the translation is not an object.',
+      ]);
+
+      const stringWarnings: string[] = [];
+      const stringEntry = convertContent(
+        makeContent("text", {
+          text: "<p>Hello</p>",
+          _languages: { it: "Ciao" },
+        }),
+        stringWarnings,
+      );
+      expect(stringEntry.block.l10n).toBeUndefined();
+      expect(stringWarnings).toEqual([
+        'Dropped language "it" on "text": the translation is not an object.',
+      ]);
+    });
+
+    it("maps a reordered keyed menu translation by item key", () => {
+      const warnings: string[] = [];
+      const { block } = convertContent(
+        makeContent("menu", {
+          menu: {
+            items: [
+              {
+                key: "home",
+                text: "Home",
+                link: { values: { href: "https://example.com/home" } },
+              },
+              { key: "about", text: "About" },
+            ],
+          },
+          _languages: {
+            fr: {
+              menu: {
+                items: [
+                  {
+                    key: "about",
+                    text: "À propos",
+                    link: { values: { href: "https://example.com/a-propos" } },
+                  },
+                  { key: "home", text: "Accueil" },
+                ],
+              },
+            },
+          },
+        }),
+        warnings,
+      );
+      if (block.type !== "menu") throw new Error("expected a menu");
+      expect(block.items[0].url).toBe("https://example.com/home");
+      expect(block.items[1].url).toBe("#");
+      expect(block.l10n?.fr.text).toEqual({
+        [`items.${block.items[0].id}.text`]: {
+          value: "Accueil",
+          sourceHash: sourceHash("Home"),
+        },
+        [`items.${block.items[1].id}.text`]: {
+          value: "À propos",
+          sourceHash: sourceHash("About"),
+        },
+      });
+      expect(warnings).toEqual([
+        'Dropped language "fr" key "link": no language mapping for this format.',
+      ]);
+    });
+
+    it("warns when a translated menu key matches no source item", () => {
+      const warnings: string[] = [];
+      const { block } = convertContent(
+        makeContent("menu", {
+          menu: {
+            items: [
+              { key: "home", text: "Home" },
+              { key: "about", text: "About" },
+            ],
+          },
+          _languages: {
+            fr: {
+              menu: {
+                items: [
+                  { key: "ghost", text: "Fantôme" },
+                  { key: "about", text: "À propos" },
+                ],
+              },
+            },
+          },
+        }),
+        warnings,
+      );
+      if (block.type !== "menu") throw new Error("expected a menu");
+      expect(block.l10n?.fr.text).toEqual({
+        [`items.${block.items[1].id}.text`]: {
+          value: "À propos",
+          sourceHash: sourceHash("About"),
+        },
+      });
+      expect(warnings).toEqual([
+        'Dropped language "fr" menu item "ghost": no matching source item.',
+      ]);
+    });
+
+    it("maps a keyless menu translation by position", () => {
+      const warnings: string[] = [];
+      const { block } = convertContent(
+        makeContent("menu", {
+          menu: { items: [{ text: "Home" }, { text: "About" }] },
+          _languages: {
+            fr: {
+              menu: { items: [{ text: "Accueil" }, { text: "À propos" }] },
+            },
+          },
+        }),
+        warnings,
+      );
+      if (block.type !== "menu") throw new Error("expected a menu");
+      expect(block.l10n?.fr.text).toEqual({
+        [`items.${block.items[0].id}.text`]: {
+          value: "Accueil",
+          sourceHash: sourceHash("Home"),
+        },
+        [`items.${block.items[1].id}.text`]: {
+          value: "À propos",
+          sourceHash: sourceHash("About"),
+        },
+      });
+      expect(warnings).toEqual([]);
+    });
+
+    it("maps by position when the translation items have no keys", () => {
+      const warnings: string[] = [];
+      const { block } = convertContent(
+        makeContent("menu", {
+          menu: {
+            items: [
+              { key: "home", text: "Home" },
+              { key: "about", text: "About" },
+            ],
+          },
+          _languages: {
+            fr: {
+              menu: { items: [{ text: "Accueil" }, { text: "À propos" }] },
+            },
+          },
+        }),
+        warnings,
+      );
+      if (block.type !== "menu") throw new Error("expected a menu");
+      expect(block.l10n?.fr.text).toEqual({
+        [`items.${block.items[0].id}.text`]: {
+          value: "Accueil",
+          sourceHash: sourceHash("Home"),
+        },
+        [`items.${block.items[1].id}.text`]: {
+          value: "À propos",
+          sourceHash: sourceHash("About"),
+        },
+      });
+      expect(warnings).toEqual([]);
+    });
+
+    it("maps by position when the source items have no keys", () => {
+      const warnings: string[] = [];
+      const { block } = convertContent(
+        makeContent("menu", {
+          menu: { items: [{ text: "Home" }, { text: "About" }] },
+          _languages: {
+            fr: {
+              menu: {
+                items: [
+                  { key: "about", text: "À propos" },
+                  { key: "home", text: "Accueil" },
+                ],
+              },
+            },
+          },
+        }),
+        warnings,
+      );
+      if (block.type !== "menu") throw new Error("expected a menu");
+      expect(block.l10n?.fr.text).toEqual({
+        [`items.${block.items[0].id}.text`]: {
+          value: "À propos",
+          sourceHash: sourceHash("Home"),
+        },
+        [`items.${block.items[1].id}.text`]: {
+          value: "Accueil",
+          sourceHash: sourceHash("About"),
+        },
+      });
+      expect(warnings).toEqual([
+        'Dropped language "fr" key "key": no language mapping for this format.',
+      ]);
+    });
+
+    it("keeps positional menu mapping when item keys are duplicated", () => {
+      const warnings: string[] = [];
+      const { block } = convertContent(
+        makeContent("menu", {
+          menu: {
+            items: [
+              { key: "a", text: "Home" },
+              { key: "a", text: "About" },
+            ],
+          },
+          _languages: {
+            fr: {
+              menu: {
+                items: [
+                  { key: "a", text: "Second" },
+                  { key: "b", text: "First" },
+                ],
+              },
+            },
+          },
+        }),
+        warnings,
+      );
+      if (block.type !== "menu") throw new Error("expected a menu");
+      expect(block.l10n?.fr.text).toEqual({
+        [`items.${block.items[0].id}.text`]: {
+          value: "Second",
+          sourceHash: sourceHash("Home"),
+        },
+        [`items.${block.items[1].id}.text`]: {
+          value: "First",
+          sourceHash: sourceHash("About"),
+        },
+      });
+      expect(warnings).toEqual([
+        'Dropped language "fr" key "key": no language mapping for this format.',
+      ]);
+    });
+
+    it("keeps positional menu mapping when an item key is empty", () => {
+      const warnings: string[] = [];
+      const { block } = convertContent(
+        makeContent("menu", {
+          menu: {
+            items: [
+              { key: "", text: "Home" },
+              { key: "about", text: "About" },
+            ],
+          },
+          _languages: {
+            fr: {
+              menu: {
+                items: [
+                  { key: "about", text: "À propos" },
+                  { key: "", text: "Accueil" },
+                ],
+              },
+            },
+          },
+        }),
+        warnings,
+      );
+      if (block.type !== "menu") throw new Error("expected a menu");
+      expect(block.l10n?.fr.text).toEqual({
+        [`items.${block.items[0].id}.text`]: {
+          value: "À propos",
+          sourceHash: sourceHash("Home"),
+        },
+        [`items.${block.items[1].id}.text`]: {
+          value: "Accueil",
+          sourceHash: sourceHash("About"),
+        },
+      });
+      expect(warnings).toEqual([
+        'Dropped language "fr" key "key": no language mapping for this format.',
+      ]);
+    });
+
+    it("drops a menu translation when the source has no items", () => {
+      const warnings: string[] = [];
+      const { block } = convertContent(
+        makeContent("menu", {
+          _languages: { fr: { menu: { items: [{ text: "Accueil" }] } } },
+        }),
+        warnings,
+      );
+      expect(block.type).toBe("menu");
+      expect(block.l10n).toBeUndefined();
+      expect(warnings).toEqual([
+        'Dropped language "fr" menu translation: item count differs from the source.',
+      ]);
+    });
+
+    it("skips a menu item translation that has no string text", () => {
+      const warnings: string[] = [];
+      const { block } = convertContent(
+        makeContent("menu", {
+          menu: { items: [{ text: "Home" }] },
+          _languages: {
+            fr: { menu: { items: [{} as { text: string }] } },
+          },
+        }),
+        warnings,
+      );
+      if (block.type !== "menu") throw new Error("expected a menu");
+      expect(block.l10n).toBeUndefined();
+      expect(warnings).toEqual([]);
+    });
+
+    it("does not restyle a block that has no translated fields", () => {
+      const warnings: string[] = [];
+      const { block } = convertContent(
+        makeContent("spacer", {
+          containerPadding: "10px",
+          _languages: { fr: { text: "x" } },
+        }),
+        warnings,
+      );
+      expect(block.type).toBe("spacer");
+      expect(block.l10n).toBeUndefined();
+      expect(warnings).toEqual([
+        'Dropped language "fr" key "text": no language mapping for this format.',
+      ]);
     });
   });
 

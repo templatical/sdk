@@ -12,6 +12,7 @@ import {
   createSocialIconsBlock,
   createMenuBlock,
   createVideoBlock,
+  findOpenTagEnd,
   generateId,
   roundHundredths,
 } from "@templatical/types";
@@ -133,6 +134,65 @@ function toLineStyle(
   return fallback;
 }
 
+/**
+ * Unlayer's hide flags, as `Block.visibility`. Both unset or false leaves it
+ * unset, which shows the block on desktop and mobile.
+ */
+function visibilityFrom(
+  values: UnlayerContentValues,
+): Block["visibility"] | undefined {
+  const hideMobile = values.hideMobile === true;
+  const hideDesktop = values.hideDesktop === true;
+  if (!hideMobile && !hideDesktop) return undefined;
+  return { desktop: !hideDesktop, mobile: !hideMobile };
+}
+
+function withVisibility(block: Block, values: UnlayerContentValues): Block {
+  const visibility = visibilityFrom(values);
+  if (visibility) block.visibility = visibility;
+  return block;
+}
+
+/**
+ * A CSS value placed in a double-quoted `style` attribute. `&`, `<`, `>` and
+ * `"` stay inside that attribute.
+ */
+function encodeStyleAttr(value: string): string {
+  let out = "";
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i];
+    if (ch === "&") out += "&amp;";
+    else if (ch === "<") out += "&lt;";
+    else if (ch === ">") out += "&gt;";
+    else if (ch === '"') out += "&quot;";
+    else out += ch;
+  }
+  return out;
+}
+
+/** `center`, `right` and `justify` only. Anything else, including `left`, is unset. */
+function paragraphAlign(value: string | undefined): string {
+  if (value === "center" || value === "right" || value === "justify") {
+    return `text-align: ${value}`;
+  }
+  return "";
+}
+
+/**
+ * A weight the paragraph span may declare. `400` and `normal` are the
+ * inherited weight, so they are unset. Anything else is dropped rather than
+ * written into the style attribute.
+ */
+function fontWeightCss(
+  value: string | number | null | undefined,
+): string | undefined {
+  if (typeof value === "number") value = String(value);
+  if (typeof value !== "string") return undefined;
+  if (value === "normal" || value === "400") return undefined;
+  if (/^(bold|bolder|lighter|[1-9]00)$/.test(value)) return value;
+  return undefined;
+}
+
 function makeStyles(values: UnlayerContentValues): Block["styles"] {
   const padding = parsePaddingShorthand(values.containerPadding);
   return {
@@ -155,31 +215,27 @@ function inlineStylesToHtml(
   if (fontSize && fontSize !== 16) spanParts.push(`font-size: ${fontSize}px`);
   const color = parseColor(values.color);
   if (color && color !== textColor) spanParts.push(`color: ${color}`);
-  const fontWeight = values.fontWeight;
-  if (
-    fontWeight !== undefined &&
-    fontWeight !== null &&
-    String(fontWeight) !== "normal" &&
-    String(fontWeight) !== "400"
-  ) {
-    spanParts.push(`font-weight: ${fontWeight}`);
-  }
+  const fontWeight = fontWeightCss(values.fontWeight);
+  if (fontWeight) spanParts.push(`font-weight: ${fontWeight}`);
   const fontFamily = parseFontFamily(values.fontFamily);
   if (fontFamily) spanParts.push(`font-family: ${fontFamily}`);
 
-  const textAlign = values.textAlign;
-  const pStyle =
-    textAlign && textAlign !== "left" ? `text-align: ${textAlign}` : "";
+  const pStyle = paragraphAlign(values.textAlign);
 
   if (!pStyle && spanParts.length === 0) return html;
 
-  const spanStyle = spanParts.join("; ");
+  const spanStyle = encodeStyleAttr(spanParts.join("; "));
   let result = html;
 
   if (pStyle) {
+    const encodedAlign = encodeStyleAttr(pStyle);
     result = result
-      .replace(/<p style="([^"]*)">/g, `<p style="$1; ${pStyle}">`)
-      .replaceAll("<p>", `<p style="${pStyle}">`);
+      .replace(
+        /<p style="([^"]*)">/g,
+        (_match, existing: string) =>
+          `<p style="${existing}; ${encodedAlign}">`,
+      )
+      .replaceAll("<p>", `<p style="${encodedAlign}">`);
   }
 
   if (spanStyle) {
@@ -196,7 +252,8 @@ function inlineStylesToHtml(
  * the regex is polynomial-ReDoS: the engine retries `[\s\S]*?<\/p>` at every
  * `<p` start, so inputs like `<p>a<p>a<p>a…` (no `</p>` ever) cost O(n²).
  * The scanner advances `i` monotonically via `indexOf`, keeping the work
- * strictly O(n).
+ * strictly O(n). The open tag ends at `findOpenTagEnd`, so a `>` inside a
+ * quoted attribute does not end it, and that scan only moves forward too.
  */
 function wrapParagraphInner(html: string, spanStyle: string): string {
   let out = "";
@@ -220,7 +277,7 @@ function wrapParagraphInner(html: string, spanStyle: string): string {
       i = open + 2;
       continue;
     }
-    const openEnd = html.indexOf(">", open + 2);
+    const openEnd = findOpenTagEnd(html, open + 2);
     if (openEnd === -1) {
       out += html.substring(i);
       break;
@@ -310,9 +367,11 @@ function resolveImageWidth(
       }
       return "full";
     }
-    const px = Math.round(
+    let px = Math.round(
       parsed.unit === "%" ? (room * parsed.value) / 100 : parsed.value,
     );
+    // A positive share can round to 0. 0 is not a width the image can draw.
+    if (room > 0 && px < 1) px = 1;
     if (px >= room) return "full";
     if (parsed.unit === "%") {
       notes.push(
@@ -611,7 +670,11 @@ function convertSocial(
 
   for (const unlayerIcon of iconList) {
     const id = (unlayerIcon.name ?? "").toLowerCase();
-    const platform = SOCIAL_PLATFORM_MAP[id];
+    // Own properties only. `constructor` and the other Object.prototype names
+    // are not platforms.
+    const platform = Object.hasOwn(SOCIAL_PLATFORM_MAP, id)
+      ? SOCIAL_PLATFORM_MAP[id]
+      : undefined;
 
     if (!platform) {
       warnings.push(
@@ -711,7 +774,10 @@ function convertContentBase(
     case "text":
     case "paragraph": {
       const droppedUrls: string[] = [];
-      const block = convertText(values, textColor, droppedUrls);
+      const block = withVisibility(
+        convertText(values, textColor, droppedUrls),
+        values,
+      );
       const entry: ImportReportEntry = {
         unlayerContentType: type,
         templaticalBlockType: "paragraph",
@@ -725,7 +791,7 @@ function convertContentBase(
     }
     case "heading":
       return {
-        block: convertHeading(values),
+        block: withVisibility(convertHeading(values), values),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "title",
@@ -735,7 +801,7 @@ function convertContentBase(
     case "image": {
       const { block, notes } = convertImage(values, columnWidth);
       return {
-        block,
+        block: withVisibility(block, values),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "image",
@@ -747,7 +813,7 @@ function convertContentBase(
     case "button": {
       const { block, notes } = convertButton(values);
       return {
-        block,
+        block: withVisibility(block, values),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "button",
@@ -760,7 +826,7 @@ function convertContentBase(
       const height = undrawnDividerHeight(values);
       if (height !== undefined) {
         return {
-          block: convertUndrawnDivider(height),
+          block: withVisibility(convertUndrawnDivider(height), values),
           entry: {
             unlayerContentType: type,
             templaticalBlockType: "spacer",
@@ -771,7 +837,7 @@ function convertContentBase(
       }
       const { block, notes } = convertDivider(values, columnWidth);
       return {
-        block,
+        block: withVisibility(block, values),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "divider",
@@ -782,7 +848,7 @@ function convertContentBase(
     }
     case "spacer":
       return {
-        block: convertSpacer(values),
+        block: withVisibility(convertSpacer(values), values),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "spacer",
@@ -791,7 +857,7 @@ function convertContentBase(
       };
     case "html":
       return {
-        block: convertHtml(values),
+        block: withVisibility(convertHtml(values), values),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "html",
@@ -800,7 +866,7 @@ function convertContentBase(
       };
     case "menu":
       return {
-        block: convertMenu(values),
+        block: withVisibility(convertMenu(values), values),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "menu",
@@ -810,7 +876,7 @@ function convertContentBase(
       };
     case "social":
       return {
-        block: convertSocial(values, warnings),
+        block: withVisibility(convertSocial(values, warnings), values),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "social",
@@ -819,7 +885,7 @@ function convertContentBase(
       };
     case "video":
       return {
-        block: convertVideo(values),
+        block: withVisibility(convertVideo(values), values),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "video",
@@ -828,9 +894,12 @@ function convertContentBase(
       };
     case "timer":
       return {
-        block: convertHtmlFallback(
-          content,
-          "Unlayer timer block: rebuild manually in Templatical",
+        block: withVisibility(
+          convertHtmlFallback(
+            content,
+            "Unlayer timer block: rebuild manually in Templatical",
+          ),
+          values,
         ),
         entry: {
           unlayerContentType: type,
@@ -839,24 +908,14 @@ function convertContentBase(
           note: "Timer modules have no direct Templatical equivalent; placeholder HTML inserted.",
         },
       };
-    case "form":
-      return {
-        block: convertHtmlFallback(
-          content,
-          "Unlayer form block: not supported in Templatical (most email clients block form submission)",
-        ),
-        entry: {
-          unlayerContentType: type,
-          templaticalBlockType: null,
-          status: "skipped",
-          note: "Unlayer forms have no Templatical equivalent and are skipped. Most email clients block form submission anyway.",
-        },
-      };
     default:
       return {
-        block: convertHtmlFallback(
-          content,
-          `Unsupported Unlayer content type: ${type}`,
+        block: withVisibility(
+          convertHtmlFallback(
+            content,
+            `Unsupported Unlayer content type: ${type}`,
+          ),
+          values,
         ),
         entry: {
           unlayerContentType: type,
@@ -869,8 +928,10 @@ function convertContentBase(
 }
 
 /**
- * The report entry for an item that imports no block, or `undefined` when it
- * converts: a divider that draws no line and takes no space.
+ * The report entry for an item the assembler drops before conversion, or
+ * `undefined` when conversion decides. A divider that draws no line and takes
+ * no space is skipped here. A form is skipped by `convertContent`, which
+ * returns no block.
  */
 export function skippedContentEntry(
   content: UnlayerContent,
@@ -885,18 +946,98 @@ export function skippedContentEntry(
   };
 }
 
+/** Fields a translation may override. Every other key stays on the base block. */
+function supportedLanguageKeys(type: Block["type"]): readonly string[] {
+  if (type === "paragraph" || type === "title") return ["text", "textJson"];
+  if (type === "button") return ["text"];
+  if (type === "image") return ["altText", "src"];
+  if (type === "menu") return ["menu"];
+  return [];
+}
+
+function isLanguageValues(value: unknown): value is UnlayerContentValues {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Item keys, in order, when every item has its own non-empty key.
+ * A missing, blank or repeated key cannot identify an item, so the caller
+ * keeps the positional mapping keyless exports use.
+ */
+function menuKeys(items: readonly { key?: string }[]): string[] | undefined {
+  if (items.length === 0) return undefined;
+  const keys: string[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const key = item.key;
+    if (typeof key !== "string" || key === "" || seen.has(key))
+      return undefined;
+    seen.add(key);
+    keys.push(key);
+  }
+  return keys;
+}
+
+function warnUnmappedMenuItemFields(
+  warnings: string[],
+  locale: string,
+  item: object,
+  matchedByKey: boolean,
+): void {
+  for (const field of Object.keys(item)) {
+    if (field === "text" || (matchedByKey && field === "key")) continue;
+    warn(
+      warnings,
+      `Dropped language "${locale}" key "${field}": no language mapping for this format.`,
+    );
+  }
+}
+
+function writeMenuItemText(
+  block: Extract<Block, { type: "menu" }>,
+  locale: string,
+  index: number,
+  item: { text?: unknown },
+  warnings: string[],
+  matchedByKey: boolean,
+): void {
+  warnUnmappedMenuItemFields(warnings, locale, item, matchedByKey);
+  if (typeof item.text !== "string") return;
+  const source = block.items[index];
+  text(block, locale, `items.${source.id}.text`, source.text, item.text);
+}
+
 export function convertContent(
   content: UnlayerContent,
   warnings: string[],
   context: ContentContext = {},
-): { block: Block; entry: ImportReportEntry } {
+): { block?: Block; entry: ImportReportEntry } {
+  // A form has no Templatical block. Callers record this entry and emit nothing.
+  if (content.type === "form") {
+    return {
+      entry: {
+        unlayerContentType: content.type,
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "Unlayer forms have no Templatical equivalent and are skipped. Most email clients block form submission anyway.",
+      },
+    };
+  }
   const result = convertContentBase(content, warnings, context);
   const { block } = result;
   const languages = content.values?._languages as
-    Record<string, UnlayerContentValues> | undefined;
-  for (const [code, values] of Object.entries(languages ?? {})) {
+    Record<string, unknown> | undefined;
+  for (const [code, raw] of Object.entries(languages ?? {})) {
     const locale = localeTag(code, warnings);
     if (!locale) continue;
+    if (!isLanguageValues(raw)) {
+      warn(
+        warnings,
+        `Dropped language "${locale}" on "${content.type}": the translation is not an object.`,
+      );
+      continue;
+    }
+    const values = raw;
     if (block.type === "html") {
       warn(
         warnings,
@@ -904,7 +1045,13 @@ export function convertContent(
       );
       continue;
     }
-    const merged = { ...content.values, ...values };
+    // A translation overrides only the fields this importer maps. Other keys
+    // stay on the base block and are reported below, so a translated colour
+    // cannot restyle text the warning says was dropped.
+    const merged: UnlayerContentValues = { ...content.values };
+    for (const key of supportedLanguageKeys(block.type)) {
+      if (Object.hasOwn(values, key)) merged[key] = values[key];
+    }
     const hasTranslatedContent =
       (block.type === "paragraph" || block.type === "title") &&
       (values.text !== undefined || values.textJson !== undefined);
@@ -956,39 +1103,38 @@ export function convertContent(
         set(block, locale, "src", translated.src);
     }
     if (block.type === "menu" && values.menu?.items) {
-      if (values.menu.items.length !== block.items.length) {
+      const translatedItems = values.menu.items;
+      const baseKeys = menuKeys(content.values.menu?.items ?? []);
+      const translatedKeys = menuKeys(translatedItems);
+      // Both lists identify every item with its own key, so a translation
+      // follows that key. Keyless exports stay positional below.
+      if (baseKeys && translatedKeys) {
+        const baseIndex = new Map(baseKeys.map((key, index) => [key, index]));
+        translatedItems.forEach((item, index) => {
+          const key = translatedKeys[index];
+          const sourceIndex = baseIndex.get(key);
+          if (sourceIndex === undefined) {
+            warnUnmappedMenuItemFields(warnings, locale, item, true);
+            warn(
+              warnings,
+              `Dropped language "${locale}" menu item "${key}": no matching source item.`,
+            );
+            return;
+          }
+          writeMenuItemText(block, locale, sourceIndex, item, warnings, true);
+        });
+      } else if (translatedItems.length !== block.items.length) {
         warn(
           warnings,
           `Dropped language "${locale}" menu translation: item count differs from the source.`,
         );
       } else {
-        values.menu.items.forEach((item, index) => {
-          for (const key of Object.keys(item).filter((key) => key !== "text"))
-            warn(
-              warnings,
-              `Dropped language "${locale}" key "${key}": no language mapping for this format.`,
-            );
-          if (typeof item.text === "string")
-            text(
-              block,
-              locale,
-              `items.${block.items[index].id}.text`,
-              block.items[index].text,
-              item.text,
-            );
+        translatedItems.forEach((item, index) => {
+          writeMenuItemText(block, locale, index, item, warnings, false);
         });
       }
     }
-    const known =
-      block.type === "paragraph" || block.type === "title"
-        ? ["text", "textJson"]
-        : block.type === "button"
-          ? ["text"]
-          : block.type === "image"
-            ? ["altText", "src"]
-            : block.type === "menu"
-              ? ["menu"]
-              : [];
+    const known = supportedLanguageKeys(block.type);
     for (const key of Object.keys(values).filter((key) => !known.includes(key)))
       warn(
         warnings,
