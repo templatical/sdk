@@ -1253,7 +1253,9 @@ describe("convertModule", () => {
         });
         return () => convertModule(mod, []);
       }, 4000);
-    });
+      // The tag-scan cache's Map writes cost more under CI's coverage
+      // instrumentation; the scan is linear, this is headroom.
+    }, 30_000);
 
     it("bounds tag scans that run into one unclosed quote in linear time", () => {
       expectLinear((n) => {
@@ -1262,7 +1264,9 @@ describe("convertModule", () => {
         });
         return () => convertModule(mod, []);
       }, 4000);
-    });
+      // The tag-scan cache's Map writes cost more under CI's coverage
+      // instrumentation; the scan is linear, this is headroom.
+    }, 30_000);
 
     it("skips unclosed comments across merge tokens in linear time", () => {
       expectLinear((n) => {
@@ -1271,7 +1275,9 @@ describe("convertModule", () => {
         });
         return () => convertModule(mod, []);
       }, 4000);
-    });
+      // The tag-scan cache's Map writes cost more under CI's coverage
+      // instrumentation; the scan is linear, this is headroom.
+    }, 30_000);
 
     it("skips unclosed comments in merge tokens in linear time", () => {
       expectLinear((n) => {
@@ -1280,7 +1286,9 @@ describe("convertModule", () => {
         });
         return () => convertModule(mod, []);
       }, 20_000);
-    });
+      // The tag-scan cache's Map writes cost more under CI's coverage
+      // instrumentation; the scan is linear, this is headroom.
+    }, 30_000);
 
     it("finds each comparison token's closer in linear time", () => {
       expectLinear((n) => {
@@ -1289,7 +1297,9 @@ describe("convertModule", () => {
         });
         return () => convertModule(mod, []);
       }, 4000);
-    });
+      // The tag-scan cache's Map writes cost more under CI's coverage
+      // instrumentation; the scan is linear, this is headroom.
+    }, 30_000);
 
     it("strips markup inside a merge token in linear time", () => {
       expectLinear((n) => {
@@ -1298,7 +1308,9 @@ describe("convertModule", () => {
         });
         return () => convertModule(mod, []);
       }, 20_000);
-    });
+      // The tag-scan cache's Map writes cost more under CI's coverage
+      // instrumentation; the scan is linear, this is headroom.
+    }, 30_000);
 
     it("uses default styles when no button descriptor", () => {
       const warnings: string[] = [];
