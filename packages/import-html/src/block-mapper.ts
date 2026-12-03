@@ -722,28 +722,40 @@ function resolveImageWidth(
   return "full";
 }
 
+/** A CSS length in px: px as is, a percentage as a share of `room`. */
+function cssLengthPx(
+  value: string | undefined,
+  room: number | undefined,
+): number {
+  const text = (value ?? "").trim();
+  const percent = text.match(/^(\d+(?:\.\d+)?)\s*%$/);
+  if (!percent) return parsePxValue(text);
+  return room === undefined
+    ? 0
+    : Math.round((room * parseFloat(percent[1])) / 100);
+}
+
 /**
- * Apply a CSS `max-width` cap to a resolved image width, as a browser does:
- * `width: 100%; max-width: 200px` shows at 200px. A px cap applies as is; a
- * percentage cap is a share of `room` and applies only when `room` is known.
- * A cap at or above the room changes nothing.
+ * Apply CSS `max-width` and then `min-width` to a resolved image width, as a
+ * browser does: `width: 100%; max-width: 200px` shows at 200px, and a
+ * `min-width` above that cap wins over it. A percentage is a share of `room`
+ * and applies only when `room` is known. A cap at or above the room changes
+ * nothing.
  */
 function capImageWidth(
   width: ImageBlock["width"],
   maxWidth: string | undefined,
+  minWidth: string | undefined,
   room: number | undefined,
 ): ImageBlock["width"] {
-  const value = (maxWidth ?? "").trim();
-  const percent = value.match(/^(\d+(?:\.\d+)?)\s*%$/);
-  const cap = percent
-    ? room === undefined
-      ? 0
-      : Math.round((room * parseFloat(percent[1])) / 100)
-    : parsePxValue(value);
+  const cap = cssLengthPx(maxWidth, room);
   if (!(cap > 0)) return width;
   if (room !== undefined && cap >= room) return width;
   const shown = width === "full" ? (room ?? Infinity) : width;
-  return cap < shown ? cap : width;
+  if (cap >= shown) return width;
+  const capped = Math.max(cap, cssLengthPx(minWidth, room));
+  if (capped >= shown) return width;
+  return capped;
 }
 
 /**
@@ -767,7 +779,12 @@ function convertImage(
     imageRoom,
     notes,
   );
-  const width = capImageWidth(resolved, styles["max-width"], imageRoom);
+  const width = capImageWidth(
+    resolved,
+    styles["max-width"],
+    styles["min-width"],
+    imageRoom,
+  );
   // A note written for the uncapped width would name the wrong size.
   if (width !== resolved && notes.length > 0) {
     const before = resolved === "full" ? "full width" : `${resolved}px`;
