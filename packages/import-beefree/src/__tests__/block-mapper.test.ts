@@ -1199,7 +1199,17 @@ describe("convertModule", () => {
       );
       expect(label('{{ "}}" }}')).toBe('{{ "}}" }}');
       expect(label("{{ '<x }}_y' }} <b>go</b>")).toBe("{{ '<x }}_y' }} go");
+      expect(label("{{ a<b }}<span>Next</span>")).toBe("{{ a<b }}Next");
       expect(label('{{ a<b title="}} }}')).toBe('{{ a<b title="}} }}');
+    });
+
+    it("finds each comparison token's closer in linear time", () => {
+      expectLinear((n) => {
+        const mod = makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{ a<b }}".repeat(n) },
+        });
+        return () => convertModule(mod, []);
+      }, 4000);
     });
 
     it("strips markup inside a merge token in linear time", () => {

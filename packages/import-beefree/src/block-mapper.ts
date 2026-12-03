@@ -233,9 +233,11 @@ function stripTagsInToken(token: string): string {
 /**
  * Where a merge token's closer starts, or -1. An opening tag inside the token
  * is skipped to its first unquoted `>`, so `title="}}"` doesn't end the
- * token. In the token's own quoted text a `<` is text, not a tag, and the
- * first closer still ends the token, as before. Linear: each position is
- * visited once.
+ * token; reaching an unquoted closer first means the `<` was a comparison
+ * (`a<b }}`), and that closer ends the token. In the token's own quoted text
+ * a `<` is text and the first closer still ends the token. Each position is
+ * visited once, and the fallback search after an unclosed attribute quote
+ * runs once and ends the search, so the scan is linear.
  */
 function findTokenCloser(text: string, from: number, closer: string): number {
   let quote = "";
@@ -251,9 +253,23 @@ function findTokenCloser(text: string, from: number, closer: string): number {
       continue;
     }
     if (char === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
-      const end = findOpenTagEnd(text, i + 1);
-      if (end === -1) return text.indexOf(closer, i + 1);
-      i = end;
+      let attrQuote = "";
+      let j = i + 1;
+      for (; j < text.length; j++) {
+        const c = text[j];
+        if (attrQuote) {
+          if (c === attrQuote) attrQuote = "";
+          continue;
+        }
+        if (c === "'" || c === '"') {
+          attrQuote = c;
+          continue;
+        }
+        if (c === ">") break;
+        if (text.startsWith(closer, j)) return j;
+      }
+      if (j >= text.length) return text.indexOf(closer, i + 1);
+      i = j;
     }
   }
   return -1;
