@@ -205,6 +205,7 @@ function stripTagsInToken(token: string): string {
   // against this token's own closer, so the two passes never disagree.
   const closer = token.slice(-2);
   const memo = new Map<number, TagScanEnd>();
+  const closings = lastClosingTags(token);
   // A comment ends at `-->`, not at a `>` inside it. No `-->` after the last
   // one means the comment is unclosed, decided without another search.
   const lastCommentClose = token.lastIndexOf("-->");
@@ -228,7 +229,12 @@ function stripTagsInToken(token: string): string {
       // A comparison (`a<b }}`), a `<` before another tag, and an unclosed
       // tag stay as text.
       const end = scanTag(token, i + 1, closer, memo);
-      if (end !== null && end !== "notTag" && !end.closer) {
+      if (
+        end !== null &&
+        end !== "notTag" &&
+        !end.closer &&
+        isMarkup(token, i + 1, end.at, closings)
+      ) {
         i = end.at;
         continue;
       }
@@ -264,6 +270,7 @@ function findTokenCloser(
   closer: string,
   lastCommentClose: number,
   memo: Map<number, TagScanEnd>,
+  closings: Map<string, number>,
 ): number {
   let quote = "";
   for (let i = from; i < text.length; i++) {
@@ -292,6 +299,8 @@ function findTokenCloser(
       // opener is read on its own.
       if (end === "notTag") continue;
       if (end.closer) return end.at;
+      // Without markup evidence the `<` is a comparison and reads as text.
+      if (!isMarkup(text, i + 1, end.at, closings)) continue;
       i = end.at;
     }
   }
@@ -349,7 +358,7 @@ function scanTag(
       c === "<" &&
       !inUnquotedValue &&
       !afterEquals &&
-      /[A-Za-z/]/.test(text.charAt(j + 1))
+      (/[A-Za-z/]/.test(text.charAt(j + 1)) || text.startsWith("<!--", j))
     ) {
       result = "notTag";
       break;
@@ -393,6 +402,36 @@ function scanTag(
 
 type TagScanEnd = { closer: boolean; at: number } | "notTag" | null;
 
+const VOID_TAGS = new Set(["br", "hr", "img", "wbr", "input", "meta", "link"]);
+
+/** The last position of each `</name` in `text`, by lowercase name. */
+function lastClosingTags(text: string): Map<string, number> {
+  const last = new Map<string, number>();
+  for (const match of text.matchAll(/<\/([A-Za-z][\w-]*)/g)) {
+    last.set(match[1].toLowerCase(), match.index);
+  }
+  return last;
+}
+
+/**
+ * Whether a candidate tag from `start` (its name) to `end` (its `>`) is
+ * markup and not a comparison like `a<b and c>d`: a void element, a
+ * self-closing tag, or one whose `</name` comes later in the text.
+ */
+function isMarkup(
+  text: string,
+  start: number,
+  end: number,
+  closings: Map<string, number>,
+): boolean {
+  if (text[end - 1] === "/") return true;
+  // Callers scan only from a letter, so a name always matches.
+  const lower = /^[A-Za-z][\w-]*/
+    .exec(text.slice(start, start + 64))![0]
+    .toLowerCase();
+  return VOID_TAGS.has(lower) || (closings.get(lower) ?? -1) > end;
+}
+
 /**
  * Strip markup from a button label while preserving literal operators inside
  * merge tokens. Discard stray `<` or `>` and trailing unterminated tags. Each
@@ -406,6 +445,7 @@ function stripTagsPlain(text: string): string {
   const lastCommentClose = text.lastIndexOf("-->");
   // One tag-scan cache per closer: a scan's outcome depends on the closer.
   const memos = new Map<string, Map<number, TagScanEnd>>();
+  const closings = lastClosingTags(text);
   while (i < text.length) {
     const closer = text.startsWith("{{", i)
       ? "}}"
@@ -420,7 +460,14 @@ function stripTagsPlain(text: string): string {
         memo = new Map();
         memos.set(closer, memo);
       }
-      const end = findTokenCloser(text, i + 2, closer, lastCommentClose, memo);
+      const end = findTokenCloser(
+        text,
+        i + 2,
+        closer,
+        lastCommentClose,
+        memo,
+        closings,
+      );
       if (end !== -1) {
         out += stripTagsInToken(text.slice(i, end + 2));
         i = end + 2;
