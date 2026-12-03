@@ -1200,6 +1200,13 @@ describe("convertModule", () => {
       expect(label('{{ "}}" }}')).toBe('{{ "}}" }}');
       expect(label("{{ '<x }}_y' }} <b>go</b>")).toBe("{{ '<x }}_y' }} go");
       expect(label("{{ a<b }}<span>Next</span>")).toBe("{{ a<b }}Next");
+      expect(label("{{ first<span title=}}>_name</span> }}")).toBe(
+        "{{ first_name }}",
+      );
+      expect(label("{{ first<span title = x}}y>_name</span> }}")).toBe(
+        "{{ first_name }}",
+      );
+      expect(label("{{ a<b c=d }}")).toBe("{{ a<b c=d }}");
       expect(label('{{ a<b title="}} }}')).toBe('{{ a<b title="}} }}');
       expect(label("{{ first<!-- }} -->_name }}")).toBe("{{ first_name }}");
       expect(label("{{ a<!-- }} }}")).toBe("{{ a<!-- }} }}");

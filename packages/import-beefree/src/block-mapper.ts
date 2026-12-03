@@ -275,6 +275,8 @@ function findTokenCloser(
     }
     if (char === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
       let attrQuote = "";
+      let afterEquals = false;
+      let inUnquotedValue = false;
       let j = i + 1;
       for (; j < text.length; j++) {
         const c = text[j];
@@ -282,11 +284,30 @@ function findTokenCloser(
           if (c === attrQuote) attrQuote = "";
           continue;
         }
+        if (c === ">") break;
+        // An unquoted attribute value runs from after `=` to whitespace, and
+        // a closer inside it (`title=}}`) is part of the value.
+        if (afterEquals) {
+          if (/\s/.test(c)) continue;
+          afterEquals = false;
+          if (c === "'" || c === '"') {
+            attrQuote = c;
+            continue;
+          }
+          inUnquotedValue = true;
+        }
+        if (inUnquotedValue) {
+          if (/\s/.test(c)) inUnquotedValue = false;
+          continue;
+        }
         if (c === "'" || c === '"') {
           attrQuote = c;
           continue;
         }
-        if (c === ">") break;
+        if (c === "=") {
+          afterEquals = true;
+          continue;
+        }
         if (text.startsWith(closer, j)) return j;
       }
       if (j >= text.length) return text.indexOf(closer, i + 1);
