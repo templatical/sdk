@@ -15589,7 +15589,7 @@ Most Stripo templates port in 10–20 minutes once you've done one or two. For a
 
 ## Plugin HTML mapping {#plugin-mapping}
 
-Plugin storage is a table tree labelled with `esd-*` classes. Each `esd-structure` becomes a `SectionBlock`; its `esd-container-frame` children are the columns.
+Plugin storage is a table tree labelled with `esd-*` classes. Each `esd-structure` becomes a `SectionBlock`; its `esd-container-frame` children are the columns. A stripe with no `esd-structure` becomes one section from its labelled blocks, in document order with the structured stripes around it. A frame's unlabelled content (custom HTML beside a labelled block) imports too, in source order. An `esd-hidden` frame is not imported and is reported `skipped`.
 
 | Stripo marker | Templatical block | Notes |
 |---|---|---|
@@ -15610,7 +15610,7 @@ Compiled export drops `esd-*` from elements and keeps `es-*` leftovers. Each dir
 
 | Stripo marker | Templatical block | Notes |
 |---|---|---|
-| `es-header` / `es-content` / `es-footer` | one or more `SectionBlock`s | One section per direct row of the stripe's `es-*-body`. A stripe with no `es-*-body` uses its own rows. An empty row is skipped. |
+| `es-header` / `es-content` / `es-footer` | one or more `SectionBlock`s | One section per direct row of the stripe's `es-*-body`. A stripe with no `es-*-body` uses its own rows; a `td` stripe uses the rows of the content table it holds. An empty row is skipped. |
 | Content beside the columns in the same cell | one-column `SectionBlock` | Leading content stays before the column section and trailing content after it. Content that sat between the columns is placed after the column section (`approximated`). Splitting one padded cell into more than one section is `approximated`; the top padding stays on the first section, the bottom on the last, and the sides on each. |
 | 1–4 `es-left` / `es-right` in one row | `columns` from the column count and widths; see Column geometry under [Where the mapping is lossy](#lossy) | Floated tables in that row, including tables nested in a wrapper. Columns nested inside another `es-left` / `es-right` stay inside it. |
 | 5+ floated tables in one row | `columns: "4"` | Extra columns merge into the fourth slot; `approximated`. |
