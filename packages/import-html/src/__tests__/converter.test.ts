@@ -1459,6 +1459,24 @@ describe("convertHtmlTemplate — zero-width images", () => {
     expect(report.entries.some((e) => e.status === "skipped")).toBe(false);
   });
 
+  it("applies max-height and min-height to a zero-width image's spacer", () => {
+    const capped = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/z.png" style="display:block;width:300px;max-width:0;height:40px;max-height:0" />',
+      ),
+    );
+    expect(JSON.stringify(capped.content.blocks)).not.toContain('"spacer"');
+    expect(capped.report.entries.map((e) => e.status)).toContain("skipped");
+    const raised = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/z.png" style="width:300px;max-width:0;height:10px;min-height:30px;max-height:20px" />',
+      ),
+    );
+    expect(JSON.stringify(raised.content.blocks)).toContain(
+      '"type":"spacer","height":30',
+    );
+  });
+
   it("keeps the height a zero-width image takes as a spacer", () => {
     for (const html of [
       '<img src="https://example.com/z.png" style="display:block;width:300px;height:40px;max-width:0" />',

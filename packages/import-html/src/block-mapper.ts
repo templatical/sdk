@@ -790,11 +790,20 @@ const ZERO_LENGTH =
  * style height, else its height attribute. `auto` and no height are 0.
  */
 function zeroWidthImageHeight($img: Cheerio<Element>): number {
-  const style = (getStyles($img).height ?? "").trim();
-  return Math.max(
+  const styles = getStyles($img);
+  const style = (styles.height ?? "").trim();
+  const height = Math.max(
     0,
     style ? parsePxValue(style) : parsePxValue($img.attr("height")),
   );
+  // CSS resolves max(min-height, min(height, max-height)); a px or zero
+  // max-height caps the room the image takes.
+  const maxText = (styles["max-height"] ?? "").trim();
+  const capped =
+    isZeroLength(maxText) || parsePxValue(maxText) > 0
+      ? Math.min(height, Math.max(0, parsePxValue(maxText)))
+      : height;
+  return Math.max(capped, Math.max(0, parsePxValue(styles["min-height"])));
 }
 
 /** A zero-width image that still takes vertical space, as a spacer of that height. */
