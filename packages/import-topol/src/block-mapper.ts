@@ -9,11 +9,14 @@ import {
   createParagraphBlock,
   createSpacerBlock,
   createTitleBlock,
+  findOpenTagEnd,
+  getTagAttrValue,
   roundHundredths,
 } from "@templatical/types";
 import type { Block, BlockStyles } from "@templatical/types";
 import {
   attr,
+  isZeroAlphaRgba,
   numAttr,
   parseAlignment,
   parseBorderStyle,
@@ -69,29 +72,238 @@ function resolved(
  * button's whole row in its fill colour. `buildSection` reads
  * `background-color` itself, since on `mj-section` it is the section's fill.
  */
-export function baseStyles(node: TopolNode): { styles: BlockStyles } {
+export function baseStyles(
+  node: TopolNode,
+  ctx: MapContext,
+): { styles: BlockStyles } {
   const backgroundColor = parseColor(attr(node, "container-background-color"));
+  const localPadding = attr(node, "padding");
+  const side = (name: string) =>
+    attr(node, name) ??
+    (localPadding === undefined
+      ? tagDefault(ctx.style, node.tagName, name)
+      : undefined);
+  const padding = parsePadding({
+    tagName: node.tagName,
+    attributes: {
+      padding: localPadding ?? tagDefault(ctx.style, node.tagName, "padding"),
+      "padding-top": side("padding-top"),
+      "padding-right": side("padding-right"),
+      "padding-bottom": side("padding-bottom"),
+      "padding-left": side("padding-left"),
+    },
+  });
   return {
     styles: {
-      padding: parsePadding(node),
+      padding,
       ...(backgroundColor ? { backgroundColor } : {}),
     },
   };
 }
 
+type TextAlignment = "left" | "center" | "right" | "justify";
+
+function readTextAlignment(node: TopolNode): {
+  value: TextAlignment | undefined;
+  note?: string;
+} {
+  const raw = attr(node, "align");
+  if (raw === undefined) return { value: undefined };
+  const value = raw.trim().toLowerCase();
+  if (
+    value === "left" ||
+    value === "center" ||
+    value === "right" ||
+    value === "justify"
+  )
+    return { value };
+  return {
+    value: "left",
+    note: `Text alignment "${raw}" imported as left.`,
+  };
+}
+
+const ALIGNABLE_TAGS = new Set([
+  "p",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "li",
+  "ul",
+  "ol",
+  "div",
+  "blockquote",
+  "table",
+  "td",
+  "th",
+]);
+const VOID_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
+const COLOR_DECLARATION = /(?:^|;)\s*color\s*:/i;
+const ALIGN_DECLARATION = /(?:^|;)\s*text-align\s*:/i;
+
+/** A literal `<` remains text unless the next character can open markup. */
+function nextMarkupOpen(html: string, from: number): number {
+  let at = html.indexOf("<", from);
+  while (at !== -1) {
+    const next = html[at + 1];
+    const code = html.charCodeAt(at + 1);
+    if (
+      next === "/" ||
+      next === "!" ||
+      (code >= 65 && code <= 90) ||
+      (code >= 97 && code <= 122)
+    )
+      return at;
+    at = html.indexOf("<", at + 1);
+  }
+  return -1;
+}
+
+/** Locate the first real style value, skipping quoted values of other attributes. */
+function styleValueEnd(tag: string, from: number): number | null {
+  const limit = tag.length - 1;
+  let i = from;
+  while (i < limit) {
+    while (i < limit && /[\s/]/.test(tag[i])) i++;
+    const nameStart = i;
+    while (i < limit && !/[\s=/>]/.test(tag[i])) i++;
+    const name = tag.slice(nameStart, i).toLowerCase();
+    while (i < limit && /\s/.test(tag[i])) i++;
+    if (tag[i] !== "=") continue;
+    i++;
+    while (i < limit && /\s/.test(tag[i])) i++;
+    const quote = tag[i];
+    if (quote === '"' || quote === "'") {
+      // findOpenTagEnd already established that this quoted value closes.
+      const end = tag.indexOf(quote, i + 1);
+      if (name === "style") return end;
+      i = end + 1;
+    } else {
+      while (i < limit && !/[\s>]/.test(tag[i])) i++;
+      if (name === "style") return i;
+    }
+  }
+  return null;
+}
+
+/** Preserve existing inline declarations while writing Topol's text defaults onto editable nodes. */
+function paragraphHtmlStyles(
+  html: string,
+  color: string,
+  align: TextAlignment | undefined,
+): string {
+  if (!color && align === undefined) return html;
+  const parts: string[] = [];
+  const stack: Array<{ name: string; colored: boolean }> = [];
+  let cursor = 0;
+  let colored = false;
+  while (cursor < html.length) {
+    const open = nextMarkupOpen(html, cursor);
+    const textEnd = open === -1 ? html.length : open;
+    const run = html.slice(cursor, textEnd);
+    parts.push(
+      color && !colored && run.trim()
+        ? `<span style="color:${color}">${run}</span>`
+        : run,
+    );
+    if (open === -1) break;
+    const terminator = html.startsWith("<!--", open)
+      ? "-->"
+      : html.startsWith("<![CDATA[", open)
+        ? "]]>"
+        : null;
+    if (terminator !== null) {
+      const markerEnd = html.indexOf(
+        terminator,
+        open + (terminator === "-->" ? 4 : 9),
+      );
+      if (markerEnd === -1) {
+        parts.push(html.slice(open));
+        break;
+      }
+      parts.push(html.slice(open, markerEnd + 3));
+      cursor = markerEnd + 3;
+      continue;
+    }
+    const end = findOpenTagEnd(html, open + 1);
+    if (end === -1) {
+      parts.push(html.slice(open));
+      break;
+    }
+    const tag = html.slice(open, end + 1);
+    const close = /^<\/([a-z][a-z0-9-]*)\s*>$/i.exec(tag);
+    if (close) {
+      parts.push(tag);
+      if (stack.at(-1)?.name === close[1].toLowerCase()) stack.pop();
+      colored = stack.at(-1)?.colored ?? false;
+    } else {
+      const start = /^<([a-z][a-z0-9-]*)\b/i.exec(tag);
+      if (start) {
+        const name = start[1].toLowerCase();
+        const declarations =
+          getTagAttrValue(tag.slice(start[0].length, -1), "style") ?? "";
+        if (
+          align !== undefined &&
+          ALIGNABLE_TAGS.has(name) &&
+          !ALIGN_DECLARATION.test(declarations)
+        ) {
+          const insertion = `${declarations && !declarations.endsWith(";") ? ";" : ""}text-align:${align}`;
+          const at = styleValueEnd(tag, start[0].length);
+          if (at !== null) {
+            parts.push(tag.slice(0, at), insertion, tag.slice(at));
+          } else {
+            parts.push(tag.slice(0, -1), ` style="${insertion}">`);
+          }
+        } else {
+          parts.push(tag);
+        }
+        if (!VOID_TAGS.has(name) && !/\/\s*>$/.test(tag)) {
+          colored = colored || COLOR_DECLARATION.test(declarations);
+          stack.push({ name, colored });
+        }
+      } else {
+        parts.push(tag);
+      }
+    }
+    cursor = end + 1;
+  }
+  return parts.join("");
+}
+
 function convertText(node: TopolNode, ctx: MapContext): Converted {
   const inferred = inferTextBlock(node.content);
+  const alignment = readTextAlignment(node);
 
   if (inferred.kind === "paragraph") {
+    const color = parseColor(resolved(node, "color", ctx));
     return {
       block: createParagraphBlock({
-        content: inferred.html,
-        ...baseStyles(node),
+        content: paragraphHtmlStyles(inferred.html, color, alignment.value),
+        ...baseStyles(node, ctx),
       }),
       entry: {
         sourceTag: "mj-text",
         templaticalBlockType: "paragraph",
-        status: "converted",
+        status: alignment.note ? "approximated" : "converted",
+        ...(alignment.note ? { note: alignment.note } : {}),
       },
     };
   }
@@ -102,13 +314,27 @@ function convertText(node: TopolNode, ctx: MapContext): Converted {
     resolved(node, "font-family", ctx, selector),
   );
 
+  const titleAlignment =
+    alignment.value === "justify" ? "left" : (alignment.value ?? "left");
+  const titleAlignmentNote =
+    alignment.value === "justify"
+      ? 'Title alignment "justify" imported as left — titles support left, center and right.'
+      : alignment.note;
+  const notes = [
+    ...(inferred.clampedFrom
+      ? [
+          `Heading level h${inferred.clampedFrom} clamped to 4 — Templatical titles support h1-h4.`,
+        ]
+      : []),
+    ...(titleAlignmentNote ? [titleAlignmentNote] : []),
+  ];
   const block = createTitleBlock({
     content: inferred.inner,
     level: inferred.level,
-    textAlign: parseAlignment(attr(node, "align"), "left"),
+    textAlign: titleAlignment,
     ...(color ? { color } : {}),
     ...(fontFamily ? { fontFamily } : {}),
-    ...baseStyles(node),
+    ...baseStyles(node, ctx),
   });
 
   return {
@@ -116,12 +342,8 @@ function convertText(node: TopolNode, ctx: MapContext): Converted {
     entry: {
       sourceTag: "mj-text",
       templaticalBlockType: "title",
-      status: inferred.clampedFrom ? "approximated" : "converted",
-      ...(inferred.clampedFrom
-        ? {
-            note: `Heading level h${inferred.clampedFrom} clamped to 4 — Templatical titles support h1-h4.`,
-          }
-        : {}),
+      status: notes.length ? "approximated" : "converted",
+      ...(notes.length ? { note: notes.join(" ") } : {}),
     },
   };
 }
@@ -167,9 +389,13 @@ function convertButton(node: TopolNode, ctx: MapContext): Converted | null {
   const text = stripTags(node.content);
   if (!text) return null;
 
-  const backgroundColor = parseColor(
-    resolved(node, "background-color", ctx, "button"),
-  );
+  const rawBackground = resolved(node, "background-color", ctx, "button");
+  const backgroundColor = parseColor(rawBackground);
+  // The button factory has an opaque default, so an explicitly transparent
+  // source fill must be written as the block model's transparent keyword.
+  const transparentFill =
+    rawBackground?.trim().toLowerCase() === "transparent" ||
+    isZeroAlphaRgba(rawBackground);
   const textColor = parseColor(resolved(node, "color", ctx, "button"));
   const fontFamily = canonicalFontStack(
     resolved(node, "font-family", ctx, "button"),
@@ -201,7 +427,11 @@ function convertButton(node: TopolNode, ctx: MapContext): Converted | null {
     block: createButtonBlock({
       text,
       url: attr(node, "href") ?? "",
-      ...(backgroundColor ? { backgroundColor } : {}),
+      ...(transparentFill
+        ? { backgroundColor: "transparent" }
+        : backgroundColor
+          ? { backgroundColor }
+          : {}),
       ...(textColor ? { textColor } : {}),
       ...(fontFamily ? { fontFamily } : {}),
       ...(fontSize !== undefined ? { fontSize } : {}),
@@ -210,7 +440,7 @@ function convertButton(node: TopolNode, ctx: MapContext): Converted | null {
         ? {}
         : { borderRadius: parsePxValue(radiusRaw) }),
       align: parseAlignment(attr(node, "align"), "center"),
-      ...baseStyles(node),
+      ...baseStyles(node, ctx),
     }),
     entry: {
       sourceTag: node.tagName,
@@ -232,7 +462,7 @@ function convertImage(
   const widthPercent = numAttr(node, "widthPercent");
   const pxWidth = numAttr(node, "width");
   const href = attr(node, "href");
-  const base = baseStyles(node);
+  const base = baseStyles(node, ctx);
   // MJML caps an image at its column less its own side padding, so a px width
   // that reaches that renders as "full" does.
   const room =
@@ -267,12 +497,12 @@ function convertImage(
   };
 }
 
-function convertSpacer(node: TopolNode): Converted {
+function convertSpacer(node: TopolNode, ctx: MapContext): Converted {
   const height = attr(node, "height");
   return {
     block: createSpacerBlock({
       ...(height === undefined ? {} : { height: parsePxValue(height) }),
-      ...baseStyles(node),
+      ...baseStyles(node, ctx),
     }),
     entry: {
       sourceTag: "mj-spacer",
@@ -282,7 +512,7 @@ function convertSpacer(node: TopolNode): Converted {
   };
 }
 
-function convertDivider(node: TopolNode): Converted {
+function convertDivider(node: TopolNode, ctx: MapContext): Converted {
   const color = parseColor(attr(node, "border-color"));
   const thickness = attr(node, "border-width");
   return {
@@ -292,7 +522,7 @@ function convertDivider(node: TopolNode): Converted {
       ...(thickness === undefined
         ? {}
         : { thickness: parsePxValue(thickness) }),
-      ...baseStyles(node),
+      ...baseStyles(node, ctx),
     }),
     entry: {
       sourceTag: "mj-divider",
@@ -323,14 +553,14 @@ export function convertLeaf(
     case "mj-gif":
       return convertImage(node, ctx, "mj-gif");
     case "mj-spacer":
-      return convertSpacer(node);
+      return convertSpacer(node, ctx);
     case "mj-divider":
-      return convertDivider(node);
+      return convertDivider(node, ctx);
     default:
       return {
         block: createHtmlBlock({
           content: JSON.stringify(node),
-          ...baseStyles(node),
+          ...baseStyles(node, ctx),
         }),
         entry: {
           sourceTag: node.tagName,

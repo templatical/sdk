@@ -82,8 +82,23 @@ function rgbToHex(r: number, g: number, b: number): string {
   return `#${hex(r)}${hex(g)}${hex(b)}`;
 }
 
+const RGB_COLOR =
+  /^rgb(a?)\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/;
+
+/** Use the same parsed alpha for transparent button fills as for colors. */
+export function isZeroAlphaRgba(value: string | undefined): boolean {
+  const rgb = RGB_COLOR.exec(value?.trim().toLowerCase() ?? "");
+  return (
+    rgb !== null &&
+    rgb[1] === "a" &&
+    rgb[5] !== undefined &&
+    Number(rgb[5]) === 0
+  );
+}
+
 /**
- * Normalize a colour to 6-digit lowercase hex.
+ * Normalize an opaque colour to 6-digit lowercase hex. A partly transparent
+ * rgba() value stays in CSS form so its alpha is not lost.
  *
  * Returns `""` for transparent/inherit/none and for anything unrecognised —
  * the empty string is the block model's "unset", which the colour pickers
@@ -99,11 +114,15 @@ export function parseColor(value: string | undefined): string {
     const [, r, g, b] = trimmed;
     return `#${r}${r}${g}${g}${b}${b}`;
   }
-  const rgb = trimmed.match(
-    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[\d.]+\s*)?\)$/,
-  );
-  if (rgb) return rgbToHex(+rgb[1], +rgb[2], +rgb[3]);
-  return NAMED_COLORS[trimmed] ?? "";
+  const rgb = RGB_COLOR.exec(trimmed);
+  if (rgb) {
+    const alpha = rgb[5] === undefined ? 1 : Number(rgb[5]);
+    if (!Number.isFinite(alpha)) return "";
+    if (rgb[1] === "a" && alpha === 0) return "";
+    if (rgb[1] === "a" && alpha > 0 && alpha < 1) return trimmed;
+    return rgbToHex(+rgb[2], +rgb[3], +rgb[4]);
+  }
+  return Object.hasOwn(NAMED_COLORS, trimmed) ? NAMED_COLORS[trimmed] : "";
 }
 
 function expandShorthand(value: string | undefined): SpacingValue {
