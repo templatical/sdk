@@ -94,10 +94,10 @@ describe("standalone visual source", () => {
     expect(source).toContain("config.provider");
   });
 
-  it("unmounts a prior app after awaits, not before", () => {
+  it("disposes the prior app after translations load", () => {
     const source = readSrc("standalone/visual.ts");
     const awaitIndex = source.indexOf("await loadMediaTranslations");
-    const unmountGuard = source.indexOf("if (appInstance)");
+    const unmountGuard = source.indexOf("disposeCurrent();");
     expect(awaitIndex).toBeGreaterThan(0);
     expect(unmountGuard).toBeGreaterThan(awaitIndex);
   });
@@ -155,6 +155,7 @@ describe("standalone visual", () => {
       unmount: ReturnType<typeof vi.fn>;
     }>;
     throwOnMount?: Error;
+    onBeforeReady?: () => void;
   }) {
     const { h: mockH, createApp: mockCreateApp } = await import("vue");
     vi.mocked(mockH).mockImplementation(
@@ -174,6 +175,7 @@ describe("standalone visual", () => {
           if (options?.throwOnMount) {
             throw options.throwOnMount;
           }
+          options?.onBeforeReady?.();
           (capturedProps?.onReady as (() => void) | undefined)?.();
         }),
         unmount: vi.fn(),
@@ -254,6 +256,26 @@ describe("standalone visual", () => {
     expect(apps[0].unmount).toHaveBeenCalledTimes(1);
   });
 
+  it("rejects an init unmounted during mount even if a late ready event arrives", async () => {
+    await mockTranslations();
+    let mountedApp!: {
+      mount: ReturnType<typeof vi.fn>;
+      unmount: ReturnType<typeof vi.fn>;
+    };
+    await mockApp({
+      onMount: (app) => {
+        mountedApp = app;
+      },
+      onBeforeReady: () => unmountFn(),
+    });
+    const container = document.createElement("div");
+
+    await expect(
+      initFn({ container, provider: fakeProvider() }),
+    ).rejects.toThrow("Media library init cancelled");
+    expect(mountedApp.unmount).toHaveBeenCalledTimes(1);
+  });
+
   it("unmount is idempotent after first call", async () => {
     await mockTranslations();
     const apps: Array<{
@@ -285,7 +307,7 @@ describe("standalone visual", () => {
     expect(apps[1].mount).toHaveBeenCalledWith(container);
   });
 
-  it("concurrent init calls do not orphan first app", async () => {
+  it("keeps the latest init when translations finish out of order", async () => {
     let resolveFirst!: (v: unknown) => void;
     let resolveSecond!: (v: unknown) => void;
     const firstTranslations = new Promise((r) => {
@@ -310,13 +332,53 @@ describe("standalone visual", () => {
     const firstInit = initFn({ container, provider: fakeProvider() });
     const secondInit = initFn({ container, provider: fakeProvider() });
 
-    resolveFirst({});
-    await new Promise((r) => setTimeout(r, 10));
     resolveSecond({});
-    await Promise.all([firstInit, secondInit]);
+    await secondInit;
+    resolveFirst({});
+    await expect(firstInit).rejects.toThrow("cancelled");
 
-    expect(apps[0].unmount).toHaveBeenCalled();
-    expect(apps[1].mount).toHaveBeenCalledWith(container);
+    expect(apps).toHaveLength(1);
+    expect(apps[0].mount).toHaveBeenCalledWith(container);
+    expect(apps[0].unmount).not.toHaveBeenCalled();
+  });
+
+  it("an old instance cannot unmount its replacement", async () => {
+    await mockTranslations();
+    const apps: Array<{
+      mount: ReturnType<typeof vi.fn>;
+      unmount: ReturnType<typeof vi.fn>;
+    }> = [];
+    await mockApp({ apps });
+    const container = document.createElement("div");
+
+    const first = await initFn({ container, provider: fakeProvider() });
+    const second = await initFn({ container, provider: fakeProvider() });
+    first.unmount();
+
+    expect(apps[0].unmount).toHaveBeenCalledTimes(1);
+    expect(apps[1].unmount).not.toHaveBeenCalled();
+    second.unmount();
+    expect(apps[1].unmount).toHaveBeenCalledTimes(1);
+  });
+
+  it("public unmount cancels an init waiting for translations", async () => {
+    let resolveTranslations!: (value: unknown) => void;
+    await mockTranslations(
+      () =>
+        new Promise((resolve) => {
+          resolveTranslations = resolve;
+        }),
+    );
+    await mockApp();
+    const container = document.createElement("div");
+
+    const pending = initFn({ container, provider: fakeProvider() });
+    unmountFn();
+    await expect(pending).rejects.toThrow("cancelled");
+    resolveTranslations({});
+    await Promise.resolve();
+    const { createApp } = await import("vue");
+    expect(createApp).not.toHaveBeenCalled();
   });
 
   it("resolves with an instance whose setTheme applies CSS variables to the container", async () => {
@@ -352,6 +414,20 @@ describe("standalone visual", () => {
 
     await expect(initFn({ container, provider: fakeProvider() })).rejects.toBe(
       mountError,
+    );
+  });
+
+  it("rejects when createApp itself throws", async () => {
+    await mockTranslations();
+    const createError = new Error("createApp blew up");
+    const { createApp: mockCreateApp } = await import("vue");
+    vi.mocked(mockCreateApp).mockImplementation(() => {
+      throw createError;
+    });
+    const container = document.createElement("div");
+
+    await expect(initFn({ container, provider: fakeProvider() })).rejects.toBe(
+      createError,
     );
   });
 

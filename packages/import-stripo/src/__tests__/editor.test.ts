@@ -65,6 +65,66 @@ function sizedFrame(
 }
 
 describe("editor pipeline", () => {
+  it("resolves an unlabelled percentage image beside a labelled block against its column", () => {
+    const html = structureDoc(
+      `<table class="es-left" align="left"><tr><td class="esd-container-frame"><img src="https://example.com/half.png" width="50%"><div class="esd-block-button"><a class="es-button" href="https://example.com/go">Go</a></div></td></tr></table>
+<table class="es-right" align="right"><tr><td class="esd-container-frame"><div class="esd-block-text"><p>Other column</p></div></td></tr></table>`,
+    );
+    const { content, report } = convertStripoTemplate(html);
+    const section = sections(content.blocks)[0];
+    expect(section.columns).toBe("2");
+    expect(section.children[0][0]).toMatchObject({ type: "image", width: 150 });
+    expect(section.children[0][1].type).toBe("button");
+    expect(
+      report.entries.filter((entry) => entry.templaticalBlockType === "image"),
+    ).toEqual([
+      {
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image width 50% imported as 150px, which keeps its size on a phone.",
+      },
+    ]);
+  });
+
+  it("reports a hidden frame inside a structureless stripe once", () => {
+    const html = `<html><body><div class="esd-stripe"><div><div class="esd-container-frame esd-hidden"><p>Secret</p></div><div class="esd-container-frame"><p>Visible</p></div></div></div></body></html>`;
+    const { content, report } = convertStripoTemplate(html);
+    expect(JSON.stringify(sections(content.blocks))).toContain("Visible");
+    expect(JSON.stringify(content.blocks)).not.toContain("Secret");
+    expect(
+      report.entries.filter(
+        (entry) => entry.sourceTag === "esd-container-frame",
+      ),
+    ).toEqual([
+      {
+        sourceTag: "esd-container-frame",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "Hidden frame omitted.",
+      },
+    ]);
+  });
+
+  it("does not report a hidden structure frame twice after the zero-frame fallback", () => {
+    const html = structureDoc(
+      '<div class="esd-container-frame esd-hidden"><p>Secret</p></div>',
+    );
+    const { content, report } = convertStripoTemplate(html);
+    expect(sections(content.blocks)[0].children).toEqual([[]]);
+    expect(
+      report.entries.filter(
+        (entry) => entry.sourceTag === "esd-container-frame",
+      ),
+    ).toEqual([
+      {
+        sourceTag: "esd-container-frame",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "Hidden frame omitted.",
+      },
+    ]);
+  });
   it("maps esd-structure container-frames to two columns", () => {
     const { content, report } = convertStripoTemplate(editorTwoCol);
     const secs = sections(content.blocks);
