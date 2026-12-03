@@ -96,6 +96,26 @@ describe("quoteFontFamily / normalizeFontStack", () => {
     expect(normalizeFontStack(`"A", "B", C`)).toBe("'A', 'B', C");
   });
 
+  it("escapes a double quote inside a family so the stack stays one attribute value", () => {
+    const attack = `'Foo" onmouseover="alert(1)'`;
+    const normalized = normalizeFontStack(attack);
+
+    expect(normalized).toBe("'Foo\\22  onmouseover=\\22 alert(1)'");
+    expect(normalized.includes('"')).toBe(false);
+    expect(parseFontFamilies(normalized)).toEqual([
+      { name: 'Foo" onmouseover="alert(1)', quoted: true },
+    ]);
+    expect(canonicalFontStack(attack)).toBe(normalized);
+    expect(
+      resolveFontStack('Foo"Bar', {
+        customFonts: [
+          { name: 'Foo"Bar', url: "https://fonts.example/foo.css" },
+        ],
+        defaultFallback: "Arial, sans-serif",
+      }),
+    ).toBe("'Foo\\22 Bar', Arial, sans-serif");
+  });
+
   it("returns an empty string for no font", () => {
     expect(normalizeFontStack("inherit")).toBe("");
     expect(normalizeFontStack(undefined)).toBe("");
