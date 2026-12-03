@@ -4,6 +4,7 @@ import type {
   BlockVisibility,
   SectionBlock,
   SectionWrapper,
+  SpacingValue,
 } from "@templatical/types";
 import {
   parseColor,
@@ -130,6 +131,8 @@ function buildSection(node: EasyEmailProNode, map: MapContext): Converted {
       );
     }
   }
+  const narrowGroup = narrowGroupNote(plan.group, sectionWidth, map);
+  if (narrowGroup) reasons.push(narrowGroup);
 
   const section = createSectionBlock();
   section.columns = layout;
@@ -255,13 +258,18 @@ export function applyWrapper(
   const sections = blocks.filter(isSection);
   if (sections.length === 0) return;
 
-  const { wrapper, notes } = readWrapper(node, map);
+  const { wrapper, notes, styled } = readWrapper(node, map);
   const wrapperPaints = Boolean(
     wrapper.backgroundColor || wrapper.backgroundImage,
   );
+  // One section holds one band. When this band adds styling and the section
+  // already has a band, the outer one wins and the inner styling is named.
+  const dropped = new Map<SectionBlock, string>();
   for (const section of sections) {
-    const lifted =
-      section.wrapper?.fullWidth === true ? section.wrapper : undefined;
+    const inner = section.wrapper;
+    const lifted = inner?.fullWidth === true ? inner : undefined;
+    // An unstyled band must not wipe a wrapper the inner conversion painted.
+    if (!lifted && inner && !styled) continue;
     // A full-width section inside this wrapper does not bleed past it, unless
     // the wrapper is itself the viewport band and paints nothing of its own.
     if (lifted && wrapper.fullWidth === true && !wrapperPaints) {
@@ -289,6 +297,9 @@ export function applyWrapper(
           position: { ...image.position },
         };
       }
+    } else if (inner && styled) {
+      const drop = droppedInnerNote(inner);
+      if (drop) dropped.set(section, drop);
     }
     section.wrapper = cloneWrapper(wrapper);
   }
@@ -317,6 +328,25 @@ export function applyWrapper(
       entry.status = "approximated";
       entry.note = [entry.note, ...notes].filter(Boolean).join(" ");
     }
+  }
+  const sectionEntries = entries.filter(
+    (entry) => entry.templaticalBlockType === "section",
+  );
+  for (let index = 0; index < sections.length; index++) {
+    const extra = dropped.get(sections[index]!);
+    if (!extra) continue;
+    const entry = sectionEntries[index];
+    if (!entry) {
+      entries.push({
+        sourceTag: node.type ?? "standard-wrapper",
+        templaticalBlockType: "section",
+        status: "approximated",
+        note: extra,
+      });
+      continue;
+    }
+    entry.status = "approximated";
+    entry.note = [entry.note, extra].filter(Boolean).join(" ");
   }
 }
 
@@ -352,6 +382,8 @@ function collectSlots(section: EasyEmailProNode): {
   leftovers: EasyEmailProNode[];
   grouped: boolean;
   mixed: boolean;
+  /** The sole column group, when the section is exactly that group. */
+  group?: EasyEmailProNode;
 } {
   const kids = structuralChildren(section);
 
@@ -360,13 +392,15 @@ function collectSlots(section: EasyEmailProNode): {
   }
 
   if (kids.length === 1 && kids[0].type === "standard-group") {
-    const groupKids = structuralChildren(kids[0]);
+    const group = kids[0];
+    const groupKids = structuralChildren(group);
     if (groupKids.every((kid) => kid.type === "standard-column")) {
       return {
         columns: groupKids,
         leftovers: [],
         grouped: true,
         mixed: false,
+        group,
       };
     }
   }
@@ -527,7 +561,7 @@ function sectionFill(
 function readWrapper(
   node: EasyEmailProNode,
   map: MapContext,
-): { wrapper: SectionWrapper; notes: string[] } {
+): { wrapper: SectionWrapper; notes: string[]; styled: boolean } {
   const backgroundColor = parseColor(
     readAttr(node, "background-color", map.resolve),
   );
@@ -539,16 +573,87 @@ function readWrapper(
     map.contentWidth,
   );
   const fullWidth = readAttr(node, "full-width", map.resolve) === "full-width";
+  const borderRadius = radius !== undefined && radius > 0 ? radius : undefined;
   return {
     wrapper: {
       ...(backgroundColor ? { backgroundColor } : {}),
       padding,
-      ...(radius !== undefined && radius > 0 ? { borderRadius: radius } : {}),
+      ...(borderRadius !== undefined ? { borderRadius } : {}),
       ...(background ? { backgroundImage: background.image } : {}),
       ...(fullWidth ? { fullWidth: true } : {}),
     },
     notes: background?.notes ?? [],
+    styled: Boolean(
+      backgroundColor ||
+      background ||
+      fullWidth ||
+      borderRadius ||
+      paddingStyled(padding),
+    ),
   };
+}
+
+/** A non-zero side is padding the band actually adds. */
+function paddingStyled(padding: SpacingValue): boolean {
+  for (const side of [
+    padding.top,
+    padding.right,
+    padding.bottom,
+    padding.left,
+  ]) {
+    if (side !== 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Styles on `inner` that assigning the outer band drops. A zero-padding
+ * wrapper with nothing else adds none, so replacing it is not a loss.
+ */
+function droppedInnerNote(inner: SectionWrapper): string | undefined {
+  const parts: string[] = [];
+  if (inner.backgroundColor) {
+    parts.push(`background ${noteValue(inner.backgroundColor)}`);
+  }
+  if (inner.backgroundImage) parts.push("background image");
+  if (inner.borderRadius) {
+    parts.push(`border radius ${noteValue(inner.borderRadius)}px`);
+  }
+  if (inner.padding && paddingStyled(inner.padding)) parts.push("padding");
+  if (parts.length === 0) return undefined;
+  return `Dropped the inner wrapper's ${parts.join(", ")}; the outer band's styling is kept.`;
+}
+
+/**
+ * A sole group's explicit width is the box its columns share. Templatical
+ * columns always fill the section, so a narrower group cannot be kept: the
+ * layout stays and the loss is reported. Unset, at least 100%, or a px width
+ * that fills the known section is that group's full width. A px width with
+ * no known section is left alone, because it may already be that full width.
+ */
+function narrowGroupNote(
+  group: EasyEmailProNode | undefined,
+  sectionWidth: number | undefined,
+  map: MapContext,
+): string | undefined {
+  if (!group) return undefined;
+  const raw = readAttr(group, "width", map.resolve);
+  if (isUnset(raw)) return undefined;
+  const text = String(raw).trim();
+  if (text.toLowerCase().endsWith("px")) {
+    const px = parsePx(text);
+    if (px === undefined || sectionWidth === undefined || px >= sectionWidth) {
+      return undefined;
+    }
+    return groupWidthLoss(text);
+  }
+  const percent = parsePercent(text);
+  if (percent === null || percent >= 100) return undefined;
+  return groupWidthLoss(text);
+}
+
+function groupWidthLoss(text: string): string {
+  return `Group width ${noteValue(text)} is narrower than the section; Templatical columns fill the section.`;
 }
 
 function sectionEntry(
