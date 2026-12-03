@@ -201,6 +201,10 @@ function stripTagsInToken(token: string): string {
   let out = "";
   let quote = "";
   let closes = true;
+  // Opening tags end where `findTokenCloser` found them to: the same scan,
+  // against this token's own closer, so the two passes never disagree.
+  const closer = token.slice(-2);
+  const memo = new Map<number, TagScanEnd>();
   // A comment ends at `-->`, not at a `>` inside it. No `-->` after the last
   // one means the comment is unclosed, decided without another search.
   const lastCommentClose = token.lastIndexOf("-->");
@@ -220,12 +224,17 @@ function stripTagsInToken(token: string): string {
       i = token.indexOf("-->", i + 4) + 2;
       continue;
     }
-    if (closes && char === "<" && /[A-Za-z/!]/.test(token.charAt(i + 1))) {
-      // An opening tag ends at its first unquoted `>`, so `title=">"` stays
-      // inside the tag; a closing tag or comment has no attributes to skip.
-      const close = /[A-Za-z]/.test(token.charAt(i + 1))
-        ? findOpenTagEnd(token, i + 1)
-        : token.indexOf(">", i + 2);
+    if (char === "<" && /[A-Za-z]/.test(token.charAt(i + 1))) {
+      // A comparison (`a<b }}`), a `<` before another tag, and an unclosed
+      // tag stay as text.
+      const end = scanTag(token, i + 1, closer, memo);
+      if (end !== null && end !== "notTag" && !end.closer) {
+        i = end.at;
+        continue;
+      }
+    } else if (closes && char === "<" && /[/!]/.test(token.charAt(i + 1))) {
+      // A closing tag or comment has no attributes to skip.
+      const close = token.indexOf(">", i + 2);
       if (close !== -1) {
         i = close;
         continue;
@@ -279,6 +288,9 @@ function findTokenCloser(
       // A tag that never closes reads the `<` as text: the next closer ends
       // the token.
       if (end === null) return text.indexOf(closer, i + 1);
+      // Another tag opens first: this `<` was a comparison, and the next
+      // opener is read on its own.
+      if (end === "notTag") continue;
       if (end.closer) return end.at;
       i = end.at;
     }
@@ -289,7 +301,8 @@ function findTokenCloser(
 /**
  * Where a tag scan from `start` ends: at a token `closer` outside any
  * attribute value (`closer: true`, the `<` was a comparison), at the tag's
- * `>`, or null when the tag never closes. The outcome depends only on the
+ * `>`, `"notTag"` when another tag opens first, or null when the tag never
+ * closes. The outcome depends only on the
  * position and the scan state, so every (position, state) a scan passes is
  * cached in `memo` and a later scan that reaches one takes its answer:
  * however many tokens' scans overlap, each (position, state) is walked once.
@@ -330,6 +343,17 @@ function scanTag(
       result = { closer: false, at: j };
       break;
     }
+    // A tag can't hold another tag's opener outside a quoted value, so
+    // `a<b<strong>` is a comparison followed by a tag.
+    if (
+      c === "<" &&
+      !inUnquotedValue &&
+      !afterEquals &&
+      /[A-Za-z/]/.test(text.charAt(j + 1))
+    ) {
+      result = "notTag";
+      break;
+    }
     // An unquoted attribute value runs from after `=` to whitespace, and a
     // closer inside it (`title=}}`) is part of the value.
     if (afterEquals) {
@@ -367,7 +391,7 @@ function scanTag(
   return result;
 }
 
-type TagScanEnd = { closer: boolean; at: number } | null;
+type TagScanEnd = { closer: boolean; at: number } | "notTag" | null;
 
 /**
  * Strip markup from a button label while preserving literal operators inside
