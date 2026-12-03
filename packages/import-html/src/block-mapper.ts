@@ -754,8 +754,7 @@ function capImageWidth(
   const shown = width === "full" ? (room ?? Infinity) : width;
   if (cap >= shown) return width;
   const capped = Math.max(cap, cssLengthPx(minWidth, room));
-  if (capped >= shown) return width;
-  return capped;
+  return room !== undefined && capped >= room ? "full" : capped;
 }
 
 /**

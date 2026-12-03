@@ -493,6 +493,18 @@ describe("convertElement — images", () => {
           600,
         ).block.width,
       ).toBe(300);
+      expect(
+        image(
+          '<img src="x" style="width:300px;min-width:400px;max-width:200px" />',
+          600,
+        ).block.width,
+      ).toBe(400);
+      expect(
+        image(
+          '<img src="x" style="width:300px;min-width:700px;max-width:200px" />',
+          600,
+        ).block.width,
+      ).toBe("full");
       const autoCapped = image(
         '<img src="x" style="width:auto;max-width:180px" />',
         600,
