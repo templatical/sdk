@@ -76,11 +76,19 @@ function attributesOf(openTag: string): { name: string; value: string }[] {
   return attrs;
 }
 
-/** One `style` attribute, and no attribute the payload tried to inject. */
-function expectClosedStyle(html: string, tag: string): string {
+/**
+ * One `style` attribute, and no attribute the payload tried to inject. A
+ * payload whose quote is dropped or CSS-escaped leaves no `&quot;` to find;
+ * pass `escapedQuote: false` for that case.
+ */
+function expectClosedStyle(
+  html: string,
+  tag: string,
+  { escapedQuote = true }: { escapedQuote?: boolean } = {},
+): string {
   expect(html).not.toContain('" onmouseover=');
   expect(html).not.toContain('"onmouseover=');
-  expect(html).toContain("&quot;");
+  if (escapedQuote) expect(html).toContain("&quot;");
   const open = firstOpenTag(html, tag);
   const attrs = attributesOf(open);
   const styles = attrs.filter((attr) => attr.name === "style");
@@ -2207,11 +2215,11 @@ describe("convertModule", () => {
         [...content.matchAll(/<td\b[^>]*>/g)].find((match) =>
           match[0].includes("font-family"),
         )?.[0] ?? "";
-      expect(expectClosedStyle(textCell, "td")).toBe(
-        "vertical-align: middle; color: red&amp;; font-family: 'Evil&quot;X', sans-serif; font-size: 15px;",
+      expect(expectClosedStyle(textCell, "td", { escapedQuote: false })).toBe(
+        "vertical-align: middle; color: red&amp;; font-family: 'Evil\\22 X', sans-serif; font-size: 15px;",
       );
       expect(findStyleAttr(textCell)?.value).toBe(
-        "vertical-align: middle; color: red&; font-family: 'Evil\"X', sans-serif; font-size: 15px;",
+        "vertical-align: middle; color: red&; font-family: 'Evil\\22 X', sans-serif; font-size: 15px;",
       );
       expect(content).not.toContain("onmouseover");
       expect(content).not.toContain("&amp;amp;");
@@ -5508,10 +5516,10 @@ describe("convertModule", () => {
           "font-family": "'Evil\"X', sans-serif",
         });
         expect(expectClosedStyle(html, "span")).toBe(
-          "color: red&quot; onmouseover=&quot;c; font-family: 'Evil&quot;X', sans-serif; letter-spacing: 1px&quot;onmouseover=&quot;x",
+          "color: red&quot; onmouseover=&quot;c; font-family: 'Evil\\22 X', sans-serif; letter-spacing: 1px&quot;onmouseover=&quot;x",
         );
         expect(findStyleAttr(firstOpenTag(html, "span"))?.value).toBe(
-          'color: red" onmouseover="c; font-family: \'Evil"X\', sans-serif; letter-spacing: 1px"onmouseover="x',
+          'color: red" onmouseover="c; font-family: \'Evil\\22 X\', sans-serif; letter-spacing: 1px"onmouseover="x',
         );
       });
 
