@@ -295,6 +295,18 @@ export function imageHtml(attrs: Attrs, ctx: ConvertContext): string {
   return linkedHtml(ctx.$.html($img), attrs.href, attrs.target, ctx);
 }
 
+/**
+ * mj-navbar-link's base-url concatenation, including absolute and empty hrefs.
+ * A link with no href stays without one: MJML would write the base followed
+ * by the text "undefined".
+ */
+export function navbarHref(
+  href: string | undefined,
+  baseUrl: string | undefined,
+): string | undefined {
+  return baseUrl && href !== undefined ? `${baseUrl}${href}` : href;
+}
+
 /** The MJML tags a fallback flattens, in first-seen order for its report note. */
 export function fallbackTagList($el: Cheerio<Element>): string {
   const seen = new Set<string>();
@@ -326,19 +338,33 @@ function fallbackHtml($el: Cheerio<Element>, ctx: ConvertContext): string {
       );
     } else if (tag === "mj-table") {
       const $table = ctx.$("<table></table>");
+      if (attrs.role !== undefined) $table.attr("role", attrs.role);
       $table.append($node.contents());
       $node.replaceWith($table);
     } else if (tag === "mj-navbar-link") {
+      const $navbar = $node.parent("mj-navbar") as Cheerio<Element>;
+      const baseUrl = resolveAttributes($navbar, ctx.cascade)["base-url"];
       $node.replaceWith(
-        linkedHtml($node.html()!, attrs.href, attrs.target, ctx),
+        linkedHtml(
+          $node.html()!,
+          navbarHref(attrs.href, baseUrl),
+          attrs.target,
+          ctx,
+        ),
       );
     } else if (tag === "mj-social-element") {
       // The icon goes inside the element's own link, so it carries none.
       const { href: _href, ...iconAttrs } = attrs;
       const icon = imageHtml(iconAttrs, ctx);
-      $node.replaceWith(
-        linkedHtml(icon + $node.html()!, attrs.href, attrs.target, ctx),
-      );
+      // MJML has named default icons; without an imported src, keep the link visible.
+      const content =
+        !icon && !$node.text().trim()
+          ? ctx
+              .$("<span>")
+              .text(attrs.name?.trim() || "social")
+              .html()!
+          : icon + $node.html()!;
+      $node.replaceWith(linkedHtml(content, attrs.href, attrs.target, ctx));
     } else if (tag === "mj-divider") {
       $node.replaceWith("<hr>");
     } else if (tag === "mj-spacer") {

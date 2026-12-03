@@ -1203,6 +1203,53 @@ describe("the fallback ladder", () => {
     ).toBe('<a href="https://x.test/me"><img src="x.png" alt="X">Follow</a>');
   });
 
+  it("uses the parent navbar base URL inside accordion fallback HTML", () => {
+    const { result } = convert(
+      '<mj-accordion><mj-accordion-text><mj-navbar base-url="https://shop.test"><mj-navbar-link href="/buy">Buy</mj-navbar-link><mj-navbar-link href="https://other.test/x">Other</mj-navbar-link><mj-navbar-link href="">Home</mj-navbar-link></mj-navbar></mj-accordion-text></mj-accordion>',
+      "mj-accordion",
+    );
+
+    expect((result!.block as { content: string }).content).toBe(
+      '<a href="https://shop.test/buy">Buy</a><a href="https://shop.testhttps://other.test/x">Other</a><a href="https://shop.test">Home</a>',
+    );
+  });
+
+  it("preserves and escapes a resolved table role in fallback HTML", () => {
+    const { result } = convert(
+      '<mj-accordion><mj-accordion-text><mj-table role="presentation &amp; layout"><tr><td>Cell</td></tr></mj-table></mj-accordion-text></mj-accordion>',
+      "mj-accordion",
+    );
+
+    expect((result!.block as { content: string }).content).toBe(
+      '<table role="presentation &amp; layout"><tr><td>Cell</td></tr></table>',
+    );
+  });
+
+  it("preserves an inherited mj-table role in fallback HTML", () => {
+    const { ctx, $ } = ctxFor(
+      '<mjml><mj-head><mj-attributes><mj-table role="presentation" /></mj-attributes></mj-head><mj-body><mj-accordion><mj-accordion-text><mj-table><tr><td>Cell</td></tr></mj-table></mj-accordion-text></mj-accordion></mj-body></mjml>',
+    );
+    const $accordion = $(
+      "mj-body mj-accordion",
+    ).first() as unknown as Cheerio<Element>;
+    const result = oneBlock(convertElement($accordion, ctx));
+
+    expect((result!.block as { content: string }).content).toBe(
+      '<table role="presentation"><tr><td>Cell</td></tr></table>',
+    );
+  });
+
+  it("gives icon-only social links without a usable image visible text", () => {
+    const { result } = convert(
+      '<mj-accordion><mj-accordion-text><mj-social><mj-social-element name="facebook" href="https://fb.test/me" /><mj-social-element name="linkedin" src=" " href="https://li.test/me" /><mj-social-element name="github" href="https://gh.test/me">Follow</mj-social-element><mj-social-element href="https://site.test/me" /></mj-social></mj-accordion-text></mj-accordion>',
+      "mj-accordion",
+    );
+
+    expect((result!.block as { content: string }).content).toBe(
+      '<a href="https://fb.test/me">facebook</a><a href="https://li.test/me">linkedin</a><a href="https://gh.test/me">Follow</a><a href="https://site.test/me">social</a>',
+    );
+  });
+
   it("compiles a nested unknown widget's image to a visible image", async () => {
     const source =
       '<mjml><mj-body><mj-section><mj-column><mj-widget><mj-image src="widget.png" alt="Widget" /></mj-widget></mj-column></mj-section></mj-body></mjml>';

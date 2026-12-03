@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import {
   elementIdIssues,
   createDefaultTemplateContent,
@@ -460,6 +461,48 @@ describe("mj-navbar", () => {
       templaticalBlockType: "menu",
       status: "converted",
     });
+  });
+
+  it("matches MJML 5 navbar base URL concatenation for relative, absolute and empty hrefs", async () => {
+    const navbar =
+      '<mj-navbar base-url="https://shop.test"><mj-navbar-link href="/buy">Buy</mj-navbar-link><mj-navbar-link href="https://other.test/x">Other</mj-navbar-link><mj-navbar-link href="">Home</mj-navbar-link></mj-navbar>';
+    const { result } = convert(navbar, "mj-navbar");
+    const urls = (result.block as MenuBlock).items.map((item) => item.url);
+    const mjml2html = createRequire(
+      new URL("../../../renderer/package.json", import.meta.url),
+    )("mjml") as (source: string) => Promise<{ html: string }>;
+    const compiled = await mjml2html(
+      `<mjml><mj-body><mj-section><mj-column>${navbar}</mj-column></mj-section></mj-body></mjml>`,
+    );
+    const $compiled = load(compiled.html);
+    const compiledUrls = $compiled("a.mj-link")
+      .toArray()
+      .map((link) => $compiled(link).attr("href"));
+
+    expect(urls).toEqual([
+      "https://shop.test/buy",
+      "https://shop.testhttps://other.test/x",
+      "https://shop.test",
+    ]);
+    expect(compiledUrls).toEqual(urls);
+  });
+
+  it("keeps an absent href empty under a navbar base URL", () => {
+    const { result } = convert(
+      '<mj-navbar base-url="https://shop.test"><mj-navbar-link>Plain</mj-navbar-link></mj-navbar>',
+      "mj-navbar",
+    );
+
+    expect((result.block as MenuBlock).items[0].url).toBe("");
+  });
+
+  it("keeps an absent href empty when a navbar has no base URL", () => {
+    const { result } = convert(
+      "<mj-navbar><mj-navbar-link>Plain</mj-navbar-link></mj-navbar>",
+      "mj-navbar",
+    );
+
+    expect((result.block as MenuBlock).items[0].url).toBe("");
   });
 
   it("does not read the document's mj-attributes cascade as its own font-family", () => {
