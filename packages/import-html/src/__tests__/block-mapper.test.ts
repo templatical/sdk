@@ -505,6 +505,31 @@ describe("convertElement — images", () => {
           600,
         ).block.width,
       ).toBe("full");
+      expect(
+        image(
+          '<img src="x" style="width:300px;min-width:400px;max-width:500px" />',
+          600,
+        ).block.width,
+      ).toBe(400);
+      expect(
+        image('<img src="x" style="width:100px;min-width:400px" />', 600).block
+          .width,
+      ).toBe(400);
+      expect(
+        image(
+          '<img src="x" style="width:100px;max-width:200px;min-width:400px" />',
+          600,
+        ).block.width,
+      ).toBe(400);
+      const raised = image(
+        '<img src="x" style="width:50%;max-width:200px;min-width:700px" />',
+        600,
+      );
+      expect(raised.block.width).toBe("full");
+      expect(raised.entry).toMatchObject({
+        status: "approximated",
+        note: "Image width 50% raised by min-width 700px; imported as full width, which keeps its size on a phone.",
+      });
       const autoCapped = image(
         '<img src="x" style="width:auto;max-width:180px" />',
         600,

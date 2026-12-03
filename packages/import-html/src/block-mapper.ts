@@ -736,25 +736,26 @@ function cssLengthPx(
 }
 
 /**
- * Apply CSS `max-width` and then `min-width` to a resolved image width, as a
- * browser does: `width: 100%; max-width: 200px` shows at 200px, and a
- * `min-width` above that cap wins over it. A percentage is a share of `room`
- * and applies only when `room` is known. A cap at or above the room changes
- * nothing.
+ * The width a browser uses for a resolved image width under CSS `max-width`
+ * and `min-width`: max(min-width, min(width, max-width)). A percentage is a
+ * share of `room` and applies only when `room` is known. `by` names the
+ * constraint that changed the width, or is null when neither did.
  */
-function capImageWidth(
+function constrainImageWidth(
   width: ImageBlock["width"],
   maxWidth: string | undefined,
   minWidth: string | undefined,
   room: number | undefined,
-): ImageBlock["width"] {
-  const cap = cssLengthPx(maxWidth, room);
-  if (!(cap > 0)) return width;
-  if (room !== undefined && cap >= room) return width;
+): { width: ImageBlock["width"]; by: "max-width" | "min-width" | null } {
   const shown = width === "full" ? (room ?? Infinity) : width;
-  if (cap >= shown) return width;
-  const capped = Math.max(cap, cssLengthPx(minWidth, room));
-  return room !== undefined && capped >= room ? "full" : capped;
+  const cap = cssLengthPx(maxWidth, room);
+  const capped = cap > 0 ? Math.min(shown, cap) : shown;
+  const floor = cssLengthPx(minWidth, room);
+  const used = Math.max(floor, capped);
+  if (used === shown) return { width, by: null };
+  const by = used === floor ? "min-width" : "max-width";
+  if (room !== undefined && used >= room) return { width: "full", by };
+  return { width: used, by };
 }
 
 /**
@@ -778,18 +779,21 @@ function convertImage(
     imageRoom,
     notes,
   );
-  const width = capImageWidth(
+  const constrained = constrainImageWidth(
     resolved,
     styles["max-width"],
     styles["min-width"],
     imageRoom,
   );
-  // A note written for the uncapped width would name the wrong size.
-  if (width !== resolved && notes.length > 0) {
-    const before = resolved === "full" ? "full width" : `${resolved}px`;
+  const width = constrained.width;
+  // A note written for the unconstrained width would name the wrong size.
+  if (constrained.by && notes.length > 0) {
+    const label = (value: ImageBlock["width"]) =>
+      value === "full" ? "full width" : `${value}px`;
+    const verb = constrained.by === "min-width" ? "raised" : "capped";
     notes[notes.length - 1] = notes[notes.length - 1].replace(
-      `imported as ${before}`,
-      `capped by max-width ${styles["max-width"]!.trim()}; imported as ${width}px`,
+      `imported as ${label(resolved)}`,
+      `${verb} by ${constrained.by} ${styles[constrained.by]!.trim()}; imported as ${label(width)}`,
     );
   }
   // The style wins over the attribute, as it does in a browser: a responsive
