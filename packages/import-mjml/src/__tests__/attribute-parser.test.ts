@@ -120,6 +120,7 @@ describe("isTransparentColor", () => {
       "#0000",
       "#ffffff00",
       "rgba(0, 0, 0, 0)",
+      "hwb(0 0% 0% / 0)",
       "rgba(255,255,255,0.0)",
       "rgb(0 0 0 / 0)",
       "rgb(0 0 0 / 0%)",

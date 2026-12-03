@@ -199,11 +199,9 @@ function convertTable(
   // Only the outer table's own rows: a nested table stays inside its cell's
   // markup. cheerio's default parser puts every row in a thead / tbody /
   // tfoot, and children() keeps them in document order.
-  const $rows = $inner("body")
-    .children("table")
-    .first()
-    .children("thead, tbody, tfoot")
-    .children("tr");
+  const $table = $inner("body").children("table").first();
+  const $rows = $table.children("thead, tbody, tfoot").children("tr");
+  const local = readTableStyle($table.attr("style"));
 
   const rows: TableRowData[] = $rows.toArray().map((rowEl) => ({
     id: generateId(),
@@ -222,16 +220,19 @@ function convertTable(
   // ownAttr, not attrs directly — same cascade-vs-own distinction as
   // convertTitle above: table.ts also emits color/font-family only when the
   // block sets its own (renderers/table.ts:34,29).
-  const color = parseColor(ownAttr(attrs, "color", "mj-text", cascade));
-  const fontSize = parsePxValue(attrs["font-size"]);
+  // The table's own style wins over the mj-text's, as it does in a browser.
+  const color = parseColor(
+    local.color ?? ownAttr(attrs, "color", "mj-text", cascade),
+  );
+  const fontSize = parsePxValue(local.fontSize ?? attrs["font-size"]);
   const fontFamily = canonicalFontStack(
-    ownAttr(attrs, "font-family", "mj-text", cascade),
+    local.fontFamily ?? ownAttr(attrs, "font-family", "mj-text", cascade),
   );
 
   const block = createTableBlock({
     rows,
     hasHeaderRow,
-    textAlign: parseAlignment(attrs.align, "left"),
+    textAlign: parseAlignment(local.textAlign ?? attrs.align, "left"),
     ...(color ? { color } : {}),
     ...(fontSize > 0 ? { fontSize } : {}),
     ...(fontFamily ? { fontFamily } : {}),
@@ -243,9 +244,54 @@ function convertTable(
     entry: {
       sourceTag: "mj-text",
       templaticalBlockType: "table",
-      status: "converted",
+      ...(local.dropped.length > 0
+        ? {
+            status: "approximated" as const,
+            note: `Table styles ${local.dropped.join(", ")} cannot be represented by a table block.`,
+          }
+        : { status: "converted" as const }),
     },
   };
+}
+
+/**
+ * A `<table>`'s own style, split into what a table block holds (colour,
+ * alignment, font, size) and the declarations it drops. The renderer's own
+ * `width: 100%; border-collapse: collapse;` is the block's shape already, so
+ * it isn't a loss.
+ */
+function readTableStyle(style: string | undefined): {
+  color?: string;
+  textAlign?: string;
+  fontFamily?: string;
+  fontSize?: string;
+  dropped: string[];
+} {
+  const read: ReturnType<typeof readTableStyle> = { dropped: [] };
+  for (const match of (style ?? "").matchAll(
+    /(?:^|;)\s*([-\w]+)\s*:\s*([^;]*)/g,
+  )) {
+    const name = match[1].toLowerCase();
+    const value = match[2].trim();
+    const lower = value.toLowerCase();
+    if (name === "width" && lower === "100%") continue;
+    if (name === "border-collapse" && lower === "collapse") continue;
+    if (name === "color" && parseColor(value) && colorOpacity(value) >= 1) {
+      read.color = value;
+    } else if (
+      name === "text-align" &&
+      ["left", "center", "right"].includes(lower)
+    ) {
+      read.textAlign = lower;
+    } else if (name === "font-family" && canonicalFontStack(value)) {
+      read.fontFamily = value;
+    } else if (name === "font-size" && parsePxValue(value) > 0) {
+      read.fontSize = value;
+    } else {
+      read.dropped.push(name);
+    }
+  }
+  return read;
 }
 
 function menuLabelNode(node: AnyNode): boolean {

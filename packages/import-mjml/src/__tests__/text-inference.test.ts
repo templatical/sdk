@@ -411,6 +411,42 @@ describe("table inference", () => {
     });
   });
 
+  it("keeps a split table's own colour, alignment and font", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="color:#ff0000;text-align:right;font-family:Georgia;font-size:13px;width:100%;border-collapse:collapse"><tr><td>10</td></tr></table>',
+    );
+
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#ff0000",
+      textAlign: "right",
+      fontFamily: "Georgia",
+      fontSize: 13,
+    });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
+  it("reports table styles a table block can't keep", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="background-color:#ffff00;color:rgba(255,0,0,0.5)"><tr><td>10</td></tr></table>',
+    );
+
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "table",
+      status: "approximated",
+      note: "Table styles background-color, color cannot be represented by a table block.",
+    });
+  });
+
+  it("keeps an unstyled split table native and converted", () => {
+    const { results } = convert(
+      "<h2>Offer</h2><table><tr><td>10</td></tr></table>",
+    );
+    expect(results[1]!.block!.type).toBe("table");
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
   it("keeps nested table markup in its outer cell exactly once", () => {
     const { result } = convert(
       "<table><tr><td>Outer<table><tr><td>Inner</td></tr></table></td></tr><tr><td>Last</td></tr></table>",

@@ -92,7 +92,7 @@ export function parseColor(value: string | undefined): string {
 
 /**
  * A CSS colour's opacity from 0 to 1: the alpha of a hex (`#rgba`,
- * `#rrggbbaa`) or functional (`rgba()`, `hsl(… / 50%)`) colour, 0 for
+ * `#rrggbbaa`) or functional (`rgba()`, `hsl(… / 50%)`, `hwb(… / 0)`) colour, 0 for
  * `transparent`, and 1 for anything else. `parseColor` drops the alpha, so
  * ask this before it.
  */
@@ -110,7 +110,7 @@ export function colorOpacity(value: string | undefined): number {
       : Number.parseInt(hex[2]!, 16) / 255;
   }
 
-  const fn = /^(?:rgb|hsl)a?\((.*)\)$/.exec(color);
+  const fn = /^(?:rgba?|hsla?|hwb)\((.*)\)$/.exec(color);
   if (!fn) return 1;
   const alpha = fn[1].includes("/") ? fn[1].split("/")[1] : fn[1].split(",")[3];
   if (alpha === undefined) return 1;
