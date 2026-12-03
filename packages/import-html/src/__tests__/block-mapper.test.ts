@@ -528,7 +528,7 @@ describe("convertElement — images", () => {
       expect(raised.block.width).toBe("full");
       expect(raised.entry).toMatchObject({
         status: "approximated",
-        note: "Image width 50% raised by min-width 700px; imported as full width, which keeps its size on a phone.",
+        note: "Image width 50% raised by min-width 700px; imported as full width.",
       });
       const pinned = image(
         '<img src="x" style="width:50%;max-width:200px;min-width:200px" />',
@@ -566,6 +566,24 @@ describe("convertElement — images", () => {
         image('<img src="x" style="width:100px;min-width:300px" />', 600).entry
           .status,
       ).toBe("converted");
+      const statedCapped = image(
+        '<img src="x" width="100" style="width:auto;max-width:50px" />',
+        600,
+      );
+      expect(statedCapped.block.width).toBe(50);
+      expect(statedCapped.entry).toMatchObject({
+        status: "approximated",
+        note: "Image width auto uses an unavailable intrinsic size; capped by max-width 50px; imported as 50px.",
+      });
+      const percentFull = image(
+        '<img src="x" style="width:100px;min-width:100%" />',
+        600,
+      );
+      expect(percentFull.block.width).toBe("full");
+      expect(percentFull.entry).toMatchObject({
+        status: "approximated",
+        note: "Image min-width 100% imported as full width.",
+      });
       const autoCapped = image(
         '<img src="x" style="width:auto;max-width:180px" />',
         600,

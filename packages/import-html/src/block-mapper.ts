@@ -788,22 +788,28 @@ function convertImage(
     imageRoom,
   );
   const width = constrained.width;
-  const label = (value: ImageBlock["width"]) =>
-    value === "full" ? "full width" : `${value}px`;
+  // Only a px width keeps its size on a phone; full width follows the column.
+  const outcome = (value: ImageBlock["width"]) =>
+    value === "full"
+      ? "imported as full width."
+      : `imported as ${value}px, which keeps its size on a phone.`;
   if (constrained.by) {
     const value = styles[constrained.by]!.trim();
     if (notes.length > 0) {
-      // A note written for the unconstrained width would name the wrong size.
+      // The note's outcome was written for the unconstrained width, so the
+      // whole outcome is rewritten: its size and its explanation both change.
       const verb = constrained.by === "min-width" ? "raised" : "capped";
-      notes[notes.length - 1] = notes[notes.length - 1].replace(
-        `imported as ${label(resolved)}`,
-        `${verb} by ${constrained.by} ${value}; imported as ${label(width)}`,
-      );
+      const last = notes[notes.length - 1];
+      const cause = last.slice(0, last.indexOf("imported as "));
+      const phone = last.endsWith("keeps its size on a phone.");
+      notes[notes.length - 1] =
+        `${cause}${verb} by ${constrained.by} ${value}; ` +
+        (phone || width === "full"
+          ? outcome(width)
+          : `imported as ${width}px.`);
     } else if (value.endsWith("%")) {
       // A percentage stored as px no longer follows the column on a phone.
-      notes.push(
-        `Image ${constrained.by} ${value} imported as ${label(width)}, which keeps its size on a phone.`,
-      );
+      notes.push(`Image ${constrained.by} ${value} ${outcome(width)}`);
     }
   }
   // The style wins over the attribute, as it does in a browser: a responsive
