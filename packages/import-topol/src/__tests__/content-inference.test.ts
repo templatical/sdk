@@ -36,6 +36,13 @@ describe("inferTextBlock", () => {
     });
   });
 
+  it("does not read two headings of the same level as one title", () => {
+    expect(inferTextBlock("<h1>A</h1><h1>B</h1>")).toEqual({
+      kind: "paragraph",
+      html: "<h1>A</h1><h1>B</h1>",
+    });
+  });
+
   it("does not read a heading with a sibling as a title", () => {
     expect(inferTextBlock("<h1>A</h1><p>B</p>")).toEqual({
       kind: "paragraph",
@@ -108,6 +115,22 @@ describe("stripTags", () => {
     expect(stripTags("<p>Ben &amp; Jerry&#39;s &lt;3 &nbsp;you</p>")).toBe(
       "Ben & Jerry's <3 you",
     );
+  });
+
+  it("decodes decimal and hexadecimal numeric entities", () => {
+    expect(stripTags("Save &#38; continue")).toBe("Save & continue");
+    expect(stripTags("Save &#x26; continue")).toBe("Save & continue");
+    expect(stripTags("Save &#X26; continue")).toBe("Save & continue");
+    expect(stripTags("&#38;lt;")).toBe("&lt;");
+    expect(stripTags("&copy;")).toBe("&copy;");
+  });
+
+  it("leaves numeric entities that are not unicode scalar values", () => {
+    expect(stripTags("&#0;")).toBe("&#0;");
+    expect(stripTags("&#x0;")).toBe("&#x0;");
+    expect(stripTags("&#xD800;")).toBe("&#xD800;");
+    expect(stripTags("&#x110000;")).toBe("&#x110000;");
+    expect(stripTags("&#x1F600;")).toBe("😀");
   });
 
   it("returns an empty string for missing input", () => {
