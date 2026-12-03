@@ -339,7 +339,9 @@ function markCropApplied(
 ): void {
   baselineCoordinates = submitted;
   hasModifiedCrop.value = latestCrop ? !sameBox(latestCrop, submitted) : false;
+  // A crop still pending has to be exported again, so it keeps the limits.
   if (
+    !hasModifiedCrop.value &&
     maxWidth.value === submittedMaxWidth &&
     maxHeight.value === submittedMaxHeight
   ) {

@@ -1788,6 +1788,7 @@ describe("useMediaLibrary", () => {
       await batch;
       expect(onError).toHaveBeenCalledWith(failure);
       expect(create).toHaveBeenCalledTimes(1);
+      expect(lib.uploadProgress.value).toBeNull();
     });
 
     it("does not fire onCreated when create rejects", async () => {

@@ -287,6 +287,8 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
         if (disposed) return;
         uploadProgress.value = { current: 0, total: files.length };
         for (let i = 0; i < files.length; i++) {
+          // A create that rejected after the library closed lands here.
+          if (disposed) return;
           uploadProgress.value = { current: i + 1, total: files.length };
           try {
             const input: MediaCreateInput = { file: files[i] };
