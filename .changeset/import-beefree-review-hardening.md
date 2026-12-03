@@ -9,3 +9,4 @@ Fix `@templatical/import-beefree` defects found in a full review of the package:
 - A `<` in text no longer stops merge-tag decoding unless it starts markup, and a literal `<` or `>` inside a merge tag survives when the markup around it is removed.
 - Merge tags in an Icons module's `href`, `src`, `alt`, `title` and `target` keep `&`, `<` and `>` decoded, as the sender reads them; text outside merge tags stays escaped, and an escaped label stays text.
 - An unknown module's paragraph or list payload is kept as HTML (`html-fallback`) instead of being dropped.
+- Markup that splits a merge token in a button label (`{{ first<strong>_name</strong> }}`) is removed, skipping quoted attribute values, while operators and quoted text inside the token stay.
