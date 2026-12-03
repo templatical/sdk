@@ -5,14 +5,25 @@ export type InferredText =
   | { kind: "title"; level: HeadingLevel; inner: string; clampedFrom?: number }
   | { kind: "paragraph"; html: string };
 
-/**
- * A single heading element wrapping the whole content, captured with its level
- * and inner markup. Anchored at both ends so a heading with a sibling does not
- * match — that case is a paragraph.
- */
-const SOLE_HEADING = /^<h([1-6])(?:\s[^>]*)?>([\s\S]*)<\/h\1>$/i;
-
 const BLOCK_ROOT = /^<(p|h[1-6]|ul|ol|blockquote|div|table)\b/i;
+
+/**
+ * A heading that is the whole fragment. The first closing tag of its level
+ * has to finish the string, so a second block — including another heading of
+ * the same level — stays a paragraph. Inline markup inside the heading stays.
+ */
+function soleHeading(html: string): { source: number; inner: string } | null {
+  const open = /^<h([1-6])\b/i.exec(html);
+  if (open === null) return null;
+  const source = Number(open[1]);
+  const tagEnd = findOpenTagEnd(html, open[0].length);
+  if (tagEnd < 0) return null;
+  const close = `</h${source}>`;
+  const closeAt = html.toLowerCase().indexOf(close, tagEnd + 1);
+  if (closeAt < 0) return null;
+  if (html.slice(closeAt + close.length).trim() !== "") return null;
+  return { source, inner: html.slice(tagEnd + 1, closeAt).trim() };
+}
 
 /**
  * Resolve a Chamaileon `attrs.text` string to a Title or a Paragraph.
@@ -26,14 +37,14 @@ export function inferTextBlock(content: string | undefined): InferredText {
   const trimmed = (content ?? "").trim();
   if (trimmed === "") return { kind: "paragraph", html: "<p></p>" };
 
-  const heading = trimmed.match(SOLE_HEADING);
+  const heading = soleHeading(trimmed);
   if (heading) {
-    const source = Number(heading[1]);
+    const source = heading.source;
     const level = Math.min(source, 4) as HeadingLevel;
     return {
       kind: "title",
       level,
-      inner: heading[2].trim(),
+      inner: heading.inner,
       ...(source > 4 ? { clampedFrom: source } : {}),
     };
   }
@@ -54,6 +65,46 @@ const ENTITIES: Record<string, string> = {
   "&nbsp;": " ",
 };
 
+/** Line-break and block tags. One of these is a word boundary; an inline tag is not. */
+const BREAK_TAGS = new Set([
+  "br",
+  "p",
+  "div",
+  "blockquote",
+  "li",
+  "ul",
+  "ol",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "table",
+  "thead",
+  "tbody",
+  "tr",
+  "td",
+  "th",
+]);
+
+function isNameChar(char: string): boolean {
+  const code = char.charCodeAt(0);
+  return (
+    (code >= 65 && code <= 90) ||
+    (code >= 97 && code <= 122) ||
+    (code >= 48 && code <= 57)
+  );
+}
+
+function isBreakTag(html: string, open: number, tagEnd: number): boolean {
+  let i = open + 1;
+  if (html[i] === "/") i += 1;
+  const start = i;
+  while (i < tagEnd && isNameChar(html.charAt(i))) i += 1;
+  return BREAK_TAGS.has(html.slice(start, i).toLowerCase());
+}
+
 /**
  * Remove every `<tag>` from `html`, keeping the text between them.
  *
@@ -69,6 +120,11 @@ const ENTITIES: Record<string, string> = {
  * included — is emitted as-is, matching what `/<[^>]*>/g` does with
  * malformed markup: it can never complete a match without a `>`, so the
  * text is left untouched from that point on.
+ *
+ * A line break or a block tag becomes a space. The caller collapses
+ * whitespace afterwards, so `Buy<br>now` and `<p>Buy</p><p>now</p>` stay two
+ * words. An inline tag is not a boundary: `Buy<strong>now</strong>` stays
+ * one word.
  */
 function removeTags(html: string): string {
   let out = "";
@@ -85,6 +141,7 @@ function removeTags(html: string): string {
       out += html.substring(open);
       break;
     }
+    if (isBreakTag(html, open, tagEnd)) out += " ";
     i = tagEnd + 1;
   }
   return out;
