@@ -344,6 +344,9 @@ function markCropApplied(
   submittedMaxHeight: number | undefined,
 ): void {
   baselineCoordinates = submitted;
+  // `change` is debounced, so read the box the cropper shows right now.
+  const current = cropperRef.value?.getResult().coordinates;
+  if (current) latestCrop = roundBox(current);
   hasModifiedCrop.value = latestCrop ? !sameBox(latestCrop, submitted) : false;
   const limitsUnchanged =
     maxWidth.value === submittedMaxWidth &&

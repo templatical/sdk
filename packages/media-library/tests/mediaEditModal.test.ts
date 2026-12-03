@@ -744,6 +744,83 @@ describe("MediaEditModal failures stay visible", () => {
     },
   );
 
+  it("settles a replace that lands after the dialog was reopened with no crop box", async () => {
+    const cropA = { left: 10, top: 20, width: 100, height: 80 };
+    resizeCanvas.mockImplementation((canvas) => canvas);
+    let finish!: (result: MediaEditSaveResult) => void;
+    const save = vi.fn<MediaEditSave>(
+      () =>
+        new Promise<MediaEditSaveResult>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { wrapper } = mountEdit(createAsset(), { save });
+    await nextTick();
+    await loadImage(wrapper);
+    await moveCrop(wrapper, cropA);
+    cropGetResult.mockImplementation(() => ({
+      canvas: SOURCE_CANVAS,
+      coordinates: cropA,
+    }));
+
+    buttonByText("Save").click();
+    await nextTick();
+    await wrapper.setProps({ visible: false });
+    await wrapper.setProps({ visible: true });
+    cropGetResult.mockImplementation(() => ({
+      canvas: SOURCE_CANVAS,
+      coordinates: null as never,
+    }));
+    finish("replaced");
+    await flushPromises();
+
+    save.mockImplementationOnce(async () => "saved");
+    buttonByText("Save").click();
+    await flushPromises();
+    expect(save.mock.calls[1][3]).toBeUndefined();
+    expect(canvasToFile).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the max width when the crop moved before its change event arrived", async () => {
+    const cropA = { left: 10, top: 20, width: 100, height: 80 };
+    const cropB = { left: 40, top: 50, width: 600, height: 400 };
+    const canvasA = { width: 100, height: 80 } as HTMLCanvasElement;
+    const canvasB = { width: 600, height: 400 } as HTMLCanvasElement;
+    resizeCanvas.mockImplementation((canvas) => canvas);
+    let finish!: (result: MediaEditSaveResult) => void;
+    const save = vi.fn<MediaEditSave>(
+      () =>
+        new Promise<MediaEditSaveResult>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { wrapper } = mountEdit(createAsset(), { save });
+    await nextTick();
+    await loadImage(wrapper);
+    await moveCrop(wrapper, cropA);
+    await typeMaxWidth("300");
+    cropGetResult.mockImplementation(() => ({
+      canvas: canvasA,
+      coordinates: cropA,
+    }));
+
+    buttonByText("Save").click();
+    await nextTick();
+
+    // The box moved, but the debounced change event hasn't fired yet.
+    cropGetResult.mockImplementation(() => ({
+      canvas: canvasB,
+      coordinates: cropB,
+    }));
+    finish("replaced");
+    await flushPromises();
+
+    save.mockImplementationOnce(async () => "saved");
+    buttonByText("Save").click();
+    await flushPromises();
+    expect(resizeCanvas).toHaveBeenLastCalledWith(canvasB, 300, undefined);
+  });
+
   it("keeps the submitted max width for a crop changed while saving", async () => {
     const cropA = { left: 10, top: 20, width: 100, height: 80 };
     const cropB = { left: 40, top: 50, width: 600, height: 400 };
