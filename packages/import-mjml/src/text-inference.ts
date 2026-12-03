@@ -19,7 +19,12 @@ import type {
   MenuItemData,
   TableRowData,
 } from "@templatical/types";
-import { parseAlignment, parseColor, parsePxValue } from "./attribute-parser";
+import {
+  colorOpacity,
+  parseAlignment,
+  parseColor,
+  parsePxValue,
+} from "./attribute-parser";
 import {
   ownAttr,
   readParagraphGap,
@@ -135,7 +140,12 @@ function convertTitle(
     }))
     .filter(({ name, value }) => {
       if (rendererStyle(name, value)) return false;
-      if (name === "color") return value !== "inherit" && !parseColor(value);
+      // A title colour is opaque, so a see-through one can't be kept.
+      if (name === "color") {
+        return (
+          value !== "inherit" && (!parseColor(value) || colorOpacity(value) < 1)
+        );
+      }
       if (name === "text-align") {
         return (
           value !== "inherit" && !["left", "center", "right"].includes(value)
@@ -648,7 +658,12 @@ function mixedHeadingOrTable(html: string): TextPart[] | null {
         flush();
         const $caption = $inner(kid).children("caption").first();
         if ($caption.length > 0) {
-          parts.push({ kind: "flow", html: `<p>${$caption.html()!}</p>` });
+          // The caption's own styles move to its paragraph, which keeps them.
+          const style = $caption.attr("style")?.trim();
+          const open = style
+            ? `<p style="${style.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">`
+            : "<p>";
+          parts.push({ kind: "flow", html: `${open}${$caption.html()!}</p>` });
         }
         parts.push({ kind: "table", html: nodeHtml($inner, kid) });
         continue;

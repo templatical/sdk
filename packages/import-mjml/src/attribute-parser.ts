@@ -91,26 +91,37 @@ export function parseColor(value: string | undefined): string {
 }
 
 /**
- * Whether a CSS colour paints nothing: `transparent`, or an alpha of 0 in a
- * hex (`#rgba`, `#rrggbbaa`) or functional (`rgba()`, `hsl(… / 0%)`) colour.
- * `parseColor` drops the alpha, so ask this before it.
+ * A CSS colour's opacity from 0 to 1: the alpha of a hex (`#rgba`,
+ * `#rrggbbaa`) or functional (`rgba()`, `hsl(… / 50%)`) colour, 0 for
+ * `transparent`, and 1 for anything else. `parseColor` drops the alpha, so
+ * ask this before it.
  */
-export function isTransparentColor(value: string | undefined): boolean {
-  if (!value) return false;
+export function colorOpacity(value: string | undefined): number {
+  if (!value) return 1;
   const color = value.trim().toLowerCase();
-  if (color === "transparent") return true;
+  if (color === "transparent") return 0;
 
   const hex = /^#(?:[0-9a-f]{3}([0-9a-f])|[0-9a-f]{6}([0-9a-f]{2}))$/.exec(
     color,
   );
-  if (hex) return /^0+$/.test(hex[1] ?? hex[2]!);
+  if (hex) {
+    return hex[1] !== undefined
+      ? Number.parseInt(hex[1], 16) / 15
+      : Number.parseInt(hex[2]!, 16) / 255;
+  }
 
   const fn = /^(?:rgb|hsl)a?\((.*)\)$/.exec(color);
-  if (!fn) return false;
+  if (!fn) return 1;
   const alpha = fn[1].includes("/") ? fn[1].split("/")[1] : fn[1].split(",")[3];
-  if (alpha === undefined) return false;
+  if (alpha === undefined) return 1;
   const opacity = Number.parseFloat(alpha);
-  return Number.isFinite(opacity) && opacity <= 0;
+  if (!Number.isFinite(opacity)) return 1;
+  return alpha.trim().endsWith("%") ? opacity / 100 : opacity;
+}
+
+/** Whether a CSS colour paints nothing: an opacity of 0 or below. */
+export function isTransparentColor(value: string | undefined): boolean {
+  return colorOpacity(value) <= 0;
 }
 
 /**

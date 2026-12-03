@@ -177,6 +177,24 @@ describe("title inference", () => {
     });
   });
 
+  it("reports a heading colour whose alpha a title can't keep", () => {
+    const status = (color: string) =>
+      convert(`<h2 style="color:${color}">Offer</h2>Details`).results[0]!.entry;
+
+    expect(status("rgba(255,0,0,0)")).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "approximated",
+      note: "Heading styles color cannot be represented by a title.",
+    });
+    expect(status("rgba(255,0,0,0.5)").status).toBe("approximated");
+    expect(status("#ff000080").status).toBe("approximated");
+    expect(status("rgb(255 0 0 / 50%)").status).toBe("approximated");
+    expect(status("rgb(255,0,0)").status).toBe("converted");
+    expect(status("rgba(255,0,0,1)").status).toBe("converted");
+    expect(status("#ff0000").status).toBe("converted");
+  });
+
   it("gives the outer vertical padding to the first and last split blocks only", () => {
     const { results } = convert(
       "<h2>Offer</h2>Ends Friday",
@@ -361,6 +379,18 @@ describe("table inference", () => {
       "converted",
       "converted",
     ]);
+  });
+
+  it("keeps a split table caption's own styles on its paragraph", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table><caption style="color:#ff0000;text-align:right">Prices</caption><tr><td>10</td></tr></table>',
+    );
+
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content: '<p style="color:#ff0000;text-align:right">Prices</p>',
+    });
+    expect(results[1]!.entry.status).toBe("converted");
   });
 
   it("keeps nested table markup in its outer cell exactly once", () => {
