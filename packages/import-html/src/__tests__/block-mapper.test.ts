@@ -378,6 +378,15 @@ describe("convertElement — images", () => {
       expect(convertElement($el, $, undefined)!.block.type).toBe("image");
     });
 
+    it("leaves a full-width image with a smaller min-width alone in a fractional column", () => {
+      const { block, entry } = image(
+        '<img src="x" style="width:100%;min-width:100px" />',
+        300.5,
+      );
+      expect(block.width).toBe("full");
+      expect(entry.status).toBe("converted");
+    });
+
     it("reads a long zero-like max-width in linear time", () => {
       expectLinear((n) => {
         const html = `<img src="x" style="width:300px;max-width:${"0".repeat(n)}x" />`;

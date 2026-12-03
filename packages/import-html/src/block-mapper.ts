@@ -772,7 +772,11 @@ function constrainImageWidth(
   // An image block can't hold a zero width; the caller keeps the width and
   // reports it.
   if (used <= 0) return { width, by: null, drawsNothing: true };
-  if (used === shown) return { width, by: null, drawsNothing: false };
+  // `used` is rounded, so compare it with the rounded shown width: a
+  // fractional column room is not a change.
+  if (used === Math.round(shown)) {
+    return { width, by: null, drawsNothing: false };
+  }
   // The constraint that sets the final width names it: a floor that lifts a
   // capped width decides it, even when the result stays under the stated width.
   const by = floor > capped ? "min-width" : "max-width";
