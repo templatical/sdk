@@ -150,11 +150,16 @@ function blocksInContainer(
       return;
     }
     if (!tokenStartingWith($el, "esd-block-")) return;
+    // A label inside a hidden part is dropped with that part, so it splits
+    // nothing: its visible ancestors keep their own markup.
+    const ancestors: Element[] = [];
     let parent = node.parent as Element;
     while (parent !== $frame[0]) {
-      split.add(parent);
+      if (isHidden($(parent) as Cheerio<Element>)) return;
+      ancestors.push(parent);
       parent = parent.parent as Element;
     }
+    for (const ancestor of ancestors) split.add(ancestor);
     split.add(node);
   });
   if (split.size === 0 && !hasHidden) {
@@ -189,13 +194,28 @@ function blocksInContainer(
   return out;
 }
 
-/** An element's markup without its hidden (`esd-hidden`) descendants. */
+/**
+ * An element's markup without its hidden (`esd-hidden`) descendants. An
+ * element that held only hidden parts gives nothing, so an emptied layout
+ * table doesn't import as a block.
+ */
 function visibleHtml($el: Cheerio<Element>, $: CheerioAPI): string {
   const $copy = $el.clone();
+  let pruned = false;
   $copy.find("[class]").each((_, node) => {
     const $node = $(node) as Cheerio<Element>;
-    if (isHidden($node)) $node.remove();
+    if (isHidden($node)) {
+      $node.remove();
+      pruned = true;
+    }
   });
+  if (
+    pruned &&
+    $copy.text().trim() === "" &&
+    $copy.find("img, a, hr, video, iframe").length === 0
+  ) {
+    return "";
+  }
   return $.html($copy);
 }
 

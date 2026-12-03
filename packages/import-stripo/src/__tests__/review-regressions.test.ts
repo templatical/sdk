@@ -130,6 +130,28 @@ describe("unlabelled frame content beside hidden or labelled parts", () => {
     expect(html).toContain('<b class=\\"lead\\">kept</b>');
   });
 
+  it("keeps an element whole when a labelled block sits inside a hidden part of it", () => {
+    const { content } = convertStripoTemplate(
+      frame(
+        '<p>First <b>bold<span class="esd-hidden"><i class="esd-block-text">X</i></span></b></p>',
+      ),
+    );
+    const html = contents(content.blocks).join("");
+    expect(html).toContain("<p>First <b>bold</b></p>");
+    expect(html).not.toContain("X");
+  });
+
+  it("drops a hidden sibling of a labelled block", () => {
+    const { content } = convertStripoTemplate(
+      frame(
+        '<div><span class="esd-hidden">Secret</span><div class="esd-block-text"><p>Shown</p></div></div>',
+      ),
+    );
+    const html = contents(content.blocks).join("");
+    expect(html).toContain("<p>Shown</p>");
+    expect(html).not.toContain("Secret");
+  });
+
   it("keeps escaped text as text beside a labelled block", () => {
     const { content } = convertStripoTemplate(
       frame(
