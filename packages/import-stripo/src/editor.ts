@@ -167,7 +167,7 @@ function blocksInContainer(
   }
   let pending = "";
   const flush = () => {
-    if (pending.trim()) out.push(...blocksFromHtml(pending, ctx));
+    if (pending.trim()) out.push(...blocksFromHtml(pending, ctx, room));
     pending = "";
   };
   const visit = (node: AnyNode) => {
@@ -399,6 +399,17 @@ export function convertEditor(html: string, ctx: ConvertCtx): Block[] {
         out.push(sectionFromStructure($structure, $, ctx));
       return;
     }
+    // Structureless stripes never enter sectionFromStructure's frame filter.
+    $stripe.find("[class~='esd-container-frame']").each((_, frame) => {
+      if (isHidden($(frame) as Cheerio<Element>))
+        pushEntry(
+          ctx,
+          "esd-container-frame",
+          null,
+          "skipped",
+          "Hidden frame omitted.",
+        );
+    });
     const image = resolveSectionImage({
       structure: null,
       body: null,

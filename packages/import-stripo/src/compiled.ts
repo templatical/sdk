@@ -88,6 +88,26 @@ function directCell($table: Cheerio<Element>): Cheerio<Element> {
   return ($direct.length > 0 ? $direct : $nested).first() as Cheerio<Element>;
 }
 
+/** First content table whose path from a cell stripe is visible. */
+function firstVisibleTable(
+  $stripe: Cheerio<Element>,
+  $: CheerioAPI,
+): Cheerio<Element> {
+  const pending: AnyNode[] = [];
+  const children = $stripe[0].children;
+  for (let i = children.length - 1; i >= 0; i--) pending.push(children[i]);
+  while (pending.length > 0) {
+    const node = pending.pop()!;
+    if (node.type !== "tag") continue;
+    const $el = $(node) as Cheerio<Element>;
+    if (isHidden($el)) continue;
+    if (node.name === "table") return $el;
+    for (let i = node.children.length - 1; i >= 0; i--)
+      pending.push(node.children[i]);
+  }
+  return $([]) as Cheerio<Element>;
+}
+
 /** Paint on the stripe table, else on its cell. A `td` stripe is its own paint. */
 function bandColor($stripe: Cheerio<Element>): string {
   const own = paintOf($stripe);
@@ -510,7 +530,7 @@ function sectionsFromStripe(
   const $body = $stripe.find(BODY_SELECTOR).first() as Cheerio<Element>;
   const $rowTable =
     $stripe.is("td, th") && $body.length === 0
-      ? ($stripe.find("table").first() as Cheerio<Element>)
+      ? firstVisibleTable($stripe, $)
       : $stripe;
   const rows =
     $body.length > 0 ? directRows($body, $) : directRows($rowTable, $);
