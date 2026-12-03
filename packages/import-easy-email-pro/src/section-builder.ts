@@ -15,7 +15,13 @@ import {
 } from "./attribute-parser";
 import { convertLeaf, type Converted, type MapContext } from "./block-mapper";
 import { COLUMN_COUNT, columnPixels, matchColumnLayout } from "./column-layout";
-import { isUnset, readAttr } from "./normalize";
+import {
+  hasLogic,
+  hasNodeContent,
+  isUnset,
+  logicExpression,
+  readAttr,
+} from "./normalize";
 import { noteValue } from "./note-value";
 import type {
   ConversionStatus,
@@ -395,6 +401,18 @@ function convertFlow(
   for (const child of nodes ?? []) {
     if (!isElement(child)) continue;
     if (child.type === "placeholder") continue;
+    const logic = child.logic;
+    const logicOn = hasLogic(logic);
+    if (logicOn && !hasNodeContent(child)) {
+      entries.push({
+        sourceTag: child.type,
+        templaticalBlockType: null,
+        status: "skipped",
+        note: `Skipped empty logic (${noteValue(logicExpression(logic))})`,
+      });
+      continue;
+    }
+    const from = entries.length;
     if (child.type === "standard-group") {
       const innerColumns = structuralChildren(child).filter(
         (node) => node.type === "standard-column",
@@ -410,17 +428,23 @@ function convertFlow(
         for (const block of inner.blocks) blocks.push(block);
         for (const entry of inner.entries) entries.push(entry);
       }
-      continue;
-    }
-    if (child.type === "standard-column") {
+    } else if (child.type === "standard-column") {
       const inner = convertFlow(child.children, map);
       for (const block of inner.blocks) blocks.push(block);
       for (const entry of inner.entries) entries.push(entry);
-      continue;
+    } else {
+      const converted = convertLeaf(child, map);
+      for (const block of converted.blocks) blocks.push(block);
+      for (const entry of converted.entries) entries.push(entry);
     }
-    const converted = convertLeaf(child, map);
-    for (const block of converted.blocks) blocks.push(block);
-    for (const entry of converted.entries) entries.push(entry);
+    if (logicOn) {
+      const note = `logic ${noteValue(logicExpression(logic))}`;
+      for (let i = from; i < entries.length; i++) {
+        const entry = entries[i];
+        if (entry.status === "converted") entry.status = "approximated";
+        entry.note = entry.note ? `${entry.note} ${note}` : note;
+      }
+    }
   }
   return { blocks, entries };
 }
@@ -560,7 +584,7 @@ function elements(node: EasyEmailProNode): EasyEmailProNode[] {
 
 function isElement(
   node: EasyEmailProNode | EasyEmailProTextNode,
-): node is EasyEmailProNode {
+): node is EasyEmailProNode & { type: string } {
   return typeof node.type === "string" && node.type !== "";
 }
 

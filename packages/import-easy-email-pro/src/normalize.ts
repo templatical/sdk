@@ -76,9 +76,13 @@ export function isUnset(value: unknown): boolean {
 export function buildVariableTable(
   variables: EasyEmailProVariable[] | undefined,
 ): Record<string, string> {
-  const out: Record<string, string> = {};
+  const out: Record<string, string> = Object.create(null) as Record<
+    string,
+    string
+  >;
   if (!variables) return out;
   for (const entry of variables) {
+    if (!entry || typeof entry !== "object") continue;
     if (typeof entry.name !== "string" || entry.name === "") continue;
     if (typeof entry.value !== "string") continue;
     out[entry.name] = entry.value;
@@ -148,6 +152,56 @@ function findMatchingParen(value: string, openIdx: number): number {
   return -1;
 }
 
+/** A node with a condition or iteration has source logic the template cannot keep. */
+export function hasLogic(
+  logic: EasyEmailProNode["logic"],
+): logic is NonNullable<EasyEmailProNode["logic"]> {
+  if (logic == null || typeof logic !== "object") return false;
+  return logic.condition != null || logic.iteration != null;
+}
+
+export function logicExpression(
+  logic: NonNullable<EasyEmailProNode["logic"]>,
+): string {
+  const parts: string[] = [];
+  if (logic.condition != null) {
+    parts.push(
+      typeof logic.condition === "string"
+        ? logic.condition
+        : JSON.stringify(logic.condition),
+    );
+  }
+  if (logic.iteration != null) {
+    const iteration = logic.iteration;
+    if (typeof iteration === "string") {
+      parts.push(iteration);
+    } else if (
+      isPlainObject(iteration) &&
+      typeof iteration.dataSource === "string"
+    ) {
+      parts.push(iteration.dataSource);
+    } else {
+      parts.push(JSON.stringify(iteration));
+    }
+  }
+  return parts.join(" ");
+}
+
+/** Typed descendants or non-empty text leaves make declared logic worth converting. */
+export function hasNodeContent(node: EasyEmailProNode): boolean {
+  for (const child of node.children ?? []) {
+    if (typeof child.text === "string" && child.text.trim() !== "") return true;
+    if (
+      typeof child.type === "string" &&
+      child.type !== "" &&
+      child.type !== "placeholder"
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function contextFromPage(page: EasyEmailProNode): ResolveContext {
   const data = isPlainObject(page.data) ? page.data : {};
   return {
@@ -171,7 +225,10 @@ export function withWidgetInput(
   input: Record<string, unknown> | undefined,
 ): ResolveContext {
   if (!input) return ctx;
-  const variables = { ...ctx.variables };
+  const variables = Object.assign(
+    Object.create(null) as Record<string, string>,
+    ctx.variables,
+  );
   for (const [key, value] of Object.entries(input)) {
     if (typeof value === "string") variables[key] = value;
   }

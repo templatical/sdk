@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildVariableTable,
   contextFromPage,
+  hasNodeContent,
   isUnset,
+  logicExpression,
   readAttr,
   substituteVars,
   unwrapDocument,
@@ -34,6 +36,30 @@ describe("isUnset", () => {
   });
   it("keeps 0", () => {
     expect(isUnset(0)).toBe(false);
+  });
+});
+
+describe("source logic helpers", () => {
+  it("describes condition and iteration shapes", () => {
+    expect(logicExpression({ condition: { field: "vip" } })).toBe(
+      '{"field":"vip"}',
+    );
+    expect(logicExpression({ iteration: "products" })).toBe("products");
+    expect(logicExpression({ iteration: { dataSource: "items" } })).toBe(
+      "items",
+    );
+    expect(logicExpression({ iteration: { count: 2 } })).toBe('{"count":2}');
+  });
+
+  it("distinguishes empty children from typed or text content", () => {
+    expect(hasNodeContent({ type: "standard-paragraph" })).toBe(false);
+    expect(hasNodeContent({ children: [{ text: "   " }] })).toBe(false);
+    expect(hasNodeContent({ children: [{ type: "placeholder" }] })).toBe(false);
+    expect(hasNodeContent({ children: [{ type: "" }] })).toBe(false);
+    expect(hasNodeContent({ children: [{ text: "Hello" }] })).toBe(true);
+    expect(hasNodeContent({ children: [{ type: "standard-column" }] })).toBe(
+      true,
+    );
   });
 });
 
@@ -177,6 +203,31 @@ describe("readAttr cascade", () => {
       attributes: { "background-color": "$var(primary-color)" },
     };
     expect(readAttr(node, "background-color", c)).toBe("#d3943c");
+  });
+
+  it("resolves __proto__ from page variables and widget JSON input", () => {
+    const page: EasyEmailProNode = {
+      type: "page",
+      data: { variables: [{ name: "__proto__", value: "page" }] },
+    };
+    const node: EasyEmailProNode = {
+      type: "standard-paragraph",
+      attributes: { color: "$var(__proto__)" },
+    };
+    const base = contextFromPage(page);
+    expect(readAttr(node, "color", base)).toBe("page");
+    const widget = withWidgetInput(base, JSON.parse('{"__proto__":"widget"}'));
+    expect(readAttr(node, "color", widget)).toBe("widget");
+    expect(readAttr(node, "color", base)).toBe("page");
+  });
+
+  it("skips null variables and indexes later valid entries", () => {
+    const page = {
+      type: "page",
+      data: { variables: [null, 42, { name: "brand", value: "red" }] },
+      attributes: { color: "$var(brand)" },
+    } as unknown as EasyEmailProNode;
+    expect(readAttr(page, "color", contextFromPage(page))).toBe("red");
   });
 
   it("counts resolved and unresolved $var on the context stats", () => {
