@@ -90,17 +90,25 @@ function buildSection(node: EasyEmailProNode, map: MapContext): Converted {
     sectionWidth === undefined
       ? undefined
       : columnPixels(layout, sectionWidth, columnWidths);
-  const leftover = convertFlow(
-    plan.leftovers,
-    withContentWidth(map, slotWidths?.[0]),
-  );
+  // Each leftover converts on its own so the group it came from, if any,
+  // can name its condition on just that leftover's entries.
+  const leftover: Converted = { blocks: [], entries: [] };
+  for (const node of plan.leftovers) {
+    const converted = convertFlow(
+      [node],
+      withContentWidth(map, slotWidths?.[0]),
+    );
+    const from = leftover.entries.length;
+    leftover.blocks.push(...converted.blocks);
+    leftover.entries.push(...converted.entries);
+    markLogic(leftover.entries, from, plan.owners.get(node)?.logic);
+  }
   const children: Block[][] = Array.from({ length: slots }, () => []);
   if (leftover.blocks.length > 0) {
     children[0].push(...leftover.blocks);
   }
 
   const entries = leftover.entries;
-  const columnsFrom = entries.length;
   plan.columns.forEach((column, index) => {
     const slot = Math.min(index, slots - 1);
     const inner = convertFlow(
@@ -111,10 +119,9 @@ function buildSection(node: EasyEmailProNode, map: MapContext): Converted {
     const from = entries.length;
     for (const entry of inner.entries) entries.push(entry);
     markLogic(entries, from, column.logic);
+    // A column from a group also holds the group's condition.
+    markLogic(entries, from, plan.owners.get(column)?.logic);
   });
-  // A sole group's columns are the section's slots, so its own condition
-  // covers every entry they hold.
-  markLogic(entries, columnsFrom, plan.group?.logic);
 
   const reasons: string[] = [];
   if (plan.mixed) {
@@ -392,23 +399,34 @@ function collectSlots(section: EasyEmailProNode): {
   mixed: boolean;
   /** The sole column group, when the section is exactly that group. */
   group?: EasyEmailProNode;
+  /** The group each column or leftover came from, for its condition. */
+  owners: Map<EasyEmailProNode, EasyEmailProNode>;
 } {
   const kids = structuralChildren(section);
+  const owners = new Map<EasyEmailProNode, EasyEmailProNode>();
 
   if (kids.every((kid) => kid.type === "standard-column")) {
-    return { columns: kids, leftovers: [], grouped: false, mixed: false };
+    return {
+      columns: kids,
+      leftovers: [],
+      grouped: false,
+      mixed: false,
+      owners,
+    };
   }
 
   if (kids.length === 1 && kids[0].type === "standard-group") {
     const group = kids[0];
     const groupKids = structuralChildren(group);
     if (groupKids.every((kid) => kid.type === "standard-column")) {
+      for (const column of groupKids) owners.set(column, group);
       return {
         columns: groupKids,
         leftovers: [],
         grouped: true,
         mixed: false,
         group,
+        owners,
       };
     }
   }
@@ -424,6 +442,7 @@ function collectSlots(section: EasyEmailProNode): {
     if (kid.type === "standard-group") {
       grouped = true;
       for (const inner of structuralChildren(kid)) {
+        owners.set(inner, kid);
         if (inner.type === "standard-column") columns.push(inner);
         else leftovers.push(inner);
       }
@@ -431,7 +450,7 @@ function collectSlots(section: EasyEmailProNode): {
     }
     leftovers.push(kid);
   }
-  return { columns, leftovers, grouped, mixed: true };
+  return { columns, leftovers, grouped, mixed: true, owners };
 }
 
 function convertFlow(

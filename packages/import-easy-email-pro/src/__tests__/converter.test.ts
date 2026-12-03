@@ -1168,6 +1168,42 @@ describe("reviewed page edge cases", () => {
     expect(paragraph?.note).toBe("logic showOffer");
   });
 
+  it("reports each group's condition when a section holds several groups", () => {
+    const group = (condition: string, text: string, extra: object[] = []) => ({
+      type: "standard-group",
+      logic: { condition },
+      children: [
+        {
+          type: "standard-column",
+          children: [{ type: "standard-paragraph", children: [{ text }] }],
+        },
+        ...extra,
+      ],
+    });
+    const { report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            group("showA", "A"),
+            group("showB", "B", [
+              { type: "standard-paragraph", children: [{ text: "Loose" }] },
+            ]),
+          ],
+        },
+      ],
+    });
+    const notes = report.entries
+      .filter((e) => e.sourceTag === "standard-paragraph")
+      .map((e) => [e.status, e.note]);
+    expect(notes).toEqual([
+      ["approximated", "logic showB"],
+      ["approximated", "logic showA"],
+      ["approximated", "logic showB"],
+    ]);
+  });
+
   it("converts conditional attribute-backed leaves with empty child lists", () => {
     const { content, report } = convertEasyEmailProTemplate({
       type: "page",
