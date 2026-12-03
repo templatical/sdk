@@ -241,6 +241,8 @@ function stripTagsInToken(token: string): string {
  */
 function findTokenCloser(text: string, from: number, closer: string): number {
   let quote = "";
+  // Once a comment has no `-->`, no later one does: one search keeps it linear.
+  let commentsClose = true;
   for (let i = from; i < text.length; i++) {
     if (text.startsWith(closer, i)) return i;
     const char = text[i];
@@ -251,6 +253,16 @@ function findTokenCloser(text: string, from: number, closer: string): number {
     if (char === "'" || char === '"') {
       quote = char;
       continue;
+    }
+    // A closer inside a complete comment belongs to the comment, which
+    // stripTagsInToken removes; an unclosed comment is text.
+    if (commentsClose && text.startsWith("<!--", i)) {
+      const end = text.indexOf("-->", i + 4);
+      if (end !== -1) {
+        i = end + 2;
+        continue;
+      }
+      commentsClose = false;
     }
     if (char === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
       let attrQuote = "";
