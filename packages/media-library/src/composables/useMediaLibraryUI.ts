@@ -164,16 +164,20 @@ export function useMediaLibraryUI(
     // A failed replace stops here: saving the metadata anyway would close the
     // dialog over an image that never changed.
     if (cropData) {
-      const replaced = await library.replaceMediaDirectly(
-        mediaId,
-        cropData.file,
-      );
-      if (!replaced) {
+      try {
+        const replaced = await library.replaceMediaDirectly(
+          mediaId,
+          cropData.file,
+        );
+        if (!replaced) return "failed";
+      } catch {
         return "failed";
       }
     }
-    const updated = await library.updateFile(mediaId, filename, altText);
-    if (!updated) {
+    try {
+      const updated = await library.updateFile(mediaId, filename, altText);
+      if (!updated) return cropData ? "replaced" : "failed";
+    } catch {
       return cropData ? "replaced" : "failed";
     }
     editingItem.value = null;
