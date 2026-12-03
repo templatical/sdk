@@ -370,6 +370,13 @@ describe("convertElement — images", () => {
   });
 
   describe("image width against the column", () => {
+    it("reads a long zero-like max-width in linear time", () => {
+      expectLinear((n) => {
+        const html = `<img src="x" style="width:300px;max-width:${"0".repeat(n)}x" />`;
+        return () => image(html, 600);
+      }, 20_000);
+    });
+
     function image(html: string, room?: number) {
       const { $, $el } = firstEl(html, "img");
       const { block, entry } = convertElement($el, $, room)!;
@@ -598,6 +605,24 @@ describe("convertElement — images", () => {
         image('<img src="x" style="width:300px;max-width:none" />', 600).entry
           .status,
       ).toBe("converted");
+      const bareDecimalCap = image(
+        '<img src="x" style="width:300px;max-width:.5%" />',
+        600,
+      );
+      expect(bareDecimalCap.block.width).toBe(3);
+      expect(bareDecimalCap.entry).toMatchObject({
+        status: "approximated",
+        note: "Image max-width .5% imported as 3px, which keeps its size on a phone.",
+      });
+      const roundsToZeroCap = image(
+        '<img src="x" style="width:300px;max-width:0.01%" />',
+        600,
+      );
+      expect(roundsToZeroCap.block.width).toBe(300);
+      expect(roundsToZeroCap.entry).toMatchObject({
+        status: "approximated",
+        note: "Image max-width 0.01% draws it at zero width; imported as 300px.",
+      });
       expect(
         image('<img src="x" style="max-width:0" />', 600).entry,
       ).toMatchObject({

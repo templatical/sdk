@@ -722,17 +722,24 @@ function resolveImageWidth(
   return "full";
 }
 
-/** A CSS length in px: px as is, a percentage as a share of `room`. */
-function cssLengthPx(
+/**
+ * A non-negative CSS length in unrounded px: px as is, a percentage as a share
+ * of `room`, a zero in any unit as 0. Null when absent, `none`, unreadable,
+ * or a percentage with no known room, so a cap that resolves below 1px still
+ * counts as a cap.
+ */
+function cssLength(
   value: string | undefined,
   room: number | undefined,
-): number {
+): number | null {
   const text = (value ?? "").trim();
-  const percent = text.match(/^(\d+(?:\.\d+)?)\s*%$/);
-  if (!percent) return parsePxValue(text);
-  return room === undefined
-    ? 0
-    : Math.round((room * parseFloat(percent[1])) / 100);
+  if (isZeroLength(text)) return 0;
+  const percent = text.match(/^(\d+(?:\.\d+)?|\.\d+)\s*%$/);
+  if (percent) {
+    return room === undefined ? null : (room * parseFloat(percent[1])) / 100;
+  }
+  const px = text.match(/^(\d+(?:\.\d+)?|\.\d+)\s*(?:px)?$/i);
+  return px ? parseFloat(px[1]) : null;
 }
 
 /**
@@ -751,18 +758,17 @@ function constrainImageWidth(
   by: "max-width" | "min-width" | null;
   drawsNothing: boolean;
 } {
-  // `cssLengthPx` reads an unset or `none` cap as 0, so an explicit zero is
-  // told apart here: CSS caps the image at zero.
-  const zeroCap = isZeroLength(maxWidth);
-  const cap = cssLengthPx(maxWidth, room);
-  const floor = cssLengthPx(minWidth, room);
-  if (!(cap > 0) && !zeroCap && !(floor > 0)) {
+  // A cap is present whenever it reads as a length, zero or below 1px
+  // included: CSS still caps the image there.
+  const cap = cssLength(maxWidth, room);
+  const floor = cssLength(minWidth, room) ?? 0;
+  if (cap === null && !(floor > 0)) {
     return { width, by: null, drawsNothing: false };
   }
   // Padding wider than the column leaves no room, never a negative width.
   const shown = Math.max(0, width === "full" ? (room ?? Infinity) : width);
-  const capped = cap > 0 || zeroCap ? Math.min(shown, cap) : shown;
-  const used = Math.max(floor, capped);
+  const capped = cap === null ? shown : Math.min(shown, cap);
+  const used = Math.round(Math.max(floor, capped));
   // An image block can't hold a zero width; the caller keeps the width and
   // reports it.
   if (used <= 0) return { width, by: null, drawsNothing: true };
@@ -783,7 +789,7 @@ function isZeroLength(value: string | undefined): boolean {
 
 /** A zero CSS length: unitless, a percentage, or a length unit (never `0s`, `0fr`). */
 const ZERO_LENGTH =
-  /^[+-]?0*\.?0+(px|em|rem|ex|rex|ch|rch|cap|rcap|ic|ric|lh|rlh|vw|vh|vi|vb|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|cqw|cqh|cqi|cqb|cqmin|cqmax|cm|mm|q|in|pt|pc|%)?$/i;
+  /^[+-]?(?:0*\.0+|0+)(px|em|rem|ex|rex|ch|rch|cap|rcap|ic|ric|lh|rlh|vw|vh|vi|vb|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|cqw|cqh|cqi|cqb|cqmin|cqmax|cm|mm|q|in|pt|pc|%)?$/i;
 
 /**
  * The height an image a zero max-width draws at no width still takes: its
@@ -871,8 +877,9 @@ function convertImage(
     ($el.attr("width") ?? "").trim() || (styles.width ?? "").trim(),
   );
   if (constrained.drawsNothing) {
-    // Reached only where the skip pre-check can't see the image (inside a
-    // link, or a percentage min-width with no known column).
+    // Reached only where the skip pre-check can't see the image: inside a
+    // link, a percentage min-width with no known column, or a percentage cap
+    // that rounds to zero in this column.
     notes.push(
       `Image max-width ${styles["max-width"]!.trim()} draws it at zero width; imported as ${width === "full" ? "full width" : `${width}px`}.`,
     );
