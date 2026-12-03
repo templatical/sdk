@@ -1211,6 +1211,13 @@ describe("convertModule", () => {
       expect(
         label(`{{ a<b title='}} {{ first<span title="}}">_name</span> }}`),
       ).toBe("{{ a<b title='}} {{ first_name }}");
+      expect(
+        label(
+          `{{ a<b title=}} {{ a<b title=}} {{ a<b title='}} {{ first<span title="}}">_name</span> }}`,
+        ),
+      ).toBe(
+        "{{ a<b title=}} {{ a<b title=}} {{ a<b title='}} {{ first_name }}",
+      );
       expect(label('{{ a<b title="}} }}')).toBe('{{ a<b title="}} }}');
       expect(label("{{ first<!-- }} -->_name }}")).toBe("{{ first_name }}");
       expect(label("{{ a<!-- }} }}")).toBe("{{ a<!-- }} }}");

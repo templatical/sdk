@@ -254,7 +254,7 @@ function findTokenCloser(
   from: number,
   closer: string,
   lastCommentClose: number,
-  scan: { budget: number },
+  memo: Map<number, TagScanEnd>,
 ): number {
   let quote = "";
   for (let i = from; i < text.length; i++) {
@@ -274,65 +274,100 @@ function findTokenCloser(
       i = text.indexOf("-->", i + 4) + 2;
       continue;
     }
-    if (
-      scan.budget > 0 &&
-      char === "<" &&
-      /[A-Za-z]/.test(text.charAt(i + 1))
-    ) {
-      let attrQuote = "";
-      let afterEquals = false;
-      let inUnquotedValue = false;
-      let seenSpace = false;
-      let inAttrName = false;
-      let j = i + 1;
-      for (; j < text.length; j++) {
-        if (--scan.budget < 0) break;
-        const c = text[j];
-        if (attrQuote) {
-          if (c === attrQuote) attrQuote = "";
-          continue;
-        }
-        if (c === ">") break;
-        // An unquoted attribute value runs from after `=` to whitespace, and
-        // a closer inside it (`title=}}`) is part of the value.
-        if (afterEquals) {
-          if (/\s/.test(c)) continue;
-          afterEquals = false;
-          if (c === "'" || c === '"') {
-            attrQuote = c;
-            continue;
-          }
-          inUnquotedValue = true;
-        }
-        if (inUnquotedValue) {
-          if (/\s/.test(c)) inUnquotedValue = false;
-          continue;
-        }
-        if (c === "'" || c === '"') {
-          attrQuote = c;
-          continue;
-        }
-        // `=` assigns only after an attribute name, which needs whitespace
-        // after the tag name: in `a<b==c}}` the `=` is a comparison.
-        if (c === "=" && inAttrName) {
-          afterEquals = true;
-          inAttrName = false;
-          continue;
-        }
-        if (text.startsWith(closer, j)) return j;
-        if (/\s/.test(c)) seenSpace = true;
-        else if (seenSpace && c !== "/" && c !== "=") inAttrName = true;
-      }
-      // A tag that never closes, or a label that has spent its scan budget,
-      // reads the `<` as text and the next closer ends the token.
-      if (j >= text.length || scan.budget < 0) {
-        return text.indexOf(closer, i + 1);
-      }
-      i = j;
+    if (char === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
+      const end = scanTag(text, i + 1, closer, memo);
+      // A tag that never closes reads the `<` as text: the next closer ends
+      // the token.
+      if (end === null) return text.indexOf(closer, i + 1);
+      if (end.closer) return end.at;
+      i = end.at;
     }
   }
   return -1;
 }
+
+/**
+ * Where a tag scan from `start` ends: at a token `closer` outside any
+ * attribute value (`closer: true`, the `<` was a comparison), at the tag's
+ * `>`, or null when the tag never closes. The outcome depends only on the
+ * position and the scan state, so every (position, state) a scan passes is
+ * cached in `memo` and a later scan that reaches one takes its answer:
+ * however many tokens' scans overlap, each (position, state) is walked once.
+ */
+function scanTag(
+  text: string,
+  start: number,
+  closer: string,
+  memo: Map<number, TagScanEnd>,
+): TagScanEnd {
+  let attrQuote = "";
+  let afterEquals = false;
+  let inUnquotedValue = false;
+  let seenSpace = false;
+  let inAttrName = false;
+  const trail: number[] = [];
+  let result: TagScanEnd = null;
+  for (let j = start; j < text.length; j++) {
+    const key =
+      j * 64 +
+      (attrQuote === "'" ? 1 : attrQuote === '"' ? 2 : 0) +
+      (afterEquals ? 4 : 0) +
+      (inUnquotedValue ? 8 : 0) +
+      (seenSpace ? 16 : 0) +
+      (inAttrName ? 32 : 0);
+    const known = memo.get(key);
+    if (known !== undefined) {
+      result = known;
+      break;
+    }
+    trail.push(key);
+    const c = text[j];
+    if (attrQuote) {
+      if (c === attrQuote) attrQuote = "";
+      continue;
+    }
+    if (c === ">") {
+      result = { closer: false, at: j };
+      break;
+    }
+    // An unquoted attribute value runs from after `=` to whitespace, and a
+    // closer inside it (`title=}}`) is part of the value.
+    if (afterEquals) {
+      if (/\s/.test(c)) continue;
+      afterEquals = false;
+      if (c === "'" || c === '"') {
+        attrQuote = c;
+        continue;
+      }
+      inUnquotedValue = true;
+    }
+    if (inUnquotedValue) {
+      if (/\s/.test(c)) inUnquotedValue = false;
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      attrQuote = c;
+      continue;
+    }
+    // `=` assigns only after an attribute name, which needs whitespace after
+    // the tag name: in `a<b==c}}` the `=` is a comparison.
+    if (c === "=" && inAttrName) {
+      afterEquals = true;
+      inAttrName = false;
+      continue;
+    }
+    if (text.startsWith(closer, j)) {
+      result = { closer: true, at: j };
+      break;
+    }
+    if (/\s/.test(c)) seenSpace = true;
+    else if (seenSpace && c !== "/" && c !== "=") inAttrName = true;
+  }
+  for (const key of trail) memo.set(key, result);
+  return result;
+}
+
+type TagScanEnd = { closer: boolean; at: number } | null;
 
 /**
  * Strip markup from a button label while preserving literal operators inside
@@ -345,10 +380,8 @@ function stripTagsPlain(text: string): string {
   let i = 0;
   const missingClosers = new Set<string>();
   const lastCommentClose = text.lastIndexOf("-->");
-  // Speculative tag scans share one budget, twice the label's length: a
-  // failed scan in one quote context doesn't stop a later token's tags from
-  // parsing, and the total work stays linear however the scans overlap.
-  const scan = { budget: text.length * 2 };
+  // One tag-scan cache per closer: a scan's outcome depends on the closer.
+  const memos = new Map<string, Map<number, TagScanEnd>>();
   while (i < text.length) {
     const closer = text.startsWith("{{", i)
       ? "}}"
@@ -358,7 +391,12 @@ function stripTagsPlain(text: string): string {
           ? "#}"
           : undefined;
     if (closer && !missingClosers.has(closer)) {
-      const end = findTokenCloser(text, i + 2, closer, lastCommentClose, scan);
+      let memo = memos.get(closer);
+      if (!memo) {
+        memo = new Map();
+        memos.set(closer, memo);
+      }
+      const end = findTokenCloser(text, i + 2, closer, lastCommentClose, memo);
       if (end !== -1) {
         out += stripTagsInToken(text.slice(i, end + 2));
         i = end + 2;
