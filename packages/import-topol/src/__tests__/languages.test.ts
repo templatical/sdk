@@ -215,6 +215,24 @@ describe("Topol languages", () => {
       /custom-code.*unsupported language tag/,
     );
   });
+  it("hashes translations against the final repeated fallback-locale base", () => {
+    const source = structuredClone(multilingual);
+    const invalidPrimary = source.langs[0];
+    invalidPrimary.key = "custom-code";
+    source.langs = [
+      invalidPrimary,
+      { key: "de", translations: { heading: { content: "<h2>Erste</h2>" } } },
+      { key: "fr", translations: { heading: { content: "<h2>Bonjour</h2>" } } },
+      { key: "de", translations: { heading: { content: "<h2>Letzte</h2>" } } },
+    ];
+    const { blocks, content } = converted(source, { defaultLocale: "de" });
+    expect(content.settings.locale).toBe("de");
+    expect(blocks[0]).toMatchObject({ type: "title", content: "Letzte" });
+    expect(blocks[0].l10n?.fr.text?.content).toEqual({
+      value: "Bonjour",
+      sourceHash: "4ab3559b",
+    });
+  });
   it("warns when a translation has no field to land on", () => {
     const source = structuredClone(multilingual) as any;
     source.langs[1].translations["mj-preview"] = {};

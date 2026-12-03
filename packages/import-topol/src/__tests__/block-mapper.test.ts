@@ -94,10 +94,19 @@ describe("mj-text", () => {
     )!;
     expect(local.block!.styles.padding).toEqual({
       top: 8,
-      right: 8,
+      right: 5,
       bottom: 8,
       left: 3,
     });
+    const ownSide = convertLeaf(
+      node(
+        "mj-text",
+        { padding: "8px", "padding-right": "2px" },
+        "<p>Hello</p>",
+      ),
+      style,
+    )!;
+    expect(ownSide.block!.styles.padding.right).toBe(2);
   });
 
   it("preserves text alignment and colour on an ordinary paragraph", () => {
@@ -126,6 +135,20 @@ describe("mj-text", () => {
     expect(result.entry.status).toBe("converted");
   });
 
+  it("keeps the link colour for a bare anchor and its own inline colour", () => {
+    const result = convertLeaf(
+      node(
+        "mj-text",
+        { color: "#ff0000" },
+        '<p>Plain <a href="https://example.com">Link <strong>bold</strong></a> <a style="color:#00ff00" href="https://example.com">Green</a></p>',
+      ),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p><span style="color:#ff0000">Plain </span><a href="https://example.com">Link <strong>bold</strong></a> <a style="color:#00ff00" href="https://example.com">Green</a></p>',
+    );
+  });
+
   it("keeps alignment declared by an ancestor and defaults its unstyled sibling", () => {
     const result = convertLeaf(
       node(
@@ -152,6 +175,40 @@ describe("mj-text", () => {
     expect((result.block as ParagraphBlock).content).toBe(
       '<ul style="text-align:right"><li style="color:#00ff00;text-align:right">Green</li><li style="text-align:right"><span style="color:#ff0000">Red</span></li></ul>',
     );
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      "Node alignment on <ul>, <li> is lost after the first editor edit; the paragraph editor keeps alignment only on paragraphs.",
+    );
+  });
+
+  it.each([
+    ["<ol><li>Hello</li></ol>", "<ol>, <li>"],
+    ["<div>Hello</div>", "<div>"],
+    ["<blockquote>Hello</blockquote>", "<blockquote>"],
+    [
+      "<table><tr><td>Hello</td><th>Head</th></tr></table>",
+      "<table>, <td>, <th>",
+    ],
+  ])("reports editor-lossy alignment on %s", (source, elements) => {
+    const result = convertLeaf(
+      node("mj-text", { align: "right" }, source),
+      ctx(),
+    )!;
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      `Node alignment on ${elements} is lost after the first editor edit; the paragraph editor keeps alignment only on paragraphs.`,
+    );
+  });
+
+  it("keeps alignment on paragraph-schema headings", () => {
+    const result = convertLeaf(
+      node("mj-text", { align: "right" }, "<h1>A</h1><h1>B</h1>"),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<h1 style="text-align:right">A</h1><h1 style="text-align:right">B</h1>',
+    );
+    expect(result.entry.status).toBe("converted");
   });
 
   it("passes through justify alignment on paragraph roots", () => {

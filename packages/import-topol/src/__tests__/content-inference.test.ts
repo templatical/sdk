@@ -20,6 +20,46 @@ describe("inferTextBlock", () => {
     });
   });
 
+  it("ignores closing-tag text in comments and quoted attributes", () => {
+    expect(inferTextBlock("<h1>A<!-- </h1> -->B</h1>")).toEqual({
+      kind: "title",
+      level: 1,
+      inner: "A<!-- </h1> -->B",
+    });
+    expect(inferTextBlock('<h1>A<span title="</h1>">B</span></h1>')).toEqual({
+      kind: "title",
+      level: 1,
+      inner: 'A<span title="</h1>">B</span>',
+    });
+  });
+
+  it("ignores an unfinished comment or quoted tag within a heading", () => {
+    expect(inferTextBlock("<h1>A<!-- unfinished</h1>")).toEqual({
+      kind: "title",
+      level: 1,
+      inner: "A<!-- unfinished",
+    });
+    expect(inferTextBlock('<h1>A<span title="unfinished</h1>')).toEqual({
+      kind: "title",
+      level: 1,
+      inner: 'A<span title="unfinished',
+    });
+  });
+
+  it("does not mistake a text less-than sign for a tag", () => {
+    expect(inferTextBlock("<h1>A < 3</h1><h1>B</h1>")).toEqual({
+      kind: "paragraph",
+      html: "<h1>A < 3</h1><h1>B</h1>",
+    });
+  });
+
+  it("scans repeated quoted closing-tag text in linear time", () => {
+    expectLinear((n) => {
+      const source = `<h1>${'<span title="</h1>">x</span>'.repeat(n)}</h1>`;
+      return () => inferTextBlock(source);
+    }, 500);
+  });
+
   it("clamps h5 to level 4 and records the original", () => {
     expect(inferTextBlock("<h5>Small</h5>")).toEqual({
       kind: "title",

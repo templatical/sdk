@@ -10,13 +10,45 @@ export type InferredText =
  * and inner markup. Anchored at both ends, so a fragment that ends on a
  * different tag does not match. The inner group is greedy, so two headings of
  * the same level still match and the first close sits inside that group. The
- * match is a title only when the inner HTML has no earlier close of this
+ * match is a title only when the inner HTML has no earlier real close of this
  * level: one heading with inline markup stays a title, and a sibling heading
  * stays a paragraph.
  */
 const SOLE_HEADING = /^<h([1-6])(?:\s[^>]*)?>([\s\S]*)<\/h\1\s*>$/i;
 
 const BLOCK_ROOT = /^<(p|h[1-6]|ul|ol|blockquote|div|table)\b/i;
+const HEADING_CLOSE = /^<\/h([1-6])\s*>$/i;
+
+/** Ignore comments and quoted attribute values while finding an earlier heading close. */
+function hasEarlierHeadingClose(html: string, level: string): boolean {
+  let cursor = 0;
+  while (cursor < html.length) {
+    const open = html.indexOf("<", cursor);
+    if (open === -1) return false;
+    if (html.startsWith("<!--", open)) {
+      const end = html.indexOf("-->", open + 4);
+      if (end === -1) return false;
+      cursor = end + 3;
+      continue;
+    }
+    const next = html.charCodeAt(open + 1);
+    if (
+      next !== 47 && // /
+      next !== 33 && // !
+      !(next >= 65 && next <= 90) &&
+      !(next >= 97 && next <= 122)
+    ) {
+      cursor = open + 1;
+      continue;
+    }
+    const end = findOpenTagEnd(html, open + 1);
+    if (end === -1) return false;
+    const close = HEADING_CLOSE.exec(html.slice(open, end + 1));
+    if (close?.[1] === level) return true;
+    cursor = end + 1;
+  }
+  return false;
+}
 
 /**
  * Resolve a Topol `content` string to a Title or a Paragraph.
@@ -33,10 +65,7 @@ export function inferTextBlock(content: string | undefined): InferredText {
   const heading = trimmed.match(SOLE_HEADING);
   // Same-level siblings end on the same tag, so the greedy match above
   // swallows both. The first close has to end the fragment.
-  if (
-    heading?.[1] &&
-    !new RegExp(`</h${heading[1]}\\s*>`, "i").test(heading[2])
-  ) {
+  if (heading?.[1] && !hasEarlierHeadingClose(heading[2], heading[1])) {
     const source = Number(heading[1]);
     const level = Math.min(source, 4) as HeadingLevel;
     return {

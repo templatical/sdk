@@ -79,10 +79,7 @@ export function baseStyles(
   const backgroundColor = parseColor(attr(node, "container-background-color"));
   const localPadding = attr(node, "padding");
   const side = (name: string) =>
-    attr(node, name) ??
-    (localPadding === undefined
-      ? tagDefault(ctx.style, node.tagName, name)
-      : undefined);
+    attr(node, name) ?? tagDefault(ctx.style, node.tagName, name);
   const padding = parsePadding({
     tagName: node.tagName,
     attributes: {
@@ -230,6 +227,7 @@ function paragraphHtmlStyles(
   html: string,
   color: string,
   align: TextAlignment | undefined,
+  lossyAlignmentTags: Set<string>,
 ): string {
   if (!color && align === undefined) return html;
   const parts: string[] = [];
@@ -296,11 +294,14 @@ function paragraphHtmlStyles(
           } else {
             parts.push(tag.slice(0, -1), ` style="${insertion}">`);
           }
+          if (name !== "p" && !/^h[1-6]$/.test(name))
+            lossyAlignmentTags.add(name);
         } else {
           parts.push(tag);
         }
         if (!VOID_TAGS.has(name) && !/\/\s*>$/.test(tag)) {
-          colored = colored || COLOR_DECLARATION.test(declarations);
+          colored =
+            colored || name === "a" || COLOR_DECLARATION.test(declarations);
           // Only source declarations block the node default on descendants.
           aligned = aligned || ALIGN_DECLARATION.test(declarations);
           stack.push({ name, colored, aligned });
@@ -320,16 +321,29 @@ function convertText(node: TopolNode, ctx: MapContext): Converted {
 
   if (inferred.kind === "paragraph") {
     const color = parseColor(resolved(node, "color", ctx));
+    const lossyAlignmentTags = new Set<string>();
+    const content = paragraphHtmlStyles(
+      inferred.html,
+      color,
+      alignment.value,
+      lossyAlignmentTags,
+    );
+    const lossyAlignmentNote = lossyAlignmentTags.size
+      ? `Node alignment on ${[...lossyAlignmentTags].map((tag) => `<${tag}>`).join(", ")} is lost after the first editor edit; the paragraph editor keeps alignment only on paragraphs.`
+      : undefined;
+    const notes = [alignment.note, lossyAlignmentNote].filter(
+      (note): note is string => note !== undefined,
+    );
     return {
       block: createParagraphBlock({
-        content: paragraphHtmlStyles(inferred.html, color, alignment.value),
+        content,
         ...baseStyles(node, ctx),
       }),
       entry: {
         sourceTag: "mj-text",
         templaticalBlockType: "paragraph",
-        status: alignment.note ? "approximated" : "converted",
-        ...(alignment.note ? { note: alignment.note } : {}),
+        status: notes.length ? "approximated" : "converted",
+        ...(notes.length ? { note: notes.join(" ") } : {}),
       },
     };
   }

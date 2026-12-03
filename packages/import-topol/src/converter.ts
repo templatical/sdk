@@ -130,17 +130,14 @@ export function convertTopolTemplate(
   // match the base they sit on, whatever order `langs` stored them in.
   let languageOrder = languages;
   if (sourcePrimaryLocale === null) {
-    const index = languages.findIndex(
-      (language) =>
-        localeTag(language.key, warnings) === content.settings.locale,
-    );
-    if (index > 0) {
-      languageOrder = [
-        languages[index],
-        ...languages.slice(0, index),
-        ...languages.slice(index + 1),
-      ];
+    const fallbackLanguages: typeof languages = [];
+    const otherLanguages: typeof languages = [];
+    for (const language of languages) {
+      if (localeTag(language.key, warnings) === content.settings.locale)
+        fallbackLanguages.push(language);
+      else otherLanguages.push(language);
     }
+    languageOrder = [...fallbackLanguages, ...otherLanguages];
   }
   for (const language of languageOrder) {
     const locale = localeTag(language.key, warnings);
