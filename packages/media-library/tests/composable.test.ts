@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { ref } from "vue";
+import { effectScope, ref, watch } from "vue";
 import { useMediaLibrary } from "../src/composable";
 import type {
   MediaAsset,
+  MediaCreateInput,
   MediaFolder,
   MediaFoldersProvider,
   MediaListPage,
@@ -503,6 +504,29 @@ describe("useMediaLibrary", () => {
   });
 
   describe("upload", () => {
+    it("keeps folder B's listing when a single upload from folder A finishes", async () => {
+      const uploadResult = deferred<MediaAsset>();
+      const list = vi.fn(async ({ folderId }: { folderId?: string }) => ({
+        items: [createAsset(folderId === "folder-b" ? "in-b" : "in-a")],
+      }));
+      const lib = useMediaLibrary({
+        provider: fakeProvider({
+          list,
+          create: vi.fn(() => uploadResult.promise),
+        }),
+      });
+      await lib.navigateToFolder("folder-a");
+
+      const upload = lib.uploadFile(new File(["a"], "a.jpg"));
+      await lib.navigateToFolder("folder-b");
+      uploadResult.resolve(
+        createAsset("uploaded-in-a", { folderId: "folder-a" }),
+      );
+      await upload;
+
+      expect(lib.items.value.map((item) => item.id)).toEqual(["in-b"]);
+    });
+
     it("uploads file and prepends to items", async () => {
       const uploaded = createAsset("new-1");
       const create = vi.fn(async () => uploaded);
@@ -585,6 +609,312 @@ describe("useMediaLibrary", () => {
   });
 
   describe("upload edge cases", () => {
+    it("stops the remaining files when the scope is disposed by an upload notification", async () => {
+      const create = vi.fn(async ({ file }: { file: File }) =>
+        createAsset(file.name),
+      );
+      const scope = effectScope();
+      const lib = scope.run(() =>
+        useMediaLibrary({
+          provider: fakeProvider({ create, onCreated: () => scope.stop() }),
+        }),
+      )!;
+
+      await lib.uploadFiles([
+        new File(["a"], "first.jpg"),
+        new File(["b"], "second.jpg"),
+      ]);
+
+      expect(create.mock.calls.map(([input]) => input.file.name)).toEqual([
+        "first.jpg",
+      ]);
+      expect(lib.items.value.map((item) => item.id)).toEqual(["first.jpg"]);
+      expect(lib.uploadProgress.value).toBeNull();
+      expect(lib.isUploading.value).toBe(false);
+    });
+
+    it("uses the template selected at upload time for a batch", async () => {
+      const create = vi.fn(async ({ file }: { file: File }) =>
+        createAsset(file.name),
+      );
+      const templateId = ref<string | undefined>("tpl-batch");
+      const lib = useMediaLibrary({
+        provider: fakeProvider({ create }),
+        templateId,
+      });
+
+      await lib.uploadFiles([new File(["a"], "first.jpg")]);
+
+      expect(create).toHaveBeenCalledWith({
+        file: expect.objectContaining({ name: "first.jpg" }),
+        templateId: "tpl-batch",
+      });
+      expect(lib.items.value.map((item) => item.id)).toEqual(["first.jpg"]);
+    });
+
+    it("does not start a batch upload when scope disposal happens in the template getter", async () => {
+      const scope = effectScope();
+      const create = vi.fn(async () => createAsset("unexpected"));
+      const lib = scope.run(() =>
+        useMediaLibrary({
+          provider: fakeProvider({ create }),
+          templateId: () => {
+            scope.stop();
+            return "tpl-late";
+          },
+        }),
+      )!;
+
+      await lib.uploadFiles([new File(["a"], "first.jpg")]);
+
+      expect(create).not.toHaveBeenCalled();
+      expect(lib.items.value).toEqual([]);
+      expect(lib.uploadProgress.value).toBeNull();
+      expect(lib.isUploading.value).toBe(false);
+    });
+
+    it("does not create a single upload when scope disposal happens in the template getter", async () => {
+      const scope = effectScope();
+      const create = vi.fn(async () => createAsset("unexpected"));
+      const lib = scope.run(() =>
+        useMediaLibrary({
+          provider: fakeProvider({ create }),
+          templateId: () => {
+            scope.stop();
+            return "tpl-late";
+          },
+        }),
+      )!;
+
+      const result = await lib.uploadFile(new File(["a"], "single.jpg"));
+
+      expect(result).toBeNull();
+      expect(create).not.toHaveBeenCalled();
+      expect(lib.items.value).toEqual([]);
+      expect(lib.isUploading.value).toBe(false);
+    });
+
+    it("reports a template getter that throws and starts no batch", async () => {
+      const create = vi.fn(async () => createAsset("unexpected"));
+      const onError = vi.fn();
+      const failure = new Error("no template");
+      const lib = useMediaLibrary({
+        provider: fakeProvider({ create }),
+        templateId: () => {
+          throw failure;
+        },
+        onError,
+      });
+
+      await expect(
+        lib.uploadFiles([new File(["a"], "a.jpg")]),
+      ).resolves.toBeUndefined();
+
+      expect(onError).toHaveBeenCalledWith(failure);
+      expect(create).not.toHaveBeenCalled();
+      expect(lib.isUploading.value).toBe(false);
+      expect(lib.uploadProgress.value).toBeNull();
+    });
+
+    it("does not create when a sync progress watcher stops the scope", async () => {
+      const scope = effectScope();
+      const create = vi.fn(async () => createAsset("unexpected"));
+      const lib = scope.run(() => {
+        const library = useMediaLibrary({ provider: fakeProvider({ create }) });
+        watch(
+          library.uploadProgress,
+          (progress) => {
+            if (progress?.current === 1) scope.stop();
+          },
+          { flush: "sync" },
+        );
+        return library;
+      })!;
+
+      await lib.uploadFiles([new File(["a"], "a.jpg")]);
+
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it("keeps the template from submit time for a queued batch", async () => {
+      const first = deferred<MediaAsset>();
+      const create = vi.fn(({ file }: MediaCreateInput) =>
+        file.name === "first.jpg"
+          ? first.promise
+          : Promise.resolve(createAsset(file.name)),
+      );
+      const templateId = ref<string | undefined>("tpl-a");
+      const lib = useMediaLibrary({
+        provider: fakeProvider({ create }),
+        templateId,
+      });
+
+      const batchOne = lib.uploadFiles([new File(["1"], "first.jpg")]);
+      const batchTwo = lib.uploadFiles([new File(["2"], "second.jpg")]);
+      templateId.value = "tpl-b";
+      first.resolve(createAsset("first.jpg"));
+      await Promise.all([batchOne, batchTwo]);
+
+      expect(create.mock.calls.map(([input]) => input.templateId)).toEqual([
+        "tpl-a",
+        "tpl-a",
+      ]);
+    });
+
+    it("does not start a single upload after its effect scope is stopped", async () => {
+      const create = vi.fn(async () => createAsset("late"));
+      const scope = effectScope();
+      const lib = scope.run(() =>
+        useMediaLibrary({ provider: fakeProvider({ create }) }),
+      )!;
+      scope.stop();
+
+      const result = await lib.uploadFile(new File(["late"], "late.jpg"));
+
+      expect(result).toBeNull();
+      expect(create).not.toHaveBeenCalled();
+      expect(lib.isUploading.value).toBe(false);
+      expect(lib.items.value).toEqual([]);
+    });
+
+    it("keeps uploading true when a single upload finishes before a pending batch", async () => {
+      const batchResult = deferred<MediaAsset>();
+      const singleResult = deferred<MediaAsset>();
+      const create = vi.fn(({ file }: { file: File }) =>
+        file.name === "batch.jpg" ? batchResult.promise : singleResult.promise,
+      );
+      const lib = useMediaLibrary({ provider: fakeProvider({ create }) });
+
+      const batch = lib.uploadFiles([new File(["b"], "batch.jpg")]);
+      await Promise.resolve();
+      const single = lib.uploadFile(new File(["s"], "single.jpg"));
+      singleResult.resolve(createAsset("single"));
+      await single;
+
+      expect(lib.isUploading.value).toBe(true);
+      expect(lib.uploadProgress.value).toEqual({ current: 1, total: 1 });
+
+      batchResult.resolve(createAsset("batch"));
+      await batch;
+      expect(lib.isUploading.value).toBe(false);
+      expect(lib.uploadProgress.value).toBeNull();
+    });
+
+    it("does not start a queued batch after its effect scope is stopped", async () => {
+      const first = deferred<MediaAsset>();
+      const create = vi.fn(() => first.promise);
+      const scope = effectScope();
+      const lib = scope.run(() =>
+        useMediaLibrary({ provider: fakeProvider({ create }) }),
+      )!;
+
+      const batchA = lib.uploadFiles([
+        new File(["a"], "a.jpg"),
+        new File(["a2"], "a2.jpg"),
+      ]);
+      const batchB = lib.uploadFiles([new File(["b"], "b.jpg")]);
+      await Promise.resolve();
+      expect(create).toHaveBeenCalledTimes(1);
+
+      scope.stop();
+      expect(lib.isUploading.value).toBe(false);
+      expect(lib.uploadProgress.value).toBeNull();
+      first.resolve(createAsset("a"));
+      await Promise.all([batchA, batchB]);
+
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(lib.isUploading.value).toBe(false);
+      expect(lib.uploadProgress.value).toBeNull();
+    });
+
+    it("keeps folder B's listing when an upload started in folder A finishes", async () => {
+      const uploadResult = deferred<MediaAsset>();
+      const create = vi.fn(() => uploadResult.promise);
+      const list = vi.fn(async ({ folderId }: { folderId?: string }) => ({
+        items: [createAsset(folderId === "folder-b" ? "in-b" : "in-a")],
+      }));
+      const onCreated = vi.fn();
+      const lib = useMediaLibrary({
+        provider: fakeProvider({ list, create, onCreated }),
+      });
+      await lib.navigateToFolder("folder-a");
+
+      const upload = lib.uploadFiles([new File(["a"], "a.jpg")]);
+      await Promise.resolve();
+      await lib.navigateToFolder("folder-b");
+      uploadResult.resolve(
+        createAsset("uploaded-in-a", { folderId: "folder-a" }),
+      );
+      await upload;
+
+      expect(lib.items.value.map((item) => item.id)).toEqual(["in-b"]);
+      expect(onCreated).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "uploaded-in-a" }),
+      );
+    });
+
+    it("keeps the original folder for every file after navigation and an earlier failure", async () => {
+      let rejectFirst!: (error: Error) => void;
+      const first = new Promise<MediaAsset>((_resolve, reject) => {
+        rejectFirst = reject;
+      });
+      const create = vi
+        .fn<Exclude<MediaProvider["create"], false>>()
+        .mockImplementationOnce(() => first)
+        .mockResolvedValueOnce(createAsset("second"));
+      const onError = vi.fn();
+      const lib = useMediaLibrary({
+        provider: fakeProvider({ create }),
+        onError,
+      });
+      await lib.navigateToFolder("folder-a");
+
+      const upload = lib.uploadFiles([
+        new File(["a"], "a.jpg"),
+        new File(["b"], "b.jpg"),
+      ]);
+      await lib.navigateToFolder("folder-b");
+      rejectFirst(new Error("first failed"));
+      await upload;
+
+      expect(create.mock.calls.map(([input]) => input.folderId)).toEqual([
+        "folder-a",
+        "folder-a",
+      ]);
+      expect(onError).toHaveBeenCalledOnce();
+    });
+
+    it("queues a second upload batch and keeps progress active until both complete", async () => {
+      const first = deferred<MediaAsset>();
+      const second = deferred<MediaAsset>();
+      const create = vi
+        .fn<Exclude<MediaProvider["create"], false>>()
+        .mockImplementationOnce(() => first.promise)
+        .mockImplementationOnce(() => second.promise);
+      const lib = useMediaLibrary({ provider: fakeProvider({ create }) });
+
+      const batchA = lib.uploadFiles([new File(["a"], "a.jpg")]);
+      const batchB = lib.uploadFiles([new File(["b"], "b.jpg")]);
+      await Promise.resolve();
+
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(lib.isUploading.value).toBe(true);
+      expect(lib.uploadProgress.value).toEqual({ current: 1, total: 1 });
+
+      first.resolve(createAsset("a"));
+      await batchA;
+      await Promise.resolve();
+      expect(create).toHaveBeenCalledTimes(2);
+      expect(lib.isUploading.value).toBe(true);
+      expect(lib.uploadProgress.value).toEqual({ current: 1, total: 1 });
+
+      second.resolve(createAsset("b"));
+      await batchB;
+      expect(lib.items.value.map((item) => item.id)).toEqual(["b", "a"]);
+      expect(lib.isUploading.value).toBe(false);
+      expect(lib.uploadProgress.value).toBeNull();
+    });
+
     it("handles partial failure in multi-file upload", async () => {
       const create = vi
         .fn<Exclude<MediaProvider["create"], false>>()
@@ -1383,6 +1713,82 @@ describe("useMediaLibrary", () => {
       await lib.uploadFile(new File(["x"], "x.jpg"));
 
       expect(onCreated).toHaveBeenCalledWith(uploaded);
+    });
+
+    it("notifies the host of an upload stored after disposal without touching the list", async () => {
+      // onCreated fires once create resolves (backend/media.md): the asset is
+      // stored, and the host may track it. Only the closed library's own
+      // listing is left alone.
+      const created = deferred<MediaAsset>();
+      const onCreated = vi.fn();
+      const scope = effectScope();
+      const lib = scope.run(() =>
+        useMediaLibrary({
+          provider: fakeProvider({
+            create: vi.fn(() => created.promise),
+            onCreated,
+          }),
+        }),
+      )!;
+      const upload = lib.uploadFile(new File(["x"], "late.jpg"));
+
+      scope.stop();
+      const asset = createAsset("late");
+      created.resolve(asset);
+      expect(await upload).toEqual(asset);
+      expect(lib.items.value).toEqual([]);
+      expect(onCreated).toHaveBeenCalledWith(asset);
+    });
+
+    it("notifies the host of a batch file stored after disposal and stops the batch", async () => {
+      const created = deferred<MediaAsset>();
+      const onCreated = vi.fn();
+      const create = vi.fn(() => created.promise);
+      const scope = effectScope();
+      const lib = scope.run(() =>
+        useMediaLibrary({ provider: fakeProvider({ create, onCreated }) }),
+      )!;
+      const batch = lib.uploadFiles([
+        new File(["1"], "first.jpg"),
+        new File(["2"], "second.jpg"),
+      ]);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      scope.stop();
+      const asset = createAsset("first");
+      created.resolve(asset);
+      await batch;
+      expect(onCreated).toHaveBeenCalledWith(asset);
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(lib.items.value).toEqual([]);
+    });
+
+    it("stops a batch after a file whose create rejects once the library closed", async () => {
+      let rejectCreate!: (error: Error) => void;
+      const failed = new Promise<MediaAsset>((_resolve, reject) => {
+        rejectCreate = reject;
+      });
+      const onError = vi.fn();
+      const create = vi.fn(() => failed);
+      const scope = effectScope();
+      const lib = scope.run(() =>
+        useMediaLibrary({ provider: fakeProvider({ create }), onError }),
+      )!;
+      const batch = lib.uploadFiles([
+        new File(["1"], "first.jpg"),
+        new File(["2"], "second.jpg"),
+      ]);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      scope.stop();
+      const failure = new Error("upload failed");
+      rejectCreate(failure);
+      await batch;
+      expect(onError).toHaveBeenCalledWith(failure);
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(lib.uploadProgress.value).toBeNull();
     });
 
     it("does not fire onCreated when create rejects", async () => {

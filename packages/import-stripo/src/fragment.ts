@@ -44,10 +44,16 @@ export function flattenBlocks(blocks: Block[]): Block[] {
   return out;
 }
 
-function fragmentDocument(inner: string, css?: string): string {
+function fragmentDocument(inner: string, css?: string, room?: number): string {
   const safe = css ? css.replace(/<\/style/gi, "<\\/style") : "";
   const head = safe ? `<head><style>${safe}</style></head>` : "";
-  return `<!DOCTYPE html><html>${head}<body>${inner}</body></html>`;
+  // The HTML importer reads its room from the first body table. A synthetic
+  // single-cell table supplies the Stripo column's room to loose content.
+  const body =
+    room === undefined
+      ? inner
+      : `<table width="${room}"><tr><td>${inner}</td></tr></table>`;
+  return `<!DOCTYPE html><html>${head}<body>${body}</body></html>`;
 }
 
 /** The start of the HTML importer's page-image warning. */
@@ -65,8 +71,12 @@ const DEFAULT_LANGUAGE_WARNING = "Ignored the source's default language ";
  * `<html lang>` merges into it), so Stripo reports the default language once,
  * from the page.
  */
-export function blocksFromHtml(inner: string, ctx: ConvertCtx): Block[] {
-  const result = convertHtmlTemplate(fragmentDocument(inner, ctx.css));
+export function blocksFromHtml(
+  inner: string,
+  ctx: ConvertCtx,
+  room?: number,
+): Block[] {
+  const result = convertHtmlTemplate(fragmentDocument(inner, ctx.css, room));
   for (const entry of result.report.entries) {
     if (entry.templaticalBlockType === "section") continue;
     ctx.entries.push(entry);
