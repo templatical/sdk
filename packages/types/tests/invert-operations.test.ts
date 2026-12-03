@@ -177,6 +177,29 @@ describe("invertOperations", () => {
     ]);
   });
 
+  it("ignores undefined set values when guarding an inverse", () => {
+    const before = content([leaf("a", { styles: { color: "red" } })]);
+    const ops: Operation[] = [
+      {
+        op: "updateBlock",
+        blockId: "a",
+        set: { content: "New", styles: undefined },
+      },
+    ];
+    const inverse = invertOperations(before, ops);
+    expect(inverse).toEqual([
+      {
+        op: "updateBlock",
+        blockId: "a",
+        set: { content: "<p>a</p>" },
+        expect: { content: "New" },
+      },
+    ]);
+    expect(applyOperations(applyOperations(before, ops), inverse)).toEqual(
+      before,
+    );
+  });
+
   it("inverts updateSettings the same way", () => {
     const before = content([], { width: 600 });
     const ops: Operation[] = [
@@ -225,6 +248,46 @@ describe("invertOperations", () => {
     expect(
       refusal(() => applyOperations(theirs, invertOperations(base, ops))),
     ).toBe("precondition_failed");
+  });
+
+  it.todo("undo can prune an added item's translation; needs per-path guard");
+
+  it("ignores an inert set key in an inverse while keeping a translation", () => {
+    const alpha = { id: "alpha", text: "Alpha", url: "/alpha" };
+    const before = content(
+      [{ id: "menu", type: "menu", items: [alpha] } as Block],
+      { width: 600, locale: "en", locales: ["fr"] },
+    );
+    const ops: Operation[] = [
+      {
+        op: "updateBlock",
+        blockId: "menu",
+        set: { linkColor: "#ffffff", items: undefined },
+      },
+    ];
+    const translated = applyOperations(applyOperations(before, ops), [
+      {
+        op: "updateBlockLocale",
+        blockId: "menu",
+        locale: "fr",
+        text: {
+          "items.alpha.text": { value: "Alphà", sourceHash: "12345678" },
+        },
+      },
+    ]);
+    const undone = applyOperations(translated, invertOperations(before, ops));
+    expect(undone.blocks[0]).toEqual({
+      id: "menu",
+      type: "menu",
+      items: [alpha],
+      l10n: {
+        fr: {
+          text: {
+            "items.alpha.text": { value: "Alphà", sourceHash: "12345678" },
+          },
+        },
+      },
+    });
   });
 
   it("is refused when the sibling a deletion's inverse anchors to is gone", () => {

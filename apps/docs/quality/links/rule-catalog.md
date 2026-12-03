@@ -23,7 +23,7 @@ The 6 rules `lintLinks` ships. Each rule lives in `packages/quality/src/links/ru
 | Rule | Default severity | Auto-fix | What it checks |
 |---|---|---|---|
 | `link.malformed-mailto` | warning | — | `mailto:` href is empty, has no `@`, is missing the local or domain part, or the domain has no `.`. Query-string fragments (`?subject=…`, `?cc=…`, `?body=…`) are accepted. Multi-recipient `mailto:a@x.com,b@y.com` is accepted. Pragmatic — not a full RFC validator. |
-| `link.malformed-tel` | warning | — | `tel:` href contains characters outside `+`, digits, spaces, dashes, parentheses, and dots. Most clients silently fail on bad `tel:` URIs (e.g. `tel:CALL-NOW`). |
+| `link.malformed-tel` | warning | — | `tel:` href contains characters outside `+`, digits, spaces, dashes, parentheses, and dots, or no digit at all (`tel:+`). Most clients silently fail on bad `tel:` URIs (e.g. `tel:CALL-NOW`). |
 
 ## Environment leaks
 

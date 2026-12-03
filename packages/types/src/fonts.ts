@@ -146,9 +146,15 @@ export function parseFontFamilies(value: unknown): FontFamily[] {
   }
 }
 
-/** `name` as a single-quoted CSS string. */
+/**
+ * `name` as a single-quoted CSS string. A `"` in the name is the hex escape
+ * `\22 `, so the result itself never contains `"`.
+ */
 export function quoteFontFamily(name: string): string {
-  return `'${name.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+  return `'${name
+    .replace(/\\/g, "\\\\")
+    .replace(/'/g, "\\'")
+    .replace(/"/g, "\\22 ")}'`;
 }
 
 /** Families back into a `font-family` value, quoted ones in single quotes. */

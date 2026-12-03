@@ -235,7 +235,10 @@ export function runStrings(args: ParsedArgs): number {
       | "tags_changed"
       | "unknown_field"
       | "not_translatable"
-      | "unsafe_html";
+      | "unsafe_html"
+      // From the library's type; the CLI passes no extraction `targets`, so
+      // it never occurs here.
+      | "target_changed";
   }[] = [];
   const stale = new Set(
     localeCoverage(template, data.targetLocale, definitions).stale,
@@ -244,7 +247,18 @@ export function runStrings(args: ParsedArgs): number {
   // Rejected text strings whose refusal the human output explains.
   const lessThanHints = new Set<string>();
   let applied = 0;
-  for (const entry of data.strings) {
+  // The last entry with text for a field wins. Every operation carries the
+  // field's pre-import text as its precondition, so applying two entries for
+  // one field would fail the second and abort the whole import. An entry
+  // without text never replaces a translation; it is reported as skipped.
+  const lastWithText = new Map<string, number>();
+  data.strings.forEach((entry, index) => {
+    if (entry.text !== undefined) lastWithText.set(entry.id, index);
+  });
+  for (const [index, entry] of data.strings.entries()) {
+    if (entry.text !== undefined && lastWithText.get(entry.id) !== index) {
+      continue;
+    }
     if (entry.text === undefined) {
       skipped.push({
         id: entry.id,

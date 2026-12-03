@@ -19,10 +19,13 @@ import {
   createCustomBlock,
   createBlock,
   cloneBlock,
+  applyOperations,
+  createDefaultTemplateContent,
   BUTTON_BLOCK_DEFAULTS,
   DEFAULT_BLOCK_DEFAULTS,
   type CustomBlockDefinition,
   type BlockDefaults,
+  type SectionBlock,
 } from "../src";
 
 describe("generateId", () => {
@@ -302,11 +305,13 @@ describe("cloneBlock", () => {
     expect({
       ...cloned,
       id: source.id,
-      children: [{
-        ...copySection,
-        id: section.id,
-        children: [[{ ...copyLeaf, id: leaf.id }]],
-      }],
+      children: [
+        {
+          ...copySection,
+          id: section.id,
+          children: [[{ ...copyLeaf, id: leaf.id }]],
+        },
+      ],
     }).toEqual(source);
   });
   it("creates a deep copy with a new ID", () => {
@@ -1064,6 +1069,86 @@ describe("factories never share nested objects", () => {
 
     expect(section.children[0]).toBe(column);
     expect(section.children[0][0]).toBe(image);
+  });
+
+  it("sizes omitted section children to the column layout", () => {
+    const two = createSectionBlock({ columns: "2" });
+    const fromDefaults = createBlock("section", {
+      section: { columns: "2" },
+    });
+    const preset = createSectionBlock({ columns: "1-2-1" });
+    const four = createSectionBlock({ columns: "4" });
+    const one = createSectionBlock({ columns: "1" });
+
+    expect(two.children).toEqual([[], []]);
+    expect(two.children[0]).not.toBe(two.children[1]);
+    if (fromDefaults.type !== "section") {
+      throw new Error("createBlock(section) changed the block type");
+    }
+    expect(fromDefaults.columns).toBe("2");
+    expect(fromDefaults.children).toEqual([[], []]);
+    expect(preset.children).toEqual([[], [], []]);
+    expect(four.children).toHaveLength(4);
+    expect(one.children).toEqual([[]]);
+
+    two.children[0].push(createParagraphBlock({ content: "<p>Left</p>" }));
+    expect(two.children[1]).toEqual([]);
+    expect(createSectionBlock({ columns: "2" }).children).toEqual([[], []]);
+  });
+
+  it("keeps caller-supplied section children even when the layout is wider", () => {
+    const image = createImageBlock({ src: "https://cdn.example/a.png" });
+    const column = [image];
+    const section = createSectionBlock({ columns: "2", children: [column] });
+
+    expect(section.columns).toBe("2");
+    expect(section.children).toHaveLength(1);
+    expect(section.children[0]).toBe(column);
+    expect(section.children[0][0]).toBe(image);
+  });
+
+  it("remints block ids copied from section defaults", () => {
+    const paragraph = createParagraphBlock({ content: "<p>Hi</p>" });
+    const originalId = paragraph.id;
+    const defaults: BlockDefaults = {
+      section: { children: [[paragraph]] },
+    };
+
+    const first = createBlock("section", defaults);
+    const second = createBlock("section", defaults);
+    if (first.type !== "section" || second.type !== "section") {
+      throw new Error("createBlock(section) changed the block type");
+    }
+    const firstParagraph = first.children[0][0];
+    const secondParagraph = second.children[0][0];
+
+    expect(firstParagraph.id).not.toBe(originalId);
+    expect(secondParagraph.id).not.toBe(originalId);
+    expect(secondParagraph.id).not.toBe(firstParagraph.id);
+    expect(firstParagraph.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    );
+    expect(secondParagraph.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    );
+    expect(firstParagraph).not.toBe(paragraph);
+    expect(secondParagraph).not.toBe(firstParagraph);
+    if (firstParagraph.type === "paragraph") {
+      expect(firstParagraph.content).toBe("<p>Hi</p>");
+    }
+    expect(paragraph.id).toBe(originalId);
+    expect(defaults.section?.children?.[0][0].id).toBe(originalId);
+
+    const inserted = applyOperations(createDefaultTemplateContent(), [
+      { op: "addBlock", block: first, parent: null, after: null },
+      { op: "addBlock", block: second, parent: null, after: first.id },
+    ]);
+    const sections = inserted.blocks.filter(
+      (block): block is SectionBlock => block.type === "section",
+    );
+    expect(sections).toHaveLength(2);
+    expect(sections[0].children[0][0].id).toBe(firstParagraph.id);
+    expect(sections[1].children[0][0].id).toBe(secondParagraph.id);
   });
 
   it("gives each custom block its own copy of a repeatable default", () => {
