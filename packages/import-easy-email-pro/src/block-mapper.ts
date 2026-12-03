@@ -854,8 +854,8 @@ function hostname(href: string): string {
   const lower = href.toLowerCase();
   const scheme = lower.indexOf("://");
   const rest = scheme === -1 ? lower : lower.slice(scheme + 3);
-  const slash = rest.indexOf("/");
-  const hostport = slash === -1 ? rest : rest.slice(0, slash);
+  const end = rest.search(/[/?#]/);
+  const hostport = end === -1 ? rest : rest.slice(0, end);
   const colon = hostport.indexOf(":");
   return colon === -1 ? hostport : hostport.slice(0, colon);
 }

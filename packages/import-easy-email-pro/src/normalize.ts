@@ -187,8 +187,19 @@ export function logicExpression(
   return parts.join(" ");
 }
 
-/** Typed descendants or non-empty text leaves make declared logic worth converting. */
+/** These leaves can produce a block from attributes or data alone. */
+const CONTENT_WITHOUT_CHILDREN = new Set([
+  "standard-divider",
+  "standard-spacer",
+  "standard-image",
+  "marketing-countdown",
+  "common-video",
+  "raw",
+]);
+
+/** Descendants, text, or a childless visual leaf make declared logic worth converting. */
 export function hasNodeContent(node: EasyEmailProNode): boolean {
+  if (CONTENT_WITHOUT_CHILDREN.has(node.type ?? "")) return true;
   for (const child of node.children ?? []) {
     if (typeof child.text === "string" && child.text.trim() !== "") return true;
     if (

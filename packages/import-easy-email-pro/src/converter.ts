@@ -415,16 +415,28 @@ function hasMobileAttributes(node: unknown): boolean {
   return false;
 }
 
-/** Fail malformed child lists before any converter traversal can lose or dereference entries. */
+/** Validate children and page-band content before traversal can lose or dereference entries. */
 function assertChildLists(node: EasyEmailProNode): void {
-  if (node.children === undefined) return;
-  if (!Array.isArray(node.children)) throw new Error(INVALID_MESSAGE);
-  for (const child of node.children) {
-    if (!isPlainObject(child)) throw new Error(INVALID_MESSAGE);
-    if (isElement(child)) {
-      assertChildLists(child);
-    } else if (typeof child.text !== "string") {
-      throw new Error(INVALID_MESSAGE);
+  if (node.children !== undefined) {
+    if (!Array.isArray(node.children)) throw new Error(INVALID_MESSAGE);
+    for (const child of node.children) {
+      if (!isPlainObject(child)) throw new Error(INVALID_MESSAGE);
+      if (isElement(child)) {
+        assertChildLists(child);
+      } else if (typeof child.text !== "string") {
+        throw new Error(INVALID_MESSAGE);
+      }
+    }
+  }
+  if (isPageBand(node)) {
+    const content = isPlainObject(node.data) ? node.data.content : undefined;
+    if (Array.isArray(content)) {
+      for (const child of content) {
+        if (!isPlainObject(child) || !isElement(child as EasyEmailProNode)) {
+          throw new Error(INVALID_MESSAGE);
+        }
+        assertChildLists(child as EasyEmailProNode);
+      }
     }
   }
 }

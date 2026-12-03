@@ -864,6 +864,29 @@ describe("convertLeaf", () => {
     expect(entries[0].note).toBeUndefined();
   });
 
+  it("recognizes social hosts before query strings and fragments", () => {
+    const { blocks, entries } = map({
+      type: "standard-social",
+      data: {},
+      attributes: {},
+      children: [
+        "https://www.facebook.com?ref=email",
+        "https://m.facebook.com#profile",
+        "https://facebook.com/acme?ref=email#profile",
+        "https://evilfacebook.com?ref=email",
+      ].map((href) => ({
+        type: "standard-social-element",
+        data: {},
+        attributes: { href, src: "https://cdn.example.com/icon.png" },
+        children: [],
+      })),
+    });
+    expect(
+      (blocks[0] as SocialIconsBlock).icons.map((icon) => icon.platform),
+    ).toEqual(["facebook", "facebook", "facebook", "custom"]);
+    expect(entries[0].status).toBe("approximated");
+  });
+
   it("imports an unrecognised social element with a src as a custom icon", () => {
     const { blocks, entries } = map({
       type: "standard-social",

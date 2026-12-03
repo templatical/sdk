@@ -543,6 +543,62 @@ function paragraphText(block: Block): string {
 }
 
 describe("page-header and page-footer", () => {
+  it("rejects malformed band content when the band has no children field", () => {
+    for (const type of ["page-header", "page-footer"]) {
+      for (const content of [
+        [null],
+        [{}],
+        [{ type: "standard-section", children: [null] }],
+      ]) {
+        expect(() =>
+          convertEasyEmailProTemplate({
+            type: "page",
+            children: [{ type, data: { content } }],
+          } as never),
+        ).toThrow(INVALID_MESSAGE);
+      }
+    }
+  });
+
+  it("converts valid band content when the band has no children field", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        { type: "page-header", data: { content: [textSection("Header")] } },
+      ],
+    });
+    expect(content.blocks.map(paragraphText)).toEqual(["Header"]);
+    expect(report.entries).toEqual([
+      {
+        sourceTag: "standard-section",
+        templaticalBlockType: "section",
+        status: "converted",
+      },
+      {
+        sourceTag: "standard-paragraph",
+        templaticalBlockType: "paragraph",
+        status: "converted",
+      },
+    ]);
+  });
+
+  it("accepts an empty band with no data or children fields", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [{ type: "page-footer" }],
+    });
+    expect(content.blocks).toEqual([]);
+    expect(report.entries).toEqual([
+      {
+        sourceTag: "page-footer",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "An empty page-footer produces nothing.",
+      },
+    ]);
+    expect(report.warnings).toEqual([EMPTY_WARNING]);
+  });
+
   it("converts their sections in order and paints the band onto them", () => {
     const { content, report } = convertEasyEmailProTemplate({
       type: "page",
@@ -917,6 +973,67 @@ describe("reviewed page edge cases", () => {
       status: "approximated",
       note: "logic showGreeting",
     });
+  });
+
+  it("converts conditional attribute-backed leaves with empty child lists", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            {
+              type: "standard-column",
+              children: [
+                {
+                  type: "standard-divider",
+                  attributes: { width: "75%" },
+                  logic: { condition: "showDivider" },
+                  children: [],
+                },
+                {
+                  type: "standard-image",
+                  attributes: { src: "https://cdn.test/logo.png" },
+                  logic: { condition: "showImage" },
+                  children: [],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "standard-spacer",
+          attributes: { height: "24px" },
+          logic: { condition: "showSpacer" },
+          children: [],
+        },
+      ],
+    });
+    const section = content.blocks[0] as SectionBlock;
+    expect(section.children[0].map((block) => block.type)).toEqual([
+      "divider",
+      "image",
+    ]);
+    expect((section.children[0][0] as DividerBlock).width).toBe("75%");
+    expect((section.children[0][1] as ImageBlock).src).toBe(
+      "https://cdn.test/logo.png",
+    );
+    expect(content.blocks[1]).toMatchObject({
+      type: "section",
+      children: [[{ type: "spacer", height: 24 }]],
+    });
+    for (const [sourceTag, type, note] of [
+      ["standard-divider", "divider", "logic showDivider"],
+      ["standard-image", "image", "logic showImage"],
+      ["standard-spacer", "spacer", "logic showSpacer"],
+    ]) {
+      expect(report.entries).toContainEqual({
+        sourceTag,
+        templaticalBlockType: type,
+        status: "approximated",
+        note,
+      });
+    }
   });
 
   it("reports dropped logic on leaves inside columns and skips empty logic", () => {
