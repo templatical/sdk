@@ -755,7 +755,9 @@ function constrainImageWidth(
   const capped = cap > 0 ? Math.min(shown, cap) : shown;
   const used = Math.max(floor, capped);
   if (used === shown) return { width, by: null };
-  const by = used > shown ? "min-width" : "max-width";
+  // The constraint that sets the final width names it: a floor that lifts a
+  // capped width decides it, even when the result stays under the stated width.
+  const by = floor > capped ? "min-width" : "max-width";
   if (room !== undefined && used >= room) return { width: "full", by };
   return { width: used, by };
 }
@@ -793,7 +795,17 @@ function convertImage(
     value === "full"
       ? "imported as full width."
       : `imported as ${value}px, which keeps its size on a phone.`;
-  if (constrained.by) {
+  const statedWidth = Boolean(
+    ($el.attr("width") ?? "").trim() || (styles.width ?? "").trim(),
+  );
+  const maxText = (styles["max-width"] ?? "").trim();
+  if (/^0*\.?0+(px|%)?$/i.test(maxText)) {
+    // `cssLengthPx` reads 0 as "no cap"; CSS caps the image at zero instead,
+    // which an image block can't hold.
+    notes.push(
+      `Image max-width ${maxText} draws it at zero width; imported as ${width === "full" ? "full width" : `${width}px`}.`,
+    );
+  } else if (constrained.by) {
     const value = styles[constrained.by]!.trim();
     if (notes.length > 0) {
       // The note's outcome was written for the unconstrained width, so the
@@ -810,6 +822,11 @@ function convertImage(
     } else if (value.endsWith("%")) {
       // A percentage stored as px no longer follows the column on a phone.
       notes.push(`Image ${constrained.by} ${value} ${outcome(width)}`);
+    } else if (!statedWidth) {
+      // With no stated width the shown size is unknown, so the cap is a guess.
+      notes.push(
+        `Image has no stated width; ${constrained.by} ${value} ${outcome(width)}`,
+      );
     }
   }
   // The style wins over the attribute, as it does in a browser: a responsive
@@ -823,9 +840,7 @@ function convertImage(
   const href = (link?.url ?? "").trim();
   // A percentage radius resolves against the shown width, and only when the
   // template stated one.
-  const stated = Boolean(
-    ($el.attr("width") ?? "").trim() || (styles.width ?? "").trim(),
-  );
+  const stated = statedWidth;
   const shownWidth = width === "full" ? imageRoom : width;
 
   return {

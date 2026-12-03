@@ -566,6 +566,44 @@ describe("convertElement — images", () => {
         image('<img src="x" style="width:100px;min-width:300px" />', 600).entry
           .status,
       ).toBe("converted");
+      const floorOverCap = image(
+        '<img src="x" style="width:500px;max-width:100px;min-width:50%" />',
+        600,
+      );
+      expect(floorOverCap.block.width).toBe(300);
+      expect(floorOverCap.entry).toMatchObject({
+        status: "approximated",
+        note: "Image min-width 50% imported as 300px, which keeps its size on a phone.",
+      });
+      const capOnly = image('<img src="x" style="max-width:240px" />', 600);
+      expect(capOnly.block.width).toBe(240);
+      expect(capOnly.entry).toMatchObject({
+        status: "approximated",
+        note: "Image has no stated width; max-width 240px imported as 240px, which keeps its size on a phone.",
+      });
+      expect(
+        image('<img src="x" style="width:300px;max-width:240px" />', 600).entry
+          .status,
+      ).toBe("converted");
+      const zeroCap = image(
+        '<img src="x" style="width:300px;max-width:0px" />',
+        600,
+      );
+      expect(zeroCap.block.width).toBe(300);
+      expect(zeroCap.entry).toMatchObject({
+        status: "approximated",
+        note: "Image max-width 0px draws it at zero width; imported as 300px.",
+      });
+      expect(
+        image('<img src="x" style="width:300px;max-width:none" />', 600).entry
+          .status,
+      ).toBe("converted");
+      expect(
+        image('<img src="x" style="max-width:0" />', 600).entry,
+      ).toMatchObject({
+        status: "approximated",
+        note: "Image max-width 0 draws it at zero width; imported as full width.",
+      });
       const statedCapped = image(
         '<img src="x" width="100" style="width:auto;max-width:50px" />',
         600,
