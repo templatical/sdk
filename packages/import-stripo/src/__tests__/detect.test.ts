@@ -20,6 +20,21 @@ describe("detectStripoKind", () => {
     ).toBe("compiled");
   });
 
+  it("reads an unquoted class value", () => {
+    expect(
+      detectStripoKind("<table class=es-wrapper><tr><td>x</td></tr></table>"),
+    ).toBe("compiled");
+    expect(detectStripoKind("<td class=esd-stripe>x</td>")).toBe("editor");
+  });
+
+  it("does not read class= text inside another attribute's value", () => {
+    expect(detectStripoKind('<a href="?class=es-wrapper">x</a>')).toBe(null);
+  });
+
+  it("does not read data-class as class", () => {
+    expect(detectStripoKind('<div data-class="esd-stripe">x</div>')).toBe(null);
+  });
+
   it("returns compiled for es-content-body", () => {
     expect(detectStripoKind('<table class="es-content-body">x</table>')).toBe(
       "compiled",

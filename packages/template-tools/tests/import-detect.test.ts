@@ -32,38 +32,61 @@ describe("detectFormat", () => {
     expect(detectFormat("x.json", "not json at all")).toBe(null);
   });
   it("detects mjml from the file extension", () => {
-    expect(detectFormat("welcome.mjml", "<mjml><mj-body /></mjml>")).toBe("mjml");
+    expect(detectFormat("welcome.mjml", "<mjml><mj-body /></mjml>")).toBe(
+      "mjml",
+    );
   });
   it("detects mjml from an <mjml> root even with an .html extension", () => {
     expect(detectFormat("weird.html", "<mjml><mj-body /></mjml>")).toBe("mjml");
   });
   it("detects mjml from an mj-body when the root tag is missing", () => {
-    expect(detectFormat("frag.txt", "<mj-body><mj-section /></mj-body>")).toBe("mjml");
+    expect(detectFormat("frag.txt", "<mj-body><mj-section /></mj-body>")).toBe(
+      "mjml",
+    );
   });
   it("still detects plain html as html", () => {
-    expect(detectFormat("mail.html", "<html><body><table></table></body></html>")).toBe("html");
+    expect(
+      detectFormat("mail.html", "<html><body><table></table></body></html>"),
+    ).toBe("html");
   });
   it("does not mistake html mentioning mjml in prose for mjml", () => {
     expect(
-      detectFormat("mail.html", "<html><body><p>Built with mjml</p></body></html>"),
+      detectFormat(
+        "mail.html",
+        "<html><body><p>Built with mjml</p></body></html>",
+      ),
     ).toBe("html");
   });
   it("detects topol from the design root tagName", () => {
-    expect(detectFormat("design.json", JSON.stringify({ tagName: "mj-global-style", children: [] })))
-      .toBe("topol");
+    expect(
+      detectFormat(
+        "design.json",
+        JSON.stringify({ tagName: "mj-global-style", children: [] }),
+      ),
+    ).toBe("topol");
   });
   it("detects topol regardless of file name", () => {
-    expect(detectFormat("whatever.txt", JSON.stringify({ tagName: "mj-global-style" })))
-      .toBe("topol");
+    expect(
+      detectFormat(
+        "whatever.txt",
+        JSON.stringify({ tagName: "mj-global-style" }),
+      ),
+    ).toBe("topol");
   });
   it("does not mistake an unlayer design for topol", () => {
-    expect(detectFormat("design.json", JSON.stringify({ body: { rows: [] } }))).toBe("unlayer");
+    expect(
+      detectFormat("design.json", JSON.stringify({ body: { rows: [] } })),
+    ).toBe("unlayer");
   });
   it("does not mistake a beefree template for topol", () => {
-    expect(detectFormat("page.json", JSON.stringify({ page: { rows: [] } }))).toBe("beefree");
+    expect(
+      detectFormat("page.json", JSON.stringify({ page: { rows: [] } })),
+    ).toBe("beefree");
   });
   it("does not mistake MJML markup for topol", () => {
-    expect(detectFormat("welcome.mjml", "<mjml><mj-body /></mjml>")).toBe("mjml");
+    expect(detectFormat("welcome.mjml", "<mjml><mj-body /></mjml>")).toBe(
+      "mjml",
+    );
   });
   it("detects stripo compiled HTML even with an .html extension", () => {
     expect(
@@ -82,7 +105,10 @@ describe("detectFormat", () => {
     expect(
       detectFormat(
         "data.json",
-        JSON.stringify({ html: '<td class="esd-block-text">x</td>', css: "p{}" }),
+        JSON.stringify({
+          html: '<td class="esd-block-text">x</td>',
+          css: "p{}",
+        }),
       ),
     ).toBe("stripo");
   });
@@ -117,7 +143,10 @@ describe("detectFormat", () => {
   });
   it("detects chamaileon from body.type", () => {
     expect(
-      detectFormat("doc.json", JSON.stringify({ body: { type: "body", eid: "root", children: [] } })),
+      detectFormat(
+        "doc.json",
+        JSON.stringify({ body: { type: "body", eid: "root", children: [] } }),
+      ),
     ).toBe("chamaileon");
   });
   it("detects chamaileon regardless of file name", () => {
@@ -126,14 +155,24 @@ describe("detectFormat", () => {
     ).toBe("chamaileon");
   });
   it("does not mistake an unlayer design for chamaileon", () => {
-    expect(detectFormat("design.json", JSON.stringify({ body: { rows: [] } }))).toBe("unlayer");
+    expect(
+      detectFormat("design.json", JSON.stringify({ body: { rows: [] } })),
+    ).toBe("unlayer");
   });
   it("does not mistake a topol design for chamaileon", () => {
-    expect(detectFormat("design.json", JSON.stringify({ tagName: "mj-global-style" }))).toBe("topol");
+    expect(
+      detectFormat(
+        "design.json",
+        JSON.stringify({ tagName: "mj-global-style" }),
+      ),
+    ).toBe("topol");
   });
   it("does not mistake stripo html for chamaileon", () => {
     expect(
-      detectFormat("x.html", '<table class="es-wrapper"><td class="es-content-body"></td></table>'),
+      detectFormat(
+        "x.html",
+        '<table class="es-wrapper"><td class="es-content-body"></td></table>',
+      ),
     ).toBe("stripo");
   });
   it("detects easy-email-pro from content.type page plus standard-section", () => {
@@ -168,27 +207,116 @@ describe("detectFormat", () => {
       detectFormat(
         "doc.json",
         JSON.stringify({
-          content: { type: "page", children: [{ type: "section", children: [] }] },
+          content: {
+            type: "page",
+            children: [{ type: "section", children: [] }],
+          },
         }),
       ),
     ).toBe(null);
   });
 
   it("does not mistake an unlayer design for easy-email-pro", () => {
-    expect(detectFormat("design.json", JSON.stringify({ body: { rows: [] } }))).toBe(
-      "unlayer",
-    );
+    expect(
+      detectFormat("design.json", JSON.stringify({ body: { rows: [] } })),
+    ).toBe("unlayer");
   });
 
   it("does not mistake chamaileon for easy-email-pro", () => {
     expect(
-      detectFormat("doc.json", JSON.stringify({ body: { type: "body", eid: "root" } })),
+      detectFormat(
+        "doc.json",
+        JSON.stringify({ body: { type: "body", eid: "root" } }),
+      ),
     ).toBe("chamaileon");
   });
 
   it("does not mistake beefree for easy-email-pro", () => {
-    expect(detectFormat("doc.json", JSON.stringify({ page: { rows: [] } }))).toBe(
-      "beefree",
-    );
+    expect(
+      detectFormat("doc.json", JSON.stringify({ page: { rows: [] } })),
+    ).toBe("beefree");
+  });
+
+  it("does not read data-class as a class attribute", () => {
+    expect(
+      detectFormat("mail.html", '<div data-class="esd-stripe">x</div>'),
+    ).toBe("html");
+  });
+
+  it("reads an unquoted stripo class", () => {
+    expect(
+      detectFormat(
+        "export.html",
+        "<table class=es-wrapper><tr><td>x</td></tr></table>",
+      ),
+    ).toBe("stripo");
+  });
+
+  it("reads a single-quoted stripo class", () => {
+    expect(
+      detectFormat("export.html", "<table class='es-wrapper'></table>"),
+    ).toBe("stripo");
+  });
+
+  it("does not route an unlayer export to stripo when a string contains es-wrapper", () => {
+    expect(
+      detectFormat(
+        "design.json",
+        JSON.stringify({
+          body: {
+            rows: [{ html: "<p class='es-wrapper'>Example</p>" }],
+          },
+        }),
+      ),
+    ).toBe("unlayer");
+  });
+
+  it("does not scan a broken .json file for stripo classes", () => {
+    expect(
+      detectFormat("broken.json", "{not json <table class=es-wrapper></table>"),
+    ).toBe(null);
+  });
+
+  it("keeps a valid unlayer document in an .html file as unlayer", () => {
+    expect(
+      detectFormat("design.html", JSON.stringify({ body: { rows: [] } })),
+    ).toBe("unlayer");
+  });
+
+  it("keeps invalid JSON in an .html file on the markup path", () => {
+    expect(detectFormat("mail.html", "{not json")).toBe("html");
+    expect(
+      detectFormat("mail.html", "{not json <table class=es-wrapper></table>"),
+    ).toBe("stripo");
+  });
+
+  it("does not treat a JSON string outside the stripo html field as stripo", () => {
+    expect(
+      detectFormat(
+        "notes.json",
+        JSON.stringify({ note: "<p class='es-wrapper'>Example</p>" }),
+      ),
+    ).toBe(null);
+  });
+
+  it("still reads a stripo { html, css } envelope", () => {
+    expect(
+      detectFormat(
+        "data.json",
+        JSON.stringify({
+          html: "<table class='es-wrapper'></table>",
+          css: "p{}",
+        }),
+      ),
+    ).toBe("stripo");
+  });
+
+  it("keeps mjml ahead of stripo classes", () => {
+    expect(
+      detectFormat(
+        "mail.mjml",
+        '<mjml><mj-text class="es-wrapper">x</mj-text></mjml>',
+      ),
+    ).toBe("mjml");
   });
 });

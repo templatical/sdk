@@ -186,6 +186,52 @@ describe("checkLiquid", () => {
     );
   });
 
+  it("checks a nested loop's reused local against its own collection", () => {
+    const fields = [
+      {
+        key: "products",
+        label: "Products",
+        type: "repeatable",
+        fields: [{ key: "title", label: "Title", type: "text" }],
+      },
+      {
+        key: "badges",
+        label: "Badges",
+        type: "repeatable",
+        fields: [{ key: "label", label: "Label", type: "text" }],
+      },
+    ];
+    const template =
+      "{% for item in products %}{{ item.title }}{% for item in badges %}{{ item.label }}{% endfor %}{% endfor %}";
+    expect(run({ fields, template })).toEqual([]);
+  });
+
+  it("checks a rebinding loop's else branch against the outer collection", () => {
+    const fields = [
+      {
+        key: "products",
+        label: "Products",
+        type: "repeatable",
+        fields: [{ key: "title", label: "Title", type: "text" }],
+      },
+      {
+        key: "badges",
+        label: "Badges",
+        type: "repeatable",
+        fields: [{ key: "label", label: "Label", type: "text" }],
+      },
+    ];
+    const template =
+      "{% for item in products %}{% for item in badges %}{{ item.label }}{% else %}{{ item.nope }}{% endfor %}{% endfor %}";
+    const issues = run({ fields, template });
+    expect(issues.map((issue) => issue.ruleId)).toEqual([
+      "liquid.unknown-item-key",
+    ]);
+    expect(issues[0].message).toBe(
+      "`item.nope` reads `nope`, which `products`'s items don't define.",
+    );
+  });
+
   it("does not treat a dotted collection as iterating its head field", () => {
     const issues = run({
       template: `${base.template}{% for c in heading.sub %}{{ c }}{% endfor %}`,

@@ -9,6 +9,22 @@ import {
 import { isSafeTranslationHtml } from "../src/cli/html-safety";
 
 describe("translation HTML safety", () => {
+  it("rejects a list when the source has none", () => {
+    expect(
+      isSafeTranslationHtml("<ul><li>Hallo</li></ul>", "<p>Hello</p>"),
+    ).toBe(false);
+  });
+  it("rejects an ordered list when the source has only an unordered list", () => {
+    expect(
+      isSafeTranslationHtml("<ol><li>Hallo</li></ol>", "<ul><li>Hello</li></ul>"),
+    ).toBe(false);
+  });
+  it("accepts a source list with translated words", () => {
+    expect(
+      isSafeTranslationHtml("<ul><li>Hallo</li></ul>", "<ul><li>Hello</li></ul>"),
+    ).toBe(true);
+  });
+
   it.each(["</table>", "</mj-text>", "<p>x</div>"])(
     "rejects explicit disallowed closing tags in %s without reading attribute text as tags",
     async (html) => {

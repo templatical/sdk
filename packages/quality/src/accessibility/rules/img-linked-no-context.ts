@@ -16,10 +16,13 @@ export const imgLinkedNoContext: Rule = {
     if (!block.linkUrl || block.linkUrl.trim() === "") return null;
     const alt = (block.alt ?? "").trim();
     if (alt === "") return null;
-    // Turkish "İ" lower-cases to "i" + a combining dot, which the split below
-    // treats as a separator. toLowerCase(), not toLocaleLowerCase(): a host
-    // running in Turkish would turn "VIEW" into "vıew".
+    // NFC composes a decomposed "I" + combining dot into "İ" so the
+    // replacement below keeps "VİEW" as one token. The split treats a
+    // leftover combining mark as a separator. toLowerCase(), not
+    // toLocaleLowerCase(): a host running in Turkish would turn "VIEW"
+    // into "vıew".
     const tokens = alt
+      .normalize("NFC")
       .replace(/İ/g, "i")
       .toLowerCase()
       .split(/[^\p{L}\p{N}]+/u)

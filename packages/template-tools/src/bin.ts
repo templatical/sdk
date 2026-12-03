@@ -122,28 +122,42 @@ export function isEntryPoint(): boolean {
   }
 }
 
-if (isEntryPoint()) {
-  main(process.argv.slice(2))
-    .then((code) => process.exit(code))
-    .catch((err: unknown) => {
-      if (err instanceof SdkError && err.code === "unknown_locale") {
-        note(`${err.code}: ${err.message}`);
-        process.exit(EXIT.invalid);
-      }
-      if (err instanceof InvalidTemplateError) {
-        note(err.message);
-        for (const e of err.errors) note(`  - ${e}`);
-        process.exit(EXIT.invalid);
-      }
-      if (err instanceof MissingDependencyError) {
-        note(err.message);
-        process.exit(EXIT.missingDep);
-      }
-      if (err instanceof UsageError) {
-        note(err.message);
-        process.exit(EXIT.usage);
-      }
-      note(`Unexpected error: ${(err as Error)?.message ?? String(err)}`);
-      process.exit(EXIT.usage);
-    });
+/** Reports an error from `main` on stderr and returns its exit code. */
+export function exitCodeForError(err: unknown): number {
+  if (err instanceof SdkError && err.code === "unknown_locale") {
+    note(`${err.code}: ${err.message}`);
+    return EXIT.invalid;
+  }
+  if (err instanceof InvalidTemplateError) {
+    note(err.message);
+    for (const e of err.errors) note(`  - ${e}`);
+    return EXIT.invalid;
+  }
+  if (err instanceof MissingDependencyError) {
+    note(err.message);
+    return EXIT.missingDep;
+  }
+  if (err instanceof UsageError) {
+    note(err.message);
+    return EXIT.usage;
+  }
+  note(`Unexpected error: ${(err as Error)?.message ?? String(err)}`);
+  return EXIT.usage;
 }
+
+/**
+ * Runs the CLI and records its exit code. Never `process.exit`: a pipe write
+ * that does not fit in the kernel buffer stays queued in this process, and
+ * exiting drops it, so a large result arrives short. With nothing else
+ * scheduled, the process ends with this code. The live command's promise
+ * stays pending while its server is up.
+ */
+export async function runCli(argv: string[]): Promise<void> {
+  try {
+    process.exitCode = await main(argv);
+  } catch (err) {
+    process.exitCode = exitCodeForError(err);
+  }
+}
+
+if (isEntryPoint()) void runCli(process.argv.slice(2));
