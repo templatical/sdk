@@ -530,6 +530,20 @@ describe("convertElement — images", () => {
         status: "approximated",
         note: "Image width 50% raised by min-width 700px; imported as full width, which keeps its size on a phone.",
       });
+      const pinned = image(
+        '<img src="x" style="width:50%;max-width:200px;min-width:200px" />',
+        600,
+      );
+      expect(pinned.block.width).toBe(200);
+      expect(pinned.entry).toMatchObject({
+        note: "Image width 50% capped by max-width 200px; imported as 200px, which keeps its size on a phone.",
+      });
+      expect(
+        image(
+          '<img src="x" style="width:auto;padding-left:400px;padding-right:400px" />',
+          600,
+        ).block.width,
+      ).toBe("full");
       const autoCapped = image(
         '<img src="x" style="width:auto;max-width:180px" />',
         600,

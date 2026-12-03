@@ -747,13 +747,15 @@ function constrainImageWidth(
   minWidth: string | undefined,
   room: number | undefined,
 ): { width: ImageBlock["width"]; by: "max-width" | "min-width" | null } {
-  const shown = width === "full" ? (room ?? Infinity) : width;
   const cap = cssLengthPx(maxWidth, room);
-  const capped = cap > 0 ? Math.min(shown, cap) : shown;
   const floor = cssLengthPx(minWidth, room);
+  if (!(cap > 0) && !(floor > 0)) return { width, by: null };
+  // Padding wider than the column leaves no room, never a negative width.
+  const shown = Math.max(0, width === "full" ? (room ?? Infinity) : width);
+  const capped = cap > 0 ? Math.min(shown, cap) : shown;
   const used = Math.max(floor, capped);
   if (used === shown) return { width, by: null };
-  const by = used === floor ? "min-width" : "max-width";
+  const by = used > shown ? "min-width" : "max-width";
   if (room !== undefined && used >= room) return { width: "full", by };
   return { width: used, by };
 }
