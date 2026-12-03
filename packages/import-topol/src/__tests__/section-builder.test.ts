@@ -64,6 +64,12 @@ describe("matchColumnLayout", () => {
   it("tolerates two points of drift", () => {
     expect(matchColumnLayout([34, 66])).toEqual({ layout: "1-2", exact: true });
   });
+  it("does not treat a near preset as exact when the row is short of 100", () => {
+    expect(matchColumnLayout([48, 48])).toEqual({ layout: "2", exact: false });
+  });
+  it("approximates one column within the drift tolerance but short of 100", () => {
+    expect(matchColumnLayout([99])).toEqual({ layout: "1", exact: false });
+  });
   // MJML gives an absent width the parent divided by the column count, not
   // what the stated widths leave: 70 / 50 totals 120, so it is scaled.
   it("gives an unset column an equal share and scales the row", () => {
@@ -372,6 +378,21 @@ describe("buildSection", () => {
       sourceTag: "mj-section",
       templaticalBlockType: "section",
       status: "converted",
+    });
+  });
+
+  it("reports a 48/48 row as approximated on the even preset", () => {
+    const { blocks, entries } = build(
+      section({}, column("48%"), column("48%")),
+    );
+    const s = blocks[0] as SectionBlock;
+    expect(s.columns).toBe("2");
+    expect(s.columnWidths).toBeUndefined();
+    expect(entries[0]).toEqual({
+      sourceTag: "mj-section",
+      templaticalBlockType: "section",
+      status: "approximated",
+      note: 'Column widths 48%, 48% have no exact Templatical layout; resolved to "2".',
     });
   });
 
