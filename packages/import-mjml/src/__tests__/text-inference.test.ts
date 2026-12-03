@@ -439,6 +439,19 @@ describe("table inference", () => {
     });
   });
 
+  it("reports a table font size it rounds", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="font-size:13.5px"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.block).toMatchObject({ type: "table", fontSize: 14 });
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "table",
+      status: "approximated",
+      note: "Table font-size 13.5px rounded to 14px.",
+    });
+  });
+
   it("keeps an unstyled split table native and converted", () => {
     const { results } = convert(
       "<h2>Offer</h2><table><tr><td>10</td></tr></table>",

@@ -121,6 +121,8 @@ describe("isTransparentColor", () => {
       "#ffffff00",
       "rgba(0, 0, 0, 0)",
       "hwb(0 0% 0% / 0)",
+      "hwb(0 0% 0% / none)",
+      "rgb(calc(10 / 2) 0 0 / 0)",
       "rgba(255,255,255,0.0)",
       "rgb(0 0 0 / 0)",
       "rgb(0 0 0 / 0%)",
@@ -142,6 +144,8 @@ describe("isTransparentColor", () => {
       "rgb(0 0 0)",
       "rgb(0 0 0 / 1%)",
       "rgba(0, 0, 0, nope)",
+      "hwb(calc(0 / -1) 0% 0% / 1)",
+      "rgb(calc(10 / 0.5) 0 0)",
       "red",
     ]) {
       expect([value, isTransparentColor(value)]).toEqual([value, false]);

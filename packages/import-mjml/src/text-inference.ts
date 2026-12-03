@@ -244,14 +244,22 @@ function convertTable(
     entry: {
       sourceTag: "mj-text",
       templaticalBlockType: "table",
-      ...(local.dropped.length > 0
-        ? {
-            status: "approximated" as const,
-            note: `Table styles ${local.dropped.join(", ")} cannot be represented by a table block.`,
-          }
-        : { status: "converted" as const }),
+      ...tableStyleEntry(local),
     },
   };
+}
+
+/** The report status for a table's own style: lossless, or what it lost. */
+function tableStyleEntry(local: { dropped: string[]; notes: string[] }) {
+  const notes = [...local.notes];
+  if (local.dropped.length > 0) {
+    notes.push(
+      `Table styles ${local.dropped.join(", ")} cannot be represented by a table block.`,
+    );
+  }
+  return notes.length > 0
+    ? { status: "approximated" as const, note: notes.join(" ") }
+    : { status: "converted" as const };
 }
 
 /**
@@ -266,8 +274,9 @@ function readTableStyle(style: string | undefined): {
   fontFamily?: string;
   fontSize?: string;
   dropped: string[];
+  notes: string[];
 } {
-  const read: ReturnType<typeof readTableStyle> = { dropped: [] };
+  const read: ReturnType<typeof readTableStyle> = { dropped: [], notes: [] };
   for (const match of (style ?? "").matchAll(
     /(?:^|;)\s*([-\w]+)\s*:\s*([^;]*)/g,
   )) {
@@ -287,6 +296,12 @@ function readTableStyle(style: string | undefined): {
       read.fontFamily = value;
     } else if (name === "font-size" && parsePxValue(value) > 0) {
       read.fontSize = value;
+      // The block holds whole pixels; a fractional size is rounded.
+      if (parsePxValue(value) !== Number.parseFloat(value)) {
+        read.notes.push(
+          `Table font-size ${value} rounded to ${parsePxValue(value)}px.`,
+        );
+      }
     } else {
       read.dropped.push(name);
     }

@@ -112,11 +112,39 @@ export function colorOpacity(value: string | undefined): number {
 
   const fn = /^(?:rgba?|hsla?|hwb)\((.*)\)$/.exec(color);
   if (!fn) return 1;
-  const alpha = fn[1].includes("/") ? fn[1].split("/")[1] : fn[1].split(",")[3];
+  const alpha = alphaComponent(fn[1]);
   if (alpha === undefined) return 1;
+  // A missing component (`none`) renders as zero.
+  if (alpha === "none") return 0;
   const opacity = Number.parseFloat(alpha);
   if (!Number.isFinite(opacity)) return 1;
-  return alpha.trim().endsWith("%") ? opacity / 100 : opacity;
+  return alpha.endsWith("%") ? opacity / 100 : opacity;
+}
+
+/**
+ * The alpha component of a colour function's arguments: after a top-level
+ * `/`, or the fourth top-level comma-separated value. A `/` or `,` inside
+ * `calc()` or another nested function is part of that component.
+ */
+function alphaComponent(args: string): string | undefined {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = "";
+  let slashAt = -1;
+  for (const char of args) {
+    if (char === "(") depth++;
+    else if (char === ")") depth--;
+    if (depth === 0 && (char === "," || char === "/")) {
+      if (char === "/") slashAt = parts.length + 1;
+      parts.push(current.trim());
+      current = "";
+      continue;
+    }
+    current += char;
+  }
+  parts.push(current.trim());
+  if (slashAt !== -1) return parts[slashAt];
+  return parts[3];
 }
 
 /** Whether a CSS colour paints nothing: an opacity of 0 or below. */
