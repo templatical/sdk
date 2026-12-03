@@ -11,4 +11,4 @@ Fix `@templatical/import-mjml` defects found in a full review of the package:
 - `{% if %}` / `{% endif %}` guards around a section or hero inside an `mj-wrapper` become its display condition instead of being dropped.
 - A span counts as a menu separator only between two links, so leading or trailing prose no longer imports as a separator.
 - An `mj-text` holding a heading or table beside other content splits into separate blocks in source order instead of dropping the prose or folding a table into a paragraph.
-- An `mj-navbar`'s `base-url` is prefixed to each link's `href`, as MJML does, in the menu and in a flattened fallback. A fallback table keeps its `role`, and a social link with no icon or text shows its network name.
+- An `mj-navbar`'s `base-url` is prefixed to each link's `href`, as MJML does, in the menu and in a flattened fallback. A fallback table keeps its `role`, and a social link with no icon, image or text shows its network name.
