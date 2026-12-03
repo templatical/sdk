@@ -154,12 +154,12 @@ describe("mj-text", () => {
       node(
         "mj-text",
         { color: "#ff0000" },
-        '<p><a id="section">Heading</a> <a href="">Empty</a> <a href>Bare</a> <a title="href">Titled</a></p>',
+        '<p><a id="section">Heading</a> <a href="">Empty</a> <a href>Bare</a> <a title="href">Titled</a> <a title= href>Loose</a> <a data-x href=y>Two</a></p>',
       ),
       ctx(),
     )!;
     expect((result.block as ParagraphBlock).content).toBe(
-      '<p><a id="section"><span style="color:#ff0000">Heading</span></a> <a href="">Empty</a> <a href>Bare</a> <a title="href"><span style="color:#ff0000">Titled</span></a></p>',
+      '<p><a id="section"><span style="color:#ff0000">Heading</span></a> <a href="">Empty</a> <a href>Bare</a> <a title="href"><span style="color:#ff0000">Titled</span></a> <a title= href><span style="color:#ff0000">Loose</span></a> <a data-x href=y>Two</a></p>',
     );
   });
 

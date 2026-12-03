@@ -224,12 +224,38 @@ function styleValueEnd(tag: string, from: number): number | null {
 
 /**
  * Whether an opening tag's attributes include `href`, with or without a value
- * (`<a href>` counts). Quoted values are blanked first, so `title="href"`
- * doesn't match.
+ * (`<a href>` counts). Attribute names are read with their values skipped,
+ * quoted or not, so `title="href"` and `title= href` don't match. One pass.
  */
 function hasHrefAttribute(attrs: string): boolean {
-  const names = attrs.replace(/"[^"]*"|'[^']*'/g, '""');
-  return /(?:^|\s)href(?=\s*=|\s|\/|$)/i.test(names);
+  let i = 0;
+  const isSpace = (c: string) =>
+    c === " " || c === "\t" || c === "\n" || c === "\r" || c === "\f";
+  while (i < attrs.length) {
+    while (i < attrs.length && (isSpace(attrs[i]) || attrs[i] === "/")) i++;
+    const nameStart = i;
+    while (
+      i < attrs.length &&
+      !isSpace(attrs[i]) &&
+      attrs[i] !== "=" &&
+      attrs[i] !== "/"
+    )
+      i++;
+    if (attrs.slice(nameStart, i).toLowerCase() === "href") return true;
+    while (i < attrs.length && isSpace(attrs[i])) i++;
+    if (attrs[i] !== "=") continue;
+    i++;
+    while (i < attrs.length && isSpace(attrs[i])) i++;
+    const quote = attrs[i];
+    if (quote === '"' || quote === "'") {
+      i++;
+      while (i < attrs.length && attrs[i] !== quote) i++;
+      i++;
+    } else {
+      while (i < attrs.length && !isSpace(attrs[i])) i++;
+    }
+  }
+  return false;
 }
 
 /** Preserve existing inline declarations while writing Topol's text defaults onto editable nodes. */
