@@ -10,6 +10,12 @@ const editor = await init({
       template: '<div class="event">{{ title }}</div>',
       fields: [{ key: 'title', type: 'text', label: 'Title', default: 'My Event' }],
     },
+    {
+      type: 'echo',
+      name: 'Echo',
+      template: '<div>{{ x }}</div>',
+      fields: [{ key: 'x', type: 'text', label: 'X', default: 'echo default' }],
+    },
   ],
   mergeTags: {
     tags: [
