@@ -244,9 +244,14 @@ function ensureParagraphWrapped(html: string): string {
   return `<p>${html}</p>`;
 }
 
-function convertText(values: UnlayerContentValues, textColor: string): Block {
+function convertText(
+  values: UnlayerContentValues,
+  textColor: string,
+  droppedUrls: string[],
+): Block {
   const html =
-    lexicalToHtml(values.textJson) ?? ensureParagraphWrapped(values.text ?? "");
+    lexicalToHtml(values.textJson, (url) => droppedUrls.push(url)) ??
+    ensureParagraphWrapped(values.text ?? "");
 
   return createParagraphBlock({
     content: inlineStylesToHtml(html, values, textColor),
@@ -671,6 +676,23 @@ function convertHtmlFallback(content: UnlayerContent, comment: string): Block {
   });
 }
 
+/** Record each removed href and mark the paragraph's loss of link fidelity. */
+function reportDroppedLexicalLinks(
+  urls: string[],
+  warnings: string[],
+  entry: ImportReportEntry,
+  locale?: string,
+): void {
+  if (urls.length === 0) return;
+  const location = locale ? ` in language "${locale}"` : "";
+  for (const url of urls)
+    warnings.push(
+      `Dropped unsafe Lexical link URL ${JSON.stringify(url)}${location}; kept link text.`,
+    );
+  entry.status = "approximated";
+  entry.note = "An unsafe Lexical link URL was dropped; its text was kept.";
+}
+
 /**
  * Converts a single Unlayer content node to a Templatical block.
  * Returns the block and a report entry.
@@ -687,15 +709,20 @@ function convertContentBase(
 
   switch (type) {
     case "text":
-    case "paragraph":
-      return {
-        block: convertText(values, textColor),
-        entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "paragraph",
-          status: "converted",
-        },
+    case "paragraph": {
+      const droppedUrls: string[] = [];
+      const block = convertText(values, textColor, droppedUrls);
+      const entry: ImportReportEntry = {
+        unlayerContentType: type,
+        templaticalBlockType: "paragraph",
+        status: "converted",
       };
+      reportDroppedLexicalLinks(droppedUrls, warnings, entry);
+      return {
+        block,
+        entry,
+      };
+    }
     case "heading":
       return {
         block: convertHeading(values),
@@ -881,11 +908,21 @@ export function convertContent(
     const hasTranslatedContent =
       (block.type === "paragraph" || block.type === "title") &&
       (values.text !== undefined || values.textJson !== undefined);
+    const droppedTranslatedUrls: string[] = [];
     const translatedContent = hasTranslatedContent
-      ? ((block.type === "paragraph" ? lexicalToHtml(values.textJson) : null) ??
-        (typeof values.text === "string" ? values.text : null))
+      ? ((block.type === "paragraph"
+          ? lexicalToHtml(values.textJson, (url) =>
+              droppedTranslatedUrls.push(url),
+            )
+          : null) ?? (typeof values.text === "string" ? values.text : null))
       : null;
     if (hasTranslatedContent) {
+      reportDroppedLexicalLinks(
+        droppedTranslatedUrls,
+        warnings,
+        result.entry,
+        locale,
+      );
       // Text fallback belongs to this language, never to the default's values.
       merged.text = typeof values.text === "string" ? values.text : undefined;
       merged.textJson = values.textJson;

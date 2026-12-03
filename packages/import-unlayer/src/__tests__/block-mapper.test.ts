@@ -12,6 +12,86 @@ function makeContent(
 
 describe("convertContent", () => {
   describe("text", () => {
+    it("reports a dropped unsafe Lexical link as an approximation", () => {
+      const warnings: string[] = [];
+      const { block, entry } = convertContent(
+        makeContent("text", {
+          textJson: {
+            root: {
+              type: "root",
+              children: [
+                {
+                  type: "paragraph",
+                  children: [
+                    {
+                      type: "link",
+                      url: "javascript:alert(1)",
+                      children: [{ type: "text", text: "Unsafe" }],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        }),
+        warnings,
+      );
+      if (block.type !== "paragraph") throw new Error("expected a paragraph");
+      expect(block.content).toBe("<p>Unsafe</p>");
+      expect(entry).toEqual({
+        unlayerContentType: "text",
+        templaticalBlockType: "paragraph",
+        status: "approximated",
+        note: "An unsafe Lexical link URL was dropped; its text was kept.",
+      });
+      expect(warnings).toEqual([
+        'Dropped unsafe Lexical link URL "javascript:alert(1)"; kept link text.',
+      ]);
+    });
+    it("keeps a safe Lexical link converted without a warning", () => {
+      const warnings: string[] = [];
+      const { block, entry } = convertContent(
+        makeContent("paragraph", {
+          textJson: {
+            root: {
+              type: "root",
+              children: [
+                {
+                  type: "paragraph",
+                  children: [
+                    {
+                      type: "link",
+                      url: "https://example.com/",
+                      children: [{ type: "text", text: "Safe" }],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        }),
+        warnings,
+      );
+      if (block.type !== "paragraph") throw new Error("expected a paragraph");
+      expect(block.content).toBe(
+        '<p><a href="https://example.com/">Safe</a></p>',
+      );
+      expect(entry.status).toBe("converted");
+      expect(warnings).toEqual([]);
+    });
+    it("accepts a CSS string as a typed content font family", () => {
+      const source: UnlayerContent = {
+        type: "text",
+        values: { text: "Hello", fontFamily: "Arial, sans-serif" },
+      };
+      const { block, entry } = convertContent(source, []);
+      expect(block.type).toBe("paragraph");
+      if (block.type !== "paragraph") throw new Error("expected a paragraph");
+      expect(block.content).toBe(
+        '<p><span style="font-family: Arial">Hello</span></p>',
+      );
+      expect(entry.status).toBe("converted");
+    });
     it("converts text content with inline color, font-size, alignment", () => {
       const warnings: string[] = [];
       const content = makeContent("text", {

@@ -16,6 +16,104 @@ describe("convertUnlayerTemplate", () => {
       /body\.rows/,
     );
   });
+  it("preserves row and content viewport visibility", () => {
+    const { content, report } = convertUnlayerTemplate({
+      body: {
+        values: {},
+        rows: [
+          {
+            cells: [1],
+            columns: [
+              {
+                values: {},
+                contents: [
+                  {
+                    type: "text",
+                    values: { text: "Mobile", hideDesktop: true },
+                  },
+                  {
+                    type: "text",
+                    values: { text: "Desktop", hideMobile: true },
+                  },
+                  { type: "text", values: { text: "Both" } },
+                ],
+              },
+            ],
+            values: { hideDesktop: true, hideMobile: false },
+          },
+          {
+            cells: [1],
+            columns: [{ values: {}, contents: [] }],
+            values: { hideMobile: true },
+          },
+        ],
+      },
+    });
+    const [mobile, desktop] = content.blocks;
+    if (mobile.type !== "section" || desktop.type !== "section")
+      throw new Error("expected sections");
+    expect(mobile.visibility).toEqual({ desktop: false, mobile: true });
+    expect(desktop.visibility).toEqual({ desktop: true, mobile: false });
+    expect(mobile.children[0].map((block) => block.visibility)).toEqual([
+      { desktop: false, mobile: true },
+      { desktop: true, mobile: false },
+      undefined,
+    ]);
+    expect(report.entries.map((entry) => entry.status)).toEqual([
+      "converted",
+      "converted",
+      "converted",
+    ]);
+  });
+  it("imports a content node without values", () => {
+    const source = {
+      body: {
+        values: {},
+        rows: [
+          {
+            cells: [1],
+            columns: [{ values: {}, contents: [{ type: "text" }] }],
+            values: {},
+          },
+        ],
+      },
+    } as unknown as UnlayerTemplate;
+    const { content, report } = convertUnlayerTemplate(source);
+    const section = content.blocks[0];
+    if (section.type !== "section") throw new Error("expected a section");
+    expect(section.children[0][0]).toMatchObject({
+      type: "paragraph",
+      content: "<p></p>",
+    });
+    expect(section.children[0][0].visibility).toBeUndefined();
+    expect(report.entries.map((entry) => entry.status)).toEqual(["converted"]);
+  });
+  it("imports a row without values", () => {
+    const source = {
+      body: {
+        values: {},
+        rows: [
+          {
+            cells: [1],
+            columns: [{ values: {}, contents: [] }],
+          },
+        ],
+      },
+    } as unknown as UnlayerTemplate;
+    const { content, report } = convertUnlayerTemplate(source);
+    expect(content.blocks).toHaveLength(1);
+    expect(content.blocks[0].type).toBe("section");
+    expect(content.blocks[0].visibility).toBeUndefined();
+    expect(report.entries).toEqual([]);
+  });
+  it("accepts a CSS string as a typed body font family", () => {
+    const source: UnlayerTemplate = {
+      body: { values: { fontFamily: "Arial, sans-serif" }, rows: [] },
+    };
+    expect(convertUnlayerTemplate(source).content.settings.fontFamily).toBe(
+      "Arial",
+    );
+  });
 
   it("extracts settings from body.values", () => {
     const { content } = convertUnlayerTemplate(template);
