@@ -327,10 +327,8 @@ export function applyWrapper(
     const note = `${noteValue(node.type ?? "standard-wrapper")} holding ${sections.length} sections was applied to each of them — Templatical has no multi-section band.`;
     for (const entry of entries) {
       if (entry.templaticalBlockType !== "section") continue;
-      // A section approximated for another reason keeps that reason too.
-      if (entry.status !== "converted" && entry.status !== "approximated") {
-        continue;
-      }
+      // Section entries are converted or approximated; one approximated for
+      // another reason keeps that reason too.
       entry.status = "approximated";
       entry.note = entry.note ? `${entry.note} ${note}` : note;
     }
