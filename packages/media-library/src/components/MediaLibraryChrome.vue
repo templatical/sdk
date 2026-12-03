@@ -461,6 +461,7 @@ defineExpose({ nestedDialogOpen, handleEscape, library, ui });
             />
             <button
               v-if="canImport"
+              type="button"
               data-testid="media-import-url"
               class="tpl:mt-2 tpl:flex tpl:w-full tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:gap-1.5 tpl:rounded-md tpl:border tpl:border-dashed tpl:px-3 tpl:py-1.5 tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150"
               style="
@@ -610,6 +611,7 @@ defineExpose({ nestedDialogOpen, handleEscape, library, ui });
 
           <div class="tpl:flex tpl:justify-end tpl:gap-2">
             <button
+              type="button"
               class="tpl:cursor-pointer tpl:rounded-md tpl:border tpl:px-3 tpl:py-1.5 tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150"
               style="
                 border-color: var(--tpl-border);
@@ -621,6 +623,7 @@ defineExpose({ nestedDialogOpen, handleEscape, library, ui });
               {{ t.mediaLibrary.cancel }}
             </button>
             <button
+              type="button"
               class="tpl:cursor-pointer tpl:rounded-md tpl:border tpl:px-3 tpl:py-1.5 tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150"
               style="
                 border-color: var(--tpl-danger);
@@ -659,6 +662,7 @@ defineExpose({ nestedDialogOpen, handleEscape, library, ui });
         >
           <button
             v-if="library.previewItem.value"
+            type="button"
             class="tpl:flex tpl:cursor-pointer tpl:items-center tpl:gap-1 tpl:rounded-md tpl:border tpl:px-3 tpl:py-1.5 tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150"
             :style="{
               borderColor: ui.copied.value
@@ -677,6 +681,7 @@ defineExpose({ nestedDialogOpen, handleEscape, library, ui });
           </button>
           <div v-if="canMove" class="tpl:relative">
             <button
+              type="button"
               class="tpl:cursor-pointer tpl:rounded-md tpl:border tpl:px-3 tpl:py-1.5 tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150"
               style="
                 border-color: var(--tpl-border);
@@ -699,6 +704,7 @@ defineExpose({ nestedDialogOpen, handleEscape, library, ui });
         <div class="tpl:flex tpl:items-center tpl:gap-2">
           <button
             v-if="selectedDeletableCount > 0"
+            type="button"
             data-testid="media-delete"
             class="tpl:cursor-pointer tpl:rounded-md tpl:border tpl:px-3 tpl:py-1.5 tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150"
             style="
@@ -712,6 +718,7 @@ defineExpose({ nestedDialogOpen, handleEscape, library, ui });
           </button>
           <button
             v-if="showConfirm"
+            type="button"
             :data-testid="resolvedConfirmTestId"
             class="tpl:cursor-pointer tpl:rounded-md tpl:px-4 tpl:py-1.5 tpl:text-sm tpl:font-medium tpl:shadow-xs tpl:transition-all tpl:duration-150 tpl:hover:bg-[var(--tpl-primary-hover)] tpl:disabled:cursor-not-allowed tpl:disabled:opacity-50"
             style="

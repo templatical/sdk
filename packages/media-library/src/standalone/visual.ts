@@ -9,8 +9,19 @@ export type { MediaAsset, MediaFolder } from "@templatical/types";
 export type { MediaLibraryConfig, MediaLibraryInstance } from "./types";
 
 let appInstance: App | null = null;
+let mountingApp: App | null = null;
+let disposeAfterMount = false;
 const mediaLibraryRef: Ref<InstanceType<typeof MediaLibrary> | null> =
   ref(null);
+let generation = 0;
+const pendingInits = new Set<() => void>();
+
+function cancelPendingInits(): void {
+  for (const cancel of pendingInits) {
+    cancel();
+  }
+  pendingInits.clear();
+}
 
 async function init(config: MediaLibraryConfig): Promise<MediaLibraryInstance> {
   const container =
@@ -22,58 +33,99 @@ async function init(config: MediaLibraryConfig): Promise<MediaLibraryInstance> {
     throw new Error(`Container element not found: ${config.container}`);
   }
 
-  const translations: MediaTranslations = await loadMediaTranslations(
-    config.locale ?? "en",
-  );
+  const requestGeneration = ++generation;
+  cancelPendingInits();
+  let cancel!: () => void;
+  const cancelled = new Promise<never>((_resolve, reject) => {
+    cancel = () => reject(new Error("Media library init cancelled"));
+  });
+  pendingInits.add(cancel);
 
-  applyTheme(container as HTMLElement, config.theme);
+  const initialize = async (): Promise<MediaLibraryInstance> => {
+    const translations: MediaTranslations = await loadMediaTranslations(
+      config.locale ?? "en",
+    );
+    if (requestGeneration !== generation) {
+      throw new Error("Media library init cancelled");
+    }
 
-  // Unmount any prior app *after* awaits so concurrent init() calls don't
-  // both pass an early check while appInstance is still null and orphan
-  // the first-mounted app.
-  if (appInstance) {
-    unmount();
-  }
+    applyTheme(container as HTMLElement, config.theme);
+    disposeCurrent();
 
-  return new Promise((resolve, reject) => {
-    try {
-      appInstance = createApp({
-        setup() {
-          const onReady = () => {
-            const instance: MediaLibraryInstance = {
-              setTheme: (theme) => applyTheme(container as HTMLElement, theme),
-              unmount,
+    return new Promise((resolve, reject) => {
+      let owner!: App;
+      try {
+        owner = createApp({
+          setup() {
+            const onReady = () => {
+              if (requestGeneration !== generation || appInstance !== owner) {
+                return;
+              }
+              resolve({
+                setTheme: (theme) =>
+                  applyTheme(container as HTMLElement, theme),
+                unmount: () => disposeApp(owner),
+              });
             };
 
-            resolve(instance);
-          };
+            return () =>
+              h(MediaLibrary, {
+                provider: config.provider,
+                translations,
+                onSelect: config.onSelect,
+                accept: config.accept,
+                locale: config.locale,
+                ref: mediaLibraryRef,
+                onReady,
+              });
+          },
+        });
 
-          return () =>
-            h(MediaLibrary, {
-              provider: config.provider,
-              translations,
-              onSelect: config.onSelect,
-              accept: config.accept,
-              locale: config.locale,
-              ref: mediaLibraryRef,
-              onReady,
-            });
-        },
-      });
+        appInstance = owner;
+        mountingApp = owner;
+        owner.mount(container);
+        mountingApp = null;
+        if (disposeAfterMount) {
+          disposeAfterMount = false;
+          disposeApp(owner);
+        }
+      } catch (error) {
+        mountingApp = null;
+        disposeAfterMount = false;
+        if (appInstance === owner) {
+          appInstance = null;
+        }
+        reject(error);
+      }
+    });
+  };
 
-      appInstance.mount(container);
-    } catch (error) {
-      reject(error);
-    }
-  });
+  try {
+    return await Promise.race([initialize(), cancelled]);
+  } finally {
+    pendingInits.delete(cancel);
+  }
+}
+
+function disposeApp(owner: App): void {
+  if (appInstance !== owner) return;
+  if (mountingApp === owner) {
+    disposeAfterMount = true;
+    return;
+  }
+  appInstance = null;
+  owner.unmount();
+  mediaLibraryRef.value = null;
+}
+
+function disposeCurrent(): void {
+  if (appInstance) disposeApp(appInstance);
 }
 
 function unmount(): void {
-  if (appInstance) {
-    appInstance.unmount();
-    appInstance = null;
-    mediaLibraryRef.value = null;
-  }
+  generation += 1;
+  cancelPendingInits();
+  disposeCurrent();
 }
 
 function applyTheme(

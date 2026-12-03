@@ -339,6 +339,39 @@ describe("useMediaLibraryUI", () => {
       expect(ui.editingItem.value).toEqual(item);
     });
 
+    it("keeps a completed replacement when metadata error reporting throws", async () => {
+      const { ui, library } = createUI();
+      const item = createAsset();
+      const cropFile = new File(["crop"], "cropped.jpg");
+      ui.editingItem.value = item;
+      library.replaceMediaDirectly.mockResolvedValueOnce(createAsset());
+      library.updateFile.mockRejectedValueOnce(
+        new Error("error reporter failed"),
+      );
+
+      expect(
+        await ui.handleEditSave("m1", "photo.jpg", "alt", { file: cropFile }),
+      ).toBe("replaced");
+      expect(library.replaceMediaDirectly).toHaveBeenCalledTimes(1);
+      expect(ui.editingItem.value).toEqual(item);
+    });
+
+    it("allows retrying the file when replace error reporting throws", async () => {
+      const { ui, library } = createUI();
+      const item = createAsset();
+      const cropFile = new File(["crop"], "cropped.jpg");
+      ui.editingItem.value = item;
+      library.replaceMediaDirectly.mockRejectedValueOnce(
+        new Error("error reporter failed"),
+      );
+
+      expect(
+        await ui.handleEditSave("m1", "photo.jpg", "alt", { file: cropFile }),
+      ).toBe("failed");
+      expect(library.updateFile).not.toHaveBeenCalled();
+      expect(ui.editingItem.value).toEqual(item);
+    });
+
     it("handleEditSave fails and keeps the dialog when the update fails", async () => {
       const { ui, library } = createUI();
       library.updateFile.mockResolvedValueOnce(false);
