@@ -100,6 +100,7 @@ function buildSection(node: EasyEmailProNode, map: MapContext): Converted {
   }
 
   const entries = leftover.entries;
+  const columnsFrom = entries.length;
   plan.columns.forEach((column, index) => {
     const slot = Math.min(index, slots - 1);
     const inner = convertFlow(
@@ -111,6 +112,9 @@ function buildSection(node: EasyEmailProNode, map: MapContext): Converted {
     for (const entry of inner.entries) entries.push(entry);
     markLogic(entries, from, column.logic);
   });
+  // A sole group's columns are the section's slots, so its own condition
+  // covers every entry they hold.
+  markLogic(entries, columnsFrom, plan.group?.logic);
 
   const reasons: string[] = [];
   if (plan.mixed) {

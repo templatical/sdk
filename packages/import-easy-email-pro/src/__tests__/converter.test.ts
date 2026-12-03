@@ -1135,6 +1135,39 @@ describe("reviewed page edge cases", () => {
     expect(paragraph?.note).toBe("logic showOffer");
   });
 
+  it("reports the condition of a section's sole group on its columns", () => {
+    const { report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            {
+              type: "standard-group",
+              logic: { condition: "showOffer" },
+              children: [
+                {
+                  type: "standard-column",
+                  children: [
+                    {
+                      type: "standard-paragraph",
+                      children: [{ text: "Offer" }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const paragraph = report.entries.find(
+      (e) => e.sourceTag === "standard-paragraph",
+    );
+    expect(paragraph?.status).toBe("approximated");
+    expect(paragraph?.note).toBe("logic showOffer");
+  });
+
   it("converts conditional attribute-backed leaves with empty child lists", () => {
     const { content, report } = convertEasyEmailProTemplate({
       type: "page",
