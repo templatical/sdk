@@ -776,9 +776,9 @@ function constrainImageWidth(
   return { width: used, by, drawsNothing: false };
 }
 
-/** An explicit zero CSS length: `0`, `0px`, `0%` and their decimal forms. */
+/** An explicit zero CSS length in any unit: `0`, `0px`, `0em`, `0%`, `0.0rem`. */
 function isZeroLength(value: string | undefined): boolean {
-  return /^0*\.?0+(px|%)?$/i.test((value ?? "").trim());
+  return /^[+-]?0*\.?0+([a-z]+|%)?$/i.test((value ?? "").trim());
 }
 
 /**

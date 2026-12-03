@@ -1432,6 +1432,23 @@ describe("convertHtmlTemplate — zero-width images", () => {
     ]);
   });
 
+  it("reads a zero length in any unit as zero", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<a href="/"><img src="https://example.com/zero.png" style="width:300px;max-width:0em;min-width:0rem" /></a><p>After</p>',
+      ),
+    );
+    expect(JSON.stringify(content.blocks)).not.toContain("zero.png");
+    expect(report.entries.filter((e) => e.status === "skipped")).toEqual([
+      {
+        sourceTag: "img",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "The image's max-width of zero draws nothing.",
+      },
+    ]);
+  });
+
   it("keeps the other image of a two-image link", () => {
     const { content, report } = convertHtmlTemplate(
       doc(
