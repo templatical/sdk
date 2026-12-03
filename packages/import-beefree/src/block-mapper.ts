@@ -197,7 +197,11 @@ function toLineStyle(
  * only when a `>` closes it. Once no `>` follows, none is searched for again,
  * which keeps the scan linear.
  */
-function stripTagsInToken(token: string): string {
+function stripTagsInToken(
+  token: string,
+  closings: Map<string, number>,
+  offset: number,
+): string {
   let out = "";
   let quote = "";
   let closes = true;
@@ -205,7 +209,6 @@ function stripTagsInToken(token: string): string {
   // against this token's own closer, so the two passes never disagree.
   const closer = token.slice(-2);
   const memo = new Map<number, TagScanEnd>();
-  const closings = lastClosingTags(token);
   // A comment ends at `-->`, not at a `>` inside it. No `-->` after the last
   // one means the comment is unclosed, decided without another search.
   const lastCommentClose = token.lastIndexOf("-->");
@@ -233,12 +236,18 @@ function stripTagsInToken(token: string): string {
         end !== null &&
         end !== "notTag" &&
         !end.closer &&
-        isMarkup(token, i + 1, end.at, closings)
+        isMarkup(token, i + 1, end.at, closings, offset)
       ) {
         i = end.at;
         continue;
       }
-    } else if (closes && char === "<" && /[/!]/.test(token.charAt(i + 1))) {
+    } else if (
+      closes &&
+      char === "<" &&
+      /[/!]/.test(token.charAt(i + 1)) &&
+      // An unclosed comment is text, as in the closer search.
+      !token.startsWith("<!--", i)
+    ) {
       // A closing tag or comment has no attributes to skip.
       const close = token.indexOf(">", i + 2);
       if (close !== -1) {
@@ -404,11 +413,43 @@ type TagScanEnd = { closer: boolean; at: number } | "notTag" | null;
 
 const VOID_TAGS = new Set(["br", "hr", "img", "wbr", "input", "meta", "link"]);
 
-/** The last position of each `</name` in `text`, by lowercase name. */
+/**
+ * The last position of each `</name` in `text`, by lowercase name. A `</name`
+ * inside a quoted string in a merge token (`s == '</b>'`) is token text, not
+ * a closing tag, so it isn't counted. Token edges here are the first closer
+ * outside a quote, which is all the evidence needs.
+ */
 function lastClosingTags(text: string): Map<string, number> {
   const last = new Map<string, number>();
-  for (const match of text.matchAll(/<\/([A-Za-z][\w-]*)/g)) {
-    last.set(match[1].toLowerCase(), match.index);
+  let closer = "";
+  let quote = "";
+  for (let i = 0; i < text.length; i++) {
+    // A token opener starts a new token, even inside an unclosed quote from
+    // an earlier one: that quote never closed, so it can't hide this text.
+    const open = text.slice(i, i + 2);
+    if (open === "{{" || open === "{%" || open === "{#") {
+      closer = open === "{{" ? "}}" : open === "{%" ? "%}" : "#}";
+      quote = "";
+      i++;
+      continue;
+    }
+    if (!closer) {
+      // Outside a token: only closing tags matter.
+    } else if (quote) {
+      if (text[i] === quote) quote = "";
+      continue;
+    } else if (text[i] === "'" || text[i] === '"') {
+      quote = text[i];
+      continue;
+    } else if (text.startsWith(closer, i)) {
+      closer = "";
+      i++;
+      continue;
+    }
+    if (text[i] === "<" && text[i + 1] === "/") {
+      const name = /^[A-Za-z][\w-]*/.exec(text.slice(i + 2, i + 66))?.[0];
+      if (name) last.set(name.toLowerCase(), i);
+    }
   }
   return last;
 }
@@ -423,13 +464,14 @@ function isMarkup(
   start: number,
   end: number,
   closings: Map<string, number>,
+  offset = 0,
 ): boolean {
   if (text[end - 1] === "/") return true;
   // Callers scan only from a letter, so a name always matches.
   const lower = /^[A-Za-z][\w-]*/
     .exec(text.slice(start, start + 64))![0]
     .toLowerCase();
-  return VOID_TAGS.has(lower) || (closings.get(lower) ?? -1) > end;
+  return VOID_TAGS.has(lower) || (closings.get(lower) ?? -1) > end + offset;
 }
 
 /**
@@ -469,7 +511,7 @@ function stripTagsPlain(text: string): string {
         closings,
       );
       if (end !== -1) {
-        out += stripTagsInToken(text.slice(i, end + 2));
+        out += stripTagsInToken(text.slice(i, end + 2), closings, i);
         i = end + 2;
         continue;
       }
