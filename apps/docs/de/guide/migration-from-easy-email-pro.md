@@ -191,7 +191,7 @@ Es gibt kein Round-Trip-Orakel. Templatical rendert kein Easy-Email-Pro-JSON, un
 | `html-block-node` | HTML-Fragment | Innerhalb des Eltern-Rich-Texts. Kein Eintrag. |
 | `html-node` | Inline-HTML-Element | Innerhalb des Eltern-Rich-Texts: `<tagName>` mit seinen String-Attributen; Void-Tags (`br`, `img`, …) schließen sich selbst. Kein Eintrag. Ein `html-node` direkt in einer Spalte ist `html-fallback`. |
 | `mergetag` | <code v-pre>{{ name }}</code> | Innerhalb des Eltern-Rich-Texts, so geschrieben, wie Easy Email Pro ihn rendert; der Editor macht aus dem Token ein Merge-Tag. Kein Eintrag. |
-| `marketing-countdown` | Overlay-Text + `ImageBlock` von `src` | Das GIF ist der Timer. Es wird kein `type: "countdown"` erzeugt: das Rendern braucht einen serverseitigen GIF-Dienst, den das SDK nicht mitliefert. Overlay-Blöcke übernehmen die Sichtbarkeit des Countdowns, ein nur auf dem Desktop sichtbarer Countdown hat also nur auf dem Desktop sichtbare Overlays. `approximated`. |
+| `marketing-countdown` | Overlay-Text + `ImageBlock` von `src` | Das GIF ist der Timer. Es wird kein `type: "countdown"` erzeugt: das Rendern braucht einen serverseitigen GIF-Dienst, den das SDK nicht mitliefert. Overlay-Blöcke übernehmen die Sichtbarkeit des Countdowns, ein nur auf dem Desktop sichtbarer Countdown hat also nur auf dem Desktop sichtbare Overlays. `approximated`; ohne `src` und ohne Overlay-Text `skipped`. |
 | Kit `common-video` | `VideoBlock` | Converted, wenn eine URL vorhanden ist; sonst `html-fallback`. |
 | Kit shopwindow / qr-code / countdown-v2 | `HtmlBlock` | `JSON.stringify(node)`, `html-fallback`. |
 | `section_widget` / `wrapper_widget` | Kinder | `$var` aus `data.input`; jeder erzeugte Eintrag `approximated`. |

@@ -14824,7 +14824,7 @@ There is no round-trip oracle. Templatical does not render Easy Email Pro JSON, 
 | `html-block-node` | HTML fragment | Inside the parent rich-text. No entry. |
 | `html-node` | Inline HTML element | Inside the parent rich-text: `<tagName>` with its string attributes; void tags (`br`, `img`, …) self-close. No entry. An `html-node` directly in a column is `html-fallback`. |
 | `mergetag` | <code v-pre>{{ name }}</code> | Inside the parent rich-text, written as Easy Email Pro renders it; the editor turns the token into a merge tag. No entry. |
-| `marketing-countdown` | Overlay text + `ImageBlock` of `src` | The GIF is the timer. Does not emit `type: "countdown"`: rendering needs a server-side GIF service the SDK does not ship. Overlay blocks take the countdown's visibility, so a desktop-only countdown has desktop-only overlays. `approximated`. |
+| `marketing-countdown` | Overlay text + `ImageBlock` of `src` | The GIF is the timer. Does not emit `type: "countdown"`: rendering needs a server-side GIF service the SDK does not ship. Overlay blocks take the countdown's visibility, so a desktop-only countdown has desktop-only overlays. `approximated`; with no `src` and no overlay text, `skipped`. |
 | kit `common-video` | `VideoBlock` | Converted when a URL is present; otherwise `html-fallback`. |
 | kit shopwindow / qr-code / countdown-v2 | `HtmlBlock` | `JSON.stringify(node)`, `html-fallback`. |
 | `section_widget` / `wrapper_widget` | Children | `$var` from `data.input`; every produced entry `approximated`. |

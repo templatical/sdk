@@ -720,6 +720,17 @@ function convertCountdown(node: EasyEmailProNode, map: MapContext): Converted {
     });
   }
 
+  // Nothing disappears unreported: a timer with no GIF and no overlay still
+  // gets an entry.
+  if (entries.length === 0) {
+    entries.push({
+      sourceTag: "marketing-countdown",
+      templaticalBlockType: null,
+      status: "skipped",
+      note: "marketing-countdown has no GIF src and no overlay text; nothing to import.",
+    });
+  }
+
   return { blocks, entries };
 }
 

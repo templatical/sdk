@@ -592,6 +592,24 @@ describe("convertLeaf", () => {
     expect(entries.every((e) => e.status === "approximated")).toBe(true);
   });
 
+  it("reports a marketing-countdown with no GIF and no overlay as skipped", () => {
+    const { blocks, entries } = map({
+      type: "marketing-countdown",
+      data: { remainingTime: 24, unit: "hour" },
+      attributes: {},
+      children: [],
+    });
+    expect(blocks).toEqual([]);
+    expect(entries).toEqual([
+      {
+        sourceTag: "marketing-countdown",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "marketing-countdown has no GIF src and no overlay text; nothing to import.",
+      },
+    ]);
+  });
+
   it("html-fallbacks an unknown type with JSON.stringify", () => {
     const node: EasyEmailProNode = {
       type: "amp_carousel",
