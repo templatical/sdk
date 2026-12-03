@@ -1106,3 +1106,66 @@ describe("wide containers", () => {
     expect(deleted.blocks.map((block) => block.id)).toEqual(["p"]);
   });
 });
+
+describe("localized section placement", () => {
+  it("rejects a section wrapper override inside a wrapper", () => {
+    const before = {
+      blocks: [
+        {
+          id: "outer",
+          type: "wrapper",
+          children: [
+            { id: "inner", type: "section", columns: "1", children: [[]] },
+          ],
+        },
+      ],
+      settings: { width: 600, locale: "en", locales: ["fr"] },
+    } as unknown as TemplateContent;
+    expect(() =>
+      applyOperations(before, [
+        {
+          op: "updateBlockLocale",
+          blockId: "inner",
+          locale: "fr",
+          set: { wrapper: { padding: "8px" } },
+        },
+      ]),
+    ).toThrowError(
+      expect.objectContaining({ code: "invalid_operation", opIndex: 0 }),
+    );
+  });
+});
+
+describe("block locale preconditions", () => {
+  it("compares the complete l10n value when updateBlock expects it", () => {
+    const before = {
+      blocks: [
+        {
+          id: "menu",
+          type: "menu",
+          items: [{ id: "alpha", text: "Alpha", url: "/alpha" }],
+          l10n: {
+            fr: {
+              text: {
+                "items.alpha.text": { value: "Alphà", sourceHash: "12345678" },
+              },
+            },
+          },
+        },
+      ],
+      settings: { width: 600, locale: "en", locales: ["fr"] },
+    } as unknown as TemplateContent;
+    expect(() =>
+      applyOperations(before, [
+        {
+          op: "updateBlock",
+          blockId: "menu",
+          set: { linkColor: "#ffffff" },
+          expect: { l10n: null },
+        },
+      ]),
+    ).toThrowError(
+      expect.objectContaining({ code: "precondition_failed", opIndex: 0 }),
+    );
+  });
+});

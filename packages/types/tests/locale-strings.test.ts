@@ -158,6 +158,41 @@ describe("maskTags", () => {
     });
   });
 
+  it.each(["gu", "gv"])(
+    "advances past an empty match before an emoji with the %s flags",
+    (flags) => {
+      const syntax = {
+        value: /\[\[\w+\]\]/g,
+        logic: new RegExp("(?=😀)|<if>", flags),
+      };
+      const original = RegExp.prototype.exec;
+      let calls = 0;
+      const spy = vi
+        .spyOn(RegExp.prototype, "exec")
+        .mockImplementation(function (this: RegExp, text: string) {
+          if (this.source === syntax.logic.source && ++calls > 10)
+            throw new Error("empty Unicode match did not advance");
+          return original.call(this, text);
+        });
+      try {
+        expect(maskTags("😀<if> [[name]]", syntax, "text")).toEqual({
+          text: '😀<x id="1"/> <x id="2"/>',
+          tokens: ["<if>", "[[name]]"],
+        });
+      } finally {
+        spy.mockRestore();
+      }
+    },
+  );
+
+  it("ends the scan after an empty Unicode match at the end of the text", () => {
+    const syntax = { value: /\[\[\w+\]\]/g, logic: /<if>|$/gu };
+    expect(maskTags("Hi <if> [[name]]", syntax, "text")).toEqual({
+      text: 'Hi <x id="1"/> <x id="2"/>',
+      tokens: ["<if>", "[[name]]"],
+    });
+  });
+
   it("masks many unclosed built-in openers linearly", () => {
     const text = "{{".repeat(90_000);
     expect(maskTags(text, liquid, "text")).toEqual({ text, tokens: [] });
@@ -360,6 +395,48 @@ describe("localeStrings", () => {
     ]);
   });
 
+  it("keeps base text eligible when a parent override only changes its link", () => {
+    const content = fixture();
+    content.blocks[2].l10n = {
+      de: {
+        set: {
+          "items.shop": {
+            id: "shop",
+            text: "Shop",
+            url: "https://example.de",
+          },
+        },
+      },
+    };
+    for (const only of ["all", "gaps"] as const)
+      expect(extract(content, only).strings.map((field) => field.id)).toContain(
+        "menu/items.shop.text",
+      );
+    const extracted = extract(content);
+    const applied = applyLocaleStrings(
+      content,
+      "de",
+      [
+        {
+          id: "menu/items.shop.text",
+          text: "Boutique",
+          sourceHash: sourceHash("Shop"),
+        },
+      ],
+      { syntax: liquid, tokens: extracted.tokens },
+    );
+    expect(applied.rejected).toEqual([]);
+    const result = applyOperations(content, applied.operations);
+    expect(result.blocks[2].l10n?.de.text?.["items.shop.text"]?.value).toBe(
+      "Boutique",
+    );
+    expect(result.blocks[2].l10n?.de.set?.["items.shop"]).toEqual({
+      id: "shop",
+      text: "Shop",
+      url: "https://example.de",
+    });
+  });
+
   it("selects every eligible field for all without a coverage pass, which only gaps needs", () => {
     const coverage = vi.spyOn(localization, "localeCoverage");
     onTestFinished(() => coverage.mockRestore());
@@ -543,6 +620,179 @@ describe("localeStrings", () => {
 });
 
 describe("applyLocaleStrings", () => {
+  it("does not overwrite manual block or settings translations from a pending response", () => {
+    const content = fixture();
+    const extracted = JSON.parse(
+      JSON.stringify(extract(content)),
+    ) as ReturnType<typeof localeStrings>;
+    expect(extracted.targets).toMatchObject({
+      "p/content": null,
+      "settings/preheaderText": null,
+    });
+    content.blocks[0].l10n = {
+      de: {
+        text: {
+          content: {
+            value: "<p>Bonjour {{name}}</p>",
+            sourceHash: sourceHash("<p>Hello {{name}}</p>"),
+          },
+        },
+      },
+    };
+    content.settings.l10n = {
+      de: {
+        text: {
+          preheaderText: {
+            value: "Promo manuelle",
+            sourceHash: sourceHash("Save now"),
+          },
+        },
+      },
+    };
+    const response = values(extracted)
+      .filter((field) =>
+        ["p/content", "settings/preheaderText", "img/alt"].includes(field.id),
+      )
+      .map((field) => ({
+        ...field,
+        text:
+          field.id === "p/content"
+            ? '<p>Salut <x id="1"/></p>'
+            : field.id === "settings/preheaderText"
+              ? "Offres"
+              : "Héros",
+      }));
+    const applied = applyLocaleStrings(content, "de", response, {
+      syntax: liquid,
+      tokens: extracted.tokens,
+      targets: extracted.targets,
+    });
+    expect(applied.rejected).toEqual([
+      { id: "p/content", reason: "target_changed" },
+      { id: "settings/preheaderText", reason: "target_changed" },
+    ]);
+    expect(applied.operations).toEqual([
+      {
+        op: "updateBlockLocale",
+        blockId: "img",
+        locale: "de",
+        text: { alt: { value: "Héros", sourceHash: sourceHash("Hero") } },
+        expect: { text: { alt: null } },
+      },
+    ]);
+  });
+
+  it("round-trips an existing target snapshot with its value and source hash", () => {
+    const content = fixture();
+    content.blocks[0].l10n = {
+      de: {
+        text: {
+          content: { value: "<p>Hallo {{name}}</p>", sourceHash: "old" },
+        },
+      },
+    };
+    const extracted = JSON.parse(
+      JSON.stringify(extract(content)),
+    ) as ReturnType<typeof localeStrings>;
+    expect(extracted.targets).toMatchObject({
+      "p/content": {
+        value: "<p>Hallo {{name}}</p>",
+        sourceHash: "old",
+      },
+      "img/alt": null,
+    });
+  });
+
+  it("applies an extraction's response after the default reorders its tags", () => {
+    const content = fixture();
+    content.blocks = [
+      createParagraphBlock({
+        id: "p",
+        content: '<p><a href="{{url}}">{{name}}</a></p>',
+      }),
+    ];
+    const extracted = localeStrings(content, "de", { ...options, only: "all" });
+    const masked = extracted.strings[0].source;
+    expect(masked).toBe('<p><a href="__x1__"><x id="2"/></a></p>');
+    (content.blocks[0] as { content: string }).content =
+      '<p>{{name}} <a href="{{url}}">Link</a></p>';
+    const applied = applyLocaleStrings(
+      content,
+      "de",
+      [
+        {
+          id: "p/content",
+          text: '<p><a href="__x1__"><x id="2"/></a></p>',
+          sourceHash: extracted.strings[0].sourceHash,
+        },
+      ],
+      { syntax: liquid, tokens: extracted.tokens },
+    );
+    expect(applied.rejected).toEqual([]);
+    expect(applied.operations).toHaveLength(1);
+  });
+
+  it("applies an extraction's response after the default swaps attribute and text tags", () => {
+    const content = fixture();
+    content.blocks = [
+      createParagraphBlock({
+        id: "p",
+        content: '<p><a href="{{url}}">{{name}}</a></p>',
+      }),
+    ];
+    const extracted = localeStrings(content, "de", { ...options, only: "all" });
+    (content.blocks[0] as { content: string }).content =
+      '<p>{{url}} <a href="{{name}}">Link</a></p>';
+    const applied = applyLocaleStrings(
+      content,
+      "de",
+      [
+        {
+          id: "p/content",
+          text: '<p><a href="__x1__"><x id="2"/></a></p>',
+          sourceHash: extracted.strings[0].sourceHash,
+        },
+      ],
+      { syntax: liquid, tokens: extracted.tokens },
+    );
+    expect(applied.rejected).toEqual([]);
+    expect(applied.operations).toHaveLength(1);
+  });
+
+  it("rejects a protected attribute term moved into a link label", () => {
+    const content = fixture();
+    content.blocks = [
+      createParagraphBlock({
+        id: "p",
+        content: '<a href="Brand">Shop</a>',
+      }),
+    ];
+    const extracted = localeStrings(content, "de", {
+      ...options,
+      doNotTranslate: ["Brand"],
+    });
+    expect(extracted.strings[0].source).toBe('<a href="__x1__">Shop</a>');
+    const applied = applyLocaleStrings(
+      content,
+      "de",
+      [
+        {
+          id: "p/content",
+          text: '<a href="">Boutique __x1__</a>',
+          sourceHash: sourceHash('<a href="Brand">Shop</a>'),
+        },
+      ],
+      {
+        syntax: liquid,
+        tokens: extracted.tokens,
+        doNotTranslate: ["Brand"],
+      },
+    );
+    expect(applied.operations).toEqual([]);
+    expect(applied.rejected).toEqual([
+      { id: "p/content", reason: "tags_changed" },
+    ]);
+  });
   it.each([
     [
       "an added raw value tag",
@@ -655,6 +905,7 @@ describe("applyLocaleStrings", () => {
             sourceHash: sourceHash("<p>Hello</p>"),
           },
         },
+        expect: { text: { content: null } },
       },
       {
         op: "updateSettingsLocale",
@@ -665,6 +916,7 @@ describe("applyLocaleStrings", () => {
             sourceHash: sourceHash("Save now"),
           },
         },
+        expect: { text: { preheaderText: null } },
       },
     ]);
     const applied = applyOperations(content, result.operations);
@@ -806,8 +1058,28 @@ describe("applyLocaleStrings", () => {
         blockId: "img",
         locale: "de",
         text: { alt: { value: "Held", sourceHash: "old" } },
+        expect: { text: { alt: null } },
       },
     ]);
+  });
+
+  it("snapshots the expected translation, so an in-place edit can't follow it", () => {
+    const content = fixture();
+    content.blocks[1].l10n = {
+      de: { text: { alt: { value: "Held", sourceHash: "old" } } },
+    };
+    const extracted = extract(content);
+    const { operations } = applyLocaleStrings(
+      content,
+      "de",
+      [{ id: "img/alt", text: "Neu", sourceHash: sourceHash("Hero") }],
+      { syntax: liquid, tokens: extracted.tokens },
+    );
+    content.blocks[1].l10n!.de.text!.alt!.value = "Edited by hand";
+    expect(operations[0]).toMatchObject({
+      blockId: "img",
+      expect: { text: { alt: { value: "Held", sourceHash: "old" } } },
+    });
   });
 
   it.each(["empty", "set", "hidden", "html", "removed", "settings-set"])(

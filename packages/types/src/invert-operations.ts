@@ -83,7 +83,12 @@ function restoreKeys(
   const restore: Json = {};
   const remove: string[] = [];
   const expect: Json = {};
-  const keys = [...new Set([...Object.keys(set ?? {}), ...(unset ?? [])])];
+  const keys = [
+    ...new Set([
+      ...Object.keys(set ?? {}).filter((key) => set![key] !== undefined),
+      ...(unset ?? []),
+    ]),
+  ];
   for (const key of keys) {
     const previous = current[key];
     if (previous === undefined) remove.push(key);

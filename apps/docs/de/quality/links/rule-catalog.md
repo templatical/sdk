@@ -19,7 +19,7 @@ Die 6 Regeln, die `lintLinks` ausliefert. Jede Regel lebt in `packages/quality/s
 | Regel | Standard-Schweregrad | Auto-Fix | Was sie prüft |
 |---|---|---|---|
 | `link.malformed-mailto` | warning | — | `mailto:`-Href ist leer, hat kein `@`, der Local- oder Domain-Teil fehlt oder die Domain hat keinen Punkt. Querystring-Fragmente (`?subject=…`, `?cc=…`, `?body=…`) werden akzeptiert. Mehrfach-Empfänger `mailto:a@x.com,b@y.com` werden akzeptiert. Pragmatisch — kein vollständiger RFC-Validator. |
-| `link.malformed-tel` | warning | — | `tel:`-Href enthält Zeichen außerhalb von `+`, Ziffern, Leerzeichen, Bindestrichen, Klammern und Punkten. Die meisten Clients scheitern an fehlerhaften `tel:`-URIs lautlos (z. B. `tel:CALL-NOW`). |
+| `link.malformed-tel` | warning | — | `tel:`-Href enthält Zeichen außerhalb von `+`, Ziffern, Leerzeichen, Bindestrichen, Klammern und Punkten, oder gar keine Ziffer (`tel:+`). Die meisten Clients scheitern an fehlerhaften `tel:`-URIs lautlos (z. B. `tel:CALL-NOW`). |
 
 ## Umgebungs-Leaks
 

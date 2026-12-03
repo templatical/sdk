@@ -140,6 +140,34 @@ describe("a11y.text-justified", () => {
     expect(lint("<p style='text-align:justify;'>Body.</p>")).toHaveLength(1);
   });
 
+  it("detects text-align: justify !important and the fix removes it", () => {
+    const html = '<p style="text-align: justify !important">Body copy.</p>';
+    const { block, content } = build(html);
+    const issues = lintAccessibility(content).filter(
+      (i) => i.ruleId === "a11y.text-justified",
+    );
+    expect(issues.map(({ fix, ...issue }) => issue)).toEqual([
+      {
+        blockId: block.id,
+        ruleId: "a11y.text-justified",
+        severity: "warning",
+        message:
+          "Justified text stretches word spacing into uneven 'rivers' of white space, which is hardest to track for dyslexic and low-vision readers.",
+        suggestion: "Use left-aligned text.",
+        reference:
+          "https://www.w3.org/WAI/WCAG21/Understanding/visual-presentation",
+      },
+    ]);
+    expect(applyFix(html)).toBe("<p>Body copy.</p>");
+  });
+
+  it("strips a spaced !important flag and keeps sibling declarations", () => {
+    const html =
+      '<p style="color: red; text-align: justify ! important">Body.</p>';
+    expect(lint(html)).toHaveLength(1);
+    expect(applyFix(html)).toBe('<p style="color: red">Body.</p>');
+  });
+
   it("fires for a paragraph nested in a section column", () => {
     const paragraph = createParagraphBlock({
       content: '<p style="text-align: justify">Body.</p>',

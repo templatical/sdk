@@ -7,7 +7,7 @@ const modules = import.meta.glob<{ default: CompatibilityMessageMap }>(
   "./*.ts",
   { eager: true },
 );
-const MESSAGES: Record<string, CompatibilityMessageMap> = {};
+const MESSAGES: Record<string, CompatibilityMessageMap> = Object.create(null);
 for (const path in modules) {
   MESSAGES[path.slice(2, -3)] = modules[path].default;
 }
