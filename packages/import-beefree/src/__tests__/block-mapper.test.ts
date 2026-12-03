@@ -1183,6 +1183,9 @@ describe("convertModule", () => {
         "{% if n < 2 and m > 1 %}Go{% endif %}",
       );
       expect(label("{{ a <x }}")).toBe("{{ a <x }}");
+      expect(label('{{ first<span title=">">_name</span> }}')).toBe(
+        "{{ first_name }}",
+      );
     });
 
     it("strips markup inside a merge token in linear time", () => {

@@ -214,7 +214,11 @@ function stripTagsInToken(token: string): string {
       continue;
     }
     if (closes && char === "<" && /[A-Za-z/!]/.test(token.charAt(i + 1))) {
-      const close = token.indexOf(">", i + 2);
+      // An opening tag ends at its first unquoted `>`, so `title=">"` stays
+      // inside the tag; a closing tag or comment has no attributes to skip.
+      const close = /[A-Za-z]/.test(token.charAt(i + 1))
+        ? findOpenTagEnd(token, i + 1)
+        : token.indexOf(">", i + 2);
       if (close !== -1) {
         i = close;
         continue;
