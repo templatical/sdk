@@ -13,6 +13,7 @@ function html(textJson: unknown, type = "text") {
     { type, values: { textJson, text: "<p>Legacy</p>" } },
     [],
   );
+  if (!block) throw new Error("expected a block");
   expect(block.type).toBe("paragraph");
   return "content" in block ? block.content : null;
 }
@@ -100,6 +101,7 @@ describe("Unlayer modern text", () => {
       { type: "text", values: { text: "Legacy inline" } },
       [],
     );
+    if (!block) throw new Error("expected a block");
     expect(block).toHaveProperty("content", "<p>Legacy inline</p>");
   });
 });

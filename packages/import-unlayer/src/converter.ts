@@ -172,9 +172,13 @@ function convertColumnContents(
       entries.push(skipped);
       continue;
     }
-    const { block, entry } = convertContent(content, warnings, context);
-    blocks.push(block);
-    entries.push(entry);
+    const converted = convertContent(content, warnings, context);
+    if (!converted.block) {
+      entries.push(converted.entry);
+      continue;
+    }
+    blocks.push(converted.block);
+    entries.push(converted.entry);
   }
 
   return blocks;

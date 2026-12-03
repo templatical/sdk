@@ -486,12 +486,23 @@ describe("convertUnlayerTemplate", () => {
     if (blocks[3].type === "section") {
       expect(blocks[3].columns).toBe("1");
       const inner = blocks[3].children[0];
-      expect(inner[0].type).toBe("menu");
-      expect(inner[1].type).toBe("social");
-      expect(inner[2].type).toBe("video");
-      expect(inner[3].type).toBe("html");
-      expect(inner[4].type).toBe("html");
-      expect(inner[5].type).toBe("html");
+      expect(inner.map((block) => block.type)).toEqual([
+        "menu",
+        "social",
+        "video",
+        "html",
+        "html",
+      ]);
+      const html = inner.filter((block) => block.type === "html");
+      expect(html[0].type === "html" && html[0].content).toContain("timer");
+      expect(html[1].type === "html" && html[1].content).toContain(
+        "custom-tool",
+      );
+      expect(
+        inner.some(
+          (block) => block.type === "html" && block.content.includes("form"),
+        ),
+      ).toBe(false);
     }
 
     expect(blocks[4].type).toBe("section");
@@ -530,6 +541,9 @@ describe("convertUnlayerTemplate", () => {
     expect(formEntry).toBeDefined();
     expect(formEntry?.status).toBe("skipped");
     expect(formEntry?.templaticalBlockType).toBeNull();
+    expect(formEntry?.note).toBe(
+      "Unlayer forms have no Templatical equivalent and are skipped. Most email clients block form submission anyway.",
+    );
   });
 
   it("marks timer as html-fallback", () => {
