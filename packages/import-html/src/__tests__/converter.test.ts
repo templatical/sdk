@@ -1466,6 +1466,47 @@ describe("convertHtmlTemplate — zero-width images", () => {
     ]);
   });
 
+  it("drops a linked image whose max-width rounds to zero and keeps the link text", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<p>Before</p><a href="https://example.com/shop"><img src="https://example.com/tiny.png" style="width:300px;max-width:0.01%" />Shop now</a>',
+      ),
+    );
+    const json = JSON.stringify(content.blocks);
+    expect(json).not.toContain("tiny.png");
+    expect(json).toContain(
+      '<a href=\\"https://example.com/shop\\">Shop now</a>',
+    );
+    expect(
+      report.entries.filter((e) => e.templaticalBlockType === "paragraph"),
+    ).toContainEqual(
+      expect.objectContaining({
+        templaticalBlockType: "paragraph",
+        status: "approximated",
+        note: "Dropped an image in the link that its max-width draws at no width in its column.",
+      }),
+    );
+  });
+
+  it("names the max-width of several dropped linked images in their column", () => {
+    const tiny =
+      '<img src="https://example.com/tiny.png" style="width:300px;max-width:0.01%" />';
+    const { report } = convertHtmlTemplate(
+      doc(`<a href="https://example.com/shop">${tiny}${tiny}Shop now</a>`),
+    );
+    expect(report.entries.map((e) => e.note)).toContain(
+      "Dropped 2 images in the link that their max-width draws at no width in its column.",
+    );
+  });
+
+  it("imports nothing for an empty paragraph beside a table in a container", () => {
+    const { content, report } = convertHtmlTemplate(
+      "<html><body><div><p></p><table><tr><td>Cell</td></tr></table></div></body></html>",
+    );
+    expect(JSON.stringify(content.blocks)).toContain("Cell");
+    expect(report.entries.some((e) => e.sourceTag === "p")).toBe(false);
+  });
+
   it("keeps the height of an image whose max-width rounds to zero as a spacer", () => {
     const { content } = convertHtmlTemplate(
       doc(

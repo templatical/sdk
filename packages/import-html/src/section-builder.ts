@@ -946,6 +946,7 @@ function extractContentBlocks(
         blocks.push(r.block);
       }
     },
+    inner,
   );
 
   // The host's padding insets everything it holds, bare text and blocks

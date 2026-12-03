@@ -244,65 +244,77 @@ function processBody(
    * document: content sitting before a nested table lands after it.
    */
   const walkContainer = ($container: Cheerio<Element>): void => {
-    walkContentNodes($container, $, collectLoose, ($inner, innerTag) => {
-      if (innerTag === "table") {
-        // Flush loose content accumulated BEFORE this table so it keeps its
-        // source position, mirroring the top-level walk. Without this, the
-        // table is appended immediately while leading siblings are flushed
-        // only after the walk — reordering the document.
+    walkContentNodes(
+      $container,
+      $,
+      collectLoose,
+      ($inner, innerTag) => {
+        if (innerTag === "table") {
+          // Flush loose content accumulated BEFORE this table so it keeps its
+          // source position, mirroring the top-level walk. Without this, the
+          // table is appended immediately while leading siblings are flushed
+          // only after the walk — reordering the document.
+          flushLoose();
+          blocks.push(
+            ...processTable($inner, $, entries, warnings, false, "", bodyWidth),
+          );
+          return;
+        }
+
+        if (isTableContainer($inner, innerTag)) {
+          walkContainer($inner);
+          return;
+        }
+
+        const skipped = skippedElementEntry($inner, $, bodyWidth);
+        if (skipped) {
+          entries.push(skipped);
+          return;
+        }
+        const r = convertElement($inner, $, bodyWidth);
+        if (r) {
+          entries.push(r.entry);
+          pendingLoose.push(r.block);
+        }
+      },
+      bodyWidth,
+    );
+  };
+
+  walkContentNodes(
+    $body,
+    $,
+    collectLoose,
+    ($child, tag) => {
+      if (tag === "table") {
         flushLoose();
         blocks.push(
-          ...processTable($inner, $, entries, warnings, false, "", bodyWidth),
+          ...processTable($child, $, entries, warnings, false, "", bodyWidth),
         );
         return;
       }
 
-      if (isTableContainer($inner, innerTag)) {
-        walkContainer($inner);
+      // Containers like a wrapping <div> with table children: descend.
+      if (isTableContainer($child, tag)) {
+        flushLoose();
+        walkContainer($child);
+        flushLoose();
         return;
       }
 
-      const skipped = skippedElementEntry($inner, $, bodyWidth);
+      const skipped = skippedElementEntry($child, $, bodyWidth);
       if (skipped) {
         entries.push(skipped);
         return;
       }
-      const r = convertElement($inner, $, bodyWidth);
+      const r = convertElement($child, $, bodyWidth);
       if (r) {
         entries.push(r.entry);
         pendingLoose.push(r.block);
       }
-    });
-  };
-
-  walkContentNodes($body, $, collectLoose, ($child, tag) => {
-    if (tag === "table") {
-      flushLoose();
-      blocks.push(
-        ...processTable($child, $, entries, warnings, false, "", bodyWidth),
-      );
-      return;
-    }
-
-    // Containers like a wrapping <div> with table children: descend.
-    if (isTableContainer($child, tag)) {
-      flushLoose();
-      walkContainer($child);
-      flushLoose();
-      return;
-    }
-
-    const skipped = skippedElementEntry($child, $, bodyWidth);
-    if (skipped) {
-      entries.push(skipped);
-      return;
-    }
-    const r = convertElement($child, $, bodyWidth);
-    if (r) {
-      entries.push(r.entry);
-      pendingLoose.push(r.block);
-    }
-  });
+    },
+    bodyWidth,
+  );
 
   flushLoose();
   return blocks;

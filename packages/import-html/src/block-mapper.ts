@@ -1013,29 +1013,27 @@ function splitMixedImageAnchor(
   $anchor: Cheerio<Element>,
   $host: Cheerio<Element>,
   $: CheerioAPI,
+  room: number | undefined,
 ): { block: Block; entry: ImportReportEntry }[] {
   const results: { block: Block; entry: ImportReportEntry }[] = [];
   let dropped = 0;
+  // Whether every dropped image's cap is an explicit zero, which the note says.
+  let droppedAtZero = true;
 
   for (const img of $anchor.find("img").toArray()) {
     // An image a zero max-width draws at no width imports nothing; the text
     // beside it still carries the link.
     const $img = $(img) as unknown as Cheerio<Element>;
     if (
-      imageDrawsNothing(getStyles($img)) &&
+      imageDrawsNothing(getStyles($img), room) &&
       zeroWidthImageHeight($img) === 0
     ) {
       dropped++;
+      if (!isZeroLength(getStyles($img)["max-width"])) droppedAtZero = false;
       continue;
     }
     results.push(
-      // The inline walk doesn't carry the column's room, so a px width here
-      // stays as stated.
-      convertLinkedImage(
-        $anchor,
-        $(img) as unknown as Cheerio<Element>,
-        undefined,
-      ),
+      convertLinkedImage($anchor, $(img) as unknown as Cheerio<Element>, room),
     );
   }
 
@@ -1055,7 +1053,7 @@ function splitMixedImageAnchor(
             sourceTag: tagOf($host[0]),
             templaticalBlockType: "paragraph",
             status: "approximated",
-            note: `Dropped ${dropped === 1 ? "an image" : `${dropped} images`} in the link that a max-width of zero draws at no width.`,
+            note: `Dropped ${dropped === 1 ? "an image" : `${dropped} images`} in the link that ${droppedAtZero ? "a max-width of zero draws at no width" : `${dropped === 1 ? "its" : "their"} max-width draws at no width in its column`}.`,
           }
         : {
             sourceTag: tagOf($host[0]),
@@ -1148,6 +1146,7 @@ export function walkContentNodes(
   $: CheerioAPI,
   onRun: (converted: { block: Block; entry: ImportReportEntry }) => void,
   onElement: ($child: Cheerio<Element>, tag: string) => void,
+  room?: number,
 ): void {
   let inlineRun: AnyNode[] = [];
 
@@ -1213,7 +1212,7 @@ export function walkContentNodes(
 
     if (tag === "a" && isImageAnchor($child) && ($child.text() ?? "").trim()) {
       flushInlineRun();
-      for (const converted of splitMixedImageAnchor($child, $host, $)) {
+      for (const converted of splitMixedImageAnchor($child, $host, $, room)) {
         onRun(converted);
       }
       continue;
