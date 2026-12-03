@@ -58,7 +58,7 @@ function rgbToHex(r: number, g: number, b: number): string {
 }
 
 /**
- * Normalize a colour to 6-digit lowercase hex.
+ * Normalize opaque colours to 6-digit lowercase hex; keep partial rgba as CSS.
  *
  * Returns `undefined` for unset inputs (including transparent) and for anything
  * unrecognised — optional colour fields stay omitted rather than empty string.
@@ -75,10 +75,19 @@ export function parseColor(value: unknown): string | undefined {
     return `#${r}${r}${g}${g}${b}${b}`;
   }
   const rgb = trimmed.match(
-    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[\d.]+\s*)?\)$/,
+    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/,
   );
-  if (rgb) return rgbToHex(+rgb[1], +rgb[2], +rgb[3]);
-  return NAMED_COLORS[trimmed];
+  if (rgb) {
+    if (rgb[4] !== undefined) {
+      const alpha = Number(rgb[4]);
+      if (alpha === 0) return undefined;
+      if (alpha > 0 && alpha < 1) return value.trim();
+    }
+    return rgbToHex(+rgb[1], +rgb[2], +rgb[3]);
+  }
+  return Object.prototype.hasOwnProperty.call(NAMED_COLORS, trimmed)
+    ? NAMED_COLORS[trimmed]
+    : undefined;
 }
 
 /** Read split padding sides from a normalized style map; missing sides are 0. */

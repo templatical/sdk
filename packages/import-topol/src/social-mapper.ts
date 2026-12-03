@@ -70,8 +70,10 @@ const STYLE_ALIASES: Record<
 function normalizePlatform(raw: string): BuiltInSocialPlatform | null {
   const cleaned = raw.trim().toLowerCase();
   if (!cleaned) return null;
-  if (ALIASES[cleaned]) return ALIASES[cleaned];
-  return cleaned in KNOWN_PLATFORMS ? (cleaned as BuiltInSocialPlatform) : null;
+  if (Object.hasOwn(ALIASES, cleaned)) return ALIASES[cleaned];
+  return Object.hasOwn(KNOWN_PLATFORMS, cleaned)
+    ? (cleaned as BuiltInSocialPlatform)
+    : null;
 }
 
 function nearestSize(px: number): { size: SocialIconSize; exact: boolean } {
@@ -94,7 +96,9 @@ function styleFromBaseUrl(
   if (!baseUrl) return undefined;
   const segment = baseUrl.split("?")[0].split("/").filter(Boolean).at(-1) ?? "";
   if (KNOWN_STYLES.has(segment)) return { style: segment as SocialIconStyle };
-  return STYLE_ALIASES[segment];
+  return Object.hasOwn(STYLE_ALIASES, segment)
+    ? STYLE_ALIASES[segment]
+    : undefined;
 }
 
 /**
@@ -169,7 +173,7 @@ export function convertSocial(
       ...(iconSize ? { iconSize } : {}),
       ...(fromBaseUrl ? { iconStyle: fromBaseUrl.style } : {}),
       ...(fromBaseUrl?.tone ? { iconTone: fromBaseUrl.tone } : {}),
-      ...baseStyles(node),
+      ...baseStyles(node, _ctx),
     }),
     entry: {
       sourceTag: "mj-social",
