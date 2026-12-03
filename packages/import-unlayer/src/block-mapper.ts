@@ -750,7 +750,8 @@ function convertHtmlFallback(content: UnlayerContent, comment: string): Block {
   const safe = comment.replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return createHtmlBlock({
     content: `<div style="padding:12px;border:1px dashed #d1d5db;border-radius:6px;background:#fafafa;color:#6b7280;font-family:sans-serif;font-size:13px;">${safe}</div>`,
-    styles: makeStyles(content.values),
+    // A fallback node may carry no values at all, like any other node here.
+    styles: makeStyles(content.values ?? ({} as UnlayerContentValues)),
   });
 }
 

@@ -1292,6 +1292,25 @@ describe("convertContent", () => {
     });
   });
 
+  describe("a fallback node with no values", () => {
+    it.each(["timer", "custom-foobar"])(
+      "imports %s as an html fallback with no padding",
+      (type) => {
+        const content = { id: "x", type } as unknown as UnlayerContent;
+        const { block, entry } = convertContent(content, []);
+
+        expect(block.type).toBe("html");
+        expect(block.styles.padding).toEqual({
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0,
+        });
+        expect(entry.status).toBe("html-fallback");
+      },
+    );
+  });
+
   // A divider that draws no line only spaces content: its padding, and a
   // transparent border's width, take up room.
   describe("divider that draws no line", () => {
