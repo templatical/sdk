@@ -2,6 +2,53 @@ import { describe, expect, it } from "vitest";
 import { inferTextBlock, stripTags } from "../content-inference";
 import { expectLinear } from "./expectLinear";
 
+describe("inferTextBlock closing-tag scan", () => {
+  it("finds the closing tag in the original string when lowercasing changes its length", () => {
+    expect(inferTextBlock("<h1>İ</h1>")).toEqual({
+      kind: "title",
+      level: 1,
+      inner: "İ",
+    });
+  });
+
+  it("ignores closing-tag text inside a quoted attribute or a comment", () => {
+    expect(inferTextBlock('<h1><span title="</h1>">Title</span></h1>')).toEqual(
+      {
+        kind: "title",
+        level: 1,
+        inner: '<span title="</h1>">Title</span>',
+      },
+    );
+    expect(inferTextBlock("<h2>A<!-- </h2> -->B</h2>")).toEqual({
+      kind: "title",
+      level: 2,
+      inner: "A<!-- </h2> -->B",
+    });
+  });
+
+  it("matches the level's closing tag in any case and passes other levels", () => {
+    expect(inferTextBlock("<H3>Big <h4>x</h4> news</H3 >")).toEqual({
+      kind: "title",
+      level: 3,
+      inner: "Big <h4>x</h4> news",
+    });
+  });
+
+  it("still makes two same-level headings, or an unclosed one, a paragraph", () => {
+    expect(inferTextBlock("<h1>A</h1><h1>B</h1>").kind).toBe("paragraph");
+    expect(inferTextBlock("<h1>A<!-- open").kind).toBe("paragraph");
+    expect(inferTextBlock("<h1>A <b x='1").kind).toBe("paragraph");
+    expect(inferTextBlock("<h1>A <").kind).toBe("paragraph");
+  });
+
+  it("scans a long heading in linear time", () => {
+    expectLinear((n) => {
+      const html = `<h1>${'<span title="</h1>">x</span>'.repeat(n)}</h1>`;
+      return () => inferTextBlock(html);
+    }, 2000);
+  });
+});
+
 describe("inferTextBlock", () => {
   it("reads a single heading root as a title, keeping its level", () => {
     expect(inferTextBlock("<h3>Big news</h3>")).toEqual({

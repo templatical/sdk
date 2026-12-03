@@ -18,11 +18,51 @@ function soleHeading(html: string): { source: number; inner: string } | null {
   const source = Number(open[1]);
   const tagEnd = findOpenTagEnd(html, open[0].length);
   if (tagEnd < 0) return null;
-  const close = `</h${source}>`;
-  const closeAt = html.toLowerCase().indexOf(close, tagEnd + 1);
-  if (closeAt < 0) return null;
-  if (html.slice(closeAt + close.length).trim() !== "") return null;
-  return { source, inner: html.slice(tagEnd + 1, closeAt).trim() };
+  const close = findClosingHeading(html, tagEnd + 1, source);
+  if (close === null) return null;
+  if (html.slice(close.end).trim() !== "") return null;
+  return { source, inner: html.slice(tagEnd + 1, close.start).trim() };
+}
+
+/**
+ * The first `</hN>` of `level` after `from`, found by walking real tags in the
+ * original string: an opening tag is skipped with its quoted attributes (so
+ * `title="</h1>"` doesn't count), and a comment as a whole. Matching the tag
+ * name in place, ASCII case-insensitively, keeps offsets right where
+ * lowercasing the string would change its length (`İ`).
+ */
+function findClosingHeading(
+  html: string,
+  from: number,
+  level: number,
+): { start: number; end: number } | null {
+  const closing = /<\/h([1-6])\s*>/iy;
+  let i = html.indexOf("<", from);
+  while (i >= 0) {
+    if (html.startsWith("<!--", i)) {
+      const end = html.indexOf("-->", i + 4);
+      if (end < 0) return null;
+      i = html.indexOf("<", end + 3);
+      continue;
+    }
+    closing.lastIndex = i;
+    const match = closing.exec(html);
+    if (match) {
+      if (Number(match[1]) === level) {
+        return { start: i, end: i + match[0].length };
+      }
+      i = html.indexOf("<", i + match[0].length);
+      continue;
+    }
+    if (/[a-z]/i.test(html[i + 1] ?? "")) {
+      const end = findOpenTagEnd(html, i + 1);
+      if (end < 0) return null;
+      i = html.indexOf("<", end + 1);
+      continue;
+    }
+    i = html.indexOf("<", i + 1);
+  }
+  return null;
 }
 
 /**
