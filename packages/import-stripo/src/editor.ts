@@ -194,6 +194,9 @@ function blocksInContainer(
   return out;
 }
 
+/** Elements that render without text of their own. */
+const RENDERED_WITHOUT_TEXT = "img, a, hr, video, iframe";
+
 /**
  * An element's markup without its hidden (`esd-hidden`) descendants. An
  * element that held only hidden parts gives nothing, so an emptied layout
@@ -212,7 +215,8 @@ function visibleHtml($el: Cheerio<Element>, $: CheerioAPI): string {
   if (
     pruned &&
     $copy.text().trim() === "" &&
-    $copy.find("img, a, hr, video, iframe").length === 0
+    !$copy.is(RENDERED_WITHOUT_TEXT) &&
+    $copy.find(RENDERED_WITHOUT_TEXT).length === 0
   ) {
     return "";
   }

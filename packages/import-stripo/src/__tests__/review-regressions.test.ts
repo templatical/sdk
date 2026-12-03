@@ -141,6 +141,17 @@ describe("unlabelled frame content beside hidden or labelled parts", () => {
     expect(html).not.toContain("X");
   });
 
+  it("keeps a media element whose only text was a hidden part", () => {
+    const { content } = convertStripoTemplate(
+      frame(
+        '<img src="https://example.com/a.png" alt=""><video controls src="https://example.com/clip.mp4"><span class="esd-hidden">Hidden</span></video>',
+      ),
+    );
+    const html = contents(content.blocks).join("");
+    expect(html).toContain("clip.mp4");
+    expect(html).not.toContain("Hidden");
+  });
+
   it("drops a hidden sibling of a labelled block", () => {
     const { content } = convertStripoTemplate(
       frame(
