@@ -54,8 +54,12 @@ export function buildFullwidth(
       ? original[0]
       : undefined;
   const soleStyle = sole ? readStyle(sole, ctx.variables, ctx.stats) : {};
+  // Only a real fill is copied. Padding, radius and a dropped image are still
+  // losses, so they must not take this path.
   const copySoleFill =
-    sole !== undefined && losesPaint(soleStyle) && contentFill === undefined;
+    sole !== undefined &&
+    parseColor(styleValue(soleStyle, "backgroundColor")) !== undefined &&
+    contentFill === undefined;
   const soleImage =
     sole !== undefined && !content
       ? readChamaileonBackgroundImage(
@@ -65,23 +69,27 @@ export function buildFullwidth(
           ctx.bodyWidth,
         )
       : null;
-  if (copySoleFill && !soleImage && hasBoxImage(soleStyle)) {
-    // The lone box's fill goes up with the section's paint, so it stays
-    // silent; an image the section doesn't keep is still lost and reported.
-    entries.push({
-      sourceTag: "box",
-      templaticalBlockType: null,
-      status: "approximated",
-      note: BOX_IMAGE_DROPPED,
-    });
-  }
+  // Paint is copied only onto a section we actually emit. A box with no
+  // visible descendant flattens to nothing, so its image and fill are losses.
+  const keepsSolePaint = sole !== undefined && hasVisibleDescendant(sole);
+  const imageKept = soleImage && keepsSolePaint ? sole : undefined;
+  const fillCopied = copySoleFill && keepsSolePaint ? sole : undefined;
+  // `isPaintedBox` reads the style again, and each read counts a variable.
+  // A lone box whose copied fill (and a kept image) is its only paint has
+  // nothing to report; skipping that read keeps the pinned count at two.
+  const skipReport =
+    sole !== undefined &&
+    !losesPaint(soleStyle, imageKept !== undefined, fillCopied !== undefined)
+      ? sole
+      : undefined;
 
   const flattened = flattenBoxes(
     original,
     ctx,
     entries,
-    copySoleFill ? sole : undefined,
-    soleImage ? sole : undefined,
+    skipReport,
+    imageKept,
+    fillCopied,
   );
   if (flattened.length === 0) return [];
 
@@ -208,6 +216,22 @@ export function buildFullwidth(
 
 const BOX_IMAGE_DROPPED = "box background image dropped";
 
+/**
+ * True when flattening this box yields a block. Placeholders and empty
+ * nested boxes do not, so the fullwidth that holds only those emits nothing.
+ */
+function hasVisibleDescendant(node: ChamaileonNode): boolean {
+  for (const child of node.children ?? []) {
+    if (child.type === "placeholder") continue;
+    if (child.type === "box") {
+      if (hasVisibleDescendant(child)) return true;
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
+
 function hasBoxImage(style: Record<string, unknown>): boolean {
   return (
     readChamaileonBackgroundImage(style, "background", "Box", undefined) !==
@@ -219,8 +243,9 @@ function flattenBoxes(
   nodes: ChamaileonNode[],
   ctx: MapContext,
   entries: ImportReportEntry[],
-  silent: ChamaileonNode | undefined,
+  skipReport?: ChamaileonNode,
   imageKept?: ChamaileonNode,
+  fillCopied?: ChamaileonNode,
 ): ChamaileonNode[] {
   const out: ChamaileonNode[] = [];
   for (const child of nodes) {
@@ -229,11 +254,14 @@ function flattenBoxes(
       out.push(child);
       continue;
     }
-    const keepsImage = child === imageKept;
-    if (child !== silent && isPaintedBox(child, ctx, keepsImage)) {
-      reportPaintedBox(child, ctx, entries, keepsImage);
+    if (child !== skipReport) {
+      const keepsImage = child === imageKept;
+      const copiedFill = child === fillCopied;
+      if (isPaintedBox(child, ctx, keepsImage, copiedFill)) {
+        reportPaintedBox(child, ctx, entries, keepsImage, copiedFill);
+      }
     }
-    out.push(...flattenBoxes(child.children ?? [], ctx, entries, undefined));
+    out.push(...flattenBoxes(child.children ?? [], ctx, entries));
   }
   return out;
 }
@@ -293,22 +321,31 @@ function convertColumnChildren(
 }
 
 /**
- * Whether flattening the box loses paint: a fill, padding, a radius, or a
- * background image the section doesn't keep (`imageKept`).
+ * Whether flattening the box loses paint the section does not keep.
+ * `fillCopied` is a fill moved onto the section; `imageKept` is a background
+ * image moved the same way. Padding and a radius never move.
  */
 function isPaintedBox(
   node: ChamaileonNode,
   ctx: MapContext,
   imageKept = false,
+  fillCopied = false,
 ): boolean {
-  return losesPaint(readStyle(node, ctx.variables, ctx.stats), imageKept);
+  return losesPaint(
+    readStyle(node, ctx.variables, ctx.stats),
+    imageKept,
+    fillCopied,
+  );
 }
 
 function losesPaint(
   style: Record<string, unknown>,
   imageKept = false,
+  fillCopied = false,
 ): boolean {
-  if (parseColor(styleValue(style, "backgroundColor"))) return true;
+  if (!fillCopied && parseColor(styleValue(style, "backgroundColor"))) {
+    return true;
+  }
   if (!imageKept && hasBoxImage(style)) return true;
   const padding = parsePadding(style);
   if (
@@ -328,9 +365,12 @@ function reportPaintedBox(
   ctx: MapContext,
   entries: ImportReportEntry[],
   imageKept = false,
+  fillCopied = false,
 ): void {
   const style = readStyle(node, ctx.variables, ctx.stats);
-  const fill = parseColor(styleValue(style, "backgroundColor"));
+  const fill = fillCopied
+    ? undefined
+    : parseColor(styleValue(style, "backgroundColor"));
   const image = !imageKept && hasBoxImage(style);
   const lost = [
     fill ? `box fill ${fill} dropped` : "",

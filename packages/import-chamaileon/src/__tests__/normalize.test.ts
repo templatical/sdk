@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parsePadding } from "../attribute-parser";
 import {
   camelKey,
   isUnset,
@@ -73,6 +74,20 @@ describe("unwrapValue", () => {
 });
 
 describe("readStyle", () => {
+  it("does not inherit padding from a source __proto__ key", () => {
+    const node: ChamaileonNode = {
+      type: "button",
+      style: JSON.parse('{"__proto__":{"paddingTop":"40px"}}'),
+    };
+    const style = readStyle(node, []);
+    expect(parsePadding(style)).toEqual({
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    });
+  });
+
   it("camelCases 2.0 keys and drops unset values", () => {
     const node: ChamaileonNode = {
       type: "button",

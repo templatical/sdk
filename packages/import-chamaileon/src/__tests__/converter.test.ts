@@ -501,7 +501,7 @@ describe("convertChamaileonTemplate loops", () => {
     ]);
   });
 
-  it("falls back to HTML for a node whose type is a number", () => {
+  it("falls back to HTML for malformed node types with string report tags", () => {
     const { report } = convertChamaileonTemplate(
       JSON.stringify({ body: { type: "body", children: [{ type: 42 }] } }),
     );
@@ -511,6 +511,13 @@ describe("convertChamaileonTemplate loops", () => {
         "42 has no Templatical block equivalent; the original node is preserved as JSON.",
       ],
     ]);
+    expect(report.entries[0].sourceTag).toBe("42");
+
+    const missingType = convertChamaileonTemplate(
+      JSON.stringify({ body: { type: "body", children: [{}] } }),
+    );
+    expect(missingType.report.entries[0].sourceTag).toBe("unknown");
+    expect(missingType.report.entries[0].status).toBe("html-fallback");
   });
 
   it("names only the type when a loop has no expression", () => {
