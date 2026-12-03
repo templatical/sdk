@@ -329,6 +329,38 @@ describe("MediaGrid", () => {
     expect(wrapper.emitted("loadMore")).toHaveLength(2);
   });
 
+  it("honors a sentinel exit queued after an intersection in one callback", async () => {
+    const items = [createAsset("only")];
+    const wrapper = mountGrid({ hasMore: true, isLoading: false, items });
+
+    observers.cbs[0]([{ isIntersecting: true }]);
+    await wrapper.setProps({ isLoading: true });
+    await wrapper.setProps({ isLoading: false, hasMore: true, items });
+    expect(wrapper.emitted("loadMore")).toHaveLength(1);
+
+    observers.cbs[0]([{ isIntersecting: true }, { isIntersecting: false }]);
+    expect(wrapper.emitted("loadMore")).toHaveLength(1);
+    observers.cbs[0]([{ isIntersecting: true }]);
+    expect(wrapper.emitted("loadMore")).toHaveLength(2);
+  });
+
+  it("loads once when a batched exit is followed by repeated intersections", async () => {
+    const items = [createAsset("only")];
+    const wrapper = mountGrid({ hasMore: true, isLoading: false, items });
+
+    observers.cbs[0]([{ isIntersecting: true }]);
+    await wrapper.setProps({ isLoading: true });
+    await wrapper.setProps({ isLoading: false, hasMore: true, items });
+    observers.cbs[0]([
+      { isIntersecting: true },
+      { isIntersecting: false },
+      { isIntersecting: true },
+      { isIntersecting: true },
+    ]);
+
+    expect(wrapper.emitted("loadMore")).toHaveLength(2);
+  });
+
   it("requests another page after an empty successful page while the sentinel stays visible", async () => {
     const first = [createAsset("only")];
     const wrapper = mountGrid({

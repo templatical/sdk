@@ -1715,6 +1715,28 @@ describe("useMediaLibrary", () => {
       expect(onCreated).toHaveBeenCalledWith(uploaded);
     });
 
+    it("does not notify the host when a pending single upload finishes after disposal", async () => {
+      const created = deferred<MediaAsset>();
+      const onCreated = vi.fn();
+      const scope = effectScope();
+      const lib = scope.run(() =>
+        useMediaLibrary({
+          provider: fakeProvider({
+            create: vi.fn(() => created.promise),
+            onCreated,
+          }),
+        }),
+      )!;
+      const upload = lib.uploadFile(new File(["x"], "late.jpg"));
+
+      scope.stop();
+      const asset = createAsset("late");
+      created.resolve(asset);
+      expect(await upload).toEqual(asset);
+      expect(lib.items.value).toEqual([]);
+      expect(onCreated).not.toHaveBeenCalled();
+    });
+
     it("does not fire onCreated when create rejects", async () => {
       const onCreated = vi.fn();
       const lib = useMediaLibrary({

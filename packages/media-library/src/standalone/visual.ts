@@ -9,6 +9,8 @@ export type { MediaAsset, MediaFolder } from "@templatical/types";
 export type { MediaLibraryConfig, MediaLibraryInstance } from "./types";
 
 let appInstance: App | null = null;
+let mountingApp: App | null = null;
+let disposeAfterMount = false;
 const mediaLibraryRef: Ref<InstanceType<typeof MediaLibrary> | null> =
   ref(null);
 let generation = 0;
@@ -80,8 +82,16 @@ async function init(config: MediaLibraryConfig): Promise<MediaLibraryInstance> {
         });
 
         appInstance = owner;
+        mountingApp = owner;
         owner.mount(container);
+        mountingApp = null;
+        if (disposeAfterMount) {
+          disposeAfterMount = false;
+          disposeApp(owner);
+        }
       } catch (error) {
+        mountingApp = null;
+        disposeAfterMount = false;
         if (appInstance === owner) {
           appInstance = null;
         }
@@ -99,6 +109,10 @@ async function init(config: MediaLibraryConfig): Promise<MediaLibraryInstance> {
 
 function disposeApp(owner: App): void {
   if (appInstance !== owner) return;
+  if (mountingApp === owner) {
+    disposeAfterMount = true;
+    return;
+  }
   appInstance = null;
   owner.unmount();
   mediaLibraryRef.value = null;
