@@ -151,6 +151,44 @@ describe("translation runs", () => {
     );
   });
 
+  it("keeps a manual translation made while the provider response is pending", async () => {
+    const gate = deferred<ReturnType<typeof answer>>();
+    let request!: TranslationRequest;
+    const { feature, editor } = open(
+      {
+        translate: (input) => {
+          request = input;
+          return gate.promise;
+        },
+      },
+      content(1),
+    );
+    const run = feature.translate({ only: "all" });
+    expect(request.fields).toEqual([
+      { id: "t0/content", text: "<p>Hello 0</p>", format: "html" },
+    ]);
+    applyOperationsInPlace(editor.content.value, [
+      {
+        op: "updateBlockLocale",
+        blockId: "t0",
+        locale: "de",
+        text: {
+          content: {
+            value: "<p>Manuell 0</p>",
+            sourceHash: sourceHash("<p>Hello 0</p>"),
+          },
+        },
+      },
+    ]);
+    gate.resolve(answer(request));
+    const result = await run;
+    expect(result.translated).toBe(0);
+    expect(editor.content.value.blocks[0].l10n?.de.text?.content).toEqual({
+      value: "<p>Manuell 0</p>",
+      sourceHash: sourceHash("<p>Hello 0</p>"),
+    });
+  });
+
   it.each([undefined, "t0"])(
     "counts and re-translates a changed-tag gap with block scope %s",
     async (blockId) => {
