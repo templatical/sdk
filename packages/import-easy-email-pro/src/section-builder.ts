@@ -107,7 +107,9 @@ function buildSection(node: EasyEmailProNode, map: MapContext): Converted {
       withContentWidth(map, insideWidth(slotWidths?.[slot], column, map)),
     );
     children[slot].push(...inner.blocks);
+    const from = entries.length;
     for (const entry of inner.entries) entries.push(entry);
+    markLogic(entries, from, column.logic);
   });
 
   const reasons: string[] = [];
@@ -460,9 +462,11 @@ function convertFlow(
         note: `nested group flattened (${innerColumns.length} columns)`,
       });
       for (const column of innerColumns) {
+        const columnFrom = entries.length;
         const inner = convertFlow(column.children, map);
         for (const block of inner.blocks) blocks.push(block);
         for (const entry of inner.entries) entries.push(entry);
+        markLogic(entries, columnFrom, column.logic);
       }
     } else if (child.type === "standard-column") {
       const inner = convertFlow(child.children, map);
@@ -473,16 +477,28 @@ function convertFlow(
       for (const block of converted.blocks) blocks.push(block);
       for (const entry of converted.entries) entries.push(entry);
     }
-    if (logicOn) {
-      const note = `logic ${noteValue(logicExpression(logic))}`;
-      for (let i = from; i < entries.length; i++) {
-        const entry = entries[i];
-        if (entry.status === "converted") entry.status = "approximated";
-        entry.note = entry.note ? `${entry.note} ${note}` : note;
-      }
-    }
+    markLogic(entries, from, logic);
   }
   return { blocks, entries };
+}
+
+/**
+ * Name a dropped condition on every entry from `from` on: Templatical keeps
+ * the content and shows it unconditionally. A converted entry becomes
+ * approximated; a skipped or html-fallback one keeps its status.
+ */
+function markLogic(
+  entries: ImportReportEntry[],
+  from: number,
+  logic: EasyEmailProNode["logic"],
+): void {
+  if (!hasLogic(logic)) return;
+  const note = `logic ${noteValue(logicExpression(logic))}`;
+  for (let i = from; i < entries.length; i++) {
+    const entry = entries[i];
+    if (entry.status === "converted") entry.status = "approximated";
+    entry.note = entry.note ? `${entry.note} ${note}` : note;
+  }
 }
 
 /**

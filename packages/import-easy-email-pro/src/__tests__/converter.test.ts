@@ -1065,6 +1065,76 @@ describe("reviewed page edge cases", () => {
     expect(entry?.note).toContain("logic showOffer");
   });
 
+  it("reports a conditional column's condition on what it holds", () => {
+    const { report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            {
+              type: "standard-column",
+              logic: { condition: "showOffer" },
+              children: [
+                {
+                  type: "standard-paragraph",
+                  children: [{ text: "Offer" }],
+                },
+                { type: "custom-card", data: { title: "Card" }, children: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const paragraph = report.entries.find(
+      (e) => e.sourceTag === "standard-paragraph",
+    );
+    expect(paragraph?.status).toBe("approximated");
+    expect(paragraph?.note).toBe("logic showOffer");
+    const card = report.entries.find((e) => e.sourceTag === "custom-card");
+    expect(card?.status).toBe("html-fallback");
+    expect(card?.note).toContain("logic showOffer");
+  });
+
+  it("reports the condition of a column flattened out of a nested group", () => {
+    const { report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            {
+              type: "standard-column",
+              children: [
+                {
+                  type: "standard-group",
+                  children: [
+                    {
+                      type: "standard-column",
+                      logic: { condition: "showOffer" },
+                      children: [
+                        {
+                          type: "standard-paragraph",
+                          children: [{ text: "Offer" }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const paragraph = report.entries.find(
+      (e) => e.sourceTag === "standard-paragraph",
+    );
+    expect(paragraph?.status).toBe("approximated");
+    expect(paragraph?.note).toBe("logic showOffer");
+  });
+
   it("converts conditional attribute-backed leaves with empty child lists", () => {
     const { content, report } = convertEasyEmailProTemplate({
       type: "page",
