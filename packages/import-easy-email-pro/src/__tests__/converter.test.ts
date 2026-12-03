@@ -753,6 +753,77 @@ describe("page-header and page-footer", () => {
     ]);
   });
 
+  it("keeps a styled inner wrapper when the page-header adds no styling", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      data: {},
+      attributes: {},
+      children: [
+        band("page-header", [
+          {
+            type: "standard-wrapper",
+            data: {},
+            attributes: { "background-color": "#0000ee" },
+            children: [textSection("Hello")],
+          },
+        ]),
+      ],
+    });
+    const header = content.blocks[0] as SectionBlock;
+    expect(header.wrapper).toEqual({
+      backgroundColor: "#0000ee",
+      padding: { top: 0, right: 0, bottom: 0, left: 0 },
+    });
+    expect(paragraphText(header)).toBe("Hello");
+    expect(
+      report.entries.filter(
+        (entry) => entry.templaticalBlockType === "section",
+      ),
+    ).toEqual([
+      {
+        sourceTag: "standard-section",
+        templaticalBlockType: "section",
+        status: "converted",
+      },
+    ]);
+  });
+
+  it("reports the inner wrapper styling a styled page-header replaces", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      data: {},
+      attributes: {},
+      children: [
+        band(
+          "page-header",
+          [
+            {
+              type: "standard-wrapper",
+              data: {},
+              attributes: { "background-color": "#0000ee" },
+              children: [textSection("Hello")],
+            },
+          ],
+          { attributes: { "background-color": "#111111" } },
+        ),
+      ],
+    });
+    const header = content.blocks[0] as SectionBlock;
+    expect(header.wrapper?.backgroundColor).toBe("#111111");
+    expect(
+      report.entries.filter(
+        (entry) => entry.templaticalBlockType === "section",
+      ),
+    ).toEqual([
+      {
+        sourceTag: "standard-section",
+        templaticalBlockType: "section",
+        status: "approximated",
+        note: "Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
+      },
+    ]);
+  });
+
   it("warns about mobileAttributes carried inside a band", () => {
     const section = textSection("Header");
     section.mobileAttributes = { "padding-top": "4px" };

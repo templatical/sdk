@@ -50,6 +50,30 @@ describe("serialiseChildren", () => {
     ).toBe("<div>x</div>");
   });
 
+  it("rejects an html-block-node tagName that is not a tag", () => {
+    expect(
+      serialiseChildren([
+        {
+          type: "html-block-node",
+          data: { tagName: "div class=note" },
+          children: [{ text: "x" }],
+        },
+      ]),
+    ).toBe("<div>x</div>");
+  });
+
+  it("lowercases a valid html-block-node tagName", () => {
+    expect(
+      serialiseChildren([
+        {
+          type: "html-block-node",
+          data: { tagName: "SECTION" },
+          children: [{ text: "x" }],
+        },
+      ]),
+    ).toBe("<section>x</section>");
+  });
+
   it("serialises an html-node as its tag with its attributes", () => {
     expect(
       serialiseChildren([

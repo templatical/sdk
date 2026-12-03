@@ -95,6 +95,27 @@ const SOCIAL_PLATFORMS = [
   "github",
 ] as const satisfies ReadonlyArray<BuiltInSocialPlatform>;
 
+/**
+ * Registrable domains whose host (or a subdomain of it) names a platform.
+ * Matched on a dot boundary, so `notfacebook.example` and `pages.github.io`
+ * are not Facebook or GitHub. The image path is still a substring match.
+ */
+const SOCIAL_DOMAINS: readonly (readonly [string, BuiltInSocialPlatform])[] = [
+  ["youtube-nocookie.com", "youtube"],
+  ["facebook.com", "facebook"],
+  ["instagram.com", "instagram"],
+  ["twitter.com", "twitter"],
+  ["linkedin.com", "linkedin"],
+  ["youtube.com", "youtube"],
+  ["tiktok.com", "tiktok"],
+  ["pinterest.com", "pinterest"],
+  ["whatsapp.com", "whatsapp"],
+  ["telegram.com", "telegram"],
+  ["telegram.org", "telegram"],
+  ["telegram.me", "telegram"],
+  ["github.com", "github"],
+];
+
 const ENTITIES: Record<string, string> = {
   "&amp;": "&",
   "&lt;": "<",
@@ -188,7 +209,20 @@ function paragraphHtml(node: EasyEmailProNode, map: MapContext): string {
   const align = parseAlign(readAttr(node, "align", map.resolve));
   if (align) parts.push(`text-align: ${align}`);
   if (parts.length === 0) return html;
-  return `<p style="${parts.join("; ")}">${html}</p>`;
+  // A `<p>` may only hold phrasing content. An html-block-node such as a
+  // `div` makes the parser close the `<p>` first, so the block loses this
+  // alignment. A `div` accepts that child and still carries the styles.
+  const tag = hasHtmlBlockNode(node) ? "div" : "p";
+  return `<${tag} style="${parts.join("; ")}">${html}</${tag}>`;
+}
+
+function hasHtmlBlockNode(node: EasyEmailProNode): boolean {
+  const children = node.children;
+  if (!children) return false;
+  for (const child of children) {
+    if (child.type === "html-block-node") return true;
+  }
+  return false;
 }
 
 function escapeAttr(value: string): string {
@@ -412,6 +446,14 @@ function imageWidth(
       return "full";
     }
     const px = Math.round((room * percent) / 100);
+    // A positive box cannot hold a 0px image. Sub-pixel percentages round
+    // up to 1px. A zero-size box stays on the `px >= room` path below.
+    if (room > 0 && px <= 0) {
+      notes.push(
+        `Image width ${noteValue(value.trim())} imported as 1px, which keeps its size on a phone.`,
+      );
+      return 1;
+    }
     if (px >= room) return "full";
     notes.push(
       `Image width ${noteValue(value.trim())} imported as ${px}px, which keeps its size on a phone.`,
@@ -615,13 +657,22 @@ function convertTable(node: EasyEmailProNode, map: MapContext): Converted {
 function convertCountdown(node: EasyEmailProNode, map: MapContext): Converted {
   const blocks: Block[] = [];
   const entries: ImportReportEntry[] = [];
+  const countdownVisibility = readVisibility(node);
 
   for (const child of node.children ?? []) {
     if (!isElement(child)) continue;
     const remapped = remapOverlay(child);
     if (!remapped) continue;
     const inner = convertLeaf(remapped, map);
-    for (const block of inner.blocks) blocks.push(block);
+    for (const block of inner.blocks) {
+      // Hidden on a device when either the countdown or the overlay is.
+      const visibility = intersectVisibility(
+        countdownVisibility,
+        block.visibility,
+      );
+      if (visibility) block.visibility = visibility;
+      blocks.push(block);
+    }
     for (const entry of inner.entries) {
       entries.push({
         sourceTag: "marketing-countdown",
@@ -746,14 +797,37 @@ function inferPlatform(
   src: unknown,
 ): BuiltInSocialPlatform | undefined {
   const host = hostname(typeof href === "string" ? href : "");
-  for (const platform of SOCIAL_PLATFORMS) {
-    if (host.includes(platform)) return platform;
-  }
+  const fromHost = platformFromHost(host);
+  if (fromHost) return fromHost;
   const path = pathOf(typeof src === "string" ? src : "");
   for (const platform of SOCIAL_PLATFORMS) {
     if (path.includes(platform)) return platform;
   }
   return undefined;
+}
+
+/** `domain` itself or a subdomain (`www.domain`, `m.domain`). */
+function platformFromHost(host: string): BuiltInSocialPlatform | undefined {
+  for (const [domain, platform] of SOCIAL_DOMAINS) {
+    if (host === domain || host.endsWith(`.${domain}`)) return platform;
+  }
+  return undefined;
+}
+
+/**
+ * An overlay is hidden wherever the countdown or the overlay itself is
+ * hidden. No visibility on either side leaves the block unrestricted.
+ */
+function intersectVisibility(
+  outer: BlockVisibility | undefined,
+  inner: BlockVisibility | undefined,
+): BlockVisibility | undefined {
+  if (!outer) return inner;
+  if (!inner) return outer;
+  return {
+    desktop: outer.desktop && inner.desktop,
+    mobile: outer.mobile && inner.mobile,
+  };
 }
 
 function hostname(href: string): string {

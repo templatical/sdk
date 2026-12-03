@@ -101,6 +101,36 @@ describe("convertLeaf", () => {
     ]);
   });
 
+  it("keeps a styled paragraph with no children inside a p", () => {
+    const { blocks } = map({
+      type: "standard-paragraph",
+      data: {},
+      attributes: { align: "right" },
+    });
+    expect((blocks[0] as ParagraphBlock).content).toBe(
+      '<p style="text-align: right"></p>',
+    );
+  });
+
+  it("wraps an html-block-node paragraph in a div so its alignment stays on the block", () => {
+    const { blocks, entries } = map({
+      type: "standard-paragraph",
+      data: {},
+      attributes: { align: "right" },
+      children: [
+        {
+          type: "html-block-node",
+          data: { tagName: "div" },
+          children: [{ text: "Menu" }],
+        },
+      ],
+    });
+    expect((blocks[0] as ParagraphBlock).content).toBe(
+      '<div style="text-align: right"><div>Menu</div></div>',
+    );
+    expect(entries[0].status).toBe("converted");
+  });
+
   it("keeps the inline html-node children of a standard-text", () => {
     const { blocks, entries } = map({
       type: "standard-text",
@@ -490,6 +520,22 @@ describe("convertLeaf", () => {
         note: "Image width 50% has no known column to resolve against; imported as full width.",
       });
     });
+
+    it("rounds a positive percentage that would be 0px up to 1px", () => {
+      expect(image({ width: "1%" }, 40)).toEqual({
+        width: 1,
+        status: "approximated",
+        note: "Image width 1% imported as 1px, which keeps its size on a phone.",
+      });
+    });
+
+    it("leaves a percentage in a zero-size box at full width", () => {
+      expect(image({ width: "1%" }, 0)).toEqual({
+        width: "full",
+        status: "converted",
+        note: undefined,
+      });
+    });
   });
 
   it("skips placeholder with no entry", () => {
@@ -732,6 +778,90 @@ describe("convertLeaf", () => {
     expect(entries[0].note).toBe(
       "A recognised platform's own image was not used; it keeps the built-in icon.",
     );
+  });
+
+  it("names a platform from its domain and its subdomains, not from a substring", () => {
+    function platforms(
+      icons: Array<{ href?: string; src?: string; alt?: string }>,
+    ): string[] {
+      const { blocks } = map({
+        type: "standard-social",
+        data: {},
+        attributes: {},
+        children: icons.map((icon) => ({
+          type: "standard-social-element",
+          data: {},
+          attributes: icon,
+          children: [],
+        })),
+      });
+      return (blocks[0] as SocialIconsBlock).icons.map((icon) => icon.platform);
+    }
+
+    expect(
+      platforms([
+        { href: "https://www.facebook.com/acme" },
+        { href: "https://m.facebook.com/acme" },
+        { href: "https://www.youtube-nocookie.com/embed/x" },
+        { href: "https://telegram.org/acme" },
+        { href: "https://github.com/acme" },
+      ]),
+    ).toEqual(["facebook", "facebook", "youtube", "telegram", "github"]);
+
+    const { blocks, entries } = map({
+      type: "standard-social",
+      data: {},
+      attributes: {},
+      children: [
+        {
+          type: "standard-social-element",
+          data: {},
+          attributes: {
+            href: "https://notfacebook.example/acme",
+            src: "https://cdn.example.com/artsy.png",
+            alt: "Artsy",
+          },
+          children: [],
+        },
+        {
+          type: "standard-social-element",
+          data: {},
+          attributes: {
+            href: "https://facebook.example/acme",
+            src: "https://cdn.example.com/mark.png",
+          },
+          children: [],
+        },
+        {
+          type: "standard-social-element",
+          data: {},
+          attributes: {
+            href: "https://facebook.com.evil.example/acme",
+            src: "https://cdn.example.com/other.png",
+          },
+          children: [],
+        },
+        {
+          type: "standard-social-element",
+          data: {},
+          attributes: {
+            href: "https://pages.github.io/acme",
+            src: "https://cdn.example.com/pages.png",
+          },
+          children: [],
+        },
+      ],
+    });
+    expect(
+      (blocks[0] as SocialIconsBlock).icons.map((icon) => icon.platform),
+    ).toEqual(["custom", "custom", "custom", "custom"]);
+    expect((blocks[0] as SocialIconsBlock).icons[0]).toMatchObject({
+      imageUrl: "https://cdn.example.com/artsy.png",
+      url: "https://notfacebook.example/acme",
+      alt: "Artsy",
+    });
+    expect(entries[0].status).toBe("converted");
+    expect(entries[0].note).toBeUndefined();
   });
 
   it("imports an unrecognised social element with a src as a custom icon", () => {
@@ -1140,6 +1270,102 @@ describe("convertLeaf", () => {
         note: "marketing-countdown GIF is the timer, kept as an image; a Templatical countdown block needs a countdown image provider",
       },
     ]);
+  });
+
+  it("gives every countdown block the countdown visibility, intersected with the overlay", () => {
+    const desktop = map({
+      type: "marketing-countdown",
+      data: {},
+      attributes: { src: "https://cdn.test/timer.gif" },
+      visible: "desktop",
+      children: [
+        {
+          type: "text",
+          attributes: {},
+          children: [{ text: "SALE" }],
+        },
+      ],
+    });
+    expect(desktop.blocks.map((block) => block.visibility)).toEqual([
+      { desktop: true, mobile: false },
+      { desktop: true, mobile: false },
+    ]);
+
+    const overlayDesktop = map({
+      type: "marketing-countdown",
+      data: {},
+      attributes: {},
+      children: [
+        {
+          type: "standard-paragraph",
+          data: {},
+          attributes: {},
+          visible: "desktop",
+          children: [{ text: "SALE" }],
+        },
+      ],
+    });
+    expect(overlayDesktop.blocks[0].visibility).toEqual({
+      desktop: true,
+      mobile: false,
+    });
+
+    const bothDesktop = map({
+      type: "marketing-countdown",
+      data: {},
+      attributes: {},
+      visible: "desktop",
+      children: [
+        {
+          type: "text",
+          attributes: {},
+          visible: "desktop",
+          children: [{ text: "SALE" }],
+        },
+      ],
+    });
+    expect(bothDesktop.blocks[0].visibility).toEqual({
+      desktop: true,
+      mobile: false,
+    });
+
+    const hidden = map({
+      type: "marketing-countdown",
+      data: {},
+      attributes: {},
+      visible: "desktop",
+      children: [
+        {
+          type: "text",
+          attributes: {},
+          visible: "mobile",
+          children: [{ text: "SALE" }],
+        },
+      ],
+    });
+    expect(hidden.blocks[0].visibility).toEqual({
+      desktop: false,
+      mobile: false,
+    });
+
+    const mobile = map({
+      type: "marketing-countdown",
+      data: {},
+      attributes: {},
+      visible: "mobile",
+      children: [
+        {
+          type: "text",
+          attributes: {},
+          visible: "mobile",
+          children: [{ text: "SALE" }],
+        },
+      ],
+    });
+    expect(mobile.blocks[0].visibility).toEqual({
+      desktop: false,
+      mobile: true,
+    });
   });
 
   it("skips the countdown image when src is unset", () => {
