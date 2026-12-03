@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { effectScope, ref } from "vue";
+import { effectScope, ref, watch } from "vue";
 import { useMediaLibrary } from "../src/composable";
 import type {
   MediaAsset,
+  MediaCreateInput,
   MediaFolder,
   MediaFoldersProvider,
   MediaListPage,
@@ -509,13 +510,18 @@ describe("useMediaLibrary", () => {
         items: [createAsset(folderId === "folder-b" ? "in-b" : "in-a")],
       }));
       const lib = useMediaLibrary({
-        provider: fakeProvider({ list, create: vi.fn(() => uploadResult.promise) }),
+        provider: fakeProvider({
+          list,
+          create: vi.fn(() => uploadResult.promise),
+        }),
       });
       await lib.navigateToFolder("folder-a");
 
       const upload = lib.uploadFile(new File(["a"], "a.jpg"));
       await lib.navigateToFolder("folder-b");
-      uploadResult.resolve(createAsset("uploaded-in-a", { folderId: "folder-a" }));
+      uploadResult.resolve(
+        createAsset("uploaded-in-a", { folderId: "folder-a" }),
+      );
       await upload;
 
       expect(lib.items.value.map((item) => item.id)).toEqual(["in-b"]);
@@ -688,9 +694,51 @@ describe("useMediaLibrary", () => {
       expect(lib.isUploading.value).toBe(false);
     });
 
+    it("reports a template getter that throws and starts no batch", async () => {
+      const create = vi.fn(async () => createAsset("unexpected"));
+      const onError = vi.fn();
+      const failure = new Error("no template");
+      const lib = useMediaLibrary({
+        provider: fakeProvider({ create }),
+        templateId: () => {
+          throw failure;
+        },
+        onError,
+      });
+
+      await expect(
+        lib.uploadFiles([new File(["a"], "a.jpg")]),
+      ).resolves.toBeUndefined();
+
+      expect(onError).toHaveBeenCalledWith(failure);
+      expect(create).not.toHaveBeenCalled();
+      expect(lib.isUploading.value).toBe(false);
+      expect(lib.uploadProgress.value).toBeNull();
+    });
+
+    it("does not create when a sync progress watcher stops the scope", async () => {
+      const scope = effectScope();
+      const create = vi.fn(async () => createAsset("unexpected"));
+      const lib = scope.run(() => {
+        const library = useMediaLibrary({ provider: fakeProvider({ create }) });
+        watch(
+          library.uploadProgress,
+          (progress) => {
+            if (progress?.current === 1) scope.stop();
+          },
+          { flush: "sync" },
+        );
+        return library;
+      })!;
+
+      await lib.uploadFiles([new File(["a"], "a.jpg")]);
+
+      expect(create).not.toHaveBeenCalled();
+    });
+
     it("keeps the template from submit time for a queued batch", async () => {
       const first = deferred<MediaAsset>();
-      const create = vi.fn(({ file }: { file: File }) =>
+      const create = vi.fn(({ file }: MediaCreateInput) =>
         file.name === "first.jpg"
           ? first.promise
           : Promise.resolve(createAsset(file.name)),
@@ -794,7 +842,9 @@ describe("useMediaLibrary", () => {
       const upload = lib.uploadFiles([new File(["a"], "a.jpg")]);
       await Promise.resolve();
       await lib.navigateToFolder("folder-b");
-      uploadResult.resolve(createAsset("uploaded-in-a", { folderId: "folder-a" }));
+      uploadResult.resolve(
+        createAsset("uploaded-in-a", { folderId: "folder-a" }),
+      );
       await upload;
 
       expect(lib.items.value.map((item) => item.id)).toEqual(["in-b"]);
@@ -813,7 +863,10 @@ describe("useMediaLibrary", () => {
         .mockImplementationOnce(() => first)
         .mockResolvedValueOnce(createAsset("second"));
       const onError = vi.fn();
-      const lib = useMediaLibrary({ provider: fakeProvider({ create }), onError });
+      const lib = useMediaLibrary({
+        provider: fakeProvider({ create }),
+        onError,
+      });
       await lib.navigateToFolder("folder-a");
 
       const upload = lib.uploadFiles([

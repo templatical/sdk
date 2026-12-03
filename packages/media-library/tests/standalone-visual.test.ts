@@ -270,9 +270,9 @@ describe("standalone visual", () => {
     });
     const container = document.createElement("div");
 
-    await expect(initFn({ container, provider: fakeProvider() })).rejects.toThrow(
-      "Media library init cancelled",
-    );
+    await expect(
+      initFn({ container, provider: fakeProvider() }),
+    ).rejects.toThrow("Media library init cancelled");
     expect(mountedApp.unmount).toHaveBeenCalledTimes(1);
   });
 
@@ -414,6 +414,20 @@ describe("standalone visual", () => {
 
     await expect(initFn({ container, provider: fakeProvider() })).rejects.toBe(
       mountError,
+    );
+  });
+
+  it("rejects when createApp itself throws", async () => {
+    await mockTranslations();
+    const createError = new Error("createApp blew up");
+    const { createApp: mockCreateApp } = await import("vue");
+    vi.mocked(mockCreateApp).mockImplementation(() => {
+      throw createError;
+    });
+    const container = document.createElement("div");
+
+    await expect(initFn({ container, provider: fakeProvider() })).rejects.toBe(
+      createError,
     );
   });
 

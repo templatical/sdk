@@ -268,7 +268,13 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
     // A queued batch uploads into the folder and template selected when it
     // was submitted, never ones chosen while it waited.
     const destinationFolderId = currentFolderId.value;
-    const templateId = resolvedTemplateId();
+    let templateId: string | undefined;
+    try {
+      templateId = resolvedTemplateId();
+    } catch (error) {
+      options.onError?.(error as Error);
+      return Promise.resolve();
+    }
     // The template getter is host code and may stop this scope.
     if (disposed) return Promise.resolve();
     pendingUploads += 1;
@@ -289,6 +295,8 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
             if (templateId) {
               input.templateId = templateId;
             }
+            // A sync watcher on uploadProgress can stop this scope.
+            if (disposed) return;
             const media = await create(input);
             if (disposed) return;
             if (canPrependUpload(destinationFolderId)) {
