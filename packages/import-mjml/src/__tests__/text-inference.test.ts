@@ -470,14 +470,16 @@ describe("table inference", () => {
 
   it("lets a later inherit override an earlier table style", () => {
     const { results } = convert(
-      '<h2>Offer</h2><table style="color:#ff0000;color:inherit;font-size:13.5px;font-size:inherit;background-color:#ff0;text-align:right;text-align:inherit"><tr><td>10</td></tr></table>',
-      'color="#123456" align="center"',
+      '<h2>Offer</h2><table style="color:#ff0000;color:inherit;font-size:13.5px;font-size:inherit;font-family:Georgia;font-family:inherit;background-color:#ff0;text-align:right;text-align:inherit"><tr><td>10</td></tr></table>',
+      'color="#123456" align="center" font-size="18px" font-family="Arial"',
     );
     expect(results[1]!.block).toMatchObject({
       type: "table",
       color: "#123456",
       textAlign: "center",
+      fontSize: 18,
     });
+    expect((results[1]!.block as TableBlock).fontFamily).toBe("Arial");
     expect(results[1]!.entry).toEqual({
       sourceTag: "mj-text",
       templaticalBlockType: "table",
