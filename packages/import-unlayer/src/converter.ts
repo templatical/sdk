@@ -29,6 +29,7 @@ import type {
 } from "./types";
 import {
   convertContent,
+  visibilityFrom,
   DEFAULT_BODY_WIDTH,
   FALLBACK_TEXT_COLOR,
   skippedContentEntry,
@@ -45,17 +46,6 @@ import {
 interface ResolvedColumns {
   layout: ColumnLayout;
   columnWidths?: number[];
-}
-
-function visibilityFrom(values: {
-  hideDesktop?: boolean;
-  hideMobile?: boolean;
-}): Block["visibility"] {
-  if (!values.hideDesktop && !values.hideMobile) return undefined;
-  return {
-    desktop: values.hideDesktop !== true,
-    mobile: values.hideMobile !== true,
-  };
 }
 
 /** The two-, three- and four-column presets, in the order a match is tried. */

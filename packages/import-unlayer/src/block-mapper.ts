@@ -138,9 +138,10 @@ function toLineStyle(
  * Unlayer's hide flags, as `Block.visibility`. Both unset or false leaves it
  * unset, which shows the block on desktop and mobile.
  */
-function visibilityFrom(
-  values: UnlayerContentValues,
-): Block["visibility"] | undefined {
+export function visibilityFrom(values: {
+  hideDesktop?: unknown;
+  hideMobile?: unknown;
+}): Block["visibility"] | undefined {
   const hideMobile = values.hideMobile === true;
   const hideDesktop = values.hideDesktop === true;
   if (!hideMobile && !hideDesktop) return undefined;
