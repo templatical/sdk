@@ -1152,8 +1152,8 @@ describe("buildTopLevel", () => {
       entries,
       { resolve: contextFromPage(page), warnings: [] },
     );
-    // Two section entries for three sections can't be matched by position,
-    // so each dropped wrapper gets a band entry of its own.
+    // These hand-built entries have no section identity, so each dropped
+    // wrapper gets a band entry of its own.
     expect(blueEntry).toEqual({
       sourceTag: "standard-section",
       templaticalBlockType: "section",

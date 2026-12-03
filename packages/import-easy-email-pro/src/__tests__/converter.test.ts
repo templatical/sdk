@@ -880,6 +880,66 @@ describe("page-header and page-footer", () => {
     ]);
   });
 
+  it("keeps dropped wrapper notes on the right sections across nested page bands", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        band(
+          "page-footer",
+          [
+            band(
+              "page-header",
+              [
+                {
+                  type: "standard-wrapper",
+                  attributes: { "background-color": "#0000ee" },
+                  children: [textSection("Wrapped")],
+                },
+                {
+                  type: "standard-paragraph",
+                  children: [{ text: "Bare" }],
+                },
+              ],
+              { attributes: { "background-color": "#111111" } },
+            ),
+          ],
+          { attributes: { "background-color": "#222222" } },
+        ),
+      ],
+    });
+
+    expect(content.blocks.map(paragraphText)).toEqual(["Wrapped", "Bare"]);
+    expect(
+      (content.blocks as SectionBlock[]).map(
+        (section) => section.wrapper?.backgroundColor,
+      ),
+    ).toEqual(["#222222", "#222222"]);
+    expect(report.entries).toEqual([
+      {
+        sourceTag: "standard-section",
+        templaticalBlockType: "section",
+        status: "approximated",
+        note: "page-header holding 2 sections was applied to each of them — Templatical has no multi-section band. Dropped the inner wrapper's background #0000ee; the outer band's styling is kept. Dropped the inner wrapper's background #111111; the outer band's styling is kept.",
+      },
+      {
+        sourceTag: "standard-paragraph",
+        templaticalBlockType: "paragraph",
+        status: "converted",
+      },
+      {
+        sourceTag: "standard-paragraph",
+        templaticalBlockType: "paragraph",
+        status: "converted",
+      },
+      {
+        sourceTag: "page-footer",
+        templaticalBlockType: "section",
+        status: "approximated",
+        note: "Dropped the inner wrapper's background #111111; the outer band's styling is kept.",
+      },
+    ]);
+  });
+
   it("warns about mobileAttributes carried inside a band", () => {
     const section = textSection("Header");
     section.mobileAttributes = { "padding-top": "4px" };

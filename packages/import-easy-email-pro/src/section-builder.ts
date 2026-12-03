@@ -31,6 +31,9 @@ import type {
   ImportReportEntry,
 } from "./types";
 
+/** Private report identity; it never becomes a field on a public entry. */
+const sectionEntryByBlock = new WeakMap<SectionBlock, ImportReportEntry>();
+
 export function buildTopLevel(
   node: EasyEmailProNode,
   map: MapContext,
@@ -151,13 +154,13 @@ function buildSection(node: EasyEmailProNode, map: MapContext): Converted {
     reasons.push(...background.notes);
   }
   liftFullWidthSection(section, node, map);
-  entries.unshift(
-    sectionEntry(
-      node,
-      reasons.length > 0 ? "approximated" : "converted",
-      reasons.length > 0 ? reasons.join(" ") : undefined,
-    ),
+  const entry = sectionEntry(
+    node,
+    reasons.length > 0 ? "approximated" : "converted",
+    reasons.length > 0 ? reasons.join(" ") : undefined,
   );
+  entries.unshift(entry);
+  sectionEntryByBlock.set(section, entry);
   return { blocks: [section], entries };
 }
 
@@ -200,13 +203,13 @@ function buildHero(node: EasyEmailProNode, map: MapContext): Converted {
   if (read.image) section.backgroundImage = read.image;
   if (read.hero) section.hero = read.hero;
 
-  entries.unshift(
-    sectionEntry(
-      node,
-      read.notes.length > 0 ? "approximated" : "converted",
-      read.notes.length > 0 ? read.notes.join(" ") : undefined,
-    ),
+  const entry = sectionEntry(
+    node,
+    read.notes.length > 0 ? "approximated" : "converted",
+    read.notes.length > 0 ? read.notes.join(" ") : undefined,
   );
+  entries.unshift(entry);
+  sectionEntryByBlock.set(section, entry);
   return { blocks: [section], entries };
 }
 
@@ -329,23 +332,19 @@ export function applyWrapper(
       entry.note = [entry.note, ...notes].filter(Boolean).join(" ");
     }
   }
-  const sectionEntries = entries.filter(
-    (entry) => entry.templaticalBlockType === "section",
-  );
-  // Entries match sections by position only when every section has one; a
-  // bare leaf's section has none, and then each note gets a band entry.
-  const aligned = sectionEntries.length === sections.length;
-  for (let index = 0; index < sections.length; index++) {
-    const extra = dropped.get(sections[index]!);
+  for (const section of sections) {
+    const extra = dropped.get(section);
     if (!extra) continue;
-    const entry = aligned ? sectionEntries[index] : undefined;
+    const entry = sectionEntryByBlock.get(section);
     if (!entry) {
-      entries.push({
+      const bandEntry: ImportReportEntry = {
         sourceTag: node.type ?? "standard-wrapper",
         templaticalBlockType: "section",
         status: "approximated",
         note: extra,
-      });
+      };
+      entries.push(bandEntry);
+      sectionEntryByBlock.set(section, bandEntry);
       continue;
     }
     entry.status = "approximated";
