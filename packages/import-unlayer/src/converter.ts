@@ -306,19 +306,31 @@ function processRow(
   });
 
   const languages = row.values?._languages as
-    Record<string, UnlayerRow["values"]> | undefined;
-  for (const [code, values] of Object.entries(languages ?? {})) {
+    Record<string, unknown> | undefined;
+  for (const [code, raw] of Object.entries(languages ?? {})) {
     const locale = localeTag(code, warnings);
     if (!locale) continue;
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+      warn(
+        warnings,
+        `Dropped language "${locale}" on row: the translation is not an object.`,
+      );
+      continue;
+    }
+    const values = raw as UnlayerRow["values"];
     if (values.backgroundImage?.url !== undefined) {
       const backgroundImage = {
         ...row.values?.backgroundImage,
         ...values.backgroundImage,
       };
       const translatedIsBand = backgroundImage.fullWidth !== false;
-      const imagePath = translatedIsBand
+      // A language URL follows the source image's block; an image without a
+      // source uses its own fullWidth setting.
+      let imagePath = translatedIsBand
         ? "wrapper.backgroundImage"
         : "backgroundImage";
+      if (paint.wrapper?.backgroundImage) imagePath = "wrapper.backgroundImage";
+      if (paint.backgroundImage) imagePath = "backgroundImage";
       if (
         typeof backgroundImage.url === "string" &&
         backgroundImage.url.trim() === ""

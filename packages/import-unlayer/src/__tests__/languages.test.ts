@@ -76,6 +76,23 @@ describe("Unlayer languages", () => {
       converted().section.l10n?.["es-ES"].set?.backgroundImage,
     ).toMatchObject({ url: "https://example.com/es-bg.png" });
   });
+  it.each([
+    ["null", null],
+    ["array", ["invalid"]],
+    ["string", "invalid"],
+  ])("drops a %s row translation with a language warning", (_name, value) => {
+    const source = structuredClone(multilingual) as any;
+    source.body.rows[0].values._languages = { de: value };
+    const { content, section, report } = converted(source);
+    expect(section.l10n?.de).toBeUndefined();
+    expect(resolveLocale(content, "de").blocks[0]).toHaveProperty(
+      "backgroundImage.url",
+      "https://example.com/en-bg.png",
+    );
+    expect(report.warnings).toContain(
+      'Dropped language "de" on row: the translation is not an object.',
+    );
+  });
   it("maps menu text to generated ids by position", () => {
     const menu = converted().blocks[5];
     if (menu.type !== "menu") throw new Error("Expected menu");
@@ -197,9 +214,9 @@ describe("Unlayer languages", () => {
     row.values.backgroundImage.fullWidth = true;
     row.values._languages.es_ES.backgroundImage = {
       url: "https://example.com/es-band.png",
-      fullWidth: true,
+      fullWidth: false,
     };
-    const { section } = converted(source);
+    const { content, section } = converted(source);
     expect(section.backgroundImage).toBeUndefined();
     expect(section.wrapper).toEqual({
       backgroundImage: {
@@ -216,18 +233,65 @@ describe("Unlayer languages", () => {
       position: { x: "center", y: "center" },
       repeat: false,
     });
+    expect(resolveLocale(content, "es-ES").blocks[0]).toHaveProperty(
+      "wrapper.backgroundImage.url",
+      "https://example.com/es-band.png",
+    );
   });
+
+  it("keeps a translated URL on the default section when translation requests full width", () => {
+    const source = structuredClone(multilingual) as any;
+    source.body.rows[0].values._languages.es_ES.backgroundImage = {
+      url: "https://example.com/es-section.png",
+      fullWidth: true,
+    };
+    const { content, section } = converted(source);
+    expect(section.l10n?.["es-ES"].set?.backgroundImage).toMatchObject({
+      url: "https://example.com/es-section.png",
+    });
+    expect(resolveLocale(content, "es-ES").blocks[0]).toHaveProperty(
+      "backgroundImage.url",
+      "https://example.com/es-section.png",
+    );
+  });
+
+  it.each([
+    [true, "wrapper.backgroundImage"],
+    [false, "backgroundImage"],
+  ])(
+    "uses the translated width when no default image exists (%s)",
+    (fullWidth, path) => {
+      const source = structuredClone(multilingual) as any;
+      const row = source.body.rows[0];
+      delete row.values.backgroundImage;
+      row.values._languages.es_ES.backgroundImage = {
+        url: "https://example.com/es-only.png",
+        fullWidth,
+      };
+      const { section } = converted(source);
+      expect(section.l10n?.["es-ES"].set?.[path]).toMatchObject({
+        url: "https://example.com/es-only.png",
+      });
+    },
+  );
 
   it("clears a translated full-width image when the URL is empty", () => {
     const source = structuredClone(multilingual) as any;
     const row = source.body.rows[0];
     row.values.backgroundImage.fullWidth = true;
-    row.values._languages.es_ES.backgroundImage = { url: "" };
-    const { section } = converted(source);
+    row.values._languages.es_ES.backgroundImage = { url: "", fullWidth: false };
+    const { content, section } = converted(source);
     expect(section.backgroundImage).toBeUndefined();
     expect(section.wrapper?.fullWidth).toBe(true);
     expect(section.l10n?.["es-ES"].set?.["wrapper.backgroundImage"]).toBeNull();
     expect(section.l10n?.["es-ES"].set?.backgroundImage).toBeUndefined();
+    expect(resolveLocale(content, "es-ES").blocks[0]).toHaveProperty(
+      "wrapper.fullWidth",
+      true,
+    );
+    expect(resolveLocale(content, "es-ES").blocks[0]).not.toHaveProperty(
+      "wrapper.backgroundImage",
+    );
   });
 
   it("removes a background image only in the language with an empty URL", () => {

@@ -644,6 +644,50 @@ describe("convertUnlayerTemplate", () => {
     );
   });
 
+  it("keeps text on both sides of a skipped form in one column", () => {
+    const { content, report } = convertUnlayerTemplate({
+      body: {
+        values: {},
+        rows: [
+          {
+            cells: [1],
+            values: {},
+            columns: [
+              {
+                values: {},
+                contents: [
+                  { type: "text", values: { text: "<p>Before</p>" } },
+                  { type: "form", values: {} },
+                  { type: "text", values: { text: "<p>After</p>" } },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const section = content.blocks[0];
+    if (section.type !== "section") throw new Error("expected a section");
+    expect(section.children[0]).toMatchObject([
+      { type: "paragraph", content: "<p>Before</p>" },
+      { type: "paragraph", content: "<p>After</p>" },
+    ]);
+    expect(
+      report.entries.map((entry) => [entry.unlayerContentType, entry.status]),
+    ).toEqual([
+      ["text", "converted"],
+      ["form", "skipped"],
+      ["text", "converted"],
+    ]);
+    expect(report.summary).toEqual({
+      total: 3,
+      converted: 2,
+      approximated: 0,
+      htmlFallback: 0,
+      skipped: 1,
+    });
+  });
+
   it("marks timer as html-fallback", () => {
     const { report } = convertUnlayerTemplate(template);
     const timerEntry = report.entries.find(
