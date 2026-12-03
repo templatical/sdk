@@ -48,6 +48,7 @@ function buildPath(
     style="color: var(--tpl-text-muted)"
   >
     <button
+      type="button"
       class="tpl:transition-colors tpl:duration-150 tpl:hover:underline"
       style="color: var(--tpl-primary)"
       @click="emit('navigate', null)"
@@ -58,6 +59,7 @@ function buildPath(
       <ChevronRight :size="12" :stroke-width="2" />
       <button
         v-if="index < breadcrumbPath.length - 1"
+        type="button"
         class="tpl:transition-colors tpl:duration-150 tpl:hover:underline"
         style="color: var(--tpl-primary)"
         @click="emit('navigate', folder.id)"
