@@ -1409,6 +1409,83 @@ describe("convertHtmlTemplate — <hr> that draws nothing", () => {
 });
 
 describe("convertHtmlTemplate — zero-width images", () => {
+  const doc = (inner: string) =>
+    `<html><body><table width="600"><tr><td>${inner}</td></tr></table></body></html>`;
+  const zero =
+    '<img src="https://example.com/zero.png" style="width:300px;max-width:0" />';
+
+  it("skips a link whose only image draws at no width", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(`<p>Before</p><a href="https://example.com">${zero}</a><p>After</p>`),
+    );
+    const json = JSON.stringify(content.blocks);
+    expect(json).not.toContain("zero.png");
+    expect(json).toContain("Before");
+    expect(json).toContain("After");
+    expect(report.entries.filter((e) => e.status === "skipped")).toEqual([
+      {
+        sourceTag: "img",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "The image's max-width of zero draws nothing.",
+      },
+    ]);
+  });
+
+  it("keeps the other image of a two-image link", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        `<a href="https://example.com">${zero}<img src="https://example.com/kept.png" width="200" /></a>`,
+      ),
+    );
+    const json = JSON.stringify(content.blocks);
+    expect(json).not.toContain("zero.png");
+    expect(json).toContain("kept.png");
+    expect(report.entries.map((e) => [e.sourceTag, e.status])).toContainEqual([
+      "img",
+      "skipped",
+    ]);
+  });
+
+  it("keeps an inline zero-width image in paragraph markup with its style", () => {
+    const { content } = convertHtmlTemplate(
+      doc(
+        `<p>Intro <a href="https://example.com/shop">${zero}Shop now</a></p>`,
+      ),
+    );
+    // Rich text keeps the image's own style, so it still draws at no width.
+    expect(JSON.stringify(content.blocks)).toContain(
+      'style=\\"width:300px;max-width:0\\"',
+    );
+  });
+
+  it("counts every zero-width image dropped from a link with text", () => {
+    const { report } = convertHtmlTemplate(
+      doc(`<a href="https://example.com/shop">${zero}${zero}Shop now</a>`),
+    );
+    expect(report.entries.map((e) => e.note)).toContain(
+      "Dropped 2 images in the link that a max-width of zero draws at no width.",
+    );
+  });
+
+  it("keeps a link's text when its image draws at no width", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(`<a href="https://example.com/shop">${zero}Shop now</a>`),
+    );
+    const json = JSON.stringify(content.blocks);
+    expect(json).not.toContain("zero.png");
+    expect(json).toContain("Shop now");
+    expect(json).toContain("https://example.com/shop");
+    expect(
+      report.entries.some(
+        (e) =>
+          e.status === "approximated" &&
+          e.note ===
+            "Dropped an image in the link that a max-width of zero draws at no width.",
+      ),
+    ).toBe(true);
+  });
+
   it("skips an image a zero max-width draws at no width, and keeps its neighbours", () => {
     const { content, report } = convertHtmlTemplate(
       '<html><body><table width="600"><tr><td><p>Before</p><img src="https://example.com/a.png" style="width:300px;max-width:0" /><p>After</p></td></tr></table></body></html>',

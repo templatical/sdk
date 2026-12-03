@@ -941,8 +941,15 @@ function splitMixedImageAnchor(
   $: CheerioAPI,
 ): { block: Block; entry: ImportReportEntry }[] {
   const results: { block: Block; entry: ImportReportEntry }[] = [];
+  let dropped = 0;
 
   for (const img of $anchor.find("img").toArray()) {
+    // An image a zero max-width draws at no width imports nothing; the text
+    // beside it still carries the link.
+    if (imageDrawsNothing(getStyles($(img) as unknown as Cheerio<Element>))) {
+      dropped++;
+      continue;
+    }
     results.push(
       // The inline walk doesn't carry the column's room, so a px width here
       // stays as stated.
@@ -964,11 +971,19 @@ function splitMixedImageAnchor(
       getStyles($host),
       emptyPadding(),
     ),
-    entry: {
-      sourceTag: tagOf($host[0]),
-      templaticalBlockType: "paragraph",
-      status: "converted",
-    },
+    entry:
+      dropped > 0
+        ? {
+            sourceTag: tagOf($host[0]),
+            templaticalBlockType: "paragraph",
+            status: "approximated",
+            note: `Dropped ${dropped === 1 ? "an image" : `${dropped} images`} in the link that a max-width of zero draws at no width.`,
+          }
+        : {
+            sourceTag: tagOf($host[0]),
+            templaticalBlockType: "paragraph",
+            status: "converted",
+          },
   });
   return results;
 }
@@ -1413,7 +1428,17 @@ export function skippedElementEntry(
   $: CheerioAPI,
 ): ImportReportEntry | undefined {
   const { $el: $target } = resolveWrappedBlock($el, $);
-  if (tagOf($target[0]) === "img" && imageDrawsNothing(getStyles($target))) {
+  // A link whose one image draws nothing imports nothing either: the walker
+  // hands each image of a several-image link over as its own anchor.
+  const $image =
+    tagOf($target[0]) === "a" && isImageOnlyAnchor($target)
+      ? $target.find("img")
+      : $target;
+  if (
+    $image.length === 1 &&
+    tagOf($image[0]) === "img" &&
+    imageDrawsNothing(getStyles($image as Cheerio<Element>))
+  ) {
     return {
       sourceTag: "img",
       templaticalBlockType: null,
