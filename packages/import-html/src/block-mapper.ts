@@ -788,15 +788,23 @@ function convertImage(
     imageRoom,
   );
   const width = constrained.width;
-  // A note written for the unconstrained width would name the wrong size.
-  if (constrained.by && notes.length > 0) {
-    const label = (value: ImageBlock["width"]) =>
-      value === "full" ? "full width" : `${value}px`;
-    const verb = constrained.by === "min-width" ? "raised" : "capped";
-    notes[notes.length - 1] = notes[notes.length - 1].replace(
-      `imported as ${label(resolved)}`,
-      `${verb} by ${constrained.by} ${styles[constrained.by]!.trim()}; imported as ${label(width)}`,
-    );
+  const label = (value: ImageBlock["width"]) =>
+    value === "full" ? "full width" : `${value}px`;
+  if (constrained.by) {
+    const value = styles[constrained.by]!.trim();
+    if (notes.length > 0) {
+      // A note written for the unconstrained width would name the wrong size.
+      const verb = constrained.by === "min-width" ? "raised" : "capped";
+      notes[notes.length - 1] = notes[notes.length - 1].replace(
+        `imported as ${label(resolved)}`,
+        `${verb} by ${constrained.by} ${value}; imported as ${label(width)}`,
+      );
+    } else if (value.endsWith("%")) {
+      // A percentage stored as px no longer follows the column on a phone.
+      notes.push(
+        `Image ${constrained.by} ${value} imported as ${label(width)}, which keeps its size on a phone.`,
+      );
+    }
   }
   // The style wins over the attribute, as it does in a browser: a responsive
   // `<img height="300" style="height: auto">` is shown at its aspect ratio, so

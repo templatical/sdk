@@ -544,6 +544,28 @@ describe("convertElement — images", () => {
           600,
         ).block.width,
       ).toBe("full");
+      const percentFloor = image(
+        '<img src="x" style="width:100px;min-width:50%" />',
+        600,
+      );
+      expect(percentFloor.block.width).toBe(300);
+      expect(percentFloor.entry).toMatchObject({
+        status: "approximated",
+        note: "Image min-width 50% imported as 300px, which keeps its size on a phone.",
+      });
+      const percentCap = image(
+        '<img src="x" style="width:500px;max-width:50%" />',
+        600,
+      );
+      expect(percentCap.block.width).toBe(300);
+      expect(percentCap.entry).toMatchObject({
+        status: "approximated",
+        note: "Image max-width 50% imported as 300px, which keeps its size on a phone.",
+      });
+      expect(
+        image('<img src="x" style="width:100px;min-width:300px" />', 600).entry
+          .status,
+      ).toBe("converted");
       const autoCapped = image(
         '<img src="x" style="width:auto;max-width:180px" />',
         600,
