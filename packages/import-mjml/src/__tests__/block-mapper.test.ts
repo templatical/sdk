@@ -1180,6 +1180,29 @@ describe("the fallback ladder", () => {
     expect(result!.entry.note).toContain("<mj-image>");
   });
 
+  it("keeps tables, navbar links and social links in a flattened wrapper", () => {
+    const content = (mjml: string) => {
+      const { result } = convert(mjml, "mj-widget");
+      return (result!.block as { content: string }).content;
+    };
+
+    expect(
+      content(
+        "<mj-widget><mj-table><tr><td>A</td><td>B</td></tr></mj-table></mj-widget>",
+      ),
+    ).toBe("<table><tr><td>A</td><td>B</td></tr></table>");
+    expect(
+      content(
+        '<mj-widget><mj-navbar><mj-navbar-link href="https://shop.test">Buy</mj-navbar-link></mj-navbar></mj-widget>',
+      ),
+    ).toBe('<a href="https://shop.test">Buy</a>');
+    expect(
+      content(
+        '<mj-widget><mj-social><mj-social-element href="https://x.test/me" src="x.png" alt="X">Follow</mj-social-element></mj-social></mj-widget>',
+      ),
+    ).toBe('<a href="https://x.test/me"><img src="x.png" alt="X">Follow</a>');
+  });
+
   it("compiles a nested unknown widget's image to a visible image", async () => {
     const source =
       '<mjml><mj-body><mj-section><mj-column><mj-widget><mj-image src="widget.png" alt="Widget" /></mj-widget></mj-column></mj-section></mj-body></mjml>';

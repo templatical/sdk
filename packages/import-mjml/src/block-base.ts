@@ -324,6 +324,21 @@ function fallbackHtml($el: Cheerio<Element>, ctx: ConvertContext): string {
       $node.replaceWith(
         linkedHtml($node.html()!, attrs.href, attrs.target, ctx),
       );
+    } else if (tag === "mj-table") {
+      const $table = ctx.$("<table></table>");
+      $table.append($node.contents());
+      $node.replaceWith($table);
+    } else if (tag === "mj-navbar-link") {
+      $node.replaceWith(
+        linkedHtml($node.html()!, attrs.href, attrs.target, ctx),
+      );
+    } else if (tag === "mj-social-element") {
+      // The icon goes inside the element's own link, so it carries none.
+      const { href: _href, ...iconAttrs } = attrs;
+      const icon = imageHtml(iconAttrs, ctx);
+      $node.replaceWith(
+        linkedHtml(icon + $node.html()!, attrs.href, attrs.target, ctx),
+      );
     } else if (tag === "mj-divider") {
       $node.replaceWith("<hr>");
     } else if (tag === "mj-spacer") {
