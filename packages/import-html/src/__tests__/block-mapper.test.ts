@@ -455,6 +455,31 @@ describe("convertElement — images", () => {
         image('<img src="x" width="300" style="width:auto" />', 600).block
           .width,
       ).toBe(300);
+      expect(
+        image(
+          '<img src="x" width="200" style="width:100%;max-width:200px" />',
+          600,
+        ).block.width,
+      ).toBe(200);
+      expect(
+        image('<img src="x" style="width:100%;max-width:100%" />', 600).block
+          .width,
+      ).toBe("full");
+      expect(
+        image('<img src="x" width="300" style="max-width:50%" />', 600).block
+          .width,
+      ).toBe(300);
+      expect(
+        image('<img src="x" width="500" style="max-width:50%" />', 600).block
+          .width,
+      ).toBe(300);
+      expect(
+        image('<img src="x" style="max-width:240px" />', undefined).block.width,
+      ).toBe(240);
+      expect(
+        image('<img src="x" width="320" style="max-width:50%" />', undefined)
+          .block.width,
+      ).toBe(320);
 
       const half = image('<img src="x" width="300" style="width:50%" />', 600);
       expect(half.block.width).toBe(300);

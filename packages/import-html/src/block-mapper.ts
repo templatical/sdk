@@ -723,6 +723,30 @@ function resolveImageWidth(
 }
 
 /**
+ * Apply a CSS `max-width` cap to a resolved image width, as a browser does:
+ * `width: 100%; max-width: 200px` shows at 200px. A px cap applies as is; a
+ * percentage cap is a share of `room` and applies only when `room` is known.
+ * A cap at or above the room changes nothing.
+ */
+function capImageWidth(
+  width: ImageBlock["width"],
+  maxWidth: string | undefined,
+  room: number | undefined,
+): ImageBlock["width"] {
+  const value = (maxWidth ?? "").trim();
+  const percent = value.match(/^(\d+(?:\.\d+)?)\s*%$/);
+  const cap = percent
+    ? room === undefined
+      ? 0
+      : Math.round((room * parseFloat(percent[1])) / 100)
+    : parsePxValue(value);
+  if (!(cap > 0)) return width;
+  if (room !== undefined && cap >= room) return width;
+  const shown = width === "full" ? (room ?? Infinity) : width;
+  return cap < shown ? cap : width;
+}
+
+/**
  * <img> → Image block. `room` is the width its column leaves a line, when the
  * caller knows it.
  */
@@ -738,10 +762,10 @@ function convertImage(
   const imageRoom =
     room === undefined ? undefined : room - padding.left - padding.right;
   const notes: string[] = [];
-  const width = resolveImageWidth(
-    [styles.width, $el.attr("width")],
+  const width = capImageWidth(
+    resolveImageWidth([styles.width, $el.attr("width")], imageRoom, notes),
+    styles["max-width"],
     imageRoom,
-    notes,
   );
   // The style wins over the attribute, as it does in a browser: a responsive
   // `<img height="300" style="height: auto">` is shown at its aspect ratio, so
@@ -1467,7 +1491,7 @@ function isWholeCellAnchor(
   for (const node of $el.find(VISIBLE_REPLACED_SELECTOR).toArray()) {
     if (
       tagOf(node) === "hr" &&
-      undrawnHrHeight($(node) as unknown as Cheerio<Element>) !== undefined
+      undrawnHrHeight($(node) as unknown as Cheerio<Element>) === 0
     ) {
       continue;
     }

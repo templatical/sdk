@@ -910,6 +910,18 @@ describe("extractCellBlocks — a button cell is one whose whole content is the 
     ]);
   });
 
+  it("keeps a positive-height undrawn divider beside Buy as a spacer", () => {
+    const { blocks } = runCell(
+      '<hr style="border:0;height:24px;margin:0">' +
+        '<a href="https://shop.test/buy">Buy</a>',
+      'style="background:#0b7285;padding:14px"',
+    );
+
+    // A spacer at the cell's top edge takes the cell's 14px top padding too.
+    const spacer = blocks.find((block) => block.type === "spacer");
+    expect(spacer?.type === "spacer" && spacer.height).toBe(38);
+  });
+
   it("keeps the prose around an inline anchor in a padded cell", () => {
     // The defect this guards: `buildCellButton` labels the button with the
     // anchor's text and drops every other node in the cell, so reading a
