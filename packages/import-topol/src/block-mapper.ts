@@ -222,6 +222,16 @@ function styleValueEnd(tag: string, from: number): number | null {
   return null;
 }
 
+/**
+ * Whether an opening tag's attributes include `href`, with or without a value
+ * (`<a href>` counts). Quoted values are blanked first, so `title="href"`
+ * doesn't match.
+ */
+function hasHrefAttribute(attrs: string): boolean {
+  const names = attrs.replace(/"[^"]*"|'[^']*'/g, '""');
+  return /(?:^|\s)href(?=\s*=|\s|\/|$)/i.test(names);
+}
+
 /** Preserve existing inline declarations while writing Topol's text defaults onto editable nodes. */
 function paragraphHtmlStyles(
   html: string,
@@ -303,8 +313,7 @@ function paragraphHtmlStyles(
           // A hyperlink (an `<a>` with an `href`, empty included) keeps the
           // link colour; an anchor without one is ordinary text.
           const hyperlink =
-            name === "a" &&
-            getTagAttrValue(tag.slice(start[0].length, -1), "href") !== null;
+            name === "a" && hasHrefAttribute(tag.slice(start[0].length, -1));
           colored =
             colored || hyperlink || COLOR_DECLARATION.test(declarations);
           // Only source declarations block the node default on descendants.
