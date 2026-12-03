@@ -13,6 +13,7 @@ function html(textJson: unknown, type = "text") {
     { type, values: { textJson, text: "<p>Legacy</p>" } },
     [],
   );
+  if (!block) throw new Error("expected a block");
   expect(block.type).toBe("paragraph");
   return "content" in block ? block.content : null;
 }
@@ -34,6 +35,48 @@ describe("Unlayer modern text", () => {
       ),
     ).toBe(
       '<p><strong>Hello</strong><br><a href="https://example.com/?a=1&amp;b=2">Site</a></p>',
+    );
+  });
+  it("keeps safe links escaped and makes script links inert", () => {
+    expect(
+      html(
+        state([
+          paragraph([
+            {
+              type: "link",
+              url: "javascript:alert(1)",
+              children: [text("Unsafe")],
+            },
+            {
+              type: "link",
+              url: 'https://example.com/?q="<&',
+              children: [text("Safe")],
+            },
+          ]),
+        ]),
+      ),
+    ).toBe(
+      '<p>Unsafe<a href="https://example.com/?q=&quot;&lt;&amp;">Safe</a></p>',
+    );
+  });
+  it("keeps link text when the serialized link has no URL", () => {
+    expect(
+      html(state([paragraph([{ type: "link", children: [text("No URL")] }])])),
+    ).toBe("<p>No URL</p>");
+  });
+  it("preserves valid ordered-list starts without adding starts to other lists", () => {
+    const item = { type: "listitem", children: [text("Item")] };
+    expect(
+      html(
+        state([
+          { type: "list", tag: "ol", start: 3, children: [item] },
+          { type: "list", tag: "ol", start: 1, children: [item] },
+          { type: "list", tag: "ol", start: "3", children: [item] },
+          { type: "list", tag: "ul", start: 3, children: [item] },
+        ]),
+      ),
+    ).toBe(
+      '<ol start="3"><li>Item</li></ol><ol><li>Item</li></ol><ol><li>Item</li></ol><ul><li>Item</li></ul>',
     );
   });
   it("converts the paragraph content type", () => {
@@ -100,6 +143,7 @@ describe("Unlayer modern text", () => {
       { type: "text", values: { text: "Legacy inline" } },
       [],
     );
+    if (!block) throw new Error("expected a block");
     expect(block).toHaveProperty("content", "<p>Legacy inline</p>");
   });
 });
