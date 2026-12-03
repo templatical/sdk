@@ -28,6 +28,15 @@ describe("mjmlHorizontalInset", () => {
     ).toBe(35);
   });
 
+  it("ignores a whitespace longhand and keeps an explicit zero", () => {
+    expect(
+      mjmlHorizontalInset({ padding: "20px 10px", "padding-left": " " }),
+    ).toBe(20);
+    expect(
+      mjmlHorizontalInset({ padding: "20px 10px", "padding-left": "0" }),
+    ).toBe(10);
+  });
+
   it("reads a border's width as a whole pixel on each side", () => {
     expect(mjmlHorizontalInset({ border: "2.5px solid #000000" })).toBe(4);
   });

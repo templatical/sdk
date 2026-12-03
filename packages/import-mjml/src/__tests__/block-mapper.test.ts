@@ -181,6 +181,29 @@ describe("mj-image", () => {
     ).toBe(20);
   });
 
+  it("treats a whitespace-only padding longhand as absent and keeps zero", () => {
+    const paddingOf = (longhand: string) =>
+      (
+        convert(
+          `<mj-image src="a.png" padding="20px 10px" padding-left="${longhand}" />`,
+          "mj-image",
+        ).result!.block as ImageBlock
+      ).styles.padding;
+
+    expect(paddingOf(" ")).toEqual({
+      top: 20,
+      right: 10,
+      bottom: 20,
+      left: 10,
+    });
+    expect(paddingOf("0")).toEqual({
+      top: 20,
+      right: 10,
+      bottom: 20,
+      left: 0,
+    });
+  });
+
   it("omits borderRadius when the attribute is absent", () => {
     const { result } = convert('<mj-image src="a.png" />', "mj-image");
     expect("borderRadius" in result!.block!).toBe(false);
@@ -1058,7 +1081,7 @@ describe("the fallback ladder", () => {
 
     expect(result!.block).toMatchObject({
       type: "html",
-      content: '<img src="kept.png" alt>',
+      content: '<img src="kept.png" alt width="600" style="max-width:100%">',
     });
     expect(result!.entry).toEqual({
       sourceTag: "mj-carousel",
@@ -1116,7 +1139,7 @@ describe("the fallback ladder", () => {
 
     expect(result!.block!.type).toBe("html");
     expect((result!.block as { content: string }).content).toBe(
-      '<a href="https://shop.test/first"><img src="first.png" alt="First"></a><img src="second.png" alt="Second">',
+      '<a href="https://shop.test/first"><img src="first.png" alt="First" width="600" style="max-width:100%"></a><img src="second.png" alt="Second" width="600" style="max-width:100%">',
     );
     expect(result!.entry).toEqual({
       sourceTag: "mj-carousel",
@@ -1173,7 +1196,7 @@ describe("the fallback ladder", () => {
 
     expect(result!.block!.type).toBe("html");
     expect((result!.block as { content: string }).content).toBe(
-      '<img src="widget.png" alt="Widget">',
+      '<img src="widget.png" alt="Widget" width="600" style="max-width:100%">',
     );
     expect(result!.entry.status).toBe("html-fallback");
     expect(result!.entry.note).toContain("<mj-widget>");
@@ -1314,7 +1337,7 @@ describe("the fallback ladder", () => {
     const html = (await mjml2html(rendered)).html;
 
     expect(fallback.content).toBe(
-      '<p>Hello hero</p><img src="hero.png" alt="Hero">',
+      '<p>Hello hero</p><img src="hero.png" alt="Hero" width="600" style="max-width:100%">',
     );
     expect(html).toContain("<p>Hello hero</p>");
     expect(html).toContain('<img src="hero.png" alt="Hero"');
@@ -1337,6 +1360,183 @@ describe("the fallback ladder", () => {
       '<div class="card"><strong>Hi</strong><a href="https://shop.test">Buy</a><hr><em>Raw</em></div>',
     );
     expect(result!.entry.status).toBe("html-fallback");
+  });
+
+  it("keeps the displayed width of a fallback image, never the file size", () => {
+    const html = (mjml: string, overrides: Partial<ConvertContext> = {}) => {
+      const { result } = convert(mjml, "mj-widget", overrides);
+      return (result!.block as { content: string }).content;
+    };
+    const image = (attrs: string, overrides?: Partial<ConvertContext>) =>
+      html(
+        `<mj-widget><mj-image src="large.png" ${attrs} /></mj-widget>`,
+        overrides,
+      );
+
+    expect(image('width="40px"')).toBe(
+      '<img src="large.png" alt width="40" style="max-width:100%">',
+    );
+    expect(image('width="40px" href="https://shop.test"')).toBe(
+      '<a href="https://shop.test"><img src="large.png" alt width="40" style="max-width:100%"></a>',
+    );
+    expect(image("")).toBe(
+      '<img src="large.png" alt width="600" style="max-width:100%">',
+    );
+    expect(image('width="900px"')).toBe(
+      '<img src="large.png" alt width="600" style="max-width:100%">',
+    );
+    expect(image('width="550px" padding="10px 25px"')).toBe(
+      '<img src="large.png" alt width="550" style="max-width:100%">',
+    );
+    expect(image('width="549px" padding="10px 25px"')).toBe(
+      '<img src="large.png" alt width="549" style="max-width:100%">',
+    );
+    expect(
+      image('width="542px" padding="10px 25px" border="4px solid #000"'),
+    ).toBe('<img src="large.png" alt width="542" style="max-width:100%">');
+    expect(image('width="40px" padding="10px 25px"')).toBe(
+      '<img src="large.png" alt width="40" style="max-width:100%">',
+    );
+    expect(image("", { contentWidth: 280 })).toBe(
+      '<img src="large.png" alt width="280" style="max-width:100%">',
+    );
+    expect(image('width="50%"')).toBe(
+      '<img src="large.png" alt width="300" style="max-width:100%">',
+    );
+    expect(image('width="100%"')).toBe(
+      '<img src="large.png" alt width="600" style="max-width:100%">',
+    );
+    expect(image('width="150%"')).toBe(
+      '<img src="large.png" alt width="600" style="max-width:100%">',
+    );
+    expect(image('width="0%"')).toBe(
+      '<img src="large.png" alt width="0" style="max-width:100%">',
+    );
+    expect(image('width="0"')).toBe(
+      '<img src="large.png" alt width="0" style="max-width:100%">',
+    );
+    expect(image('width="-5px"')).toBe(
+      '<img src="large.png" alt width="0" style="max-width:100%">',
+    );
+    expect(image('width="2em"')).toBe(
+      '<img src="large.png" alt width="600" style="max-width:100%">',
+    );
+    expect(image('padding="0 10px" padding-left=" "')).toBe(
+      '<img src="large.png" alt width="580" style="max-width:100%">',
+    );
+    expect(image('padding="20px"', { contentWidth: 10 })).toBe(
+      '<img src="large.png" alt width="0" style="max-width:100%">',
+    );
+  });
+
+  it("keeps a carousel image's displayed width in fallback HTML", () => {
+    const { result } = convert(
+      '<mj-carousel><mj-carousel-image src="slide.png" alt="Slide" width="40px" /></mj-carousel>',
+      "mj-carousel",
+    );
+
+    expect((result!.block as { content: string }).content).toBe(
+      '<img src="slide.png" alt="Slide" width="40" style="max-width:100%">',
+    );
+  });
+
+  it("keeps a nested carousel image's displayed width when the tag is flattened", () => {
+    const { result } = convert(
+      '<mj-widget><mj-carousel-image src="slide.png" alt="Slide" width="40px" /></mj-widget>',
+      "mj-widget",
+    );
+
+    expect((result!.block as { content: string }).content).toBe(
+      '<img src="slide.png" alt="Slide" width="40" style="max-width:100%">',
+    );
+  });
+
+  it("draws no fallback divider whose border paints nothing", () => {
+    const html = (divider: string) => {
+      const { result } = convert(
+        `<mj-widget>${divider}<mj-text>Hi</mj-text></mj-widget>`,
+        "mj-widget",
+      );
+      return (result!.block as { content: string }).content;
+    };
+
+    expect(html("<mj-divider />")).toBe("<hr>Hi");
+    expect(
+      html(
+        '<mj-divider border-width="2px" border-style="dashed" border-color="#cccccc" />',
+      ),
+    ).toBe("<hr>Hi");
+    expect(html('<mj-divider border-width="2em" />')).toBe("<hr>Hi");
+    expect(html('<mj-divider border-color="rgba(0, 0, 0, 0.5)" />')).toBe(
+      "<hr>Hi",
+    );
+    expect(html('<mj-divider border-style="none" padding="0" />')).toBe("Hi");
+    expect(
+      html('<mj-divider border-style="none" border-width="4px" padding="0" />'),
+    ).toBe("Hi");
+    expect(
+      html('<mj-divider border-style="none" padding="20px -0.4px" />'),
+    ).toBe("Hi");
+    expect(html('<mj-divider border-width="0" padding="10px 0" />')).toBe(
+      '<div style="height:20px"></div>Hi',
+    );
+    expect(
+      html(
+        '<mj-divider border-style="hidden" border-width="20px" padding="8px 0" />',
+      ),
+    ).toBe('<div style="height:16px"></div>Hi');
+    expect(html('<mj-divider border-color="transparent" padding="0" />')).toBe(
+      "Hi",
+    );
+    expect(
+      html(
+        '<mj-divider border-color="transparent" border-width="2em" padding="10px" />',
+      ),
+    ).toBe('<div style="height:20px"></div>Hi');
+    expect(
+      html(
+        '<mj-divider border-color="transparent" border-width="4px" padding="0" />',
+      ),
+    ).toBe('<div style="height:4px"></div>Hi');
+    expect(
+      html(
+        '<mj-divider border-color="rgba(0, 0, 0, 0)" border-width="6px" padding="1px 0" />',
+      ),
+    ).toBe('<div style="height:8px"></div>Hi');
+    expect(
+      html('<mj-divider border-color="#00000000" border-width="3px" />'),
+    ).toBe('<div style="height:3px"></div>Hi');
+    expect(html('<mj-divider border-color="#0000" border-width="3px" />')).toBe(
+      '<div style="height:3px"></div>Hi',
+    );
+    expect(
+      html(
+        '<mj-divider border-color="hsla(0, 0%, 100%, 0)" border-width="5px" padding="0" />',
+      ),
+    ).toBe('<div style="height:5px"></div>Hi');
+    expect(
+      html(
+        '<mj-divider border-color="transparent" border-width="20px" padding="-10px" />',
+      ),
+    ).toBe('<div style="height:20px"></div>Hi');
+    expect(
+      html(
+        '<mj-divider border-color="transparent" border-width="20px" padding="20px" padding-top="-10px" />',
+      ),
+    ).toBe('<div style="height:60px"></div>Hi');
+    expect(
+      html(
+        '<mj-divider border-style="none" padding="20px" padding-top="-0.4px" />',
+      ),
+    ).toBe('<div style="height:40px"></div>Hi');
+    expect(
+      html(
+        '<mj-divider border-style="none" padding="20px 10px" padding-top=" " />',
+      ),
+    ).toBe('<div style="height:40px"></div>Hi');
+    expect(
+      html('<mj-divider border-style="none" padding="20px" padding-top="0" />'),
+    ).toBe('<div style="height:20px"></div>Hi');
   });
 
   it("keeps ordinary HTML unchanged in a fallback", () => {

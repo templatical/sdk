@@ -91,6 +91,29 @@ export function parseColor(value: string | undefined): string {
 }
 
 /**
+ * Whether a CSS colour paints nothing: `transparent`, or an alpha of 0 in a
+ * hex (`#rgba`, `#rrggbbaa`) or functional (`rgba()`, `hsl(… / 0%)`) colour.
+ * `parseColor` drops the alpha, so ask this before it.
+ */
+export function isTransparentColor(value: string | undefined): boolean {
+  if (!value) return false;
+  const color = value.trim().toLowerCase();
+  if (color === "transparent") return true;
+
+  const hex = /^#(?:[0-9a-f]{3}([0-9a-f])|[0-9a-f]{6}([0-9a-f]{2}))$/.exec(
+    color,
+  );
+  if (hex) return /^0+$/.test(hex[1] ?? hex[2]!);
+
+  const fn = /^(?:rgb|hsl)a?\((.*)\)$/.exec(color);
+  if (!fn) return false;
+  const alpha = fn[1].includes("/") ? fn[1].split("/")[1] : fn[1].split(",")[3];
+  if (alpha === undefined) return false;
+  const opacity = Number.parseFloat(alpha);
+  return Number.isFinite(opacity) && opacity <= 0;
+}
+
+/**
  * Parses an MJML `padding` shorthand (1-4 values, CSS order) into a
  * SpacingValue.
  */

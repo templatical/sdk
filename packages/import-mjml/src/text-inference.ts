@@ -23,7 +23,12 @@ import {
   type Attrs,
   type AttributeCascade,
 } from "./attribute-resolver";
-import { baseFields, type ConvertContext, type Converted } from "./block-base";
+import {
+  baseFields,
+  readBlockPadding,
+  type ConvertContext,
+  type Converted,
+} from "./block-base";
 import { stripOutlookLineHeight } from "./outlook-line-height";
 
 /**
@@ -619,17 +624,37 @@ export function convertTextElement(
   const html = $el.html() ?? "";
   const mixed = mixedHeadingOrTable(html);
   if (mixed) {
-    return mixed.map((part) => {
+    return mixed.map((part, index) => {
+      const partAttrs = attrsForSplitPart(attrs, index, mixed.length);
       if (part.kind === "title") {
-        return convertTitle(part.html, attrs, part.level, ctx.cascade);
+        return convertTitle(part.html, partAttrs, part.level, ctx.cascade);
       }
       if (part.kind === "table") {
-        return convertTable(part.html, attrs, ctx.cascade);
+        return convertTable(part.html, partAttrs, ctx.cascade);
       }
-      return convertParagraph(part.html, attrs, ctx);
+      return convertParagraph(part.html, partAttrs, ctx);
     });
   }
   return [inferTextElement(html, attrs, ctx)];
+}
+
+/**
+ * Padding for one block of a split `mj-text`. The first block keeps the top,
+ * the last the bottom, and every block the horizontal padding. Longhands are
+ * folded into the shorthand so a later block cannot read the original top or
+ * bottom again.
+ */
+function attrsForSplitPart(attrs: Attrs, index: number, count: number): Attrs {
+  const padding = readBlockPadding(attrs);
+  const next: Attrs = { ...attrs };
+  delete next["padding-top"];
+  delete next["padding-right"];
+  delete next["padding-bottom"];
+  delete next["padding-left"];
+  const top = index === 0 ? padding.top : 0;
+  const bottom = index === count - 1 ? padding.bottom : 0;
+  next.padding = `${top}px ${padding.right}px ${bottom}px ${padding.left}px`;
+  return next;
 }
 
 function inferTextElement(

@@ -28,6 +28,15 @@ describe("mjmlVerticalPadding", () => {
     ).toBe(35);
   });
 
+  it("ignores a whitespace longhand and keeps an explicit zero", () => {
+    expect(
+      mjmlVerticalPadding({ padding: "20px 10px", "padding-top": " " }),
+    ).toBe(40);
+    expect(
+      mjmlVerticalPadding({ padding: "20px 10px", "padding-top": "0" }),
+    ).toBe(20);
+  });
+
   it("is 0 for unparseable padding", () => {
     expect(mjmlVerticalPadding({ padding: "auto" })).toBe(0);
   });

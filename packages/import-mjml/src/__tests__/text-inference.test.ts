@@ -138,6 +138,100 @@ describe("title inference", () => {
     ]);
   });
 
+  it("gives the outer vertical padding to the first and last split blocks only", () => {
+    const { results } = convert(
+      "<h2>Offer</h2>Ends Friday",
+      'padding="20px 8px"',
+    );
+
+    expect(results).toHaveLength(2);
+    expect(results[0]!.block!.styles.padding).toEqual({
+      top: 20,
+      right: 8,
+      bottom: 0,
+      left: 8,
+    });
+    expect(results[1]!.block!.styles.padding).toEqual({
+      top: 0,
+      right: 8,
+      bottom: 20,
+      left: 8,
+    });
+  });
+
+  it("keeps horizontal padding on a middle block and vertical padding on the ends", () => {
+    const { results } = convert(
+      "<h2>A</h2><p>Mid</p><table><tr><td>C</td></tr></table>",
+      'padding="10px 20px 30px 40px"',
+    );
+
+    expect(results.map((item) => item.block?.type)).toEqual([
+      "title",
+      "paragraph",
+      "table",
+    ]);
+    expect(results.map((item) => item.block!.styles.padding)).toEqual([
+      { top: 10, right: 20, bottom: 0, left: 40 },
+      { top: 0, right: 20, bottom: 0, left: 40 },
+      { top: 0, right: 20, bottom: 30, left: 40 },
+    ]);
+  });
+
+  it("splits resolved longhands, including an explicit zero", () => {
+    const { results } = convert(
+      "<h2>Offer</h2>Ends Friday",
+      'padding="20px" padding-top="4px" padding-right="8px" padding-bottom="12px" padding-left="0"',
+    );
+
+    expect(results[0]!.block!.styles.padding).toEqual({
+      top: 4,
+      right: 8,
+      bottom: 0,
+      left: 0,
+    });
+    expect(results[1]!.block!.styles.padding).toEqual({
+      top: 0,
+      right: 8,
+      bottom: 12,
+      left: 0,
+    });
+  });
+
+  it("does not let a whitespace vertical longhand zero a split block", () => {
+    const { results } = convert(
+      "<h2>Offer</h2>Ends Friday",
+      'padding="20px 10px" padding-top=" "',
+    );
+
+    expect(results[0]!.block!.styles.padding).toEqual({
+      top: 20,
+      right: 10,
+      bottom: 0,
+      left: 10,
+    });
+    expect(results[1]!.block!.styles.padding).toEqual({
+      top: 0,
+      right: 10,
+      bottom: 20,
+      left: 10,
+    });
+  });
+
+  it("keeps all four padding sides when the text stays one block", () => {
+    const { result } = convert(
+      "<h2>Only</h2>",
+      'padding="10px 20px 30px 40px"',
+    );
+
+    expect(result.block?.type).toBe("title");
+    expect(result.block!.styles.padding).toEqual({
+      top: 10,
+      right: 20,
+      bottom: 30,
+      left: 40,
+    });
+  });
+
   it("still reads a heading whose only sibling is whitespace", () => {
     const { result } = convert("<h2>Offer</h2>\n  ");
     const block = result.block as TitleBlock;

@@ -10,12 +10,15 @@ import type {
   BorderSideValue,
   BorderValue,
   ContentDirection,
+  SpacingValue,
 } from "@templatical/types";
 import {
+  isTransparentColor,
   parseBorderDeclaration,
   parseBorderRadius,
   parseColor,
   parsePaddingShorthand,
+  parsePercent,
   parsePxValue,
 } from "./attribute-parser";
 import {
@@ -96,11 +99,7 @@ export function baseFields(
     placement === "native" ? "background-color" : "container-background-color";
   const backgroundColor = parseColor(attrs[bgKey]);
   const visibility = readVisibility(attrs);
-  const padding = parsePaddingShorthand(attrs.padding);
-  for (const side of ["top", "right", "bottom", "left"] as const) {
-    const own = attrs[`padding-${side}`];
-    if (own) padding[side] = parsePxValue(own);
-  }
+  const padding = readBlockPadding(attrs);
 
   return {
     styles: {
@@ -144,10 +143,30 @@ export function mjmlVerticalPadding(attrs: Attrs): number {
 
 type Side = "top" | "right" | "bottom" | "left";
 
+/**
+ * A padding longhand that overrides the shorthand. Whitespace is absent —
+ * `parsePxValue(" ")` is `0`, which would wipe the shorthand — while `"0"`
+ * is a real override.
+ */
+function presentPadding(raw: string | undefined): string | undefined {
+  if (raw === undefined || raw.trim() === "") return undefined;
+  return raw;
+}
+
+/** Padding with longhands applied over the shorthand. */
+export function readBlockPadding(attrs: Attrs): SpacingValue {
+  const padding = parsePaddingShorthand(attrs.padding);
+  for (const side of ["top", "right", "bottom", "left"] as const) {
+    const own = presentPadding(attrs[`padding-${side}`]);
+    if (own !== undefined) padding[side] = parsePxValue(own);
+  }
+  return padding;
+}
+
 /** One side's padding as MJML's `getShorthandAttrValue` reads it. */
 function mjmlPaddingSide(attrs: Attrs, side: Side): number {
-  const own = attrs[`padding-${side}`];
-  if (own) return parseInt(own, 10) || 0;
+  const own = presentPadding(attrs[`padding-${side}`]);
+  if (own !== undefined) return parseInt(own, 10) || 0;
   return attrs.padding ? shorthandSide(attrs.padding, side) : 0;
 }
 
@@ -285,13 +304,57 @@ export function linkedHtml(
   return ctx.$.html($link);
 }
 
-/** An MJML image's visible HTML, shared by carousel and generic fallbacks. */
-export function imageHtml(attrs: Attrs, ctx: ConvertContext): string {
+/** A px width, including a bare number. Anything else is not a shown px width. */
+const PX_WIDTH = /^(-?\d+(?:\.\d+)?)\s*(?:px)?$/i;
+
+/**
+ * The px width an `mj-image` shows. A percentage under 100% is that share of
+ * the room; a missing, unreadable or full-width value is the room itself (the
+ * column less the image's side padding and border). An explicit `0` stays 0.
+ * Never the file's natural size.
+ */
+function displayedImagePx(attrs: Attrs, ctx: ConvertContext): number {
+  const room = Math.max(
+    0,
+    Math.floor(ctx.contentWidth) - mjmlHorizontalInset(attrs),
+  );
+  const raw = (attrs.width ?? "").trim();
+  if (!raw) return room;
+
+  const percent = parsePercent(raw);
+  if (percent !== null) {
+    if (percent >= 100) return room;
+    return Math.round((room * percent) / 100);
+  }
+
+  if (!PX_WIDTH.test(raw)) return room;
+  const pxWidth = parsePxValue(raw);
+  if (pxWidth <= 0) return 0;
+  if (pxWidth >= room) return room;
+  return pxWidth;
+}
+
+/**
+ * An MJML image's visible HTML, shared by carousel and generic fallbacks.
+ *
+ * `displayedWidth` is for an `mj-image` / `mj-carousel-image`, whose shown
+ * width has to travel on the `<img>`. A social icon has no such width; the
+ * file's natural size is not what an image block would have stored either.
+ */
+export function imageHtml(
+  attrs: Attrs,
+  ctx: ConvertContext,
+  displayedWidth = false,
+): string {
   const src = attrs.src?.trim();
   if (!src) return "";
   const $img = ctx.$("<img>");
   $img.attr("src", src);
   $img.attr("alt", attrs.alt ?? "");
+  if (displayedWidth) {
+    $img.attr("width", String(displayedImagePx(attrs, ctx)));
+    $img.attr("style", "max-width:100%");
+  }
   return linkedHtml(ctx.$.html($img), attrs.href, attrs.target, ctx);
 }
 
@@ -305,6 +368,82 @@ export function navbarHref(
   baseUrl: string | undefined,
 ): string | undefined {
   return baseUrl && href !== undefined ? `${baseUrl}${href}` : href;
+}
+
+/** An explicit zero length (`0`, `0px`, `-0px`), not a width that merely rounds to 0. */
+function statedZeroLength(raw: string | undefined): boolean {
+  if (raw === undefined) return false;
+  return /^[+-]?(?:0+(?:\.0+)?|\.0+)\s*(?:px)?$/i.test(raw.trim());
+}
+
+/** A non-negative px border width, or 0 when the value is absent or not px. */
+function statedBorderPx(raw: string | undefined): number {
+  const trimmed = (raw ?? "").trim();
+  if (!/^\d+(?:\.\d+)?\s*(?:px)?$/i.test(trimmed)) return 0;
+  return parsePxValue(trimmed);
+}
+
+/**
+ * Whether an `mj-divider`'s top border paints, and the room a transparent
+ * border still takes. `none` / `hidden` take none. Nothing stated keeps the
+ * default line. An unreadable width counts as drawn.
+ */
+function dividerBorderRoom(attrs: Attrs): { drawn: boolean; width: number } {
+  const style = (attrs["border-style"] ?? "").trim().toLowerCase();
+  const hidden = style === "none" || style === "hidden";
+  const transparent = isTransparentColor(attrs["border-color"]);
+  const zero = statedZeroLength(attrs["border-width"]);
+  if (!zero && !hidden && !transparent) return { drawn: true, width: 0 };
+  if (hidden || zero) return { drawn: false, width: 0 };
+  return { drawn: false, width: statedBorderPx(attrs["border-width"]) };
+}
+
+/**
+ * One side of the vertical padding an undrawn divider occupies. A negative
+ * longhand is ignored (CSS drops it) and leaves `fallback`. The sign is read
+ * before rounding, because `-0.4px` rounds to 0.
+ */
+function nonNegativeSide(raw: string | undefined, fallback: number): number {
+  const own = presentPadding(raw);
+  if (own === undefined) return fallback;
+  if (Number.parseFloat(own) < 0) return fallback;
+  return parsePxValue(own);
+}
+
+/**
+ * Top plus bottom padding of an undrawn divider. A shorthand with any negative
+ * side is no padding at all; clamping only the total would turn a 20px
+ * transparent border with -10px padding into 10px.
+ */
+function dividerVerticalPadding(attrs: Attrs): number {
+  const shorthandRaw = attrs.padding ?? "";
+  const shorthandNegative =
+    shorthandRaw.trim() !== "" &&
+    shorthandRaw
+      .trim()
+      .split(/\s+/)
+      .some((part) => Number.parseFloat(part) < 0);
+  const shorthand = shorthandNegative
+    ? { top: 0, bottom: 0 }
+    : parsePaddingShorthand(attrs.padding);
+  return (
+    nonNegativeSide(attrs["padding-top"], shorthand.top) +
+    nonNegativeSide(attrs["padding-bottom"], shorthand.bottom)
+  );
+}
+
+/**
+ * Fallback HTML for an `mj-divider`. A border that paints nothing draws no
+ * `<hr>`; its vertical room stays an empty block, or nothing at 0px.
+ */
+function fallbackDividerHtml(attrs: Attrs, ctx: ConvertContext): string {
+  const border = dividerBorderRoom(attrs);
+  if (border.drawn) return "<hr>";
+  const height = dividerVerticalPadding(attrs) + border.width;
+  if (height === 0) return "";
+  const $gap = ctx.$("<div></div>");
+  $gap.attr("style", `height:${height}px`);
+  return ctx.$.html($gap);
 }
 
 /** The MJML tags a fallback flattens, in first-seen order for its report note. */
@@ -331,7 +470,7 @@ function fallbackHtml($el: Cheerio<Element>, ctx: ConvertContext): string {
     const attrs = resolveAttributes($node as Cheerio<Element>, ctx.cascade);
 
     if (tag === "mj-image" || tag === "mj-carousel-image") {
-      $node.replaceWith(imageHtml(attrs, ctx));
+      $node.replaceWith(imageHtml(attrs, ctx, true));
     } else if (tag === "mj-button") {
       $node.replaceWith(
         linkedHtml($node.html()!, attrs.href, attrs.target, ctx),
@@ -367,7 +506,9 @@ function fallbackHtml($el: Cheerio<Element>, ctx: ConvertContext): string {
           : icon + $node.html()!;
       $node.replaceWith(linkedHtml(content, attrs.href, attrs.target, ctx));
     } else if (tag === "mj-divider") {
-      $node.replaceWith("<hr>");
+      const html = fallbackDividerHtml(attrs, ctx);
+      if (html) $node.replaceWith(html);
+      else $node.remove();
     } else if (tag === "mj-spacer") {
       $node.remove();
     } else {

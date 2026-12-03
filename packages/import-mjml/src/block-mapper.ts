@@ -335,7 +335,7 @@ function convertCarousel(
       omitted++;
       continue;
     }
-    fragments.push(imageHtml(imageAttrs, ctx));
+    fragments.push(imageHtml(imageAttrs, ctx, true));
   }
 
   if (fragments.length === 0) return null;
