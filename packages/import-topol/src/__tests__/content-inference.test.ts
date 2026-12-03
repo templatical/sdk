@@ -41,6 +41,15 @@ describe("inferTextBlock", () => {
       kind: "paragraph",
       html: "<h1>A</h1><h1>B</h1>",
     });
+    expect(inferTextBlock("<h1>A</h1 ><h1>B</h1>")).toEqual({
+      kind: "paragraph",
+      html: "<h1>A</h1 ><h1>B</h1>",
+    });
+    expect(inferTextBlock("<h1>A</h1 >")).toEqual({
+      kind: "title",
+      level: 1,
+      inner: "A",
+    });
   });
 
   it("does not read a heading with a sibling as a title", () => {

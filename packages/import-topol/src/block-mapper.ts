@@ -159,10 +159,31 @@ const VOID_TAGS = new Set([
 const COLOR_DECLARATION = /(?:^|;)\s*color\s*:/i;
 const ALIGN_DECLARATION = /(?:^|;)\s*text-align\s*:/i;
 
-/** A literal `<` remains text unless the next character can open markup. */
+/** Merge tags are text even when their expressions contain markup-like `<`. */
 function nextMarkupOpen(html: string, from: number): number {
-  let at = html.indexOf("<", from);
-  while (at !== -1) {
+  let at = from;
+  while (at < html.length) {
+    if (html[at] === "{") {
+      const marker = html[at + 1];
+      const close =
+        marker === "{"
+          ? "}}"
+          : marker === "%"
+            ? "%}"
+            : marker === "#"
+              ? "#}"
+              : null;
+      if (close !== null) {
+        const end = html.indexOf(close, at + 2);
+        if (end === -1) return -1;
+        at = end + 2;
+        continue;
+      }
+    }
+    if (html[at] !== "<") {
+      at++;
+      continue;
+    }
     const next = html[at + 1];
     const code = html.charCodeAt(at + 1);
     if (
@@ -172,7 +193,7 @@ function nextMarkupOpen(html: string, from: number): number {
       (code >= 97 && code <= 122)
     )
       return at;
-    at = html.indexOf("<", at + 1);
+    at++;
   }
   return -1;
 }
@@ -212,9 +233,10 @@ function paragraphHtmlStyles(
 ): string {
   if (!color && align === undefined) return html;
   const parts: string[] = [];
-  const stack: Array<{ name: string; colored: boolean }> = [];
+  const stack: Array<{ name: string; colored: boolean; aligned: boolean }> = [];
   let cursor = 0;
   let colored = false;
+  let aligned = false;
   while (cursor < html.length) {
     const open = nextMarkupOpen(html, cursor);
     const textEnd = open === -1 ? html.length : open;
@@ -254,6 +276,7 @@ function paragraphHtmlStyles(
       parts.push(tag);
       if (stack.at(-1)?.name === close[1].toLowerCase()) stack.pop();
       colored = stack.at(-1)?.colored ?? false;
+      aligned = stack.at(-1)?.aligned ?? false;
     } else {
       const start = /^<([a-z][a-z0-9-]*)\b/i.exec(tag);
       if (start) {
@@ -263,6 +286,7 @@ function paragraphHtmlStyles(
         if (
           align !== undefined &&
           ALIGNABLE_TAGS.has(name) &&
+          !aligned &&
           !ALIGN_DECLARATION.test(declarations)
         ) {
           const insertion = `${declarations && !declarations.endsWith(";") ? ";" : ""}text-align:${align}`;
@@ -277,7 +301,9 @@ function paragraphHtmlStyles(
         }
         if (!VOID_TAGS.has(name) && !/\/\s*>$/.test(tag)) {
           colored = colored || COLOR_DECLARATION.test(declarations);
-          stack.push({ name, colored });
+          // Only source declarations block the node default on descendants.
+          aligned = aligned || ALIGN_DECLARATION.test(declarations);
+          stack.push({ name, colored, aligned });
         }
       } else {
         parts.push(tag);

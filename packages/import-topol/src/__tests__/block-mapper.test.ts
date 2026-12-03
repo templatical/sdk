@@ -126,6 +126,20 @@ describe("mj-text", () => {
     expect(result.entry.status).toBe("converted");
   });
 
+  it("keeps alignment declared by an ancestor and defaults its unstyled sibling", () => {
+    const result = convertLeaf(
+      node(
+        "mj-text",
+        { align: "right" },
+        '<div style="text-align:center"><p>Hello</p></div><p>Else</p>',
+      ),
+      ctx(),
+    )!;
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<div style="text-align:center"><p>Hello</p></div><p style="text-align:right">Else</p>',
+    );
+  });
+
   it("keeps a root colour and aligns list items independently", () => {
     const result = convertLeaf(
       node(
@@ -193,6 +207,40 @@ describe("mj-text", () => {
         `<p style="text-align:right"><span style="color:#ff0000">${source}</span></p>`,
       );
     }
+  });
+
+  it("keeps merge tags opaque while applying the paragraph colour", () => {
+    for (const source of [
+      "{{ a<b }}",
+      "{% if a<b %}yes{% endif %}",
+      "{# a<b #}yes",
+    ]) {
+      const result = convertLeaf(
+        node("mj-text", { color: "#ff0000" }, `<p>${source}</p>`),
+        ctx(),
+      )!;
+      expect((result.block as ParagraphBlock).content).toBe(
+        `<p><span style="color:#ff0000">${source}</span></p>`,
+      );
+    }
+  });
+
+  it("keeps an unfinished merge tag as text and recognizes an ordinary brace", () => {
+    const unfinished = convertLeaf(
+      node("mj-text", { color: "#ff0000" }, "<p>{{ a<b"),
+      ctx(),
+    )!;
+    expect((unfinished.block as ParagraphBlock).content).toBe(
+      '<p><span style="color:#ff0000">{{ a<b</span>',
+    );
+
+    const ordinary = convertLeaf(
+      node("mj-text", { color: "#ff0000" }, "<p>{x<b>Hi</b></p>"),
+      ctx(),
+    )!;
+    expect((ordinary.block as ParagraphBlock).content).toBe(
+      '<p><span style="color:#ff0000">{x</span><b><span style="color:#ff0000">Hi</span></b></p>',
+    );
   });
 
   it("finds the real style attribute after a quoted title value", () => {
@@ -293,6 +341,14 @@ describe("mj-text", () => {
           node("mj-text", { align: "right", color: "#ff0000" }, source),
           ctx(),
         );
+    }, 500);
+  });
+
+  it("styles repeated merge tags in linear time", () => {
+    expectLinear((n) => {
+      const source = `<p>${"{{ a<b }}".repeat(n)}</p>`;
+      return () =>
+        convertLeaf(node("mj-text", { color: "#ff0000" }, source), ctx());
     }, 500);
   });
 

@@ -14,7 +14,7 @@ export type InferredText =
  * level: one heading with inline markup stays a title, and a sibling heading
  * stays a paragraph.
  */
-const SOLE_HEADING = /^<h([1-6])(?:\s[^>]*)?>([\s\S]*)<\/h\1>$/i;
+const SOLE_HEADING = /^<h([1-6])(?:\s[^>]*)?>([\s\S]*)<\/h\1\s*>$/i;
 
 const BLOCK_ROOT = /^<(p|h[1-6]|ul|ol|blockquote|div|table)\b/i;
 
@@ -33,7 +33,10 @@ export function inferTextBlock(content: string | undefined): InferredText {
   const heading = trimmed.match(SOLE_HEADING);
   // Same-level siblings end on the same tag, so the greedy match above
   // swallows both. The first close has to end the fragment.
-  if (heading?.[1] && !new RegExp(`</h${heading[1]}>`, "i").test(heading[2])) {
+  if (
+    heading?.[1] &&
+    !new RegExp(`</h${heading[1]}\\s*>`, "i").test(heading[2])
+  ) {
     const source = Number(heading[1]);
     const level = Math.min(source, 4) as HeadingLevel;
     return {
