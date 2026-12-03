@@ -284,6 +284,13 @@ function readTableStyle(style: string | undefined): {
     const value = match[2].trim();
     const lower = value.toLowerCase();
     if (name === "width" && lower === "100%") continue;
+    // `inherit` takes the mj-text's own value, which the table reads anyway.
+    if (
+      lower === "inherit" &&
+      ["color", "text-align", "font-family", "font-size"].includes(name)
+    ) {
+      continue;
+    }
     if (name === "border-collapse" && lower === "collapse") continue;
     if (name === "color" && parseColor(value) && colorOpacity(value) >= 1) {
       read.color = value;

@@ -452,6 +452,22 @@ describe("table inference", () => {
     });
   });
 
+  it("reads inherited table styles from the mj-text without a loss", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="color:inherit;text-align:inherit;font-family:inherit;font-size:inherit"><tr><td>10</td></tr></table>',
+      'color="#123456"',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#123456",
+    });
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "table",
+      status: "converted",
+    });
+  });
+
   it("keeps an unstyled split table native and converted", () => {
     const { results } = convert(
       "<h2>Offer</h2><table><tr><td>10</td></tr></table>",
