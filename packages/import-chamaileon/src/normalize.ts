@@ -75,7 +75,7 @@ function readMap(
   variables: ChamaileonVariable[],
   stats?: { resolvedVariables: number },
 ): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
+  const out: Record<string, unknown> = Object.create(null);
   if (!raw) return out;
   for (const [key, value] of Object.entries(raw)) {
     const unwrapped = unwrapValue(value, variables, stats);

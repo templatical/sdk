@@ -60,7 +60,9 @@ const KNOWN_STYLES = new Set<string>([
 function normalizePlatform(raw: string): BuiltInSocialPlatform | null {
   const cleaned = raw.trim().toLowerCase();
   if (!cleaned) return null;
-  return cleaned in KNOWN_PLATFORMS ? (cleaned as BuiltInSocialPlatform) : null;
+  return Object.prototype.hasOwnProperty.call(KNOWN_PLATFORMS, cleaned)
+    ? (cleaned as BuiltInSocialPlatform)
+    : null;
 }
 
 function nearestSize(px: number): { size: SocialIconSize; exact: boolean } {
