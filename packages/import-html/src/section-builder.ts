@@ -935,7 +935,7 @@ function extractContentBlocks(
         return;
       }
 
-      const skipped = skippedElementEntry($child, $);
+      const skipped = skippedElementEntry($child, $, inner);
       if (skipped) {
         entries.push(skipped);
         return;

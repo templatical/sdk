@@ -262,7 +262,7 @@ function processBody(
         return;
       }
 
-      const skipped = skippedElementEntry($inner, $);
+      const skipped = skippedElementEntry($inner, $, bodyWidth);
       if (skipped) {
         entries.push(skipped);
         return;
@@ -292,7 +292,7 @@ function processBody(
       return;
     }
 
-    const skipped = skippedElementEntry($child, $);
+    const skipped = skippedElementEntry($child, $, bodyWidth);
     if (skipped) {
       entries.push(skipped);
       return;

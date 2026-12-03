@@ -1449,6 +1449,34 @@ describe("convertHtmlTemplate — zero-width images", () => {
     ]);
   });
 
+  it("skips an image whose percentage max-width rounds to zero in its column", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<p>Before</p><img src="https://example.com/tiny.png" style="width:300px;max-width:0.01%" /><p>After</p>',
+      ),
+    );
+    expect(JSON.stringify(content.blocks)).not.toContain("tiny.png");
+    expect(report.entries.filter((e) => e.status === "skipped")).toEqual([
+      {
+        sourceTag: "img",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "The image's max-width 0.01% draws nothing in its column.",
+      },
+    ]);
+  });
+
+  it("keeps the height of an image whose max-width rounds to zero as a spacer", () => {
+    const { content } = convertHtmlTemplate(
+      doc(
+        '<p>Before</p><img src="https://example.com/tiny.png" style="width:300px;height:40px;max-width:0.01%" /><p>After</p>',
+      ),
+    );
+    const json = JSON.stringify(content.blocks);
+    expect(json).not.toContain("tiny.png");
+    expect(json).toContain('"type":"spacer","height":40');
+  });
+
   it("keeps an image whose zero max-width uses a non-length unit", () => {
     const { content, report } = convertHtmlTemplate(
       doc(

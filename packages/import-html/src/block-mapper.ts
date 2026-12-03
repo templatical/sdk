@@ -816,6 +816,7 @@ function zeroWidthImageHeight($img: Cheerio<Element>): number {
 function zeroWidthImageSpacer(
   height: number,
   sourceTag: string,
+  styles: Record<string, string>,
 ): { block: Block; entry: ImportReportEntry } {
   return {
     block: createSpacerBlock({
@@ -826,18 +827,37 @@ function zeroWidthImageSpacer(
       sourceTag,
       templaticalBlockType: "spacer",
       status: "approximated",
-      note: `The image's max-width of zero draws it at no width; its ${height}px height imported as a spacer.`,
+      note: `The image's ${zeroCapPhrase(styles)} draws it at no width; its ${height}px height imported as a spacer.`,
     },
   };
 }
 
 /**
- * Whether CSS draws an `<img>` at zero width whatever its column: an explicit
- * zero `max-width` with no `min-width` that could lift it.
+ * Whether CSS draws an `<img>` at zero width: a `max-width` that resolves to
+ * under half a pixel (an explicit zero, or a percentage of a known `room`)
+ * with no `min-width` that lifts it. A percentage needs `room`, the column
+ * width the caller knows; the image's own side padding comes off it.
  */
-function imageDrawsNothing(styles: Record<string, string>): boolean {
-  const floor = (styles["min-width"] ?? "").trim();
-  return isZeroLength(styles["max-width"]) && (!floor || isZeroLength(floor));
+function imageDrawsNothing(
+  styles: Record<string, string>,
+  room?: number,
+): boolean {
+  const padding = readPaddingFromStyles(styles);
+  const imageRoom =
+    room === undefined ? undefined : room - padding.left - padding.right;
+  const cap = cssLength(styles["max-width"], imageRoom);
+  if (cap === null) return false;
+  const floorText = (styles["min-width"] ?? "").trim();
+  const floor = floorText ? cssLength(floorText, imageRoom) : 0;
+  if (floor === null) return false;
+  return Math.round(Math.max(floor, cap)) <= 0;
+}
+
+/** How a report names the cap: "max-width of zero", or "max-width 0.01%". */
+function zeroCapPhrase(styles: Record<string, string>): string {
+  return isZeroLength(styles["max-width"])
+    ? "max-width of zero"
+    : `max-width ${styles["max-width"]!.trim()}`;
 }
 
 /**
@@ -878,8 +898,7 @@ function convertImage(
   );
   if (constrained.drawsNothing) {
     // Reached only where the skip pre-check can't see the image: inside a
-    // link, a percentage min-width with no known column, or a percentage cap
-    // that rounds to zero in this column.
+    // link, or a percentage cap or min-width with no column known there.
     notes.push(
       `Image max-width ${styles["max-width"]!.trim()} draws it at zero width; imported as ${width === "full" ? "full width" : `${width}px`}.`,
     );
@@ -974,8 +993,8 @@ function convertLinkedImage(
   room: number | undefined,
 ): { block: Block; entry: ImportReportEntry } {
   const height = zeroWidthImageHeight($img);
-  if (imageDrawsNothing(getStyles($img)) && height > 0) {
-    return zeroWidthImageSpacer(height, "a");
+  if (imageDrawsNothing(getStyles($img), room) && height > 0) {
+    return zeroWidthImageSpacer(height, "a", getStyles($img));
   }
   const { block, notes } = convertImage($img, room, {
     url: $anchor.attr("href") ?? "",
@@ -1485,6 +1504,7 @@ function undrawnHrHeight($el: Cheerio<Element>): number | undefined {
 export function skippedElementEntry(
   $el: Cheerio<Element>,
   $: CheerioAPI,
+  room?: number,
 ): ImportReportEntry | undefined {
   const { $el: $target } = resolveWrappedBlock($el, $);
   // A link whose one image draws nothing imports nothing either: the walker
@@ -1496,14 +1516,17 @@ export function skippedElementEntry(
   if (
     $image.length === 1 &&
     tagOf($image[0]) === "img" &&
-    imageDrawsNothing(getStyles($image as Cheerio<Element>)) &&
+    imageDrawsNothing(getStyles($image as Cheerio<Element>), room) &&
     zeroWidthImageHeight($image as Cheerio<Element>) === 0
   ) {
+    const styles = getStyles($image as Cheerio<Element>);
     return {
       sourceTag: "img",
       templaticalBlockType: null,
       status: "skipped",
-      note: "The image's max-width of zero draws nothing.",
+      note: isZeroLength(styles["max-width"])
+        ? "The image's max-width of zero draws nothing."
+        : `The image's ${zeroCapPhrase(styles)} draws nothing in its column.`,
     };
   }
   if (tagOf($target[0]) !== "hr" || undrawnHrHeight($target) !== 0) {
@@ -1759,8 +1782,8 @@ export function convertElement(
 
   if (tag === "img") {
     const height = zeroWidthImageHeight($target);
-    if (imageDrawsNothing(styles) && height > 0) {
-      return zeroWidthImageSpacer(height, tag);
+    if (imageDrawsNothing(styles, room) && height > 0) {
+      return zeroWidthImageSpacer(height, tag, styles);
     }
     const { block, notes } = convertImage($target, room);
     return { block, entry: imageEntry(tag, notes) };

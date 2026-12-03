@@ -370,6 +370,14 @@ describe("convertElement — images", () => {
   });
 
   describe("image width against the column", () => {
+    it("keeps an image a percentage min-width may lift when no column is known", () => {
+      const { $, $el } = firstEl(
+        '<img src="x" style="width:300px;height:40px;max-width:0;min-width:50%" />',
+        "img",
+      );
+      expect(convertElement($el, $, undefined)!.block.type).toBe("image");
+    });
+
     it("reads a long zero-like max-width in linear time", () => {
       expectLinear((n) => {
         const html = `<img src="x" style="width:300px;max-width:${"0".repeat(n)}x" />`;
@@ -613,15 +621,6 @@ describe("convertElement — images", () => {
       expect(bareDecimalCap.entry).toMatchObject({
         status: "approximated",
         note: "Image max-width .5% imported as 3px, which keeps its size on a phone.",
-      });
-      const roundsToZeroCap = image(
-        '<img src="x" style="width:300px;max-width:0.01%" />',
-        600,
-      );
-      expect(roundsToZeroCap.block.width).toBe(300);
-      expect(roundsToZeroCap.entry).toMatchObject({
-        status: "approximated",
-        note: "Image max-width 0.01% draws it at zero width; imported as 300px.",
       });
       expect(
         image('<img src="x" style="max-width:0" />', 600).entry,
