@@ -2,6 +2,53 @@ import { describe, expect, it } from "vitest";
 import { inferTextBlock, stripTags } from "../content-inference";
 import { expectLinear } from "./expectLinear";
 
+describe("inferTextBlock closing-tag scan", () => {
+  it("finds the closing tag in the original string when lowercasing changes its length", () => {
+    expect(inferTextBlock("<h1>İ</h1>")).toEqual({
+      kind: "title",
+      level: 1,
+      inner: "İ",
+    });
+  });
+
+  it("ignores closing-tag text inside a quoted attribute or a comment", () => {
+    expect(inferTextBlock('<h1><span title="</h1>">Title</span></h1>')).toEqual(
+      {
+        kind: "title",
+        level: 1,
+        inner: '<span title="</h1>">Title</span>',
+      },
+    );
+    expect(inferTextBlock("<h2>A<!-- </h2> -->B</h2>")).toEqual({
+      kind: "title",
+      level: 2,
+      inner: "A<!-- </h2> -->B",
+    });
+  });
+
+  it("matches the level's closing tag in any case and passes other levels", () => {
+    expect(inferTextBlock("<H3>Big <h4>x</h4> news</H3 >")).toEqual({
+      kind: "title",
+      level: 3,
+      inner: "Big <h4>x</h4> news",
+    });
+  });
+
+  it("still makes two same-level headings, or an unclosed one, a paragraph", () => {
+    expect(inferTextBlock("<h1>A</h1><h1>B</h1>").kind).toBe("paragraph");
+    expect(inferTextBlock("<h1>A<!-- open").kind).toBe("paragraph");
+    expect(inferTextBlock("<h1>A <b x='1").kind).toBe("paragraph");
+    expect(inferTextBlock("<h1>A <").kind).toBe("paragraph");
+  });
+
+  it("scans a long heading in linear time", () => {
+    expectLinear((n) => {
+      const html = `<h1>${'<span title="</h1>">x</span>'.repeat(n)}</h1>`;
+      return () => inferTextBlock(html);
+    }, 2000);
+  });
+});
+
 describe("inferTextBlock", () => {
   it("reads a single heading root as a title, keeping its level", () => {
     expect(inferTextBlock("<h3>Big news</h3>")).toEqual({
@@ -43,6 +90,29 @@ describe("inferTextBlock", () => {
     });
   });
 
+  it("does not read two headings of the same level as one title", () => {
+    // A text element holds several blocks. Two of one level are a paragraph,
+    // the same as a heading followed by a different level.
+    expect(inferTextBlock("<h1>A</h1><h1>B</h1>")).toEqual({
+      kind: "paragraph",
+      html: "<h1>A</h1><h1>B</h1>",
+    });
+  });
+
+  it("reads an unclosed heading as a paragraph", () => {
+    // Coverage for a heading whose open tag never closes, and one with no
+    // close tag. The old regex already returned a paragraph for both. The
+    // case that fails on that regex is the quoted greater-than below.
+    expect(inferTextBlock("<h1")).toEqual({
+      kind: "paragraph",
+      html: "<h1",
+    });
+    expect(inferTextBlock("<h1>Title")).toEqual({
+      kind: "paragraph",
+      html: "<h1>Title",
+    });
+  });
+
   it("reads ordinary rich text as a paragraph, preserving markup", () => {
     expect(
       inferTextBlock('<p><span style="font-size:10px;">Spring Sale</span></p>'),
@@ -75,6 +145,14 @@ describe("inferTextBlock", () => {
 
   it("tolerates attributes and whitespace on the heading tag", () => {
     expect(inferTextBlock('  <h1 style="margin:0">Title</h1>  ')).toEqual({
+      kind: "title",
+      level: 1,
+      inner: "Title",
+    });
+  });
+
+  it("keeps a greater-than inside a heading attribute out of the title", () => {
+    expect(inferTextBlock('<h1 title="x>y">Title</h1>')).toEqual({
       kind: "title",
       level: 1,
       inner: "Title",
@@ -118,6 +196,16 @@ describe("inferTextBlock", () => {
 describe("stripTags", () => {
   it("returns the visible text of a button label", () => {
     expect(stripTags("<p>Buy <strong>now</strong></p>")).toBe("Buy now");
+  });
+
+  it("keeps a word boundary where a line break or a block edge was the separator", () => {
+    expect(stripTags("Buy<br>now")).toBe("Buy now");
+    expect(stripTags("<p>Buy</p><p>now</p>")).toBe("Buy now");
+    expect(stripTags("<h1>Buy</h1><h1>now</h1>")).toBe("Buy now");
+  });
+
+  it("does not insert a separator for an inline tag", () => {
+    expect(stripTags("Buy<strong>now</strong>")).toBe("Buynow");
   });
 
   it("collapses whitespace", () => {
