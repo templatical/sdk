@@ -39,6 +39,14 @@ const WIDTH_TOLERANCE = 2;
  */
 const SCALED_TOLERANCE = 0.01 + 1e-9;
 
+/** Half a point. A float sum of shares that already are 100 still fills the row. */
+const TOTAL_SLACK = 0.5;
+
+function totalsFullWidth(percents: readonly number[]): boolean {
+  const total = percents.reduce((sum, share) => sum + share, 0);
+  return Math.abs(total - 100) <= TOTAL_SLACK;
+}
+
 function evenLayout(count: number): ColumnLayout {
   if (count === 3) return "3";
   if (count === 4) return "4";
@@ -112,17 +120,19 @@ function columnPixels(
  * Resolve `mj-column` widths, as percentages of the section's inner box, to
  * a layout. Topol renders through MJML, so MJML's rules apply.
  *
- * A width list within `WIDTH_TOLERANCE` of a preset keeps that preset. An
- * absent width is `mj-column`'s default, the parent width divided by the
- * column count, whatever its siblings state, so a row with no widths is
- * the even preset. One column is `"1"`: exact at 100%, approximated
- * otherwise. Two, three or four columns that fit no preset are scaled to
- * 100: scaled shares equal to a preset keep that preset, any others keep
- * the even preset of that count plus `columnWidths`. Either is exact when
- * the widths already total 100 within half a point; otherwise scaling
- * changed the source layout. A width that cannot be stored (not above 0)
- * keeps the even preset, approximated. Five or more columns fold onto
- * `"4"`, approximated.
+ * A width list within `WIDTH_TOLERANCE` of a preset keeps that preset,
+ * exact only when those widths already total 100 within half a point. A
+ * near preset that does not fill the row is approximated, because the
+ * preset still changes the column sizes. An absent width is `mj-column`'s
+ * default, the parent width divided by the column count, whatever its
+ * siblings state, so a row with no widths is the even preset. One column
+ * is `"1"`: exact at 100%, approximated otherwise. Two, three or four
+ * columns that fit no preset are scaled to 100: scaled shares equal to a
+ * preset keep that preset, any others keep the even preset of that count
+ * plus `columnWidths`. The scaled row uses the same total check;
+ * otherwise scaling changed the source layout. A width that cannot be
+ * stored (not above 0) keeps the even preset, approximated. Five or more
+ * columns fold onto `"4"`, approximated.
  */
 export function matchColumnLayout(percents: Array<number | null>): {
   layout: ColumnLayout;
@@ -135,16 +145,14 @@ export function matchColumnLayout(percents: Array<number | null>): {
 
   const resolved = percents.map((percent) => percent ?? 100 / count);
   const preset = presetWithin(resolved, WIDTH_TOLERANCE);
-  if (preset) return { layout: preset, exact: true };
+  if (preset) return { layout: preset, exact: totalsFullWidth(resolved) };
   if (count === 1) return { layout: "1", exact: false };
 
   const layout = evenLayout(count);
   if (columnWidthsIssue({ columns: layout, columnWidths: resolved }) !== null) {
     return { layout, exact: false };
   }
-  // Half a point treats a float sum of shares that already are 100 as exact.
-  const total = resolved.reduce((sum, share) => sum + share, 0);
-  const exact = Math.abs(total - 100) <= 0.5;
+  const exact = totalsFullWidth(resolved);
   const scaled = sectionColumnPercents({
     columns: layout,
     columnWidths: resolved,
