@@ -1128,6 +1128,55 @@ describe("buildTopLevel", () => {
     ]);
   });
 
+  it("keeps each dropped-wrapper note on its own section when a bare section has no entry", () => {
+    const bare = createSectionBlock();
+    const blue = createSectionBlock();
+    blue.wrapper = { backgroundColor: "#0000ee" };
+    const red = createSectionBlock();
+    red.wrapper = { backgroundColor: "#ee0000" };
+    const blueEntry = {
+      sourceTag: "standard-section",
+      templaticalBlockType: "section" as const,
+      status: "converted" as const,
+    };
+    const redEntry = { ...blueEntry };
+    const entries: ReturnType<typeof build>["entries"] = [blueEntry, redEntry];
+    applyWrapper(
+      {
+        type: "page-header",
+        data: {},
+        attributes: { "background-color": "#111111" },
+        children: [],
+      },
+      [bare, blue, red],
+      entries,
+      { resolve: contextFromPage(page), warnings: [] },
+    );
+    // Two section entries for three sections can't be matched by position,
+    // so each dropped wrapper gets a band entry of its own.
+    expect(blueEntry).toEqual({
+      sourceTag: "standard-section",
+      templaticalBlockType: "section",
+      status: "approximated",
+      note: "page-header holding 3 sections was applied to each of them — Templatical has no multi-section band.",
+    });
+    expect(redEntry).toEqual(blueEntry);
+    expect(entries.slice(2)).toEqual([
+      {
+        sourceTag: "page-header",
+        templaticalBlockType: "section",
+        status: "approximated",
+        note: "Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
+      },
+      {
+        sourceTag: "page-header",
+        templaticalBlockType: "section",
+        status: "approximated",
+        note: "Dropped the inner wrapper's background #ee0000; the outer band's styling is kept.",
+      },
+    ]);
+  });
+
   it("names a typeless band standard-wrapper when the section entry is missing", () => {
     const section = createSectionBlock();
     section.wrapper = { backgroundColor: "#0000ee" };

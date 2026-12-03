@@ -60,6 +60,14 @@ describe("source logic helpers", () => {
     expect(hasNodeContent({ children: [{ type: "standard-column" }] })).toBe(
       true,
     );
+    // A node that converts from its own attributes or data is never empty.
+    expect(hasNodeContent({ type: "custom-card", children: [] })).toBe(true);
+    expect(hasNodeContent({ type: "standard-table2", children: [] })).toBe(
+      true,
+    );
+    expect(hasNodeContent({ type: "standard-section", children: [] })).toBe(
+      false,
+    );
   });
 });
 

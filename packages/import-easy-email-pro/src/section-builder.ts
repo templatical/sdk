@@ -332,10 +332,13 @@ export function applyWrapper(
   const sectionEntries = entries.filter(
     (entry) => entry.templaticalBlockType === "section",
   );
+  // Entries match sections by position only when every section has one; a
+  // bare leaf's section has none, and then each note gets a band entry.
+  const aligned = sectionEntries.length === sections.length;
   for (let index = 0; index < sections.length; index++) {
     const extra = dropped.get(sections[index]!);
     if (!extra) continue;
-    const entry = sectionEntries[index];
+    const entry = aligned ? sectionEntries[index] : undefined;
     if (!entry) {
       entries.push({
         sourceTag: node.type ?? "standard-wrapper",

@@ -975,6 +975,36 @@ describe("reviewed page edge cases", () => {
     });
   });
 
+  it("keeps a conditional unknown node as its JSON fallback", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            {
+              type: "standard-column",
+              children: [
+                {
+                  type: "custom-card",
+                  data: { title: "Offer" },
+                  logic: { condition: "showOffer" },
+                  children: [],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const section = content.blocks[0] as SectionBlock;
+    expect(section.children[0].map((block) => block.type)).toEqual(["html"]);
+    expect(JSON.stringify(section.children[0][0])).toContain("Offer");
+    const entry = report.entries.find((e) => e.sourceTag === "custom-card");
+    expect(entry?.status).toBe("html-fallback");
+    expect(entry?.note).toContain("logic showOffer");
+  });
+
   it("converts conditional attribute-backed leaves with empty child lists", () => {
     const { content, report } = convertEasyEmailProTemplate({
       type: "page",

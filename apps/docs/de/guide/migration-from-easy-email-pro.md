@@ -196,7 +196,7 @@ Es gibt kein Round-Trip-Orakel. Templatical rendert kein Easy-Email-Pro-JSON, un
 | Kit shopwindow / qr-code / countdown-v2 | `HtmlBlock` | `JSON.stringify(node)`, `html-fallback`. |
 | `section_widget` / `wrapper_widget` | Kinder | `$var` aus `data.input`; jeder erzeugte Eintrag `approximated`. |
 | AMP_* | `HtmlBlock` | `JSON.stringify(node)`, `html-fallback`. |
-| `logic` | Kinder, oder Skip | Leer → `skipped`. Nicht leer → Kinder werden konvertiert, als wäre der Wrapper nicht da; jeder erzeugte Eintrag `approximated`. Der Ausdruck wird nicht auf `displayCondition` abgebildet. Ein Blatt, das selbst eine Bedingung trägt, auf oberster Ebene oder in einer Spalte, behält seinen Inhalt, und sein Eintrag ist `approximated` mit der verworfenen Bedingung. |
+| `logic` | Kinder, oder Skip | Leer → `skipped`. Nicht leer → Kinder werden konvertiert, als wäre der Wrapper nicht da; jeder erzeugte Eintrag `approximated`. Der Ausdruck wird nicht auf `displayCondition` abgebildet. Ein Blatt, das selbst eine Bedingung trägt, auf oberster Ebene oder in einer Spalte, behält seinen Inhalt, und sein Eintrag ist `approximated` mit der verworfenen Bedingung. Nur Text-, Menü-, Social- und Container-Knoten gelten ohne Kinder als leer; jeder andere bedingte Knoten, auch der HTML-Fallback eines unbekannten Typs, wird weiterhin konvertiert. |
 | Jeder andere `type` | `HtmlBlock` | Der rohe Knoten bleibt als JSON erhalten, markiert als `html-fallback`. |
 
 `visible: "desktop"` / `"mobile"` wird auf `visibility` abgebildet. Fehlt, wenn der Schlüssel fehlt.

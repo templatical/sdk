@@ -187,19 +187,35 @@ export function logicExpression(
   return parts.join(" ");
 }
 
-/** These leaves can produce a block from attributes or data alone. */
-const CONTENT_WITHOUT_CHILDREN = new Set([
-  "standard-divider",
-  "standard-spacer",
-  "standard-image",
-  "marketing-countdown",
-  "common-video",
-  "raw",
+/**
+ * Types whose content lives in their children: text, the menu and social
+ * lists, and the containers. Every other node converts from its own
+ * attributes or data (an image, a divider, a table, a hero's background, or
+ * an unknown type's JSON fallback), so it is never empty.
+ */
+const CONTENT_IN_CHILDREN = new Set([
+  "standard-paragraph",
+  "standard-text",
+  "standard-h1",
+  "standard-h2",
+  "standard-h3",
+  "standard-h4",
+  "standard-button",
+  "standard-navbar",
+  "standard-social",
+  "standard-section",
+  "standard-column",
+  "standard-group",
+  "standard-wrapper",
+  "logic",
+  "page-header",
+  "page-footer",
 ]);
 
-/** Descendants, text, or a childless visual leaf make declared logic worth converting. */
+/** Descendants, text, or a node that converts without children make declared logic worth converting. */
 export function hasNodeContent(node: EasyEmailProNode): boolean {
-  if (CONTENT_WITHOUT_CHILDREN.has(node.type ?? "")) return true;
+  const type = node.type ?? "";
+  if (type !== "" && !CONTENT_IN_CHILDREN.has(type)) return true;
   for (const child of node.children ?? []) {
     if (typeof child.text === "string" && child.text.trim() !== "") return true;
     if (
