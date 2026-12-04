@@ -745,6 +745,21 @@ describe("a token that spans inline tags", () => {
     );
   });
 
+  it("decodes a token after a less-than sign that is not markup", () => {
+    // `<` starts a tag only before an ASCII letter, `/`, `!` or `?`.
+    expect(decodeEntitiesInHtml("1 < 2 {{ x &gt; 0 }}")).toBe(
+      "1 < 2 {{ x > 0 }}",
+    );
+    expect(decodeEntitiesInHtml("1<2 {{ x &gt; 0 }}")).toBe("1<2 {{ x > 0 }}");
+    expect(paragraph("<p>1 < 2 {{ x &gt; 0 }}</p>")).toBe(
+      "<p>1 < 2 {{ x > 0 }}</p>",
+    );
+    expect(decodeEntitiesInHtml("{{ x &gt; 0 }}<div")).toBe("{{ x > 0 }}<div");
+    expect(decodeEntitiesInHtml("<div {{ x &gt; 0 }}")).toBe(
+      "<div {{ x &gt; 0 }}",
+    );
+  });
+
   it("decodes a token in a string that has no tags", () => {
     expect(decodeEntitiesInHtml("{{ a&nbsp;b &quot; &#39; }}")).toBe(
       "{{ a b \" ' }}",

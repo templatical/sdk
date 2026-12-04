@@ -4233,6 +4233,272 @@ describe("convertBeeFreeTemplate", () => {
   });
 });
 
+describe("percentage media width", () => {
+  function image(width: string, style?: Record<string, string>) {
+    return {
+      type: "mailup-bee-newsletter-modules-image",
+      descriptor: {
+        image: { src: "https://example.com/photo.png", alt: "Photo" },
+        computedStyle: { class: "center autowidth", width },
+        ...(style ? { style } : {}),
+      },
+    };
+  }
+
+  function video(width: string) {
+    return {
+      type: "mailup-bee-newsletter-modules-video",
+      descriptor: {
+        video: {
+          src: "https://www.youtube.com/watch?v=abcdefghijk",
+          mode: "thumbnail" as const,
+        },
+        computedStyle: { class: "center", width },
+      },
+    };
+  }
+
+  function imported(row: BeeFreeeRow) {
+    return convertBeeFreeTemplate({
+      page: {
+        body: { content: { computedStyle: { messageWidth: "600px" } } },
+        rows: [row],
+      },
+    });
+  }
+
+  function halfColumns(
+    left: BeeFreeeRow["columns"][number]["modules"][number],
+    columnStyle?: Record<string, string>,
+    rowStyle?: Record<string, string>,
+  ) {
+    const { content, report } = imported({
+      ...(rowStyle ? { content: { style: rowStyle } } : {}),
+      columns: [
+        {
+          "grid-columns": 6,
+          ...(columnStyle ? { style: columnStyle } : {}),
+          modules: [left],
+        },
+        {
+          "grid-columns": 6,
+          modules: [
+            {
+              type: "mailup-bee-newsletter-modules-text",
+              descriptor: { text: { html: "<p>Other</p>" } },
+            },
+          ],
+        },
+      ],
+    });
+    const section = content.blocks[0];
+    if (section?.type !== "section") throw new Error("expected a section");
+    return { block: section.children[0][0], report, section };
+  }
+
+  it("resolves a 50% image to 130px in a padded half column", () => {
+    const { block, report } = halfColumns(image("50%"), {
+      "padding-left": "20px",
+      "padding-right": "20px",
+    });
+
+    expect(block?.type).toBe("image");
+    if (block?.type !== "image") throw new Error("expected an image");
+    expect(block.width).toBe(130);
+    expect(block.styles.padding).toEqual({
+      top: 0,
+      right: 20,
+      bottom: 0,
+      left: 20,
+    });
+    expect(block.fluidOnMobile).toBeUndefined();
+    expect(report.entries[0]).toMatchObject({
+      status: "approximated",
+      note: "Image width 50% was converted to 130px.",
+    });
+  });
+
+  it("resolves a 50% image addon to 130px like an image module", () => {
+    const { block } = halfColumns(
+      { ...image("50%"), type: "mailup-bee-newsletter-modules-addon" },
+      { "padding-left": "20px", "padding-right": "20px" },
+    );
+
+    expect(block?.type).toBe("image");
+    if (block?.type !== "image") throw new Error("expected an image");
+    expect(block.width).toBe(130);
+  });
+
+  it("resolves a 50% video to 130px in the same padded half column", () => {
+    const { block, report } = halfColumns(video("50%"), {
+      "padding-left": "20px",
+      "padding-right": "20px",
+    });
+
+    expect(block?.type).toBe("video");
+    if (block?.type !== "video") throw new Error("expected a video");
+    expect(block.width).toBe(130);
+    expect(block.styles.padding).toEqual({
+      top: 0,
+      right: 20,
+      bottom: 0,
+      left: 20,
+    });
+    expect(report.entries[0]).toMatchObject({
+      status: "approximated",
+      note: "Video width 50% was converted to 130px.",
+    });
+  });
+
+  it("resolves a 50% image in an unpadded borderless half column to 150px", () => {
+    const { block, report } = halfColumns(image("50%"));
+
+    expect(block?.type).toBe("image");
+    if (block?.type !== "image") throw new Error("expected an image");
+    expect(block.width).toBe(150);
+    expect(block.styles.padding).toEqual({
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    });
+    expect(report.entries[0]).toMatchObject({
+      status: "approximated",
+      note: "Image width 50% was converted to 150px.",
+    });
+  });
+
+  it("resolves a 50% image against the column inside the section border", () => {
+    const border = {
+      "border-left": "2px solid #000000",
+      "border-right": "2px solid #000000",
+    };
+    const bordered = halfColumns(image("50%"), undefined, border);
+    const padded = halfColumns(
+      image("50%"),
+      { "padding-left": "20px", "padding-right": "20px" },
+      border,
+    );
+
+    expect(bordered.block?.type).toBe("image");
+    expect(padded.block?.type).toBe("image");
+    if (bordered.block?.type !== "image" || padded.block?.type !== "image") {
+      throw new Error("expected images");
+    }
+    // 2px each side leaves 596px. Half is 298, and 50% of that is 149.
+    // 20px of column padding on each side leaves 258px, and 50% of that is 129.
+    expect(bordered.block.width).toBe(149);
+    expect(padded.block.width).toBe(129);
+    expect(bordered.report.entries[0]).toMatchObject({
+      status: "approximated",
+      note: "Image width 50% was converted to 149px.",
+    });
+    expect(padded.report.entries[0]).toMatchObject({
+      status: "approximated",
+      note: "Image width 50% was converted to 129px.",
+    });
+  });
+
+  it("subtracts column padding and the image's own padding once", () => {
+    const { block } = halfColumns(
+      image("50%", { "padding-left": "10px", "padding-right": "10px" }),
+      { "padding-left": "20px", "padding-right": "20px" },
+    );
+
+    expect(block?.type).toBe("image");
+    if (block?.type !== "image") throw new Error("expected an image");
+    // 300px column, 40px of column padding, 20px of module padding: 50% of 240.
+    expect(block.width).toBe(120);
+    expect(block.styles.padding).toEqual({
+      top: 0,
+      right: 30,
+      bottom: 0,
+      left: 30,
+    });
+  });
+
+  it("keeps a fullwidth image full even when its computed width is a percentage", () => {
+    const { block, report } = halfColumns(
+      {
+        type: "mailup-bee-newsletter-modules-image",
+        descriptor: {
+          image: { src: "https://example.com/photo.png", alt: "Photo" },
+          computedStyle: { class: "center fullwidth", width: "50%" },
+        },
+      },
+      { "padding-left": "20px", "padding-right": "20px" },
+    );
+
+    expect(block.type === "image" && block.width).toBe("full");
+    expect(report.entries[0].status).toBe("converted");
+  });
+
+  it("resolves a 50% image in a padded single column to 280px", () => {
+    const { content, report } = imported({
+      columns: [
+        {
+          "grid-columns": 12,
+          style: { "padding-left": "20px", "padding-right": "20px" },
+          modules: [image("50%")],
+        },
+      ],
+    });
+    const section = content.blocks[0];
+    if (section?.type !== "section") throw new Error("expected a section");
+    const block = section.children[0][0];
+
+    expect(block?.type).toBe("image");
+    if (block?.type !== "image") throw new Error("expected an image");
+    expect(block.width).toBe(280);
+    expect(block.styles.padding).toEqual({
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    });
+    expect(section.styles.padding).toEqual({
+      top: 0,
+      right: 20,
+      bottom: 0,
+      left: 20,
+    });
+    expect(report.entries[0]).toMatchObject({
+      status: "approximated",
+      note: "Image width 50% was converted to 280px.",
+    });
+  });
+
+  it("resolves a 50% image in a flattened padded column to 280px", () => {
+    const { content } = imported({
+      columns: [0, 1, 2, 3, 4].map((index) => ({
+        "grid-columns": 3,
+        ...(index === 0
+          ? { style: { "padding-left": "20px", "padding-right": "20px" } }
+          : {}),
+        modules: [
+          index === 0
+            ? image("50%")
+            : {
+                type: "mailup-bee-newsletter-modules-text",
+                descriptor: { text: { html: "<p>Other</p>" } },
+              },
+        ],
+      })),
+    });
+    const block = content.blocks[0];
+
+    expect(block?.type).toBe("image");
+    if (block?.type !== "image") throw new Error("expected an image");
+    expect(block.width).toBe(280);
+    expect(block.styles.padding).toEqual({
+      top: 0,
+      right: 20,
+      bottom: 0,
+      left: 20,
+    });
+  });
+});
+
 describe("image fluidOnMobile", () => {
   function photo(width: string) {
     return {
