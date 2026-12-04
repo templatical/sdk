@@ -728,6 +728,18 @@ describe("convertElement — images", () => {
       });
     });
 
+    it("rounds a fractional CSS pixel width before mapping it", () => {
+      const width = (css: string) =>
+        image(
+          `<img src="https://example.com/image.png" style="width:${css}" />`,
+          600,
+        ).block.width;
+      expect(width("120.5px")).toBe(121);
+      expect(width("120.4px")).toBe(120);
+      expect(width("+120px")).toBe(120);
+      expect(width("599.6px")).toBe("full");
+    });
+
     it("falls back to the width attribute for an invalid CSS length", () => {
       const { block } = image(
         '<img src="https://example.com/image.png" width="300" style="width:120 px" />',

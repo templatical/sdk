@@ -774,7 +774,10 @@ function resolveImageWidth(
       return px;
     }
     if (index === 1 && !/^\d+(?:\.\d+)?(?:px)?$/i.test(value)) continue;
-    const px = index === 0 ? cssLength(value, room) : parsePxValue(value);
+    // Round before comparing, as every other width path does, so a width
+    // within half a pixel of the room is full and the block holds whole px.
+    const parsed = index === 0 ? cssLength(value, room) : parsePxValue(value);
+    const px = parsed === null ? null : Math.round(parsed);
     if (px !== null && px >= 0)
       return room !== undefined && px >= room ? "full" : px;
   }
