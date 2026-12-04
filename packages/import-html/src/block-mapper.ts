@@ -688,7 +688,7 @@ function resolveImageWidth(
   room: number | undefined,
   notes: string[],
 ): ImageBlock["width"] {
-  for (const raw of values) {
+  for (const [index, raw] of values.entries()) {
     const value = (raw ?? "").trim();
     if (!value) continue;
     if (value.toLowerCase() === "auto") {
@@ -716,7 +716,8 @@ function resolveImageWidth(
       );
       return px;
     }
-    const px = parsePxValue(value);
+    const px =
+      index === 0 ? (cssLength(value, room) ?? 0) : parsePxValue(value);
     if (px > 0) return room !== undefined && px >= room ? "full" : px;
   }
   return "full";
@@ -724,7 +725,7 @@ function resolveImageWidth(
 
 /** A CSS percentage's numeric share, or null for a different syntax. */
 function cssPercent(value: string): number | null {
-  const match = value.match(/^\+?(\d+(?:\.\d+)?|\.\d+)\s*%$/);
+  const match = value.match(/^\+?(\d+(?:\.\d+)?|\.\d+)%$/);
   return match ? parseFloat(match[1]) : null;
 }
 
@@ -744,7 +745,7 @@ function cssLength(
   if (share !== null) {
     return room === undefined ? null : (room * share) / 100;
   }
-  const px = text.match(/^\+?(\d+(?:\.\d+)?|\.\d+)\s*px$/i);
+  const px = text.match(/^\+?(\d+(?:\.\d+)?|\.\d+)px$/i);
   return px ? parseFloat(px[1]) : null;
 }
 
@@ -819,12 +820,15 @@ function isZeroLength(value: string | undefined): boolean {
 }
 
 /** A zero CSS length: unitless, a percentage, or a length unit (never `0s`, `0fr`). */
-const ZERO_LENGTH =
-  /^[+-]?(?:0*\.0+|0+)(px|em|rem|ex|rex|ch|rch|cap|rcap|ic|ric|lh|rlh|vw|vh|vi|vb|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|cqw|cqh|cqi|cqb|cqmin|cqmax|cm|mm|q|in|pt|pc|%)?$/i;
+const ZERO_LENGTH = new RegExp(
+  `^[+-]?(?:0+(?:\\.0+)?|\\.0+)(?:${CSS_LENGTH_UNITS.join("|")}|%)?$`,
+  "i",
+);
 
 /**
  * The height an image a zero max-width draws at no width still takes: its
- * style height, else its height attribute. `auto` and no height are 0.
+ * style height, else its height attribute, plus vertical padding and margins.
+ * `auto` and no height contribute 0.
  */
 function zeroWidthImageHeight($img: Cheerio<Element>): number {
   const styles = getStyles($img);
@@ -847,9 +851,12 @@ function zeroWidthImageHeight($img: Cheerio<Element>): number {
   // border-box height, which can't be smaller than the padding itself.
   const padding = readPaddingFromStyles(styles);
   const vertical = padding.top + padding.bottom;
-  return (styles["box-sizing"] ?? "").trim().toLowerCase() === "border-box"
-    ? Math.max(content, vertical)
-    : content + vertical;
+  const boxHeight =
+    (styles["box-sizing"] ?? "").trim().toLowerCase() === "border-box"
+      ? Math.max(content, vertical)
+      : content + vertical;
+  const margin = verticalMargins(styles);
+  return Math.max(0, margin.top + boxHeight + margin.bottom);
 }
 
 /** A zero-width image that still takes vertical space, as a spacer of that height. */

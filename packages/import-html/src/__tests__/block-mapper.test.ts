@@ -1,6 +1,7 @@
 import { load } from "cheerio";
 import { describe, expect, it } from "vitest";
 import { expectLinear } from "./expectLinear";
+import { CSS_LENGTH_UNITS } from "../style-parser";
 import {
   applyFontStylesToParagraphs,
   convertElement,
@@ -490,6 +491,27 @@ describe("convertElement — images", () => {
         status: "approximated",
         note: "Image width +50% imported as 300px, which keeps its size on a phone.",
       });
+    });
+
+    it("uses a signed CSS pixel width before the width attribute", () => {
+      const { block, entry } = image(
+        '<img src="https://example.com/image.png" width="300" style="width:+120px" />',
+        600,
+      );
+      expect(block.width).toBe(120);
+      expect(entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "converted",
+      });
+    });
+
+    it("falls back to the width attribute for an invalid CSS length", () => {
+      const { block } = image(
+        '<img src="https://example.com/image.png" width="300" style="width:120 px" />',
+        600,
+      );
+      expect(block.width).toBe(300);
     });
 
     it("keeps the padding warning intact when min-width leaves the mapped width full", () => {
@@ -1271,6 +1293,43 @@ describe("convertElement — <hr> by what it draws", () => {
 });
 
 describe("skippedElementEntry", () => {
+  it("rejects whitespace inside CSS lengths while keeping adjacent zero units", () => {
+    for (const maximum of ["0 px", "0 %"]) {
+      const { $, $el } = firstEl(
+        `<img src="https://example.com/image.png" style="width:300px;max-width:${maximum}" />`,
+        "img",
+      );
+      expect(skippedElementEntry($el, $, 600)).toBeUndefined();
+      const { block } = convertElement($el, $, 600)!;
+      expect(block.type === "image" && block.width).toBe(300);
+    }
+    for (const maximum of ["0px", "0%"]) {
+      const { $, $el } = firstEl(
+        `<img src="https://example.com/image.png" style="width:300px;max-width:${maximum}" />`,
+        "img",
+      );
+      expect(skippedElementEntry($el, $, 600)?.status).toBe("skipped");
+    }
+  });
+
+  it("skips zero max-width in every supported length unit, but not time or grid units", () => {
+    for (const unit of CSS_LENGTH_UNITS) {
+      const { $, $el } = firstEl(
+        `<img src="https://example.com/image.png" style="width:300px;max-width:0${unit}" />`,
+        "img",
+      );
+      expect(skippedElementEntry($el, $, 600)?.status).toBe("skipped");
+    }
+    for (const unit of ["s", "fr"]) {
+      const { $, $el } = firstEl(
+        `<img src="https://example.com/image.png" style="width:300px;max-width:0${unit}" />`,
+        "img",
+      );
+      expect(skippedElementEntry($el, $, 600)).toBeUndefined();
+      const { block } = convertElement($el, $, 600)!;
+      expect(block.type === "image" && block.width).toBe(300);
+    }
+  });
   it("skips an <img> that a zero max-width draws at no width", () => {
     const { $, $el } = firstEl(
       '<img src="x" style="width:300px;max-width:0px" />',

@@ -1802,6 +1802,46 @@ describe("convertHtmlTemplate — zero-width images", () => {
     }
   });
 
+  it("includes vertical image margins in bare and linked zero-width spacers", () => {
+    for (const [html, sourceTag] of [
+      [
+        '<img src="https://example.com/z.png" style="width:300px;max-width:0;height:40px;margin:10px 0" />',
+        "img",
+      ],
+      [
+        '<a href="/"><img src="https://example.com/z.png" style="width:300px;max-width:0;height:40px;margin:10px 0" /></a>',
+        "a",
+      ],
+    ] as const) {
+      const { content, report } = convertHtmlTemplate(doc(html));
+      expect(findBlock(content.blocks, "spacer")?.height).toBe(60);
+      expect(
+        report.entries.find((entry) => entry.sourceTag === sourceTag),
+      ).toEqual({
+        sourceTag,
+        templaticalBlockType: "spacer",
+        status: "approximated",
+        note: "The image's max-width of zero draws it at no width; its 60px height imported as a spacer.",
+      });
+    }
+    const plain = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/z.png" style="max-width:0;height:40px" />',
+      ),
+    );
+    expect(findBlock(plain.content.blocks, "spacer")?.height).toBe(40);
+    const negative = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/z.png" style="max-width:0;height:40px;margin:10px 0;margin-top:-50px" />',
+      ),
+    );
+    expect(findBlock(negative.content.blocks, "spacer")).toBeUndefined();
+    expect(
+      negative.report.entries.find((entry) => entry.sourceTag === "img")
+        ?.status,
+    ).toBe("skipped");
+  });
+
   it("keeps the other image of a two-image link", () => {
     const { content, report } = convertHtmlTemplate(
       doc(

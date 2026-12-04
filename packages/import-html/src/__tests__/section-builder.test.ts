@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { load } from "cheerio";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { processTable } from "../section-builder";
 import { convertHtmlTemplate } from "../converter";
 import type { Block, SectionBlock } from "@templatical/types";
@@ -116,6 +116,69 @@ describe("processTable — promoted packaging", () => {
 });
 
 describe("processTable — fixed-width content inside a full-width band", () => {
+  it("reports outer image spread only on sections that received it", () => {
+    const near = (label: string, image: string) =>
+      `<table role="presentation" width="480" style="width:100%" background="https://cdn.example/${image}.png"><tr><td>` +
+      `<table role="presentation" width="480"><tr><td><p>${label}</p></td></tr></table>` +
+      "</td></tr></table>";
+    const plain = (label: string) =>
+      `<table role="presentation" width="480"><tr><td><p>${label}</p></td></tr></table>`;
+    const outer = (inner: string) =>
+      '<table role="presentation" width="100%" background="https://cdn.example/outer.png"><tr><td>' +
+      inner +
+      "</td></tr></table>";
+    const spread =
+      "A background image behind 2 sections was applied to each of them — Templatical has no multi-section band.";
+
+    const mostlyNear = runTable(
+      outer(near("One", "near-one") + near("Two", "near-two") + plain("Three")),
+      false,
+      480,
+    );
+    const nearSections = mostlyNear.blocks as SectionBlock[];
+    expect(
+      nearSections.map((section) => section.wrapper?.backgroundImage?.url),
+    ).toEqual([
+      "https://cdn.example/near-one.png",
+      "https://cdn.example/near-two.png",
+      "https://cdn.example/outer.png",
+    ]);
+    const nearNotes = mostlyNear.entries
+      .filter((entry) => entry.templaticalBlockType === "section")
+      .map((entry) => entry.note);
+    expect(nearNotes[0]).toContain(
+      "The outer band background image https://cdn.example/outer.png was dropped",
+    );
+    expect(nearNotes[1]).toContain(
+      "The outer band background image https://cdn.example/outer.png was dropped",
+    );
+    expect(nearNotes.every((note) => !note?.includes("applied to each"))).toBe(
+      true,
+    );
+
+    const mostlyOuter = runTable(
+      outer(near("One", "near-one") + plain("Two") + plain("Three")),
+      false,
+      480,
+    );
+    expect(
+      (mostlyOuter.blocks as SectionBlock[]).map(
+        (section) => section.wrapper?.backgroundImage?.url,
+      ),
+    ).toEqual([
+      "https://cdn.example/near-one.png",
+      "https://cdn.example/outer.png",
+      "https://cdn.example/outer.png",
+    ]);
+    const outerNotes = mostlyOuter.entries
+      .filter((entry) => entry.templaticalBlockType === "section")
+      .map((entry) => entry.note);
+    expect(outerNotes[0]).toContain(
+      "The outer band background image https://cdn.example/outer.png was dropped",
+    );
+    expect(outerNotes[0]).not.toContain("applied to each");
+    expect(outerNotes.slice(1)).toEqual([spread, spread]);
+  });
   it("puts band padding on a data-table fallback before a layout section", () => {
     const { content, report } = convertHtmlTemplate(`<body>
       <table width="100%" bgcolor="#eeeeee"><tr><td style="padding:20px 0 30px">
@@ -870,6 +933,66 @@ describe("extractCellBlocks — inline formatting stays in the text around it", 
 });
 
 describe("extractCellBlocks — a button cell is one whose whole content is the link", () => {
+  it("reports skipped images on the same side of the button as their DOM position", () => {
+    const { blocks, entries } = runCell(
+      '<img src="https://cdn.test/a.png" style="width:300px;max-width:0">' +
+        '<span><img src="https://cdn.test/b.png" style="width:0"></span>' +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        '<span><img src="https://cdn.test/c.png" style="width:300px;max-width:0.01%"></span>',
+      'style="background:#0b7285;padding:14px"',
+      600,
+    );
+    expect(blocks.map((block) => block.type)).toEqual(["button"]);
+    expect(
+      entries.slice(0, 4).map((entry) => [entry.sourceTag, entry.note]),
+    ).toEqual([
+      ["img", "The image's max-width of zero draws nothing."],
+      ["img", "The image's width 0 draws nothing in its column."],
+      ["td", undefined],
+      ["img", "The image's max-width 0.01% draws nothing in its column."],
+    ]);
+  });
+
+  it("does not search descendants again for each skipped button-cell image", () => {
+    const image =
+      '<img src="https://cdn.test/pixel.png" style="width:300px;max-width:0">';
+    const original = Array.prototype.indexOf;
+    let imagePositionLookups = 0;
+    const indexOf = vi
+      .spyOn(Array.prototype, "indexOf")
+      .mockImplementation(function (
+        this: unknown[],
+        value: unknown,
+        fromIndex?: number,
+      ) {
+        if (
+          typeof value === "object" &&
+          value !== null &&
+          "name" in value &&
+          value.name === "img"
+        ) {
+          imagePositionLookups++;
+        }
+        return original.call(this, value, fromIndex);
+      });
+    try {
+      const { blocks, entries } = runCell(
+        image.repeat(50) +
+          '<a href="https://shop.test/buy">Buy</a>' +
+          image.repeat(50),
+        'style="background:#0b7285;padding:14px"',
+        600,
+      );
+      expect(blocks.map((block) => block.type)).toEqual(["button"]);
+      expect(entries.filter((entry) => entry.sourceTag === "img")).toHaveLength(
+        100,
+      );
+    } finally {
+      indexOf.mockRestore();
+    }
+    expect(imagePositionLookups).toBe(0);
+  });
+
   it("converts a padded cell holding nothing but the anchor to one button", () => {
     const { blocks, entries } = runCell(
       '<a href="https://events.test/claim">Claim your seat</a>',

@@ -879,25 +879,20 @@ function extractCellBlocks(
     // The button keeps only the link, so each image that draws nothing is
     // reported where it sits, before or after the button's own entry.
     const anchor = btn.anchor[0];
-    const nodes = $cell.find("*").toArray();
-    const anchorAt = nodes.indexOf(anchor);
-    const images = $cell
-      .find("img")
-      .toArray()
-      .map((node) => ({
-        at: nodes.indexOf(node),
-        entry: skippedElementEntry(
-          $(node) as unknown as Cheerio<Element>,
-          $,
-          inner,
-        ),
-      }));
-    const skippedEntries = (side: typeof images): ImportReportEntry[] =>
-      side
-        .map((image) => image.entry)
-        .filter((entry): entry is ImportReportEntry => entry !== undefined);
-    const before = skippedEntries(images.filter((i) => i.at < anchorAt));
-    const after = skippedEntries(images.filter((i) => i.at > anchorAt));
+    const before: ImportReportEntry[] = [];
+    const after: ImportReportEntry[] = [];
+    let passedAnchor = false;
+    for (const node of $cell.find("*").toArray()) {
+      if (node === anchor) {
+        passedAnchor = true;
+        continue;
+      }
+      if (node.name !== "img") continue;
+      // cellButton has already established that every image here is skipped.
+      (passedAnchor ? after : before).push(
+        skippedElementEntry($(node) as unknown as Cheerio<Element>, $, inner)!,
+      );
+    }
     entries.push(
       ...before,
       {
@@ -1253,6 +1248,7 @@ export function processTable(
         // still sits on the wrapper.
         const droppedBand: number[] = [];
         const droppedOuter: { index: number; note: string }[] = [];
+        const appliedImage: number[] = [];
         let sectionIndex = 0;
         for (const [blockIndex, block] of descended.entries()) {
           const top =
@@ -1300,6 +1296,7 @@ export function processTable(
               ...(image ? { backgroundImage: image } : {}),
               fullWidth: true,
             };
+            if (image) appliedImage.push(sectionIndex);
           }
           if (fixedRoomBand) {
             if (top || bottom) {
@@ -1340,9 +1337,10 @@ export function processTable(
           entry.status = "approximated";
           entry.note = entry.note ? `${entry.note} ${note}` : note;
         }
-        if (band.image && sectionEntries.length > 1) {
-          const note = `A background image behind ${sectionEntries.length} sections was applied to each of them — Templatical has no multi-section band.`;
-          for (const entry of sectionEntries) {
+        if (appliedImage.length > 1) {
+          const note = `A background image behind ${appliedImage.length} sections was applied to each of them — Templatical has no multi-section band.`;
+          for (const index of appliedImage) {
+            const entry = sectionEntries[index];
             entry.status = "approximated";
             entry.note = entry.note ? `${entry.note} ${note}` : note;
           }
