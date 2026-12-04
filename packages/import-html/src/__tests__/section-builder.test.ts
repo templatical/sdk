@@ -116,6 +116,32 @@ describe("processTable — promoted packaging", () => {
 });
 
 describe("processTable — fixed-width content inside a full-width band", () => {
+  it("uses a signed positive CSS width to retain the fixed content room", () => {
+    const { blocks, entries } = runTable(
+      '<table role="presentation" width="100%" bgcolor="#eeeeee"><tr><td style="padding:10px 20px">' +
+        '<table role="presentation" width="480" style="width:+480px"><tr><td><img src="https://cdn.example/hero.png" width="480" /></td></tr></table>' +
+        "</td></tr></table>",
+      false,
+      480,
+    );
+    const section = blocks[0] as SectionBlock;
+    expect(section.children[0][0]).toMatchObject({
+      type: "image",
+      width: "full",
+    });
+    expect(section.wrapper?.padding).toEqual({
+      top: 10,
+      right: 0,
+      bottom: 10,
+      left: 0,
+    });
+    expect(
+      entries.find((entry) => entry.templaticalBlockType === "section")?.note,
+    ).toBe(
+      "The band cell's horizontal inset (left 20px, right 20px) was dropped: MJML caps a full-width wrapper with side padding.",
+    );
+  });
+
   it("reports outer image spread only on sections that received it", () => {
     const near = (label: string, image: string) =>
       `<table role="presentation" width="480" style="width:100%" background="https://cdn.example/${image}.png"><tr><td>` +
@@ -178,6 +204,73 @@ describe("processTable — fixed-width content inside a full-width band", () => 
     );
     expect(outerNotes[0]).not.toContain("applied to each");
     expect(outerNotes.slice(1)).toEqual([spread, spread]);
+  });
+
+  it("merges an outer image into a padding-only inner wrapper while keeping its padding", () => {
+    const { blocks, entries } = runTable(
+      '<table role="presentation" width="100%" bgcolor="#111111" background="https://cdn.example/outer.png"><tr><td>' +
+        '<table role="presentation" width="480"><tr><td width="100%" bgcolor="#222222" style="padding:10px 0">' +
+        '<table role="presentation" width="480" background="https://cdn.example/hero.png"><tr><td><p>Copy</p></td></tr></table>' +
+        "</td></tr></table></td></tr></table>",
+      false,
+      480,
+    );
+    const section = blocks[0] as SectionBlock;
+    expect(section.backgroundImage?.url).toBe("https://cdn.example/hero.png");
+    expect(section.wrapper?.backgroundImage?.url).toBe(
+      "https://cdn.example/outer.png",
+    );
+    expect(section.wrapper?.backgroundColor).toBeUndefined();
+    expect(section.wrapper?.padding).toEqual({
+      top: 10,
+      right: 0,
+      bottom: 10,
+      left: 0,
+    });
+    expect(
+      entries.find((entry) => entry.templaticalBlockType === "section")?.note,
+    ).not.toContain("outer band background image");
+  });
+
+  it("puts outer image parser and spread notes only on sections that received that image", () => {
+    const near = (label: string, image: string) =>
+      `<table role="presentation" width="480" style="width:100%" background="https://cdn.example/${image}.png"><tr><td>` +
+      `<table role="presentation" width="480"><tr><td><p>${label}</p></td></tr></table>` +
+      "</td></tr></table>";
+    const plain = (label: string) =>
+      `<table role="presentation" width="480"><tr><td><p>${label}</p></td></tr></table>`;
+    const { blocks, entries } = runTable(
+      '<table role="presentation" width="100%" style="background-image:url(https://cdn.example/outer.png),url(https://cdn.example/extra.png)"><tr><td>' +
+        near("Near", "near") +
+        near("Same", "outer") +
+        plain("Plain") +
+        "</td></tr></table>",
+      false,
+      480,
+    );
+    expect(
+      (blocks as SectionBlock[]).map(
+        (section) => section.wrapper?.backgroundImage?.url,
+      ),
+    ).toEqual([
+      "https://cdn.example/near.png",
+      "https://cdn.example/outer.png",
+      "https://cdn.example/outer.png",
+    ]);
+    const notes = entries
+      .filter((entry) => entry.templaticalBlockType === "section")
+      .map((entry) => entry.note ?? "");
+    expect(notes[0]).toContain(
+      "outer band background image https://cdn.example/outer.png was dropped",
+    );
+    expect(notes[0]).not.toContain("extra.png");
+    expect(notes[0]).not.toContain("Section background has 2 layers");
+    expect(notes[0]).not.toContain("applied to each");
+    for (const note of notes.slice(1)) {
+      expect(note).toContain("Section background has 2 layers");
+      expect(note).toContain("2 sections");
+      expect(note).not.toContain("was dropped");
+    }
   });
   it("puts band padding on a data-table fallback before a layout section", () => {
     const { content, report } = convertHtmlTemplate(`<body>
@@ -1029,6 +1122,12 @@ describe("extractCellBlocks — a button cell is one whose whole content is the 
     expect(
       entries.filter((entry) => entry.templaticalBlockType !== "section"),
     ).toEqual([
+      {
+        sourceTag: "hr",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "The divider draws no line and takes no space.",
+      },
       { sourceTag: "td", templaticalBlockType: "button", status: "converted" },
     ]);
   });

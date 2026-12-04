@@ -493,6 +493,40 @@ describe("convertElement — images", () => {
       });
     });
 
+    it("resolves CSS percentage width against the column before image padding", () => {
+      const { block, entry } = image(
+        '<img src="https://example.com/hero.png" width="300" style="width:50%;padding:0 20px" />',
+        600,
+      );
+      expect(block.width).toBe(300);
+      expect(block.styles.padding).toEqual({
+        top: 0,
+        right: 20,
+        bottom: 0,
+        left: 20,
+      });
+      expect(entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image width 50% imported as 300px, which keeps its size on a phone.",
+      });
+    });
+
+    it("reports a CSS percentage that overflows the image's padded room", () => {
+      const { block, entry } = image(
+        '<img src="https://example.com/hero.png" style="width:95%;padding:0 20px" />',
+        600,
+      );
+      expect(block.width).toBe("full");
+      expect(entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image width 95% exceeds its 560px padded room; imported as full width.",
+      });
+    });
+
     it("uses a signed CSS pixel width before the width attribute", () => {
       const { block, entry } = image(
         '<img src="https://example.com/image.png" width="300" style="width:+120px" />',

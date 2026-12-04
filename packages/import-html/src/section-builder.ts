@@ -15,6 +15,7 @@ import type {
 } from "@templatical/types";
 import {
   columnDivsOf,
+  cssLength,
   convertElement,
   convertHtmlFallback,
   isBlankCell,
@@ -887,8 +888,8 @@ function extractCellBlocks(
         passedAnchor = true;
         continue;
       }
-      if (node.name !== "img") continue;
-      // cellButton has already established that every image here is skipped.
+      if (node.name !== "img" && node.name !== "hr") continue;
+      // cellButton established that every image and divider here is skipped.
       (passedAnchor ? after : before).push(
         skippedElementEntry($(node) as unknown as Cheerio<Element>, $, inner)!,
       );
@@ -1029,13 +1030,16 @@ function isFullBleedWidth($el: Cheerio<Element>): boolean {
 function fixedContentWidth($el: Cheerio<Element>): boolean {
   return (
     parsePxValue($el.attr("width")) > 0 ||
-    parsePxValue(getStyles($el).width) > 0
+    (cssLength(getStyles($el).width, undefined) ?? 0) > 0
   );
 }
 
 /** CSS width is the displayed width when both it and the legacy attr exist. */
 function displayedFixedWidth($el: Cheerio<Element>): number {
-  return parsePxValue(getStyles($el).width ?? $el.attr("width"));
+  const style = getStyles($el).width;
+  return style === undefined
+    ? parsePxValue($el.attr("width"))
+    : (cssLength(style, undefined) ?? 0);
 }
 
 /** The shared fixed width of a painted viewport band's content tables. */
@@ -1275,12 +1279,21 @@ export function processTable(
             ) {
               lost.push(`colour ${band.color}`);
             }
-            if (
-              image &&
-              JSON.stringify(block.wrapper.backgroundImage) !==
+            if (image) {
+              if (
+                JSON.stringify(block.wrapper.backgroundImage) ===
                 JSON.stringify(image)
-            ) {
-              lost.push(`background image ${image.url}`);
+              ) {
+                appliedImage.push(sectionIndex);
+              } else if (
+                !block.wrapper.backgroundImage &&
+                !block.wrapper.backgroundColor
+              ) {
+                block.wrapper.backgroundImage = image;
+                appliedImage.push(sectionIndex);
+              } else {
+                lost.push(`background image ${image.url}`);
+              }
             }
             if (lost.length > 0) {
               droppedOuter.push({
@@ -1317,7 +1330,8 @@ export function processTable(
           sectionIndex += 1;
         }
         if (band.image && band.image.notes.length > 0) {
-          for (const entry of sectionEntries) {
+          for (const index of appliedImage) {
+            const entry = sectionEntries[index];
             entry.status = "approximated";
             entry.note = [entry.note, ...band.image.notes]
               .filter(Boolean)

@@ -679,14 +679,15 @@ export function convertInlineRun(
  * intrinsic size, which this block cannot store, so its stated attribute
  * width is an approximation. No width or `100%` is `"full"`, as is a px width
  * that reaches `room`, the column less the image's side padding, when the
- * caller knows it. A percentage under 100% becomes px of `room` and pushes a
- * note, since a px width keeps its size on a phone where a percentage shrinks
- * with the column; with no `room` to resolve against it is `"full"`.
+ * caller knows it. A percentage under 100% becomes px of the containing
+ * column and pushes a note, since a px width keeps its size on a phone where
+ * a percentage shrinks with the column; with no basis it is `"full"`.
  */
 function resolveImageWidth(
   values: (string | undefined)[],
   room: number | undefined,
   notes: string[],
+  percentBasis: number | undefined,
 ): ImageBlock["width"] {
   for (const [index, raw] of values.entries()) {
     const value = (raw ?? "").trim();
@@ -703,14 +704,19 @@ function resolveImageWidth(
     const share = cssPercent(value);
     if (share !== null) {
       if (share <= 0 || share >= 100) return "full";
-      if (room === undefined) {
+      if (percentBasis === undefined) {
         notes.push(
           `Image width ${value} has no known column to resolve against; imported as full width.`,
         );
         return "full";
       }
-      const px = Math.round((room * share) / 100);
-      if (px >= room) return "full";
+      const px = Math.round((percentBasis * share) / 100);
+      if (room !== undefined && px >= room) {
+        notes.push(
+          `Image width ${value} exceeds its ${room}px padded room; imported as full width.`,
+        );
+        return "full";
+      }
       notes.push(
         `Image width ${value} imported as ${px}px, which keeps its size on a phone.`,
       );
@@ -735,7 +741,7 @@ function cssPercent(value: string): number | null {
  * or a percentage with no known room, so a cap that resolves below 1px still
  * counts as a cap.
  */
-function cssLength(
+export function cssLength(
   value: string | undefined,
   room: number | undefined,
 ): number | null {
@@ -754,7 +760,7 @@ function unresolvedCssMinimum(value: string): boolean {
   if (cssPercent(value) !== null) return true;
   const unit = value.match(/^\+?(?:\d+(?:\.\d+)?|\.\d+)([a-z]+)$/i)?.[1];
   if (unit) return CSS_LENGTH_UNITS.includes(unit.toLowerCase());
-  return /^(?:auto|min-content|max-content|stretch|fit-content(?:\(.+\))?|(?:calc|min|max|clamp|var|env)\(.+\))$/i.test(
+  return /^(?:min-content|max-content|stretch|fit-content(?:\(.+\))?|(?:calc|min|max|clamp|var|env)\(.+\))$/i.test(
     value,
   );
 }
@@ -827,18 +833,13 @@ const ZERO_LENGTH = new RegExp(
 
 /**
  * The height an image a zero max-width draws at no width still takes: its
- * style height, else its height attribute, plus vertical padding and margins.
+ * valid style height, else its height attribute, plus vertical padding,
+ * borders and margins.
  * `auto` and no height contribute 0.
  */
 function zeroWidthImageHeight($img: Cheerio<Element>): number {
   const styles = getStyles($img);
-  const style = (styles.height ?? "").trim();
-  const height = Math.max(
-    0,
-    style
-      ? Math.round(cssLength(style, undefined) ?? 0)
-      : parsePxValue($img.attr("height")),
-  );
+  const height = imageDeclaredHeight(styles, $img.attr("height"));
   // CSS resolves max(min-height, min(height, max-height)); a px or zero
   // max-height caps the room the image takes.
   const maximum = cssLength(styles["max-height"], undefined);
@@ -847,10 +848,14 @@ function zeroWidthImageHeight($img: Cheerio<Element>): number {
     capped,
     cssLength(styles["min-height"], undefined) ?? 0,
   );
-  // Vertical padding takes room too: outside the content box, or inside a
-  // border-box height, which can't be smaller than the padding itself.
+  // Vertical padding and borders take room too: outside the content box, or
+  // inside a border-box height, which can't be smaller than their sum.
   const padding = readPaddingFromStyles(styles);
-  const vertical = padding.top + padding.bottom;
+  const vertical =
+    padding.top +
+    padding.bottom +
+    hrSide(styles, "top").width +
+    hrSide(styles, "bottom").width;
   const boxHeight =
     (styles["box-sizing"] ?? "").trim().toLowerCase() === "border-box"
       ? Math.max(content, vertical)
@@ -859,11 +864,32 @@ function zeroWidthImageHeight($img: Cheerio<Element>): number {
   return Math.max(0, margin.top + boxHeight + margin.bottom);
 }
 
+/** A CSS height overrides the HTML hint when valid, including auto and zero. */
+function imageDeclaredHeight(
+  styles: Record<string, string>,
+  attribute: string | undefined,
+): number {
+  const style = (styles.height ?? "").trim();
+  const resolved = cssLength(style, undefined);
+  if (resolved !== null) return Math.max(0, Math.round(resolved));
+  if (style.toLowerCase() === "auto" || unresolvedCssMinimum(style)) return 0;
+  return Math.max(0, parsePxValue(attribute));
+}
+
+/** Whether a zero-width image's top or bottom border paints a visible line. */
+function imageHasPaintedBorder(styles: Record<string, string>): boolean {
+  return (["top", "bottom"] as const).some((side) => {
+    const border = hrSide(styles, side);
+    return border.width > 0 && border.drawn;
+  });
+}
+
 /** A zero-width image that still takes vertical space, as a spacer of that height. */
 function zeroWidthImageSpacer(
   height: number,
   sourceTag: string,
   cause: string,
+  paintedBorder: boolean,
 ): { block: Block; entry: ImportReportEntry } {
   return {
     block: createSpacerBlock({
@@ -874,7 +900,7 @@ function zeroWidthImageSpacer(
       sourceTag,
       templaticalBlockType: "spacer",
       status: "approximated",
-      note: `The image's ${cause} draws it at no width; its ${height}px height imported as a spacer.`,
+      note: `The image's ${cause} draws it at no width; its ${height}px height imported as a spacer.${paintedBorder ? " The image's painted border was dropped." : ""}`,
     },
   };
 }
@@ -957,6 +983,7 @@ function convertImage(
     [styles.width, $el.attr("width")],
     imageRoom,
     notes,
+    room,
   );
   const widthNoteIndex = notes.length > 0 ? notes.length - 1 : null;
   const constrained = constrainImageWidth(
@@ -1013,12 +1040,8 @@ function convertImage(
   }
   // The style wins over the attribute, as it does in a browser: a responsive
   // `<img height="300" style="height: auto">` is shown at its aspect ratio, so
-  // no height is pinned. "auto" parses to 0, which reads the same way.
-  const heightStyle = (styles.height ?? "").trim();
-  const height =
-    (heightStyle
-      ? parsePxValue(heightStyle)
-      : parsePxValue($el.attr("height"))) || undefined;
+  // no height is pinned. An invalid CSS height leaves the attribute in effect.
+  const height = imageDeclaredHeight(styles, $el.attr("height")) || undefined;
   const href = (link?.url ?? "").trim();
   // A percentage radius resolves against the shown width, and only when the
   // template stated one.
@@ -1080,7 +1103,12 @@ function convertLinkedImage(
   const height = zeroWidthImageHeight($img);
   const cause = zeroWidthCause(getStyles($img), room);
   if (cause !== null && height > 0) {
-    return zeroWidthImageSpacer(height, "a", cause);
+    return zeroWidthImageSpacer(
+      height,
+      "a",
+      cause,
+      imageHasPaintedBorder(getStyles($img)),
+    );
   }
   const { block, notes } = convertImage($img, room, {
     url: $anchor.attr("href") ?? "",
@@ -1877,7 +1905,12 @@ export function convertElement(
     const height = zeroWidthImageHeight($target);
     const cause = zeroWidthCause(styles, room);
     if (cause !== null && height > 0) {
-      return zeroWidthImageSpacer(height, tag, cause);
+      return zeroWidthImageSpacer(
+        height,
+        tag,
+        cause,
+        imageHasPaintedBorder(styles),
+      );
     }
     const { block, notes } = convertImage($target, room);
     return { block, entry: imageEntry(tag, notes) };

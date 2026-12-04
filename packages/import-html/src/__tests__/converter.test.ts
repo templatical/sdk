@@ -1565,7 +1565,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
         report.entries.find((entry) => entry.sourceTag === "img")?.status,
       ).toBe("skipped");
     }
-    for (const minimum of ["2em", "auto", "min-content", "calc(20px + 2em)"]) {
+    for (const minimum of ["2em", "min-content", "calc(20px + 2em)"]) {
       const unresolved = convertHtmlTemplate(
         doc(
           `<img src="https://example.com/seen.png" style="width:300px;max-width:0;min-width:${minimum}" />`,
@@ -1573,6 +1573,21 @@ describe("convertHtmlTemplate — zero-width images", () => {
       );
       expect(findBlock(unresolved.content.blocks, "image")?.width).toBe(300);
     }
+  });
+
+  it("lets an automatic minimum stay at zero under a zero maximum in a table cell", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<table role="presentation"><tr><td><img src="https://example.com/auto.png" style="width:300px;max-width:0;min-width:auto" /></td></tr></table>',
+      ),
+    );
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: null,
+      status: "skipped",
+      note: "The image's max-width of zero draws nothing.",
+    });
   });
 
   it("skips an image whose percentage max-width rounds to zero in its column", () => {
@@ -1802,6 +1817,38 @@ describe("convertHtmlTemplate — zero-width images", () => {
     }
   });
 
+  it("uses the height attribute when an invalid CSS height cannot override it", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/z.png" height="40" style="display:block;max-width:0;height:bogus" />',
+      ),
+    );
+    expect(findBlock(content.blocks, "spacer")?.height).toBe(40);
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: "spacer",
+      status: "approximated",
+      note: "The image's max-width of zero draws it at no width; its 40px height imported as a spacer.",
+    });
+  });
+
+  it("preserves a zero-width image's painted border height as a spacer and reports lost paint", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/frame.png" style="display:block;width:0;height:0;border:4px solid #000" />',
+      ),
+    );
+    expect(findBlock(content.blocks, "spacer")?.height).toBe(8);
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: "spacer",
+      status: "approximated",
+      note: "The image's width 0 draws it at no width; its 8px height imported as a spacer. The image's painted border was dropped.",
+    });
+  });
+
   it("includes vertical image margins in bare and linked zero-width spacers", () => {
     for (const [html, sourceTag] of [
       [
@@ -1848,9 +1895,11 @@ describe("convertHtmlTemplate — zero-width images", () => {
         `<a href="https://example.com">${zero}<img src="https://example.com/kept.png" width="200" /></a>`,
       ),
     );
-    const json = JSON.stringify(content.blocks);
-    expect(json).not.toContain("zero.png");
-    expect(json).toContain("kept.png");
+    expect(JSON.stringify(content.blocks)).not.toContain("zero.png");
+    expect(findBlock(content.blocks, "image")).toMatchObject({
+      src: "https://example.com/kept.png",
+      linkUrl: "https://example.com",
+    });
     expect(report.entries.map((e) => [e.sourceTag, e.status])).toContainEqual([
       "img",
       "skipped",
@@ -1884,8 +1933,9 @@ describe("convertHtmlTemplate — zero-width images", () => {
     );
     const json = JSON.stringify(content.blocks);
     expect(json).not.toContain("zero.png");
-    expect(json).toContain("Shop now");
-    expect(json).toContain("https://example.com/shop");
+    expect(json).toContain(
+      '<a href=\\"https://example.com/shop\\">Shop now</a>',
+    );
     expect(
       report.entries.some(
         (e) =>
