@@ -954,6 +954,12 @@ function styleDeclarations(
       i = end + 1;
       continue;
     }
+    // An escape outside a string is part of an identifier: `ACME\(Sans`
+    // opens no function and `O\'Brien` opens no string.
+    if (c === "\\" && i + 1 < text.length) {
+      current += c + text[++i];
+      continue;
+    }
     if (c === '"' || c === "'") quote = c;
     else if (c === "(") depth++;
     else if (c === ")" && depth > 0) depth--;

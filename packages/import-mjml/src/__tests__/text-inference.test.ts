@@ -566,6 +566,23 @@ describe("table inference", () => {
     expect(split.results[1]!.entry.status).toBe("converted");
   });
 
+  it("reads an escaped parenthesis or quote outside a string as part of the identifier", () => {
+    const paren = convert(
+      '<h2>Offer</h2><table style="font-family:ACME\\(Sans;color:#ff0000"><tr><td>10</td></tr></table>',
+    );
+    expect(paren.results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#ff0000",
+    });
+    const quote = convert(
+      '<h2>Offer</h2><table style="font-family:O\\\'Brien;color:#00ff00"><tr><td>10</td></tr></table>',
+    );
+    expect(quote.results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#00ff00",
+    });
+  });
+
   it("ignores an unclosed comment and a malformed declaration name", () => {
     const { results } = convert(
       '<h2>Offer</h2><table style="b ad:1px;color:#0000ff;/* color:#ff0000"><tr><td>10</td></tr></table>',
