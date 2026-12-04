@@ -261,8 +261,8 @@ describe("checkLiquid", () => {
     const blockFactory = tools
       .split("export function createLiquid()")[1]
       .split("export function createRecipeLiquid()")[0];
-    expect(editor).toContain(
-      'createCustomBlockLiquid(await import("liquidjs"))',
+    expect(editor).toMatch(
+      /import\("liquidjs"\)\.then\(\(liquidjs\) =>\s+createCustomBlockLiquid\(liquidjs\),?\s*\)/,
     );
     expect(editor).not.toMatch(/\bnew Liquid\s*\(/);
     expect(blockFactory).toContain("createCustomBlockLiquid(liquidjs)");

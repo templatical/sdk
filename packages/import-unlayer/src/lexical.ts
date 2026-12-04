@@ -1,5 +1,10 @@
+import { isSafeHtmlUrl } from "@templatical/types";
+
 /** Convert the serialized Lexical state stored by modern Unlayer text blocks. */
-export function lexicalToHtml(state: unknown): string | null {
+export function lexicalToHtml(
+  state: unknown,
+  onDroppedLink: (url: string) => void,
+): string | null {
   try {
     const parsed = typeof state === "string" ? JSON.parse(state) : state;
     if (
@@ -8,7 +13,10 @@ export function lexicalToHtml(state: unknown): string | null {
       !Array.isArray(parsed.root.children)
     )
       return null;
-    return render(parsed.root);
+    const droppedUrls: string[] = [];
+    const html = render(parsed.root, droppedUrls);
+    droppedUrls.forEach(onDroppedLink);
+    return html;
   } catch {
     return null;
   }
@@ -27,7 +35,7 @@ function escape(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-function render(node: unknown): string {
+function render(node: unknown, droppedUrls: string[]): string {
   if (!record(node)) throw new Error("Unreadable Lexical node");
   if (node.type === "text") {
     if (typeof node.text !== "string")
@@ -50,7 +58,9 @@ function render(node: unknown): string {
   if (node.type === "linebreak") return "<br>";
   if (!Array.isArray(node.children))
     throw new Error("Unreadable Lexical children");
-  const children = node.children.map(render).join("");
+  const children = node.children
+    .map((child) => render(child, droppedUrls))
+    .join("");
   switch (node.type) {
     case "paragraph":
       return `<p>${children}</p>`;
@@ -63,14 +73,21 @@ function render(node: unknown): string {
     }
     case "list": {
       const tag = node.tag === "ol" || node.listType === "number" ? "ol" : "ul";
-      return `<${tag}>${children}</${tag}>`;
+      const start =
+        tag === "ol" && Number.isSafeInteger(node.start) && node.start !== 1
+          ? ` start="${node.start}"`
+          : "";
+      return `<${tag}${start}>${children}</${tag}>`;
     }
     case "listitem":
       return `<li>${children}</li>`;
     case "link":
-      return typeof node.url === "string"
-        ? `<a href="${escape(node.url)}">${children}</a>`
-        : children;
+      if (typeof node.url !== "string") return children;
+      if (!isSafeHtmlUrl(node.url, "href")) {
+        droppedUrls.push(node.url);
+        return children;
+      }
+      return `<a href="${escape(node.url)}">${children}</a>`;
     default:
       return children;
   }

@@ -71,7 +71,7 @@ export interface UnlayerBodyValues {
   backgroundImage?: UnlayerBackgroundImage;
   contentWidth?: string;
   contentAlignment?: string;
-  fontFamily?: UnlayerFontFamily;
+  fontFamily?: UnlayerFontFamily | string;
   textColor?: string;
   linkStyle?: UnlayerLinkStyle;
   preheaderText?: string;
@@ -174,7 +174,7 @@ export interface UnlayerContentValues {
   // shared
   containerPadding?: string;
   textAlign?: string;
-  fontFamily?: UnlayerFontFamily;
+  fontFamily?: UnlayerFontFamily | string;
   fontSize?: string;
   fontWeight?: string | number;
   color?: string;

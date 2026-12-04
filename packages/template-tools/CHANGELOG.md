@@ -1,5 +1,47 @@
 # @templatical/template-tools
 
+## 0.64.1
+
+### Patch Changes
+
+- a1b47d1: Fix three `templatical live` defects found in a full review of the live-mode code:
+
+  - With `--fetch`, a busy preferred port no longer sends the recipe's request twice. The bridge now binds its port first and runs the first fetch once, and every request waits for that fetch, so a page still never loads the sheet without the fetched state. Before, the port fallback started a second bridge, and both sent the request; a recipe that uses `POST` hit the endpoint twice.
+  - Editing a note (`PUT /annotations/<id>`) finds the note after the request body arrives. A `DELETE` of an earlier note, or a reload that consumes notes, landing while the body was in flight made the edit overwrite another note or leave an empty slot in the list. A note consumed that way now answers `404`.
+  - `--port` must be a whole number from 0 to 65535. Any other value is a usage error (exit 2) with a message naming the flag, instead of Node's raw `ERR_SOCKET_BAD_PORT`.
+
+- 959714e: Fix template-tools defects found in a full review of the package:
+
+  - `validate` reports a section column that isn't an array (`children: [null]`) instead of skipping it, and a block `type` that names an inherited object key (`toString`) gets the unknown-type error instead of a crash.
+  - `custom-block validate` no longer reports a false `liquid.unknown-item-key` when a nested `for` loop rebinds the outer loop's variable; the nested loop's `{% else %}` branch is still checked in the outer scope.
+  - `strings import` accepts `ul`, `ol` and `li` in a translation when the default uses the same tag, so a list default round-trips. A list the default doesn't have is still rejected.
+  - Piped output is no longer cut off: the CLI sets the exit code and lets stdout drain instead of exiting at once, which truncated a large `render` result at 64 KiB.
+  - A value flag given no operand, or followed by another option (`--cwd` at the end, `--format --json`), is a usage error (exit 2) naming the flag, instead of silently using the default; `edit` with a trailing `--cwd` edited the current directory. Write a value that starts with `-` as `--flag=value`.
+  - `edit` writes the template through a temporary file in the same directory and renames it into place, so a failed write no longer leaves an empty or partial template. The replacement keeps the file's permissions (the temporary file is created owner-only, so other users never see the new contents early), and a symbolic link is written through to its target instead of being replaced by a regular file.
+  - `import` detects Stripo from real `class` attributes (not `data-class`, and unquoted values count), classifies JSON exports from the parsed object so a class name inside a JSON string isn't read as Stripo, and treats a `.json` file that isn't valid JSON as undetected.
+  - `@templatical/import-stripo`'s `detectStripoKind` reads unquoted `class` values and no longer reads `data-class` as `class`, matching how the template-tools CLI routes a file to the Stripo converter.
+
+- 7f72b89: `strings import` applies the last entry with text when a strings file lists the same field more than once, instead of aborting the whole import on the second entry's precondition. An entry without text never replaces a translation; it is reported as skipped.
+- Updated dependencies [28626d4]
+- Updated dependencies [312d7c8]
+- Updated dependencies [12e880b]
+- Updated dependencies [c208ff7]
+- Updated dependencies [dd1621c]
+- Updated dependencies [a9a0166]
+- Updated dependencies [959714e]
+- Updated dependencies [7f72b89]
+  - @templatical/import-chamaileon@0.64.1
+  - @templatical/import-stripo@0.64.1
+  - @templatical/import-topol@0.64.1
+  - @templatical/import-unlayer@0.64.1
+  - @templatical/quality@0.64.1
+  - @templatical/renderer@0.64.1
+  - @templatical/types@0.64.1
+  - @templatical/import-mjml@0.64.1
+  - @templatical/import-html@0.64.1
+  - @templatical/import-beefree@0.64.1
+  - @templatical/import-easy-email-pro@0.64.1
+
 ## 0.64.0
 
 ### Patch Changes
