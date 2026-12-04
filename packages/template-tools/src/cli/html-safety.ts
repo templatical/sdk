@@ -12,7 +12,11 @@ const ALLOWED_TAGS = new Set([
   "a",
   "br",
   "span",
+  "ul",
+  "ol",
+  "li",
 ]);
+const LIST_TAGS = new Set(["ul", "ol", "li"]);
 
 interface Markup {
   /** Every opening and closing tag name, lower-cased. */
@@ -124,12 +128,20 @@ function scanMarkup(html: string): Markup {
  */
 export function isSafeTranslationHtml(html: string, source = ""): boolean {
   const markup = scanMarkup(html);
-  if (markup.unterminated || markup.tags.some((tag) => !ALLOWED_TAGS.has(tag)))
+  const sourceMarkup = scanMarkup(source);
+  const sourceTags = new Set(sourceMarkup.tags);
+  if (
+    markup.unterminated ||
+    markup.tags.some(
+      (tag) =>
+        !ALLOWED_TAGS.has(tag) || (LIST_TAGS.has(tag) && !sourceTags.has(tag)),
+    )
+  )
     return false;
-  const sourceComments = new Set(scanMarkup(source).comments);
+  const sourceComments = new Set(sourceMarkup.comments);
   if (markup.comments.some((comment) => !sourceComments.has(comment)))
     return false;
-  const sourceStyles = new Set(scanMarkup(source).styles);
+  const sourceStyles = new Set(sourceMarkup.styles);
   if (markup.styles.some((style) => !sourceStyles.has(style))) return false;
   let safe = true;
   const parser = new Parser({

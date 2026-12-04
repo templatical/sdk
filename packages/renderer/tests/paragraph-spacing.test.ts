@@ -141,3 +141,41 @@ describe("per-block paragraph spacing", () => {
     );
   });
 });
+
+describe("paragraph spacing from stored JSON", () => {
+  function withGap(gap: unknown): ParagraphBlock {
+    const block = paragraph("<p>One.</p><p>Two.</p>");
+    (block as { paragraphSpacing?: unknown }).paragraphSpacing = gap;
+    return block;
+  }
+
+  it("keeps a fractional gap exact in a valid class name", async () => {
+    const content = contentWith(withGap(4.5));
+    const mjml = await renderToMjml(content);
+
+    expect(mjml).toContain('css-class="tpl-rich-text tpl-rich-text-4_5"');
+    expect(mjml).toContain(".tpl-rich-text-4_5 p { margin: 0 0 4.5px; }");
+    expect(paragraphTags(await compile(content))[0]).toContain(
+      "margin: 0 0 4.5px",
+    );
+  });
+
+  it.each([
+    ["a string", "1}</mj-style><mj-raw>X</mj-raw><mj-style>"],
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+    ["an object", { gap: 4 }],
+  ])("uses the built-in gap for %s", async (_label, gap) => {
+    const mjml = await renderToMjml(contentWith(withGap(gap)), {
+      allowHtmlBlocks: false,
+    });
+
+    expect(mjml).not.toContain("<mj-raw>");
+    expect(mjml).toContain(
+      `css-class="tpl-rich-text tpl-rich-text-${RICH_TEXT_SPACING.paragraphGap}"`,
+    );
+    expect(mjml.match(/\.tpl-rich-text-[^\s]+ p \{/g)).toEqual([
+      `.tpl-rich-text-${RICH_TEXT_SPACING.paragraphGap} p {`,
+    ]);
+  });
+});

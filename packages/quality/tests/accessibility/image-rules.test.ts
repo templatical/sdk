@@ -55,10 +55,47 @@ describe("a11y.img-alt-is-filename", () => {
   });
 
   it("does not fire for descriptive alt", () => {
-    const block = createImageBlock({ src: "x.png", alt: "Spring sale 30% off" });
+    const block = createImageBlock({
+      src: "x.png",
+      alt: "Spring sale 30% off",
+    });
     expect(issuesFor(block, "a11y.img-alt-is-filename")).toEqual([]);
   });
 
+  it("does not classify a descriptive sentence by a filename prefix", () => {
+    for (const alt of [
+      "Screenshot of the account settings page",
+      "Untitled painting by the featured artist",
+      "Untitled portrait of a garden",
+    ]) {
+      const block = createImageBlock({ src: "x.png", alt });
+      expect(issuesFor(block, "a11y.img-alt-is-filename")).toEqual([]);
+    }
+  });
+
+  it("still flags a generated filename label", () => {
+    for (const alt of [
+      "Screenshot.png",
+      "IMG_1234",
+      "Untitled-1",
+      "Untitled (1)",
+    ]) {
+      const block = createImageBlock({ src: "x.png", alt });
+      expect(issuesFor(block, "a11y.img-alt-is-filename")).toEqual([
+        {
+          blockId: block.id,
+          ruleId: "a11y.img-alt-is-filename",
+          severity: "warning",
+          message: `Alt text looks like a filename ("${alt}").`,
+          suggestion:
+            "Replace with a short description of what the image conveys.",
+          reference:
+            "https://docs.templatical.com/quality/accessibility/rule-catalog#images",
+          fix: undefined,
+        },
+      ]);
+    }
+  });
 });
 
 describe("a11y.img-alt-too-long", () => {
@@ -91,7 +128,9 @@ describe("a11y.img-decorative-needs-empty-alt", () => {
       alt: "ignored",
       decorative: true,
     });
-    expect(issuesFor(block, "a11y.img-decorative-needs-empty-alt")).toHaveLength(1);
+    expect(
+      issuesFor(block, "a11y.img-decorative-needs-empty-alt"),
+    ).toHaveLength(1);
   });
 
   it("does not fire when decorative + empty alt", () => {
@@ -214,6 +253,42 @@ describe("a11y.img-linked-no-context", () => {
     expect(
       issuesFor(block, "a11y.img-linked-no-context", { locale: "de" }),
     ).toEqual([]);
+  });
+
+  it("does not split a decomposed action verb across a combining mark", () => {
+    // NFD of "VİEW": "I" + U+0307 is not a letter, so a raw split yields "vi"/"ew".
+    const alt = "VİEW".normalize("NFD");
+    expect(alt).toBe("VI\u0307EW");
+    const view = createImageBlock({ src: "x.png", alt, linkUrl: "/shop" });
+    expect(issuesFor(view, "a11y.img-linked-no-context")).toEqual([]);
+
+    const open = createImageBlock({
+      src: "x.png",
+      alt: "öffnen".normalize("NFD"),
+      linkUrl: "/shop",
+    });
+    expect(issuesFor(open, "a11y.img-linked-no-context")).toEqual([]);
+  });
+
+  it("still flags a decomposed alt that has no action verb", () => {
+    const block = createImageBlock({
+      src: "x.png",
+      alt: "Café photo".normalize("NFD"),
+      linkUrl: "/shop",
+    });
+    expect(issuesFor(block, "a11y.img-linked-no-context")).toEqual([
+      {
+        blockId: block.id,
+        ruleId: "a11y.img-linked-no-context",
+        severity: "warning",
+        message:
+          "Linked image alt describes the image but not the link destination.",
+        suggestion: "Include where the link goes (e.g. 'Buy spring sale').",
+        reference:
+          "https://docs.templatical.com/quality/accessibility/rule-catalog#images",
+        fix: undefined,
+      },
+    ]);
   });
 
   it("does not fire for German action verb under locale=en (cross-locale)", () => {

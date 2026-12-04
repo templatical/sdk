@@ -2,8 +2,8 @@
 /**
  * Materialize a tiny vanilla consumer (just an HTML page that calls `init()`)
  * into a temp directory, then build + pack the editor and install the tarball
- * into that consumer. Playwright's webServer command then runs `vite` against
- * the materialized directory. Combined with the smoke spec this catches the
+ * into that consumer and run the consumer's production build. Playwright's
+ * webServer command then runs `vite preview` on that build. Combined with the smoke spec this catches the
  * duplicate-Vue-reactivity-instance class of regression — the editor renders
  * chrome but every interaction silently no-ops — exactly as a real consumer
  * would experience it.
@@ -64,9 +64,9 @@ try {
     }
   }
 
-  // The dev server the smoke runs against never resolves an `import()` it
-  // doesn't reach, so a consumer's production build is the only place an
-  // undeclared optional import fails. A bare import also resolves from every
+  // A dev server never resolves an `import()` it doesn't reach, so a
+  // consumer's production build is the only place an undeclared optional
+  // import fails. A bare import also resolves from every
   // ancestor node_modules, so the build proves nothing once an optional peer is
   // in one of them. Check those
   // folders the way a bundler does, not with Node's resolver: it also reads

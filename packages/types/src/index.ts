@@ -56,6 +56,7 @@ export {
   TITLE_LINE_HEIGHT,
   PARAGRAPH_LINE_HEIGHT,
   RICH_TEXT_SPACING,
+  resolveParagraphGap,
   BORDER_CORNERS,
   BORDER_SIDES,
   toBorderCss,

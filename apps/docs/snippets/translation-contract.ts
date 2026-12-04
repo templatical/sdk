@@ -1,5 +1,6 @@
 import type {
   CustomBlockDefinition,
+  LocalizedText,
   Operation,
   SyntaxPreset,
   TemplateContent,
@@ -76,7 +77,11 @@ export declare function localeStrings(
     blockId?: string;
     doNotTranslate?: readonly string[];
   },
-): { strings: LocaleString[]; tokens: Record<string, string[]> };
+): {
+  strings: LocaleString[];
+  tokens: Record<string, string[]>;
+  targets: Record<string, LocalizedText | null>;
+};
 
 export declare function applyLocaleStrings(
   content: TemplateContent,
@@ -87,11 +92,16 @@ export declare function applyLocaleStrings(
     syntax: SyntaxPreset;
     tokens: Record<string, string[]>;
     doNotTranslate?: readonly string[];
+    targets?: Record<string, LocalizedText | null>;
   },
 ): {
   operations: Operation[];
   rejected: {
     id: string;
-    reason: "tags_changed" | "unknown_field" | "not_translatable";
+    reason:
+      | "tags_changed"
+      | "unknown_field"
+      | "not_translatable"
+      | "target_changed";
   }[];
 };

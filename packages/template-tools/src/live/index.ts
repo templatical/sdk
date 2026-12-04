@@ -47,7 +47,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 //
 // Kept in step automatically by scripts/sync-pins.mjs at release time.
 // tests/cdn-pin.test.ts is the safety net that fails CI if it ever drifts.
-export const EDITOR_VERSION = "0.64.0";
+export const EDITOR_VERSION = "0.64.1";
 
 export const DEFAULT_PORT = 4747;
 export const WORKING_DIR = ".templatical";
@@ -661,10 +661,17 @@ export function startBridge({
     return { ok: true, clients: clients.size, consumed, mode: "template" };
   }
 
+  // Every request waits for the first fetch, so a page never shows a sheet
+  // without the fetched state. The fetch itself runs only once the port is
+  // bound: a busy preferred port makes `startBridgePreferring` start a second
+  // bridge, and a fetch before `listen` would send the recipe's request twice.
+  let firstFetch: Promise<void> = Promise.resolve();
+
   const server = createServer(async (req, res) => {
     const method = req.method ?? "GET";
 
     try {
+      await firstFetch;
       // Inside the try: a target such as `//[` throws, and an unhandled
       // rejection here would end the bridge process.
       const { pathname } = new URL(req.url ?? "/", "http://localhost");
@@ -871,17 +878,27 @@ export function startBridge({
 
       const noteId = annotationIdFromPath(pathname);
       if (noteId && (method === "PUT" || method === "DELETE")) {
+        if (method === "DELETE") {
+          const index = state.annotations.findIndex(
+            (note) => note.id === noteId,
+          );
+          if (index < 0) {
+            noteNotFound(res);
+            return;
+          }
+          state.annotations.splice(index, 1);
+          res.writeHead(204).end();
+          return;
+        }
+        // Find the note after the body arrives: a DELETE or a consuming reload
+        // can change the list while it does, and an index found earlier then
+        // points at another note or past the end.
+        const body = await readJsonBody(req);
         const index = state.annotations.findIndex((note) => note.id === noteId);
         if (index < 0) {
           noteNotFound(res);
           return;
         }
-        if (method === "DELETE") {
-          state.annotations.splice(index, 1);
-          res.writeHead(204).end();
-          return;
-        }
-        const body = await readJsonBody(req);
         const parsed = readNoteText(body?.text);
         if ("error" in parsed) {
           res.writeHead(400, { "content-type": "text/plain" });
@@ -926,20 +943,21 @@ export function startBridge({
     }
   });
 
-  // The first fetch lands before the page can load, so it never shows a
-  // sheet without the fetched state.
-  const ready =
-    fetchOption && customBlockPath ? refreshFetched() : Promise.resolve();
-
-  return ready.then(
-    () =>
-      new Promise<BridgeHandle>((resolvePromise, rejectPromise) => {
-        // listen() reports failures (e.g. EADDRINUSE) as an 'error' event, not a
-        // throw — without this the error would be unhandled and crash the process.
-        const onListenError = (err: Error) => rejectPromise(err);
-        server.once("error", onListenError);
-        server.listen(port, "127.0.0.1", () => {
-          server.removeListener("error", onListenError);
+  return new Promise<void>((resolveListen, rejectListen) => {
+    // listen() reports failures (e.g. EADDRINUSE) as an 'error' event, not a
+    // throw — without this the error would be unhandled and crash the process.
+    const onListenError = (err: Error) => rejectListen(err);
+    server.once("error", onListenError);
+    server.listen(port, "127.0.0.1", () => {
+      server.removeListener("error", onListenError);
+      resolveListen();
+    });
+  }).then(() => {
+    firstFetch =
+      fetchOption && customBlockPath ? refreshFetched() : Promise.resolve();
+    return firstFetch.then(
+      () =>
+        new Promise<BridgeHandle>((resolvePromise) => {
           const address = server.address();
           const actualPort =
             typeof address === "object" && address !== null
@@ -960,9 +978,16 @@ export function startBridge({
                 server.close(() => r());
               }),
           });
-        });
-      }),
-  );
+        }),
+      (err: unknown) =>
+        new Promise<never>((_resolve, rejectPromise) => {
+          server.close(() => rejectPromise(err));
+          // close() waits for open connections, and one still sending its
+          // headers would hold the startup error until the headers timeout.
+          server.closeAllConnections();
+        }),
+    );
+  });
 }
 
 export interface PreferringHandle extends BridgeHandle {

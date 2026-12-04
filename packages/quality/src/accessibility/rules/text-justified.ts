@@ -81,7 +81,14 @@ function styleValues(html: string): string[] {
 function isJustified(style: string): boolean {
   return splitDeclarations(style).some((decl) => {
     const match = TEXT_ALIGN_DECL.exec(decodeHtmlEntities(decl));
-    return match !== null && match[1].trim().toLowerCase() === "justify";
+    if (match === null) return false;
+    // `!important` is a flag, not part of the alignment value.
+    const value = match[1]
+      .trim()
+      .replace(/\s*!\s*important$/i, "")
+      .trim()
+      .toLowerCase();
+    return value === "justify";
   });
 }
 

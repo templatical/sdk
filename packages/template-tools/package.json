@@ -1,7 +1,7 @@
 {
   "name": "@templatical/template-tools",
   "description": "CLI and library for Templatical email templates — validate, render, edit, import, and live-preview",
-  "version": "0.64.0",
+  "version": "0.64.1",
   "bin": {
     "templatical": "./dist/bin.js"
   },
@@ -12,7 +12,7 @@
     "@templatical/types": "workspace:*",
     "ajv": "^8.20.0",
     "htmlparser2": "^12.0.0",
-    "liquidjs": "^10.30.1"
+    "liquidjs": "^10.31.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

@@ -1,10 +1,10 @@
 {
   "name": "@templatical/types",
   "description": "Shared TypeScript types, block factory functions, and event emitter for Templatical email editor",
-  "version": "0.64.0",
+  "version": "0.64.1",
   "bugs": "https://github.com/templatical/sdk/issues",
   "devDependencies": {
-    "liquidjs": "^10.30.1",
+    "liquidjs": "^10.31.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },

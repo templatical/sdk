@@ -1,3 +1,4 @@
+import mjml2html from "mjml";
 import { describe, expect, it } from "vitest";
 import {
   createButtonBlock,
@@ -413,7 +414,7 @@ describe("renderToMjml", () => {
     expect(mjml).toContain('lang="en&quot;&gt;&lt;script&gt;"');
   });
 
-  it("renders decorative image with empty alt and role=presentation", async () => {
+  it("renders a decorative image with an empty alt and no role", async () => {
     const content = createDefaultTemplateContent();
     content.blocks = [
       createImageBlock({
@@ -425,7 +426,12 @@ describe("renderToMjml", () => {
     const mjml = await renderToMjml(content);
     expect(mjml).toContain('alt=""');
     expect(mjml).not.toContain('alt="ignored"');
-    expect(mjml).toContain('role="presentation"');
+    // mj-image accepts no `role`: soft validation drops it and strict throws.
+    // An empty alt is what marks the image decorative.
+    expect(mjml).not.toContain("role=");
+    await expect(
+      mjml2html(mjml, { validationLevel: "strict" }),
+    ).resolves.toMatchObject({ errors: [] });
   });
 
   it("uses default jsDelivr URL for social icons", async () => {

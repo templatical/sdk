@@ -56,6 +56,7 @@ onClickOutside(pickerRef, () => {
     <div class="tpl:max-h-56 tpl:overflow-y-auto tpl:py-1">
       <button
         v-if="currentFolderId !== null"
+        type="button"
         class="tpl:flex tpl:w-full tpl:items-center tpl:gap-1.5 tpl:px-3 tpl:py-1.5 tpl:text-left tpl:text-xs tpl:transition-colors tpl:duration-100"
         style="color: var(--tpl-text)"
         @click="emit('select', null)"
@@ -66,6 +67,7 @@ onClickOutside(pickerRef, () => {
       <button
         v-for="folder in flattenFolders(folders)"
         :key="folder.id"
+        type="button"
         class="tpl:flex tpl:w-full tpl:items-center tpl:gap-1.5 tpl:py-1.5 tpl:pr-3 tpl:text-left tpl:text-xs tpl:transition-colors tpl:duration-100"
         :style="{
           paddingLeft: `${folder.depth * 16 + 12}px`,

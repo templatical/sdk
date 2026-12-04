@@ -288,6 +288,12 @@ describe("readForeignCssClasses", () => {
     );
   });
 
+  it("excludes the renderer's underscore form of a fractional gap", () => {
+    expect(readForeignCssClasses({ "css-class": "tpl-rich-text-8_5" })).toEqual(
+      [],
+    );
+  });
+
   it("excludes the renderer's full-width button marker", () => {
     expect(
       readForeignCssClasses({
@@ -318,6 +324,10 @@ describe("readParagraphGap", () => {
 
   it("reads a fractional gap", () => {
     expect(readParagraphGap({ "css-class": "tpl-rich-text-8.5" })).toBe(8.5);
+  });
+
+  it("reads the renderer's underscore form of a fractional gap", () => {
+    expect(readParagraphGap({ "css-class": "tpl-rich-text-8_5" })).toBe(8.5);
   });
 
   it("ignores foreign classes sharing the attribute", () => {

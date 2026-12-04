@@ -245,6 +245,16 @@ describe("validateTemplate — unhappy path", () => {
     expect(result.errors[0]).toContain("button");
   });
 
+  it("rejects a block type inherited from Object.prototype", () => {
+    const result = validateTemplate(
+      template([{ id: "x", type: "toString", styles: { padding } }]),
+    );
+    expect(result.valid).toBe(false);
+    expect(result.errors[0]).toContain(
+      'blocks[0] has unknown or missing block type "toString"',
+    );
+  });
+
   it("reports a missing block type as unknown rather than crashing", () => {
     const result = validateTemplate(
       template([{ id: "x", styles: { padding } }]),
@@ -263,6 +273,24 @@ describe("validateTemplate — unhappy path", () => {
 });
 
 describe("validateTemplate — nested blocks", () => {
+  it("rejects a null section column", () => {
+    const result = validateTemplate(
+      template([
+        {
+          id: "sec_1",
+          type: "section",
+          columns: "1",
+          styles: { padding },
+          children: [null],
+        },
+      ]),
+    );
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain(
+      "blocks[0] (section)/children/0 must be array",
+    );
+  });
+
   it("reports errors inside a section column with a precise path", () => {
     const result = validateTemplate(
       template([

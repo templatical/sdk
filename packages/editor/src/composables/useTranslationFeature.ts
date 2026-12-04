@@ -362,6 +362,7 @@ export function useTranslationFeature(
             syntax,
             doNotTranslate,
             tokens: extraction.tokens,
+            targets: extraction.targets,
           },
         );
         for (const rejection of applied.rejected)

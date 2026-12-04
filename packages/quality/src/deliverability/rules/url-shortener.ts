@@ -8,6 +8,14 @@ export const meta: RuleMeta = {
   severity: "warning",
 };
 
+/** Same host shape `normalizedHost` produces, so option casing and `www.` match. */
+function normalizedShortenerHost(entry: string): string {
+  return entry
+    .trim()
+    .toLowerCase()
+    .replace(/^www\./, "");
+}
+
 export const urlShortener: Rule = {
   meta,
   template(content, opts): RuleHit[] {
@@ -17,9 +25,13 @@ export const urlShortener: Rule = {
       if (!url) continue;
       const host = normalizedHost(url);
       if (
-        opts.deliverability.shortenerHosts.some(
-          (entry) => host === entry || host.endsWith(`.${entry}`),
-        )
+        opts.deliverability.shortenerHosts.some((entry) => {
+          const shortener = normalizedShortenerHost(entry);
+          return (
+            shortener !== "" &&
+            (host === shortener || host.endsWith(`.${shortener}`))
+          );
+        })
       ) {
         hits.push({ blockId: occ.blockId, params: { host } });
       }

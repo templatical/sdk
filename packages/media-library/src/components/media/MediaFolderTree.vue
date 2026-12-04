@@ -55,6 +55,7 @@ function cancelCreate(): void {
   >
     <!-- All Images root -->
     <button
+      type="button"
       class="tpl:flex tpl:w-full tpl:items-center tpl:gap-2 tpl:px-3 tpl:py-2 tpl:text-left tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150"
       :style="{
         backgroundColor:
@@ -110,6 +111,7 @@ function cancelCreate(): void {
     <!-- New folder button -->
     <button
       v-if="!isCreating && canCreateFolder"
+      type="button"
       class="tpl:flex tpl:w-full tpl:items-center tpl:gap-2 tpl:px-3 tpl:py-2 tpl:text-left tpl:text-xs tpl:transition-all tpl:duration-150"
       style="color: var(--tpl-text-muted)"
       @click="startCreateFolder"
@@ -124,6 +126,7 @@ function cancelCreate(): void {
     <!-- Frequently Used -->
     <button
       v-if="hasFrequentlyUsed"
+      type="button"
       data-testid="media-frequently-used"
       class="tpl:flex tpl:w-full tpl:items-center tpl:gap-2 tpl:border-t tpl:px-3 tpl:py-2 tpl:text-left tpl:text-xs tpl:font-medium tpl:transition-all tpl:duration-150"
       :style="{
