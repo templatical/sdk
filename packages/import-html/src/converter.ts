@@ -1,6 +1,7 @@
 import { load } from "cheerio";
 import type { CheerioAPI, Cheerio } from "cheerio";
-import type { Element } from "domhandler";
+import { isTag } from "domhandler";
+import type { AnyNode, Element } from "domhandler";
 import {
   canonicalFontStack,
   createDefaultTemplateContent,
@@ -15,7 +16,7 @@ import {
   skippedElementEntry,
   walkContentNodes,
 } from "./block-mapper";
-import { processTable } from "./section-builder";
+import { fixedWidthInsideBand, processTable } from "./section-builder";
 import {
   backgroundShorthandColor,
   parseColor,
@@ -63,19 +64,57 @@ function emptyPadding() {
   return { top: 0, right: 0, bottom: 0, left: 0 };
 }
 
-function readPreheader($: CheerioAPI): string | undefined {
-  // Convention: a hidden <div> at the very top with `display:none` containing
-  // the preheader text. Match if it appears in the first ~3 children of body.
+function readPreheader(
+  $: CheerioAPI,
+): { text: string; node: Element } | undefined {
+  // A hidden text container near the top can carry preheader copy. A table
+  // is layout content, even when hidden inline for a mobile-only media rule.
   const candidates = $("body")
     .children()
     .slice(0, 5)
     .filter((_, el) => {
+      if (
+        el.tagName.toLowerCase() === "table" ||
+        $(el).find("table").length > 0
+      )
+        return false;
       const styles = parseStyleAttribute($(el).attr("style"));
       return (styles.display ?? "").toLowerCase() === "none";
     });
   if (candidates.length === 0) return undefined;
   const text = $(candidates[0]).text().trim();
-  return text || undefined;
+  return text ? { text, node: candidates[0] } : undefined;
+}
+
+/** Remove only topmost hidden regions, so each skipped source is reported once. */
+function removeHiddenContent(
+  $: CheerioAPI,
+  entries: ImportReportEntry[],
+  preheaderNode: Element | undefined,
+): void {
+  const stack: AnyNode[] = $("body").contents().toArray().reverse();
+  while (stack.length > 0) {
+    const node = stack.pop()!;
+    if (!isTag(node)) continue;
+    const $el = $(node) as Cheerio<Element>;
+    const display = parseStyleAttribute($el.attr("style")).display?.trim();
+    if (/^none$/i.test(display ?? "")) {
+      if (node !== preheaderNode) {
+        // The skipped-entry shape matches the other elements discarded before conversion.
+        entries.push({
+          sourceTag: node.tagName.toLowerCase(),
+          templaticalBlockType: null,
+          status: "skipped",
+          note: "Hidden content was not imported because @media rules that could reveal it are not applied.",
+        });
+      }
+      $el.remove();
+      continue;
+    }
+    for (let i = node.children.length - 1; i >= 0; i--) {
+      stack.push(node.children[i]);
+    }
+  }
 }
 
 /**
@@ -86,6 +125,7 @@ function readPreheader($: CheerioAPI): string | undefined {
 function extractSettings(
   $: CheerioAPI,
   linkUnderline: boolean | undefined,
+  preheaderText: string | undefined,
 ): TemplateContent["settings"] {
   const $body = $("body");
   const bodyStyles = parseStyleAttribute($body.attr("style"));
@@ -95,15 +135,18 @@ function extractSettings(
     parseColor(backgroundShorthandColor(bodyStyles.background)) ||
     "#ffffff";
 
-  // Width heuristic: outermost table width attr, or ".container" width style.
+  // A painted full-width band uses its fixed content width; otherwise the
+  // outer table width or the 600px default sizes the converted sections.
   const $outerTable = $body.find("table").first();
   const widthAttr = parsePxValue($outerTable.attr("width"));
   const widthStyle = parsePxValue(
     parseStyleAttribute($outerTable.attr("style")).width,
   );
-  const width = widthAttr || widthStyle || 600;
-
-  const preheaderText = readPreheader($);
+  const width =
+    fixedWidthInsideBand($outerTable as Cheerio<Element>, $) ||
+    widthAttr ||
+    widthStyle ||
+    600;
 
   return {
     width,
@@ -201,69 +244,77 @@ function processBody(
    * document: content sitting before a nested table lands after it.
    */
   const walkContainer = ($container: Cheerio<Element>): void => {
-    walkContentNodes($container, $, collectLoose, ($inner, innerTag) => {
-      if (innerTag === "table") {
-        // Flush loose content accumulated BEFORE this table so it keeps its
-        // source position, mirroring the top-level walk. Without this, the
-        // table is appended immediately while leading siblings are flushed
-        // only after the walk — reordering the document.
+    walkContentNodes(
+      $container,
+      $,
+      collectLoose,
+      ($inner, innerTag) => {
+        if (innerTag === "table") {
+          // Flush loose content accumulated BEFORE this table so it keeps its
+          // source position, mirroring the top-level walk. Without this, the
+          // table is appended immediately while leading siblings are flushed
+          // only after the walk — reordering the document.
+          flushLoose();
+          blocks.push(
+            ...processTable($inner, $, entries, warnings, false, "", bodyWidth),
+          );
+          return;
+        }
+
+        if (isTableContainer($inner, innerTag)) {
+          walkContainer($inner);
+          return;
+        }
+
+        const skipped = skippedElementEntry($inner, $, bodyWidth);
+        if (skipped) {
+          entries.push(skipped);
+          return;
+        }
+        const r = convertElement($inner, $, bodyWidth);
+        if (r) {
+          entries.push(r.entry);
+          pendingLoose.push(r.block);
+        }
+      },
+      bodyWidth,
+    );
+  };
+
+  walkContentNodes(
+    $body,
+    $,
+    collectLoose,
+    ($child, tag) => {
+      if (tag === "table") {
         flushLoose();
         blocks.push(
-          ...processTable($inner, $, entries, warnings, false, "", bodyWidth),
+          ...processTable($child, $, entries, warnings, false, "", bodyWidth),
         );
         return;
       }
 
-      if (isTableContainer($inner, innerTag)) {
-        walkContainer($inner);
+      // Containers like a wrapping <div> with table children: descend.
+      if (isTableContainer($child, tag)) {
+        flushLoose();
+        walkContainer($child);
+        flushLoose();
         return;
       }
 
-      const skipped = skippedElementEntry($inner, $);
+      const skipped = skippedElementEntry($child, $, bodyWidth);
       if (skipped) {
         entries.push(skipped);
         return;
       }
-      const r = convertElement($inner, $, bodyWidth);
+      const r = convertElement($child, $, bodyWidth);
       if (r) {
         entries.push(r.entry);
         pendingLoose.push(r.block);
       }
-    });
-  };
-
-  walkContentNodes($body, $, collectLoose, ($child, tag) => {
-    if (tag === "table") {
-      flushLoose();
-      blocks.push(
-        ...processTable($child, $, entries, warnings, false, "", bodyWidth),
-      );
-      return;
-    }
-
-    // Skip hidden preheader divs — already captured in settings.
-    const childStyles = parseStyleAttribute($child.attr("style"));
-    if ((childStyles.display ?? "").toLowerCase() === "none") return;
-
-    // Containers like a wrapping <div> with table children: descend.
-    if (isTableContainer($child, tag)) {
-      flushLoose();
-      walkContainer($child);
-      flushLoose();
-      return;
-    }
-
-    const skipped = skippedElementEntry($child, $);
-    if (skipped) {
-      entries.push(skipped);
-      return;
-    }
-    const r = convertElement($child, $, bodyWidth);
-    if (r) {
-      entries.push(r.entry);
-      pendingLoose.push(r.block);
-    }
-  });
+    },
+    bodyWidth,
+  );
 
   flushLoose();
   return blocks;
@@ -333,7 +384,9 @@ export function convertHtmlTemplate(
   const entries: ImportReportEntry[] = [];
   const warnings: string[] = [];
 
-  const settings = extractSettings($, linkUnderline);
+  const preheader = readPreheader($);
+  removeHiddenContent($, entries, preheader?.node);
+  const settings = extractSettings($, linkUnderline, preheader?.text);
   settings.locale = defaultLanguage(
     $("html").attr("lang")?.trim(),
     options.defaultLocale,

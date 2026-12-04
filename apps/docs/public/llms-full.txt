@@ -14993,13 +14993,13 @@ HTML elements map to Templatical equivalents:
 | `<p>` / text-only `<div>` / `<span>` | `paragraph` | Converted |
 | Text-only `<td>` in a layout table | `paragraph` | Converted |
 | Bare text at body level or directly inside a wrapper | `paragraph` | Converted |
-| `<img>` | `image` | Converted (approximated when a percentage width becomes px; see [Image width](#image-width)) |
-| `<a>` styled as button (background color, padding, border-radius, or `display: inline-block`) | `button` | Converted (approximated when its `line-height` can't be read; see [Button line height](#button-line-height)) |
+| `<img>` | `image` | Converted (approximated when a percentage width becomes px; see [Image width](#image-width)); skipped when a `max-width` of zero, or a percentage `width` or `max-width` that rounds to zero in its column, draws it at no width and no positive `min-width` lifts it, inside a link too (the link's text keeps the link, approximated); with an explicit height, vertical padding, border or vertical margins it becomes a spacer as tall as the room it takes, approximated; a painted border is reported as lost |
+| `<a>` styled as button (background color, padding, border-radius, or `display: inline-block`) | `button` | Converted (approximated when its `line-height` can't be read or visible non-text content inside the link is dropped; see [Button line height](#button-line-height)) |
 | `<a>` (text link) | folded into the surrounding `paragraph` | Converted |
 | `<a>` wrapping an `<img>` | `image` with `linkUrl` | Converted |
 | `<hr>` | `divider`, or `spacer` when it [draws no line](#hr-lines) | Converted (approximated when the width is clamped or unreadable, or a partial-width divider is aligned left or right; skipped when it draws no line and takes no space) |
 | Empty `<td>` with explicit height | `spacer` | Converted |
-| `<td>` whose entire content is one styled text `<a>` | `button` | Converted (cell-as-button pattern; approximated when its `line-height` can't be read) |
+| `<td>` whose entire content is one styled text `<a>` | `button` | Converted (cell-as-button pattern; approximated when its `line-height` can't be read or visible non-text content inside the link is dropped) |
 | `<table>` (layout, multi-row/column) | `section` (one per `<tr>`) | Converted |
 | `<table>` (data table — text-only cells) | `html` | HTML fallback |
 | Unknown / custom elements | `html` | HTML fallback |
@@ -15016,14 +15016,28 @@ A text-only wrapper's `text-align` applies to each `<p>` inside it that states n
 
 | `<img>` width | `ImageBlock.width` | Status |
 |---|---|---|
-| missing, or `100%` | `"full"` | Converted |
-| px, narrower than the image's room | the px number | Converted |
+| missing | `"full"` | Converted |
+| `100%` with no side padding | `"full"` | Converted |
+| content-box `100%` with side padding | `"full"` | Approximated |
+| border-box `100%` with side padding | `"full"` | Converted |
+| border-box `100%` with a side border | `"full"`, which draws as wide as the border took (an image block has no border) | Approximated |
+| more than `100%` that exceeds the image's room | `"full"` | Approximated |
+| content-box px, narrower than the image's room | the px number | Converted |
 | px, as wide as the room or wider | `"full"` | Converted |
-| a percentage under `100%`, such as `50%` | that share of the room in px | Approximated |
+| border-box px, narrower than the image's room | the px number less side padding and border | Converted |
+| a percentage under `100%`, such as `50%` | that share of the containing column in px, or `"full"` if it does not fit the image's room | Approximated |
 
-The `width` attribute is read first, then the `width` style. The image's room is its column's width less the image's left and right padding. Where the room is unknown (an image inside a link that also holds text), a px width stays as written and a percentage is `"full"`, approximated.
+The CSS `width` takes precedence over the `width` attribute; a bare number in the attribute is px. A `width` of `0` or `0%` from either source draws nothing and the image is skipped, unless a positive `min-width` lifts it, in which case it imports at that minimum, approximated. A leading `+` on a CSS percentage or px length is accepted (`width:+50%` in a 600px column becomes 300px; `width:+120px` becomes 120px). Percentages resolve against the containing column before the image's own padding. The image's content room is its column's width less side padding and, for border-box images, side borders. An image in a link that also holds text still uses a known column width: `width:50%` in a 600px column becomes 300px. Only when the column width is unknown does a percentage fall back to `"full"`, approximated; this applies to nonzero percentages. A `0%` width can be lifted by a px `min-width` even without a known column. A px width stays as written.
 
-A `height` style overrides the `height` attribute, as it does in a browser, so `height: auto` leaves the height unset and the image keeps its aspect ratio.
+A percentage `max-width` or `min-width` is a share of the column itself, as in CSS, not of the room. When the image's side padding is as wide as its column, the image can't show at its source width and the entry is approximated with a note.
+
+With `box-sizing:border-box`, the declared width and its constraints include side padding and borders; `ImageBlock.width` holds the content width after subtracting them. For example, `width:80px;padding:0 20px` imports as 40px in a 600px column. If a constraint leaves zero content width, a stated height imports as a spacer, approximated. With `box-sizing:content-box`, the same image imports at 80px.
+
+Width and height constraints accept px lengths and unitless zero; zero in any supported CSS length unit or `%` is also valid, while whitespace between a number and its unit is invalid. Nonzero unitless values, time and grid units (`0s`, `0fr`), and negative minimums are invalid. A zero-width image with a stated height uses its valid `max-height` and `min-height` when imported as a spacer, including signed px values such as `max-height:+10px`.
+
+A skipped zero-width image or zero-height undrawn divider beside a cell-wide link does not stop that link from becoming a button; each gets a skipped report entry. Visible non-text content inside a button link, such as a drawn divider or inline SVG, is dropped and named in the button's approximated report entry. An image with visible width or height still counts as cell content; a link containing an image is split into linked image and text blocks. A zero-width image with a painted border becomes a spacer for its occupied height, with a note that the paint was lost.
+
+A valid `height` style overrides the `height` attribute, as it does in a browser, so `height: auto` leaves the height unset and the image keeps its aspect ratio. An explicit CSS height of zero also leaves the height unset because an image block cannot store zero height; its entry is approximated with a note. An invalid CSS height leaves the attribute in effect.
 
 ### Button line height
 
@@ -15093,9 +15107,9 @@ Any other ratio keeps the equal layout for that cell count and sets [`columnWidt
 
 Table-based emails wrap their real layout in one-cell tables. A row holding a single cell whose content is nothing but tables is descended instead of becoming a section, so the column count is read off the row that declares it. The descent applies only when that cell holds no content beside its tables and the row's `style` sets no background colour, no background image and no padding — a row failing any of those becomes a section of its own, because the section is what carries a row's background and padding.
 
-A fill the descent passes, from the row's `bgcolor`, the cell or the table, carries to the sections below it. So does a background image on the cell or the table; when one lands on more than one section, each of those entries is `approximated` with a note.
+A fill the descent passes, from the row's `bgcolor`, the cell or the table, carries to the sections below it. So does a background image on the cell or the table; when one lands on more than one section, each of those entries is `approximated` with a note. A nearer full-width wrapper keeps its own image and reports a different outer image as dropped. A wrapper with only padding can receive the outer image. Image parser and spread notes apply only to sections carrying that image.
 
-A packaging row whose table or single cell has `width="100%"` (attribute or style), and a background colour or image, and whose every inner table has a fixed px width, is a full-width band. Each section inside it gets `section.wrapper` with that colour and image and `wrapper.fullWidth: true`, so the band runs to the window edge while the content stays at the email width. Fills on the inner tables stay on the sections. A band colour is left off that wrapper when the section keeps its own background image, and that section's report entry is `approximated` with a note: Outlook desktop paints a wrapper colour over the section image. The band image still sits on the wrapper. A band reached from inside a column is not viewport-wide. Page chrome that matches the pattern — an outer `width="100%"` table around a fixed-width content table — becomes a wrapper on each section; `settings.backgroundColor` still comes from the `<body>`.
+A packaging row whose table or single cell has `width="100%"` (attribute or style), and a background colour or image, and whose every inner table has a fixed px width (including a CSS width with a leading `+`), is a full-width band. A pixel `max-width` caps the inner table’s displayed width for the band and its content room. Each section without nearer wrapper paint gets `section.wrapper` with that colour and image and `wrapper.fullWidth: true`, so the band runs to the window edge while the content stays at the email width. Fills on the inner tables stay on the sections. A band colour is left off that wrapper when the section keeps its own background image, and that section's report entry is `approximated` with a note: Outlook desktop paints a wrapper colour over the section image. The band image still sits on the wrapper. A band reached from inside a column is not viewport-wide. Page chrome that matches the pattern — an outer `width="100%"` table around a fixed-width content table — becomes a wrapper on each section; `settings.backgroundColor` still comes from the `<body>`.
 
 ### Gutter rows
 
@@ -15147,12 +15161,13 @@ A spacer renders at its height, so a spacer at a cell's edge takes that side's p
 
 `<style>` blocks are resolved onto matching elements before conversion:
 
-- **Inline styles always win** over rules from `<style>` blocks.
+- **Cascade order** is importance, then selector specificity (ID, then class or attribute, then type), then source order. A normal inline style beats every normal `<style>` rule; an `!important` `<style>` rule beats a normal inline style, and an `!important` inline style beats it back.
 - **`@media` queries are skipped** — they would always apply if flattened. Email is rendered at one viewport in the editor.
 - **`@font-face`, `@keyframes`, `@supports`** are skipped.
 - **Pseudo-classes (`:hover`, `::before`)** are skipped.
 - **External stylesheets (`<link rel="stylesheet">`)** are not fetched.
-- **`!important` markers** are dropped (no specificity conflicts to resolve).
+- **`!important` markers** decide the cascade and are then dropped from the imported values.
+- **Hidden content** — an element hidden with `display: none` is not imported, because `@media` rules that reveal it on a phone are skipped. Each hidden region is reported `skipped`; the hidden preheader is read as the preheader instead.
 
 For best fidelity, inline your styles before importing. Most production marketing emails are already inlined by their sending pipeline.
 
@@ -15160,7 +15175,7 @@ For best fidelity, inline your styles before importing. Most production marketin
 
 Global template settings are extracted from the document:
 
-- **Width** — outermost `<table>` `width` attribute or `style="width:…"`. Defaults to `600`.
+- **Width** — outermost visible `<table>` `width` attribute or `style="width:…"`. When that table is a full-width painted band around fixed-width content tables of one displayed width, the content tables' width after a pixel `max-width` cap. Defaults to `600`.
 - **Background color** — `<body>` `background-color` style, or the colour in its `background` shorthand. Defaults to `#ffffff`.
 - **Background image** — a `<body>` background image (style or `background` attribute) has no Templatical equivalent. It's dropped, and `report.warnings` names it.
 - **Font family** — `<body>` `font-family` style. Defaults to `Arial`. The whole stack carries over, so its fallbacks survive; a stack that is exactly a built-in font's own (`Arial, sans-serif`) is stored as the bare name.

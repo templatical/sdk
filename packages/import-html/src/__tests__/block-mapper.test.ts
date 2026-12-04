@@ -1,6 +1,9 @@
 import { load } from "cheerio";
 import { describe, expect, it } from "vitest";
+import { expectLinear } from "./expectLinear";
+import { CSS_LENGTH_UNITS } from "../style-parser";
 import {
+  applyFontStylesToParagraphs,
   convertElement,
   convertHtmlFallback,
   convertInlineRun,
@@ -10,6 +13,7 @@ import {
   isSpacerCell,
   looksLikeButton,
   skippedElementEntry,
+  walkContentNodes,
 } from "../block-mapper";
 import type { Element } from "domhandler";
 import type { Cheerio } from "cheerio";
@@ -98,6 +102,215 @@ describe("convertElement — paragraphs", () => {
       throw new Error("expected paragraph block");
     expect(r.block.content).toContain("color: #0000ff");
     expect(r.block.content).toContain("font-size: 18px");
+  });
+
+  it("applies a container's font styles only to real paragraphs", () => {
+    // `<pre>` starts with `<p`, so a scan that is not a parsed paragraph
+    // opens on the pre and closes on the following `</p>`.
+    const { $, $el } = firstEl(
+      '<div style="color:#cc0000"><pre>Sample</pre><p>Copy</p></div>',
+      "div",
+    );
+    const r = convertElement($el, $)!;
+    expect(r.entry).toEqual({
+      sourceTag: "div",
+      templaticalBlockType: "paragraph",
+      status: "converted",
+    });
+    if (r.block.type !== "paragraph")
+      throw new Error("expected paragraph block");
+    expect(r.block.content).toBe(
+      '<pre>Sample</pre><p><span style="color: #cc0000">Copy</span></p>',
+    );
+  });
+
+  it("keeps raw-text offsets aligned after non-ASCII text", () => {
+    expect(
+      applyFontStylesToParagraphs(
+        "İ<xmp><p>Example</p></xmp><p>Copy</p>",
+        "color: #cc0000",
+      ),
+    ).toBe(
+      'İ<xmp><p>Example</p></xmp><p><span style="color: #cc0000">Copy</span></p>',
+    );
+  });
+
+  it("does not treat a custom-element name as a raw-text tag", () => {
+    expect(
+      applyFontStylesToParagraphs(
+        "<style-card></style-card><p>Copy</p>",
+        "color: #cc0000",
+      ),
+    ).toBe(
+      '<style-card></style-card><p><span style="color: #cc0000">Copy</span></p>',
+    );
+    expect(
+      applyFontStylesToParagraphs(
+        "<style><p>Example</p></style><p>Copy</p>",
+        "color: #cc0000",
+      ),
+    ).toBe(
+      '<style><p>Example</p></style><p><span style="color: #cc0000">Copy</span></p>',
+    );
+  });
+
+  it("keeps a pre's leading newline beside a styled paragraph", () => {
+    // The HTML parser drops the newline immediately after `<pre>`, so three
+    // source newlines are the fragment `<p>Copy</p><pre>\n\nSample</pre>`.
+    // Styling the paragraph must leave those two newlines in place.
+    const { $, $el } = firstEl(
+      '<div style="color:#cc0000"><p>Copy</p><pre>\n\n\nSample</pre></div>',
+      "div",
+    );
+    const r = convertElement($el, $)!;
+    if (r.block.type !== "paragraph")
+      throw new Error("expected paragraph block");
+    expect(r.block.content).toBe(
+      '<p><span style="color: #cc0000">Copy</span></p><pre>\n\nSample</pre>',
+    );
+  });
+
+  it("does not split a pre that a synthetic paragraph wraps", () => {
+    const { $, $el } = firstEl(
+      '<div style="color:#cc0000"><pre>Sample</pre></div>',
+      "div",
+    );
+    const r = convertElement($el, $)!;
+    if (r.block.type !== "paragraph")
+      throw new Error("expected paragraph block");
+    expect(r.block.content).toBe(
+      '<p><span style="color: #cc0000"><pre>Sample</pre></span></p>',
+    );
+  });
+
+  it("does not style a param or a picture as a paragraph", () => {
+    const { $, $el } = firstEl(
+      '<div style="color:#cc0000">' +
+        '<param name="movie" value="a.swf">' +
+        '<picture><source src="x"></picture>' +
+        "<p>Copy</p></div>",
+      "div",
+    );
+    const r = convertElement($el, $)!;
+    if (r.block.type !== "paragraph")
+      throw new Error("expected paragraph block");
+    expect(r.block.content).toBe(
+      '<param name="movie" value="a.swf">' +
+        '<picture><source src="x"></picture>' +
+        '<p><span style="color: #cc0000">Copy</span></p>',
+    );
+  });
+
+  it("leaves merge tags and entities inside a styled paragraph as written", () => {
+    const { $, $el } = firstEl(
+      '<div style="color:#cc0000"><p>Hello {{ name }} {% if x %} &amp;&nbsp;</p></div>',
+      "div",
+    );
+    const r = convertElement($el, $)!;
+    if (r.block.type !== "paragraph")
+      throw new Error("expected paragraph block");
+    expect(r.block.content).toBe(
+      '<p><span style="color: #cc0000">Hello {{ name }} {% if x %} &amp;&nbsp;</span></p>',
+    );
+  });
+
+  it.each(["script", "style", "textarea", "title", "xmp"])(
+    "leaves paragraph-shaped text in <%s> untouched",
+    (tag) => {
+      const source = `<${tag}><p>Example</p></${tag}><p>Copy</p>`;
+      expect(applyFontStylesToParagraphs(source, "color: #cc0000")).toBe(
+        `<${tag}><p>Example</p></${tag}><p><span style="color: #cc0000">Copy</span></p>`,
+      );
+    },
+  );
+
+  it("keeps plaintext and an unclosed raw-text element literal to the end", () => {
+    expect(
+      applyFontStylesToParagraphs(
+        "<plaintext><p>Example</p><p>Copy</p>",
+        "color: #cc0000",
+      ),
+    ).toBe("<plaintext><p>Example</p><p>Copy</p>");
+    expect(
+      applyFontStylesToParagraphs("<script><p>Example</p>", "color: #cc0000"),
+    ).toBe("<script><p>Example</p>");
+  });
+
+  it.each(["</scripture>", "</script/>", "</script >"])(
+    "does not mistake %s for script text markup",
+    (closeCandidate) => {
+      const source = `<script><p>Example</p>${closeCandidate}<p>Copy</p></script><p>After</p>`;
+      const expected =
+        closeCandidate === "</scripture>"
+          ? `<script><p>Example</p></scripture><p>Copy</p></script><p><span style="color: #cc0000">After</span></p>`
+          : `<script><p>Example</p>${closeCandidate}<p><span style="color: #cc0000">Copy</span></p></script><p><span style="color: #cc0000">After</span></p>`;
+      expect(applyFontStylesToParagraphs(source, "color: #cc0000")).toBe(
+        expected,
+      );
+    },
+  );
+
+  it("wraps paragraph font styles in linear time", () => {
+    expectLinear((n) => {
+      const html =
+        '<p>Copy</p><pre title="a>b">\n\nSample</pre><!-- </p> -->'.repeat(n);
+      return () => applyFontStylesToParagraphs(html, "color: #cc0000");
+    }, 4_000);
+  });
+
+  it("hands the caller one image-only anchor per image and leaves the source tree in place", () => {
+    const html =
+      '<div><a href="https://shop.test/look">' +
+      '<img src="https://cdn.test/one.jpg" alt="One">' +
+      '<img src="https://cdn.test/two.jpg" alt="Two">' +
+      '<img src="https://cdn.test/three.jpg" alt="Three">' +
+      "</a></div>";
+    const $ = load(html);
+    const $host = $("div").first() as unknown as Cheerio<Element>;
+    const before = $("a img")
+      .toArray()
+      .map((el) => $(el).attr("src"));
+    const walked: string[] = [];
+    walkContentNodes(
+      $host,
+      $,
+      () => {
+        throw new Error("image-only split must not emit a text run");
+      },
+      ($child, tag) => {
+        expect(tag).toBe("a");
+        walked.push($child.find("img").attr("src") ?? "");
+        expect($child.find("img")).toHaveLength(1);
+        expect($child.attr("href")).toBe("https://shop.test/look");
+      },
+    );
+    expect(walked).toEqual(before);
+    expect(
+      $("a img")
+        .toArray()
+        .map((el) => $(el).attr("src")),
+    ).toEqual(before);
+  });
+
+  it("splits an image-only link in linear time", () => {
+    expectLinear((n) => {
+      const images = Array.from(
+        { length: n },
+        (_, i) => `<img src="https://cdn.test/${i}.jpg" alt="${i}">`,
+      ).join("");
+      const $ = load(
+        `<div><a href="https://shop.test/look">${images}</a></div>`,
+      );
+      const $host = $("div").first() as unknown as Cheerio<Element>;
+      return () => {
+        walkContentNodes(
+          $host,
+          $,
+          () => undefined,
+          () => undefined,
+        );
+      };
+    }, 24);
   });
 
   it("applies text-align on the <p>", () => {
@@ -224,12 +437,124 @@ describe("convertElement — images", () => {
   });
 
   describe("image width against the column", () => {
+    it("keeps an image a percentage min-width may lift when no column is known", () => {
+      const { $, $el } = firstEl(
+        '<img src="x" style="width:300px;height:40px;max-width:0;min-width:50%" />',
+        "img",
+      );
+      expect(convertElement($el, $, undefined)!.block.type).toBe("image");
+    });
+
+    it("leaves a full-width image with a smaller min-width alone in a fractional column", () => {
+      const { block, entry } = image(
+        '<img src="x" style="width:100%;min-width:100px" />',
+        300.5,
+      );
+      expect(block.width).toBe("full");
+      expect(entry.status).toBe("converted");
+    });
+
+    it("reads a positive sign on a length constraint", () => {
+      expect(
+        image('<img src="x" style="width:300px;max-width:+200px" />', 600).block
+          .width,
+      ).toBe(200);
+      expect(
+        image('<img src="x" style="width:500px;max-width:+50%" />', 600).block
+          .width,
+      ).toBe(300);
+      expect(
+        image('<img src="x" style="width:300px;max-width:-200px" />', 600).block
+          .width,
+      ).toBe(300);
+    });
+
+    it("reads a long zero-like max-width in linear time", () => {
+      expectLinear((n) => {
+        const html = `<img src="x" style="width:300px;max-width:${"0".repeat(n)}x" />`;
+        return () => image(html, 600);
+      }, 20_000);
+    });
+
     function image(html: string, room?: number) {
       const { $, $el } = firstEl(html, "img");
       const { block, entry } = convertElement($el, $, room)!;
       if (block.type !== "image") throw new Error("expected an image block");
       return { block, entry };
     }
+
+    it("maps a border-box image's content width after padding and borders", () => {
+      const borderBox = image(
+        '<img src="https://x.test/image.png" style="box-sizing:border-box;width:80px;padding:0 20px;border:2px solid #000" />',
+        600,
+      );
+      expect(borderBox.block.width).toBe(36);
+      expect(borderBox.block.styles.padding.left).toBe(20);
+
+      const contentBox = image(
+        '<img src="https://x.test/image.png" style="box-sizing:content-box;width:80px;padding:0 20px" />',
+        600,
+      );
+      expect(contentBox.block.width).toBe(80);
+      expect(contentBox.entry.status).toBe("converted");
+    });
+
+    it("resolves border-box width constraints before subtracting its sides", () => {
+      const capped = image(
+        '<img src="https://x.test/image.png" style="box-sizing:border-box;width:120px;max-width:100px;padding:0 20px" />',
+        600,
+      );
+      expect(capped.block.width).toBe(60);
+      expect(capped.entry.status).toBe("converted");
+    });
+
+    it("keeps a border-box image with no content width as a spacer", () => {
+      const { $, $el } = firstEl(
+        '<img src="x" style="box-sizing:border-box;width:60px;max-width:40px;padding:0 20px;height:40px" />',
+        "img",
+      );
+      const result = convertElement($el, $, 600)!;
+      expect(result.block.type).toBe("spacer");
+      if (result.block.type !== "spacer") throw new Error("expected spacer");
+      expect(result.block.height).toBe(40);
+      expect(result.entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "spacer",
+        status: "approximated",
+        note: "The image's max-width 40px draws it at no width; its 40px height imported as a spacer.",
+      });
+
+      const drawn = image(
+        '<img src="x" style="box-sizing:border-box;width:60px;max-width:80px;padding:0 20px;height:40px" />',
+        600,
+      );
+      expect(drawn.block.width).toBe(20);
+      expect(drawn.entry.status).toBe("converted");
+    });
+
+    it("keeps a border-box 100% image full width inside its padding", () => {
+      const full = image(
+        '<img src="https://x.test/image.png" style="box-sizing:border-box;width:100%;padding:0 20px" />',
+        600,
+      );
+      expect(full.block.width).toBe("full");
+      expect(full.entry.status).toBe("converted");
+    });
+
+    it("reports the border a full-width border-box image loses", () => {
+      const full = image(
+        '<img src="https://x.test/image.png" style="box-sizing:border-box;width:100%;padding:0 20px;border:2px solid #000" />',
+        600,
+      );
+      expect(full.block.width).toBe("full");
+      expect(full.block.styles.padding.left).toBe(20);
+      expect(full.entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image side border 4px is not carried; the full-width image draws 560px wide where the source drew 556px.",
+      });
+    });
 
     it("is full at exactly the room inside the image's padding", () => {
       const at = (px: number) =>
@@ -243,6 +568,39 @@ describe("convertElement — images", () => {
       expect(image('<img src="x" width="900" />').block.width).toBe(900);
     });
 
+    it("uses full width when the attribute is not a valid width", () => {
+      expect(
+        image('<img src="https://x.test/image.png" width="bogus" />', 600).block
+          .width,
+      ).toBe("full");
+    });
+
+    it("uses a zero width attribute as the source when min-width lifts it", () => {
+      const lifted = image(
+        '<img src="https://x.test/image.png" width="0" style="min-width:100px" />',
+        600,
+      );
+      expect(lifted.block.width).toBe(100);
+      expect(lifted.entry).toMatchObject({
+        status: "approximated",
+        note: "Image width 0 raised by min-width 100px; imported as 100px, which keeps its size on a phone.",
+      });
+    });
+
+    it("resolves zero percent before an unknown-column fallback", () => {
+      const lifted = image('<img src="x" style="width:0%;min-width:100px" />');
+      expect(lifted.block.width).toBe(100);
+      expect(lifted.entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image width 0% raised by min-width 100px; imported as 100px, which keeps its size on a phone.",
+      });
+      expect(image('<img src="x" style="width:50%" />').block.width).toBe(
+        "full",
+      );
+    });
+
     it("is full at 100%", () => {
       expect(image('<img src="x" width="100%" />', 600).block.width).toBe(
         "full",
@@ -250,6 +608,32 @@ describe("convertElement — images", () => {
       expect(image('<img src="x" style="width:100%" />', 600).block.width).toBe(
         "full",
       );
+    });
+
+    it("approximates CSS auto using the stated width when intrinsic size is unavailable", () => {
+      const sized = image(
+        '<img src="x" width="300" style="width:auto" />',
+        600,
+      );
+      expect(sized.block.width).toBe(300);
+      expect(sized.entry).toMatchObject({
+        status: "approximated",
+        note: expect.stringContaining("intrinsic size"),
+      });
+
+      const unstated = image('<img src="x" style="width:auto" />', 600);
+      expect(unstated.block.width).toBe("full");
+      expect(unstated.entry).toMatchObject({
+        status: "approximated",
+        note: expect.stringContaining("intrinsic size"),
+      });
+
+      const capped = image(
+        '<img src="x" width="900" style="width:auto" />',
+        600,
+      );
+      expect(capped.block.width).toBe("full");
+      expect(capped.entry.status).toBe("approximated");
     });
 
     it("turns a percentage into px of the room, with a note", () => {
@@ -265,6 +649,339 @@ describe("convertElement — images", () => {
       expect(unknown.entry.note).toBe(
         "Image width 50% has no known column to resolve against; imported as full width.",
       );
+    });
+
+    it("uses a signed CSS percentage instead of the width attribute", () => {
+      const { block, entry } = image(
+        '<img src="x" width="120" style="width:+50%" />',
+        600,
+      );
+      expect(block.width).toBe(300);
+      expect(entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image width +50% imported as 300px, which keeps its size on a phone.",
+      });
+    });
+
+    it("resolves CSS percentage width against the column before image padding", () => {
+      const { block, entry } = image(
+        '<img src="https://example.com/hero.png" width="300" style="width:50%;padding:0 20px" />',
+        600,
+      );
+      expect(block.width).toBe(300);
+      expect(block.styles.padding).toEqual({
+        top: 0,
+        right: 20,
+        bottom: 0,
+        left: 20,
+      });
+      expect(entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image width 50% imported as 300px, which keeps its size on a phone.",
+      });
+    });
+
+    it.each(["95%", "100%", "150%"])(
+      "reports a CSS width of %s that overflows the image's padded room",
+      (width) => {
+        const { block, entry } = image(
+          `<img src="https://example.com/hero.png" style="width:${width};padding:0 20px" />`,
+          600,
+        );
+        expect(block.width).toBe("full");
+        expect(entry).toEqual({
+          sourceTag: "img",
+          templaticalBlockType: "image",
+          status: "approximated",
+          note: `Image width ${width} exceeds its 560px padded room; imported as full width.`,
+        });
+      },
+    );
+
+    it("keeps an unpadded 100% CSS width as a plain full-width image", () => {
+      const { block, entry } = image(
+        '<img src="https://example.com/hero.png" style="width:100%" />',
+        600,
+      );
+      expect(block.width).toBe("full");
+      expect(entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "converted",
+      });
+    });
+
+    it("uses a signed CSS pixel width before the width attribute", () => {
+      const { block, entry } = image(
+        '<img src="https://example.com/image.png" width="300" style="width:+120px" />',
+        600,
+      );
+      expect(block.width).toBe(120);
+      expect(entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "converted",
+      });
+    });
+
+    it("rounds a fractional CSS pixel width before mapping it", () => {
+      const width = (css: string) =>
+        image(
+          `<img src="https://example.com/image.png" style="width:${css}" />`,
+          600,
+        ).block.width;
+      expect(width("120.5px")).toBe(121);
+      expect(width("120.4px")).toBe(120);
+      expect(width("+120px")).toBe(120);
+      expect(width("599.6px")).toBe("full");
+    });
+
+    it("falls back to the width attribute for an invalid CSS length", () => {
+      const { block } = image(
+        '<img src="https://example.com/image.png" width="300" style="width:120 px" />',
+        600,
+      );
+      expect(block.width).toBe(300);
+    });
+
+    it("keeps the padding warning intact when min-width leaves the mapped width full", () => {
+      const { block, entry } = image(
+        '<img src="x" style="width:100px;min-width:200px;padding:0 300px" />',
+        600,
+      );
+      expect(block.width).toBe("full");
+      expect(entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image side padding 600px leaves no room in its 600px column; the image can't show at its source width.",
+      });
+    });
+
+    it("uses the CSS width before the HTML width attribute", () => {
+      // A browser shows the style, so the attribute is only the fallback.
+      // `auto` needs the unavailable intrinsic size and uses the stated
+      // attribute as an approximation; `100%` fills the column.
+      expect(
+        image('<img src="x" width="300" style="width:120px" />', 600).block
+          .width,
+      ).toBe(120);
+      expect(
+        image('<img src="x" width="300" style="width:100%" />', 600).block
+          .width,
+      ).toBe("full");
+      expect(
+        image('<img src="x" width="300" style="width:auto" />', 600).block
+          .width,
+      ).toBe(300);
+      expect(
+        image(
+          '<img src="x" width="200" style="width:100%;max-width:200px" />',
+          600,
+        ).block.width,
+      ).toBe(200);
+      expect(
+        image('<img src="x" style="width:100%;max-width:100%" />', 600).block
+          .width,
+      ).toBe("full");
+      expect(
+        image('<img src="x" width="300" style="max-width:50%" />', 600).block
+          .width,
+      ).toBe(300);
+      expect(
+        image('<img src="x" width="500" style="max-width:50%" />', 600).block
+          .width,
+      ).toBe(300);
+      expect(
+        image('<img src="x" style="max-width:240px" />', undefined).block.width,
+      ).toBe(240);
+      const capped = image(
+        '<img src="x" style="width:50%;max-width:200px" />',
+        600,
+      );
+      expect(capped.block.width).toBe(200);
+      expect(
+        image(
+          '<img src="x" width="300" style="width:300px;min-width:300px;max-width:200px" />',
+          600,
+        ).block.width,
+      ).toBe(300);
+      expect(
+        image(
+          '<img src="x" style="width:100%;min-width:50%;max-width:200px" />',
+          600,
+        ).block.width,
+      ).toBe(300);
+      expect(
+        image(
+          '<img src="x" style="width:300px;min-width:400px;max-width:200px" />',
+          600,
+        ).block.width,
+      ).toBe(400);
+      expect(
+        image(
+          '<img src="x" style="width:300px;min-width:700px;max-width:200px" />',
+          600,
+        ).block.width,
+      ).toBe("full");
+      expect(
+        image(
+          '<img src="x" style="width:300px;min-width:400px;max-width:500px" />',
+          600,
+        ).block.width,
+      ).toBe(400);
+      expect(
+        image('<img src="x" style="width:100px;min-width:400px" />', 600).block
+          .width,
+      ).toBe(400);
+      expect(
+        image(
+          '<img src="x" style="width:100px;max-width:200px;min-width:400px" />',
+          600,
+        ).block.width,
+      ).toBe(400);
+      const raised = image(
+        '<img src="x" style="width:50%;max-width:200px;min-width:700px" />',
+        600,
+      );
+      expect(raised.block.width).toBe("full");
+      expect(raised.entry).toMatchObject({
+        status: "approximated",
+        note: "Image width 50% raised by min-width 700px; imported as full width.",
+      });
+      const pinned = image(
+        '<img src="x" style="width:50%;max-width:200px;min-width:200px" />',
+        600,
+      );
+      expect(pinned.block.width).toBe(200);
+      expect(pinned.entry).toMatchObject({
+        note: "Image width 50% capped by max-width 200px; imported as 200px, which keeps its size on a phone.",
+      });
+      expect(
+        image(
+          '<img src="x" style="width:auto;padding-left:400px;padding-right:400px" />',
+          600,
+        ).block.width,
+      ).toBe("full");
+      const percentFloor = image(
+        '<img src="x" style="width:100px;min-width:50%" />',
+        600,
+      );
+      expect(percentFloor.block.width).toBe(300);
+      expect(percentFloor.entry).toMatchObject({
+        status: "approximated",
+        note: "Image min-width 50% imported as 300px, which keeps its size on a phone.",
+      });
+      const percentCap = image(
+        '<img src="x" style="width:500px;max-width:50%" />',
+        600,
+      );
+      expect(percentCap.block.width).toBe(300);
+      expect(percentCap.entry).toMatchObject({
+        status: "approximated",
+        note: "Image max-width 50% imported as 300px, which keeps its size on a phone.",
+      });
+      expect(
+        image('<img src="x" style="width:100px;min-width:300px" />', 600).entry
+          .status,
+      ).toBe("converted");
+      const floorOverCap = image(
+        '<img src="x" style="width:500px;max-width:100px;min-width:50%" />',
+        600,
+      );
+      expect(floorOverCap.block.width).toBe(300);
+      expect(floorOverCap.entry).toMatchObject({
+        status: "approximated",
+        note: "Image min-width 50% imported as 300px, which keeps its size on a phone.",
+      });
+      const capOnly = image('<img src="x" style="max-width:240px" />', 600);
+      expect(capOnly.block.width).toBe(240);
+      expect(capOnly.entry).toMatchObject({
+        status: "approximated",
+        note: "Image has no stated width; max-width 240px imported as 240px, which keeps its size on a phone.",
+      });
+      expect(
+        image('<img src="x" style="width:300px;max-width:240px" />', 600).entry
+          .status,
+      ).toBe("converted");
+      const zeroCap = image(
+        '<img src="x" style="width:300px;max-width:0px" />',
+        600,
+      );
+      expect(zeroCap.block.width).toBe(300);
+      expect(zeroCap.entry).toMatchObject({
+        status: "approximated",
+        note: "Image max-width 0px draws it at zero width; imported as 300px.",
+      });
+      expect(
+        image('<img src="x" style="width:300px;max-width:none" />', 600).entry
+          .status,
+      ).toBe("converted");
+      const bareDecimalCap = image(
+        '<img src="x" style="width:300px;max-width:.5%" />',
+        600,
+      );
+      expect(bareDecimalCap.block.width).toBe(3);
+      expect(bareDecimalCap.entry).toMatchObject({
+        status: "approximated",
+        note: "Image max-width .5% imported as 3px, which keeps its size on a phone.",
+      });
+      expect(
+        image('<img src="x" style="max-width:0" />', 600).entry,
+      ).toMatchObject({
+        status: "approximated",
+        note: "Image max-width 0 draws it at zero width; imported as full width.",
+      });
+      const statedCapped = image(
+        '<img src="x" width="100" style="width:auto;max-width:50px" />',
+        600,
+      );
+      expect(statedCapped.block.width).toBe(50);
+      expect(statedCapped.entry).toMatchObject({
+        status: "approximated",
+        note: "Image width auto uses an unavailable intrinsic size; capped by max-width 50px; imported as 50px.",
+      });
+      const percentFull = image(
+        '<img src="x" style="width:100px;min-width:100%" />',
+        600,
+      );
+      expect(percentFull.block.width).toBe("full");
+      expect(percentFull.entry).toMatchObject({
+        status: "approximated",
+        note: "Image min-width 100% imported as full width.",
+      });
+      const autoCapped = image(
+        '<img src="x" style="width:auto;max-width:180px" />',
+        600,
+      );
+      expect(autoCapped.block.width).toBe(180);
+      expect(autoCapped.entry).toMatchObject({
+        status: "approximated",
+        note: "Image width auto uses an unavailable intrinsic size; capped by max-width 180px; imported as 180px.",
+      });
+      expect(capped.entry).toMatchObject({
+        status: "approximated",
+        note: "Image width 50% capped by max-width 200px; imported as 200px, which keeps its size on a phone.",
+      });
+      expect(
+        image('<img src="x" width="320" style="max-width:50%" />', undefined)
+          .block.width,
+      ).toBe(320);
+
+      const half = image('<img src="x" width="300" style="width:50%" />', 600);
+      expect(half.block.width).toBe(300);
+      expect(half.entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image width 50% imported as 300px, which keeps its size on a phone.",
+      });
+
+      expect(image('<img src="x" width="300" />', 600).block.width).toBe(300);
     });
 
     it("reads the room for an image-only link too", () => {
@@ -315,6 +1032,24 @@ describe("convertElement — images", () => {
     if (block.type !== "image") throw new Error("expected an image block");
     expect(block.width).toBe("full");
     expect(block.height).toBeUndefined();
+    expect(convertElement($el, $, 600)!.entry.status).toBe("converted");
+  });
+
+  it("reports an explicit zero height that ImageBlock cannot hold", () => {
+    const { $, $el } = firstEl(
+      '<img src="https://x.test/image.png" height="40" style="width:200px;height:0" />',
+      "img",
+    );
+    const result = convertElement($el, $, 600)!;
+    if (result.block.type !== "image") throw new Error("expected image");
+    expect(result.block.width).toBe(200);
+    expect(result.block.height).toBeUndefined();
+    expect(result.entry).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: "image",
+      status: "approximated",
+      note: "Image height 0 cannot be stored; imported at its aspect ratio.",
+    });
   });
 
   it("leaves the height unset when the source has none, or says auto", () => {
@@ -429,6 +1164,75 @@ describe("convertElement — anchors", () => {
       bottom: 10,
       left: 20,
     });
+  });
+
+  it("reports an inline SVG dropped from a styled button", () => {
+    const { $, $el } = firstEl(
+      '<a href="https://x.test" style="background:#123456"><svg><circle r="4"></circle></svg>Go</a>',
+      "a",
+    );
+    const result = convertElement($el, $)!;
+    if (result.block.type !== "button") throw new Error("expected button");
+    expect(result.block.text).toBe("Go");
+    expect(result.entry).toEqual({
+      sourceTag: "a",
+      templaticalBlockType: "button",
+      status: "approximated",
+      note: "An SVG inside the link is not carried.",
+    });
+  });
+
+  it("names each visible kind a styled button drops once", () => {
+    const { $, $el } = firstEl(
+      '<a href="https://x.test" style="background:#123456">' +
+        '<svg><circle r="4"></circle></svg><svg></svg>' +
+        '<video controls src="https://x.test/v.mp4"></video>' +
+        '<hr style="border-top:1px solid #000">Go</a>',
+      "a",
+    );
+    const result = convertElement($el, $)!;
+    expect(result.entry.note).toBe(
+      "An SVG inside the link is not carried. A video inside the link is not carried. A divider inside the link is not carried.",
+    );
+  });
+
+  it("does not report a hidden SVG in a button", () => {
+    const { $, $el } = firstEl(
+      '<a href="https://x.test" style="background:#123456"><svg style="display:none"></svg>Go</a>',
+      "a",
+    );
+    expect(convertElement($el, $)!.entry).toEqual({
+      sourceTag: "a",
+      templaticalBlockType: "button",
+      status: "converted",
+    });
+  });
+
+  it("does not report hidden non-text descendants of a button", () => {
+    const { $, $el } = firstEl(
+      '<a href="https://x.test" style="background:#123456">' +
+        '<span style="display:none"><svg></svg></span>' +
+        "<span hidden><svg></svg></span>" +
+        '<svg style="visibility:hidden"></svg><input type="hidden">' +
+        '<hr style="border:0;height:0;margin:0">Go</a>',
+      "a",
+    );
+    expect(convertElement($el, $)!.entry).toEqual({
+      sourceTag: "a",
+      templaticalBlockType: "button",
+      status: "converted",
+    });
+  });
+
+  it("reports a child that overrides inherited hidden visibility", () => {
+    const { $, $el } = firstEl(
+      '<a href="https://x.test" style="background:#123456">' +
+        '<span style="visibility:hidden"><svg style="visibility:visible"></svg></span>Go</a>',
+      "a",
+    );
+    expect(convertElement($el, $)!.entry.note).toBe(
+      "An SVG inside the link is not carried.",
+    );
   });
 
   describe("button line height", () => {
@@ -810,6 +1614,75 @@ describe("convertElement — <hr> by what it draws", () => {
 });
 
 describe("skippedElementEntry", () => {
+  it("rejects whitespace inside CSS lengths while keeping adjacent zero units", () => {
+    for (const maximum of ["0 px", "0 %"]) {
+      const { $, $el } = firstEl(
+        `<img src="https://example.com/image.png" style="width:300px;max-width:${maximum}" />`,
+        "img",
+      );
+      expect(skippedElementEntry($el, $, 600)).toBeUndefined();
+      const { block } = convertElement($el, $, 600)!;
+      expect(block.type === "image" && block.width).toBe(300);
+    }
+    for (const maximum of ["0px", "0%"]) {
+      const { $, $el } = firstEl(
+        `<img src="https://example.com/image.png" style="width:300px;max-width:${maximum}" />`,
+        "img",
+      );
+      expect(skippedElementEntry($el, $, 600)?.status).toBe("skipped");
+    }
+  });
+
+  it("skips zero max-width in every supported length unit, but not time or grid units", () => {
+    for (const unit of CSS_LENGTH_UNITS) {
+      const { $, $el } = firstEl(
+        `<img src="https://example.com/image.png" style="width:300px;max-width:0${unit}" />`,
+        "img",
+      );
+      expect(skippedElementEntry($el, $, 600)?.status).toBe("skipped");
+    }
+    for (const unit of ["s", "fr"]) {
+      const { $, $el } = firstEl(
+        `<img src="https://example.com/image.png" style="width:300px;max-width:0${unit}" />`,
+        "img",
+      );
+      expect(skippedElementEntry($el, $, 600)).toBeUndefined();
+      const { block } = convertElement($el, $, 600)!;
+      expect(block.type === "image" && block.width).toBe(300);
+    }
+  });
+  it("skips an <img> that a zero max-width draws at no width", () => {
+    const { $, $el } = firstEl(
+      '<img src="x" style="width:300px;max-width:0px" />',
+      "img",
+    );
+    expect(skippedElementEntry($el, $)).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: null,
+      status: "skipped",
+      note: "The image's max-width of zero draws nothing.",
+    });
+  });
+
+  it("keeps an <img> whose min-width lifts it over a zero max-width", () => {
+    const { $, $el } = firstEl(
+      '<img src="x" style="width:300px;max-width:0;min-width:120px" />',
+      "img",
+    );
+    expect(skippedElementEntry($el, $)).toBeUndefined();
+    const { block, entry } = convertElement($el, $, 600)!;
+    expect(block.type === "image" && block.width).toBe(120);
+    expect(entry.status).toBe("converted");
+  });
+
+  it("keeps an <img> whose max-width is none", () => {
+    const { $, $el } = firstEl(
+      '<img src="x" style="width:300px;max-width:none" />',
+      "img",
+    );
+    expect(skippedElementEntry($el, $)).toBeUndefined();
+  });
+
   // A negative margin pulls content up; a spacer can't be negative, and MJML
   // rejects a negative mj-spacer height.
   it("skips an <hr> whose margins add up to less than nothing", () => {
@@ -1188,6 +2061,7 @@ describe("isSpacerCell", () => {
 });
 
 describe("isButtonCell", () => {
+  const imageSrc = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
   it("matches td with single styled anchor", () => {
     const { $, $el } = firstEl(
       '<table><tr><td><a href="x" style="background:#ff0000;padding:10px">Go</a></td></tr></table>',
@@ -1302,6 +2176,18 @@ describe("isButtonCell", () => {
     expect(isButtonCell($el, $).match).toBe(false);
   });
 
+  it("still matches a sole styled anchor inside otherwise empty wrappers", () => {
+    const { $, $el } = firstEl(
+      "<table><tr><td><div><p>" +
+        '<a href="https://shop.test/buy" style="background:#0b7285;padding:12px 20px">Buy</a>' +
+        "</p></div></td></tr></table>",
+      "td",
+    );
+    const r = isButtonCell($el, $);
+    expect(r.match).toBe(true);
+    expect(r.anchor?.attr("href")).toBe("https://shop.test/buy");
+  });
+
   it("still matches an anchor carrying its own button styling in a whole-cell position", () => {
     // Negative control for the anchor-styling arm: the whole-cell requirement
     // must not stop a self-styled CTA being read as a button.
@@ -1358,6 +2244,75 @@ describe("isButtonCell", () => {
         '<a style="background:#f00;padding:8px 16px" href="https://shop.test/autumn">' +
         '<img src="https://cdn.test/autumn-hero.jpg" alt="Autumn sale banner">' +
         "Shop now</a></td></tr></table>",
+      "td",
+    );
+    expect(isButtonCell($el, $).match).toBe(false);
+  });
+
+  it("matches a padded coloured cell whose only extra node is a zero-height undrawn divider", () => {
+    const { $, $el } = firstEl(
+      '<table><tr><td style="background:#0b7285;padding:14px">' +
+        '<hr style="border:0;height:0;margin:0">' +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table>",
+      "td",
+    );
+    const r = isButtonCell($el, $);
+    expect(r.match).toBe(true);
+    expect(r.anchor?.attr("href")).toBe("https://shop.test/buy");
+  });
+
+  it("matches a painted button cell beside a skipped image", () => {
+    const { $, $el } = firstEl(
+      '<table><tr><td style="background:#0b7285;padding:14px">' +
+        `<img src="${imageSrc}" style="width:300px;max-width:0">` +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table>",
+      "td",
+    );
+    expect(isButtonCell($el, $).match).toBe(true);
+  });
+
+  it("uses known column width when deciding whether a tiny image blocks a button", () => {
+    const { $, $el } = firstEl(
+      '<table><tr><td style="background:#0b7285;padding:14px">' +
+        `<img src="${imageSrc}" style="width:300px;max-width:0.01%">` +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table>",
+      "td",
+    );
+    expect(isButtonCell($el, $, 600).match).toBe(true);
+    expect(isButtonCell($el, $).match).toBe(false);
+  });
+
+  it("keeps a zero-width image with height as cell content", () => {
+    const { $, $el } = firstEl(
+      '<table><tr><td style="background:#0b7285;padding:14px">' +
+        `<img src="${imageSrc}" style="width:300px;max-width:0;height:20px">` +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table>",
+      "td",
+    );
+    expect(isButtonCell($el, $).match).toBe(false);
+  });
+
+  it("keeps a visible image as cell content beside a link", () => {
+    const { $, $el } = firstEl(
+      '<table><tr><td style="background:#0b7285;padding:14px">' +
+        `<img src="${imageSrc}" width="40">` +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table>",
+      "td",
+    );
+    expect(isButtonCell($el, $).match).toBe(false);
+  });
+
+  it("does not match a padded coloured cell that holds a drawn divider beside the anchor", () => {
+    const { $, $el } = firstEl(
+      '<table><tr><td style="background:#0b7285;padding:14px">' +
+        "<hr>" +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table>",
       "td",
     );
     expect(isButtonCell($el, $).match).toBe(false);

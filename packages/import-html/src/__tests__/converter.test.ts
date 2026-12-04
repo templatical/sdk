@@ -161,6 +161,89 @@ describe("convertHtmlTemplate — preheader", () => {
   });
 });
 
+describe("convertHtmlTemplate — packaging bands", () => {
+  it("uses the fixed inner content width for settings and image sizing", () => {
+    const { content } = convertHtmlTemplate(fixture("fixed-content-band.html"));
+    expect(content.settings.width).toBe(480);
+    const image = findBlock(content.blocks, "image");
+    expect(image?.width).toBe("full");
+  });
+
+  it("uses a fixed inner table's capped displayed width", () => {
+    const html =
+      '<table role="presentation" width="100%" bgcolor="#eeeeee"><tr><td>' +
+      '<table role="presentation" width="480" style="width:480px;max-width:360px"><tr><td><p>Copy</p></td></tr></table>' +
+      "</td></tr></table>";
+    expect(convertHtmlTemplate(html).content.settings.width).toBe(360);
+    expect(
+      convertHtmlTemplate(html.replace(";max-width:360px", "")).content.settings
+        .width,
+    ).toBe(480);
+  });
+
+  it("keeps the fallback width when inner tables disagree", () => {
+    const { content } = convertHtmlTemplate(
+      fixture("ambiguous-content-band.html"),
+    );
+    expect(content.settings.width).toBe(600);
+  });
+});
+
+describe("convertHtmlTemplate — hidden content", () => {
+  it("keeps a hidden leading link as preheader without importing hidden nodes", () => {
+    const { content, report } = convertHtmlTemplate(
+      fixture("hidden-content.html"),
+    );
+    expect(content.settings.preheaderText).toBe("Preview");
+    expect(content.blocks).toHaveLength(1);
+    expect(findBlock(content.blocks, "paragraph")?.content).toBe(
+      "<p>Visible</p>",
+    );
+    expect(
+      report.entries.filter(
+        (entry) => entry.templaticalBlockType === "section",
+      ),
+    ).toHaveLength(1);
+    expect(
+      report.entries.filter((entry) => entry.status === "skipped"),
+    ).toEqual([
+      {
+        sourceTag: "table",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "Hidden content was not imported because @media rules that could reveal it are not applied.",
+      },
+      {
+        sourceTag: "div",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "Hidden content was not imported because @media rules that could reveal it are not applied.",
+      },
+    ]);
+  });
+
+  it("sizes settings from visible content after removing a hidden band", () => {
+    const { content, report } = convertHtmlTemplate(
+      fixture("hidden-width-band.html"),
+    );
+    expect(content.settings.width).toBe(600);
+    expect(content.settings.preheaderText).toBeUndefined();
+    expect(
+      report.entries.filter((entry) => entry.status === "skipped"),
+    ).toEqual([
+      {
+        sourceTag: "table",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "Hidden content was not imported because @media rules that could reveal it are not applied.",
+      },
+    ]);
+    expect(findBlock(content.blocks, "paragraph")?.content).toBe(
+      "<p>Visible</p>",
+    );
+  });
+});
+
 describe("convertHtmlTemplate — spacer and divider", () => {
   const result = convertHtmlTemplate(fixture("spacer-and-divider.html"));
 
@@ -1334,5 +1417,688 @@ describe("convertHtmlTemplate — <hr> that draws nothing", () => {
     );
     const divider = findBlock(content.blocks, "divider");
     expect([divider?.thickness, divider?.color]).toEqual([1, "#cccccc"]);
+  });
+});
+
+describe("convertHtmlTemplate — zero-width images", () => {
+  const doc = (inner: string) =>
+    `<html><body><table width="600"><tr><td>${inner}</td></tr></table></body></html>`;
+  const zero =
+    '<img src="https://example.com/zero.png" style="width:300px;max-width:0" />';
+
+  it("keeps a painted cell as a button beside an image that rounds to zero", () => {
+    const { content, report } = convertHtmlTemplate(
+      '<html><body><table width="600"><tr>' +
+        '<td style="background:#0b7285;padding:14px">' +
+        '<img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" style="width:300px;max-width:0.01%">' +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table></body></html>",
+    );
+    expect(findBlock(content.blocks, "button")?.url).toBe(
+      "https://shop.test/buy",
+    );
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(
+      findBlock(content.blocks, "section")?.styles.backgroundColor,
+    ).toBeUndefined();
+    expect(
+      report.entries.find((entry) => entry.sourceTag === "td")
+        ?.templaticalBlockType,
+    ).toBe("button");
+  });
+
+  it("measures a button cell's image inside the cell padding and reports it skipped", () => {
+    const { content, report } = convertHtmlTemplate(
+      '<html><body><table width="600"><tr>' +
+        '<td style="background:#0b7285;padding:0 14px">' +
+        '<img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" style="width:300px;max-width:0.085%">' +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table></body></html>",
+    );
+    expect(findBlock(content.blocks, "button")?.url).toBe(
+      "https://shop.test/buy",
+    );
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(
+      findBlock(content.blocks, "section")?.styles.backgroundColor,
+    ).toBeUndefined();
+    expect(
+      report.entries.map((entry) => [entry.sourceTag, entry.status]),
+    ).toEqual([
+      ["img", "skipped"],
+      ["td", "converted"],
+      ["tr", "converted"],
+    ]);
+
+    const after = convertHtmlTemplate(
+      '<html><body><table width="600"><tr>' +
+        '<td style="background:#0b7285;padding:0 14px">' +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        '<img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" style="width:300px;max-width:0.085%">' +
+        "</td></tr></table></body></html>",
+    );
+    expect(findBlock(after.content.blocks, "button")?.url).toBe(
+      "https://shop.test/buy",
+    );
+    expect(
+      after.report.entries.map((entry) => [entry.sourceTag, entry.status]),
+    ).toEqual([
+      ["td", "converted"],
+      ["img", "skipped"],
+      ["tr", "converted"],
+    ]);
+  });
+
+  it.each(["0", "0%"])(
+    "skips an image whose width attribute %s draws nothing",
+    (width) => {
+      const { content, report } = convertHtmlTemplate(
+        doc(
+          `<p>Before</p><img src="https://example.com/zero.png" width="${width}" /><p>After</p>`,
+        ),
+      );
+      expect(JSON.stringify(content.blocks)).not.toContain("zero.png");
+      expect(report.entries.filter((e) => e.status === "skipped")).toEqual([
+        {
+          sourceTag: "img",
+          templaticalBlockType: null,
+          status: "skipped",
+          note: `The image's width ${width === "0" ? "0px" : "0%"} draws nothing in its column.`,
+        },
+      ]);
+    },
+  );
+
+  it.each([
+    'style="width:0%;min-width:100px"',
+    'width="0%" style="min-width:100px"',
+  ])("imports a zero width a min-width lifts (%s) at the minimum", (attrs) => {
+    const { content, report } = convertHtmlTemplate(
+      doc(`<img src="https://example.com/lifted.png" ${attrs} />`),
+    );
+    expect(findBlock(content.blocks, "image")?.width).toBe(100);
+    expect(report.entries.find((e) => e.sourceTag === "img")).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: "image",
+      status: "approximated",
+      note: "Image width 0% raised by min-width 100px; imported as 100px, which keeps its size on a phone.",
+    });
+  });
+
+  it("uses valid zero CSS width before the width attribute when min-width lifts it", () => {
+    const lifted = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/lifted.png" width="300" style="width:0px;min-width:100px" />',
+      ),
+    );
+    expect(findBlock(lifted.content.blocks, "image")?.width).toBe(100);
+    expect(
+      lifted.report.entries.find((entry) => entry.sourceTag === "img"),
+    ).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: "image",
+      status: "approximated",
+      note: "Image width 0px raised by min-width 100px; imported as 100px, which keeps its size on a phone.",
+    });
+
+    const hidden = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/hidden.png" width="300" style="width:0px" />',
+      ),
+    );
+    expect(findBlock(hidden.content.blocks, "image")).toBeUndefined();
+    expect(
+      hidden.report.entries.find((entry) => entry.sourceTag === "img"),
+    ).toMatchObject({
+      status: "skipped",
+      note: "The image's width 0px draws nothing in its column.",
+    });
+  });
+
+  it("falls back to a zero width attribute only when CSS width is invalid", () => {
+    const hidden = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/hidden.png" width="0" style="width:bogus" />',
+      ),
+    );
+    expect(findBlock(hidden.content.blocks, "image")).toBeUndefined();
+    expect(
+      hidden.report.entries.find((entry) => entry.sourceTag === "img"),
+    ).toMatchObject({
+      status: "skipped",
+      note: "The image's width 0px draws nothing in its column.",
+    });
+
+    const visible = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/visible.png" width="0" style="width:120px" />',
+      ),
+    );
+    expect(findBlock(visible.content.blocks, "image")?.width).toBe(120);
+    expect(
+      visible.report.entries.find((entry) => entry.sourceTag === "img")?.status,
+    ).toBe("converted");
+  });
+
+  it("reports a 150% width as approximated and resolves a mixed link's 50% image", () => {
+    const wide = convertHtmlTemplate(
+      doc('<img src="https://example.com/wide.png" style="width:150%" />'),
+    );
+    expect(findBlock(wide.content.blocks, "image")?.width).toBe("full");
+    expect(
+      wide.report.entries.find((entry) => entry.sourceTag === "img"),
+    ).toMatchObject({
+      status: "approximated",
+      note: "Image width 150% exceeds its 600px padded room; imported as full width.",
+    });
+
+    const mixed = convertHtmlTemplate(
+      doc(
+        '<a href="https://x.test"><img src="https://example.com/half.png" style="width:50%" />Text</a>',
+      ),
+    );
+    expect(findBlock(mixed.content.blocks, "image")?.width).toBe(300);
+    expect(
+      mixed.report.entries.find((entry) => entry.sourceTag === "a"),
+    ).toMatchObject({
+      status: "approximated",
+      note: "Image width 50% imported as 300px, which keeps its size on a phone.",
+    });
+  });
+
+  it("keeps an image whose width attribute is a positive number", () => {
+    const { content } = convertHtmlTemplate(
+      doc('<img src="https://example.com/kept.png" width="50" />'),
+    );
+    expect(findBlock(content.blocks, "image")?.width).toBe(50);
+  });
+
+  it("skips a link whose only image draws at no width", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(`<p>Before</p><a href="https://example.com">${zero}</a><p>After</p>`),
+    );
+    const json = JSON.stringify(content.blocks);
+    expect(json).not.toContain("zero.png");
+    expect(json).toContain("Before");
+    expect(json).toContain("After");
+    expect(report.entries.filter((e) => e.status === "skipped")).toEqual([
+      {
+        sourceTag: "img",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "The image's max-width of zero draws nothing.",
+      },
+    ]);
+  });
+
+  it("reads a zero length in any unit as zero", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<a href="/"><img src="https://example.com/zero.png" style="width:300px;max-width:0em;min-width:0rem" /></a><p>After</p>',
+      ),
+    );
+    expect(JSON.stringify(content.blocks)).not.toContain("zero.png");
+    expect(report.entries.filter((e) => e.status === "skipped")).toEqual([
+      {
+        sourceTag: "img",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "The image's max-width of zero draws nothing.",
+      },
+    ]);
+  });
+
+  it("ignores a nonzero unitless maximum and keeps a drawn image", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/seen.png" style="width:300px;max-width:0.1" />',
+      ),
+    );
+    expect(findBlock(content.blocks, "image")?.width).toBe(300);
+    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: "image",
+      status: "converted",
+    });
+  });
+
+  it("keeps a valid fractional pixel maximum as a zero-width image", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/tiny.png" style="width:300px;max-width:0.1px" />',
+      ),
+    );
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(
+      report.entries.find((entry) => entry.sourceTag === "img")?.status,
+    ).toBe("skipped");
+  });
+
+  it("ignores a negative min-width when a zero maximum hides the image", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/zero.png" style="width:300px;max-width:0;min-width:-1px" />',
+      ),
+    );
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: null,
+      status: "skipped",
+      note: "The image's max-width of zero draws nothing.",
+    });
+  });
+
+  it("ignores malformed minimum widths while preserving unresolved lengths", () => {
+    for (const minimum of ["bogus", "1s", "0.1", "none"]) {
+      const { content, report } = convertHtmlTemplate(
+        doc(
+          `<img src="https://example.com/zero.png" style="width:300px;max-width:0;min-width:${minimum}" />`,
+        ),
+      );
+      expect(findBlock(content.blocks, "image")).toBeUndefined();
+      expect(
+        report.entries.find((entry) => entry.sourceTag === "img")?.status,
+      ).toBe("skipped");
+    }
+    for (const minimum of ["2em", "min-content", "calc(20px + 2em)"]) {
+      const unresolved = convertHtmlTemplate(
+        doc(
+          `<img src="https://example.com/seen.png" style="width:300px;max-width:0;min-width:${minimum}" />`,
+        ),
+      );
+      expect(findBlock(unresolved.content.blocks, "image")?.width).toBe(300);
+    }
+  });
+
+  it("lets an automatic minimum stay at zero under a zero maximum in a table cell", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<table role="presentation"><tr><td><img src="https://example.com/auto.png" style="width:300px;max-width:0;min-width:auto" /></td></tr></table>',
+      ),
+    );
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: null,
+      status: "skipped",
+      note: "The image's max-width of zero draws nothing.",
+    });
+  });
+
+  it("skips an image whose percentage max-width rounds to zero in its column", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<p>Before</p><img src="https://example.com/tiny.png" style="width:300px;max-width:0.01%" /><p>After</p>',
+      ),
+    );
+    expect(JSON.stringify(content.blocks)).not.toContain("tiny.png");
+    expect(report.entries.filter((e) => e.status === "skipped")).toEqual([
+      {
+        sourceTag: "img",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "The image's max-width 0.01% draws nothing in its column.",
+      },
+    ]);
+  });
+
+  it("drops a linked image whose max-width rounds to zero and keeps the link text", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<p>Before</p><a href="https://example.com/shop"><img src="https://example.com/tiny.png" style="width:300px;max-width:0.01%" />Shop now</a>',
+      ),
+    );
+    const json = JSON.stringify(content.blocks);
+    expect(json).not.toContain("tiny.png");
+    expect(json).toContain(
+      '<a href=\\"https://example.com/shop\\">Shop now</a>',
+    );
+    expect(
+      report.entries.filter((e) => e.templaticalBlockType === "paragraph"),
+    ).toContainEqual(
+      expect.objectContaining({
+        templaticalBlockType: "paragraph",
+        status: "approximated",
+        note: "Dropped an image in the link that its max-width 0.01% draws at no width in the column.",
+      }),
+    );
+  });
+
+  it("names an image's own width when it drops it from a link with text", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<a href="https://example.com/shop"><img src="https://example.com/tiny.png" width="300" style="width:0.01%" />Shop now</a>',
+      ),
+    );
+    expect(JSON.stringify(content.blocks)).not.toContain("tiny.png");
+    expect(report.entries.map((e) => e.note)).toContain(
+      "Dropped an image in the link that its width 0.01% draws at no width in the column.",
+    );
+  });
+
+  it("counts border-box padding inside the declared height", () => {
+    const height = (style: string) => {
+      const { content } = convertHtmlTemplate(
+        doc(`<p>Before</p><img src="x.png" style="${style}" /><p>After</p>`),
+      );
+      return /"type":"spacer","height":(\d+)/.exec(
+        JSON.stringify(content.blocks),
+      )?.[1];
+    };
+    expect(
+      height("max-width:0;height:40px;box-sizing:border-box;padding:10px 0"),
+    ).toBe("40");
+    expect(height("max-width:0;height:40px;padding:10px 0")).toBe("60");
+  });
+
+  it("keeps an image whose percentage cap is wide before its own padding", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<p>Before</p><img src="https://example.com/seen.png" style="width:100px;max-width:50%;padding:0 300px" /><p>After</p>',
+      ),
+    );
+    expect(JSON.stringify(content.blocks)).toContain("seen.png");
+    const entry = report.entries.find((e) => e.sourceTag === "img");
+    expect(entry?.status).toBe("approximated");
+    expect(entry?.note).toContain(
+      "Image side padding 600px leaves no room in its 600px column",
+    );
+    expect(entry?.note).not.toContain("draws it at zero width");
+  });
+
+  it("names the max-width of several dropped linked images in their column", () => {
+    const tiny =
+      '<img src="https://example.com/tiny.png" style="width:300px;max-width:0.01%" />';
+    const { report } = convertHtmlTemplate(
+      doc(`<a href="https://example.com/shop">${tiny}${tiny}Shop now</a>`),
+    );
+    expect(report.entries.map((e) => e.note)).toContain(
+      "Dropped 2 images in the link that their max-width 0.01% draws at no width in the column.",
+    );
+  });
+
+  it("imports nothing for an empty paragraph beside a table in a container", () => {
+    const { content, report } = convertHtmlTemplate(
+      "<html><body><div><p></p><table><tr><td>Cell</td></tr></table></div></body></html>",
+    );
+    expect(JSON.stringify(content.blocks)).toContain("Cell");
+    expect(report.entries.some((e) => e.sourceTag === "p")).toBe(false);
+  });
+
+  it("skips or spaces an image whose own width rounds to zero", () => {
+    const skipped = convertHtmlTemplate(
+      doc(
+        '<p>Before</p><img src="https://example.com/tiny.png" width="300" style="width:0.01%;min-width:0.1px" /><p>After</p>',
+      ),
+    );
+    expect(JSON.stringify(skipped.content.blocks)).not.toContain("tiny.png");
+    expect(
+      skipped.report.entries.filter((e) => e.status === "skipped"),
+    ).toEqual([
+      {
+        sourceTag: "img",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "The image's width 0.01% draws nothing in its column.",
+      },
+    ]);
+
+    const spaced = convertHtmlTemplate(
+      doc(
+        '<p>Before</p><img src="https://example.com/tiny.png" width="300" style="width:0.01%;min-width:0.1px;height:40px" /><p>After</p>',
+      ),
+    );
+    const json = JSON.stringify(spaced.content.blocks);
+    expect(json).not.toContain("tiny.png");
+    expect(json).toContain('"type":"spacer","height":40');
+    expect(spaced.report.entries).toContainEqual({
+      sourceTag: "img",
+      templaticalBlockType: "spacer",
+      status: "approximated",
+      note: "The image's width 0.01% draws it at no width; its 40px height imported as a spacer.",
+    });
+  });
+
+  it("counts an undrawn image's vertical padding in its spacer", () => {
+    const height = (style: string) => {
+      const { content } = convertHtmlTemplate(
+        doc(`<p>Before</p><img src="x.png" style="${style}" /><p>After</p>`),
+      );
+      const json = JSON.stringify(content.blocks);
+      return /"type":"spacer","height":(\d+)/.exec(json)?.[1];
+    };
+    expect(
+      height("max-width:0;height:40px;padding-top:10px;padding-bottom:10px"),
+    ).toBe("60");
+    expect(height("max-width:0;height:40px")).toBe("40");
+  });
+
+  it("keeps the height of an image whose max-width rounds to zero as a spacer", () => {
+    const { content } = convertHtmlTemplate(
+      doc(
+        '<p>Before</p><img src="https://example.com/tiny.png" style="width:300px;height:40px;max-width:0.01%" /><p>After</p>',
+      ),
+    );
+    const json = JSON.stringify(content.blocks);
+    expect(json).not.toContain("tiny.png");
+    expect(json).toContain('"type":"spacer","height":40');
+  });
+
+  it("keeps an image whose zero max-width uses a non-length unit", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/seen.png" style="width:300px;max-width:0s" />',
+      ),
+    );
+    expect(JSON.stringify(content.blocks)).toContain("seen.png");
+    expect(report.entries.some((e) => e.status === "skipped")).toBe(false);
+  });
+
+  it("applies max-height and min-height to a zero-width image's spacer", () => {
+    const capped = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/z.png" style="display:block;width:300px;max-width:0;height:40px;max-height:0" />',
+      ),
+    );
+    expect(JSON.stringify(capped.content.blocks)).not.toContain('"spacer"');
+    expect(capped.report.entries.map((e) => e.status)).toContain("skipped");
+    const raised = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/z.png" style="width:300px;max-width:0;height:10px;min-height:30px;max-height:20px" />',
+      ),
+    );
+    expect(JSON.stringify(raised.content.blocks)).toContain(
+      '"type":"spacer","height":30',
+    );
+  });
+
+  it("applies signed and unsigned pixel height caps to a zero-width spacer", () => {
+    for (const [maximum, expected] of [
+      ["max-height:+10px", 10],
+      ["max-height:10px", 10],
+      ["", 40],
+    ] as const) {
+      const { content, report } = convertHtmlTemplate(
+        doc(
+          `<img src="https://example.com/zero.png" style="width:300px;max-width:0;height:40px;${maximum}" />`,
+        ),
+      );
+      expect(findBlock(content.blocks, "spacer")?.height).toBe(expected);
+      expect(
+        report.entries.find((entry) => entry.sourceTag === "img")?.note,
+      ).toBe(
+        `The image's max-width of zero draws it at no width; its ${expected}px height imported as a spacer.`,
+      );
+    }
+  });
+
+  it("keeps the height a zero-width image takes as a spacer", () => {
+    for (const html of [
+      '<img src="https://example.com/z.png" style="display:block;width:300px;height:40px;max-width:0" />',
+      '<a href="/"><img src="https://example.com/z.png" height="40" style="width:300px;max-width:0" /></a>',
+      '<a href="/"><img src="https://example.com/z.png" style="height:40px;max-width:0" />Shop now</a>',
+    ]) {
+      const { content, report } = convertHtmlTemplate(doc(html));
+      const json = JSON.stringify(content.blocks);
+      expect(json).not.toContain("z.png");
+      expect(json).toContain('"type":"spacer","height":40');
+      expect(report.entries).toContainEqual(
+        expect.objectContaining({
+          templaticalBlockType: "spacer",
+          status: "approximated",
+          note: "The image's max-width of zero draws it at no width; its 40px height imported as a spacer.",
+        }),
+      );
+    }
+  });
+
+  it("uses the height attribute when an invalid CSS height cannot override it", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/z.png" height="40" style="display:block;max-width:0;height:bogus" />',
+      ),
+    );
+    expect(findBlock(content.blocks, "spacer")?.height).toBe(40);
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: "spacer",
+      status: "approximated",
+      note: "The image's max-width of zero draws it at no width; its 40px height imported as a spacer.",
+    });
+  });
+
+  it("preserves a zero-width image's painted border height as a spacer and reports lost paint", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/frame.png" style="display:block;width:0;height:0;border:4px solid #000" />',
+      ),
+    );
+    expect(findBlock(content.blocks, "spacer")?.height).toBe(8);
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: "spacer",
+      status: "approximated",
+      note: "The image's width 0 draws it at no width; its 8px height imported as a spacer. The image's painted border was dropped.",
+    });
+  });
+
+  it("includes vertical image margins in bare and linked zero-width spacers", () => {
+    for (const [html, sourceTag] of [
+      [
+        '<img src="https://example.com/z.png" style="width:300px;max-width:0;height:40px;margin:10px 0" />',
+        "img",
+      ],
+      [
+        '<a href="/"><img src="https://example.com/z.png" style="width:300px;max-width:0;height:40px;margin:10px 0" /></a>',
+        "a",
+      ],
+    ] as const) {
+      const { content, report } = convertHtmlTemplate(doc(html));
+      expect(findBlock(content.blocks, "spacer")?.height).toBe(60);
+      expect(
+        report.entries.find((entry) => entry.sourceTag === sourceTag),
+      ).toEqual({
+        sourceTag,
+        templaticalBlockType: "spacer",
+        status: "approximated",
+        note: "The image's max-width of zero draws it at no width; its 60px height imported as a spacer.",
+      });
+    }
+    const plain = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/z.png" style="max-width:0;height:40px" />',
+      ),
+    );
+    expect(findBlock(plain.content.blocks, "spacer")?.height).toBe(40);
+    const negative = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/z.png" style="max-width:0;height:40px;margin:10px 0;margin-top:-50px" />',
+      ),
+    );
+    expect(findBlock(negative.content.blocks, "spacer")).toBeUndefined();
+    expect(
+      negative.report.entries.find((entry) => entry.sourceTag === "img")
+        ?.status,
+    ).toBe("skipped");
+  });
+
+  it("keeps the other image of a two-image link", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        `<a href="https://example.com">${zero}<img src="https://example.com/kept.png" width="200" /></a>`,
+      ),
+    );
+    expect(JSON.stringify(content.blocks)).not.toContain("zero.png");
+    expect(findBlock(content.blocks, "image")).toMatchObject({
+      src: "https://example.com/kept.png",
+      linkUrl: "https://example.com",
+    });
+    expect(report.entries.map((e) => [e.sourceTag, e.status])).toContainEqual([
+      "img",
+      "skipped",
+    ]);
+  });
+
+  it("keeps an inline zero-width image in paragraph markup with its style", () => {
+    const { content } = convertHtmlTemplate(
+      doc(
+        `<p>Intro <a href="https://example.com/shop">${zero}Shop now</a></p>`,
+      ),
+    );
+    // Rich text keeps the image's own style, so it still draws at no width.
+    expect(JSON.stringify(content.blocks)).toContain(
+      'style=\\"width:300px;max-width:0\\"',
+    );
+  });
+
+  it("counts every zero-width image dropped from a link with text", () => {
+    const { report } = convertHtmlTemplate(
+      doc(`<a href="https://example.com/shop">${zero}${zero}Shop now</a>`),
+    );
+    expect(report.entries.map((e) => e.note)).toContain(
+      "Dropped 2 images in the link that a max-width of zero draws at no width.",
+    );
+  });
+
+  it("keeps a link's text when its image draws at no width", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(`<a href="https://example.com/shop">${zero}Shop now</a>`),
+    );
+    const json = JSON.stringify(content.blocks);
+    expect(json).not.toContain("zero.png");
+    expect(json).toContain(
+      '<a href=\\"https://example.com/shop\\">Shop now</a>',
+    );
+    expect(
+      report.entries.some(
+        (e) =>
+          e.status === "approximated" &&
+          e.note ===
+            "Dropped an image in the link that a max-width of zero draws at no width.",
+      ),
+    ).toBe(true);
+  });
+
+  it("skips an image a zero max-width draws at no width, and keeps its neighbours", () => {
+    const { content, report } = convertHtmlTemplate(
+      '<html><body><table width="600"><tr><td><p>Before</p><img src="https://example.com/a.png" style="width:300px;max-width:0" /><p>After</p></td></tr></table></body></html>',
+    );
+    const json = JSON.stringify(content.blocks);
+    expect(json).not.toContain("a.png");
+    expect(json).toContain("Before");
+    expect(json).toContain("After");
+    expect(report.entries.filter((entry) => entry.sourceTag === "img")).toEqual(
+      [
+        {
+          sourceTag: "img",
+          templaticalBlockType: null,
+          status: "skipped",
+          note: "The image's max-width of zero draws nothing.",
+        },
+      ],
+    );
   });
 });

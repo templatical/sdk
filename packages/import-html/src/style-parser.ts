@@ -16,14 +16,21 @@ export function parseStyleAttribute(
   styleAttr: string | undefined,
 ): Record<string, string> {
   const result: Record<string, string> = {};
+  const important = new Set<string>();
   if (!styleAttr) return result;
 
   for (const decl of splitTopLevel(styleAttr, ";")) {
     const idx = decl.indexOf(":");
     if (idx === -1) continue;
     const key = decl.slice(0, idx).trim().toLowerCase();
-    const value = decl.slice(idx + 1).trim();
-    if (key && value) result[key] = value;
+    // Consumers read property values; the cascade resolver handles priority
+    // separately before this flat parser reads resolved inline styles.
+    const raw = decl.slice(idx + 1).trim();
+    const priority = /!\s*important\s*$/i.test(raw);
+    const value = priority ? raw.replace(/\s*!\s*important\s*$/i, "") : raw;
+    if (!key || !value || (important.has(key) && !priority)) continue;
+    result[key] = value;
+    if (priority) important.add(key);
   }
 
   return result;
@@ -39,10 +46,19 @@ export function splitTopLevel(value: string, separator: string): string[] {
   const parts: string[] = [];
   let depth = 0;
   let quote = "";
+  let escaped = false;
   let start = 0;
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quote) {
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (char === "\\") {
+        escaped = true;
+        continue;
+      }
       if (char === quote) quote = "";
       continue;
     }
@@ -360,7 +376,7 @@ const BORDER_STYLE_KEYWORDS = new Set([
 const BORDER_WIDTH_TOKEN = /^-?\d+(?:\.\d+)?(?:px)?$/i;
 
 /** The CSS length units (CSS Values 4 and container queries). */
-const CSS_LENGTH_UNITS = [
+export const CSS_LENGTH_UNITS = [
   "px",
   "cm",
   "mm",
@@ -484,16 +500,19 @@ export function parseBorderShorthand(value: string | undefined): {
 }
 
 /**
- * The top or bottom value of a 1–4 value box property, such as
- * `border-width: 0 0 1px` (bottom `1px`). `undefined` when it isn't set.
+ * One side of a 1–4 value box property, such as `border-width: 0 0 1px`
+ * (bottom `1px`). `undefined` when it isn't set.
  */
 export function boxSideValue(
   value: string | undefined,
-  side: "top" | "bottom",
+  side: "top" | "right" | "bottom" | "left",
 ): string | undefined {
   const parts = cssTokens((value ?? "").trim());
   if (parts.length === 0) return undefined;
-  return side === "top" ? parts[0] : (parts[2] ?? parts[0]);
+  if (side === "top") return parts[0];
+  if (side === "bottom") return parts[2] ?? parts[0];
+  if (side === "right") return parts[1] ?? parts[0];
+  return parts[3] ?? parts[1] ?? parts[0];
 }
 
 /** A background image read from the source, with a note for each value that had no exact keyword. */
@@ -651,11 +670,39 @@ function cssUrl(value: string | undefined): string {
   while (i < text.length && /\s/.test(text[i])) i++;
   const quote = text[i];
   if (quote === '"' || quote === "'") {
-    const close = text.indexOf(quote, i + 1);
-    if (close === -1) return "";
-    let j = close + 1;
+    let url = "";
+    i++;
+    while (i < text.length && text[i] !== quote) {
+      // A hexadecimal escape consumes up to six digits and one whitespace
+      // terminator; other escapes consume the next character, including a quote.
+      if (text[i] === "\\") {
+        i++;
+        if (i === text.length) return "";
+        let digits = "";
+        while (
+          digits.length < 6 &&
+          i < text.length &&
+          /[0-9a-f]/i.test(text[i])
+        ) {
+          digits += text[i++];
+        }
+        if (digits) {
+          const code = Number.parseInt(digits, 16);
+          url +=
+            code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)
+              ? "\uFFFD"
+              : String.fromCodePoint(code);
+          if (text[i] === "\r" && text[i + 1] === "\n") i += 2;
+          else if (/[ \t\n\f\r]/.test(text[i] ?? "")) i++;
+          continue;
+        }
+      }
+      url += text[i++];
+    }
+    if (i === text.length) return "";
+    let j = i + 1;
     while (j < text.length && /\s/.test(text[j])) j++;
-    return text[j] === ")" ? text.slice(i + 1, close).trim() : "";
+    return text[j] === ")" ? url.trim() : "";
   }
   const close = text.indexOf(")", i);
   if (close === -1) return "";
@@ -671,6 +718,7 @@ function cssTokens(value: string): string[] {
   const tokens: string[] = [];
   let depth = 0;
   let quote = "";
+  let escaped = false;
   let current = "";
   const push = (): void => {
     if (current) tokens.push(current);
@@ -679,6 +727,14 @@ function cssTokens(value: string): string[] {
   for (const char of value) {
     if (quote) {
       current += char;
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (char === "\\") {
+        escaped = true;
+        continue;
+      }
       if (char === quote) quote = "";
       continue;
     }

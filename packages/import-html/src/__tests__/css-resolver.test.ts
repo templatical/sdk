@@ -1,6 +1,10 @@
 import { load } from "cheerio";
 import { describe, expect, it } from "vitest";
-import { parseStyleSheet, resolveCssStyles } from "../css-resolver";
+import {
+  parseStyleSheet,
+  readLinkUnderline,
+  resolveCssStyles,
+} from "../css-resolver";
 import { expectLinear } from "./expectLinear";
 
 describe("parseStyleSheet", () => {
@@ -9,6 +13,15 @@ describe("parseStyleSheet", () => {
     expectLinear((n) => {
       const value = "div;".repeat(n);
       return () => parseStyleSheet(value);
+    }, 100);
+  });
+  it("scans escaped selectors and at-rules linearly", () => {
+    expectLinear((n) => {
+      const css =
+        '@import url(theme\\(.css); .q\\" { color:black } @media screen { p { color:blue } } '.repeat(
+          n,
+        ) + "p { color:red }";
+      return () => parseStyleSheet(css);
     }, 100);
   });
   it("keeps brace-free inner rules after malformed outer bodies", () => {
@@ -112,6 +125,33 @@ describe("parseStyleSheet", () => {
     const rules = parseStyleSheet("@import url('x.css')");
     expect(rules).toEqual([]);
   });
+
+  it("keeps rules after an escaped parenthesis in an unquoted @import URL", () => {
+    expect(
+      parseStyleSheet("@import url(theme\\(.css); p { color:red }"),
+    ).toEqual([{ selectors: ["p"], declarations: { color: "red" } }]);
+  });
+});
+
+describe("readLinkUnderline — decoration cascade", () => {
+  it("keeps an important longhand over a normal shorthand in the same and later rules", () => {
+    const $ = load(
+      "<style>a { text-decoration:none; text-decoration-line:underline!important } a { text-decoration:underline }</style><a>Link</a>",
+    );
+    expect(readLinkUnderline($)).toBe(true);
+  });
+
+  it("keeps an earlier important longhand over a later normal shorthand", () => {
+    const $ = load(
+      "<style>a { text-decoration-line:underline!important; text-decoration:none }</style><a>Link</a>",
+    );
+    expect(readLinkUnderline($)).toBe(true);
+  });
+
+  it("ignores a bare link rule without text decoration", () => {
+    const $ = load("<style>a { color:red }</style><a>Link</a>");
+    expect(readLinkUnderline($)).toBeUndefined();
+  });
 });
 
 describe("resolveCssStyles", () => {
@@ -151,6 +191,14 @@ describe("resolveCssStyles", () => {
     expect($("p").attr("style")).toBeUndefined();
   });
 
+  it("keeps an escaped selector quote from exposing a media rule", () => {
+    const $ = load(
+      '<style>.q\\" { color:black } @media screen { p { color:blue!important } } p { color:red }</style><p>Copy</p>',
+    );
+    resolveCssStyles($);
+    expect($("p").attr("style")).toBe("color: red");
+  });
+
   it("class selectors apply to matching elements", () => {
     const $ = load(
       '<html><head><style>.btn { background: yellow; }</style></head><body><a class="btn">click</a></body></html>',
@@ -179,6 +227,56 @@ describe("resolveCssStyles", () => {
     );
     resolveCssStyles($);
     expect($("p").attr("style")).toContain("color: green");
+  });
+
+  it("lets a real ID beat a class that escapes a hash in its name", () => {
+    const $ = load(
+      "<style>.a\\#b { color:red } #target { color:blue }</style>" +
+        '<p class="a#b" id="target">Hi</p>',
+    );
+    resolveCssStyles($);
+    expect($("p").attr("style")).toBe("color: blue");
+  });
+
+  it("consumes a hex identifier escape and its whitespace terminator", () => {
+    const $ = load(
+      "<style>.a\\23 b { color:red } #target { color:blue }</style>" +
+        '<p class="a#b" id="target">Hi</p>',
+    );
+    resolveCssStyles($);
+    expect($("p").attr("style")).toBe("color: blue");
+  });
+
+  it("consumes a six-digit hex identifier escape", () => {
+    const $ = load(
+      "<style>.a\\000023b { color:red } #target { color:blue }</style>" +
+        '<p class="a#b" id="target">Hi</p>',
+    );
+    resolveCssStyles($);
+    expect($("p").attr("style")).toBe("color: blue");
+  });
+
+  it("scans a trailing identifier backslash and a newline escape without hanging", () => {
+    const $ = load("<style></style><p>Hi</p>");
+    $("style").text(
+      "\\#x { color:red } svg|rect { color:red } .a\\ { color:red }" +
+        " .b\\\nc { color:green } .b\\\rc { color:green } .b\\\fc { color:green }" +
+        " .d\\23\r\ne { color:navy } .d\\23\tb { color:navy } .d\\23\nb { color:navy }" +
+        " .d\\23\rb { color:navy } .d\\23\fb { color:navy } .a\\23 { color:navy }" +
+        " p { color:blue }",
+    );
+    resolveCssStyles($);
+    expect($("p").attr("style")).toBe("color: blue");
+  });
+
+  it("counts identifier escapes in a selector linearly", () => {
+    expectLinear((n) => {
+      const css = `.x${"\\#y".repeat(n)} { color:red }`;
+      const html = `<style>${css}</style><p class="x${"#y".repeat(n)}">Hi</p>`;
+      return () => {
+        resolveCssStyles(load(html));
+      };
+    }, 40);
   });
 
   it("silently skips a selector cheerio cannot parse and still applies the next rule", () => {

@@ -15,8 +15,10 @@ import type {
 } from "@templatical/types";
 import {
   columnDivsOf,
+  cssLength,
   convertElement,
   convertHtmlFallback,
+  droppedButtonContentNotes,
   isBlankCell,
   isButtonCell,
   isInlineContent,
@@ -599,11 +601,12 @@ function sectionFill(
   $row: Cheerio<Element>,
   layoutCells: Cheerio<Element>[],
   tableFill: string,
+  cellRooms: readonly (number | undefined)[],
   $: CheerioAPI,
 ): { color: string; note?: string } {
   const rowFill = fillOf($row);
   const cellFills = layoutCells
-    .filter(($cell) => !isButtonCell($cell, $).match)
+    .filter(($cell, index) => !cellButton($cell, $, cellRooms[index]).match)
     .map(fillOf);
   const shared =
     cellFills.length > 0 && cellFills.every((fill) => fill === cellFills[0])
@@ -693,6 +696,7 @@ function sectionImage(
   hosts: ColumnHost[],
   carried: CarriedImage | null,
   room: number | undefined,
+  rooms: readonly (number | undefined)[],
   $: CheerioAPI,
 ): {
   image: BackgroundImage | undefined;
@@ -702,8 +706,8 @@ function sectionImage(
   const own =
     imageOf($row, room) ??
     (hosts[0]?.kind === "container" ? imageOf(layoutCells[0], room) : null);
-  const columns = hosts.map((host) =>
-    host.kind === "cell" && isButtonCell(host.$el, $).match
+  const columns = hosts.map((host, index) =>
+    host.kind === "cell" && cellButton(host.$el, $, rooms[index]).match
       ? null
       : imageOf(host.$el, room),
   );
@@ -840,6 +844,20 @@ function readDeclaredWidth($el: Cheerio<Element>): ColumnWidth | null {
   return readColumnWidth($el.attr("class"), getStyles($el), $el.attr("width"));
 }
 
+/**
+ * Whether a cell is a button, with its images measured inside the cell's
+ * padding, as the content walk measures them. Every caller goes through here
+ * so the section's fill and image agree with the cell's own blocks on which
+ * images draw nothing.
+ */
+function cellButton(
+  $cell: Cheerio<Element>,
+  $: CheerioAPI,
+  room: number | undefined,
+): ReturnType<typeof isButtonCell> {
+  return isButtonCell($cell, $, narrow(room, readHostPadding($cell)));
+}
+
 function extractCellBlocks(
   $cell: Cheerio<Element>,
   $: CheerioAPI,
@@ -856,15 +874,41 @@ function extractCellBlocks(
     return [buildSpacerFromCell($cell)];
   }
 
-  const btn = isButtonCell($cell, $);
+  const inner = narrow(room, readHostPadding($cell));
+  const btn = cellButton($cell, $, room);
   if (btn.match && btn.anchor) {
     const { block, notes } = buildCellButton($cell, btn.anchor);
-    entries.push({
-      sourceTag: "td",
-      templaticalBlockType: "button",
-      status: notes.length > 0 ? "approximated" : "converted",
-      ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
-    });
+    // The button keeps only the link's text. Report skipped elements in DOM
+    // order, then name visible non-text content discarded from the link.
+    const anchor = btn.anchor[0];
+    const before: ImportReportEntry[] = [];
+    const after: ImportReportEntry[] = [];
+    let passedAnchor = false;
+    for (const node of $cell.find("*").toArray()) {
+      if (node === anchor) {
+        passedAnchor = true;
+        continue;
+      }
+      if (node.name !== "img" && node.name !== "hr") continue;
+      const skipped = skippedElementEntry(
+        $(node) as unknown as Cheerio<Element>,
+        $,
+        inner,
+      );
+      // cellButton rejects visible images and dividers outside the link.
+      if (skipped) (passedAnchor ? after : before).push(skipped);
+    }
+    notes.push(...droppedButtonContentNotes(btn.anchor, $, inner));
+    entries.push(
+      ...before,
+      {
+        sourceTag: "td",
+        templaticalBlockType: "button",
+        status: notes.length > 0 ? "approximated" : "converted",
+        ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
+      },
+      ...after,
+    );
     return [block];
   }
 
@@ -935,7 +979,7 @@ function extractContentBlocks(
         return;
       }
 
-      const skipped = skippedElementEntry($child, $);
+      const skipped = skippedElementEntry($child, $, inner);
       if (skipped) {
         entries.push(skipped);
         return;
@@ -946,6 +990,7 @@ function extractContentBlocks(
         blocks.push(r.block);
       }
     },
+    inner,
   );
 
   // The host's padding insets everything it holds, bare text and blocks
@@ -990,8 +1035,44 @@ function isFullBleedWidth($el: Cheerio<Element>): boolean {
 function fixedContentWidth($el: Cheerio<Element>): boolean {
   return (
     parsePxValue($el.attr("width")) > 0 ||
-    parsePxValue(getStyles($el).width) > 0
+    (cssLength(getStyles($el).width, undefined) ?? 0) > 0
   );
+}
+
+/** CSS width is the displayed width when both it and the legacy attr exist. */
+function displayedFixedWidth($el: Cheerio<Element>): number {
+  const styles = getStyles($el);
+  const width =
+    styles.width === undefined
+      ? parsePxValue($el.attr("width"))
+      : (cssLength(styles.width, undefined) ?? 0);
+  const cap = cssLength(styles["max-width"], undefined);
+  return cap === null ? width : Math.min(width, cap);
+}
+
+/** The shared fixed width of a painted viewport band's content tables. */
+export function fixedWidthInsideBand(
+  $table: Cheerio<Element>,
+  $: CheerioAPI,
+): number | undefined {
+  let width: number | undefined;
+  const rows = getDirectRows($table, $);
+  if (rows.length === 0) return undefined;
+  for (const row of rows) {
+    const cells = getDirectCells(row, $);
+    const inners = packagingRowTables(row, cells, $);
+    if (!inners || !readFullWidthBand($table, cells[0], inners, undefined)) {
+      return undefined;
+    }
+    for (const inner of inners) {
+      const displayed = displayedFixedWidth(inner);
+      if (!(displayed > 0) || (width !== undefined && width !== displayed)) {
+        return undefined;
+      }
+      width = displayed;
+    }
+  }
+  return width;
 }
 
 /**
@@ -1014,6 +1095,30 @@ function readFullWidthBand(
     ...(color ? { color } : {}),
     ...(image ? { image } : {}),
   };
+}
+
+/**
+ * Report entries for top-level HTML fallbacks in `blocks`. Nested table
+ * fallbacks sit among a section's content entries and are skipped when that
+ * section block is reached, so a later HTML block is not paired with them.
+ */
+function htmlFallbackEntriesFor(
+  blocks: Block[],
+  added: ImportReportEntry[],
+): ImportReportEntry[] {
+  const matched: ImportReportEntry[] = [];
+  let index = 0;
+  for (const block of blocks) {
+    if (block.type !== "section") {
+      matched.push(added[index++]);
+      continue;
+    }
+    while (added[index].templaticalBlockType !== "section") {
+      index += 1;
+    }
+    index += 1;
+  }
+  return matched;
 }
 
 /**
@@ -1082,30 +1187,70 @@ export function processTable(
       const carriedImage: CarriedImage | null = cellImage
         ? { read: cellImage, entries: [] }
         : tableImage;
-      // Flattened, the descended blocks land in the parent column, so the
-      // wrapper cell's padding insets them as it would have had the walk
-      // stopped at the cell, and narrows their room with it.
+      // The fixed content table already occupies `room` inside a viewport
+      // band. Other packaging cells still narrow the room they pass down.
       const wrapperPadding = readHostPadding(cells[0]);
-      const innerRoom = flattenInline ? narrow(room, wrapperPadding) : room;
-      const band = !flattenInline
-        ? readFullWidthBand($table, cells[0], packaging, innerRoom)
+      const candidateBand = !flattenInline
+        ? readFullWidthBand($table, cells[0], packaging, room)
         : null;
+      const fixedRoomBand =
+        candidateBand !== null &&
+        room !== undefined &&
+        packaging.every((inner) => displayedFixedWidth(inner) === room);
+      const innerRoom = fixedRoomBand ? room : narrow(room, wrapperPadding);
+      const band =
+        innerRoom === room
+          ? candidateBand
+          : !flattenInline
+            ? readFullWidthBand($table, cells[0], packaging, innerRoom)
+            : null;
       const descended: Block[] = [];
       if (band) {
         const before = entries.length;
+        const htmlBandEntries: ImportReportEntry[] = [];
         for (const $inner of packaging) {
-          descended.push(
-            ...processTable(
-              $inner,
-              $,
-              entries,
-              warnings,
-              flattenInline,
-              "",
-              innerRoom,
-              null,
-            ),
+          const from = entries.length;
+          const innerBlocks = processTable(
+            $inner,
+            $,
+            entries,
+            warnings,
+            flattenInline,
+            "",
+            innerRoom,
+            null,
           );
+          // Recursion can return several top-level HTML fallbacks, one per
+          // packaged data table. Each gets the outer band's paint and its
+          // own report entry; a nearer colour already on the block is the
+          // one that stays.
+          const htmlBlocks = innerBlocks.filter(
+            (block) => block.type === "html",
+          );
+          const htmlEntries = htmlFallbackEntriesFor(
+            innerBlocks,
+            entries.slice(from),
+          );
+          for (let i = 0; i < htmlBlocks.length; i++) {
+            const block = htmlBlocks[i]!;
+            const entry = htmlEntries[i]!;
+            const nearer = block.styles?.backgroundColor;
+            if (band.color && nearer && nearer !== band.color) {
+              entry.status = "approximated";
+              entry.note = `${entry.note} The outer band colour ${band.color} was dropped because this block already has a nearer band colour.`;
+            } else if (band.color) {
+              block.styles = {
+                ...block.styles,
+                backgroundColor: band.color,
+              };
+            }
+            if (band.image) {
+              entry.status = "approximated";
+              entry.note = `${entry.note} The band background image ${band.image.image.url} was dropped from the HTML fallback.`;
+            }
+          }
+          htmlBandEntries.push(...htmlEntries);
+          descended.push(...innerBlocks);
         }
         const sectionEntries = entries
           .slice(before)
@@ -1114,13 +1259,57 @@ export function processTable(
         // desktop paints a wrapper colour over that image. The band image
         // still sits on the wrapper.
         const droppedBand: number[] = [];
+        const droppedOuter: { index: number; note: string }[] = [];
+        const appliedImage: number[] = [];
         let sectionIndex = 0;
-        for (const block of descended) {
-          if (block.type !== "section") continue;
+        for (const [blockIndex, block] of descended.entries()) {
+          const top =
+            fixedRoomBand && blockIndex === 0 ? wrapperPadding.top : 0;
+          const bottom =
+            fixedRoomBand && blockIndex === descended.length - 1
+              ? wrapperPadding.bottom
+              : 0;
+          if (block.type !== "section") {
+            if (top || bottom) {
+              insetBlock(block, { top, right: 0, bottom, left: 0 });
+            }
+            continue;
+          }
           const image = band.image ? copyImage(band.image.image) : undefined;
           const dropColor =
             Boolean(band.color) && Boolean(block.backgroundImage);
-          if ((band.color && !dropColor) || image) {
+          if (block.wrapper) {
+            const lost: string[] = [];
+            if (
+              band.color &&
+              !dropColor &&
+              block.wrapper.backgroundColor !== band.color
+            ) {
+              lost.push(`colour ${band.color}`);
+            }
+            if (image) {
+              if (
+                JSON.stringify(block.wrapper.backgroundImage) ===
+                JSON.stringify(image)
+              ) {
+                appliedImage.push(sectionIndex);
+              } else if (
+                !block.wrapper.backgroundImage &&
+                !block.wrapper.backgroundColor
+              ) {
+                block.wrapper.backgroundImage = image;
+                appliedImage.push(sectionIndex);
+              } else {
+                lost.push(`background image ${image.url}`);
+              }
+            }
+            if (lost.length > 0) {
+              droppedOuter.push({
+                index: sectionIndex,
+                note: `The outer band ${lost.join(" and ")} was dropped because this section already has a nearer full-width wrapper.`,
+              });
+            }
+          } else if ((band.color && !dropColor) || image) {
             block.wrapper = {
               ...(band.color && !dropColor
                 ? { backgroundColor: band.color }
@@ -1128,12 +1317,29 @@ export function processTable(
               ...(image ? { backgroundImage: image } : {}),
               fullWidth: true,
             };
+            if (image) appliedImage.push(sectionIndex);
+          }
+          if (fixedRoomBand) {
+            if (top || bottom) {
+              const prior = block.wrapper?.padding ?? emptyPadding();
+              block.wrapper = {
+                ...block.wrapper,
+                padding: {
+                  top: prior.top + top,
+                  right: prior.right,
+                  bottom: prior.bottom + bottom,
+                  left: prior.left,
+                },
+                fullWidth: true,
+              };
+            }
           }
           if (dropColor) droppedBand.push(sectionIndex);
           sectionIndex += 1;
         }
         if (band.image && band.image.notes.length > 0) {
-          for (const entry of sectionEntries) {
+          for (const index of appliedImage) {
+            const entry = sectionEntries[index];
             entry.status = "approximated";
             entry.note = [entry.note, ...band.image.notes]
               .filter(Boolean)
@@ -1148,14 +1354,28 @@ export function processTable(
             entry.note = entry.note ? `${entry.note} ${note}` : note;
           }
         }
-        if (band.image && sectionEntries.length > 1) {
-          const note = `A background image behind ${sectionEntries.length} sections was applied to each of them — Templatical has no multi-section band.`;
-          for (const entry of sectionEntries) {
+        for (const { index, note } of droppedOuter) {
+          const entry = sectionEntries[index];
+          entry.status = "approximated";
+          entry.note = entry.note ? `${entry.note} ${note}` : note;
+        }
+        if (appliedImage.length > 1) {
+          const note = `A background image behind ${appliedImage.length} sections was applied to each of them — Templatical has no multi-section band.`;
+          for (const index of appliedImage) {
+            const entry = sectionEntries[index];
+            entry.status = "approximated";
+            entry.note = entry.note ? `${entry.note} ${note}` : note;
+          }
+        }
+        if (fixedRoomBand && (wrapperPadding.left || wrapperPadding.right)) {
+          const note = `The band cell's horizontal inset (left ${wrapperPadding.left}px, right ${wrapperPadding.right}px) was dropped: MJML caps a full-width wrapper with side padding.`;
+          for (const entry of [...sectionEntries, ...htmlBandEntries]) {
             entry.status = "approximated";
             entry.note = entry.note ? `${entry.note} ${note}` : note;
           }
         }
         if (cellImage && carriedImage) noteSpread(carriedImage);
+        if (!fixedRoomBand) insetColumns([descended], wrapperPadding);
         sections.push(...descended);
         continue;
       }
@@ -1174,7 +1394,7 @@ export function processTable(
         );
       }
       if (cellImage && carriedImage) noteSpread(carriedImage);
-      if (flattenInline) insetColumns([descended], wrapperPadding);
+      insetColumns([descended], wrapperPadding);
       sections.push(...descended);
       continue;
     }
@@ -1253,8 +1473,17 @@ export function processTable(
       continue;
     }
 
-    const fill = sectionFill($row, layoutCells, tableFill, $);
-    const image = sectionImage($row, layoutCells, hosts, tableImage, room, $);
+    const cellRooms = layoutCells.length === hosts.length ? rooms : [room];
+    const fill = sectionFill($row, layoutCells, tableFill, cellRooms, $);
+    const image = sectionImage(
+      $row,
+      layoutCells,
+      hosts,
+      tableImage,
+      room,
+      rooms,
+      $,
+    );
     const entry = sectionEntry(
       hosts.length,
       columnsBlocks.length,

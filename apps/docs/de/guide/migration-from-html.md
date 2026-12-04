@@ -96,13 +96,13 @@ HTML-Elemente werden auf ihre Templatical-Entsprechungen abgebildet:
 | `<p>` / Text-`<div>` / `<span>` | `paragraph` | Konvertiert |
 | `<td>` mit ausschließlich Text in einer Layout-Tabelle | `paragraph` | Konvertiert |
 | Reiner Text auf Body-Ebene oder direkt in einem Wrapper | `paragraph` | Konvertiert |
-| `<img>` | `image` | Konvertiert (angenähert, wenn eine Prozentbreite zu px wird; siehe [Bildbreite](#image-width)) |
-| `<a>` als Button gestaltet (Hintergrund, Padding, Border-Radius oder `display: inline-block`) | `button` | Konvertiert (angenähert, wenn `line-height` nicht lesbar ist; siehe [Zeilenhöhe von Buttons](#button-line-height)) |
+| `<img>` | `image` | Konvertiert (angenähert, wenn eine Prozentbreite zu px wird; siehe [Bildbreite](#image-width)); übersprungen, wenn eine `max-width` von null oder eine prozentuale `width` oder `max-width`, die in ihrer Spalte auf null rundet, es ohne Breite zeichnet und keine positive `min-width` es anhebt, auch in einem Link (der Text des Links behält den Link, angenähert); mit expliziter Höhe, vertikalem Padding, Rahmen oder vertikalen Margins wird es ein Spacer in der belegten Höhe, angenähert; ein gezeichneter Rahmen wird als Verlust gemeldet |
+| `<a>` als Button gestaltet (Hintergrund, Padding, Border-Radius oder `display: inline-block`) | `button` | Konvertiert (angenähert, wenn `line-height` nicht lesbar ist oder sichtbarer Inhalt ohne Text im Link entfällt; siehe [Zeilenhöhe von Buttons](#button-line-height)) |
 | `<a>` (Text-Link) | geht im umgebenden `paragraph` auf | Konvertiert |
 | `<a>`, das ein `<img>` umschließt | `image` mit `linkUrl` | Konvertiert |
 | `<hr>` | `divider`, oder `spacer`, wenn es [keine Linie zeichnet](#hr-lines) | Konvertiert (angenähert, wenn die Breite begrenzt oder nicht lesbar ist oder ein Divider mit Teilbreite links oder rechts ausgerichtet ist; übersprungen, wenn es keine Linie zeichnet und keinen Platz einnimmt) |
 | Leeres `<td>` mit explizit gesetzter Höhe | `spacer` | Konvertiert |
-| `<td>`, dessen gesamter Inhalt ein gestyltes Text-`<a>` ist | `button` | Konvertiert (Cell-as-Button-Muster; angenähert, wenn `line-height` nicht lesbar ist) |
+| `<td>`, dessen gesamter Inhalt ein gestyltes Text-`<a>` ist | `button` | Konvertiert (Cell-as-Button-Muster; angenähert, wenn `line-height` nicht lesbar ist oder sichtbarer Inhalt ohne Text im Link entfällt) |
 | `<table>` (Layout, mehrere Zeilen/Spalten) | `section` (eine pro `<tr>`) | Konvertiert |
 | `<table>` (Datentabelle — nur Text in Zellen) | `html` | HTML-Fallback |
 | Unbekannte / Custom-Elemente | `html` | HTML-Fallback |
@@ -119,14 +119,28 @@ Das `text-align` eines Wrappers, der nur Text enthält, gilt für jedes `<p>` da
 
 | `<img>`-Breite | `ImageBlock.width` | Status |
 |---|---|---|
-| fehlend oder `100%` | `"full"` | Konvertiert |
-| px, schmaler als der Platz des Bildes | die px-Zahl | Konvertiert |
+| fehlend | `"full"` | Konvertiert |
+| `100%` ohne seitliches Padding | `"full"` | Konvertiert |
+| content-box `100%` mit seitlichem Padding | `"full"` | Angenähert |
+| border-box `100%` mit seitlichem Padding | `"full"` | Konvertiert |
+| border-box `100%` mit seitlichem Rahmen | `"full"`, das so breit zeichnet, wie der Rahmen Platz nahm (ein Bildblock hat keinen Rahmen) | Angenähert |
+| über `100%`, wenn der Wert den Platz des Bildes überschreitet | `"full"` | Angenähert |
+| content-box-px, schmaler als der Platz des Bildes | die px-Zahl | Konvertiert |
 | px, so breit wie der Platz oder breiter | `"full"` | Konvertiert |
-| ein Prozentwert unter `100%`, etwa `50%` | dieser Anteil des Platzes in px | Angenähert |
+| border-box-px, schmaler als der Platz des Bildes | die px-Zahl abzüglich seitlichem Padding und Rahmen | Konvertiert |
+| ein Prozentwert unter `100%`, etwa `50%` | dieser Anteil der umgebenden Spalte in px oder `"full"`, falls er nicht in den Platz des Bildes passt | Angenähert |
 
-Zuerst wird das Attribut `width` gelesen, dann der Style `width`. Der Platz des Bildes ist die Breite seiner Spalte abzüglich des linken und rechten Paddings des Bildes. Wo der Platz unbekannt ist (ein Bild in einem Link, der auch Text enthält), bleibt eine px-Breite wie angegeben und ein Prozentwert wird `"full"`, angenähert.
+Der CSS-Style `width` hat Vorrang vor dem Attribut `width`; eine reine Zahl im Attribut ist px. Eine `width` von `0` oder `0%` aus einer der beiden Quellen zeichnet nichts, und das Bild wird übersprungen, außer ein positives `min-width` hebt es an; dann wird es mit diesem Minimum importiert, angenähert. Ein führendes `+` bei einem CSS-Prozentwert oder einer px-Länge wird akzeptiert (`width:+50%` in einer 600px-Spalte ergibt 300px; `width:+120px` ergibt 120px). Prozentwerte beziehen sich auf die umgebende Spalte vor dem eigenen Padding des Bildes. Der Inhaltsraum des Bildes ist die Spaltenbreite abzüglich seitlichem Padding und bei border-box-Bildern auch der seitlichen Rahmen. Auch ein Bild in einem Link mit Text verwendet die bekannte Spaltenbreite: `width:50%` in einer 600px-Spalte ergibt 300px. Nur wenn die Spaltenbreite unbekannt ist, wird ein Prozentwert ersatzweise `"full"`, angenähert; das gilt für Prozentwerte ungleich null. Eine `0%`-Breite kann auch ohne bekannte Spalte durch eine px-`min-width` angehoben werden. Eine px-Breite bleibt wie angegeben.
 
-Ein `height`-Style hat wie im Browser Vorrang vor dem Attribut `height`. `height: auto` lässt die Höhe also offen, und das Bild behält sein Seitenverhältnis.
+Eine prozentuale `max-width` oder `min-width` ist wie in CSS ein Anteil der Spalte selbst, nicht des Raums. Ist das seitliche Padding des Bildes so breit wie seine Spalte, kann das Bild nicht in seiner Quellbreite erscheinen, und der Eintrag ist mit einer Notiz angenähert.
+
+Bei `box-sizing:border-box` umfassen die angegebene Breite und ihre Beschränkungen das seitliche Padding und die Rahmen; `ImageBlock.width` enthält die Inhaltsbreite nach deren Abzug. Zum Beispiel wird `width:80px;padding:0 20px` in einer 600px-Spalte als 40px importiert. Bleibt nach einer Beschränkung keine Inhaltsbreite übrig, wird eine angegebene Höhe als Spacer importiert, angenähert. Mit `box-sizing:content-box` bleibt dasselbe Bild bei 80px.
+
+Breiten- und Höhenbeschränkungen akzeptieren px-Längen und eine Null ohne Einheit; Null in jeder unterstützten CSS-Längeneinheit oder `%` ist ebenfalls gültig, während Leerraum zwischen Zahl und Einheit ungültig ist. Werte ohne Einheit ungleich null, Zeit- und Rastereinheiten (`0s`, `0fr`) sowie negative Mindestwerte sind ungültig. Ein Bild ohne Breite mit angegebener Höhe verwendet beim Import als Spacer seine gültigen `max-height`- und `min-height`-Werte, auch px-Werte mit Vorzeichen wie `max-height:+10px`.
+
+Ein übersprungenes Bild ohne Breite oder ein nicht gezeichneter Divider ohne Höhe neben einem Link, der die ganze Zelle einnimmt, verhindert nicht dessen Umwandlung in einen Button; beide erhalten einen `skipped`-Berichtseintrag. Sichtbarer Inhalt ohne Text in einem Button-Link, etwa ein gezeichneter Divider oder ein Inline-SVG, entfällt und wird im angenäherten Berichtseintrag des Buttons benannt. Ein Bild mit sichtbarer Breite oder Höhe zählt weiterhin als Zellinhalt; ein Link mit Bild wird in ein verlinktes Bild und einen Textblock aufgeteilt. Ein Bild ohne Breite mit gezeichnetem Rahmen wird ein Spacer in der belegten Höhe; eine Notiz meldet den Verlust des Rahmens.
+
+Ein gültiger `height`-Style hat wie im Browser Vorrang vor dem Attribut `height`. `height: auto` lässt die Höhe also offen, und das Bild behält sein Seitenverhältnis. Eine explizite CSS-Höhe von null lässt die Höhe ebenfalls offen, weil ein Bildblock keine Höhe null speichern kann; der Eintrag ist mit einer Notiz angenähert. Bei einem ungültigen CSS-Höhenwert bleibt das Attribut wirksam.
 
 ### Zeilenhöhe von Buttons {#button-line-height}
 
@@ -196,9 +210,9 @@ Jedes andere Verhältnis behält die gleichmäßige Teilung dieser Zellenzahl un
 
 Tabellenbasierte E-Mails umschließen ihr eigentliches Layout mit einzelligen Tabellen. Eine Zeile mit einer einzigen Zelle, deren Inhalt ausschließlich aus Tabellen besteht, wird durchlaufen, statt eine Section zu werden — die Spaltenzahl wird so an der Zeile gelesen, die sie deklariert. Das gilt nur, wenn diese Zelle neben ihren Tabellen keinen Inhalt trägt und der `style` der Zeile weder eine Hintergrundfarbe noch ein Hintergrundbild noch ein Padding setzt. Eine Zeile, die eine dieser Bedingungen nicht erfüllt, wird eine eigene Section, denn die Section trägt Hintergrund und Padding der Zeile.
 
-Eine Füllfarbe, die der Abstieg passiert, aus dem `bgcolor` der Zeile, der Zelle oder der Tabelle, geht an die Sections darunter über. Ebenso ein Hintergrundbild der Zelle oder der Tabelle; landet es auf mehr als einer Section, ist jeder dieser Einträge `approximated` mit einer Notiz.
+Eine Füllfarbe, die der Abstieg passiert, aus dem `bgcolor` der Zeile, der Zelle oder der Tabelle, geht an die Sections darunter über. Ebenso ein Hintergrundbild der Zelle oder der Tabelle; landet es auf mehr als einer Section, ist jeder dieser Einträge `approximated` mit einer Notiz. Ein näherer fensterbreiter Wrapper behält sein eigenes Bild und meldet ein anderes äußeres Bild als verworfen. Ein Wrapper, der nur Padding trägt, kann das äußere Bild erhalten. Notizen zur Bildauswertung und Verteilung gelten nur für Sections, die dieses Bild tragen.
 
-Eine Wrapper-Zeile, deren Tabelle oder einzige Zelle `width="100%"` trägt (Attribut oder Style) und eine Hintergrundfarbe oder ein Hintergrundbild hat, und deren innere Tabellen alle eine feste px-Breite haben, ist ein fensterbreites Band. Jede Section darin erhält `section.wrapper` mit dieser Farbe und diesem Bild sowie `wrapper.fullWidth: true`, sodass das Band bis zum Fensterrand läuft und der Inhalt auf der E-Mail-Breite bleibt. Füllfarben der inneren Tabellen bleiben auf den Sections. Eine Bandfarbe bleibt von diesem Wrapper, wenn die Section ihr eigenes Hintergrundbild behält; der Eintrag dieser Section ist dann `approximated` mit einer Notiz, weil Outlook auf dem Desktop eine Wrapper-Farbe über das Bild der Section malt. Das Bild des Bandes liegt weiterhin auf dem Wrapper. Ein Band, das aus einer Spalte heraus erreicht wird, gilt nicht als fensterbreit. Seitenrahmen, die dieses Muster erfüllen — eine äußere Tabelle mit `width="100%"` um eine Tabelle fester Breite —, werden zu einem Wrapper je Section; `settings.backgroundColor` kommt weiterhin vom `<body>`.
+Eine Wrapper-Zeile, deren Tabelle oder einzige Zelle `width="100%"` trägt (Attribut oder Style) und eine Hintergrundfarbe oder ein Hintergrundbild hat, und deren innere Tabellen alle eine feste px-Breite haben (auch eine CSS-Breite mit führendem `+`), ist ein fensterbreites Band. Eine `max-width` in px begrenzt die angezeigte Breite der inneren Tabelle für das Band und seinen Inhaltsraum. Jede Section ohne näheren Wrapper-Anstrich erhält `section.wrapper` mit dieser Farbe und diesem Bild sowie `wrapper.fullWidth: true`, sodass das Band bis zum Fensterrand läuft und der Inhalt auf der E-Mail-Breite bleibt. Füllfarben der inneren Tabellen bleiben auf den Sections. Eine Bandfarbe bleibt von diesem Wrapper, wenn die Section ihr eigenes Hintergrundbild behält; der Eintrag dieser Section ist dann `approximated` mit einer Notiz, weil Outlook auf dem Desktop eine Wrapper-Farbe über das Bild der Section malt. Das Bild des Bandes liegt weiterhin auf dem Wrapper. Ein Band, das aus einer Spalte heraus erreicht wird, gilt nicht als fensterbreit. Seitenrahmen, die dieses Muster erfüllen — eine äußere Tabelle mit `width="100%"` um eine Tabelle fester Breite —, werden zu einem Wrapper je Section; `settings.backgroundColor` kommt weiterhin vom `<body>`.
 
 ### Gutter-Zeilen
 
@@ -250,12 +264,13 @@ Ein Spacer wird in seiner Höhe gerendert, daher nimmt ein Spacer am Rand einer 
 
 `<style>`-Blöcke werden vor der Konvertierung auf passende Elemente aufgelöst:
 
-- **Inline-Styles haben Vorrang** vor Regeln aus `<style>`-Blöcken.
+- **Kaskadenreihenfolge**: zuerst die Wichtigkeit, dann die Spezifität des Selektors (ID, dann Klasse oder Attribut, dann Typ), dann die Reihenfolge im Quelltext. Ein normaler Inline-Style schlägt jede normale `<style>`-Regel; eine `!important`-Regel aus `<style>` schlägt einen normalen Inline-Style, und ein `!important`-Inline-Style schlägt wiederum sie.
 - **`@media`-Queries werden übersprungen** — sie würden beim Flachlegen immer greifen. Der Editor rendert in einem festen Viewport.
 - **`@font-face`, `@keyframes`, `@supports`** werden übersprungen.
 - **Pseudo-Klassen (`:hover`, `::before`)** werden übersprungen.
 - **Externe Stylesheets (`<link rel="stylesheet">`)** werden nicht geladen.
-- **`!important`-Marker** werden entfernt.
+- **`!important`-Marker** entscheiden die Kaskade und werden danach aus den importierten Werten entfernt.
+- **Ausgeblendete Inhalte** — ein mit `display: none` ausgeblendetes Element wird nicht importiert, weil `@media`-Regeln, die es auf dem Smartphone einblenden, übersprungen werden. Jeder ausgeblendete Bereich wird als `skipped` gemeldet; der ausgeblendete Preheader wird stattdessen als Preheader gelesen.
 
 Beste Treue erreichen Sie, indem Sie Styles vor dem Import inlinen. Produktions-Pipelines erledigen das in der Regel ohnehin.
 
@@ -263,7 +278,7 @@ Beste Treue erreichen Sie, indem Sie Styles vor dem Import inlinen. Produktions-
 
 Globale Template-Einstellungen werden aus dem Dokument gelesen:
 
-- **Breite** — `width`-Attribut bzw. `style="width:…"` der äußersten `<table>`. Standard: `600`.
+- **Breite** — `width`-Attribut bzw. `style="width:…"` der äußersten sichtbaren `<table>`. Ist diese Tabelle ein vollbreites, eingefärbtes Band um Inhaltstabellen gleicher fester Breite, gilt deren angezeigte Breite nach einer Begrenzung durch eine px-`max-width`. Standard: `600`.
 - **Hintergrundfarbe** — `background-color` des `<body>` oder die Farbe in seiner `background`-Kurzschreibweise. Standard: `#ffffff`.
 - **Hintergrundbild** — ein Hintergrundbild des `<body>` (Style oder `background`-Attribut) hat keine Templatical-Entsprechung. Es wird verworfen, und `report.warnings` nennt es.
 - **Schriftart** — `font-family` des `<body>`. Standard: `Arial`. Der gesamte Stack wird übernommen, sodass seine Fallbacks erhalten bleiben; ein Stack, der genau dem einer eingebauten Schriftart entspricht (`Arial, sans-serif`), wird als bloßer Name gespeichert.

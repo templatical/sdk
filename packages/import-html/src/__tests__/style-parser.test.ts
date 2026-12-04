@@ -376,6 +376,19 @@ describe("parseBorderSide", () => {
 });
 
 describe("boxSideValue", () => {
+  it("reads the right and left of one- to four-value boxes", () => {
+    expect(
+      ["1px", "1px 2px", "1px 2px 3px", "1px 2px 3px 4px"].map((value) => [
+        boxSideValue(value, "right"),
+        boxSideValue(value, "left"),
+      ]),
+    ).toEqual([
+      ["1px", "1px"],
+      ["2px", "2px"],
+      ["2px", "2px"],
+      ["2px", "4px"],
+    ]);
+  });
   it("reads the top and bottom of a one- to four-value box", () => {
     expect(
       ["1px", "1px 2px", "1px 2px 3px", "1px 2px 3px 4px"].map((value) => [
@@ -551,6 +564,34 @@ describe("readCssBackground", () => {
     ["url({{ hero_url }})", "{{ hero_url }}"],
   ])("unquotes %s", (value, expected) => {
     expect(read({ "background-image": value })?.image.url).toBe(expected);
+  });
+
+  it("decodes hexadecimal CSS escapes in quoted URLs", () => {
+    expect(read({ "background-image": 'url("hero\\2e png")' })?.image.url).toBe(
+      "hero.png",
+    );
+    expect(
+      read({ "background-image": 'url("hero\\00002e png")' })?.image.url,
+    ).toBe("hero.png");
+    expect(read({ "background-image": 'url("hero\\2epng")' })?.image.url).toBe(
+      "hero.png",
+    );
+    expect(
+      read({ "background-image": 'url("hero\\2e\r\npng")' })?.image.url,
+    ).toBe("hero.png");
+    expect(read({ "background-image": 'url("x\\0 y")' })?.image.url).toBe(
+      "x\uFFFDy",
+    );
+    expect(read({ "background-image": 'url("x\\110000 y")' })?.image.url).toBe(
+      "x\uFFFDy",
+    );
+    expect(read({ "background-image": 'url("x\\d800 y")' })?.image.url).toBe(
+      "x\uFFFDy",
+    );
+    expect(read({ "background-image": 'url("x\\2e' })).toBeNull();
+    expect(
+      read({ "background-image": 'url("hero\\\"v2.png")' })?.image.url,
+    ).toBe('hero"v2.png');
   });
 
   it("reads mjml@5's compiled section exactly", () => {

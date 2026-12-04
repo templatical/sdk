@@ -22,6 +22,7 @@ import type {
 } from "@templatical/types";
 import type { ImportReportEntry } from "./types";
 import {
+  CSS_LENGTH_UNITS,
   backgroundShorthandColor,
   boxSideValue,
   isTransparentColor,
@@ -352,6 +353,195 @@ function ensureParagraphWrapped(html: string): string {
   return `<p>${html}</p>`;
 }
 
+const HTML_WHITESPACE = new Set([" ", "\t", "\n", "\f", "\r"]);
+
+function isHtmlWhitespace(char: string | undefined): boolean {
+  return char !== undefined && HTML_WHITESPACE.has(char);
+}
+
+function isAsciiLetter(char: string): boolean {
+  const code = char.charCodeAt(0);
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+}
+
+/**
+ * Index of the `>` that ends the tag starting at `start`, or `html.length`
+ * when the tag never closes. A quoted `>` is part of an attribute value.
+ */
+function endOfTag(html: string, start: number): number {
+  let quote = "";
+  let index = start + 1;
+  for (; index < html.length; index++) {
+    const char = html[index];
+    if (quote) {
+      if (char === quote) quote = "";
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      continue;
+    }
+    if (char === ">") break;
+  }
+  return index;
+}
+
+/**
+ * `<p` or `</p` at `index`, only when the next character is whitespace, `>`
+ * or `/`. `<pre>`, `<param>` and `<picture>` share the two letters and are
+ * not paragraphs.
+ */
+function paragraphTagKind(
+  html: string,
+  index: number,
+): "open" | "close" | null {
+  let cursor = index + 1;
+  let close = false;
+  if (html[cursor] === "/") {
+    close = true;
+    cursor++;
+  }
+  const name = html[cursor];
+  if (name !== "p" && name !== "P") return null;
+  const next = html[cursor + 1];
+  if (next !== ">" && next !== "/" && !isHtmlWhitespace(next)) return null;
+  return close ? "close" : "open";
+}
+
+function isSelfClosingTag(html: string, start: number, gt: number): boolean {
+  let cursor = gt - 1;
+  while (cursor > start && isHtmlWhitespace(html[cursor])) cursor--;
+  return html[cursor] === "/";
+}
+
+/** A `<` that begins a tag, as opposed to `a < b`. */
+function isMarkupTag(html: string, index: number): boolean {
+  const next = html.charAt(index + 1);
+  if (next === "/") return isAsciiLetter(html.charAt(index + 2));
+  if (next === "!" || next === "?") return true;
+  return isAsciiLetter(next);
+}
+
+function addCount(counts: Map<number, number>, index: number): void {
+  counts.set(index, (counts.get(index) ?? 0) + 1);
+}
+
+const RAW_TEXT_TAGS = new Set([
+  "script",
+  "style",
+  "textarea",
+  "title",
+  "xmp",
+  "iframe",
+  "noembed",
+  "noframes",
+  "plaintext",
+]);
+
+/**
+ * Wrap the contents of every real `<p>` in a span carrying `spanStyle`.
+ *
+ * One forward pass over the original string. Re-parsing the fragment would
+ * rebuild every sibling: the newline a `<pre>` keeps is dropped, and a
+ * `<pre>` sitting inside the synthetic `<p>` from `ensureParagraphWrapped`
+ * is hoisted out of that `<p>`, leaving two empty styled paragraphs around
+ * it. Bytes outside a paragraph stay as written. A merge tag or an entity
+ * inside one is copied as written too: the span is inserted around that
+ * slice, and the slice is not parsed.
+ *
+ * An opening `<p` is wrapped only when its `</p>` is found, so a tag that
+ * never closes is left alone. A `</p>` inside a comment is not that close.
+ * `<p/>` has no contents to wrap.
+ */
+export function applyFontStylesToParagraphs(
+  html: string,
+  spanStyle: string,
+): string {
+  const openSpan = `<span style="${spanStyle}">`;
+  const closeSpan = "</span>";
+  const opens: number[] = [];
+  const openAt = new Map<number, number>();
+  const closeAt = new Map<number, number>();
+  // ASCII tag names fold case without changing offsets into the original HTML.
+  const lowerHtml = html.replace(/[A-Z]/g, (char) => char.toLowerCase());
+
+  let index = 0;
+  while (index < html.length) {
+    if (html.startsWith("<!--", index)) {
+      const end = html.indexOf("-->", index + 4);
+      index = end === -1 ? html.length : end + 3;
+      continue;
+    }
+
+    if (html[index] !== "<") {
+      index++;
+      continue;
+    }
+
+    const kind = paragraphTagKind(html, index);
+    if (kind === null && !isMarkupTag(html, index)) {
+      index++;
+      continue;
+    }
+
+    const gt = endOfTag(html, index);
+    if (kind === null && html[index + 1] !== "/") {
+      const tag = lowerHtml.slice(index + 1, gt).match(/^[a-z]+/)?.[0];
+      const afterName = lowerHtml[index + 1 + (tag?.length ?? 0)];
+      if (
+        tag &&
+        RAW_TEXT_TAGS.has(tag) &&
+        (afterName === ">" || afterName === "/" || isHtmlWhitespace(afterName))
+      ) {
+        if (tag === "plaintext") {
+          index = html.length;
+          continue;
+        }
+        const close = `</${tag}`;
+        let next = lowerHtml.indexOf(close, gt + 1);
+        while (
+          next !== -1 &&
+          lowerHtml[next + close.length] !== ">" &&
+          lowerHtml[next + close.length] !== "/" &&
+          !isHtmlWhitespace(lowerHtml[next + close.length])
+        ) {
+          next = lowerHtml.indexOf(close, next + close.length);
+        }
+        index = next === -1 ? html.length : next;
+        continue;
+      }
+    }
+    if (kind === "open" && !isSelfClosingTag(html, index, gt)) {
+      opens.push(gt + 1);
+    } else if (kind === "close") {
+      const contentStart = opens.pop();
+      if (contentStart !== undefined) {
+        addCount(openAt, contentStart);
+        addCount(closeAt, index);
+      }
+    }
+    index = gt + 1;
+  }
+
+  if (closeAt.size === 0) return html;
+
+  const points = [...new Set([...openAt.keys(), ...closeAt.keys()])].sort(
+    (left, right) => left - right,
+  );
+  const parts: string[] = [];
+  let cursor = 0;
+  for (const point of points) {
+    parts.push(html.slice(cursor, point));
+    const openCount = openAt.get(point) ?? 0;
+    if (openCount > 0) parts.push(openSpan.repeat(openCount));
+    const closeCount = closeAt.get(point) ?? 0;
+    if (closeCount > 0) parts.push(closeSpan.repeat(closeCount));
+    cursor = point;
+  }
+  parts.push(html.slice(cursor));
+  return parts.join("");
+}
+
 function safeHtmlComment(message: string, raw: string): string {
   const escapedMessage = message
     .replace(/&/g, "&amp;")
@@ -461,11 +651,7 @@ function buildParagraph(
     result = applyTextAlignToParagraphs(result, textAlign);
   }
   if (fontParts.length > 0) {
-    const span = fontParts.join("; ");
-    result = result.replace(
-      /<p([^>]*)>([\s\S]*?)<\/p>/g,
-      `<p$1><span style="${span}">$2</span></p>`,
-    );
+    result = applyFontStylesToParagraphs(result, fontParts.join("; "));
   }
 
   return createParagraphBlock({
@@ -527,42 +713,330 @@ export function convertInlineRun(
 }
 
 /**
- * An `<img>`'s shown width as `ImageBlock.width`: the `width` attribute, else
- * the `width` style. No width, or `100%`, is `"full"`, as is a px width that
- * reaches `room`, the column less the image's side padding, when the caller
- * knows it. A percentage under 100% becomes px of `room` and pushes a note,
- * since a px width keeps its size on a phone where a percentage shrinks with
- * the column; with no `room` to resolve against it is `"full"`.
+ * An `<img>`'s shown width as `ImageBlock.width`: the CSS `width`, else the
+ * HTML `width` attribute. The style is what a browser shows; the attribute
+ * applies only when no CSS width does. An `auto` width needs the image's
+ * intrinsic size, which this block cannot store, so its stated attribute
+ * width is an approximation. No width or `100%` is `"full"`, as is a px width
+ * that reaches `room`, the column less the image's side padding, when the
+ * caller knows it. A percentage under 100% becomes px of the containing
+ * column and pushes a note, since a px width keeps its size on a phone where
+ * a percentage shrinks with the column; with no basis it is `"full"`.
  */
 function resolveImageWidth(
   values: (string | undefined)[],
   room: number | undefined,
   notes: string[],
+  percentBasis: number | undefined,
 ): ImageBlock["width"] {
-  for (const raw of values) {
+  for (const [index, raw] of values.entries()) {
     const value = (raw ?? "").trim();
     if (!value) continue;
-    const percent = value.match(/^(\d+(?:\.\d+)?)\s*%$/);
-    if (percent) {
-      const share = parseFloat(percent[1]);
-      if (share <= 0 || share >= 100) return "full";
-      if (room === undefined) {
+    if (value.toLowerCase() === "auto") {
+      const stated = parsePxValue(values[1]);
+      const width =
+        stated > 0 && (room === undefined || stated < room) ? stated : "full";
+      notes.push(
+        `Image width auto uses an unavailable intrinsic size; imported as ${width === "full" ? "full width" : `${width}px from the stated width`}.`,
+      );
+      return width;
+    }
+    const share = cssPercent(value);
+    if (share !== null) {
+      // Zero needs no column basis; a minimum can still lift it.
+      if (share === 0) return 0;
+      // 100% or more fills the column; it loses width only when the image's
+      // padding leaves less room than the column. The width is floored, as the
+      // room is, so a fractional column isn't a lost pixel.
+      if (
+        share >= 100 &&
+        (percentBasis === undefined ||
+          room === undefined ||
+          Math.floor((percentBasis * share) / 100) <= room)
+      )
+        return "full";
+      if (percentBasis === undefined) {
         notes.push(
           `Image width ${value} has no known column to resolve against; imported as full width.`,
         );
         return "full";
       }
-      const px = Math.round((room * share) / 100);
-      if (px >= room) return "full";
+      const px = Math.round((percentBasis * share) / 100);
+      if (room !== undefined && px >= room) {
+        notes.push(
+          `Image width ${value} exceeds its ${room}px padded room; imported as full width.`,
+        );
+        return "full";
+      }
       notes.push(
         `Image width ${value} imported as ${px}px, which keeps its size on a phone.`,
       );
       return px;
     }
-    const px = parsePxValue(value);
-    if (px > 0) return room !== undefined && px >= room ? "full" : px;
+    if (index === 1 && !/^\d+(?:\.\d+)?(?:px)?$/i.test(value)) continue;
+    // Round before comparing, as every other width path does, so a width
+    // within half a pixel of the room is full and the block holds whole px.
+    const parsed = index === 0 ? cssLength(value, room) : parsePxValue(value);
+    const px = parsed === null ? null : Math.round(parsed);
+    if (px !== null && px >= 0)
+      return room !== undefined && px >= room ? "full" : px;
   }
   return "full";
+}
+
+/** A CSS percentage's numeric share, or null for a different syntax. */
+function cssPercent(value: string): number | null {
+  const match = value.match(/^\+?(\d+(?:\.\d+)?|\.\d+)%$/);
+  return match ? parseFloat(match[1]) : null;
+}
+
+/**
+ * A non-negative CSS length in unrounded px: px as is, a percentage as a share
+ * of `room`, a zero in any unit as 0. Null when absent, `none`, unreadable,
+ * or a percentage with no known room, so a cap that resolves below 1px still
+ * counts as a cap.
+ */
+export function cssLength(
+  value: string | undefined,
+  room: number | undefined,
+): number | null {
+  const text = (value ?? "").trim();
+  if (isZeroLength(text)) return 0;
+  const share = cssPercent(text);
+  if (share !== null) {
+    return room === undefined ? null : (room * share) / 100;
+  }
+  const px = text.match(/^\+?(\d+(?:\.\d+)?|\.\d+)px$/i);
+  return px ? parseFloat(px[1]) : null;
+}
+
+/** CSS minimums that are valid but need a font, viewport, or computed value. */
+function unresolvedCssMinimum(value: string): boolean {
+  if (cssPercent(value) !== null) return true;
+  const unit = value.match(/^\+?(?:\d+(?:\.\d+)?|\.\d+)([a-z]+)$/i)?.[1];
+  if (unit) return CSS_LENGTH_UNITS.includes(unit.toLowerCase());
+  return /^(?:min-content|max-content|stretch|fit-content(?:\(.+\))?|(?:calc|min|max|clamp|var|env)\(.+\))$/i.test(
+    value,
+  );
+}
+
+/**
+ * The width a browser uses for a resolved image width under CSS `max-width`
+ * and `min-width`: max(min-width, min(width, max-width)). A percentage is a
+ * share of `room` and applies only when `room` is known. `by` names the
+ * constraint that changed the width, or is null when neither did.
+ */
+function constrainImageWidth(
+  width: ImageBlock["width"],
+  maxWidth: string | undefined,
+  minWidth: string | undefined,
+  room: number | undefined,
+  percentBasis: number | undefined = room,
+): {
+  width: ImageBlock["width"];
+  by: "max-width" | "min-width" | null;
+  drawsNothing: boolean;
+} {
+  // A cap is present whenever it reads as a length, zero or below 1px
+  // included: CSS still caps the image there. Its percentage resolves against
+  // the containing block (`percentBasis`), not the room left after the
+  // image's own padding.
+  const cap = cssLength(maxWidth, percentBasis);
+  const floor = cssLength(minWidth, percentBasis) ?? 0;
+  if (cap === null && !(floor > 0)) {
+    return { width, by: null, drawsNothing: false };
+  }
+  // Padding wider than the column leaves no room, never a negative width.
+  const shown = Math.max(0, width === "full" ? (room ?? Infinity) : width);
+  const capped = cap === null ? shown : Math.min(shown, cap);
+  const used = Math.round(Math.max(floor, capped));
+  // An image block can't hold a zero width; the caller keeps the width and
+  // reports it.
+  // Only a cap that is itself zero draws the image at zero width; a width
+  // that is already zero (or no room after padding) stays as it was.
+  if (used <= 0) {
+    return {
+      width,
+      by: null,
+      drawsNothing: cap !== null && Math.round(Math.max(floor, cap)) <= 0,
+    };
+  }
+  // `used` is rounded, so compare it with the rounded shown width: a
+  // fractional column room is not a change.
+  if (used === Math.round(shown)) {
+    return { width, by: null, drawsNothing: false };
+  }
+  // The constraint that sets the final width names it: a floor that lifts a
+  // capped width decides it, even when the result stays under the stated width.
+  const by = floor > capped ? "min-width" : "max-width";
+  if (room !== undefined && used >= room) {
+    return { width: "full", by, drawsNothing: false };
+  }
+  return { width: used, by, drawsNothing: false };
+}
+
+/** An explicit zero CSS length in any unit: `0`, `0px`, `0em`, `0%`, `0.0rem`. */
+function isZeroLength(value: string | undefined): boolean {
+  return ZERO_LENGTH.test((value ?? "").trim());
+}
+
+/** A zero CSS length: unitless, a percentage, or a length unit (never `0s`, `0fr`). */
+const ZERO_LENGTH = new RegExp(
+  `^[+-]?(?:0+(?:\\.0+)?|\\.0+)(?:${CSS_LENGTH_UNITS.join("|")}|%)?$`,
+  "i",
+);
+
+/**
+ * The height an image a zero max-width draws at no width still takes: its
+ * valid style height, else its height attribute, plus vertical padding,
+ * borders and margins.
+ * `auto` and no height contribute 0.
+ */
+function zeroWidthImageHeight($img: Cheerio<Element>): number {
+  const styles = getStyles($img);
+  const height = imageDeclaredHeight(styles, $img.attr("height"));
+  // CSS resolves max(min-height, min(height, max-height)); a px or zero
+  // max-height caps the room the image takes.
+  const maximum = cssLength(styles["max-height"], undefined);
+  const capped = maximum === null ? height : Math.min(height, maximum);
+  const content = Math.max(
+    capped,
+    cssLength(styles["min-height"], undefined) ?? 0,
+  );
+  // Vertical padding and borders take room too: outside the content box, or
+  // inside a border-box height, which can't be smaller than their sum.
+  const padding = readPaddingFromStyles(styles);
+  const vertical =
+    padding.top +
+    padding.bottom +
+    hrSide(styles, "top").width +
+    hrSide(styles, "bottom").width;
+  const boxHeight =
+    (styles["box-sizing"] ?? "").trim().toLowerCase() === "border-box"
+      ? Math.max(content, vertical)
+      : content + vertical;
+  const margin = verticalMargins(styles);
+  return Math.max(0, margin.top + boxHeight + margin.bottom);
+}
+
+/** A CSS height overrides the HTML hint when valid, including auto and zero. */
+function imageDeclaredHeight(
+  styles: Record<string, string>,
+  attribute: string | undefined,
+): number {
+  const style = (styles.height ?? "").trim();
+  const resolved = cssLength(style, undefined);
+  if (resolved !== null) return Math.max(0, Math.round(resolved));
+  if (style.toLowerCase() === "auto" || unresolvedCssMinimum(style)) return 0;
+  return Math.max(0, parsePxValue(attribute));
+}
+
+/** Whether a zero-width image's top or bottom border paints a visible line. */
+function imageHasPaintedBorder(styles: Record<string, string>): boolean {
+  return (["top", "bottom"] as const).some((side) => {
+    const border = hrSide(styles, side);
+    return border.width > 0 && border.drawn;
+  });
+}
+
+/** A zero-width image that still takes vertical space, as a spacer of that height. */
+function zeroWidthImageSpacer(
+  height: number,
+  sourceTag: string,
+  cause: string,
+  paintedBorder: boolean,
+): { block: Block; entry: ImportReportEntry } {
+  return {
+    block: createSpacerBlock({
+      height,
+      styles: { padding: { top: 0, right: 0, bottom: 0, left: 0 } },
+    }),
+    entry: {
+      sourceTag,
+      templaticalBlockType: "spacer",
+      status: "approximated",
+      note: `The image's ${cause} draws it at no width; its ${height}px height imported as a spacer.${paintedBorder ? " The image's painted border was dropped." : ""}`,
+    },
+  };
+}
+
+/**
+ * Why CSS draws an `<img>` at zero width, as the report names it, or null when
+ * it draws: its `width` or `max-width` leaves under half a pixel of content
+ * width after border-box sides, and no `min-width` lifts it. A nonzero
+ * percentage needs `room`, the column width the caller knows.
+ */
+function zeroWidthCause(
+  styles: Record<string, string>,
+  room?: number,
+  widthAttr?: string,
+): string | null {
+  // Percentages resolve against the containing block, as CSS draws them;
+  // the image's own padding sits outside its width.
+  const imageRoom = room;
+  const capText = (styles["max-width"] ?? "").trim();
+  // The `width` attribute is a presentational hint for CSS `width`, used when
+  // no valid style sets one; a bare number there is pixels.
+  const attrText = (widthAttr ?? "").trim();
+  const styleText = (styles.width ?? "").trim();
+  const widthText =
+    (cssLength(styleText, imageRoom) !== null ||
+    cssPercent(styleText) !== null ||
+    styleText.toLowerCase() === "auto" ||
+    unresolvedCssMinimum(styleText)
+      ? styleText
+      : "") ||
+    (/^\+?(\d+(\.\d+)?|\.\d+)$/.test(attrText) ? `${attrText}px` : attrText);
+  const cap = cssLength(capText, imageRoom);
+  const width = widthText ? cssLength(widthText, imageRoom) : null;
+  if (cap === null && width === null) return null;
+  const floorText = (styles["min-width"] ?? "").trim();
+  const parsedFloor = floorText ? cssLength(floorText, imageRoom) : 0;
+  // An unresolved but valid minimum may lift a zero width. Invalid syntax
+  // cannot, so the browser ignores that declaration.
+  if (parsedFloor === null && unresolvedCssMinimum(floorText)) {
+    return null;
+  }
+  const floor = parsedFloor ?? 0;
+  const used = Math.max(
+    floor,
+    Math.min(
+      width ?? Number.POSITIVE_INFINITY,
+      cap ?? Number.POSITIVE_INFINITY,
+    ),
+  );
+  const borderBox =
+    (styles["box-sizing"] ?? "").trim().toLowerCase() === "border-box";
+  const sides = borderBox
+    ? readPaddingFromStyles(styles).left +
+      readPaddingFromStyles(styles).right +
+      hrSide(styles, "left").width +
+      hrSide(styles, "right").width
+    : 0;
+  if (Math.round(used - sides) > 0) return null;
+  if (cap !== null && (width === null || cap <= width)) {
+    return isZeroLength(capText) ? "max-width of zero" : `max-width ${capText}`;
+  }
+  return `width ${widthText}`;
+}
+
+/** The note for images a mixed link drops, naming what drew each at no width. */
+function droppedImagesNote(dropped: number, causes: string[]): string {
+  const what = dropped === 1 ? "an image" : `${dropped} images`;
+  if (causes.length === 1 && causes[0] === "max-width of zero") {
+    return `Dropped ${what} in the link that a max-width of zero draws at no width.`;
+  }
+  const whose = dropped === 1 ? "its" : "their";
+  return `Dropped ${what} in the link that ${whose} ${causes.join(", ")} draws at no width in the column.`;
+}
+
+/** Whether CSS draws an `<img>` at zero width (see `zeroWidthCause`). */
+function imageDrawsNothing(
+  styles: Record<string, string>,
+  room?: number,
+  widthAttr?: string,
+): boolean {
+  return zeroWidthCause(styles, room, widthAttr) !== null;
 }
 
 /**
@@ -578,28 +1052,104 @@ function convertImage(
   const src = $el.attr("src") ?? "";
   const alt = $el.attr("alt") ?? "";
   const padding = readPaddingFromStyles(styles);
-  const imageRoom =
-    room === undefined ? undefined : room - padding.left - padding.right;
+  const borderBox =
+    (styles["box-sizing"] ?? "").trim().toLowerCase() === "border-box";
+  const sideBorder = borderBox
+    ? hrSide(styles, "left").width + hrSide(styles, "right").width
+    : 0;
+  const sides = padding.left + padding.right + sideBorder;
+  const imageRoom = room === undefined ? undefined : room - sides;
+  const declaredRoom = borderBox ? room : imageRoom;
   const notes: string[] = [];
-  const width = resolveImageWidth(
-    [$el.attr("width"), styles.width],
-    imageRoom,
+  const resolved = resolveImageWidth(
+    [styles.width, $el.attr("width")],
+    declaredRoom,
     notes,
+    room,
   );
+  const widthNoteIndex = notes.length > 0 ? notes.length - 1 : null;
+  const constrained = constrainImageWidth(
+    resolved,
+    styles["max-width"],
+    styles["min-width"],
+    declaredRoom,
+    room,
+  );
+  if (imageRoom !== undefined && imageRoom <= 0) {
+    // An image block can't hold side padding as wide as its column.
+    notes.push(
+      `Image side padding ${padding.left + padding.right}px leaves no room in its ${room}px column; the image can't show at its source width.`,
+    );
+  }
+  const width =
+    borderBox && constrained.width !== "full"
+      ? Math.max(0, constrained.width - sides)
+      : constrained.width;
+  if (width === "full" && sideBorder > 0 && imageRoom !== undefined) {
+    // An image block draws no border, so a full-width border-box image grows
+    // into the room its border took. Full width still follows a phone column,
+    // which a px width short of the room would not.
+    notes.push(
+      `Image side border ${sideBorder}px is not carried; the full-width image draws ${imageRoom + sideBorder}px wide where the source drew ${imageRoom}px.`,
+    );
+  }
+  // Only a px width keeps its size on a phone; full width follows the column.
+  const outcome = (value: ImageBlock["width"]) =>
+    value === "full"
+      ? "imported as full width."
+      : `imported as ${value}px, which keeps its size on a phone.`;
+  const statedWidth = Boolean(
+    ($el.attr("width") ?? "").trim() || (styles.width ?? "").trim(),
+  );
+  if (constrained.drawsNothing) {
+    // Reached only where the skip pre-check can't see the image: inside a
+    // link, or a percentage cap or min-width with no column known there.
+    notes.push(
+      `Image max-width ${styles["max-width"]!.trim()} draws it at zero width; imported as ${width === "full" ? "full width" : `${width}px`}.`,
+    );
+  } else if (constrained.by && constrained.width !== resolved) {
+    const value = styles[constrained.by]!.trim();
+    if (widthNoteIndex !== null) {
+      // The note's outcome was written for the unconstrained width, so the
+      // whole outcome is rewritten: its size and its explanation both change.
+      const verb = constrained.by === "min-width" ? "raised" : "capped";
+      const last = notes[widthNoteIndex];
+      const cause = last.slice(0, last.indexOf("imported as "));
+      const phone = last.endsWith("keeps its size on a phone.");
+      notes[widthNoteIndex] =
+        `${cause}${verb} by ${constrained.by} ${value}; ` +
+        (phone || width === "full"
+          ? outcome(width)
+          : `imported as ${width}px.`);
+    } else if (resolved === 0) {
+      notes.push(
+        `Image width ${(styles.width ?? $el.attr("width")!).trim()} raised by min-width ${value}; ${outcome(width)}`,
+      );
+    } else if (value.endsWith("%")) {
+      // A percentage stored as px no longer follows the column on a phone.
+      notes.push(`Image ${constrained.by} ${value} ${outcome(width)}`);
+    } else if (!statedWidth) {
+      // With no stated width the shown size is unknown, so the cap is a guess.
+      notes.push(
+        `Image has no stated width; ${constrained.by} ${value} ${outcome(width)}`,
+      );
+    }
+  }
   // The style wins over the attribute, as it does in a browser: a responsive
   // `<img height="300" style="height: auto">` is shown at its aspect ratio, so
-  // no height is pinned. "auto" parses to 0, which reads the same way.
-  const heightStyle = (styles.height ?? "").trim();
-  const height =
-    (heightStyle
-      ? parsePxValue(heightStyle)
-      : parsePxValue($el.attr("height"))) || undefined;
+  // no height is pinned. A zero height cannot be stored and is reported; an
+  // invalid CSS height leaves the attribute in effect.
+  const declaredHeight = imageDeclaredHeight(styles, $el.attr("height"));
+  const height = declaredHeight || undefined;
+  if (isZeroLength(styles.height)) {
+    notes.push(
+      "Image height 0 cannot be stored; imported at its aspect ratio.",
+    );
+  }
   const href = (link?.url ?? "").trim();
   // A percentage radius resolves against the shown width, and only when the
   // template stated one.
-  const stated = Boolean(
-    ($el.attr("width") ?? "").trim() || (styles.width ?? "").trim(),
-  );
+  const stated = statedWidth;
   const shownWidth = width === "full" ? imageRoom : width;
 
   return {
@@ -654,6 +1204,16 @@ function convertLinkedImage(
   $img: Cheerio<Element>,
   room: number | undefined,
 ): { block: Block; entry: ImportReportEntry } {
+  const height = zeroWidthImageHeight($img);
+  const cause = zeroWidthCause(getStyles($img), room, $img.attr("width"));
+  if (cause !== null && height > 0) {
+    return zeroWidthImageSpacer(
+      height,
+      "a",
+      cause,
+      imageHasPaintedBorder(getStyles($img)),
+    );
+  }
   const { block, notes } = convertImage($img, room, {
     url: $anchor.attr("href") ?? "",
     openInNewTab: $anchor.attr("target") === "_blank",
@@ -671,18 +1231,25 @@ function splitMixedImageAnchor(
   $anchor: Cheerio<Element>,
   $host: Cheerio<Element>,
   $: CheerioAPI,
+  room: number | undefined,
 ): { block: Block; entry: ImportReportEntry }[] {
   const results: { block: Block; entry: ImportReportEntry }[] = [];
+  let dropped = 0;
+  // Why each dropped image draws nothing, as the note names it.
+  const causes = new Set<string>();
 
   for (const img of $anchor.find("img").toArray()) {
+    // An image a zero max-width draws at no width imports nothing; the text
+    // beside it still carries the link.
+    const $img = $(img) as unknown as Cheerio<Element>;
+    const cause = zeroWidthCause(getStyles($img), room, $img.attr("width"));
+    if (cause !== null && zeroWidthImageHeight($img) === 0) {
+      dropped++;
+      causes.add(cause);
+      continue;
+    }
     results.push(
-      // The inline walk doesn't carry the column's room, so a px width here
-      // stays as stated.
-      convertLinkedImage(
-        $anchor,
-        $(img) as unknown as Cheerio<Element>,
-        undefined,
-      ),
+      convertLinkedImage($anchor, $(img) as unknown as Cheerio<Element>, room),
     );
   }
 
@@ -696,11 +1263,19 @@ function splitMixedImageAnchor(
       getStyles($host),
       emptyPadding(),
     ),
-    entry: {
-      sourceTag: tagOf($host[0]),
-      templaticalBlockType: "paragraph",
-      status: "converted",
-    },
+    entry:
+      dropped > 0
+        ? {
+            sourceTag: tagOf($host[0]),
+            templaticalBlockType: "paragraph",
+            status: "approximated",
+            note: droppedImagesNote(dropped, [...causes]),
+          }
+        : {
+            sourceTag: tagOf($host[0]),
+            templaticalBlockType: "paragraph",
+            status: "converted",
+          },
   });
   return results;
 }
@@ -787,6 +1362,7 @@ export function walkContentNodes(
   $: CheerioAPI,
   onRun: (converted: { block: Block; entry: ImportReportEntry }) => void,
   onElement: ($child: Cheerio<Element>, tag: string) => void,
+  room?: number,
 ): void {
   let inlineRun: AnyNode[] = [];
 
@@ -824,9 +1400,35 @@ export function walkContentNodes(
     // An image-plus-text `<a>` is not one block: `convertElement` would drop
     // either the image or the text. Split it here so every walk — cell, body,
     // container — keeps both.
+    //
+    // Several images and no text miss that split: the text is empty, so
+    // `convertElement`'s image-only arm would keep the first image and report
+    // a successful conversion. Hand the caller one anchor per image, in
+    // source order. That caller already passes the column's room into
+    // `convertElement`, and the one-image arm is what sizes a linked image
+    // by it: a width that reaches the room becomes `"full"`, a percentage
+    // under 100% becomes px of the room. Cheerio's `.clone()` copies every
+    // descendant, so the emptied shell is cloned once and each image is
+    // appended onto a copy of that shell. The source tree stays as it was.
+    // One image is not intercepted, so it reaches that same arm on the
+    // caller's own call.
+    if (tag === "a" && isImageOnlyAnchor($child)) {
+      const images = $child.find("img").toArray();
+      if (images.length > 1) {
+        flushInlineRun();
+        const $empty = $child.clone().empty();
+        for (const img of images) {
+          const $one = $empty.clone();
+          $one.append($(img).clone());
+          onElement($one, "a");
+        }
+        continue;
+      }
+    }
+
     if (tag === "a" && isImageAnchor($child) && ($child.text() ?? "").trim()) {
       flushInlineRun();
-      for (const converted of splitMixedImageAnchor($child, $host, $)) {
+      for (const converted of splitMixedImageAnchor($child, $host, $, room)) {
         onRun(converted);
       }
       continue;
@@ -899,7 +1501,11 @@ export function readButtonLineHeight(
   return rounded === BUTTON_LINE_HEIGHT ? undefined : rounded;
 }
 
-function convertButton($el: Cheerio<Element>): {
+function convertButton(
+  $el: Cheerio<Element>,
+  $: CheerioAPI,
+  room: number | undefined,
+): {
   block: Block;
   notes: string[];
 } {
@@ -914,6 +1520,7 @@ function convertButton($el: Cheerio<Element>): {
     fontSize,
     notes,
   );
+  notes.push(...droppedButtonContentNotes($el, $, room));
 
   const block = createButtonBlock({
     text,
@@ -1017,12 +1624,15 @@ function dividerAlign($el: Cheerio<Element>): "left" | "center" | "right" {
 }
 
 /**
- * One side of an `<hr>`'s border: `border-<side>`, else the `border`
+ * One side of an element's border: `border-<side>`, else the `border`
  * shorthand, with `border-<side>-width/-style/-color` and the
  * `border-width/-style/-color` box values applied over it. `declared` is false
  * when nothing sets that side.
  */
-function hrSide(styles: Record<string, string>, side: "top" | "bottom") {
+function hrSide(
+  styles: Record<string, string>,
+  side: "top" | "right" | "bottom" | "left",
+) {
   const shorthand = styles[`border-${side}`] ?? styles.border;
   const longhands = {
     width:
@@ -1111,13 +1721,46 @@ function undrawnHrHeight($el: Cheerio<Element>): number | undefined {
 
 /**
  * The report entry for an element that imports no block, or `undefined` when
- * it converts: an `<hr>` that draws nothing and takes no space.
+ * it converts: an `<hr>` that draws nothing and takes no space, or an `<img>`
+ * that CSS caps at zero width.
  */
 export function skippedElementEntry(
   $el: Cheerio<Element>,
   $: CheerioAPI,
+  room?: number,
 ): ImportReportEntry | undefined {
   const { $el: $target } = resolveWrappedBlock($el, $);
+  // A link whose one image draws nothing imports nothing either: the walker
+  // hands each image of a several-image link over as its own anchor.
+  const $image =
+    tagOf($target[0]) === "a" && isImageOnlyAnchor($target)
+      ? $target.find("img")
+      : $target;
+  if (
+    $image.length === 1 &&
+    tagOf($image[0]) === "img" &&
+    imageDrawsNothing(
+      getStyles($image as Cheerio<Element>),
+      room,
+      $image.attr("width"),
+    ) &&
+    zeroWidthImageHeight($image as Cheerio<Element>) === 0
+  ) {
+    const cause = zeroWidthCause(
+      getStyles($image as Cheerio<Element>),
+      room,
+      $image.attr("width"),
+    )!;
+    return {
+      sourceTag: "img",
+      templaticalBlockType: null,
+      status: "skipped",
+      note:
+        cause === "max-width of zero"
+          ? "The image's max-width of zero draws nothing."
+          : `The image's ${cause} draws nothing in its column.`,
+    };
+  }
   if (tagOf($target[0]) !== "hr" || undrawnHrHeight($target) !== 0) {
     return undefined;
   }
@@ -1237,6 +1880,84 @@ function normalizeCellText(value: string): string {
 }
 
 /**
+ * Elements that paint without contributing text. A logo is one: the cell's
+ * text equals the link's, and a text-only comparison then reads the link as
+ * the whole cell. Wrappers (`div`, `p`, `span`, `table`, …) are absent, so
+ * a sole CTA inside an otherwise empty wrapper still is the cell.
+ */
+const VISIBLE_REPLACED_SELECTOR =
+  "img, hr, svg, picture, video, canvas, iframe, object, embed, audio, input, button";
+
+const BUTTON_DROPPED_LABELS: Record<string, string> = {
+  img: "An image",
+  hr: "A divider",
+  svg: "An SVG",
+  picture: "A picture",
+  video: "A video",
+  canvas: "A canvas",
+  iframe: "An iframe",
+  object: "An object",
+  embed: "An embed",
+  audio: "An audio",
+  input: "An input",
+  button: "A button",
+};
+
+/** Name each kind of visible non-text content discarded from a button label. */
+export function droppedButtonContentNotes(
+  $anchor: Cheerio<Element>,
+  $: CheerioAPI,
+  room?: number,
+): string[] {
+  const kinds = new Set<string>();
+  const stack = $anchor[0].children
+    .map((node) => ({ node, hidden: false }))
+    .reverse();
+  while (stack.length > 0) {
+    const { node, hidden } = stack.pop()!;
+    if (!isTag(node)) continue;
+    const $node = $(node) as unknown as Cheerio<Element>;
+    const styles = getStyles($node);
+    if (
+      styles.display?.trim().toLowerCase() === "none" ||
+      $node.attr("hidden") !== undefined
+    )
+      continue;
+    const visibility = styles.visibility?.trim().toLowerCase();
+    const invisible =
+      visibility === "visible" ? false : visibility === "hidden" || hidden;
+    if (
+      !invisible &&
+      Object.hasOwn(BUTTON_DROPPED_LABELS, node.name) &&
+      !(
+        node.name === "input" && $node.attr("type")?.toLowerCase() === "hidden"
+      ) &&
+      !(
+        (node.name === "img" || node.name === "hr") &&
+        skippedElementEntry($node, $, room)
+      )
+    )
+      kinds.add(node.name);
+    for (let index = node.children.length - 1; index >= 0; index--) {
+      stack.push({ node: node.children[index]!, hidden: invisible });
+    }
+  }
+  return [...kinds].map(
+    (kind) => `${BUTTON_DROPPED_LABELS[kind]} inside the link is not carried.`,
+  );
+}
+
+/** Whether `node` is `ancestor` or sits inside it. */
+function containedBy(node: AnyNode, ancestor: AnyNode): boolean {
+  let current: AnyNode | null = node;
+  while (current) {
+    if (current === ancestor) return true;
+    current = current.parent ?? null;
+  }
+  return false;
+}
+
+/**
  * Whether the anchor *is* the cell rather than sitting inside its content.
  *
  * The hazard this guards: `buildCellButton` labels the button with the
@@ -1245,15 +1966,41 @@ function normalizeCellText(value: string): string {
  * constraint is that a cell only reads as a button when the link is its
  * entire content — and `find("a")` matches at any depth, so an outer callout
  * cell wrapping a real CTA reaches the same test.
+ *
+ * Text is not the whole test. An `<img>` adds no text, so a logo beside a
+ * styled link compares equal and the cell walk would keep only the button.
+ * A replaced element outside the anchor is content; an empty wrapper is not.
+ * An `<hr>` or `<img>` that the walk skips is not content, so it must not
+ * block a whole-cell button.
  */
 function isWholeCellAnchor(
   $el: Cheerio<Element>,
   $anchor: Cheerio<Element>,
+  $: CheerioAPI,
+  room?: number,
 ): boolean {
-  return (
-    normalizeCellText($el.text() ?? "") ===
-    normalizeCellText($anchor.text() ?? "")
-  );
+  if (normalizeCellText($el.text()) !== normalizeCellText($anchor.text())) {
+    return false;
+  }
+
+  const anchor = $anchor[0];
+  for (const node of $el.find(VISIBLE_REPLACED_SELECTOR).toArray()) {
+    if (
+      tagOf(node) === "hr" &&
+      undrawnHrHeight($(node) as unknown as Cheerio<Element>) === 0
+    ) {
+      continue;
+    }
+    if (
+      tagOf(node) === "img" &&
+      skippedElementEntry($(node) as unknown as Cheerio<Element>, $, room) !==
+        undefined
+    ) {
+      continue;
+    }
+    if (!containedBy(node, anchor)) return false;
+  }
+  return true;
 }
 
 /**
@@ -1269,6 +2016,7 @@ function isWholeCellAnchor(
 export function isButtonCell(
   $el: Cheerio<Element>,
   $: CheerioAPI,
+  room?: number,
 ): { match: boolean; anchor?: Cheerio<Element> } {
   const anchors = $el.find("a");
   if (anchors.length !== 1) return { match: false };
@@ -1277,7 +2025,7 @@ export function isButtonCell(
   // button labelled from that empty text is the factory default — the image
   // is discarded. Mixed image-plus-text is the same loss of the image.
   if (isImageAnchor(anchor)) return { match: false };
-  if (!isWholeCellAnchor($el, anchor)) return { match: false };
+  if (!isWholeCellAnchor($el, anchor, $, room)) return { match: false };
 
   if (looksLikeButton(getStyles(anchor))) return { match: true, anchor };
   // Cell-level styling (bg, padding) wrapping a plain anchor reads as a
@@ -1333,6 +2081,16 @@ export function convertElement(
   }
 
   if (tag === "img") {
+    const height = zeroWidthImageHeight($target);
+    const cause = zeroWidthCause(styles, room, $target.attr("width"));
+    if (cause !== null && height > 0) {
+      return zeroWidthImageSpacer(
+        height,
+        tag,
+        cause,
+        imageHasPaintedBorder(styles),
+      );
+    }
     const { block, notes } = convertImage($target, room);
     return { block, entry: imageEntry(tag, notes) };
   }
@@ -1340,7 +2098,11 @@ export function convertElement(
   if (tag === "a") {
     // Image-only is decided before looksLikeButton: an image-only anchor
     // carries no text, so a button built from it is labelled by the factory
-    // default and discards the image entirely.
+    // default and discards the image entirely. This arm is one image.
+    // `walkContentNodes` hands the caller one such anchor per image when the
+    // source wraps several, so the room on this call sizes every one of
+    // them. Called on the original anchor, only the first image comes back:
+    // one block cannot keep the rest.
     if (isImageOnlyAnchor($target)) {
       return convertLinkedImage(
         $target,
@@ -1349,7 +2111,7 @@ export function convertElement(
       );
     }
     if (looksLikeButton(styles)) {
-      const { block, notes } = convertButton($target);
+      const { block, notes } = convertButton($target, $, room);
       return {
         block,
         entry: {
