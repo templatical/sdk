@@ -1302,6 +1302,73 @@ describe("convertModule", () => {
       );
     });
 
+    it("leaves a comparison inside a real bold tag intact", () => {
+      const { block } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "<b>{% if a<b and c>d %}Go{% endif %}</b>" },
+        }),
+        [],
+      );
+      expect(block.type === "button" && block.text).toBe(
+        "{% if a<b and c>d %}Go{% endif %}",
+      );
+    });
+
+    it("gives a token tag its closer before a same-name comparison", () => {
+      const { block } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{ first<b>_name a<b and c>d</b> }}" },
+        }),
+        [],
+      );
+      expect(block.type === "button" && block.text).toBe(
+        "{{ first_name a<b and c>d }}",
+      );
+    });
+
+    it("leaves an attributed void-name comparison intact", () => {
+      const { block } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{% if a<br and c>d %}Go{% endif %}" },
+        }),
+        [],
+      );
+      expect(block.type === "button" && block.text).toBe(
+        "{% if a<br and c>d %}Go{% endif %}",
+      );
+    });
+
+    it("reads a quoted greater-than sign through an ordinary bold tag", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: '<strong title=">">Go</strong>' },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.text).toBe("Go");
+      expect(block.fontWeight).toBeUndefined();
+      expect(entry.status).toBe("converted");
+    });
+
+    it("keeps an unquoted attribute slash inside a bold opener", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{ first<strong title=x/>_name</strong> }}" },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.text).toBe("{{ first_name }}");
+      expect(block.fontWeight).toBe("regular");
+      expect(entry.status).toBe("approximated");
+      expect(entry.note).toBe(
+        "partial bold in the label is not carried; button imports at regular weight",
+      );
+    });
+
     it("pairs tags in the next token after a closer inside a quoted string", () => {
       const { block } = convertModule(
         makeModule("mailup-bee-newsletter-modules-button", {
@@ -1541,6 +1608,18 @@ describe("convertModule", () => {
         return () => convertModule(mod, []);
       }, 1000);
       // The weight pass scans each token once even under coverage instrumentation.
+    }, 30_000);
+
+    it("ignores unmatched closers under deep token markup in linear time", () => {
+      expectLinear((n) => {
+        const mod = makeModule("mailup-bee-newsletter-modules-button", {
+          button: {
+            label: `{{ first${"<span>".repeat(n)}${"</em>".repeat(n)}_name${"</span>".repeat(n)} }}`,
+          },
+        });
+        return () => convertModule(mod, []);
+      }, 4000);
+      // Unmatched closer lookup must stay constant-time under coverage.
     }, 30_000);
 
     it("finds one trailing bold tag after adjacent tokens in linear time", () => {

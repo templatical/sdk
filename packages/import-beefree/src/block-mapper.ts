@@ -193,15 +193,15 @@ function toLineStyle(
 /**
  * Remove inline markup that splits a merge token (`{{ first<strong>_name</strong> }}`)
  * while keeping its operators (`n < 2`, `m > 1`) and quoted text (`'<em>'`). A
- * `<` starts markup only outside quotes and before a letter, `/` or `!`, and
- * only when a `>` closes it. Once no `>` follows, none is searched for again,
- * which keeps the scan linear.
+ * `<` starts markup only outside quotes and when a real closer owns it, it is
+ * self-closing, or it is a bare void tag. Once no `>` follows, none is searched
+ * for again, which keeps the scan linear.
  */
 function stripTagsInToken(
   token: string,
   closings: Map<number, number>,
   offset: number,
-  onPart?: (text: string, tag?: string) => void,
+  onPart?: (text: string, tag?: LabelTag) => void,
 ): string {
   let out = "";
   let run = "";
@@ -209,7 +209,7 @@ function stripTagsInToken(
     out += char;
     if (onPart) run += char;
   };
-  const emit = (tag?: string): void => {
+  const emit = (tag?: LabelTag): void => {
     if (onPart) onPart(run, tag);
     run = "";
   };
@@ -242,15 +242,15 @@ function stripTagsInToken(
     if (char === "<" && /[A-Za-z]/.test(token.charAt(i + 1))) {
       // A comparison (`a<b }}`), a `<` before another tag, and an unclosed
       // tag stay as text.
-      const end = scanTag(token, i + 1, closer, memo);
+      const tag = readLabelTag(token, i, closer, memo);
       if (
-        end !== null &&
-        end !== "notTag" &&
-        !end.closer &&
-        isMarkup(token, i + 1, end.at, closings, offset)
+        tag !== null &&
+        tag !== "notTag" &&
+        !tag.tokenCloser &&
+        isMarkup(tag, closings, offset)
       ) {
-        emit(token.slice(i, end.at + 1));
-        i = end.at;
+        emit(tag);
+        i = tag.at;
         continue;
       }
     } else if (
@@ -260,10 +260,13 @@ function stripTagsInToken(
       // An unclosed comment is text, as in the closer search.
       !token.startsWith("<!--", i)
     ) {
-      // A closing tag or comment has no attributes to skip.
-      const close = token.indexOf(">", i + 2);
+      const tag = readLabelTag(token, i, closer, memo);
+      const close =
+        tag && tag !== "notTag" && !tag.tokenCloser && tag.closing
+          ? tag.at
+          : token.indexOf(">", i + 2);
       if (close !== -1) {
-        emit(token.slice(i, close + 1));
+        emit(tag && tag !== "notTag" && !tag.tokenCloser ? tag : undefined);
         i = close;
         continue;
       }
@@ -314,7 +317,7 @@ function findTokenCloser(
       continue;
     }
     if (char === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
-      const end = scanTag(text, i + 1, closer, memo);
+      const end = readLabelTag(text, i, closer, memo);
       // A tag that never closes reads the `<` as text: the next closer ends
       // the token.
       if (end === null) return text.indexOf(closer, i + 1);
@@ -323,9 +326,9 @@ function findTokenCloser(
       if (end === "notTag") continue;
       // The speculative tag scan may skip a closer as an unquoted value.
       // This candidate was text, so its first closer owns the token boundary.
-      if (end.closer) return text.indexOf(closer, i + 1);
+      if (end.tokenCloser) return text.indexOf(closer, i + 1);
       // Without markup evidence the `<` is a comparison and reads as text.
-      if (!isMarkup(text, i + 1, end.at, closings)) continue;
+      if (!isMarkup(end, closings)) continue;
       i = end.at;
     }
   }
@@ -374,7 +377,11 @@ function scanTag(
       continue;
     }
     if (c === ">") {
-      result = { closer: false, at: j };
+      result = {
+        closer: false,
+        at: j,
+        selfClosing: text[j - 1] === "/" && !inUnquotedValue,
+      };
       break;
     }
     // A tag can't hold another tag's opener outside a quoted value, so
@@ -415,7 +422,7 @@ function scanTag(
       continue;
     }
     if (text.startsWith(closer, j)) {
-      result = { closer: true, at: j };
+      result = { closer: true, at: j, selfClosing: false };
       break;
     }
     if (/\s/.test(c)) seenSpace = true;
@@ -425,19 +432,75 @@ function scanTag(
   return result;
 }
 
-type TagScanEnd = { closer: boolean; at: number } | "notTag" | null;
+type TagScanEnd =
+  { closer: boolean; at: number; selfClosing: boolean } | "notTag" | null;
 
-const VOID_TAGS = new Set(["br", "hr", "img", "wbr", "input", "meta", "link"]);
+type LabelTag = {
+  start: number;
+  at: number;
+  name: string;
+  closing: boolean;
+  selfClosing: boolean;
+  bare: boolean;
+  raw: string;
+  tokenCloser?: false;
+};
+
+/** Read the same tag name, boundary and slash rule for every label pass. */
+function readLabelTag(
+  text: string,
+  start: number,
+  closer: string,
+  memo: Map<number, TagScanEnd>,
+): LabelTag | { at: number; tokenCloser: true } | "notTag" | null {
+  const closing = text[start + 1] === "/";
+  let nameEnd = start + (closing ? 2 : 1);
+  if (!/[A-Za-z]/.test(text.charAt(nameEnd))) return null;
+  nameEnd++;
+  while (nameEnd < text.length && /[\w-]/.test(text[nameEnd])) nameEnd++;
+  if (text[nameEnd] !== undefined && !/[\s>/]/.test(text[nameEnd])) return null;
+  const boundary = scanTag(text, nameEnd, closer, memo);
+  if (boundary === null || boundary === "notTag") return boundary;
+  if (boundary.closer) return { at: boundary.at, tokenCloser: true };
+  const middle = text.slice(nameEnd, boundary.at).trim();
+  return {
+    start,
+    at: boundary.at,
+    name: text.slice(start + (closing ? 2 : 1), nameEnd).toLowerCase(),
+    closing,
+    selfClosing: boundary.selfClosing,
+    bare: middle === "" || middle === "/",
+    raw: text.slice(start, boundary.at + 1),
+  };
+}
+
+const VOID_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
 
 /**
- * Match each opening tag with the closing tag it owns. A later same-name
- * opening tag takes the next closer, so a comparison cannot borrow its
- * closing tag as markup evidence. Token quotes and complete comments do not
- * supply tags. The tag scan cache keeps overlapping scans linear.
+ * Match each opening tag with the closing tag it owns. An ordinary or bare
+ * opener gets its closer before an ambiguous token candidate of the same name;
+ * only an unowned closer confirms the candidate as markup. Token quotes and
+ * complete comments do not supply tags. The scan cache keeps overlaps linear.
  */
 function pairedClosingTags(text: string): Map<number, number> {
   const pairs = new Map<number, number>();
-  const openTags = new Map<string, number[]>();
+  const realOpeners = new Map<string, number[]>();
+  const tokenCandidates = new Map<string, number[]>();
   const memos = new Map<string, Map<number, TagScanEnd>>();
   let closer = "";
   let quote = "";
@@ -482,33 +545,34 @@ function pairedClosingTags(text: string): Map<number, number> {
       quoteEnd = text.indexOf(quote, i + 1);
       continue;
     }
-    if (text[i] === "<" && text[i + 1] === "/") {
-      const name = /^[A-Za-z][\w-]*/.exec(text.slice(i + 2, i + 66))?.[0];
-      if (name) {
-        const owner = openTags.get(name.toLowerCase())?.pop();
-        if (owner !== undefined) pairs.set(owner, i);
-      }
-    } else if (text[i] === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
-      const name = /^[A-Za-z][\w-]*/.exec(text.slice(i + 1, i + 65))![0];
+    if (text[i] === "<" && /[A-Za-z/]/.test(text.charAt(i + 1))) {
       const scanCloser = closer || "\0";
       let memo = memos.get(scanCloser);
       if (!memo) {
         memo = new Map();
         memos.set(scanCloser, memo);
       }
-      const end = scanTag(text, i + 1, scanCloser, memo);
-      if (end !== null && end !== "notTag" && !end.closer) {
-        // A self-closing opener cannot own a later same-name closing tag.
-        if (text[end.at - 1] !== "/") {
-          const key = name.toLowerCase();
-          let stack = openTags.get(key);
+      const tag = readLabelTag(text, i, scanCloser, memo);
+      if (tag !== null && tag !== "notTag" && !tag.tokenCloser) {
+        if (tag.closing) {
+          // Real openers own their closer before a comparison candidate can.
+          const owner =
+            realOpeners.get(tag.name)?.pop() ??
+            tokenCandidates.get(tag.name)?.pop();
+          if (owner !== undefined) pairs.set(owner, i);
+        } else if (
+          !tag.selfClosing &&
+          (!VOID_TAGS.has(tag.name) || !tag.bare)
+        ) {
+          const owners = closer && !tag.bare ? tokenCandidates : realOpeners;
+          let stack = owners.get(tag.name);
           if (!stack) {
             stack = [];
-            openTags.set(key, stack);
+            owners.set(tag.name, stack);
           }
           stack.push(i);
         }
-        i = end.at;
+        i = tag.at;
       }
     }
   }
@@ -516,25 +580,19 @@ function pairedClosingTags(text: string): Map<number, number> {
 }
 
 /**
- * Whether a candidate tag from `start` (its name) to `end` (its `>`) is
- * markup and not a comparison like `a<b and c>d`: a void element, a
- * self-closing tag, or one paired with a later closing tag.
+ * Whether a token candidate is markup rather than a comparison like
+ * `a<b and c>d`: a bare void element, a self-closing tag, or an opener paired
+ * with a later closing tag.
  */
 function isMarkup(
-  text: string,
-  start: number,
-  end: number,
+  tag: LabelTag,
   closings: Map<number, number>,
   offset = 0,
 ): boolean {
-  if (text[end - 1] === "/") return true;
-  // Callers scan only from a letter, so a name always matches.
-  const lower = /^[A-Za-z][\w-]*/
-    .exec(text.slice(start, start + 64))![0]
-    .toLowerCase();
   return (
-    VOID_TAGS.has(lower) ||
-    (closings.get(start + offset - 1) ?? -1) > end + offset
+    tag.selfClosing ||
+    (tag.bare && VOID_TAGS.has(tag.name)) ||
+    (closings.get(tag.start + offset) ?? -1) > tag.at + offset
   );
 }
 
@@ -552,6 +610,7 @@ function stripTagsPlain(text: string): string {
   const lastCommentClose = text.lastIndexOf("-->");
   // One tag-scan cache per closer: a scan's outcome depends on the closer.
   const memos = new Map<string, Map<number, TagScanEnd>>();
+  const ordinaryMemo = new Map<number, TagScanEnd>();
   const closings = pairedClosingTags(text);
   while (i < text.length) {
     const closer = text.startsWith("{{", i)
@@ -588,7 +647,11 @@ function stripTagsPlain(text: string): string {
       continue;
     }
     if (text[i] === "<") {
-      const close = text.indexOf(">", i + 1);
+      const tag = readLabelTag(text, i, "\0", ordinaryMemo);
+      const close =
+        tag && tag !== "notTag" && !tag.tokenCloser
+          ? tag.at
+          : text.indexOf(">", i + 1);
       if (close === -1) {
         // Unterminated tag — discard the rest.
         break;
@@ -2552,7 +2615,12 @@ function nearestButtonWeight(
  */
 function buttonLabelBoldness(label: string): "all" | "mixed" | "none" {
   const html = trimHighlightedTokenPadding(unwrapMergeTagCode(label));
-  const stack: Array<{ name: string; bold: boolean }> = [];
+  const stack: Array<{
+    name: string;
+    bold: boolean;
+    previous: number | undefined;
+  }> = [];
+  const openByName = new Map<string, number>();
   let boldText = false;
   let plainText = false;
   // A lone `>` is label text, as `stripTagsPlain` keeps it.
@@ -2562,20 +2630,19 @@ function buttonLabelBoldness(label: string): "all" | "mixed" | "none" {
     else plainText = true;
   };
 
-  const recordTag = (tag: string): void => {
-    const match = /^<\/?([a-z][\w-]*)/i.exec(tag);
-    if (!match) return;
-    const name = match[1].toLowerCase();
-    if (tag[1] === "/") {
-      for (let s = stack.length - 1; s >= 0; s--) {
-        if (stack[s].name === name) {
-          stack.length = s;
-          break;
+  const recordTag = (tag: LabelTag): void => {
+    if (tag.closing) {
+      const owner = openByName.get(tag.name);
+      if (owner !== undefined) {
+        while (stack.length > owner) {
+          const removed = stack.pop()!;
+          if (removed.previous === undefined) openByName.delete(removed.name);
+          else openByName.set(removed.name, removed.previous);
         }
       }
       return;
     }
-    const inlineWeight = findStyleAttr(tag)
+    const inlineWeight = findStyleAttr(tag.raw)
       ?.value.split(";")
       .map((part) => part.trim())
       .filter((part) => /^font-weight\s*:/i.test(part))
@@ -2585,16 +2652,16 @@ function buttonLabelBoldness(label: string): "all" | "mixed" | "none" {
       : undefined;
     const bold =
       stack.at(-1)?.bold === true ||
-      name === "strong" ||
-      name === "b" ||
+      tag.name === "strong" ||
+      tag.name === "b" ||
       (weight !== undefined && weight >= 600);
-    if (
-      !/^(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(
-        name,
-      ) &&
-      tag[tag.length - 2] !== "/"
-    ) {
-      stack.push({ name, bold });
+    if (!VOID_TAGS.has(tag.name) && !tag.selfClosing) {
+      stack.push({
+        name: tag.name,
+        bold,
+        previous: openByName.get(tag.name),
+      });
+      openByName.set(tag.name, stack.length - 1);
     }
   };
 
@@ -2612,6 +2679,7 @@ function buttonLabelBoldness(label: string): "all" | "mixed" | "none" {
   const closings = pairedClosingTags(html);
   const lastCommentClose = html.lastIndexOf("-->");
   const memos = new Map<string, Map<number, TagScanEnd>>();
+  const ordinaryMemo = new Map<number, TagScanEnd>();
   const missingClosers = new Set<string>();
   let tokenStart = nextTokenFrom(0);
 
@@ -2669,28 +2737,15 @@ function buttonLabelBoldness(label: string): "all" | "mixed" | "none" {
       i = end + 3;
       continue;
     }
-    const closing = html[lt + 1] === "/";
-    const nameStart = lt + (closing ? 2 : 1);
-    let nameEnd = nameStart;
-    if (/[a-z]/i.test(html.charAt(nameEnd))) {
-      nameEnd++;
-      while (nameEnd < html.length && /[\w-]/.test(html[nameEnd])) nameEnd++;
-    }
-    if (
-      nameEnd === nameStart ||
-      (html[nameEnd] !== undefined && !/[\s>/]/.test(html[nameEnd]))
-    ) {
+    const tag = readLabelTag(html, lt, "\0", ordinaryMemo);
+    if (tag && tag !== "notTag" && !tag.tokenCloser) {
+      recordTag(tag);
+      i = tag.at + 1;
+    } else {
       const close = html.indexOf(">", lt + 1);
       if (close === -1) break;
       i = close + 1;
-      continue;
     }
-    const end = closing
-      ? html.indexOf(">", nameEnd)
-      : findOpenTagEnd(html, nameEnd);
-    if (end === -1) break;
-    recordTag(html.slice(lt, end + 1));
-    i = end + 1;
   }
   return boldText ? (plainText ? "mixed" : "all") : "none";
 }
