@@ -362,7 +362,7 @@ describe('buildRenderPayload', () => {
     const payload = await buildRenderPayload(source(makeContent([custom])));
 
     expect((payload.content.blocks[0] as CustomBlock).renderedHtml).toBe(
-      '<!-- Custom block render error: qrcode -->',
+      '<!-- Custom block render error -->',
     );
   });
 

@@ -36,18 +36,18 @@ export function withCollaborativeSave(
     return template;
   };
 
-  return {
-    ...provider,
+  const overrides: TemplatesProvider = {
     load: async (id) => remember(await provider.load(id)),
     create:
       typeof create === "function"
-        ? async (input) => remember(await create(input))
+        ? async (input) => remember(await create.call(provider, input))
         : false,
     save: async (id: string, patch: TemplatePatch): Promise<Template> => {
       await collaboration.settle();
       const renamed =
         patch.name !== undefined && patch.name !== storedNames.get(id);
-      if (renamed) return remember(await save(id, { name: patch.name }));
+      if (renamed)
+        return remember(await save.call(provider, id, { name: patch.name }));
       const current = getTemplate();
       // Another template was opened while the batches settled: answer with
       // the stored one, which core then ignores as stale.
@@ -56,4 +56,12 @@ export function withCollaborativeSave(
         : remember(await provider.load(id));
     },
   };
+  return new Proxy(provider, {
+    get(target, key) {
+      if (key === "load" || key === "create" || key === "save")
+        return overrides[key];
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
 }

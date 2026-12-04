@@ -15,6 +15,7 @@ describe("htmlToPlainText", () => {
     expect(htmlToPlainText("<p>Hello <strong>there")).toBe("Hello there");
     expect(htmlToPlainText('<img src="x" onerror="alert(1)">Hi')).toBe("Hi");
     expect(htmlToPlainText("")).toBe("");
+    expect(htmlToPlainText("<p></p>")).toBe("");
   });
 
   it("drops complete tags where no DOMParser exists", () => {
@@ -24,6 +25,17 @@ describe("htmlToPlainText", () => {
     );
     expect(htmlToPlainText('<img src="x" onerror="alert(1)">Hi')).toBe("Hi");
     expect(htmlToPlainText("a <b>c")).toBe("a c");
+  });
+
+  it("keeps a streaming preview when Trusted Types rejects the parser input", () => {
+    vi.stubGlobal("DOMParser", class {
+      parseFromString(): never {
+        throw new TypeError("TrustedHTML required");
+      }
+    });
+    expect(htmlToPlainText("<p>Hello <strong>there</strong></p>")).toBe(
+      "Hello there",
+    );
   });
 });
 

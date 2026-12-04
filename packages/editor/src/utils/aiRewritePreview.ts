@@ -49,10 +49,16 @@ export function rewriteLanguageOptions(
 export function htmlToPlainText(html: string): string {
   if (!html) return "";
   // Splitting on tags reads the text between them, as replace() would.
-  if (typeof DOMParser === "undefined") return html.split(/<[^>]*>/).join("");
-  const parsed = new DOMParser().parseFromString(
-    `<!doctype html><body>${html}</body>`,
-    "text/html",
-  );
-  return parsed.body.textContent ?? "";
+  if (typeof DOMParser !== "undefined") {
+    try {
+      const parsed = new DOMParser().parseFromString(
+        `<!doctype html><body>${html}</body>`,
+        "text/html",
+      );
+      return parsed.body.textContent;
+    } catch {
+      // Trusted Types can reject string input without a default policy.
+    }
+  }
+  return html.split(/<[^>]*>/).join("");
 }
