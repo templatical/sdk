@@ -15020,6 +15020,7 @@ A text-only wrapper's `text-align` applies to each `<p>` inside it that states n
 | `100%` with no side padding | `"full"` | Converted |
 | content-box `100%` with side padding | `"full"` | Approximated |
 | border-box `100%` with side padding | `"full"` | Converted |
+| border-box `100%` with a side border | `"full"`, which draws as wide as the border took (an image block has no border) | Approximated |
 | more than `100%` that exceeds the image's room | `"full"` | Approximated |
 | content-box px, narrower than the image's room | the px number | Converted |
 | px, as wide as the room or wider | `"full"` | Converted |

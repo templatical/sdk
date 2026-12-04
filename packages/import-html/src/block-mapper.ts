@@ -1066,6 +1066,14 @@ function convertImage(
     borderBox && constrained.width !== "full"
       ? Math.max(0, constrained.width - sides)
       : constrained.width;
+  if (width === "full" && sideBorder > 0 && imageRoom !== undefined) {
+    // An image block draws no border, so a full-width border-box image grows
+    // into the room its border took. Full width still follows a phone column,
+    // which a px width short of the room would not.
+    notes.push(
+      `Image side border ${sideBorder}px is not carried; the full-width image draws ${imageRoom + sideBorder}px wide where the source drew ${imageRoom}px.`,
+    );
+  }
   // Only a px width keeps its size on a phone; full width follows the column.
   const outcome = (value: ImageBlock["width"]) =>
     value === "full"

@@ -123,6 +123,7 @@ Das `text-align` eines Wrappers, der nur Text enthält, gilt für jedes `<p>` da
 | `100%` ohne seitliches Padding | `"full"` | Konvertiert |
 | content-box `100%` mit seitlichem Padding | `"full"` | Angenähert |
 | border-box `100%` mit seitlichem Padding | `"full"` | Konvertiert |
+| border-box `100%` mit seitlichem Rahmen | `"full"`, das so breit zeichnet, wie der Rahmen Platz nahm (ein Bildblock hat keinen Rahmen) | Angenähert |
 | über `100%`, wenn der Wert den Platz des Bildes überschreitet | `"full"` | Angenähert |
 | content-box-px, schmaler als der Platz des Bildes | die px-Zahl | Konvertiert |
 | px, so breit wie der Platz oder breiter | `"full"` | Konvertiert |

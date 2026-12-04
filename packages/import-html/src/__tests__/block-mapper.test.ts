@@ -487,6 +487,21 @@ describe("convertElement — images", () => {
       expect(full.entry.status).toBe("converted");
     });
 
+    it("reports the border a full-width border-box image loses", () => {
+      const full = image(
+        '<img src="https://x.test/image.png" style="box-sizing:border-box;width:100%;padding:0 20px;border:2px solid #000" />',
+        600,
+      );
+      expect(full.block.width).toBe("full");
+      expect(full.block.styles.padding.left).toBe(20);
+      expect(full.entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image side border 4px is not carried; the full-width image draws 560px wide where the source drew 556px.",
+      });
+    });
+
     it("is full at exactly the room inside the image's padding", () => {
       const at = (px: number) =>
         image(`<img src="x" width="${px}" style="padding:0 20px" />`, 600).block
