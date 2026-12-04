@@ -199,10 +199,20 @@ function toLineStyle(
  */
 function stripTagsInToken(
   token: string,
-  closings: Map<string, number>,
+  closings: Map<number, number>,
   offset: number,
+  onPart?: (text: string, tag?: string) => void,
 ): string {
   let out = "";
+  let run = "";
+  const append = (char: string): void => {
+    out += char;
+    if (onPart) run += char;
+  };
+  const emit = (tag?: string): void => {
+    if (onPart) onPart(run, tag);
+    run = "";
+  };
   let quote = "";
   let closes = true;
   // Opening tags end where `findTokenCloser` found them to: the same scan,
@@ -216,15 +226,16 @@ function stripTagsInToken(
     const char = token[i];
     if (quote) {
       if (char === quote) quote = "";
-      out += char;
+      append(char);
       continue;
     }
     if (char === "'" || char === '"') {
       quote = char;
-      out += char;
+      append(char);
       continue;
     }
     if (token.startsWith("<!--", i) && lastCommentClose >= i + 4) {
+      emit();
       i = token.indexOf("-->", i + 4) + 2;
       continue;
     }
@@ -238,6 +249,7 @@ function stripTagsInToken(
         !end.closer &&
         isMarkup(token, i + 1, end.at, closings, offset)
       ) {
+        emit(token.slice(i, end.at + 1));
         i = end.at;
         continue;
       }
@@ -251,27 +263,29 @@ function stripTagsInToken(
       // A closing tag or comment has no attributes to skip.
       const close = token.indexOf(">", i + 2);
       if (close !== -1) {
+        emit(token.slice(i, close + 1));
         i = close;
         continue;
       }
       closes = false;
     }
-    out += char;
+    append(char);
   }
+  emit();
   return out;
 }
 
 /**
  * Where a merge token's closer starts, or -1. An opening tag inside the token
  * is skipped to its first unquoted `>`, so `title="}}"` doesn't end the
- * token; reaching an unquoted closer first means the `<` was a comparison
- * (`a<b }}`), and that closer ends the token. In the token's own quoted text
- * a `<` is text and the first closer still ends the token. A complete
- * comment is skipped to its `-->`, so a closer inside it doesn't end the
- * token; `lastCommentClose` (the label's last `-->`) says whether a comment
- * closes at all, so an unclosed one costs no search. Each position is
- * visited once, and the fallback search after an unclosed attribute quote
- * runs once and ends the search, so the scan is linear.
+ * token; reaching an unquoted closer without a completed tag means the `<`
+ * was a comparison (`a<b }}`), and its first text closer ends the token. In
+ * the token's own quoted text a `<` is text and the first closer still ends
+ * the token. A complete comment is skipped to its `-->`, so a closer inside
+ * it doesn't end the token; `lastCommentClose` (the label's last `-->`) says
+ * whether a comment closes at all, so an unclosed one costs no search. Each
+ * position is visited once. A fallback search after a failed tag scan runs
+ * once and ends the search, so the scan is linear.
  */
 function findTokenCloser(
   text: string,
@@ -279,7 +293,7 @@ function findTokenCloser(
   closer: string,
   lastCommentClose: number,
   memo: Map<number, TagScanEnd>,
-  closings: Map<string, number>,
+  closings: Map<number, number>,
 ): number {
   let quote = "";
   for (let i = from; i < text.length; i++) {
@@ -307,7 +321,9 @@ function findTokenCloser(
       // Another tag opens first: this `<` was a comparison, and the next
       // opener is read on its own.
       if (end === "notTag") continue;
-      if (end.closer) return end.at;
+      // The speculative tag scan may skip a closer as an unquoted value.
+      // This candidate was text, so its first closer owns the token boundary.
+      if (end.closer) return text.indexOf(closer, i + 1);
       // Without markup evidence the `<` is a comparison and reads as text.
       if (!isMarkup(text, i + 1, end.at, closings)) continue;
       i = end.at;
@@ -414,15 +430,18 @@ type TagScanEnd = { closer: boolean; at: number } | "notTag" | null;
 const VOID_TAGS = new Set(["br", "hr", "img", "wbr", "input", "meta", "link"]);
 
 /**
- * The last position of each `</name` in `text`, by lowercase name. A `</name`
- * inside a quoted string in a merge token (`s == '</b>'`) is token text, not
- * a closing tag, so it isn't counted. Token edges here are the first closer
- * outside a quote, which is all the evidence needs.
+ * Match each opening tag with the closing tag it owns. A later same-name
+ * opening tag takes the next closer, so a comparison cannot borrow its
+ * closing tag as markup evidence. Token quotes and complete comments do not
+ * supply tags. The tag scan cache keeps overlapping scans linear.
  */
-function lastClosingTags(text: string): Map<string, number> {
-  const last = new Map<string, number>();
+function pairedClosingTags(text: string): Map<number, number> {
+  const pairs = new Map<number, number>();
+  const openTags = new Map<string, number[]>();
+  const memos = new Map<string, Map<number, TagScanEnd>>();
   let closer = "";
   let quote = "";
+  let quoteEnd = -1;
   const lastCommentClose = text.lastIndexOf("-->");
   for (let i = 0; i < text.length; i++) {
     // A complete comment is neither quotes nor tags: its `'` or `</b>` must
@@ -432,46 +451,73 @@ function lastClosingTags(text: string): Map<string, number> {
       i = text.indexOf("-->", i + 4) + 2;
       continue;
     }
-    // A token opener starts a new token, even inside an unclosed quote from
-    // an earlier one: that quote never closed, so it can't hide this text.
+    // A nested opener is text in a complete quoted string. An unclosed quote
+    // yields to the next token opener so it cannot hide later real tags.
     const open = text.slice(i, i + 2);
-    if (open === "{{" || open === "{%" || open === "{#") {
+    if (
+      (!quote || quoteEnd === -1) &&
+      (open === "{{" || open === "{%" || open === "{#")
+    ) {
       closer = open === "{{" ? "}}" : open === "{%" ? "%}" : "#}";
       quote = "";
+      quoteEnd = -1;
       i++;
       continue;
     }
-    if (!closer) {
-      // Outside a token: only closing tags matter.
-    } else if (quote) {
+    if (quote) {
       if (text[i] === quote) quote = "";
       continue;
-    } else if (text[i] === "'" || text[i] === '"') {
+    }
+    if (closer && (text[i] === "'" || text[i] === '"')) {
       quote = text[i];
+      quoteEnd = text.indexOf(quote, i + 1);
       continue;
-    } else if (text.startsWith(closer, i)) {
+    }
+    if (closer && text.startsWith(closer, i)) {
       closer = "";
       i++;
       continue;
     }
     if (text[i] === "<" && text[i + 1] === "/") {
       const name = /^[A-Za-z][\w-]*/.exec(text.slice(i + 2, i + 66))?.[0];
-      if (name) last.set(name.toLowerCase(), i);
+      if (name) {
+        const owner = openTags.get(name.toLowerCase())?.pop();
+        if (owner !== undefined) pairs.set(owner, i);
+      }
+    } else if (text[i] === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
+      const name = /^[A-Za-z][\w-]*/.exec(text.slice(i + 1, i + 65))![0];
+      const scanCloser = closer || "\0";
+      let memo = memos.get(scanCloser);
+      if (!memo) {
+        memo = new Map();
+        memos.set(scanCloser, memo);
+      }
+      const end = scanTag(text, i + 1, scanCloser, memo);
+      if (end !== null && end !== "notTag" && !end.closer) {
+        const key = name.toLowerCase();
+        let stack = openTags.get(key);
+        if (!stack) {
+          stack = [];
+          openTags.set(key, stack);
+        }
+        stack.push(i);
+        i = end.at;
+      }
     }
   }
-  return last;
+  return pairs;
 }
 
 /**
  * Whether a candidate tag from `start` (its name) to `end` (its `>`) is
  * markup and not a comparison like `a<b and c>d`: a void element, a
- * self-closing tag, or one whose `</name` comes later in the text.
+ * self-closing tag, or one paired with a later closing tag.
  */
 function isMarkup(
   text: string,
   start: number,
   end: number,
-  closings: Map<string, number>,
+  closings: Map<number, number>,
   offset = 0,
 ): boolean {
   if (text[end - 1] === "/") return true;
@@ -479,7 +525,10 @@ function isMarkup(
   const lower = /^[A-Za-z][\w-]*/
     .exec(text.slice(start, start + 64))![0]
     .toLowerCase();
-  return VOID_TAGS.has(lower) || (closings.get(lower) ?? -1) > end + offset;
+  return (
+    VOID_TAGS.has(lower) ||
+    (closings.get(start + offset - 1) ?? -1) > end + offset
+  );
 }
 
 /**
@@ -495,7 +544,7 @@ function stripTagsPlain(text: string): string {
   const lastCommentClose = text.lastIndexOf("-->");
   // One tag-scan cache per closer: a scan's outcome depends on the closer.
   const memos = new Map<string, Map<number, TagScanEnd>>();
-  const closings = lastClosingTags(text);
+  const closings = pairedClosingTags(text);
   while (i < text.length) {
     const closer = text.startsWith("{{", i)
       ? "}}"
@@ -2510,9 +2559,100 @@ function buttonLabelBoldness(label: string): "all" | "mixed" | "none" {
     else plainText = true;
   };
 
+  const recordTag = (tag: string): void => {
+    const match = /^<\/?([a-z0-9]+)/i.exec(tag);
+    if (!match) return;
+    const name = match[1].toLowerCase();
+    if (tag[1] === "/") {
+      for (let s = stack.length - 1; s >= 0; s--) {
+        if (stack[s].name === name) {
+          stack.length = s;
+          break;
+        }
+      }
+      return;
+    }
+    const inlineWeight = findStyleAttr(tag)
+      ?.value.split(";")
+      .map((part) => part.trim())
+      .filter((part) => /^font-weight\s*:/i.test(part))
+      .at(-1);
+    const weight = inlineWeight
+      ? cssFontWeightNumber(inlineWeight.slice(inlineWeight.indexOf(":") + 1))
+      : undefined;
+    const bold =
+      stack.at(-1)?.bold === true ||
+      name === "strong" ||
+      name === "b" ||
+      (weight !== undefined && weight >= 600);
+    if (
+      !/^(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(
+        name,
+      ) &&
+      tag[tag.length - 2] !== "/"
+    ) {
+      stack.push({ name, bold });
+    }
+  };
+
+  const nextTokenFrom = (from: number): number => {
+    for (let at = from; at < html.length - 1; at++) {
+      if (
+        html[at] === "{" &&
+        (html[at + 1] === "{" || html[at + 1] === "%" || html[at + 1] === "#")
+      ) {
+        return at;
+      }
+    }
+    return Infinity;
+  };
+  const closings = pairedClosingTags(html);
+  const lastCommentClose = html.lastIndexOf("-->");
+  const memos = new Map<string, Map<number, TagScanEnd>>();
+  const missingClosers = new Set<string>();
+  let tokenStart = nextTokenFrom(0);
+
   let i = 0;
   while (i < html.length) {
+    if (tokenStart < i) tokenStart = nextTokenFrom(i);
     const lt = html.indexOf("<", i);
+    if (tokenStart < lt || (lt === -1 && tokenStart !== Infinity)) {
+      const open = html.slice(tokenStart, tokenStart + 2);
+      const closer = open === "{{" ? "}}" : open === "{%" ? "%}" : "#}";
+      if (!missingClosers.has(closer)) {
+        let memo = memos.get(closer);
+        if (!memo) {
+          memo = new Map();
+          memos.set(closer, memo);
+        }
+        const end = findTokenCloser(
+          html,
+          tokenStart + 2,
+          closer,
+          lastCommentClose,
+          memo,
+          closings,
+        );
+        if (end !== -1) {
+          textRun(html.slice(i, tokenStart));
+          stripTagsInToken(
+            html.slice(tokenStart, end + 2),
+            closings,
+            tokenStart,
+            (text, tag) => {
+              textRun(text);
+              if (tag) recordTag(tag);
+            },
+          );
+          i = end + 2;
+          tokenStart = nextTokenFrom(i);
+          continue;
+        }
+        missingClosers.add(closer);
+      }
+      tokenStart = nextTokenFrom(tokenStart + 2);
+      continue;
+    }
     if (lt === -1) {
       textRun(html.slice(i));
       break;
@@ -2537,42 +2677,11 @@ function buttonLabelBoldness(label: string): "all" | "mixed" | "none" {
       i = close + 1;
       continue;
     }
-    const name = html.slice(nameStart, nameEnd).toLowerCase();
     const end = closing
       ? html.indexOf(">", nameEnd)
       : findOpenTagEnd(html, nameEnd);
     if (end === -1) break;
-    if (closing) {
-      for (let s = stack.length - 1; s >= 0; s--) {
-        if (stack[s].name === name) {
-          stack.length = s;
-          break;
-        }
-      }
-    } else {
-      const openTag = html.slice(lt, end + 1);
-      const inlineWeight = findStyleAttr(openTag)
-        ?.value.split(";")
-        .map((part) => part.trim())
-        .filter((part) => /^font-weight\s*:/i.test(part))
-        .at(-1);
-      const weight = inlineWeight
-        ? cssFontWeightNumber(inlineWeight.slice(inlineWeight.indexOf(":") + 1))
-        : undefined;
-      const bold =
-        stack.at(-1)?.bold === true ||
-        name === "strong" ||
-        name === "b" ||
-        (weight !== undefined && weight >= 600);
-      if (
-        !/^(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(
-          name,
-        ) &&
-        html[end - 1] !== "/"
-      ) {
-        stack.push({ name, bold });
-      }
-    }
+    recordTag(html.slice(lt, end + 1));
     i = end + 1;
   }
   return boldText ? (plainText ? "mixed" : "all") : "none";

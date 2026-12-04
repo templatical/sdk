@@ -1255,6 +1255,166 @@ describe("convertModule", () => {
       expect(label("{{ first<!-- > }} -->_name }}")).toBe("{{ first_name }}");
     });
 
+    it("ends a comparison token at its first text closer", () => {
+      const { block } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{ a<b c=d}} '<b>Go</b>' {{ name }}" },
+        }),
+        [],
+      );
+      expect(block.type === "button" && block.text).toBe(
+        "{{ a<b c=d}} 'Go' {{ name }}",
+      );
+    });
+
+    it("keeps a comparison when a complete quoted string contains a merge opener", () => {
+      const label = "{% if a<b and c>d and s == '{{ </b> }}' %}Go{% endif %}";
+      const { block } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label },
+        }),
+        [],
+      );
+      expect(block.type === "button" && block.text).toBe(label);
+    });
+
+    it("does not assign a later element's closing tag to a comparison", () => {
+      const { block } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{% if a<b and c>d %}<b>Go</b>{% endif %}" },
+        }),
+        [],
+      );
+      expect(block.type === "button" && block.text).toBe(
+        "{% if a<b and c>d %}Go{% endif %}",
+      );
+    });
+
+    it("keeps a matching tag whose closer follows the merge token", () => {
+      const { block } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{ first<span>_name }}Next</span>" },
+        }),
+        [],
+      );
+      expect(block.type === "button" && block.text).toBe(
+        "{{ first_name }}Next",
+      );
+    });
+
+    it("notes partial bold when a token contains a less-than operator", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "<strong>{{ a < 2 }}</strong>Go" },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.text).toBe("{{ a < 2 }}Go");
+      expect(block.fontWeight).toBe("regular");
+      expect(entry.status).toBe("approximated");
+      expect(entry.note).toBe(
+        "partial bold in the label is not carried; button imports at regular weight",
+      );
+    });
+
+    it("keeps an all-strong token label bold", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "<strong>{{ a < 2 }}Go</strong>" },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.text).toBe("{{ a < 2 }}Go");
+      expect(block.fontWeight).toBeUndefined();
+      expect(entry.status).toBe("converted");
+      expect(entry.note).toBeUndefined();
+    });
+
+    it("keeps inline bold boundaries within a merge token", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{ first<strong>_name</strong> }}" },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.text).toBe("{{ first_name }}");
+      expect(block.fontWeight).toBe("regular");
+      expect(entry.status).toBe("approximated");
+      expect(entry.note).toBe(
+        "partial bold in the label is not carried; button imports at regular weight",
+      );
+    });
+
+    it("ignores a closing tag without an opener when weighing a label", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "</b><strong>Go</em> now</strong>" },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.text).toBe("Go now");
+      expect(block.fontWeight).toBeUndefined();
+      expect(entry.status).toBe("converted");
+    });
+
+    it("ignores malformed closing markup inside a merge token when weighing text", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "<strong>{{ first</ b>_name }}</strong>Go" },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.text).toBe("{{ first_name }}Go");
+      expect(block.fontWeight).toBe("regular");
+      expect(entry.status).toBe("approximated");
+    });
+
+    it("ignores token-like text in a tag attribute when weighing a label", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: '<strong title="{{ ignore }}">Go</strong>' },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.text).toBe("Go");
+      expect(block.fontWeight).toBeUndefined();
+      expect(entry.status).toBe("converted");
+    });
+
+    it("pairs same-name markup around comparisons in linear time", () => {
+      expectLinear((n) => {
+        const mod = makeModule("mailup-bee-newsletter-modules-button", {
+          button: {
+            label: "{% if a<b and c>d %}<b>Go</b>{% endif %}".repeat(n),
+          },
+        });
+        return () => convertModule(mod, []);
+      }, 1000);
+      // Tag pairing and the token scan share cached positions under coverage.
+    }, 30_000);
+
+    it("scans bold token boundaries in linear time", () => {
+      expectLinear((n) => {
+        const mod = makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "<strong>{{ a < 2 }}</strong>Go".repeat(n) },
+        });
+        return () => convertModule(mod, []);
+      }, 1000);
+      // The weight pass scans each token once even under coverage instrumentation.
+    }, 30_000);
+
     it("stops speculating on unclosed tags across merge tokens in linear time", () => {
       expectLinear((n) => {
         const mod = makeModule("mailup-bee-newsletter-modules-button", {
