@@ -548,6 +548,24 @@ describe("table inference", () => {
     expect(results[1]!.entry.status).toBe("converted");
   });
 
+  it("keeps an escaped quote inside a string and a comment between tokens", () => {
+    const escaped = convert(
+      "<h2>Offer</h2><table style=\"font-family:'O\\'Brien';color:#ff0000\"><tr><td>10</td></tr></table>",
+    );
+    expect(escaped.results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#ff0000",
+    });
+    const split = convert(
+      '<h2>Offer</h2><table style="text-align:center;text-align:ri/**/ght"><tr><td>10</td></tr></table>',
+    );
+    expect(split.results[1]!.block).toMatchObject({
+      type: "table",
+      textAlign: "center",
+    });
+    expect(split.results[1]!.entry.status).toBe("converted");
+  });
+
   it("ignores an unclosed comment and a malformed declaration name", () => {
     const { results } = convert(
       '<h2>Offer</h2><table style="b ad:1px;color:#0000ff;/* color:#ff0000"><tr><td>10</td></tr></table>',

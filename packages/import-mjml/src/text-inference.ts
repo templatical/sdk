@@ -941,12 +941,16 @@ function styleDeclarations(
     const c = text[i];
     if (quote) {
       current += c;
-      if (c === quote) quote = "";
+      // A backslash escapes the next character, an escaped quote included.
+      if (c === "\\" && i + 1 < text.length) current += text[++i];
+      else if (c === quote) quote = "";
       continue;
     }
     if (c === "/" && text[i + 1] === "*") {
       const end = text.indexOf("*/", i + 2);
       if (end === -1) break;
+      // A comment still separates tokens: `ri/**/ght` isn't `right`.
+      current += " ";
       i = end + 1;
       continue;
     }
