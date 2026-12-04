@@ -292,7 +292,7 @@ importers:
         specifier: ^8.4.0
         version: 8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
       vue-eslint-parser:
-        specifier: ^10.5.0
+        specifier: ^10.5.1
         version: 10.5.1(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)
 
   apps/docs:
