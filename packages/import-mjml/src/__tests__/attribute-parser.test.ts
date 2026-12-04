@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isTransparentColor,
   parseAlignment,
   parseBorderDeclaration,
   parseBorderRadius,
@@ -108,6 +109,47 @@ describe("parseColor", () => {
 
   it("returns an empty string for a missing value", () => {
     expect(parseColor(undefined)).toBe("");
+  });
+});
+
+describe("isTransparentColor", () => {
+  it("is true only when the colour paints nothing", () => {
+    for (const value of [
+      "transparent",
+      " TRANSPARENT ",
+      "#0000",
+      "#ffffff00",
+      "rgba(0, 0, 0, 0)",
+      "hwb(0 0% 0% / 0)",
+      "hwb(0 0% 0% / none)",
+      "rgb(calc(10 / 2) 0 0 / 0)",
+      "rgba(255,255,255,0.0)",
+      "rgb(0 0 0 / 0)",
+      "rgb(0 0 0 / 0%)",
+      "hsla(0, 0%, 100%, 0)",
+    ]) {
+      expect([value, isTransparentColor(value)]).toEqual([value, true]);
+    }
+  });
+
+  it("is false for a colour that paints, including a partial alpha", () => {
+    for (const value of [
+      undefined,
+      "",
+      "#000",
+      "#0001",
+      "#000000",
+      "#ffffff80",
+      "rgba(0, 0, 0, 0.5)",
+      "rgb(0 0 0)",
+      "rgb(0 0 0 / 1%)",
+      "rgba(0, 0, 0, nope)",
+      "hwb(calc(0 / -1) 0% 0% / 1)",
+      "rgb(calc(10 / 0.5) 0 0)",
+      "red",
+    ]) {
+      expect([value, isTransparentColor(value)]).toEqual([value, false]);
+    }
   });
 });
 

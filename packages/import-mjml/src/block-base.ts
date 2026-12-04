@@ -1,5 +1,5 @@
 import type { Cheerio, CheerioAPI } from "cheerio";
-import type { Element } from "domhandler";
+import type { AnyNode, Element } from "domhandler";
 import { BORDER_SIDES, createHtmlBlock } from "@templatical/types";
 import type {
   Block,
@@ -10,16 +10,23 @@ import type {
   BorderSideValue,
   BorderValue,
   ContentDirection,
+  DividerBlock,
+  SpacingValue,
 } from "@templatical/types";
 import {
+  isTransparentColor,
   parseBorderDeclaration,
   parseBorderRadius,
   parseColor,
   parsePaddingShorthand,
+  parsePercent,
+  parsePxValue,
 } from "./attribute-parser";
 import {
   readForeignCssClasses,
   readVisibility,
+  resolveAttributes,
+  tagOf,
   type Attrs,
   type AttributeCascade,
 } from "./attribute-resolver";
@@ -93,10 +100,11 @@ export function baseFields(
     placement === "native" ? "background-color" : "container-background-color";
   const backgroundColor = parseColor(attrs[bgKey]);
   const visibility = readVisibility(attrs);
+  const padding = readBlockPadding(attrs);
 
   return {
     styles: {
-      padding: parsePaddingShorthand(attrs.padding),
+      padding,
       ...(backgroundColor ? { backgroundColor } : {}),
     },
     ...(visibility ? { visibility } : {}),
@@ -136,10 +144,30 @@ export function mjmlVerticalPadding(attrs: Attrs): number {
 
 type Side = "top" | "right" | "bottom" | "left";
 
+/**
+ * A padding longhand that overrides the shorthand. Whitespace is absent —
+ * `parsePxValue(" ")` is `0`, which would wipe the shorthand — while `"0"`
+ * is a real override.
+ */
+function presentPadding(raw: string | undefined): string | undefined {
+  if (raw === undefined || raw.trim() === "") return undefined;
+  return raw;
+}
+
+/** Padding with longhands applied over the shorthand. */
+export function readBlockPadding(attrs: Attrs): SpacingValue {
+  const padding = parsePaddingShorthand(attrs.padding);
+  for (const side of ["top", "right", "bottom", "left"] as const) {
+    const own = presentPadding(attrs[`padding-${side}`]);
+    if (own !== undefined) padding[side] = parsePxValue(own);
+  }
+  return padding;
+}
+
 /** One side's padding as MJML's `getShorthandAttrValue` reads it. */
 function mjmlPaddingSide(attrs: Attrs, side: Side): number {
-  const own = attrs[`padding-${side}`];
-  if (own) return parseInt(own, 10) || 0;
+  const own = presentPadding(attrs[`padding-${side}`]);
+  if (own !== undefined) return parseInt(own, 10) || 0;
   return attrs.padding ? shorthandSide(attrs.padding, side) : 0;
 }
 
@@ -262,14 +290,298 @@ export function isNewTab(attrs: Attrs): boolean {
   return (attrs.target ?? "").trim().toLowerCase() === "_blank";
 }
 
+/** Serialize a linked HTML fragment with Cheerio escaping the link attributes. */
+export function linkedHtml(
+  markup: string,
+  href: string | undefined,
+  target: string | undefined,
+  ctx: ConvertContext,
+): string {
+  if (!href?.trim()) return markup;
+  const $link = ctx.$("<a></a>");
+  $link.attr("href", href.trim());
+  if (target) $link.attr("target", target);
+  $link.html(markup);
+  return ctx.$.html($link);
+}
+
+/** A px width, including a bare number. Anything else is not a shown px width. */
+const PX_WIDTH = /^(-?\d+(?:\.\d+)?)\s*(?:px)?$/i;
+
 /**
- * Wrap the element's own markup in an HTML block — the lossless fallback.
+ * The px width an `mj-image` shows. A percentage under 100% is that share of
+ * the room; a missing, unreadable or full-width value is the room itself (the
+ * column less the image's side padding and border). An explicit `0` stays 0.
+ * Never the file's natural size.
  */
+function displayedImagePx(attrs: Attrs, ctx: ConvertContext): number {
+  const room = Math.max(
+    0,
+    Math.floor(ctx.contentWidth) - mjmlHorizontalInset(attrs),
+  );
+  const raw = (attrs.width ?? "").trim();
+  if (!raw) return room;
+
+  const percent = parsePercent(raw);
+  if (percent !== null) {
+    if (percent >= 100) return room;
+    return Math.round((room * percent) / 100);
+  }
+
+  if (!PX_WIDTH.test(raw)) return room;
+  const pxWidth = parsePxValue(raw);
+  if (pxWidth <= 0) return 0;
+  if (pxWidth >= room) return room;
+  return pxWidth;
+}
+
+/**
+ * An MJML image's visible HTML, shared by carousel and generic fallbacks.
+ *
+ * `displayedWidth` is for an `mj-image` / `mj-carousel-image`, whose shown
+ * width has to travel on the `<img>`. A social icon has no such width; the
+ * file's natural size is not what an image block would have stored either.
+ */
+export function imageHtml(
+  attrs: Attrs,
+  ctx: ConvertContext,
+  displayedWidth = false,
+): string {
+  const src = attrs.src?.trim();
+  if (!src) return "";
+  const $img = ctx.$("<img>");
+  $img.attr("src", src);
+  $img.attr("alt", attrs.alt ?? "");
+  if (displayedWidth) {
+    $img.attr("width", String(displayedImagePx(attrs, ctx)));
+    $img.attr("style", "max-width:100%");
+  }
+  return linkedHtml(ctx.$.html($img), attrs.href, attrs.target, ctx);
+}
+
+/**
+ * mj-navbar-link's base-url concatenation, including absolute and empty hrefs.
+ * A link with no href stays without one: MJML would write the base followed
+ * by the text "undefined".
+ */
+export function navbarHref(
+  href: string | undefined,
+  baseUrl: string | undefined,
+): string | undefined {
+  return baseUrl && href !== undefined ? `${baseUrl}${href}` : href;
+}
+
+/** An explicit zero length (`0`, `0px`, `-0px`), not a width that merely rounds to 0. */
+function statedZeroLength(raw: string | undefined): boolean {
+  if (raw === undefined) return false;
+  return /^[+-]?(?:0+(?:\.0+)?|\.0+)\s*(?:px)?$/i.test(raw.trim());
+}
+
+/** A non-negative px border width, or 0 when the value is absent or not px. */
+function statedBorderPx(raw: string | undefined): number {
+  const trimmed = (raw ?? "").trim();
+  if (!/^\d+(?:\.\d+)?\s*(?:px)?$/i.test(trimmed)) return 0;
+  return parsePxValue(trimmed);
+}
+
+/**
+ * Whether an `mj-divider`'s top border paints, and the room a transparent
+ * border still takes. `none` / `hidden` take none. Nothing stated keeps the
+ * default line. An unreadable width counts as drawn.
+ */
+function dividerBorderRoom(attrs: Attrs): { drawn: boolean; width: number } {
+  const style = (attrs["border-style"] ?? "").trim().toLowerCase();
+  const hidden = style === "none" || style === "hidden";
+  const transparent = isTransparentColor(attrs["border-color"]);
+  const zero = statedZeroLength(attrs["border-width"]);
+  if (!zero && !hidden && !transparent) return { drawn: true, width: 0 };
+  if (hidden || zero) return { drawn: false, width: 0 };
+  return { drawn: false, width: statedBorderPx(attrs["border-width"]) };
+}
+
+/**
+ * One side of the vertical padding an undrawn divider occupies. A negative
+ * longhand is ignored (CSS drops it) and leaves `fallback`. The sign is read
+ * before rounding, because `-0.4px` rounds to 0.
+ */
+function nonNegativeSide(raw: string | undefined, fallback: number): number {
+  const own = presentPadding(raw);
+  if (own === undefined) return fallback;
+  if (Number.parseFloat(own) < 0) return fallback;
+  return parsePxValue(own);
+}
+
+/**
+ * Top plus bottom padding of an undrawn divider. A shorthand with any negative
+ * side is no padding at all; clamping only the total would turn a 20px
+ * transparent border with -10px padding into 10px.
+ */
+function dividerVerticalPadding(attrs: Attrs): number {
+  const shorthandRaw = attrs.padding ?? "";
+  const shorthandNegative =
+    shorthandRaw.trim() !== "" &&
+    shorthandRaw
+      .trim()
+      .split(/\s+/)
+      .some((part) => Number.parseFloat(part) < 0);
+  const shorthand = shorthandNegative
+    ? { top: 0, bottom: 0 }
+    : parsePaddingShorthand(attrs.padding);
+  return (
+    nonNegativeSide(attrs["padding-top"], shorthand.top) +
+    nonNegativeSide(attrs["padding-bottom"], shorthand.bottom)
+  );
+}
+
+/**
+ * `mj-divider`'s width as a share of the line or a px length. Both native
+ * dividers and painted HTML fallbacks use this same width rule.
+ */
+export function readDividerWidth(
+  value: string | undefined,
+  lineWidth: number,
+  notes: string[],
+): DividerBlock["width"] {
+  const raw = (value ?? "").trim();
+  if (!raw) return "full";
+
+  const match = /^(-?\d+(?:\.\d+)?)\s*(px|%)?$/i.exec(raw);
+  if (!match) {
+    notes.push(
+      `Divider width "${raw}" could not be read; imported as full width.`,
+    );
+    return "full";
+  }
+  const parsed = parseFloat(match[1]);
+
+  if (match[2] === "%") {
+    const percent = Math.min(100, Math.max(0, parsed));
+    if (percent !== parsed) {
+      notes.push(`Divider width ${raw} was clamped to ${percent}%.`);
+    }
+    const share = Math.round(percent * 100) / 100;
+    return share === 100 ? "full" : `${share}%`;
+  }
+
+  const px = Math.max(0, Math.round(parsed));
+  if (px !== Math.round(parsed)) {
+    notes.push(`Divider width ${raw} was clamped to 0px.`);
+  }
+  return px >= lineWidth ? "full" : px;
+}
+
+/**
+ * Fallback HTML for an `mj-divider`. A border that paints nothing draws no
+ * `<hr>`; its vertical room stays an empty block, or nothing at 0px.
+ */
+function fallbackDividerHtml(attrs: Attrs, ctx: ConvertContext): string {
+  const border = dividerBorderRoom(attrs);
+  if (border.drawn) {
+    const { left, right } = readBlockPadding(attrs);
+    const width = readDividerWidth(
+      attrs.width,
+      ctx.containerWidth - ctx.columnPadding - left - right,
+      [],
+    );
+    if (width === "full") return "<hr>";
+    const $line = ctx.$("<hr>");
+    $line.attr(
+      "style",
+      `width:${typeof width === "number" ? `${width}px` : width};margin-left:auto;margin-right:auto`,
+    );
+    return ctx.$.html($line);
+  }
+  const height = dividerVerticalPadding(attrs) + border.width;
+  if (height === 0) return "";
+  const $gap = ctx.$("<div></div>");
+  $gap.attr("style", `height:${height}px`);
+  return ctx.$.html($gap);
+}
+
+/** The MJML tags a fallback flattens, in first-seen order for its report note. */
+export function fallbackTagList($el: Cheerio<Element>): string {
+  const seen = new Set<string>();
+  for (const node of [$el[0], ...$el.find("*").toArray()]) {
+    const tag = tagOf(node);
+    if (tag.startsWith("mj-")) seen.add(`<${tag}>`);
+  }
+  return [...seen].join(", ");
+}
+
+/** Flatten MJML in a cloned subtree so HTML blocks contain renderable HTML. */
+function fallbackHtml($el: Cheerio<Element>, ctx: ConvertContext): string {
+  const $host = ctx.$("<div></div>");
+  $host.append($el.clone());
+
+  const flatten = (node: AnyNode): void => {
+    const $node = ctx.$(node);
+    for (const child of $node.contents().toArray()) flatten(child);
+
+    const tag = tagOf(node);
+    if (!tag.startsWith("mj-")) return;
+    const attrs = resolveAttributes($node as Cheerio<Element>, ctx.cascade);
+
+    if (tag === "mj-image" || tag === "mj-carousel-image") {
+      $node.replaceWith(imageHtml(attrs, ctx, true));
+    } else if (tag === "mj-button") {
+      $node.replaceWith(
+        linkedHtml($node.html()!, attrs.href, attrs.target, ctx),
+      );
+    } else if (tag === "mj-table") {
+      const $table = ctx.$("<table></table>");
+      if (attrs.role !== undefined) $table.attr("role", attrs.role);
+      $table.append($node.contents());
+      $node.replaceWith($table);
+    } else if (tag === "mj-navbar-link") {
+      const $navbar = $node.parent("mj-navbar") as Cheerio<Element>;
+      const baseUrl = resolveAttributes($navbar, ctx.cascade)["base-url"];
+      $node.replaceWith(
+        linkedHtml(
+          $node.html()!,
+          navbarHref(attrs.href, baseUrl),
+          attrs.target,
+          ctx,
+        ),
+      );
+    } else if (tag === "mj-social-element") {
+      // The icon goes inside the element's own link, so it carries none.
+      const { href: _href, ...iconAttrs } = attrs;
+      const icon = imageHtml(iconAttrs, ctx);
+      // MJML has named default icons; without an imported src, its own text
+      // or its own image markup, keep the link visible with the name.
+      const content =
+        !icon && !$node.text().trim() && $node.find("img").length === 0
+          ? ctx
+              .$("<span>")
+              .text(attrs.name?.trim() || "social")
+              .html()!
+          : icon + $node.html()!;
+      $node.replaceWith(linkedHtml(content, attrs.href, attrs.target, ctx));
+    } else if (tag === "mj-divider") {
+      const html = fallbackDividerHtml(attrs, ctx);
+      if (html) $node.replaceWith(html);
+      else $node.remove();
+    } else if (tag === "mj-spacer") {
+      $node.remove();
+    } else {
+      // Text, raw and accordion text expose their inner HTML; other MJML
+      // wrappers expose the children that their unknown tag would hide.
+      $node.replaceWith($node.contents());
+    }
+  };
+
+  for (const child of $host.contents().toArray()) flatten(child);
+  return $host.html()!;
+}
+
+/** Preserve visible fallback content as HTML inside the renderer's mj-text. */
 export function convertHtmlFallback(
   $el: Cheerio<Element>,
   ctx: ConvertContext,
   attrs: Attrs,
 ): Block {
-  const outer = ctx.$.html($el) ?? "";
-  return createHtmlBlock({ content: outer, ...baseFields(attrs) });
+  return createHtmlBlock({
+    content: fallbackHtml($el, ctx),
+    ...baseFields(attrs),
+  });
 }

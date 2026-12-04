@@ -446,6 +446,89 @@ describe("buildSection", () => {
     });
   });
 
+  it("resolves an mj-group's column percentages against the group", () => {
+    // MJML sizes a percentage column against its parent. Inside an mj-group
+    // that parent is the group, so 50% of a 60% group is 30% of the section.
+    // A direct column stays a share of the section. Flattening first would
+    // hand matchColumnLayout 50/50/40.
+    const { blocks, entries } = build(`
+      <mj-section>
+        <mj-group width="60%">
+          <mj-column width="50%">
+            <mj-divider width="180px" />
+            <mj-divider width="179px" />
+          </mj-column>
+          <mj-column width="50%" />
+        </mj-group>
+        <mj-column width="40%" />
+      </mj-section>`);
+    const section = blocks[0] as SectionBlock;
+    const entry = entries.find((item) => item.sourceTag === "mj-section")!;
+
+    expect(section.columns).toBe("3");
+    expect(section.columnWidths).toEqual([30, 30, 40]);
+    expect(section.stackOnMobile).toBe(false);
+    expect(
+      section.children[0].map((block) =>
+        block.type === "divider" ? block.width : null,
+      ),
+    ).toEqual(["full", 179]);
+    expect(entry.status).toBe("converted");
+    expect(entry.note).toBeUndefined();
+  });
+
+  it("reads an mj-group px width as a share of the section box", () => {
+    // 360px of the 600px body is 60%, the same basis as width="60%".
+    const { blocks } = build(`
+      <mj-section>
+        <mj-group width="360px">
+          <mj-column width="50%" />
+          <mj-column width="50%" />
+        </mj-group>
+        <mj-column width="40%" />
+      </mj-section>`);
+
+    expect((blocks[0] as SectionBlock).columnWidths).toEqual([30, 30, 40]);
+  });
+
+  it("keeps a px column inside a group absolute against the section", () => {
+    // 180px is 30% of the 600px section. It is not rescaled by the group's
+    // 60%; only a percentage column is a share of the group.
+    const { blocks } = build(`
+      <mj-section>
+        <mj-group width="60%">
+          <mj-column width="180px" />
+          <mj-column width="50%" />
+        </mj-group>
+        <mj-column width="40%" />
+      </mj-section>`);
+
+    expect((blocks[0] as SectionBlock).columnWidths).toEqual([30, 30, 40]);
+  });
+
+  it("gives an unsized group half the section when it shares the row with one column", () => {
+    // With no width, MJML's group is 100/nonRawSiblings of the section, and
+    // its columns then split that. One direct column plus one group is 50%,
+    // and two 50% columns inside the group are 25% of the section each.
+    const { blocks } = build(`
+      <mj-section>
+        <mj-column><mj-spacer height="1px" /></mj-column>
+        <mj-group>
+          <mj-column width="50%"><mj-spacer height="2px" /></mj-column>
+          <mj-column width="50%"><mj-spacer height="3px" /></mj-column>
+        </mj-group>
+      </mj-section>`);
+    const section = blocks[0] as SectionBlock;
+
+    expect(section.columns).toBe("3");
+    expect(section.columnWidths).toEqual([50, 25, 25]);
+    expect(section.children.map((column) => column[0])).toMatchObject([
+      { type: "spacer", height: 1 },
+      { type: "spacer", height: 2 },
+      { type: "spacer", height: 3 },
+    ]);
+  });
+
   it("reads stackOnMobile false from an mj-group", () => {
     const { blocks } = build(
       '<mj-section><mj-group><mj-column width="50%" /><mj-column width="50%" /></mj-group></mj-section>',
@@ -778,7 +861,7 @@ describe("buildSection", () => {
     expect(section.children[0][0].type).toBe("html");
     const entry = entries.find((e) => e.status === "html-fallback")!;
     expect(entry.note).toBe(
-      "MJML forbids <mj-section> inside <mj-column>; the nested section's markup is preserved as an html block.",
+      "MJML forbids <mj-section> inside <mj-column>; the nested section is an html block, with <mj-section>, <mj-column> flattened into HTML.",
     );
   });
 
@@ -794,7 +877,7 @@ describe("buildSection", () => {
       sourceTag: "mj-wrapper",
       templaticalBlockType: "html",
       status: "html-fallback",
-      note: "MJML forbids <mj-wrapper> inside <mj-column>; the nested wrapper's markup is preserved as an html block.",
+      note: "MJML forbids <mj-wrapper> inside <mj-column>; the nested wrapper is an html block, with <mj-wrapper>, <mj-section>, <mj-column> flattened into HTML.",
     });
   });
 
@@ -875,6 +958,55 @@ describe("buildSection", () => {
 });
 
 describe("convertColumnChildren display conditions", () => {
+  it("splits a table and trailing prose into separate column blocks", () => {
+    const { blocks, entries } = build(
+      "<mj-section><mj-column><mj-text><table><tr><td>A</td></tr></table>Ends Friday</mj-text></mj-column></mj-section>",
+    );
+    const section = blocks[0] as SectionBlock;
+
+    expect(section.children[0]).toMatchObject([
+      { type: "table" },
+      { type: "paragraph", content: "<p>Ends Friday</p>" },
+    ]);
+    expect(
+      (
+        section.children[0][0] as { rows: { cells: { content: string }[] }[] }
+      ).rows[0]?.cells.map((cell) => cell.content),
+    ).toEqual(["A"]);
+    expect(
+      entries
+        .filter((entry) => entry.sourceTag === "mj-text")
+        .map((entry) => ({
+          templaticalBlockType: entry.templaticalBlockType,
+          status: entry.status,
+        })),
+    ).toEqual([
+      { templaticalBlockType: "table", status: "converted" },
+      { templaticalBlockType: "paragraph", status: "converted" },
+    ]);
+  });
+
+  it("puts a display condition on every block split from one mj-text", () => {
+    const { blocks } = build(
+      "<mj-section><mj-column><mj-raw>{% if member %}</mj-raw><mj-text><h2>Offer</h2>Ends Friday</mj-text><mj-raw>{% endif %}</mj-raw></mj-column></mj-section>",
+    );
+    const section = blocks[0] as SectionBlock;
+    const condition = {
+      label: "{% if member %}",
+      before: "{% if member %}",
+      after: "{% endif %}",
+    };
+
+    expect(section.children[0]).toMatchObject([
+      { type: "title", content: "Offer", displayCondition: condition },
+      {
+        type: "paragraph",
+        content: "<p>Ends Friday</p>",
+        displayCondition: condition,
+      },
+    ]);
+  });
+
   it("recovers a display condition bracketing a single column child", () => {
     const { blocks } = build(
       "<mj-section><mj-column><mj-raw>{% if pro %}</mj-raw><mj-text><p>Only for pro</p></mj-text><mj-raw>{% endif %}</mj-raw></mj-column></mj-section>",
@@ -1018,6 +1150,82 @@ describe("full-width bands", () => {
 });
 
 describe("buildWrapper", () => {
+  it("keeps a display condition that brackets a section inside a wrapper", () => {
+    const { blocks, entries } = build(
+      '<mj-wrapper background-color="#111111"><mj-raw>{% if member %}</mj-raw><mj-section><mj-column><mj-text>Hi</mj-text></mj-column></mj-section><mj-raw>{% endif %}</mj-raw></mj-wrapper>',
+      "wrapper",
+    );
+    const section = blocks[0] as SectionBlock;
+
+    expect(blocks).toHaveLength(1);
+    expect(section.displayCondition).toEqual({
+      label: "{% if member %}",
+      before: "{% if member %}",
+      after: "{% endif %}",
+    });
+    expect(section.wrapper?.backgroundColor).toBe("#111111");
+    expect(section.children[0][0]).toMatchObject({
+      type: "paragraph",
+      content: "<p>Hi</p>",
+    });
+    expect(entries.filter((entry) => entry.sourceTag === "mj-raw")).toEqual([]);
+    expect(entries.find((entry) => entry.sourceTag === "mj-section")).toEqual({
+      sourceTag: "mj-section",
+      templaticalBlockType: "section",
+      status: "converted",
+    });
+  });
+
+  it("keeps a display condition that brackets a hero inside a wrapper", () => {
+    const { blocks } = build(
+      "<mj-wrapper><mj-raw>{% if member %}</mj-raw><mj-hero><mj-text>Hi</mj-text></mj-hero><mj-raw>{% endif %}</mj-raw></mj-wrapper>",
+      "wrapper",
+    );
+    const section = blocks[0] as SectionBlock;
+
+    expect(section.displayCondition).toEqual({
+      label: "{% if member %}",
+      before: "{% if member %}",
+      after: "{% endif %}",
+    });
+    expect(section.children[0][0]).toMatchObject({
+      type: "paragraph",
+      content: "<p>Hi</p>",
+    });
+  });
+
+  it("attaches a wrapper guard only to the section it brackets", () => {
+    const { blocks, entries } = build(
+      '<mj-wrapper background-color="#111111"><mj-raw>{% if member %}</mj-raw><mj-section><mj-column><mj-text>A</mj-text></mj-column></mj-section><mj-raw>{% endif %}</mj-raw><mj-section><mj-column><mj-text>B</mj-text></mj-column></mj-section></mj-wrapper>',
+      "wrapper",
+    );
+
+    expect((blocks[0] as SectionBlock).displayCondition).toEqual({
+      label: "{% if member %}",
+      before: "{% if member %}",
+      after: "{% endif %}",
+    });
+    expect((blocks[1] as SectionBlock).displayCondition).toBeUndefined();
+    expect(entries.find((entry) => entry.sourceTag === "mj-wrapper")).toEqual({
+      sourceTag: "mj-wrapper",
+      templaticalBlockType: "section",
+      status: "approximated",
+      note: "An <mj-wrapper> holding 2 sections was applied to each of them — Templatical has no multi-section band.",
+    });
+  });
+
+  it("leaves an unguarded wrapper section without a display condition", () => {
+    const { blocks } = build(
+      '<mj-wrapper background-color="#111111"><mj-section><mj-column /></mj-section></mj-wrapper>',
+      "wrapper",
+    );
+
+    expect((blocks[0] as SectionBlock).displayCondition).toBeUndefined();
+    expect((blocks[0] as SectionBlock).wrapper?.backgroundColor).toBe(
+      "#111111",
+    );
+  });
+
   it("folds a single-section wrapper into that section's wrapper field", () => {
     const { blocks, entries } = build(
       '<mj-wrapper background-color="#111111" padding="30px" border-radius="16px"><mj-section><mj-column /></mj-section></mj-wrapper>',
@@ -1243,5 +1451,44 @@ describe("buildWrapper background image", () => {
       status: "approximated",
       note: 'Wrapper background-repeat "repeat-y" has no exact Templatical equivalent; imported as "repeat".',
     });
+  });
+});
+
+describe("omitted section and wrapper children", () => {
+  it("reports an include in a column and retains the following block", () => {
+    const { blocks, entries } = build(
+      '<mj-section><mj-column><mj-include path="missing.mjml" /><mj-text>After</mj-text></mj-column></mj-section>',
+    );
+    const section = blocks[0] as SectionBlock;
+
+    expect(section.children[0]).toMatchObject([
+      { type: "paragraph", content: "<p>After</p>" },
+    ]);
+    expect(entries).toMatchObject([
+      { sourceTag: "mj-section", status: "converted" },
+      {
+        sourceTag: "mj-include",
+        status: "skipped",
+        templaticalBlockType: null,
+      },
+      { sourceTag: "mj-text", status: "converted" },
+    ]);
+  });
+
+  it("reports a wrapper with no section or hero", () => {
+    const { blocks, entries } = build(
+      "<mj-wrapper><mj-raw>Unused</mj-raw></mj-wrapper>",
+      "wrapper",
+    );
+
+    expect(blocks).toEqual([]);
+    expect(entries).toEqual([
+      {
+        sourceTag: "mj-wrapper",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "An <mj-wrapper> with no <mj-section> or <mj-hero> children produces nothing.",
+      },
+    ]);
   });
 });

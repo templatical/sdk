@@ -48,15 +48,17 @@ function convertWithHead(
   // declaration means "mj-text" alone would match that declaration first,
   // not the content element under test.
   const $el = $("mj-body mj-text").first() as unknown as Cheerio<Element>;
-  return {
-    result: convertTextElement($el, resolveAttributes($el, ctx.cascade), ctx),
+  const results = convertTextElement(
+    $el,
+    resolveAttributes($el, ctx.cascade),
     ctx,
-  };
+  );
+  return { result: results[0]!, results, ctx };
 }
 
 describe("title inference", () => {
   it("reads a single heading root as a title, keeping its level", () => {
-    const { result } = convert('<h3 style="margin:0">Big news</h3>');
+    const { result } = convert("<h3>Big news</h3>");
     const block = result.block as TitleBlock;
 
     expect(block.type).toBe("title");
@@ -79,9 +81,226 @@ describe("title inference", () => {
     );
   });
 
-  it("does not read two headings as a title", () => {
-    const { result } = convert("<h1>A</h1><h2>B</h2>");
-    expect(result.block!.type).toBe("paragraph");
+  it("reads two headings as two titles", () => {
+    // The paragraph editor's StarterKit sets heading: false, so both headings
+    // would flatten to text inside one paragraph.
+    const { results } = convert("<h1>A</h1><h2>B</h2>");
+
+    expect(results.map((item) => item.block?.type)).toEqual(["title", "title"]);
+    expect(results.map((item) => (item.block as TitleBlock).level)).toEqual([
+      1, 2,
+    ]);
+    expect(results.map((item) => (item.block as TitleBlock).content)).toEqual([
+      "A",
+      "B",
+    ]);
+    expect(results.map((item) => item.entry)).toEqual([
+      {
+        sourceTag: "mj-text",
+        templaticalBlockType: "title",
+        status: "converted",
+      },
+      {
+        sourceTag: "mj-text",
+        templaticalBlockType: "title",
+        status: "converted",
+      },
+    ]);
+  });
+
+  it("splits a heading and trailing prose into a title and a paragraph", () => {
+    const { results } = convert("<h2>Offer</h2>Ends Friday");
+
+    expect(results.map((item) => item.block?.type)).toEqual([
+      "title",
+      "paragraph",
+    ]);
+    expect(results[0]!.block).toMatchObject({
+      type: "title",
+      level: 2,
+      content: "Offer",
+    });
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content: "<p>Ends Friday</p>",
+    });
+    expect(results.map((item) => item.entry)).toEqual([
+      {
+        sourceTag: "mj-text",
+        templaticalBlockType: "title",
+        status: "converted",
+      },
+      {
+        sourceTag: "mj-text",
+        templaticalBlockType: "paragraph",
+        status: "converted",
+      },
+    ]);
+  });
+
+  it("keeps a split heading's own color, alignment and font over mj-text defaults", () => {
+    const { results } = convert(
+      '<h2 style="color:#ff0000;text-align:right;font-family:Georgia">Offer</h2>Details',
+      'color="#112233" align="center" font-family="Arial"',
+    );
+
+    expect(results[0]!.block).toMatchObject({
+      type: "title",
+      content: "Offer",
+      color: "#ff0000",
+      textAlign: "right",
+      fontFamily: "Georgia",
+    });
+    expect(results[0]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "converted",
+    });
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content:
+        '<p style="text-align: center;"><span style="color: #112233;">Details</span></p>',
+    });
+  });
+
+  it("reports heading-local styles that a title cannot keep", () => {
+    const { results } = convert(
+      '<h2 style="color:#ff0000;background-color:#ffff00;margin:4px">Offer</h2>Details',
+    );
+
+    expect((results[0]!.block as TitleBlock).color).toBe("#ff0000");
+    expect(results[0]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "approximated",
+      note: "Heading styles background-color, margin cannot be represented by a title.",
+    });
+  });
+
+  it("reports a heading colour whose alpha a title can't keep", () => {
+    const status = (color: string) =>
+      convert(`<h2 style="color:${color}">Offer</h2>Details`).results[0]!.entry;
+
+    expect(status("rgba(255,0,0,0)")).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "approximated",
+      note: "Heading styles color cannot be represented by a title.",
+    });
+    expect(status("rgba(255,0,0,0.5)").status).toBe("approximated");
+    expect(status("#ff000080").status).toBe("approximated");
+    expect(status("rgb(255 0 0 / 50%)").status).toBe("approximated");
+    expect(status("rgb(255,0,0)").status).toBe("converted");
+    expect(status("rgba(255,0,0,1)").status).toBe("converted");
+    expect(status("#ff0000").status).toBe("converted");
+  });
+
+  it("gives the outer vertical padding to the first and last split blocks only", () => {
+    const { results } = convert(
+      "<h2>Offer</h2>Ends Friday",
+      'padding="20px 8px"',
+    );
+
+    expect(results).toHaveLength(2);
+    expect(results[0]!.block!.styles.padding).toEqual({
+      top: 20,
+      right: 8,
+      bottom: 0,
+      left: 8,
+    });
+    expect(results[1]!.block!.styles.padding).toEqual({
+      top: 0,
+      right: 8,
+      bottom: 20,
+      left: 8,
+    });
+  });
+
+  it("keeps horizontal padding on a middle block and vertical padding on the ends", () => {
+    const { results } = convert(
+      "<h2>A</h2><p>Mid</p><table><tr><td>C</td></tr></table>",
+      'padding="10px 20px 30px 40px"',
+    );
+
+    expect(results.map((item) => item.block?.type)).toEqual([
+      "title",
+      "paragraph",
+      "table",
+    ]);
+    expect(results.map((item) => item.block!.styles.padding)).toEqual([
+      { top: 10, right: 20, bottom: 0, left: 40 },
+      { top: 0, right: 20, bottom: 0, left: 40 },
+      { top: 0, right: 20, bottom: 30, left: 40 },
+    ]);
+  });
+
+  it("splits resolved longhands, including an explicit zero", () => {
+    const { results } = convert(
+      "<h2>Offer</h2>Ends Friday",
+      'padding="20px" padding-top="4px" padding-right="8px" padding-bottom="12px" padding-left="0"',
+    );
+
+    expect(results[0]!.block!.styles.padding).toEqual({
+      top: 4,
+      right: 8,
+      bottom: 0,
+      left: 0,
+    });
+    expect(results[1]!.block!.styles.padding).toEqual({
+      top: 0,
+      right: 8,
+      bottom: 12,
+      left: 0,
+    });
+  });
+
+  it("does not let a whitespace vertical longhand zero a split block", () => {
+    const { results } = convert(
+      "<h2>Offer</h2>Ends Friday",
+      'padding="20px 10px" padding-top=" "',
+    );
+
+    expect(results[0]!.block!.styles.padding).toEqual({
+      top: 20,
+      right: 10,
+      bottom: 0,
+      left: 10,
+    });
+    expect(results[1]!.block!.styles.padding).toEqual({
+      top: 0,
+      right: 10,
+      bottom: 20,
+      left: 10,
+    });
+  });
+
+  it("keeps all four padding sides when the text stays one block", () => {
+    const { result } = convert(
+      "<h2>Only</h2>",
+      'padding="10px 20px 30px 40px"',
+    );
+
+    expect(result.block?.type).toBe("title");
+    expect(result.block!.styles.padding).toEqual({
+      top: 10,
+      right: 20,
+      bottom: 30,
+      left: 40,
+    });
+  });
+
+  it("still reads a heading whose only sibling is whitespace", () => {
+    const { result } = convert("<h2>Offer</h2>\n  ");
+    const block = result.block as TitleBlock;
+
+    expect(block.type).toBe("title");
+    expect(block.level).toBe(2);
+    expect(block.content).toBe("Offer");
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "converted",
+    });
   });
 
   it("reads alignment", () => {
@@ -116,6 +335,304 @@ describe("title inference", () => {
 });
 
 describe("table inference", () => {
+  it("splits a table followed by a paragraph element", () => {
+    const { results } = convert(
+      "<table><tr><td>A</td></tr></table><p>After</p>",
+    );
+
+    expect(results.map((item) => item.block?.type)).toEqual([
+      "table",
+      "paragraph",
+    ]);
+    expect((results[0]!.block as TableBlock).rows[0].cells[0].content).toBe(
+      "A",
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content: "<p>After</p>",
+    });
+    expect(results.map((item) => item.entry.status)).toEqual([
+      "converted",
+      "converted",
+    ]);
+  });
+
+  it("keeps a split table caption before its native table", () => {
+    const { results } = convert(
+      "<h2>Offer</h2><table><caption>Prices include tax</caption><tr><td>10</td></tr></table>",
+    );
+
+    expect(results.map((item) => item.block?.type)).toEqual([
+      "title",
+      "paragraph",
+      "table",
+    ]);
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content: "<p>Prices include tax</p>",
+    });
+    expect((results[2]!.block as TableBlock).rows[0].cells[0].content).toBe(
+      "10",
+    );
+    expect(results.map((item) => item.entry.status)).toEqual([
+      "converted",
+      "converted",
+      "converted",
+    ]);
+  });
+
+  it("keeps a split table caption's own styles on its paragraph", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table><caption style="color:#ff0000;text-align:right">Prices</caption><tr><td>10</td></tr></table>',
+    );
+
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content:
+        '<p style="text-align: right;"><span style="color: #ff0000;">Prices</span></p>',
+    });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
+  it("reports caption styles a paragraph can't keep", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table><caption style="background-color:#ffff00;font-size:12px">Prices</caption><tr><td>10</td></tr></table>',
+    );
+
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content: '<p><span style="font-size: 12px;">Prices</span></p>',
+    });
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "paragraph",
+      status: "approximated",
+      note: "Caption styles background-color cannot be represented by a paragraph.",
+    });
+  });
+
+  it("keeps a split table's own colour, alignment and font", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="color:#ff0000;text-align:right;font-family:Georgia;font-size:13px;width:100%;border-collapse:collapse"><tr><td>10</td></tr></table>',
+    );
+
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#ff0000",
+      textAlign: "right",
+      fontFamily: "Georgia",
+      fontSize: 13,
+    });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
+  it("reports table styles a table block can't keep", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="background-color:#ffff00;color:rgba(255,0,0,0.5)"><tr><td>10</td></tr></table>',
+    );
+
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "table",
+      status: "approximated",
+      note: "Table styles background-color, color cannot be represented by a table block.",
+    });
+  });
+
+  it("reports a table font size it rounds", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="font-size:13.5px"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.block).toMatchObject({ type: "table", fontSize: 14 });
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "table",
+      status: "approximated",
+      note: "Table font-size 13.5px rounded to 14px.",
+    });
+  });
+
+  it("reads inherited table styles from the mj-text without a loss", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="color:inherit;text-align:inherit;font-family:inherit;font-size:inherit"><tr><td>10</td></tr></table>',
+      'color="#123456"',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#123456",
+    });
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "table",
+      status: "converted",
+    });
+  });
+
+  it("lets a later inherit override an earlier table style", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="color:#ff0000;color:inherit;font-size:13.5px;font-size:inherit;font-family:Georgia;font-family:inherit;background-color:#ff0;text-align:right;text-align:inherit"><tr><td>10</td></tr></table>',
+      'color="#123456" align="center" font-size="18px" font-family="Arial"',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#123456",
+      textAlign: "center",
+      fontSize: 18,
+    });
+    expect((results[1]!.block as TableBlock).fontFamily).toBe("Arial");
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "table",
+      status: "approximated",
+      note: "Table styles background-color cannot be represented by a table block.",
+    });
+  });
+
+  it("lets an important table style beat a later normal one", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="color:#ff0000 !important;color:inherit;text-align:right!important"><tr><td>10</td></tr></table>',
+      'color="#123456"',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#ff0000",
+      textAlign: "right",
+    });
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "table",
+      status: "converted",
+    });
+  });
+
+  it("ignores an invalid table style declaration, important or not", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="text-align:bogus!important;text-align:right;font-size:huge!important;font-size:13px"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      textAlign: "right",
+      fontSize: 13,
+    });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
+  it("keeps a valid but unrepresentable table style in the cascade and reports it", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="font-size:12px;font-size:1cm;text-align:right;text-align:var(--align, center)"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "table",
+      status: "approximated",
+      note: "Table styles font-size, text-align cannot be represented by a table block.",
+    });
+  });
+
+  it("drops a unitless nonzero table font size as invalid", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="font-size:13!important;font-size:14px"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.block).toMatchObject({ type: "table", fontSize: 14 });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
+  it("reads no declaration from a CSS comment and keeps a quoted semicolon", () => {
+    const { results } = convert(
+      "<h2>Offer</h2><table style=\"color:#0000ff;/*;color:#ff0000;*/font-family:'A;B', Georgia\"><tr><td>10</td></tr></table>",
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#0000ff",
+    });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
+  it("keeps an escaped quote inside a string and a comment between tokens", () => {
+    const escaped = convert(
+      "<h2>Offer</h2><table style=\"font-family:'O\\'Brien';color:#ff0000\"><tr><td>10</td></tr></table>",
+    );
+    expect(escaped.results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#ff0000",
+    });
+    const split = convert(
+      '<h2>Offer</h2><table style="text-align:center;text-align:ri/**/ght"><tr><td>10</td></tr></table>',
+    );
+    expect(split.results[1]!.block).toMatchObject({
+      type: "table",
+      textAlign: "center",
+    });
+    expect(split.results[1]!.entry.status).toBe("converted");
+  });
+
+  it("reads an escaped parenthesis or quote outside a string as part of the identifier", () => {
+    const paren = convert(
+      '<h2>Offer</h2><table style="font-family:ACME\\(Sans;color:#ff0000"><tr><td>10</td></tr></table>',
+    );
+    expect(paren.results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#ff0000",
+    });
+    const quote = convert(
+      '<h2>Offer</h2><table style="font-family:O\\\'Brien;color:#00ff00"><tr><td>10</td></tr></table>',
+    );
+    expect(quote.results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#00ff00",
+    });
+  });
+
+  it("ignores an unclosed comment and a malformed declaration name", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="b ad:1px;color:#0000ff;/* color:#ff0000"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#0000ff",
+    });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
+  it("drops a myvar() look-alike as invalid", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="text-align:right;text-align:myvar(--align)"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      textAlign: "right",
+    });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
+  it("keeps match-parent as an important text-align winner", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="text-align:match-parent!important;text-align:right"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.entry.status).toBe("approximated");
+    expect(results[1]!.entry.note).toContain("text-align");
+  });
+
+  it("ignores an empty table style declaration", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="color:#ff0000;color:"><tr><td>10</td></tr></table>',
+      'color="#123456"',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#ff0000",
+    });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
+  it("keeps an unstyled split table native and converted", () => {
+    const { results } = convert(
+      "<h2>Offer</h2><table><tr><td>10</td></tr></table>",
+    );
+    expect(results[1]!.block!.type).toBe("table");
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
   it("keeps nested table markup in its outer cell exactly once", () => {
     const { result } = convert(
       "<table><tr><td>Outer<table><tr><td>Inner</td></tr></table></td></tr><tr><td>Last</td></tr></table>",
@@ -139,6 +656,67 @@ describe("table inference", () => {
     expect(
       block.rows.map((row) => row.cells.map((cell) => cell.content)),
     ).toEqual([["H"], ["B"], ["F"]]);
+  });
+
+  it("splits a table and trailing prose into a table and a paragraph", () => {
+    const { results } = convert(
+      "<table><tr><td>A</td></tr></table>Ends Friday",
+    );
+
+    expect(results).toHaveLength(2);
+    expect(results[0]!.block).toMatchObject({ type: "table" });
+    expect(
+      (results[0]!.block as TableBlock).rows.map((row) =>
+        row.cells.map((cell) => cell.content),
+      ),
+    ).toEqual([["A"]]);
+    expect(results[1]!.block).toMatchObject({
+      type: "paragraph",
+      content: "<p>Ends Friday</p>",
+    });
+    expect(results.map((item) => item.entry)).toEqual([
+      {
+        sourceTag: "mj-text",
+        templaticalBlockType: "table",
+        status: "converted",
+      },
+      {
+        sourceTag: "mj-text",
+        templaticalBlockType: "paragraph",
+        status: "converted",
+      },
+    ]);
+  });
+
+  it("splits prose before a table into a paragraph and a table", () => {
+    const { results } = convert("Before<table><tr><td>A</td></tr></table>");
+
+    expect(results.map((item) => item.block?.type)).toEqual([
+      "paragraph",
+      "table",
+    ]);
+    expect(results[0]!.block).toMatchObject({
+      type: "paragraph",
+      content: "<p>Before</p>",
+    });
+    expect(
+      (results[1]!.block as TableBlock).rows.map((row) =>
+        row.cells.map((cell) => cell.content),
+      ),
+    ).toEqual([["A"]]);
+    expect(results.map((item) => item.entry.status)).toEqual([
+      "converted",
+      "converted",
+    ]);
+  });
+
+  it("still reads a table whose only sibling is whitespace", () => {
+    const { result } = convert("<table><tr><td>A</td></tr></table>\n");
+    const block = result.block as TableBlock;
+
+    expect(block.type).toBe("table");
+    expect(block.rows[0].cells.map((cell) => cell.content)).toEqual(["A"]);
+    expect(result.entry.templaticalBlockType).toBe("table");
   });
 
   it("reads a single table root as a table block", () => {
@@ -185,6 +763,56 @@ describe("table inference", () => {
 });
 
 describe("menu inference", () => {
+  it("keeps links with intervening comments and repeated separator spans as a menu", () => {
+    const { result } = convert(
+      '<a href="/one">One</a><!-- gap --><span>|</span><span>|</span><!-- gap --><a href="/two">Two</a>',
+    );
+
+    expect(result.block).toMatchObject({
+      type: "menu",
+      items: [
+        { text: "One", url: "/one" },
+        { text: "Two", url: "/two" },
+      ],
+      separator: "|",
+    });
+    expect(result.entry).toMatchObject({
+      status: "converted",
+      templaticalBlockType: "menu",
+    });
+  });
+
+  it("keeps significant text after a separator as paragraph content", () => {
+    const { result } = convert(
+      '<a href="/one">One</a><span>|</span> and <a href="/two">Two</a>',
+    );
+
+    expect(result.block).toMatchObject({
+      type: "paragraph",
+      content:
+        '<p><a href="/one">One</a><span>|</span> and <a href="/two">Two</a></p>',
+    });
+    expect(result.entry).toMatchObject({
+      status: "converted",
+      templaticalBlockType: "paragraph",
+    });
+  });
+
+  it("keeps a non-link after a separator as paragraph content", () => {
+    const { result } = convert(
+      '<a href="/one">One</a><span>|</span><b>Text</b>',
+    );
+
+    expect(result.block).toMatchObject({
+      type: "paragraph",
+      content: '<p><a href="/one">One</a><span>|</span><b>Text</b></p>',
+    });
+    expect(result.entry).toMatchObject({
+      status: "converted",
+      templaticalBlockType: "paragraph",
+    });
+  });
+
   it("keeps a Word menu wrapper with dir as paragraph content", () => {
     const input =
       '<div dir="rtl" style="mso-line-height-alt:21px"><a href="/">Home</a></div>';
@@ -406,6 +1034,37 @@ describe("menu inference", () => {
     ]);
     expect(block.separator).toBe("|");
     expect(result.entry.templaticalBlockType).toBe("menu");
+  });
+
+  it("keeps a leading span as prose instead of a menu separator", () => {
+    // A span is a separator only between two links. The span before the first
+    // link is the sentence the link finishes, and a menu would store it as
+    // the separator and keep only the link label.
+    const input = '<span>Read our </span><a href="/policy">policy</a>';
+    const { result } = convert(input);
+    const block = result.block as ParagraphBlock;
+
+    expect(block.type).toBe("paragraph");
+    expect(block.content).toBe(`<p>${input}</p>`);
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "paragraph",
+      status: "converted",
+    });
+  });
+
+  it("keeps a trailing span as prose instead of a menu separator", () => {
+    const input = '<a href="/policy">policy</a><span> today</span>';
+    const { result } = convert(input);
+    const block = result.block as ParagraphBlock;
+
+    expect(block.type).toBe("paragraph");
+    expect(block.content).toBe(`<p>${input}</p>`);
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "paragraph",
+      status: "converted",
+    });
   });
 
   it("does not read prose plus a trailing anchor as a menu", () => {

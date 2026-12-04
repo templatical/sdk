@@ -297,7 +297,7 @@ describe("mj-hero import", () => {
       sourceTag: "mj-hero",
       templaticalBlockType: "html",
       status: "html-fallback",
-      note: "MJML forbids <mj-hero> inside <mj-column>; the nested hero's markup is preserved as an html block.",
+      note: "MJML forbids <mj-hero> inside <mj-column>; the nested hero is an html block, with <mj-hero>, <mj-text> flattened into HTML.",
     });
   });
 
