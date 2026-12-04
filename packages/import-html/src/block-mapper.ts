@@ -821,9 +821,13 @@ function zeroWidthImageHeight($img: Cheerio<Element>): number {
     capped,
     Math.max(0, parsePxValue(styles["min-height"])),
   );
-  // Vertical padding sits outside the content box and still takes room.
+  // Vertical padding takes room too: outside the content box, or inside a
+  // border-box height, which can't be smaller than the padding itself.
   const padding = readPaddingFromStyles(styles);
-  return content + padding.top + padding.bottom;
+  const vertical = padding.top + padding.bottom;
+  return (styles["box-sizing"] ?? "").trim().toLowerCase() === "border-box"
+    ? Math.max(content, vertical)
+    : content + vertical;
 }
 
 /** A zero-width image that still takes vertical space, as a spacer of that height. */
@@ -850,15 +854,15 @@ function zeroWidthImageSpacer(
  * Why CSS draws an `<img>` at zero width, as the report names it, or null when
  * it draws: its `width` or `max-width` resolves under half a pixel and no
  * `min-width` lifts it. A percentage needs `room`, the column width the caller
- * knows; the image's own side padding comes off it.
+ * knows.
  */
 function zeroWidthCause(
   styles: Record<string, string>,
   room?: number,
 ): string | null {
-  const padding = readPaddingFromStyles(styles);
-  const imageRoom =
-    room === undefined ? undefined : room - padding.left - padding.right;
+  // Percentages resolve against the containing block, as CSS draws them;
+  // the image's own padding sits outside its width.
+  const imageRoom = room;
   const capText = (styles["max-width"] ?? "").trim();
   const widthText = (styles.width ?? "").trim();
   const cap = cssLength(capText, imageRoom);
@@ -879,6 +883,16 @@ function zeroWidthCause(
     return isZeroLength(capText) ? "max-width of zero" : `max-width ${capText}`;
   }
   return `width ${widthText}`;
+}
+
+/** The note for images a mixed link drops, naming what drew each at no width. */
+function droppedImagesNote(dropped: number, causes: string[]): string {
+  const what = dropped === 1 ? "an image" : `${dropped} images`;
+  if (causes.length === 1 && causes[0] === "max-width of zero") {
+    return `Dropped ${what} in the link that a max-width of zero draws at no width.`;
+  }
+  const whose = dropped === 1 ? "its" : "their";
+  return `Dropped ${what} in the link that ${whose} ${causes.join(", ")} draws at no width in the column.`;
 }
 
 /** Whether CSS draws an `<img>` at zero width (see `zeroWidthCause`). */
@@ -1047,19 +1061,17 @@ function splitMixedImageAnchor(
 ): { block: Block; entry: ImportReportEntry }[] {
   const results: { block: Block; entry: ImportReportEntry }[] = [];
   let dropped = 0;
-  // Whether every dropped image's cap is an explicit zero, which the note says.
-  let droppedAtZero = true;
+  // Why each dropped image draws nothing, as the note names it.
+  const causes = new Set<string>();
 
   for (const img of $anchor.find("img").toArray()) {
     // An image a zero max-width draws at no width imports nothing; the text
     // beside it still carries the link.
     const $img = $(img) as unknown as Cheerio<Element>;
-    if (
-      imageDrawsNothing(getStyles($img), room) &&
-      zeroWidthImageHeight($img) === 0
-    ) {
+    const cause = zeroWidthCause(getStyles($img), room);
+    if (cause !== null && zeroWidthImageHeight($img) === 0) {
       dropped++;
-      if (!isZeroLength(getStyles($img)["max-width"])) droppedAtZero = false;
+      causes.add(cause);
       continue;
     }
     results.push(
@@ -1083,7 +1095,7 @@ function splitMixedImageAnchor(
             sourceTag: tagOf($host[0]),
             templaticalBlockType: "paragraph",
             status: "approximated",
-            note: `Dropped ${dropped === 1 ? "an image" : `${dropped} images`} in the link that ${droppedAtZero ? "a max-width of zero draws at no width" : `${dropped === 1 ? "its" : "their"} max-width draws at no width in its column`}.`,
+            note: droppedImagesNote(dropped, [...causes]),
           }
         : {
             sourceTag: tagOf($host[0]),

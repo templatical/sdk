@@ -1483,9 +1483,45 @@ describe("convertHtmlTemplate — zero-width images", () => {
       expect.objectContaining({
         templaticalBlockType: "paragraph",
         status: "approximated",
-        note: "Dropped an image in the link that its max-width draws at no width in its column.",
+        note: "Dropped an image in the link that its max-width 0.01% draws at no width in the column.",
       }),
     );
+  });
+
+  it("names an image's own width when it drops it from a link with text", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<a href="https://example.com/shop"><img src="https://example.com/tiny.png" width="300" style="width:0.01%" />Shop now</a>',
+      ),
+    );
+    expect(JSON.stringify(content.blocks)).not.toContain("tiny.png");
+    expect(report.entries.map((e) => e.note)).toContain(
+      "Dropped an image in the link that its width 0.01% draws at no width in the column.",
+    );
+  });
+
+  it("counts border-box padding inside the declared height", () => {
+    const height = (style: string) => {
+      const { content } = convertHtmlTemplate(
+        doc(`<p>Before</p><img src="x.png" style="${style}" /><p>After</p>`),
+      );
+      return /"type":"spacer","height":(\d+)/.exec(
+        JSON.stringify(content.blocks),
+      )?.[1];
+    };
+    expect(
+      height("max-width:0;height:40px;box-sizing:border-box;padding:10px 0"),
+    ).toBe("40");
+    expect(height("max-width:0;height:40px;padding:10px 0")).toBe("60");
+  });
+
+  it("keeps an image whose percentage cap is wide before its own padding", () => {
+    const { content } = convertHtmlTemplate(
+      doc(
+        '<p>Before</p><img src="https://example.com/seen.png" style="width:100px;max-width:50%;padding:0 300px" /><p>After</p>',
+      ),
+    );
+    expect(JSON.stringify(content.blocks)).toContain("seen.png");
   });
 
   it("names the max-width of several dropped linked images in their column", () => {
@@ -1495,7 +1531,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
       doc(`<a href="https://example.com/shop">${tiny}${tiny}Shop now</a>`),
     );
     expect(report.entries.map((e) => e.note)).toContain(
-      "Dropped 2 images in the link that their max-width draws at no width in its column.",
+      "Dropped 2 images in the link that their max-width 0.01% draws at no width in the column.",
     );
   });
 
