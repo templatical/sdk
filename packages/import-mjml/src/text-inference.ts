@@ -249,6 +249,28 @@ function convertTable(
   };
 }
 
+/**
+ * Whether a table style value is valid CSS for the properties where invalid
+ * input is unambiguous. Other properties are taken as written.
+ */
+function validTableStyle(name: string, value: string): boolean {
+  const lower = value.toLowerCase();
+  if (name === "text-align") {
+    return /^(left|right|center|justify|start|end|inherit|initial|unset)$/.test(
+      lower,
+    );
+  }
+  if (name === "font-size") {
+    return (
+      /^\+?(\d+(\.\d+)?|\.\d+)(px|pt|em|rem|%|vw|vh|ex|ch)?$/.test(lower) ||
+      /^(inherit|initial|unset|xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large|smaller|larger)$/.test(
+        lower,
+      )
+    );
+  }
+  return true;
+}
+
 /** The report status for a table's own style: lossless, or what it lost. */
 function tableStyleEntry(local: { dropped: string[]; notes: string[] }) {
   const notes = [...local.notes];
@@ -287,8 +309,9 @@ function readTableStyle(style: string | undefined): {
     const name = match[1].toLowerCase();
     const important = /!\s*important\s*$/i.test(match[2]);
     const value = match[2].replace(/!\s*important\s*$/i, "").trim();
-    // CSS ignores an empty declaration; it doesn't replace an earlier one.
-    if (!value) continue;
+    // CSS drops an empty or invalid declaration before the cascade, so it
+    // can't replace an earlier one, important or not.
+    if (!value || !validTableStyle(name, value)) continue;
     if (declarations.get(name)?.important && !important) continue;
     declarations.delete(name);
     declarations.set(name, { value, important });

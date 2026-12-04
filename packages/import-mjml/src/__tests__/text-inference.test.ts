@@ -505,6 +505,18 @@ describe("table inference", () => {
     });
   });
 
+  it("ignores an invalid table style declaration, important or not", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="text-align:bogus!important;text-align:right;font-size:huge!important;font-size:13px"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      textAlign: "right",
+      fontSize: 13,
+    });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
   it("ignores an empty table style declaration", () => {
     const { results } = convert(
       '<h2>Offer</h2><table style="color:#ff0000;color:"><tr><td>10</td></tr></table>',
