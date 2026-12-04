@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import FieldRow from "./FieldRow.vue";
 import FieldLabel from "./fields/FieldLabel.vue";
+import { useAliveFlag } from "../../composables/useAliveFlag";
 import { useI18n } from "../../composables/useI18n";
 import { useDataSourceFetch } from "@templatical/core";
 import type { CustomBlock, CustomBlockField } from "@templatical/types";
@@ -27,21 +28,47 @@ const definition = computed(() =>
 );
 
 const blockRef = computed(() => props.block);
+const aliveFlag = useAliveFlag();
+// The toolbar is not remounted when another custom block is selected, and
+// only one fetch can be in flight, so the id captured at click is enough.
+let fetchBlockId = "";
 
 const {
   isFetching,
   fetchError,
-  fetch: fetchData,
+  fetch: runFetch,
   hasDataSource,
   needsFetch,
 } = useDataSourceFetch({
   definition,
   block: blockRef,
   onUpdate: (fieldValues, fetched) => {
+    if (!aliveFlag.alive || props.block.id !== fetchBlockId) return;
     emit("updateFieldValues", fieldValues);
     emit("updateDataSourceFetched", fetched);
   },
 });
+
+function fetchData(): Promise<void> {
+  fetchBlockId = props.block.id;
+  return runFetch();
+}
+
+/** Fields whose control can take the row label's id. The others cannot. */
+function fieldControlId(
+  type: CustomBlockField["type"],
+  controlId: string,
+): string | undefined {
+  if (
+    type === "boolean" ||
+    type === "number" ||
+    type === "image" ||
+    type === "select"
+  ) {
+    return controlId;
+  }
+  return undefined;
+}
 
 function isFieldReadOnly(field: CustomBlockField): boolean {
   return (
@@ -126,7 +153,7 @@ function updateField(key: string, value: unknown): void {
             :read-only="isFieldReadOnly(field)" /></template
         ><template #default="{ controlId }"
           ><component
-            :control-id="field.type === 'boolean' ? controlId : undefined"
+            :control-id="fieldControlId(field.type, controlId)"
             :is="resolveFieldComponent(field.type)"
             :field="field"
             hide-label

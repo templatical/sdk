@@ -228,6 +228,11 @@ async function requestDisplayCondition(): Promise<void> {
   // updateBlock stores this field on the active language's layer. A switch
   // during the request would write that layer instead of the one the user opened.
   const localeAtStart = editor?.activeLocale?.value ?? null;
+  // load() keeps this toolbar mounted when the next document still has this
+  // block id. The template id misses a reload of the same id; the load
+  // version does not.
+  const templateAtStart = editor?.state?.template?.id ?? null;
+  const loadVersionAtStart = editor?.loadVersion?.value;
   const block = safeClone(toRaw(props.block));
   const current = props.block.displayCondition
     ? safeClone(toRaw(props.block.displayCondition))
@@ -237,6 +242,8 @@ async function requestDisplayCondition(): Promise<void> {
     const result = await onRequest(current ? { current, block } : { block });
     if (!aliveFlag.alive) return;
     if ((editor?.activeLocale?.value ?? null) !== localeAtStart) return;
+    if ((editor?.state?.template?.id ?? null) !== templateAtStart) return;
+    if (editor?.loadVersion?.value !== loadVersionAtStart) return;
     if (result === null) return;
     if (!isDisplayCondition(result)) {
       logger.warn(
@@ -288,6 +295,8 @@ function applyCustomCondition(): void {
 watch(
   [
     () => editor?.state?.template?.id,
+    // An unapplied custom draft belongs to the language that opened it.
+    () => editor?.activeLocale?.value,
     () => props.block.id,
     () => props.block.displayCondition?.label,
     () => props.block.displayCondition?.before,
@@ -308,7 +317,9 @@ watch(
 );
 
 const groupedDisplayConditions = computed(() => {
-  const groups: Record<string, DisplayCondition[]> = {};
+  // A group named like an Object.prototype key (`constructor`) must not
+  // read that method and then throw on `.push`.
+  const groups = Object.create(null) as Record<string, DisplayCondition[]>;
   for (const condition of displayConditions) {
     const group = condition.group ?? "";
     if (!groups[group]) groups[group] = [];

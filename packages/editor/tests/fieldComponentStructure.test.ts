@@ -28,6 +28,8 @@ describe('TextField', () => {
     const input = wrapper.find('input');
     expect(input.attributes('disabled')).toBeUndefined();
     expect((input.element as HTMLInputElement).value).toBe('hello');
+    // The merge-tag input owns its own element, so this label cannot point at it.
+    expect(wrapper.get('label').attributes('for')).toBeUndefined();
   });
 
   it('renders a disabled native input in readOnly mode', () => {
@@ -105,6 +107,52 @@ describe('NumberField', () => {
 
     expect(wrapper.emitted('update:modelValue')).toBeFalsy();
   });
+
+  it('points its label at the number input', () => {
+    const wrapper = mountEditor(NumberField, {
+      props: {
+        field: { type: 'number', key: 'age', label: 'Age', required: true },
+        modelValue: 1,
+      },
+      // The stub translations stringify to the key path. This assertion wants
+      // the string a screen reader hears.
+      provides: { [TRANSLATIONS_KEY]: en },
+    });
+    const input = wrapper.get('input[type="number"]');
+    const id = input.attributes('id');
+    expect(id).toMatch(/^tpl-field-/);
+    expect(wrapper.get('label').attributes('for')).toBe(id);
+    expect(input.attributes('aria-label')).toBeUndefined();
+    expect(wrapper.get('.tpl-sr-only').text()).toBe(
+      en.customBlocks.fields.required,
+    );
+  });
+
+  it('names a hidden number label on the input, and keeps an id an outer label passed', () => {
+    const hidden = mountEditor(NumberField, {
+      props: {
+        field: { type: 'number', key: 'age', label: 'Age' },
+        modelValue: 1,
+        hideLabel: true,
+      },
+    });
+    const hiddenInput = hidden.get('input[type="number"]');
+    expect(hidden.find('label').exists()).toBe(false);
+    expect(hiddenInput.attributes('aria-label')).toBe('Age');
+    expect(hiddenInput.attributes('id')).toMatch(/^tpl-field-/);
+
+    const given = mountEditor(NumberField, {
+      props: {
+        field: { type: 'number', key: 'age', label: 'Age' },
+        modelValue: 1,
+        hideLabel: true,
+        controlId: 'outer-age',
+      },
+    });
+    const givenInput = given.get('input[type="number"]');
+    expect(givenInput.attributes('id')).toBe('outer-age');
+    expect(givenInput.attributes('aria-label')).toBeUndefined();
+  });
 });
 
 describe('SelectField', () => {
@@ -155,6 +203,25 @@ describe('SelectField', () => {
     await select.trigger('change');
 
     expect(wrapper.emitted('update:modelValue')).toBeFalsy();
+  });
+
+  it('points its label at the select', () => {
+    const wrapper = mountEditor(SelectField, {
+      props: { field, modelValue: 'm' },
+    });
+    const select = wrapper.get('select');
+    const id = select.attributes('id');
+    expect(id).toMatch(/^tpl-field-/);
+    expect(wrapper.get('label').attributes('for')).toBe(id);
+    expect(select.attributes('aria-label')).toBeUndefined();
+  });
+
+  it('names a hidden select label on the control', () => {
+    const wrapper = mountEditor(SelectField, {
+      props: { field, modelValue: 'm', hideLabel: true },
+    });
+    expect(wrapper.find('label').exists()).toBe(false);
+    expect(wrapper.get('select').attributes('aria-label')).toBe('Size');
   });
 });
 
@@ -224,10 +291,19 @@ describe('ImageField', () => {
 
   function mountImageField(
     onRequestMedia: unknown,
-    options: { readOnly?: boolean; provides?: Record<symbol, unknown> } = {},
+    options: {
+      readOnly?: boolean;
+      hideLabel?: boolean;
+      provides?: Record<symbol, unknown>;
+    } = {},
   ) {
     return mountEditor(ImageField, {
-      props: { field: imageField, modelValue: '', readOnly: options.readOnly },
+      props: {
+        field: imageField,
+        modelValue: '',
+        readOnly: options.readOnly,
+        hideLabel: options.hideLabel,
+      },
       provides: {
         [TRANSLATIONS_KEY]: en,
         [ON_REQUEST_MEDIA_KEY]: onRequestMedia,
@@ -291,6 +367,31 @@ describe('ImageField', () => {
     expect(wrapper.emitted('update:modelValue')).toEqual([
       ['https://cdn/up.png'],
     ]);
+  });
+
+  it('points its label at the url input', () => {
+    const wrapper = mountImageField(vi.fn());
+    const input = wrapper.get('input[type="url"]');
+    const id = input.attributes('id');
+    expect(id).toMatch(/^tpl-field-/);
+    expect(wrapper.get('label').attributes('for')).toBe(id);
+    expect(input.attributes('aria-label')).toBeUndefined();
+  });
+
+  it('names a hidden image label on the url input, including the read-only input', () => {
+    const hidden = mountImageField(vi.fn(), { hideLabel: true });
+    expect(hidden.find('label').exists()).toBe(false);
+    expect(hidden.get('input[type="url"]').attributes('aria-label')).toBe(
+      'Image',
+    );
+
+    const readOnly = mountImageField(vi.fn(), {
+      readOnly: true,
+      hideLabel: true,
+    });
+    expect(readOnly.get('input[type="url"]').attributes('aria-label')).toBe(
+      'Image',
+    );
   });
 
   it('sets the url from the media browser and ignores alt', async () => {

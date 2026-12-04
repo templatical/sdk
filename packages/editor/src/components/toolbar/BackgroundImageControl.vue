@@ -18,8 +18,9 @@ import {
 } from "@templatical/types";
 import { Image } from "@lucide/vue";
 import { computed, inject, onScopeDispose, ref } from "vue";
-import { MERGE_TAG_SYNTAX_KEY } from "../../keys";
+import { EDITOR_KEY, MERGE_TAG_SYNTAX_KEY } from "../../keys";
 import { RESOLVE_IMAGE_DEBOUNCE_MS } from "../../constants/timeouts";
+import { useAliveFlag } from "../../composables/useAliveFlag";
 import { useMeasureNaturalSize } from "../../composables/useNaturalImageSize";
 import { useMediaDropField } from "../../composables/useMediaDropField";
 import {
@@ -50,6 +51,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const mergeTagSyntax = inject(MERGE_TAG_SYNTAX_KEY, SYNTAX_PRESETS.liquid);
+const editor = inject(EDITOR_KEY, null);
+const aliveFlag = useAliveFlag();
 
 // Loaded JSON isn't schema-checked, so a non-string url reads as empty.
 const url = computed(() =>
@@ -67,8 +70,14 @@ onScopeDispose(() => clearTimeout(measureTimer));
  */
 function scheduleMeasure(url: string): void {
   if (!props.measure || containsMergeTag(url, mergeTagSyntax)) return;
+  // Captured when the measure is scheduled, so a language switch during the
+  // debounce or the load cannot store this size on the locale now showing.
+  const localeAtStart = editor?.activeLocale?.value ?? null;
+  clearTimeout(measureTimer);
   measureTimer = setTimeout(async () => {
     const size = await measureNaturalSize(url);
+    if (!aliveFlag.alive) return;
+    if ((editor?.activeLocale?.value ?? null) !== localeAtStart) return;
     const current = props.modelValue;
     if (!size || current?.url !== url) return;
     emit("update:modelValue", { ...current, ...naturalSizeFields(size) });

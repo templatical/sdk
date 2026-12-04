@@ -9,6 +9,7 @@ defineProps<{
   modelValue: string;
   readOnly?: boolean;
   hideLabel?: boolean;
+  controlId?: string;
 }>();
 
 const emit = defineEmits<{
@@ -20,12 +21,17 @@ const { t } = useI18n();
 
 <template>
   <FieldWrapper
+    v-slot="{ controlId: inputId, accessibleName }"
+    associate
+    :control-id="controlId"
     :hide-label="hideLabel"
     :label="field.label"
     :required="field.required"
     :read-only="readOnly"
   >
     <select
+      :id="inputId"
+      :aria-label="accessibleName"
       :class="[inputClass, readOnly && 'tpl:opacity-60 tpl:cursor-not-allowed']"
       :value="modelValue"
       :disabled="readOnly"

@@ -170,6 +170,62 @@ describe("CommonBlockSettings", () => {
     });
   });
 
+  it("renders a group named constructor as its own group", async () => {
+    const built: DisplayCondition = {
+      label: "Built",
+      before: "{% if built %}",
+      after: "{% endif %}",
+      group: "constructor",
+    };
+    const open: DisplayCondition = {
+      label: "Open",
+      before: "{% if open %}",
+      after: "{% endif %}",
+    };
+    const wrapper = mountSettings(createTitleBlock(), {
+      provides: {
+        [DISPLAY_CONDITIONS_KEY]: [built, open],
+      },
+    });
+
+    await openSection(wrapper, "Display Condition");
+
+    const group = wrapper.get("optgroup");
+    expect(group.attributes("label")).toBe("constructor");
+    expect(group.get("option").attributes("value")).toBe("Built");
+    expect(
+      wrapper
+        .findAll("select > option")
+        .map((option) => option.attributes("value")),
+    ).toContain("Open");
+  });
+
+  it("clears an unapplied custom condition draft when the language changes", async () => {
+    const { wrapper, editor } = await openLanguages({
+      displayConditions: { conditions: [], allowCustom: true },
+    });
+    await chooseLanguage(wrapper, "de");
+    editor.selectBlock("title");
+    await vi.dynamicImportSettled();
+    const settings = wrapper.getComponent(CommonBlockSettings);
+    await settings
+      .get('[data-testid="display-condition-section"]')
+      .trigger("click");
+    await settings
+      .get('[data-testid="display-condition-select"]')
+      .setValue("__custom__");
+    const areas = settings.findAll("textarea");
+    await areas[0].setValue("{% if draft %}");
+    await areas[1].setValue("{% endif draft %}");
+
+    await chooseLanguage(wrapper, "en");
+    await nextTick();
+
+    expect(settings.find("textarea").exists()).toBe(false);
+    expect(editor.content.value.blocks[0].displayCondition).toBeUndefined();
+    expect(editor.content.value.blocks[0].l10n?.de?.set?.displayCondition).toBeUndefined();
+  });
+
   it("applies a custom condition and refuses a blank opening tag", async () => {
     const block = createTitleBlock();
     const wrapper = mountSettings(block, {
