@@ -423,7 +423,14 @@ function lastClosingTags(text: string): Map<string, number> {
   const last = new Map<string, number>();
   let closer = "";
   let quote = "";
+  const lastCommentClose = text.lastIndexOf("-->");
   for (let i = 0; i < text.length; i++) {
+    // A complete comment is neither quotes nor tags: its `'` or `</b>` must
+    // not hide or fake evidence.
+    if (text.startsWith("<!--", i) && lastCommentClose >= i + 4) {
+      i = text.indexOf("-->", i + 4) + 2;
+      continue;
+    }
     // A token opener starts a new token, even inside an unclosed quote from
     // an earlier one: that quote never closed, so it can't hide this text.
     const open = text.slice(i, i + 2);
@@ -516,6 +523,11 @@ function stripTagsPlain(text: string): string {
         continue;
       }
       missingClosers.add(closer);
+    }
+    // A complete comment ends at `-->`, not at a `>` inside it.
+    if (text.startsWith("<!--", i) && lastCommentClose >= i + 4) {
+      i = text.indexOf("-->", i + 4) + 3;
+      continue;
     }
     if (text[i] === "<") {
       const close = text.indexOf(">", i + 1);

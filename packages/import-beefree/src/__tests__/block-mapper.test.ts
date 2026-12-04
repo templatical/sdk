@@ -1226,6 +1226,12 @@ describe("convertModule", () => {
       );
       expect(label("{{ a<!-- > b }}")).toBe("{{ a<!-- > b }}");
       expect(label("{{ a</ b }}")).toBe("{{ a</ b }}");
+      expect(label("{{ first<span><!-- don't -->_name</span> }}")).toBe(
+        "{{ first_name }}",
+      );
+      expect(label("{% if a<b and c>d %}<!-- </b> -->Go{% endif %}")).toBe(
+        "{% if a<b and c>d %}Go{% endif %}",
+      );
       expect(label("{% if a<b and c>d and s == '</b>' %}Go{% endif %}")).toBe(
         "{% if a<b and c>d and s == '</b>' %}Go{% endif %}",
       );
