@@ -15,7 +15,10 @@ import { noteValue } from "./note-value";
 import { convertLeaf, isLeafType, type MapContext } from "./block-mapper";
 import {
   contextFromPage,
+  hasLogic,
+  hasNodeContent,
   isUnset,
+  logicExpression,
   readAttr,
   unwrapDocument,
   withWidgetInput,
@@ -133,6 +136,7 @@ export function convertEasyEmailProTemplate(
   }
   const page = unwrapped.page as EasyEmailProPage;
   const subject = unwrapped.subject;
+  assertChildLists(page);
   assertNotOss(page);
 
   const warnings: string[] = [];
@@ -259,7 +263,10 @@ function walkNode(
 
   const logic = node.logic;
   const logicOn = hasLogic(logic);
-  if (logicOn && !hasTypedContent(node)) {
+  if (
+    logicOn &&
+    !(isPageBand(node) ? bandContent(node).length > 0 : hasNodeContent(node))
+  ) {
     entries.push({
       sourceTag: node.type ?? "logic",
       templaticalBlockType: null,
@@ -394,50 +401,6 @@ function markApproximated(
   }
 }
 
-function hasLogic(
-  logic: EasyEmailProNode["logic"],
-): logic is NonNullable<EasyEmailProNode["logic"]> {
-  if (logic == null || typeof logic !== "object") return false;
-  return logic.condition != null || logic.iteration != null;
-}
-
-function logicExpression(
-  logic: NonNullable<EasyEmailProNode["logic"]>,
-): string {
-  const parts: string[] = [];
-  if (logic.condition != null) {
-    parts.push(
-      typeof logic.condition === "string"
-        ? logic.condition
-        : JSON.stringify(logic.condition),
-    );
-  }
-  if (logic.iteration != null) {
-    const iteration = logic.iteration;
-    if (typeof iteration === "string") {
-      parts.push(iteration);
-    } else if (
-      isPlainObject(iteration) &&
-      typeof iteration.dataSource === "string"
-    ) {
-      parts.push(iteration.dataSource);
-    } else {
-      parts.push(JSON.stringify(iteration));
-    }
-  }
-  return parts.join(" ");
-}
-
-function hasTypedContent(node: EasyEmailProNode): boolean {
-  const kids = isPageBand(node) ? bandContent(node) : (node.children ?? []);
-  for (const child of kids) {
-    if (!isElement(child)) continue;
-    if (child.type === "placeholder") continue;
-    return true;
-  }
-  return false;
-}
-
 function hasMobileAttributes(node: unknown): boolean {
   if (!isPlainObject(node)) return false;
   const mobile = node.mobileAttributes;
@@ -450,6 +413,32 @@ function hasMobileAttributes(node: unknown): boolean {
     if (hasMobileAttributes(child)) return true;
   }
   return false;
+}
+
+/** Validate children and page-band content before traversal can lose or dereference entries. */
+function assertChildLists(node: EasyEmailProNode): void {
+  if (node.children !== undefined) {
+    if (!Array.isArray(node.children)) throw new Error(INVALID_MESSAGE);
+    for (const child of node.children) {
+      if (!isPlainObject(child)) throw new Error(INVALID_MESSAGE);
+      if (isElement(child)) {
+        assertChildLists(child);
+      } else if (typeof child.text !== "string") {
+        throw new Error(INVALID_MESSAGE);
+      }
+    }
+  }
+  if (isPageBand(node)) {
+    const content = isPlainObject(node.data) ? node.data.content : undefined;
+    if (Array.isArray(content)) {
+      for (const child of content) {
+        if (!isPlainObject(child) || !isElement(child as EasyEmailProNode)) {
+          throw new Error(INVALID_MESSAGE);
+        }
+        assertChildLists(child as EasyEmailProNode);
+      }
+    }
+  }
 }
 
 function assertNotOss(page: EasyEmailProPage): void {
@@ -467,7 +456,7 @@ function assertNotOss(page: EasyEmailProPage): void {
 
 function isElement(
   node: EasyEmailProNode | EasyEmailProTextNode,
-): node is EasyEmailProNode {
+): node is EasyEmailProNode & { type: string } {
   return typeof node.type === "string" && node.type !== "";
 }
 
