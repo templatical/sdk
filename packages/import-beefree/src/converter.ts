@@ -35,6 +35,7 @@ import type {
   BeeFreeTemplate,
   BeeFreeeRow,
   BeeFreeeColumn,
+  BeeFreeeModule,
   BeeFreeeWebFont,
   ImportResult,
   ImportReport,
@@ -43,6 +44,7 @@ import type {
 import {
   convertModule,
   FALLBACK_TEXT_COLOR,
+  moduleKind,
   skippedModuleEntry,
   type ModuleContext,
 } from "./block-mapper";
@@ -261,6 +263,7 @@ function convertColumnModules(
   context: ModuleContext,
   entries: ImportReportEntry[],
   warnings: string[],
+  percentageColumnWidth?: number,
 ): Block[] {
   const blocks: Block[] = [];
 
@@ -270,7 +273,20 @@ function convertColumnModules(
       entries.push(skipped);
       continue;
     }
-    const { block, entry, extras } = convertModule(module, warnings, context);
+    // A percentage is a share of the content box. A px width is the size
+    // Beefree already computed, measured against the column share.
+    let moduleContext = context;
+    if (
+      percentageColumnWidth !== undefined &&
+      usesPercentageMediaWidth(module)
+    ) {
+      moduleContext = { ...context, columnWidth: percentageColumnWidth };
+    }
+    const { block, entry, extras } = convertModule(
+      module,
+      warnings,
+      moduleContext,
+    );
     const visibility = visibilityFromHideFlags(module.descriptor.computedStyle);
     if (visibility) {
       block.visibility = { ...visibility };
@@ -603,11 +619,64 @@ function renderedColumnContentWidths(
   bodyWidth: number,
   border: BorderValue | undefined,
 ): number[] {
-  const sectionBox =
-    Math.floor(bodyWidth) - drawnSide(border?.left) - drawnSide(border?.right);
+  const sectionBox = sectionContentBox(bodyWidth, border);
   return sectionColumnPercents(widthSection(section)).map((percent) =>
     Math.floor((sectionBox * percent) / 100),
   );
+}
+
+/** Whole pixels of the section box after its horizontal border. */
+function sectionContentBox(
+  bodyWidth: number,
+  border: BorderValue | undefined,
+): number {
+  return (
+    Math.floor(bodyWidth) - drawnSide(border?.left) - drawnSide(border?.right)
+  );
+}
+
+/**
+ * The content box a percentage image or video is a share of: the column
+ * after the section border, less the column's own side padding. Module
+ * padding is still subtracted once, by the mapper.
+ */
+function percentageMediaColumnWidth(
+  columnContentWidth: number,
+  padding: SpacingValue,
+): number {
+  return Math.max(0, columnContentWidth - padding.left - padding.right);
+}
+
+/** Same percentage shape the mapper reads (`"50%"`, `".5%"`). */
+const PERCENT_MEDIA_WIDTH = /^(?:\d+(?:\.\d+)?|\.\d+)%$/;
+
+function isPercentMediaWidth(value: unknown): boolean {
+  return typeof value === "string" && PERCENT_MEDIA_WIDTH.test(value.trim());
+}
+
+/**
+ * An image or video whose shown width is a percentage of the content box.
+ * `fullwidth` is already `"full"`, and a px width stays on the column share.
+ */
+function usesPercentageMediaWidth(module: BeeFreeeModule): boolean {
+  const descriptor = module.descriptor;
+  // An image addon goes through the same image converter, so it is sized the same way.
+  if (moduleKind(module) === "image") {
+    const classes = descriptor.computedStyle?.class;
+    if (
+      typeof classes === "string" &&
+      classes.trim().split(/\s+/).includes("fullwidth")
+    ) {
+      return false;
+    }
+    return isPercentMediaWidth(descriptor.computedStyle?.width);
+  }
+  if (module.type === "mailup-bee-newsletter-modules-video") {
+    return isPercentMediaWidth(
+      descriptor.computedStyle?.width ?? descriptor.style?.width,
+    );
+  }
+  return false;
 }
 
 /**
@@ -723,11 +792,23 @@ function processRow(
     };
     if (columns.length === 1) {
       const column = columns[0];
-      const blocks = convertColumnModules(column, context, entries, warnings);
       // The column is the inner box: its padding adds to the row's (none is
       // mapped, so the section starts at 0) and its background replaces the
       // row's where it is set.
       const padding = addPadding(zeroPadding(), extractPadding(column.style));
+      const blocks = convertColumnModules(
+        column,
+        context,
+        entries,
+        warnings,
+        percentageMediaColumnWidth(
+          sectionContentBox(
+            settings.width,
+            columnBorder(column.style) ?? columnBorder(row.content?.style),
+          ),
+          padding,
+        ),
+      );
       const backgroundColor = columnBackgroundColor(column.style) || rowBg;
       const frame = rowFrame(
         row,
@@ -761,14 +842,20 @@ function processRow(
     }
 
     const blocks: Block[] = [];
+    const flatBox = sectionContentBox(
+      settings.width,
+      columnBorder(row.content?.style),
+    );
     for (const column of columns) {
+      const columnPadding = extractPadding(column.style);
       const converted = convertColumnModules(
         column,
         context,
         entries,
         warnings,
+        percentageMediaColumnWidth(flatBox, columnPadding),
       );
-      foldColumnPadding(converted, extractPadding(column.style));
+      foldColumnPadding(converted, columnPadding);
       blocks.push(...converted);
     }
     warnIfColumnBoxDropped(columns, warnings);
@@ -820,6 +907,8 @@ function processRow(
       },
       entries,
       warnings,
+      // One content width per resolved column, so every index has one.
+      percentageMediaColumnWidth(contentWidths[index]!, columnPadding),
     );
     foldColumnPadding(blocks, columnPadding);
     return blocks;
