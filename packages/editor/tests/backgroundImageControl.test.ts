@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import "./dom-stubs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { computed, nextTick } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { flushPromises } from "@vue/test-utils";
 import { createBackgroundImage } from "@templatical/types";
 import type { BackgroundImage, MediaResult } from "@templatical/types";
@@ -10,6 +10,7 @@ import { createImageUrlResolver } from "../src/composables/useImageUrlResolver";
 import { RESOLVE_IMAGE_DEBOUNCE_MS } from "../src/constants/timeouts";
 import {
   CAN_DROP_MEDIA_KEY,
+  EDITOR_KEY,
   IMAGE_URL_RESOLVER_KEY,
   ON_REQUEST_MEDIA_KEY,
   TRANSLATIONS_KEY,
@@ -490,6 +491,60 @@ describe("BackgroundImageControl image size", () => {
       naturalWidth: 600,
       naturalHeight: 300,
     });
+  });
+
+  it("does not store a measurement started in another locale on the locale now showing", async () => {
+    vi.useFakeTimers();
+    stubImages({ [HERO]: { width: 1200, height: 800 } });
+    const locale = ref("fr");
+    const wrapper = mountMeasuring(undefined, {
+      [EDITOR_KEY]: { activeLocale: locale },
+    });
+    await typeUrl(wrapper, HERO);
+    locale.value = "de";
+    await wrapper.setProps({ modelValue: createBackgroundImage(HERO) });
+    await vi.advanceTimersByTimeAsync(
+      RESOLVE_IMAGE_DEBOUNCE_MS + FAKE_IMAGE_LOAD_MS,
+    );
+
+    expect(
+      (wrapper.emitted("update:modelValue") ?? []).some(
+        ([value]) => (value as BackgroundImage | undefined)?.naturalWidth,
+      ),
+    ).toBe(false);
+  });
+
+  it("stores a measurement when the locale that started it is still active", async () => {
+    vi.useFakeTimers();
+    stubImages({ [HERO]: { width: 1200, height: 800 } });
+    const wrapper = mountMeasuring(undefined, {
+      [EDITOR_KEY]: { activeLocale: ref("fr") },
+    });
+    await typeUrl(wrapper, HERO);
+    await vi.advanceTimersByTimeAsync(
+      RESOLVE_IMAGE_DEBOUNCE_MS + FAKE_IMAGE_LOAD_MS,
+    );
+    expect(lastEmitted(wrapper)).toEqual({
+      ...createBackgroundImage(HERO),
+      naturalWidth: 1200,
+      naturalHeight: 800,
+    });
+  });
+
+  it("drops a measurement that finishes after the control is gone", async () => {
+    vi.useFakeTimers();
+    stubImages({ [HERO]: { width: 1200, height: 800 } });
+    const wrapper = mountMeasuring(undefined);
+    await typeUrl(wrapper, HERO);
+    await vi.advanceTimersByTimeAsync(RESOLVE_IMAGE_DEBOUNCE_MS);
+    wrapper.unmount();
+    await vi.advanceTimersByTimeAsync(FAKE_IMAGE_LOAD_MS);
+
+    expect(
+      (wrapper.emitted("update:modelValue") ?? []).some(
+        ([value]) => (value as BackgroundImage | undefined)?.naturalWidth,
+      ),
+    ).toBe(false);
   });
 
   it("drops a size measured for a url the author has since replaced", async () => {

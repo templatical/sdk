@@ -12,6 +12,7 @@ import {
   type SectionBlock,
 } from "@templatical/types";
 import { computed, inject } from "vue";
+import { useAliveFlag } from "../../composables/useAliveFlag";
 import { EDITOR_KEY, LAYOUT_KEY, MERGE_TAG_SYNTAX_KEY } from "../../keys";
 import { getEmailFrameWidth } from "../../utils/emailFrameWidth";
 import { sectionBandWidth } from "../../utils/imageRoom";
@@ -44,6 +45,7 @@ const mergeTagSyntax = inject(MERGE_TAG_SYNTAX_KEY, SYNTAX_PRESETS.liquid);
 const editor = inject(EDITOR_KEY, null);
 const layout = inject(LAYOUT_KEY, undefined);
 const measure = useMeasureNaturalSize();
+const aliveFlag = useAliveFlag();
 
 const url = computed(() =>
   typeof props.section.backgroundImage?.url === "string"
@@ -138,7 +140,11 @@ async function measureIfUnknown(): Promise<void> {
   if (!image || !hasImage.value || isMergeTagUrl.value) return;
   if (imageAspectRatio(image) !== null) return;
   const measuredUrl = image.url;
+  // The toolbar instance is reused, so a size loaded for one section must
+  // not land on another section that shows the same url.
+  const sectionId = props.section.id;
   const size = await measure(measuredUrl);
+  if (!aliveFlag.alive || props.section.id !== sectionId) return;
   const current = props.section.backgroundImage;
   // The author may have picked another image while this one loaded.
   if (!size || !current || current.url !== measuredUrl) return;

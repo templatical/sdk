@@ -95,7 +95,7 @@ describe('preRenderCustomBlocks', () => {
     await preRenderCustomBlocks(content([custom]), registry(render));
 
     expect(custom.renderedHtml).toBe(
-      '<!-- Custom block render error: broken -->',
+      '<!-- Custom block render error -->',
     );
   });
 
@@ -146,7 +146,18 @@ describe('preRenderCustomBlocks', () => {
     await preRenderCustomBlocks(content([good, bad]), registry(render));
 
     expect(good.renderedHtml).toBe('<p>good</p>');
-    expect(bad.renderedHtml).toBe('<!-- Custom block render error: bad -->');
+    expect(bad.renderedHtml).toBe('<!-- Custom block render error -->');
+  });
+
+  it('does not let an imported custom type escape the error comment', async () => {
+    const custom = createCustom('x --><img src=x onerror=alert(1)><!--');
+    await preRenderCustomBlocks(
+      content([custom]),
+      registry(async () => {
+        throw new Error('render failed');
+      }),
+    );
+    expect(custom.renderedHtml).toBe('<!-- Custom block render error -->');
   });
 
   it('handles empty content without errors', async () => {

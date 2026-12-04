@@ -65,6 +65,7 @@ const raw = ref<string | null>(null);
 const failure = ref<unknown>(null);
 let controller: AbortController | null = null;
 let generation = 0;
+let sourceHtml: string | null = null;
 
 /** The finished rewrite as the editor will hold it: tags, then sanitized (D22). */
 const result = computed(() =>
@@ -94,6 +95,7 @@ function stop(): void {
 
 function reset(): void {
   stop();
+  sourceHtml = null;
   streamed.value = "";
   raw.value = null;
   failure.value = null;
@@ -124,6 +126,7 @@ async function run(preset: AiRewritePreset | null): Promise<void> {
     return;
   }
   const requestController = new AbortController();
+  sourceHtml = html;
   const token = ++generation;
   controller = requestController;
   isRewriting.value = true;
@@ -142,6 +145,10 @@ async function run(preset: AiRewritePreset | null): Promise<void> {
       requestController.signal,
     );
     if (token !== generation) return;
+    if (props.editor.getHTML() !== sourceHtml) {
+      reset();
+      return;
+    }
     raw.value = answer.html;
   } catch (error) {
     if (
@@ -159,6 +166,10 @@ async function run(preset: AiRewritePreset | null): Promise<void> {
 
 function replace(): void {
   if (result.value === null) return;
+  if (props.editor.getHTML() !== sourceHtml) {
+    reset();
+    return;
+  }
   props.editor
     .chain()
     .focus()

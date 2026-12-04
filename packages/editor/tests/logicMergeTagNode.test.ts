@@ -315,6 +315,30 @@ describe('LogicMergeTagNode renderHTML', () => {
 });
 
 describe('LogicMergeTagNode addKeyboardShortcuts', () => {
+  it('routes Backspace and Delete to the atom on the pressed side', () => {
+    const selectNode = vi.fn(() => true);
+    const editor = {
+      state: {
+        selection: {
+          $from: {
+            pos: 3,
+            nodeBefore: { type: { name: 'logicMergeTagNode' }, nodeSize: 1 },
+            nodeAfter: { type: { name: 'logicMergeTagNode' }, nodeSize: 1 },
+          },
+          $to: { pos: 3 },
+        },
+      },
+      commands: { setNodeSelection: selectNode },
+    };
+    const shortcuts = (LogicMergeTagNode.config.addKeyboardShortcuts as Function).call({
+      editor,
+      name: 'logicMergeTagNode',
+    });
+    expect(shortcuts.Backspace()).toBe(true);
+    expect(shortcuts.Delete()).toBe(true);
+    expect(selectNode.mock.calls).toEqual([[2], [3]]);
+  });
+
   it('registers Backspace and Delete shortcuts', () => {
     const shortcuts = (LogicMergeTagNode.config.addKeyboardShortcuts as Function).call({
       editor: {},

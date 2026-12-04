@@ -38,7 +38,7 @@ export async function preRenderCustomBlocks(
         customBlock.renderedHtml =
           await registry.renderCustomBlock(customBlock);
       } catch {
-        customBlock.renderedHtml = `<!-- Custom block render error: ${customBlock.customType} -->`;
+        customBlock.renderedHtml = "<!-- Custom block render error -->";
       }
       // Removed when the definition has none, so a copy written before its
       // stylesheet was deleted doesn't outlive it.

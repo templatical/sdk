@@ -127,8 +127,8 @@ export const MergeTagNode = Node.create<MergeTagNodeOptions>({
 
   addKeyboardShortcuts() {
     return {
-      Backspace: () => isNodeSelected(this.editor, this.name),
-      Delete: () => isNodeSelected(this.editor, this.name),
+      Backspace: () => isNodeSelected(this.editor, this.name, "backward"),
+      Delete: () => isNodeSelected(this.editor, this.name, "forward"),
     };
   },
 

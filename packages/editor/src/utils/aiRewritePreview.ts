@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "@templatical/types";
 /** The languages Translate offers (D22): BCP 47 tags the provider receives as they are. */
 export const REWRITE_LANGUAGES = [
   "en",
@@ -49,10 +50,18 @@ export function rewriteLanguageOptions(
 export function htmlToPlainText(html: string): string {
   if (!html) return "";
   // Splitting on tags reads the text between them, as replace() would.
-  if (typeof DOMParser === "undefined") return html.split(/<[^>]*>/).join("");
-  const parsed = new DOMParser().parseFromString(
-    `<!doctype html><body>${html}</body>`,
-    "text/html",
-  );
-  return parsed.body.textContent ?? "";
+  if (typeof DOMParser !== "undefined") {
+    try {
+      const parsed = new DOMParser().parseFromString(
+        `<!doctype html><body>${html}</body>`,
+        "text/html",
+      );
+      return parsed.body.textContent;
+    } catch {
+      // Trusted Types can reject string input without a default policy.
+    }
+  }
+  // The result is shown as text, never put into HTML, so decoding the
+  // references after the tags are gone can't introduce markup.
+  return decodeHtmlEntities(html.split(/<[^>]*>/).join(""));
 }

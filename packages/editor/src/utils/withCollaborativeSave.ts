@@ -36,18 +36,18 @@ export function withCollaborativeSave(
     return template;
   };
 
-  return {
-    ...provider,
+  const overrides: TemplatesProvider = {
     load: async (id) => remember(await provider.load(id)),
     create:
       typeof create === "function"
-        ? async (input) => remember(await create(input))
+        ? async (input) => remember(await create.call(provider, input))
         : false,
     save: async (id: string, patch: TemplatePatch): Promise<Template> => {
       await collaboration.settle();
       const renamed =
         patch.name !== undefined && patch.name !== storedNames.get(id);
-      if (renamed) return remember(await save(id, { name: patch.name }));
+      if (renamed)
+        return remember(await save.call(provider, id, { name: patch.name }));
       const current = getTemplate();
       // Another template was opened while the batches settled: answer with
       // the stored one, which core then ignores as stale.
@@ -56,4 +56,37 @@ export function withCollaborativeSave(
         : remember(await provider.load(id));
     },
   };
+  // The proxy's own target is a fresh object, never the provider: a frozen
+  // provider's non-configurable properties would make the `get` trap throw
+  // when it returns an override instead of the stored function. Every
+  // member is still read from the provider, and methods are bound to it so
+  // class providers keep their receiver and private fields.
+  const isOverride = (key: PropertyKey): key is "load" | "create" | "save" =>
+    key === "load" || key === "create" || key === "save";
+  return new Proxy({} as TemplatesProvider, {
+    get(_target, key) {
+      if (isOverride(key)) return overrides[key];
+      const value = Reflect.get(provider, key, provider);
+      return typeof value === "function" ? value.bind(provider) : value;
+    },
+    has(_target, key) {
+      return isOverride(key) || Reflect.has(provider, key);
+    },
+    ownKeys() {
+      return [
+        ...new Set([...Reflect.ownKeys(provider), "load", "create", "save"]),
+      ];
+    },
+    getOwnPropertyDescriptor(_target, key) {
+      if (!isOverride(key) && !Object.hasOwn(provider, key)) return undefined;
+      return {
+        value: isOverride(key)
+          ? overrides[key]
+          : Reflect.get(provider, key, provider),
+        writable: false,
+        enumerable: true,
+        configurable: true,
+      };
+    },
+  });
 }

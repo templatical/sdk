@@ -87,6 +87,7 @@ function open(
       staleLocales: options.long ? ["de", "fr"] : [],
       excerpt: "Hello",
       eligibleGaps: !!options.confirmation,
+      eligibleIds: options.confirmation ? ["title/content"] : [],
       translationCount: 2,
       replacesCurrent: !!options.confirmation,
       editable: true,

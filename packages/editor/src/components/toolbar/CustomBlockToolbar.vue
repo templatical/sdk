@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import FieldRow from "./FieldRow.vue";
 import FieldLabel from "./fields/FieldLabel.vue";
+import { useAliveFlag } from "../../composables/useAliveFlag";
 import { useI18n } from "../../composables/useI18n";
 import { useDataSourceFetch } from "@templatical/core";
 import type { CustomBlock, CustomBlockField } from "@templatical/types";
 import { CircleAlert, RefreshCw } from "@lucide/vue";
 import { computed, inject } from "vue";
-import { CUSTOM_BLOCK_DEFINITIONS_KEY } from "../../keys";
+import { CUSTOM_BLOCK_DEFINITIONS_KEY, EDITOR_KEY } from "../../keys";
 import { resolveFieldComponent } from "./fields";
 
 const props = defineProps<{
@@ -27,21 +28,70 @@ const definition = computed(() =>
 );
 
 const blockRef = computed(() => props.block);
+const aliveFlag = useAliveFlag();
+const editor = inject(EDITOR_KEY, null);
+// The toolbar stays mounted when another custom block is selected, when a
+// load brings a document that has the same block id, and when the language
+// changes, so a fetch applies only to the block, document and language it
+// started in. Only one fetch can be in flight.
+let fetchStart: {
+  blockId: string;
+  locale: string | null;
+  templateId: string | null;
+  loadVersion: number | undefined;
+} | null = null;
+
+function sameAsFetchStart(): boolean {
+  return (
+    fetchStart !== null &&
+    props.block.id === fetchStart.blockId &&
+    (editor?.activeLocale?.value ?? null) === fetchStart.locale &&
+    (editor?.state?.template?.id ?? null) === fetchStart.templateId &&
+    editor?.loadVersion?.value === fetchStart.loadVersion
+  );
+}
 
 const {
   isFetching,
   fetchError,
-  fetch: fetchData,
+  fetch: runFetch,
   hasDataSource,
   needsFetch,
 } = useDataSourceFetch({
   definition,
   block: blockRef,
   onUpdate: (fieldValues, fetched) => {
+    if (!aliveFlag.alive || !sameAsFetchStart()) return;
     emit("updateFieldValues", fieldValues);
     emit("updateDataSourceFetched", fetched);
   },
 });
+
+function fetchData(): Promise<void> {
+  fetchStart = {
+    blockId: props.block.id,
+    locale: editor?.activeLocale?.value ?? null,
+    templateId: editor?.state?.template?.id ?? null,
+    loadVersion: editor?.loadVersion?.value,
+  };
+  return runFetch();
+}
+
+/** Fields whose control can take the row label's id. The others cannot. */
+function fieldControlId(
+  type: CustomBlockField["type"],
+  controlId: string,
+): string | undefined {
+  if (
+    type === "boolean" ||
+    type === "number" ||
+    type === "image" ||
+    type === "select"
+  ) {
+    return controlId;
+  }
+  return undefined;
+}
 
 function isFieldReadOnly(field: CustomBlockField): boolean {
   return (
@@ -126,7 +176,7 @@ function updateField(key: string, value: unknown): void {
             :read-only="isFieldReadOnly(field)" /></template
         ><template #default="{ controlId }"
           ><component
-            :control-id="field.type === 'boolean' ? controlId : undefined"
+            :control-id="fieldControlId(field.type, controlId)"
             :is="resolveFieldComponent(field.type)"
             :field="field"
             hide-label

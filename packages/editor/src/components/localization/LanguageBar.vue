@@ -4,7 +4,11 @@ const seenTemplates = new Set<string>();
 <script setup lang="ts">
 import { computed, inject, nextTick, ref, watch } from "vue";
 import { Languages, X } from "@lucide/vue";
-import { defaultLocaleOf } from "@templatical/types";
+import {
+  defaultLocaleOf,
+  localeStrings,
+  SYNTAX_PRESETS,
+} from "@templatical/types";
 import type { BaseEditorReturn } from "../../composables/useEditorCore";
 import type { UseTranslationFeatureReturn } from "../../composables/useTranslationFeature";
 import { useI18n } from "../../composables/useI18n";
@@ -12,6 +16,8 @@ import { useActiveLocaleCoverage } from "../../composables/useLocalizedDisplay";
 import {
   ACTIVE_LOCALE_COVERAGE_KEY,
   CUSTOM_BLOCK_DEFINITIONS_KEY,
+  LOCALIZATION_KEY,
+  MERGE_TAG_SYNTAX_KEY,
   UI_LOCALE_KEY,
 } from "../../keys";
 import { plural } from "@templatical/types";
@@ -34,6 +40,8 @@ const languageName = useLanguageName(props.editor);
 const { t, format } = useI18n();
 const uiLocale = inject(UI_LOCALE_KEY, undefined) ?? "en";
 const definitions = inject(CUSTOM_BLOCK_DEFINITIONS_KEY, []);
+const localization = inject(LOCALIZATION_KEY, undefined);
+const syntax = inject(MERGE_TAG_SYNTAX_KEY, SYNTAX_PRESETS.liquid);
 const source = computed(() => defaultLocaleOf(props.editor.content.value));
 const active = computed(() => props.editor.activeLocale?.value ?? source.value);
 const enabled = computed(() => props.locales.includes(active.value));
@@ -107,6 +115,7 @@ const confirming = ref<{
   locale: string;
   templateId: string | null;
   loadVersion: number | undefined;
+  fieldIds: string[];
 } | null>(null);
 const allAgain = ref<HTMLButtonElement | null>(null);
 const allCount = computed(() => props.feature?.counts.value.all ?? 0);
@@ -117,11 +126,20 @@ function closeConfirmation() {
   confirming.value = null;
   void nextTick(() => allAgain.value?.focus());
 }
+function eligibleFieldIds(): string[] {
+  return localeStrings(props.editor.content.value, active.value, {
+    definitions,
+    syntax,
+    doNotTranslate: localization?.doNotTranslate,
+    only: "all",
+  }).strings.map(({ id }) => id);
+}
 function startConfirmation() {
   confirming.value = {
     locale: active.value,
     templateId: props.editor.state.template?.id ?? null,
     loadVersion: props.editor.loadVersion?.value,
+    fieldIds: eligibleFieldIds(),
   };
 }
 function confirm() {
@@ -131,6 +149,7 @@ function confirm() {
     captured.locale === active.value &&
     captured.templateId === (props.editor.state.template?.id ?? null) &&
     captured.loadVersion === props.editor.loadVersion?.value &&
+    JSON.stringify(captured.fieldIds) === JSON.stringify(eligibleFieldIds()) &&
     enabled.value &&
     props.feature?.isAvailable.value &&
     !props.feature.running.value &&

@@ -1055,20 +1055,41 @@ function attachDevStyleMirror(shadowRoot: ShadowRoot): () => void {
  * styles inside the boundary, plus a dev-only mirror that observes
  * `document.head` (see `attachDevStyleMirror`).
  *
- * Idempotent: a second call on the same container reuses any existing
- * shadow root, clearing its contents so a prior mount's stale DOM doesn't
- * accumulate.
+ * A second call may reuse only a shadow root this SDK created.
  */
+// Ownership is marked on the shadow root itself under a registry symbol, so
+// it survives this module being evaluated again (Vite HMR, two copies of the
+// SDK on one page). A module-level set would start empty and reject the
+// editor's own root.
+const OWNED_SHADOW_ROOT = Symbol.for("templatical.editor.shadowRoot");
+
+function ownsShadowRoot(root: ShadowRoot): boolean {
+  return (
+    (root as unknown as Record<symbol, unknown>)[OWNED_SHADOW_ROOT] === true
+  );
+}
+
 function resolveMountTarget(
   container: Element,
   shadowDom: boolean | undefined,
 ): MountTarget {
   if (!shadowDom) {
+    // A shadow root cannot be detached. Project the light-DOM editor through
+    // a slot when this container previously held our shadow-mode editor.
+    if (container.shadowRoot && ownsShadowRoot(container.shadowRoot)) {
+      container.shadowRoot.replaceChildren(document.createElement("slot"));
+    }
     return { target: container, shadowRoot: null, cleanup: () => {} };
   }
 
+  if (container.shadowRoot && !ownsShadowRoot(container.shadowRoot)) {
+    throw new Error(
+      "[Templatical] Container shadow root is not owned by the editor.",
+    );
+  }
   const shadowRoot =
     container.shadowRoot ?? container.attachShadow({ mode: "open" });
+  (shadowRoot as unknown as Record<symbol, unknown>)[OWNED_SHADOW_ROOT] = true;
 
   // Adopt the editor stylesheet. Idempotent — repeated assignment of the
   // same sheet is fine. Dev mirror (below) will overwrite this with the
@@ -1324,9 +1345,9 @@ async function mountEditor(
           shadowRoot: mount.shadowRoot ?? undefined,
           // The test-email dialog's `includeMjml` payload comes off the same
           // ladder as `editor.toMjml()`, so a consumer's `render.toMjml` is what
-          // a test carries when they configured one. `render` is declared below
-          // and read at send time, never during this render.
-          renderMjml: () => render.toMjml(),
+          // a test carries when they configured one. The callbacks read the
+          // render methods created before mount when a consumer invokes them.
+          renderMjml: (options?: { locale?: string }) => render.toMjml(options),
           renderHtml: () => render.toHtml(),
           canRenderHtml: () => render.canRenderHtml(),
           usesLocalRenderer: () => render.usesLocalRenderer(),
@@ -1334,11 +1355,6 @@ async function mountEditor(
         });
     },
   });
-
-  app.mount(mount.target);
-
-  ossEntries.set(container, { app, editorRef, cleanup: mount.cleanup });
-  lastOssContainer = container;
 
   const { instance, render } = createEditorInstance({
     config,
@@ -1348,6 +1364,11 @@ async function mountEditor(
     // container, this call must leave the replacement mounted.
     unmount: () => unmountOssContainer(container, app),
   });
+
+  app.mount(mount.target);
+
+  ossEntries.set(container, { app, editorRef, cleanup: mount.cleanup });
+  lastOssContainer = container;
 
   return instance;
 }
@@ -1439,13 +1460,8 @@ function createEditorInstance({
       }
     },
     setMergeTags(tags: MergeTag[]) {
-      if (editorRef.value) {
-        editorRef.value.setMergeTags(tags);
-        return;
-      }
-      // Called before mount: fold it into the config the editor is about to
-      // read, so the call is never silently lost.
       config.mergeTags = { ...config.mergeTags, tags };
+      editorRef.value?.setMergeTags(tags);
     },
     unmount,
     create(input?: { name?: string; content?: TemplateContent }) {

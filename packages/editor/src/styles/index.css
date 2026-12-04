@@ -610,6 +610,15 @@
     box-shadow: var(--tpl-ring);
 }
 
+@media (forced-colors: active) {
+    :where(.tpl) button:focus-visible,
+    :where(.tpl) input:focus-visible,
+    :where(.tpl) select:focus-visible,
+    :where(.tpl) textarea:focus-visible {
+        outline: 2px solid Highlight !important;
+    }
+}
+
 /* Composite controls — a bordered wrapper holding a bare input plus a button
    (the comment composer, the AI prompt) — render the ring on the WRAPPER via
    `:focus-within`, because the ring belongs to the whole control rather than to

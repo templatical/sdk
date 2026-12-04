@@ -13,6 +13,7 @@ const props = defineProps<{
   modelValue: string;
   readOnly?: boolean;
   hideLabel?: boolean;
+  controlId?: string;
 }>();
 
 const emit = defineEmits<{
@@ -33,6 +34,9 @@ const { canBrowse, isUploading, showOverlay, openMediaBrowser } =
 
 <template>
   <FieldWrapper
+    v-slot="{ controlId: inputId, accessibleName }"
+    associate
+    :control-id="controlId"
     :hide-label="hideLabel"
     :label="field.label"
     :required="field.required"
@@ -42,7 +46,9 @@ const { canBrowse, isUploading, showOverlay, openMediaBrowser } =
       <MediaDropOverlay v-if="showOverlay" :uploading="isUploading" />
       <input
         v-if="readOnly"
+        :id="inputId"
         type="url"
+        :aria-label="accessibleName"
         :class="[inputClass, 'tpl:opacity-60 tpl:cursor-not-allowed']"
         :value="modelValue"
         :placeholder="field.placeholder || 'https://...'"
@@ -51,7 +57,9 @@ const { canBrowse, isUploading, showOverlay, openMediaBrowser } =
       />
       <input
         v-else
+        :id="inputId"
         type="url"
+        :aria-label="accessibleName"
         :class="inputClass"
         :value="modelValue"
         :placeholder="field.placeholder || 'https://...'"
