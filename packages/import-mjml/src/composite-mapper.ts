@@ -27,7 +27,12 @@ import {
   tagOf,
   type Attrs,
 } from "./attribute-resolver";
-import { baseFields, type ConvertContext, type Converted } from "./block-base";
+import {
+  baseFields,
+  navbarHref,
+  type ConvertContext,
+  type Converted,
+} from "./block-base";
 
 /**
  * Exhaustive over `BuiltInSocialPlatform` on purpose: adding a member to that union
@@ -299,7 +304,7 @@ export function convertNavbar(
     return {
       id: generateId(),
       text: ($link.text() ?? "").trim(),
-      url: (linkAttrs.href ?? "").trim(),
+      url: (navbarHref(linkAttrs.href, attrs["base-url"]) ?? "").trim(),
       openInNewTab: (linkAttrs.target ?? "").toLowerCase() === "_blank",
       bold: (linkAttrs["font-weight"] ?? "").toLowerCase() === "bold",
       underline: (linkAttrs["text-decoration"] ?? "").includes("underline"),

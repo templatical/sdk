@@ -13,7 +13,7 @@ import {
   findByTag,
   tagOf,
 } from "./attribute-resolver";
-import { convertElement } from "./block-mapper";
+import { convertElement, listConverted } from "./block-mapper";
 import type { ConvertContext } from "./block-base";
 import { planSiblings } from "./display-condition";
 import { extractSettings } from "./head-parser";
@@ -81,24 +81,26 @@ function walkBody(
       continue;
     }
 
-    const converted = convertElement(unit.$el, ctx);
-    if (!converted) continue;
-    entries.push(converted.entry);
-    if (!converted.block) continue;
+    // One mj-text can be several blocks. They stay in this loose run, in
+    // source order, and a guard on the element lands on each of them.
+    for (const converted of listConverted(convertElement(unit.$el, ctx))) {
+      entries.push(converted.entry);
+      if (!converted.block) continue;
 
-    if (unit.displayCondition) {
-      converted.block.displayCondition = unit.displayCondition;
+      if (unit.displayCondition) {
+        converted.block.displayCondition = unit.displayCondition;
+      }
+
+      // An html fallback for a body-level element is already a top-level block;
+      // wrapping it in a section would add nesting the source never had.
+      if (converted.entry.status === "html-fallback") {
+        flushLoose();
+        blocks.push(converted.block);
+        continue;
+      }
+
+      loose.push(converted.block);
     }
-
-    // An html fallback for a body-level element is already a top-level block;
-    // wrapping it in a section would add nesting the source never had.
-    if (converted.entry.status === "html-fallback") {
-      flushLoose();
-      blocks.push(converted.block);
-      continue;
-    }
-
-    loose.push(converted.block);
   }
 
   flushLoose();

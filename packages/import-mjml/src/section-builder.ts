@@ -29,10 +29,11 @@ import {
   tagOf,
   type Attrs,
 } from "./attribute-resolver";
-import { convertElement } from "./block-mapper";
+import { convertElement, listConverted } from "./block-mapper";
 import {
   baseFields,
   convertHtmlFallback,
+  fallbackTagList,
   mjmlHorizontalInset,
   mjmlVerticalPadding,
   readBorder,
@@ -156,36 +157,63 @@ export function matchColumnLayout(percents: Array<number | null>): {
 }
 
 /**
- * The `mj-column` elements of a section, in document order: a direct
- * `mj-column` child contributes itself, and an `mj-group` child contributes
- * every `mj-column` it holds at the group's own position — so a section
- * mixing direct columns with one or more groups keeps every column instead
- * of losing all but the first group's. `grouped` is true whenever any
+ * The `mj-column` elements of a section, in document order, each with its
+ * share of the section's inner box. A direct `mj-column` is that share of
+ * the section. An `mj-group` stays the width basis until its columns are
+ * resolved: MJML sizes a percentage column against the group (`getChildContext`
+ * in mjml-group), and the group's own width is its attribute or, when it has
+ * none, `100 / nonRawSiblings` of the section. A px column stays absolute
+ * against the section box either way. `grouped` is true whenever any
  * `mj-group` child is present, which is what drives `stackOnMobile: false`.
+ *
+ * Siblings for that default are the columns and groups this section lays
+ * out. `mj-raw` is not one of them, matching MJML's non-raw sibling count.
  */
 function readColumns(
   $el: Cheerio<Element>,
   ctx: ConvertContext,
-): { columns: Cheerio<Element>[]; grouped: boolean } {
-  const kids = childElements($el, ctx.$);
+  innerWidth: number,
+): { columns: Cheerio<Element>[]; percents: number[]; grouped: boolean } {
+  const structural = childElements($el, ctx.$).filter(($kid) => {
+    const tag = tagOf($kid[0]);
+    return tag === "mj-column" || tag === "mj-group";
+  });
+  const siblingCount = structural.length;
   const columns: Cheerio<Element>[] = [];
+  const percents: number[] = [];
   let grouped = false;
 
-  for (const $kid of kids) {
+  const shareOf = (value: string | undefined): number =>
+    columnWidthPercent(value, innerWidth) ?? 100 / siblingCount;
+
+  for (const $kid of structural) {
     const tag = tagOf($kid[0]);
     if (tag === "mj-column") {
       columns.push($kid);
-    } else if (tag === "mj-group") {
-      grouped = true;
-      columns.push(
-        ...childElements($kid, ctx.$).filter(
-          ($k) => tagOf($k[0]) === "mj-column",
-        ),
-      );
+      percents.push(shareOf(resolveAttributes($kid, ctx.cascade).width));
+      continue;
+    }
+
+    grouped = true;
+    const groupShare = shareOf(resolveAttributes($kid, ctx.cascade).width);
+    const groupColumns = childElements($kid, ctx.$).filter(
+      ($column) => tagOf($column[0]) === "mj-column",
+    );
+    for (const $column of groupColumns) {
+      const width = resolveAttributes($column, ctx.cascade).width;
+      const stated = columnWidthPercent(width, innerWidth);
+      // A percentage is of the group. A px length is already of the section
+      // box, and an absent width is an equal slice of the group.
+      const share =
+        parsePercent(width) !== null
+          ? (stated! * groupShare) / 100
+          : (stated ?? groupShare / groupColumns.length);
+      columns.push($column);
+      percents.push(share);
     }
   }
 
-  return { columns, grouped };
+  return { columns, percents, grouped };
 }
 
 /**
@@ -227,21 +255,23 @@ function convertColumnChildren(
         sourceTag: tag,
         templaticalBlockType: "html",
         status: "html-fallback",
-        note: `MJML forbids <${tag}> inside <mj-column>; the nested ${noun}'s markup is preserved as an html block.`,
+        note: `MJML forbids <${tag}> inside <mj-column>; the nested ${noun} is an html block, with ${fallbackTagList(unit.$el)} flattened into HTML.`,
       });
       continue;
     }
 
-    const converted = convertElement(unit.$el, ctx);
-    if (!converted) continue;
-    entries.push(converted.entry);
-    if (!converted.block) continue;
+    // One mj-text can be several blocks (a heading or table beside prose).
+    // The guard brackets the whole element, so it lands on each of them.
+    for (const converted of listConverted(convertElement(unit.$el, ctx))) {
+      entries.push(converted.entry);
+      if (!converted.block) continue;
 
-    if (unit.displayCondition) {
-      converted.block.displayCondition = unit.displayCondition;
+      if (unit.displayCondition) {
+        converted.block.displayCondition = unit.displayCondition;
+      }
+
+      blocks.push(converted.block);
     }
-
-    blocks.push(converted.block);
   }
 
   return blocks;
@@ -315,17 +345,15 @@ export function buildSection(
   wrapper?: SectionWrapper,
 ): Block[] {
   const attrs = resolveAttributes($el, ctx.cascade);
-  const { columns, grouped } = readColumns($el, ctx);
+  // The box MJML hands the columns: the section's container, less its own
+  // horizontal padding and drawn side borders. A wrapper has already taken
+  // its inset off `contentWidth`. Group columns resolve against this same
+  // box, so the width has to be known before they are flattened.
+  const innerWidth = Math.floor(ctx.contentWidth) - mjmlHorizontalInset(attrs);
+  const { columns, percents, grouped } = readColumns($el, ctx, innerWidth);
 
   const columnAttrs = columns.map(($c) => resolveAttributes($c, ctx.cascade));
   const rawWidths = columnAttrs.map((column) => column.width);
-  // The box MJML hands the columns: the section's container, less its own
-  // horizontal padding and drawn side borders. A wrapper has already taken
-  // its inset off `contentWidth`.
-  const innerWidth = Math.floor(ctx.contentWidth) - mjmlHorizontalInset(attrs);
-  const percents = rawWidths.map((width) =>
-    columnWidthPercent(width, innerWidth),
-  );
   const matched = matchColumnLayout(percents);
   const { layout, exact } = matched;
   const slots = getColumnCount(layout);
@@ -564,12 +592,17 @@ export function buildWrapper(
   const notes: string[] = [];
   const wrapper = readWrapper(attrs, notes, ctx.containerWidth);
 
-  const sections = childElements($el, ctx.$).filter(($k) => {
-    const tag = tagOf($k[0]);
+  // Plan the guards before dropping anything else. A wrapper child list of
+  // `mj-raw` / `mj-section` / `mj-raw` is the same triple `planSiblings`
+  // folds inside a column and at the top of the body; filtering for sections
+  // first would throw the guards away and the section would import
+  // unconditional.
+  const units = planSiblings(childElements($el, ctx.$)).filter((unit) => {
+    const tag = tagOf(unit.$el[0]);
     return tag === "mj-section" || tag === "mj-hero";
   });
 
-  if (sections.length === 0) {
+  if (units.length === 0) {
     entries.push({
       sourceTag: "mj-wrapper",
       templaticalBlockType: null,
@@ -579,9 +612,9 @@ export function buildWrapper(
     return [];
   }
 
-  if (sections.length > 1) {
+  if (units.length > 1) {
     notes.unshift(
-      `An <mj-wrapper> holding ${sections.length} sections was applied to each of them — Templatical has no multi-section band.`,
+      `An <mj-wrapper> holding ${units.length} sections was applied to each of them — Templatical has no multi-section band.`,
     );
   }
 
@@ -600,9 +633,16 @@ export function buildWrapper(
     ...ctx,
     contentWidth: Math.floor(ctx.contentWidth) - mjmlHorizontalInset(attrs),
   };
-  return sections.flatMap(($section) =>
-    tagOf($section[0]) === "mj-hero"
-      ? buildHero($section, bandCtx, entries, copyWrapper(wrapper))
-      : buildSection($section, bandCtx, entries, copyWrapper(wrapper)),
-  );
+  return units.flatMap((unit) => {
+    const produced =
+      tagOf(unit.$el[0]) === "mj-hero"
+        ? buildHero(unit.$el, bandCtx, entries, copyWrapper(wrapper))
+        : buildSection(unit.$el, bandCtx, entries, copyWrapper(wrapper));
+    for (const block of produced) {
+      if (unit.displayCondition) {
+        block.displayCondition = unit.displayCondition;
+      }
+    }
+    return produced;
+  });
 }
