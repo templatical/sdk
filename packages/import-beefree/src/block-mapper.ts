@@ -287,8 +287,8 @@ function stripTagsInToken(
  * the token. A complete comment is skipped to its `-->`, so a closer inside
  * it doesn't end the token; `lastCommentClose` (the label's last `-->`) says
  * whether a comment closes at all, so an unclosed one costs no search. Each
- * position is visited once. A fallback search after a failed tag scan runs
- * once and ends the search, so the scan is linear.
+ * position is visited once. After a rejected tag candidate, the forward scan
+ * checks later positions, so a later tag can protect a closer in its attribute.
  */
 function findTokenCloser(
   text: string,
@@ -318,15 +318,15 @@ function findTokenCloser(
     }
     if (char === "<" && /[A-Za-z]/.test(text.charAt(i + 1))) {
       const end = readLabelTag(text, i, closer, memo);
-      // A tag that never closes reads the `<` as text: the next closer ends
-      // the token.
-      if (end === null) return text.indexOf(closer, i + 1);
+      // A rejected candidate is text. Keep scanning so a later complete tag
+      // can protect a closer inside one of its quoted attributes.
+      if (end === null) continue;
       // Another tag opens first: this `<` was a comparison, and the next
       // opener is read on its own.
       if (end === "notTag") continue;
-      // The speculative tag scan may skip a closer as an unquoted value.
-      // This candidate was text, so its first closer owns the token boundary.
-      if (end.tokenCloser) return text.indexOf(closer, i + 1);
+      // A speculative scan can reach an unquoted closer. This candidate was
+      // text, and the forward scan will encounter that closer next.
+      if (end.tokenCloser) continue;
       // Without markup evidence the `<` is a comparison and reads as text.
       if (!isMarkup(end, closings)) continue;
       i = end.at;
@@ -462,14 +462,17 @@ function readLabelTag(
   const boundary = scanTag(text, nameEnd, closer, memo);
   if (boundary === null || boundary === "notTag") return boundary;
   if (boundary.closer) return { at: boundary.at, tokenCloser: true };
-  const middle = text.slice(nameEnd, boundary.at).trim();
+  let first = nameEnd;
+  while (first < boundary.at && /\s/.test(text[first])) first++;
   return {
     start,
     at: boundary.at,
     name: text.slice(start + (closing ? 2 : 1), nameEnd).toLowerCase(),
     closing,
     selfClosing: boundary.selfClosing,
-    bare: middle === "" || middle === "/",
+    bare:
+      first === boundary.at ||
+      (text[first] === "/" && first === boundary.at - 1),
     raw: text.slice(start, boundary.at + 1),
   };
 }
@@ -3531,9 +3534,9 @@ function escapeIconAttribute(value: string): string {
   return decodeEntitiesInTokensForAttribute(escapeHtml(value));
 }
 
-/** A token's `<` must remain text even when the sender expression contains it. */
+/** Restore token operators while keeping markup outside tokens escaped. */
 function escapeIconLabel(value: string): string {
-  return decodeEntitiesInHtml(escapeHtml(value)).replaceAll("<", "&lt;");
+  return decodeEntitiesInTokens(escapeHtml(value));
 }
 
 function stringField(value: unknown): string {

@@ -1221,6 +1221,7 @@ describe("convertModule", () => {
         "{% if a<b %}Go{% endif %}",
       );
       expect(label("{{ first<br>_name }}")).toBe("{{ first_name }}");
+      expect(label("{{ first<br />_name }}")).toBe("{{ first_name }}");
       expect(label('{{ first<span title="}}">_name }}Next</span>')).toBe(
         "{{ first_name }}Next",
       );
@@ -1264,6 +1265,20 @@ describe("convertModule", () => {
       );
       expect(block.type === "button" && block.text).toBe(
         "{{ a<b c=d}} 'Go' {{ name }}",
+      );
+    });
+
+    it("skips a later tag's quoted closer after rejecting a comparison", () => {
+      const { block } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: {
+            label: '{{ a<b==c and <span title="}}">_name</span> }}',
+          },
+        }),
+        [],
+      );
+      expect(block.type === "button" && block.text).toBe(
+        "{{ a<b==c and _name }}",
       );
     });
 
@@ -1685,6 +1700,16 @@ describe("convertModule", () => {
       }, 4000);
       // The tag-scan cache's Map writes cost more under CI's coverage
       // instrumentation; the scan is linear, this is headroom.
+    }, 30_000);
+
+    it("classifies overlapping attributed tag candidates in linear time", () => {
+      expectLinear((n) => {
+        const mod = makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{ " + "<a x=".repeat(n) + " ".repeat(n) + "> }}" },
+        });
+        return () => convertModule(mod, []);
+      }, 4000);
+      // Repeated candidates share one tag end even under coverage instrumentation.
     }, 30_000);
 
     it("strips markup inside a merge token in linear time", () => {
@@ -2672,6 +2697,20 @@ describe("convertModule", () => {
       expect(content).not.toContain("inherit");
     });
 
+    it("keeps icon label operators in merge tokens and escapes outside markup", () => {
+      const { content } = html(
+        iconsModule([
+          {
+            ...gift,
+            text: "{% if n < 2 %}Go{% endif %}<b>Sale</b>",
+          },
+        ]),
+      );
+      expect(content).toContain(
+        "{% if n < 2 %}Go{% endif %}&lt;b&gt;Sale&lt;/b&gt;",
+      );
+    });
+
     it("places the text on the side textPosition names", () => {
       const order = (textPosition: string) => {
         const { content } = html(
@@ -2944,12 +2983,11 @@ describe("convertModule", () => {
       expect(content).toContain('target="{{ open(&quot;x&quot;) }}"');
     });
 
-    it("keeps decoded merge-token angle brackets as label text", () => {
+    it("keeps decoded merge-token angle brackets literal in icon labels", () => {
       const { content } = html(
         iconsModule([{ ...gift, text: "{{ '&lt;em&gt;' }}" }]),
       );
-      expect(content).toContain("{{ '&lt;em>' }}");
-      expect(content).not.toContain("{{ '<em>' }}");
+      expect(content).toContain("{{ '<em>' }}");
     });
 
     it("rebuilds an item without an image as its text alone", () => {
