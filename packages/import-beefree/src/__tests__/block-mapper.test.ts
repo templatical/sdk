@@ -1302,6 +1302,42 @@ describe("convertModule", () => {
       );
     });
 
+    it("pairs tags in the next token after a closer inside a quoted string", () => {
+      const { block } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{ '}} {{ first<span>_name</span> }} '" },
+        }),
+        [],
+      );
+      expect(block.type === "button" && block.text).toBe(
+        "{{ '}} {{ first_name }} '",
+      );
+    });
+
+    it("ignores tag-like text inside a quoted string before its token closer", () => {
+      const { block } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{ '<span>_name</span>' }}" },
+        }),
+        [],
+      );
+      expect(block.type === "button" && block.text).toBe(
+        "{{ '<span>_name</span>' }}",
+      );
+    });
+
+    it("does not assign a closing tag to a self-closing opener in a token", () => {
+      const { block } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{ first<x-tag>_name<x-tag/>Tail</x-tag> }}" },
+        }),
+        [],
+      );
+      expect(block.type === "button" && block.text).toBe(
+        "{{ first_nameTail }}",
+      );
+    });
+
     it("notes partial bold when a token contains a less-than operator", () => {
       const { block, entry } = convertModule(
         makeModule("mailup-bee-newsletter-modules-button", {
@@ -1349,6 +1385,90 @@ describe("convertModule", () => {
       expect(entry.note).toBe(
         "partial bold in the label is not carried; button imports at regular weight",
       );
+    });
+
+    it("does not treat a strong-prefixed custom tag as bold in a token", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{ first<strong-chip>_name</strong-chip> }}" },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.text).toBe("{{ first_name }}");
+      expect(block.fontWeight).toBe("regular");
+      expect(entry.status).toBe("converted");
+      expect(entry.note).toBeUndefined();
+    });
+
+    it("keeps a bold inline weight on a custom tag in a token", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: {
+            label:
+              '{{ first<strong-chip style="font-weight: 700">_name</strong-chip> }}',
+          },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.text).toBe("{{ first_name }}");
+      expect(block.fontWeight).toBe("regular");
+      expect(entry.status).toBe("approximated");
+      expect(entry.note).toBe(
+        "partial bold in the label is not carried; button imports at regular weight",
+      );
+    });
+
+    it("reads a bold inline weight on a custom tag outside tokens", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: {
+            label: '<strong-chip style="font-weight: 700">Go</strong-chip>',
+          },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.text).toBe("Go");
+      expect(block.fontWeight).toBeUndefined();
+      expect(entry.status).toBe("converted");
+      expect(entry.note).toBeUndefined();
+    });
+
+    it("counts a retained greater-than operator inside a bold token run", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{% if a<strong>></strong>b %}Go{% endif %}" },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.text).toBe("{% if a>b %}Go{% endif %}");
+      expect(block.fontWeight).toBe("regular");
+      expect(entry.status).toBe("approximated");
+      expect(entry.note).toBe(
+        "partial bold in the label is not carried; button imports at regular weight",
+      );
+    });
+
+    it("does not count a stray greater-than sign outside tokens as label text", () => {
+      const { block, entry } = convertModule(
+        makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "><strong>Go</strong>" },
+        }),
+        [],
+      );
+      expect(block.type).toBe("button");
+      if (block.type !== "button") return;
+      expect(block.text).toBe("Go");
+      expect(block.fontWeight).toBeUndefined();
+      expect(entry.status).toBe("converted");
+      expect(entry.note).toBeUndefined();
     });
 
     it("ignores a closing tag without an opener when weighing a label", () => {
@@ -1413,6 +1533,16 @@ describe("convertModule", () => {
         return () => convertModule(mod, []);
       }, 1000);
       // The weight pass scans each token once even under coverage instrumentation.
+    }, 30_000);
+
+    it("finds one trailing bold tag after adjacent tokens in linear time", () => {
+      expectLinear((n) => {
+        const mod = makeModule("mailup-bee-newsletter-modules-button", {
+          button: { label: "{{ name }}".repeat(n) + "<b>Go</b>" },
+        });
+        return () => convertModule(mod, []);
+      }, 8000);
+      // A cached next tag, including a failed search, keeps this linear under coverage.
     }, 30_000);
 
     it("stops speculating on unclosed tags across merge tokens in linear time", () => {

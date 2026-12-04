@@ -464,6 +464,15 @@ function pairedClosingTags(text: string): Map<number, number> {
       i++;
       continue;
     }
+    // The first closer ends this token even inside its quoted text, matching
+    // findTokenCloser; a quote from that token cannot hide the next token.
+    if (closer && text.startsWith(closer, i)) {
+      closer = "";
+      quote = "";
+      quoteEnd = -1;
+      i++;
+      continue;
+    }
     if (quote) {
       if (text[i] === quote) quote = "";
       continue;
@@ -471,11 +480,6 @@ function pairedClosingTags(text: string): Map<number, number> {
     if (closer && (text[i] === "'" || text[i] === '"')) {
       quote = text[i];
       quoteEnd = text.indexOf(quote, i + 1);
-      continue;
-    }
-    if (closer && text.startsWith(closer, i)) {
-      closer = "";
-      i++;
       continue;
     }
     if (text[i] === "<" && text[i + 1] === "/") {
@@ -494,13 +498,16 @@ function pairedClosingTags(text: string): Map<number, number> {
       }
       const end = scanTag(text, i + 1, scanCloser, memo);
       if (end !== null && end !== "notTag" && !end.closer) {
-        const key = name.toLowerCase();
-        let stack = openTags.get(key);
-        if (!stack) {
-          stack = [];
-          openTags.set(key, stack);
+        // A self-closing opener cannot own a later same-name closing tag.
+        if (text[end.at - 1] !== "/") {
+          const key = name.toLowerCase();
+          let stack = openTags.get(key);
+          if (!stack) {
+            stack = [];
+            openTags.set(key, stack);
+          }
+          stack.push(i);
         }
-        stack.push(i);
         i = end.at;
       }
     }
@@ -2551,16 +2558,21 @@ function buttonLabelBoldness(label: string): "all" | "mixed" | "none" {
   const stack: Array<{ name: string; bold: boolean }> = [];
   let boldText = false;
   let plainText = false;
-  // Text counts only where stripTagsPlain keeps it: every `<…>` goes, a
-  // stray `>` goes, and an unclosed `<` ends the label.
-  const textRun = (value: string): void => {
-    if (!decodePlainTextEntities(value.replaceAll(">", "")).trim()) return;
+  // Token text has already been filtered by stripTagsInToken; outside tokens,
+  // a stray `>` is dropped with the other plain-label markup.
+  const textRun = (value: string, keptInToken = false): void => {
+    if (
+      !decodePlainTextEntities(
+        keptInToken ? value : value.replaceAll(">", ""),
+      ).trim()
+    )
+      return;
     if (stack.at(-1)?.bold) boldText = true;
     else plainText = true;
   };
 
   const recordTag = (tag: string): void => {
-    const match = /^<\/?([a-z0-9]+)/i.exec(tag);
+    const match = /^<\/?([a-z][\w-]*)/i.exec(tag);
     if (!match) return;
     const name = match[1].toLowerCase();
     if (tag[1] === "/") {
@@ -2613,9 +2625,11 @@ function buttonLabelBoldness(label: string): "all" | "mixed" | "none" {
   let tokenStart = nextTokenFrom(0);
 
   let i = 0;
+  let lt = html.indexOf("<", 0);
   while (i < html.length) {
     if (tokenStart < i) tokenStart = nextTokenFrom(i);
-    const lt = html.indexOf("<", i);
+    // Keep the next tag position across tokens, including a failed search.
+    if (lt !== -1 && lt < i) lt = html.indexOf("<", i);
     if (tokenStart < lt || (lt === -1 && tokenStart !== Infinity)) {
       const open = html.slice(tokenStart, tokenStart + 2);
       const closer = open === "{{" ? "}}" : open === "{%" ? "%}" : "#}";
@@ -2640,7 +2654,7 @@ function buttonLabelBoldness(label: string): "all" | "mixed" | "none" {
             closings,
             tokenStart,
             (text, tag) => {
-              textRun(text);
+              textRun(text, true);
               if (tag) recordTag(tag);
             },
           );
@@ -2667,7 +2681,10 @@ function buttonLabelBoldness(label: string): "all" | "mixed" | "none" {
     const closing = html[lt + 1] === "/";
     const nameStart = lt + (closing ? 2 : 1);
     let nameEnd = nameStart;
-    while (nameEnd < html.length && /[a-z0-9]/i.test(html[nameEnd])) nameEnd++;
+    if (/[a-z]/i.test(html.charAt(nameEnd))) {
+      nameEnd++;
+      while (nameEnd < html.length && /[\w-]/.test(html[nameEnd])) nameEnd++;
+    }
     if (
       nameEnd === nameStart ||
       (html[nameEnd] !== undefined && !/[\s>/]/.test(html[nameEnd]))
