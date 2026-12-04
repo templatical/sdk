@@ -513,17 +513,33 @@ describe("convertElement — images", () => {
       });
     });
 
-    it("reports a CSS percentage that overflows the image's padded room", () => {
+    it.each(["95%", "100%", "150%"])(
+      "reports a CSS width of %s that overflows the image's padded room",
+      (width) => {
+        const { block, entry } = image(
+          `<img src="https://example.com/hero.png" style="width:${width};padding:0 20px" />`,
+          600,
+        );
+        expect(block.width).toBe("full");
+        expect(entry).toEqual({
+          sourceTag: "img",
+          templaticalBlockType: "image",
+          status: "approximated",
+          note: `Image width ${width} exceeds its 560px padded room; imported as full width.`,
+        });
+      },
+    );
+
+    it("keeps an unpadded 100% CSS width as a plain full-width image", () => {
       const { block, entry } = image(
-        '<img src="https://example.com/hero.png" style="width:95%;padding:0 20px" />',
+        '<img src="https://example.com/hero.png" style="width:100%" />',
         600,
       );
       expect(block.width).toBe("full");
       expect(entry).toEqual({
         sourceTag: "img",
         templaticalBlockType: "image",
-        status: "approximated",
-        note: "Image width 95% exceeds its 560px padded room; imported as full width.",
+        status: "converted",
       });
     });
 

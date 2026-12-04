@@ -703,7 +703,16 @@ function resolveImageWidth(
     }
     const share = cssPercent(value);
     if (share !== null) {
-      if (share <= 0 || share >= 100) return "full";
+      // 100% or more fills the column; it loses width only when the image's
+      // padding leaves less room than the column. The width is floored, as the
+      // room is, so a fractional column isn't a lost pixel.
+      if (
+        share >= 100 &&
+        (percentBasis === undefined ||
+          room === undefined ||
+          Math.floor((percentBasis * share) / 100) <= room)
+      )
+        return "full";
       if (percentBasis === undefined) {
         notes.push(
           `Image width ${value} has no known column to resolve against; imported as full width.`,
@@ -914,12 +923,18 @@ function zeroWidthImageSpacer(
 function zeroWidthCause(
   styles: Record<string, string>,
   room?: number,
+  widthAttr?: string,
 ): string | null {
   // Percentages resolve against the containing block, as CSS draws them;
   // the image's own padding sits outside its width.
   const imageRoom = room;
   const capText = (styles["max-width"] ?? "").trim();
-  const widthText = (styles.width ?? "").trim();
+  // The `width` attribute is a presentational hint for CSS `width`, used when
+  // no style sets one; a bare number there is pixels.
+  const attrText = (widthAttr ?? "").trim();
+  const widthText =
+    (styles.width ?? "").trim() ||
+    (/^\+?(\d+(\.\d+)?|\.\d+)$/.test(attrText) ? `${attrText}px` : attrText);
   const cap = cssLength(capText, imageRoom);
   const width = widthText ? cssLength(widthText, imageRoom) : null;
   if (cap === null && width === null) return null;
@@ -959,8 +974,9 @@ function droppedImagesNote(dropped: number, causes: string[]): string {
 function imageDrawsNothing(
   styles: Record<string, string>,
   room?: number,
+  widthAttr?: string,
 ): boolean {
-  return zeroWidthCause(styles, room) !== null;
+  return zeroWidthCause(styles, room, widthAttr) !== null;
 }
 
 /**
@@ -1101,7 +1117,7 @@ function convertLinkedImage(
   room: number | undefined,
 ): { block: Block; entry: ImportReportEntry } {
   const height = zeroWidthImageHeight($img);
-  const cause = zeroWidthCause(getStyles($img), room);
+  const cause = zeroWidthCause(getStyles($img), room, $img.attr("width"));
   if (cause !== null && height > 0) {
     return zeroWidthImageSpacer(
       height,
@@ -1138,7 +1154,7 @@ function splitMixedImageAnchor(
     // An image a zero max-width draws at no width imports nothing; the text
     // beside it still carries the link.
     const $img = $(img) as unknown as Cheerio<Element>;
-    const cause = zeroWidthCause(getStyles($img), room);
+    const cause = zeroWidthCause(getStyles($img), room, $img.attr("width"));
     if (cause !== null && zeroWidthImageHeight($img) === 0) {
       dropped++;
       causes.add(cause);
@@ -1627,10 +1643,18 @@ export function skippedElementEntry(
   if (
     $image.length === 1 &&
     tagOf($image[0]) === "img" &&
-    imageDrawsNothing(getStyles($image as Cheerio<Element>), room) &&
+    imageDrawsNothing(
+      getStyles($image as Cheerio<Element>),
+      room,
+      $image.attr("width"),
+    ) &&
     zeroWidthImageHeight($image as Cheerio<Element>) === 0
   ) {
-    const cause = zeroWidthCause(getStyles($image as Cheerio<Element>), room)!;
+    const cause = zeroWidthCause(
+      getStyles($image as Cheerio<Element>),
+      room,
+      $image.attr("width"),
+    )!;
     return {
       sourceTag: "img",
       templaticalBlockType: null,
@@ -1903,7 +1927,7 @@ export function convertElement(
 
   if (tag === "img") {
     const height = zeroWidthImageHeight($target);
-    const cause = zeroWidthCause(styles, room);
+    const cause = zeroWidthCause(styles, room, $target.attr("width"));
     if (cause !== null && height > 0) {
       return zeroWidthImageSpacer(
         height,

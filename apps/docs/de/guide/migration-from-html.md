@@ -119,12 +119,13 @@ Das `text-align` eines Wrappers, der nur Text enthält, gilt für jedes `<p>` da
 
 | `<img>`-Breite | `ImageBlock.width` | Status |
 |---|---|---|
-| fehlend oder `100%` | `"full"` | Konvertiert |
+| fehlend oder `100%` und mehr ohne seitliches Padding | `"full"` | Konvertiert |
+| `100%` und mehr, mit seitlichem Padding, das dem Bild weniger Platz als die Spalte lässt | `"full"` | Angenähert |
 | px, schmaler als der Platz des Bildes | die px-Zahl | Konvertiert |
 | px, so breit wie der Platz oder breiter | `"full"` | Konvertiert |
 | ein Prozentwert unter `100%`, etwa `50%` | dieser Anteil der umgebenden Spalte in px oder `"full"`, falls er nicht in den Platz des Bildes passt | Angenähert |
 
-Der CSS-Style `width` hat Vorrang vor dem Attribut `width`. Ein führendes `+` bei einem CSS-Prozentwert oder einer px-Länge wird akzeptiert (`width:+50%` in einer 600px-Spalte ergibt 300px; `width:+120px` ergibt 120px). Prozentwerte beziehen sich auf die umgebende Spalte vor dem eigenen Padding des Bildes. Der Platz des Bildes ist die Spaltenbreite abzüglich dieses Paddings und bestimmt, ob das Ergebnis hineinpasst. Wo der Platz unbekannt ist (ein Bild in einem Link, der auch Text enthält), bleibt eine px-Breite wie angegeben und ein Prozentwert wird `"full"`, angenähert.
+Der CSS-Style `width` hat Vorrang vor dem Attribut `width`; eine reine Zahl im Attribut ist px. Eine `width` von `0` oder `0%` aus einer der beiden Quellen zeichnet nichts, und das Bild wird übersprungen, außer ein positives `min-width` hebt es an; dann wird es mit diesem Minimum importiert, angenähert. Ein führendes `+` bei einem CSS-Prozentwert oder einer px-Länge wird akzeptiert (`width:+50%` in einer 600px-Spalte ergibt 300px; `width:+120px` ergibt 120px). Prozentwerte beziehen sich auf die umgebende Spalte vor dem eigenen Padding des Bildes. Der Platz des Bildes ist die Spaltenbreite abzüglich dieses Paddings und bestimmt, ob das Ergebnis hineinpasst. Wo der Platz unbekannt ist (ein Bild in einem Link, der auch Text enthält), bleibt eine px-Breite wie angegeben und ein Prozentwert wird `"full"`, angenähert.
 
 Eine prozentuale `max-width` oder `min-width` ist wie in CSS ein Anteil der Spalte selbst, nicht des Raums. Ist das seitliche Padding des Bildes so breit wie seine Spalte, kann das Bild nicht in seiner Quellbreite erscheinen, und der Eintrag ist mit einer Notiz angenähert.
 

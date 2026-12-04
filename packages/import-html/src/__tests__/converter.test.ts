@@ -1477,6 +1477,49 @@ describe("convertHtmlTemplate — zero-width images", () => {
     ]);
   });
 
+  it.each(["0", "0%"])(
+    "skips an image whose width attribute %s draws nothing",
+    (width) => {
+      const { content, report } = convertHtmlTemplate(
+        doc(
+          `<p>Before</p><img src="https://example.com/zero.png" width="${width}" /><p>After</p>`,
+        ),
+      );
+      expect(JSON.stringify(content.blocks)).not.toContain("zero.png");
+      expect(report.entries.filter((e) => e.status === "skipped")).toEqual([
+        {
+          sourceTag: "img",
+          templaticalBlockType: null,
+          status: "skipped",
+          note: `The image's width ${width === "0" ? "0px" : "0%"} draws nothing in its column.`,
+        },
+      ]);
+    },
+  );
+
+  it.each([
+    'style="width:0%;min-width:100px"',
+    'width="0%" style="min-width:100px"',
+  ])("imports a zero width a min-width lifts (%s) at the minimum", (attrs) => {
+    const { content, report } = convertHtmlTemplate(
+      doc(`<img src="https://example.com/lifted.png" ${attrs} />`),
+    );
+    expect(findBlock(content.blocks, "image")?.width).toBe(100);
+    expect(report.entries.find((e) => e.sourceTag === "img")).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: "image",
+      status: "approximated",
+      note: "Image width 0% raised by min-width 100px; imported as 100px, which keeps its size on a phone.",
+    });
+  });
+
+  it("keeps an image whose width attribute is a positive number", () => {
+    const { content } = convertHtmlTemplate(
+      doc('<img src="https://example.com/kept.png" width="50" />'),
+    );
+    expect(findBlock(content.blocks, "image")?.width).toBe(50);
+  });
+
   it("skips a link whose only image draws at no width", () => {
     const { content, report } = convertHtmlTemplate(
       doc(`<p>Before</p><a href="https://example.com">${zero}</a><p>After</p>`),
