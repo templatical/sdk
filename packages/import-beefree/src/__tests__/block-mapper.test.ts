@@ -1456,20 +1456,28 @@ describe("convertModule", () => {
       );
     });
 
-    it("does not count a stray greater-than sign outside tokens as label text", () => {
-      const { block, entry } = convertModule(
-        makeModule("mailup-bee-newsletter-modules-button", {
-          button: { label: "><strong>Go</strong>" },
-        }),
-        [],
-      );
-      expect(block.type).toBe("button");
-      if (block.type !== "button") return;
-      expect(block.text).toBe("Go");
-      expect(block.fontWeight).toBeUndefined();
-      expect(entry.status).toBe("converted");
-      expect(entry.note).toBeUndefined();
-    });
+    it.each([
+      ["><strong>Go</strong>", ">Go"],
+      ["<p><strong>Go</strong>></p>", "Go>"],
+    ])(
+      "keeps a lone greater-than sign in %s as plain label text",
+      (label, text) => {
+        const { block, entry } = convertModule(
+          makeModule("mailup-bee-newsletter-modules-button", {
+            button: { label },
+          }),
+          [],
+        );
+        expect(block.type).toBe("button");
+        if (block.type !== "button") return;
+        expect(block.text).toBe(text);
+        expect(block.fontWeight).toBe("regular");
+        expect(entry.status).toBe("approximated");
+        expect(entry.note).toBe(
+          "partial bold in the label is not carried; button imports at regular weight",
+        );
+      },
+    );
 
     it("ignores a closing tag without an opener when weighing a label", () => {
       const { block, entry } = convertModule(
@@ -1918,7 +1926,6 @@ describe("convertModule", () => {
     it.each([
       "<p><strong>Go</strong><x:y></p>",
       "<p><strong>Go</strong><!doctype x></p>",
-      "<p><strong>Go</strong>></p>",
       "<p><strong>Go</strong>< unclosed",
     ])("counts only text the label keeps in %s", (label) => {
       const { block, entry } = buttonWith({}, undefined, label);

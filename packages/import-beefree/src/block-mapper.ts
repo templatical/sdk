@@ -540,8 +540,9 @@ function isMarkup(
 
 /**
  * Strip markup from a button label while preserving literal operators inside
- * merge tokens. Discard stray `<` or `>` and trailing unterminated tags. Each
- * token kind with no closer is searched only once, keeping the scan linear.
+ * merge tokens. Keep a lone `>`, which HTML shows as text; discard a trailing
+ * unterminated tag. Each token kind with no closer is searched only once,
+ * keeping the scan linear.
  * The renderer escapes the resulting plain text when it writes HTML.
  */
 function stripTagsPlain(text: string): string {
@@ -593,10 +594,6 @@ function stripTagsPlain(text: string): string {
         break;
       }
       i = close + 1;
-      continue;
-    }
-    if (text[i] === ">") {
-      i++;
       continue;
     }
     out += text[i];
@@ -2558,15 +2555,9 @@ function buttonLabelBoldness(label: string): "all" | "mixed" | "none" {
   const stack: Array<{ name: string; bold: boolean }> = [];
   let boldText = false;
   let plainText = false;
-  // Token text has already been filtered by stripTagsInToken; outside tokens,
-  // a stray `>` is dropped with the other plain-label markup.
-  const textRun = (value: string, keptInToken = false): void => {
-    if (
-      !decodePlainTextEntities(
-        keptInToken ? value : value.replaceAll(">", ""),
-      ).trim()
-    )
-      return;
+  // A lone `>` is label text, as `stripTagsPlain` keeps it.
+  const textRun = (value: string): void => {
+    if (!decodePlainTextEntities(value).trim()) return;
     if (stack.at(-1)?.bold) boldText = true;
     else plainText = true;
   };
@@ -2654,7 +2645,7 @@ function buttonLabelBoldness(label: string): "all" | "mixed" | "none" {
             closings,
             tokenStart,
             (text, tag) => {
-              textRun(text, true);
+              textRun(text);
               if (tag) recordTag(tag);
             },
           );

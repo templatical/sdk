@@ -10,3 +10,4 @@ Fix `@templatical/import-beefree` defects found in a full review of the package:
 - Merge tags in an Icons module's `href`, `src`, `alt`, `title` and `target` keep `&`, `<` and `>` decoded, as the sender reads them; text outside merge tags stays escaped, and an escaped label stays text.
 - An unknown module's paragraph or list payload is kept as HTML (`html-fallback`) instead of being dropped.
 - Markup that splits a merge token in a button label (`{{ first<strong>_name</strong> }}`) is removed, skipping quoted attribute values, while operators and quoted text inside the token stay.
+- A lone `>` in a button label or table cell is kept as text, as HTML shows it, instead of being dropped. A label whose bold part sits beside it imports at regular weight, `approximated` with the partial-bold note.
