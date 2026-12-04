@@ -519,7 +519,7 @@ describe("table inference", () => {
 
   it("keeps a valid but unrepresentable table style in the cascade and reports it", () => {
     const { results } = convert(
-      '<h2>Offer</h2><table style="font-size:12px;font-size:1cm;text-align:right;text-align:match-parent"><tr><td>10</td></tr></table>',
+      '<h2>Offer</h2><table style="font-size:12px;font-size:1cm;text-align:right;text-align:var(--align, center)"><tr><td>10</td></tr></table>',
     );
     expect(results[1]!.entry).toEqual({
       sourceTag: "mj-text",
@@ -527,6 +527,14 @@ describe("table inference", () => {
       status: "approximated",
       note: "Table styles font-size, text-align cannot be represented by a table block.",
     });
+  });
+
+  it("keeps match-parent as an important text-align winner", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="text-align:match-parent!important;text-align:right"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.entry.status).toBe("approximated");
+    expect(results[1]!.entry.note).toContain("text-align");
   });
 
   it("ignores an empty table style declaration", () => {
