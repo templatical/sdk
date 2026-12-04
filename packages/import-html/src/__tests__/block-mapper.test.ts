@@ -124,6 +124,36 @@ describe("convertElement — paragraphs", () => {
     );
   });
 
+  it("keeps raw-text offsets aligned after non-ASCII text", () => {
+    expect(
+      applyFontStylesToParagraphs(
+        "İ<xmp><p>Example</p></xmp><p>Copy</p>",
+        "color: #cc0000",
+      ),
+    ).toBe(
+      'İ<xmp><p>Example</p></xmp><p><span style="color: #cc0000">Copy</span></p>',
+    );
+  });
+
+  it("does not treat a custom-element name as a raw-text tag", () => {
+    expect(
+      applyFontStylesToParagraphs(
+        "<style-card></style-card><p>Copy</p>",
+        "color: #cc0000",
+      ),
+    ).toBe(
+      '<style-card></style-card><p><span style="color: #cc0000">Copy</span></p>',
+    );
+    expect(
+      applyFontStylesToParagraphs(
+        "<style><p>Example</p></style><p>Copy</p>",
+        "color: #cc0000",
+      ),
+    ).toBe(
+      '<style><p>Example</p></style><p><span style="color: #cc0000">Copy</span></p>',
+    );
+  });
+
   it("keeps a pre's leading newline beside a styled paragraph", () => {
     // The HTML parser drops the newline immediately after `<pre>`, so three
     // source newlines are the fragment `<p>Copy</p><pre>\n\nSample</pre>`.
@@ -430,7 +460,7 @@ describe("convertElement — images", () => {
           .width,
       ).toBe(200);
       expect(
-        image('<img src="x" style="width:300px;max-width:+50%" />', 600).block
+        image('<img src="x" style="width:500px;max-width:+50%" />', 600).block
           .width,
       ).toBe(300);
       expect(
@@ -476,6 +506,30 @@ describe("convertElement — images", () => {
       );
       expect(capped.block.width).toBe(60);
       expect(capped.entry.status).toBe("converted");
+    });
+
+    it("keeps a border-box image with no content width as a spacer", () => {
+      const { $, $el } = firstEl(
+        '<img src="x" style="box-sizing:border-box;width:60px;max-width:40px;padding:0 20px;height:40px" />',
+        "img",
+      );
+      const result = convertElement($el, $, 600)!;
+      expect(result.block.type).toBe("spacer");
+      if (result.block.type !== "spacer") throw new Error("expected spacer");
+      expect(result.block.height).toBe(40);
+      expect(result.entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "spacer",
+        status: "approximated",
+        note: "The image's max-width 40px draws it at no width; its 40px height imported as a spacer.",
+      });
+
+      const drawn = image(
+        '<img src="x" style="box-sizing:border-box;width:60px;max-width:80px;padding:0 20px;height:40px" />',
+        600,
+      );
+      expect(drawn.block.width).toBe(20);
+      expect(drawn.entry.status).toBe("converted");
     });
 
     it("keeps a border-box 100% image full width inside its padding", () => {
@@ -531,6 +585,20 @@ describe("convertElement — images", () => {
         status: "approximated",
         note: "Image width 0 raised by min-width 100px; imported as 100px, which keeps its size on a phone.",
       });
+    });
+
+    it("resolves zero percent before an unknown-column fallback", () => {
+      const lifted = image('<img src="x" style="width:0%;min-width:100px" />');
+      expect(lifted.block.width).toBe(100);
+      expect(lifted.entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image width 0% raised by min-width 100px; imported as 100px, which keeps its size on a phone.",
+      });
+      expect(image('<img src="x" style="width:50%" />').block.width).toBe(
+        "full",
+      );
     });
 
     it("is full at 100%", () => {
@@ -952,6 +1020,24 @@ describe("convertElement — images", () => {
     if (block.type !== "image") throw new Error("expected an image block");
     expect(block.width).toBe("full");
     expect(block.height).toBeUndefined();
+    expect(convertElement($el, $, 600)!.entry.status).toBe("converted");
+  });
+
+  it("reports an explicit zero height that ImageBlock cannot hold", () => {
+    const { $, $el } = firstEl(
+      '<img src="https://x.test/image.png" height="40" style="width:200px;height:0" />',
+      "img",
+    );
+    const result = convertElement($el, $, 600)!;
+    if (result.block.type !== "image") throw new Error("expected image");
+    expect(result.block.width).toBe(200);
+    expect(result.block.height).toBeUndefined();
+    expect(result.entry).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: "image",
+      status: "approximated",
+      note: "Image height 0 cannot be stored; imported at its aspect ratio.",
+    });
   });
 
   it("leaves the height unset when the source has none, or says auto", () => {
@@ -1066,6 +1152,75 @@ describe("convertElement — anchors", () => {
       bottom: 10,
       left: 20,
     });
+  });
+
+  it("reports an inline SVG dropped from a styled button", () => {
+    const { $, $el } = firstEl(
+      '<a href="https://x.test" style="background:#123456"><svg><circle r="4"></circle></svg>Go</a>',
+      "a",
+    );
+    const result = convertElement($el, $)!;
+    if (result.block.type !== "button") throw new Error("expected button");
+    expect(result.block.text).toBe("Go");
+    expect(result.entry).toEqual({
+      sourceTag: "a",
+      templaticalBlockType: "button",
+      status: "approximated",
+      note: "An SVG inside the link is not carried.",
+    });
+  });
+
+  it("names each visible kind a styled button drops once", () => {
+    const { $, $el } = firstEl(
+      '<a href="https://x.test" style="background:#123456">' +
+        '<svg><circle r="4"></circle></svg><svg></svg>' +
+        '<video controls src="https://x.test/v.mp4"></video>' +
+        '<hr style="border-top:1px solid #000">Go</a>',
+      "a",
+    );
+    const result = convertElement($el, $)!;
+    expect(result.entry.note).toBe(
+      "An SVG inside the link is not carried. A video inside the link is not carried. A divider inside the link is not carried.",
+    );
+  });
+
+  it("does not report a hidden SVG in a button", () => {
+    const { $, $el } = firstEl(
+      '<a href="https://x.test" style="background:#123456"><svg style="display:none"></svg>Go</a>',
+      "a",
+    );
+    expect(convertElement($el, $)!.entry).toEqual({
+      sourceTag: "a",
+      templaticalBlockType: "button",
+      status: "converted",
+    });
+  });
+
+  it("does not report hidden non-text descendants of a button", () => {
+    const { $, $el } = firstEl(
+      '<a href="https://x.test" style="background:#123456">' +
+        '<span style="display:none"><svg></svg></span>' +
+        "<span hidden><svg></svg></span>" +
+        '<svg style="visibility:hidden"></svg><input type="hidden">' +
+        '<hr style="border:0;height:0;margin:0">Go</a>',
+      "a",
+    );
+    expect(convertElement($el, $)!.entry).toEqual({
+      sourceTag: "a",
+      templaticalBlockType: "button",
+      status: "converted",
+    });
+  });
+
+  it("reports a child that overrides inherited hidden visibility", () => {
+    const { $, $el } = firstEl(
+      '<a href="https://x.test" style="background:#123456">' +
+        '<span style="visibility:hidden"><svg style="visibility:visible"></svg></span>Go</a>',
+      "a",
+    );
+    expect(convertElement($el, $)!.entry.note).toBe(
+      "An SVG inside the link is not carried.",
+    );
   });
 
   describe("button line height", () => {

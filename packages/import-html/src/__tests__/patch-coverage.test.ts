@@ -165,7 +165,7 @@ describe("patch coverage — imported content", () => {
     ).toBeNull();
   });
 
-  it("keeps a non-image replaced element inside a whole-cell button", () => {
+  it("reports an SVG dropped from a whole-cell button", () => {
     const $ = load(
       '<table><tr><td><a href="https://x.test" style="background:#123456">' +
         '<svg><circle r="4"></circle></svg>Go</a></td></tr></table>',
@@ -173,6 +173,21 @@ describe("patch coverage — imported content", () => {
     const $cell = $("td") as Cheerio<Element>;
     expect(isButtonCell($cell, $).match).toBe(true);
     expect(isButtonCell($cell, $).anchor?.attr("href")).toBe("https://x.test");
+    const result = convertHtmlTemplate($.html());
+    const section = result.content.blocks[0];
+    if (section.type !== "section") throw new Error("expected section");
+    const button = section.children[0][0];
+    if (button.type !== "button") throw new Error("expected button");
+    expect(button.text).toBe("Go");
+    expect(button.url).toBe("https://x.test");
+    expect(
+      result.report.entries.find((entry) => entry.sourceTag === "td"),
+    ).toEqual({
+      sourceTag: "td",
+      templaticalBlockType: "button",
+      status: "approximated",
+      note: "An SVG inside the link is not carried.",
+    });
   });
 
   it("keeps a replaced element outside a styled link", () => {

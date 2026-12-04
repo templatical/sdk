@@ -673,10 +673,29 @@ function cssUrl(value: string | undefined): string {
     let url = "";
     i++;
     while (i < text.length && text[i] !== quote) {
-      // CSS string escapes consume the following character, including a quote.
+      // A hexadecimal escape consumes up to six digits and one whitespace
+      // terminator; other escapes consume the next character, including a quote.
       if (text[i] === "\\") {
         i++;
         if (i === text.length) return "";
+        let digits = "";
+        while (
+          digits.length < 6 &&
+          i < text.length &&
+          /[0-9a-f]/i.test(text[i])
+        ) {
+          digits += text[i++];
+        }
+        if (digits) {
+          const code = Number.parseInt(digits, 16);
+          url +=
+            code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)
+              ? "\uFFFD"
+              : String.fromCodePoint(code);
+          if (text[i] === "\r" && text[i + 1] === "\n") i += 2;
+          else if (/[ \t\n\f\r]/.test(text[i] ?? "")) i++;
+          continue;
+        }
       }
       url += text[i++];
     }

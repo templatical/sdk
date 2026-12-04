@@ -566,6 +566,34 @@ describe("readCssBackground", () => {
     expect(read({ "background-image": value })?.image.url).toBe(expected);
   });
 
+  it("decodes hexadecimal CSS escapes in quoted URLs", () => {
+    expect(read({ "background-image": 'url("hero\\2e png")' })?.image.url).toBe(
+      "hero.png",
+    );
+    expect(
+      read({ "background-image": 'url("hero\\00002e png")' })?.image.url,
+    ).toBe("hero.png");
+    expect(read({ "background-image": 'url("hero\\2epng")' })?.image.url).toBe(
+      "hero.png",
+    );
+    expect(
+      read({ "background-image": 'url("hero\\2e\r\npng")' })?.image.url,
+    ).toBe("hero.png");
+    expect(read({ "background-image": 'url("x\\0 y")' })?.image.url).toBe(
+      "x\uFFFDy",
+    );
+    expect(read({ "background-image": 'url("x\\110000 y")' })?.image.url).toBe(
+      "x\uFFFDy",
+    );
+    expect(read({ "background-image": 'url("x\\d800 y")' })?.image.url).toBe(
+      "x\uFFFDy",
+    );
+    expect(read({ "background-image": 'url("x\\2e' })).toBeNull();
+    expect(
+      read({ "background-image": 'url("hero\\\"v2.png")' })?.image.url,
+    ).toBe('hero"v2.png');
+  });
+
   it("reads mjml@5's compiled section exactly", () => {
     expect(
       read({

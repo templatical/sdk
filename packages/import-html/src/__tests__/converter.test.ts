@@ -169,6 +169,18 @@ describe("convertHtmlTemplate — packaging bands", () => {
     expect(image?.width).toBe("full");
   });
 
+  it("uses a fixed inner table's capped displayed width", () => {
+    const html =
+      '<table role="presentation" width="100%" bgcolor="#eeeeee"><tr><td>' +
+      '<table role="presentation" width="480" style="width:480px;max-width:360px"><tr><td><p>Copy</p></td></tr></table>' +
+      "</td></tr></table>";
+    expect(convertHtmlTemplate(html).content.settings.width).toBe(360);
+    expect(
+      convertHtmlTemplate(html.replace(";max-width:360px", "")).content.settings
+        .width,
+    ).toBe(480);
+  });
+
   it("keeps the fallback width when inner tables disagree", () => {
     const { content } = convertHtmlTemplate(
       fixture("ambiguous-content-band.html"),

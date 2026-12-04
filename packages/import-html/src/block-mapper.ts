@@ -462,7 +462,8 @@ export function applyFontStylesToParagraphs(
   const opens: number[] = [];
   const openAt = new Map<number, number>();
   const closeAt = new Map<number, number>();
-  const lowerHtml = html.toLowerCase();
+  // ASCII tag names fold case without changing offsets into the original HTML.
+  const lowerHtml = html.replace(/[A-Z]/g, (char) => char.toLowerCase());
 
   let index = 0;
   while (index < html.length) {
@@ -486,7 +487,12 @@ export function applyFontStylesToParagraphs(
     const gt = endOfTag(html, index);
     if (kind === null && html[index + 1] !== "/") {
       const tag = lowerHtml.slice(index + 1, gt).match(/^[a-z]+/)?.[0];
-      if (tag && RAW_TEXT_TAGS.has(tag)) {
+      const afterName = lowerHtml[index + 1 + (tag?.length ?? 0)];
+      if (
+        tag &&
+        RAW_TEXT_TAGS.has(tag) &&
+        (afterName === ">" || afterName === "/" || isHtmlWhitespace(afterName))
+      ) {
         if (tag === "plaintext") {
           index = html.length;
           continue;
@@ -737,6 +743,8 @@ function resolveImageWidth(
     }
     const share = cssPercent(value);
     if (share !== null) {
+      // Zero needs no column basis; a minimum can still lift it.
+      if (share === 0) return 0;
       // 100% or more fills the column; it loses width only when the image's
       // padding leaves less room than the column. The width is floored, as the
       // room is, so a fractional column isn't a lost pixel.
@@ -951,9 +959,9 @@ function zeroWidthImageSpacer(
 
 /**
  * Why CSS draws an `<img>` at zero width, as the report names it, or null when
- * it draws: its `width` or `max-width` resolves under half a pixel and no
- * `min-width` lifts it. A percentage needs `room`, the column width the caller
- * knows.
+ * it draws: its `width` or `max-width` leaves under half a pixel of content
+ * width after border-box sides, and no `min-width` lifts it. A nonzero
+ * percentage needs `room`, the column width the caller knows.
  */
 function zeroWidthCause(
   styles: Record<string, string>,
@@ -994,7 +1002,15 @@ function zeroWidthCause(
       cap ?? Number.POSITIVE_INFINITY,
     ),
   );
-  if (Math.round(used) > 0) return null;
+  const borderBox =
+    (styles["box-sizing"] ?? "").trim().toLowerCase() === "border-box";
+  const sides = borderBox
+    ? readPaddingFromStyles(styles).left +
+      readPaddingFromStyles(styles).right +
+      hrSide(styles, "left").width +
+      hrSide(styles, "right").width
+    : 0;
+  if (Math.round(used - sides) > 0) return null;
   if (cap !== null && (width === null || cap <= width)) {
     return isZeroLength(capText) ? "max-width of zero" : `max-width ${capText}`;
   }
@@ -1118,8 +1134,15 @@ function convertImage(
   }
   // The style wins over the attribute, as it does in a browser: a responsive
   // `<img height="300" style="height: auto">` is shown at its aspect ratio, so
-  // no height is pinned. An invalid CSS height leaves the attribute in effect.
-  const height = imageDeclaredHeight(styles, $el.attr("height")) || undefined;
+  // no height is pinned. A zero height cannot be stored and is reported; an
+  // invalid CSS height leaves the attribute in effect.
+  const declaredHeight = imageDeclaredHeight(styles, $el.attr("height"));
+  const height = declaredHeight || undefined;
+  if (isZeroLength(styles.height)) {
+    notes.push(
+      "Image height 0 cannot be stored; imported at its aspect ratio.",
+    );
+  }
   const href = (link?.url ?? "").trim();
   // A percentage radius resolves against the shown width, and only when the
   // template stated one.
@@ -1475,7 +1498,11 @@ export function readButtonLineHeight(
   return rounded === BUTTON_LINE_HEIGHT ? undefined : rounded;
 }
 
-function convertButton($el: Cheerio<Element>): {
+function convertButton(
+  $el: Cheerio<Element>,
+  $: CheerioAPI,
+  room: number | undefined,
+): {
   block: Block;
   notes: string[];
 } {
@@ -1490,6 +1517,7 @@ function convertButton($el: Cheerio<Element>): {
     fontSize,
     notes,
   );
+  notes.push(...droppedButtonContentNotes($el, $, room));
 
   const block = createButtonBlock({
     text,
@@ -1857,6 +1885,65 @@ function normalizeCellText(value: string): string {
 const VISIBLE_REPLACED_SELECTOR =
   "img, hr, svg, picture, video, canvas, iframe, object, embed, audio, input, button";
 
+const BUTTON_DROPPED_LABELS: Record<string, string> = {
+  img: "An image",
+  hr: "A divider",
+  svg: "An SVG",
+  picture: "A picture",
+  video: "A video",
+  canvas: "A canvas",
+  iframe: "An iframe",
+  object: "An object",
+  embed: "An embed",
+  audio: "An audio",
+  input: "An input",
+  button: "A button",
+};
+
+/** Name each kind of visible non-text content discarded from a button label. */
+export function droppedButtonContentNotes(
+  $anchor: Cheerio<Element>,
+  $: CheerioAPI,
+  room?: number,
+): string[] {
+  const kinds = new Set<string>();
+  const stack = $anchor[0].children
+    .map((node) => ({ node, hidden: false }))
+    .reverse();
+  while (stack.length > 0) {
+    const { node, hidden } = stack.pop()!;
+    if (!isTag(node)) continue;
+    const $node = $(node) as unknown as Cheerio<Element>;
+    const styles = getStyles($node);
+    if (
+      styles.display?.trim().toLowerCase() === "none" ||
+      $node.attr("hidden") !== undefined
+    )
+      continue;
+    const visibility = styles.visibility?.trim().toLowerCase();
+    const invisible =
+      visibility === "visible" ? false : visibility === "hidden" || hidden;
+    if (
+      !invisible &&
+      Object.hasOwn(BUTTON_DROPPED_LABELS, node.name) &&
+      !(
+        node.name === "input" && $node.attr("type")?.toLowerCase() === "hidden"
+      ) &&
+      !(
+        (node.name === "img" || node.name === "hr") &&
+        skippedElementEntry($node, $, room)
+      )
+    )
+      kinds.add(node.name);
+    for (let index = node.children.length - 1; index >= 0; index--) {
+      stack.push({ node: node.children[index]!, hidden: invisible });
+    }
+  }
+  return [...kinds].map(
+    (kind) => `${BUTTON_DROPPED_LABELS[kind]} inside the link is not carried.`,
+  );
+}
+
 /** Whether `node` is `ancestor` or sits inside it. */
 function containedBy(node: AnyNode, ancestor: AnyNode): boolean {
   let current: AnyNode | null = node;
@@ -2021,7 +2108,7 @@ export function convertElement(
       );
     }
     if (looksLikeButton(styles)) {
-      const { block, notes } = convertButton($target);
+      const { block, notes } = convertButton($target, $, room);
       return {
         block,
         entry: {

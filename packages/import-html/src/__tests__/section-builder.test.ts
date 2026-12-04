@@ -142,6 +142,32 @@ describe("processTable — fixed-width content inside a full-width band", () => 
     );
   });
 
+  it("uses a capped fixed table's displayed width for the room check", () => {
+    const { blocks, entries } = runTable(
+      '<table role="presentation" width="100%" bgcolor="#eeeeee"><tr><td style="padding:10px 20px">' +
+        '<table role="presentation" width="480" style="width:480px;max-width:360px"><tr><td><img src="https://cdn.example/hero.png" width="360" /></td></tr></table>' +
+        "</td></tr></table>",
+      false,
+      360,
+    );
+    const section = blocks[0] as SectionBlock;
+    expect(section.wrapper?.padding).toEqual({
+      top: 10,
+      right: 0,
+      bottom: 10,
+      left: 0,
+    });
+    expect(section.children[0][0]).toMatchObject({
+      type: "image",
+      width: "full",
+    });
+    expect(
+      entries.find((entry) => entry.templaticalBlockType === "section")?.note,
+    ).toBe(
+      "The band cell's horizontal inset (left 20px, right 20px) was dropped: MJML caps a full-width wrapper with side padding.",
+    );
+  });
+
   it("reports outer image spread only on sections that received it", () => {
     const near = (label: string, image: string) =>
       `<table role="presentation" width="480" style="width:100%" background="https://cdn.example/${image}.png"><tr><td>` +

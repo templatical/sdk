@@ -18,6 +18,7 @@ import {
   cssLength,
   convertElement,
   convertHtmlFallback,
+  droppedButtonContentNotes,
   isBlankCell,
   isButtonCell,
   isInlineContent,
@@ -877,12 +878,11 @@ function extractCellBlocks(
   const btn = cellButton($cell, $, room);
   if (btn.match && btn.anchor) {
     const { block, notes } = buildCellButton($cell, btn.anchor);
-    // The button keeps only the link. Report skipped elements in DOM order;
-    // a drawn divider inside the link is lost from the button's text label.
+    // The button keeps only the link's text. Report skipped elements in DOM
+    // order, then name visible non-text content discarded from the link.
     const anchor = btn.anchor[0];
     const before: ImportReportEntry[] = [];
     const after: ImportReportEntry[] = [];
-    let droppedDivider = false;
     let passedAnchor = false;
     for (const node of $cell.find("*").toArray()) {
       if (node === anchor) {
@@ -895,12 +895,10 @@ function extractCellBlocks(
         $,
         inner,
       );
-      // cellButton rejects visible images and dividers outside the link, so
-      // only a drawn divider inside the link can reach this arm.
+      // cellButton rejects visible images and dividers outside the link.
       if (skipped) (passedAnchor ? after : before).push(skipped);
-      else droppedDivider = true;
     }
-    if (droppedDivider) notes.push("A divider inside the link is not carried.");
+    notes.push(...droppedButtonContentNotes(btn.anchor, $, inner));
     entries.push(
       ...before,
       {
@@ -1043,10 +1041,13 @@ function fixedContentWidth($el: Cheerio<Element>): boolean {
 
 /** CSS width is the displayed width when both it and the legacy attr exist. */
 function displayedFixedWidth($el: Cheerio<Element>): number {
-  const style = getStyles($el).width;
-  return style === undefined
-    ? parsePxValue($el.attr("width"))
-    : (cssLength(style, undefined) ?? 0);
+  const styles = getStyles($el);
+  const width =
+    styles.width === undefined
+      ? parsePxValue($el.attr("width"))
+      : (cssLength(styles.width, undefined) ?? 0);
+  const cap = cssLength(styles["max-width"], undefined);
+  return cap === null ? width : Math.min(width, cap);
 }
 
 /** The shared fixed width of a painted viewport band's content tables. */
