@@ -10,20 +10,33 @@ import {
   createTitleBlock,
   generateId,
   RICH_TEXT_SPACING,
+  roundHundredths,
+  TITLE_FONT_WEIGHT,
+  TITLE_LINE_HEIGHT,
 } from "@templatical/types";
 import type {
   HeadingLevel,
   MenuItemData,
   TableRowData,
 } from "@templatical/types";
-import { parseAlignment, parseColor, parsePxValue } from "./attribute-parser";
+import {
+  colorOpacity,
+  parseAlignment,
+  parseColor,
+  parsePxValue,
+} from "./attribute-parser";
 import {
   ownAttr,
   readParagraphGap,
   type Attrs,
   type AttributeCascade,
 } from "./attribute-resolver";
-import { baseFields, type ConvertContext, type Converted } from "./block-base";
+import {
+  baseFields,
+  readBlockPadding,
+  type ConvertContext,
+  type Converted,
+} from "./block-base";
 import { stripOutlookLineHeight } from "./outlook-line-height";
 
 /**
@@ -49,10 +62,17 @@ function rendererRichText(attrs: Attrs): boolean {
 
 function rootElements(html: string): { tag: string; count: number } {
   const $inner = parseInner(html);
-  const kids = $inner("body").children().toArray();
+  // `.children()` is elements only. A non-whitespace text sibling is content
+  // a title or table would drop, so it counts here and the block stays a
+  // paragraph. Whitespace around a lone heading or table does not.
+  const kids = $inner("body").contents().toArray();
+  const elements = kids.filter((node) => isTag(node));
+  const strayText = kids.some(
+    (node) => isText(node) && node.data.trim() !== "",
+  );
   return {
-    tag: kids.length > 0 ? (kids[0].tagName?.toLowerCase() ?? "") : "",
-    count: kids.length,
+    tag: elements.length > 0 ? elements[0].tagName.toLowerCase() : "",
+    count: elements.length + (strayText ? 1 : 0),
   };
 }
 
@@ -78,33 +98,90 @@ function convertTitle(
   // only when the block sets its own, so a value that only reached this
   // element through the document-wide `<mj-attributes>` cascade (§7) is not
   // this title's own and must not be read back onto it.
-  const color = parseColor(ownAttr(attrs, "color", "mj-text", cascade));
-  const fontFamily = canonicalFontStack(
-    ownAttr(attrs, "font-family", "mj-text", cascade),
+  const localColor = $heading.css("color");
+  const localAlign = $heading.css("text-align");
+  const localFont = $heading.css("font-family");
+  const inherited = (value: string | undefined) =>
+    value?.trim().toLowerCase() === "inherit" ? undefined : value;
+  const color = parseColor(
+    inherited(localColor) || ownAttr(attrs, "color", "mj-text", cascade),
   );
+  const fontFamily = canonicalFontStack(
+    inherited(localFont) || ownAttr(attrs, "font-family", "mj-text", cascade),
+  );
+  const textAlign = parseAlignment(
+    inherited(localAlign) || attrs.align,
+    "left",
+  );
+  // The renderer writes these fixed declarations on every title. They are
+  // already reproduced by the title block, so they do not imply style loss.
+  const rendererStyle = (name: string, value: string): boolean => {
+    if (name === "margin") return value === "0";
+    if (name === "font-size" || name === "line-height") {
+      return value === "inherit";
+    }
+    if (name === "font-weight") return value === String(TITLE_FONT_WEIGHT);
+    if (name === "mso-line-height-alt") {
+      const size = parsePxValue(attrs["font-size"]);
+      return (
+        size > 0 && value === `${roundHundredths(size * TITLE_LINE_HEIGHT)}px`
+      );
+    }
+    return false;
+  };
+  const unsupportedStyles = [...styleDeclarations($heading.attr("style"))]
+    .map((match) => ({
+      name: match[1].toLowerCase(),
+      value: match[2].trim().toLowerCase(),
+    }))
+    .filter(({ name, value }) => {
+      if (rendererStyle(name, value)) return false;
+      // A title colour is opaque, so a see-through one can't be kept.
+      if (name === "color") {
+        return (
+          value !== "inherit" && (!parseColor(value) || colorOpacity(value) < 1)
+        );
+      }
+      if (name === "text-align") {
+        return (
+          value !== "inherit" && !["left", "center", "right"].includes(value)
+        );
+      }
+      if (name === "font-family") {
+        return value !== "inherit" && !canonicalFontStack(value);
+      }
+      return true;
+    })
+    .map(({ name }) => name);
 
   const block = createTitleBlock({
     content: stripOutlookLineHeight($heading.html()!, rendererRichText(attrs)),
     level,
-    textAlign: parseAlignment(attrs.align, "left"),
+    textAlign,
     ...(color ? { color } : {}),
     ...(fontFamily ? { fontFamily } : {}),
     ...baseFields(attrs),
   });
 
-  const clamped = sourceLevel > 4;
+  const notes: string[] = [];
+  if (sourceLevel > 4) {
+    notes.push(
+      `Heading level h${sourceLevel} clamped to 4 — Templatical titles support h1-h4.`,
+    );
+  }
+  if (unsupportedStyles.length > 0) {
+    notes.push(
+      `Heading styles ${unsupportedStyles.join(", ")} cannot be represented by a title.`,
+    );
+  }
 
   return {
     block,
     entry: {
       sourceTag: "mj-text",
       templaticalBlockType: "title",
-      status: clamped ? "approximated" : "converted",
-      ...(clamped
-        ? {
-            note: `Heading level h${sourceLevel} clamped to 4 — Templatical titles support h1-h4.`,
-          }
-        : {}),
+      status: notes.length > 0 ? "approximated" : "converted",
+      ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
   };
 }
@@ -118,11 +195,9 @@ function convertTable(
   // Only the outer table's own rows: a nested table stays inside its cell's
   // markup. cheerio's default parser puts every row in a thead / tbody /
   // tfoot, and children() keeps them in document order.
-  const $rows = $inner("body")
-    .children("table")
-    .first()
-    .children("thead, tbody, tfoot")
-    .children("tr");
+  const $table = $inner("body").children("table").first();
+  const $rows = $table.children("thead, tbody, tfoot").children("tr");
+  const local = readTableStyle($table.attr("style"));
 
   const rows: TableRowData[] = $rows.toArray().map((rowEl) => ({
     id: generateId(),
@@ -141,16 +216,19 @@ function convertTable(
   // ownAttr, not attrs directly — same cascade-vs-own distinction as
   // convertTitle above: table.ts also emits color/font-family only when the
   // block sets its own (renderers/table.ts:34,29).
-  const color = parseColor(ownAttr(attrs, "color", "mj-text", cascade));
-  const fontSize = parsePxValue(attrs["font-size"]);
+  // The table's own style wins over the mj-text's, as it does in a browser.
+  const color = parseColor(
+    local.color ?? ownAttr(attrs, "color", "mj-text", cascade),
+  );
+  const fontSize = parsePxValue(local.fontSize ?? attrs["font-size"]);
   const fontFamily = canonicalFontStack(
-    ownAttr(attrs, "font-family", "mj-text", cascade),
+    local.fontFamily ?? ownAttr(attrs, "font-family", "mj-text", cascade),
   );
 
   const block = createTableBlock({
     rows,
     hasHeaderRow,
-    textAlign: parseAlignment(attrs.align, "left"),
+    textAlign: parseAlignment(local.textAlign ?? attrs.align, "left"),
     ...(color ? { color } : {}),
     ...(fontSize > 0 ? { fontSize } : {}),
     ...(fontFamily ? { fontFamily } : {}),
@@ -162,9 +240,118 @@ function convertTable(
     entry: {
       sourceTag: "mj-text",
       templaticalBlockType: "table",
-      status: "converted",
+      ...tableStyleEntry(local),
     },
   };
+}
+
+/**
+ * Whether a table style value is valid CSS for the properties where invalid
+ * input is unambiguous. Other properties are taken as written.
+ */
+function validTableStyle(name: string, value: string): boolean {
+  const lower = value.toLowerCase();
+  // A value with var() is valid at parse time whatever it resolves to.
+  if (GLOBAL_KEYWORD.test(lower) || /(^|[^\w-])var\(/.test(lower)) return true;
+  if (name === "text-align") {
+    return /^(start|end|left|right|center|justify|justify-all|match-parent)$/.test(
+      lower,
+    );
+  }
+  if (name === "font-size") {
+    return (
+      CSS_LENGTH.test(lower) ||
+      /^(xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large|smaller|larger|math)$/.test(
+        lower,
+      ) ||
+      /^(calc|min|max|clamp)\(/.test(lower)
+    );
+  }
+  return true;
+}
+
+const GLOBAL_KEYWORD = /^(inherit|initial|unset|revert|revert-layer)$/;
+
+/** A CSS length or percentage; only `0` may omit the unit, as in standards mode. */
+const CSS_LENGTH =
+  /^(\+?0+(\.0+)?|\+?(\d+(\.\d+)?|\.\d+)(px|cm|mm|q|in|pt|pc|em|rem|ex|rex|ch|rch|cap|rcap|ic|ric|lh|rlh|vw|vh|vi|vb|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|cqw|cqh|cqi|cqb|cqmin|cqmax|%))$/;
+
+/** The report status for a table's own style: lossless, or what it lost. */
+function tableStyleEntry(local: { dropped: string[]; notes: string[] }) {
+  const notes = [...local.notes];
+  if (local.dropped.length > 0) {
+    notes.push(
+      `Table styles ${local.dropped.join(", ")} cannot be represented by a table block.`,
+    );
+  }
+  return notes.length > 0
+    ? { status: "approximated" as const, note: notes.join(" ") }
+    : { status: "converted" as const };
+}
+
+/**
+ * A `<table>`'s own style, split into what a table block holds (colour,
+ * alignment, font, size) and the declarations it drops. The renderer's own
+ * `width: 100%; border-collapse: collapse;` is the block's shape already, so
+ * it isn't a loss.
+ */
+function readTableStyle(style: string | undefined): {
+  color?: string;
+  textAlign?: string;
+  fontFamily?: string;
+  fontSize?: string;
+  dropped: string[];
+  notes: string[];
+} {
+  const read: ReturnType<typeof readTableStyle> = { dropped: [], notes: [] };
+  // The last declaration of a property wins, as in CSS: `color:#f00;
+  // color:inherit` inherits.
+  // An `!important` declaration beats a later normal one.
+  const declarations = new Map<string, { value: string; important: boolean }>();
+  for (const match of styleDeclarations(style)) {
+    const name = match[1].toLowerCase();
+    const important = /!\s*important\s*$/i.test(match[2]);
+    const value = match[2].replace(/!\s*important\s*$/i, "").trim();
+    // CSS drops an empty or invalid declaration before the cascade, so it
+    // can't replace an earlier one, important or not.
+    if (!value || !validTableStyle(name, value)) continue;
+    if (declarations.get(name)?.important && !important) continue;
+    declarations.delete(name);
+    declarations.set(name, { value, important });
+  }
+  for (const [name, { value }] of declarations) {
+    const lower = value.toLowerCase();
+    if (name === "width" && lower === "100%") continue;
+    // `inherit` takes the mj-text's own value, which the table reads anyway.
+    if (
+      lower === "inherit" &&
+      ["color", "text-align", "font-family", "font-size"].includes(name)
+    ) {
+      continue;
+    }
+    if (name === "border-collapse" && lower === "collapse") continue;
+    if (name === "color" && parseColor(value) && colorOpacity(value) >= 1) {
+      read.color = value;
+    } else if (
+      name === "text-align" &&
+      ["left", "center", "right"].includes(lower)
+    ) {
+      read.textAlign = lower;
+    } else if (name === "font-family" && canonicalFontStack(value)) {
+      read.fontFamily = value;
+    } else if (name === "font-size" && parsePxValue(value) > 0) {
+      read.fontSize = value;
+      // The block holds whole pixels; a fractional size is rounded.
+      if (parsePxValue(value) !== Number.parseFloat(value)) {
+        read.notes.push(
+          `Table font-size ${value} rounded to ${parsePxValue(value)}px.`,
+        );
+      }
+    } else {
+      read.dropped.push(name);
+    }
+  }
+  return read;
 }
 
 function menuLabelNode(node: AnyNode): boolean {
@@ -179,6 +366,41 @@ function menuLabelNode(node: AnyNode): boolean {
 }
 
 /**
+ * A span separator has to sit between two links. Another span along that
+ * same run is still between those links; anything else (prose before the
+ * first link, or a span after the last) is not a separator.
+ */
+function spanBetweenLinks(kids: AnyNode[], index: number): boolean {
+  let precededByLink = false;
+  for (let cursor = index - 1; cursor >= 0; cursor--) {
+    const node = kids[cursor];
+    if (isText(node)) {
+      // The forward menu scan already rejected significant text before this span.
+      continue;
+    }
+    if (!isTag(node)) continue;
+    const tag = node.tagName.toLowerCase();
+    if (tag === "span") continue;
+    precededByLink = true;
+    break;
+  }
+  if (!precededByLink) return false;
+
+  for (let cursor = index + 1; cursor < kids.length; cursor++) {
+    const node = kids[cursor];
+    if (isText(node)) {
+      if (node.data.trim() === "") continue;
+      return false;
+    }
+    if (!isTag(node)) continue;
+    const tag = node.tagName.toLowerCase();
+    if (tag === "span") continue;
+    return tag === "a";
+  }
+  return false;
+}
+
+/**
  * A menu is top-level anchors with optional `<span>` separators between them —
  * exactly what `renderers/menu.ts` emits, and deliberately not matched when a
  * `<p>` wrapper is present (that is a paragraph containing links).
@@ -186,7 +408,8 @@ function menuLabelNode(node: AnyNode): boolean {
  * `.children()` is elements only. A non-whitespace text-node sibling must
  * veto: an `mj-text` of prose plus a trailing `<a>` becomes a menu labelled
  * from the links and the prose is discarded. Whitespace-only nodes (newlines
- * between `<a>`/`<span>`) must not.
+ * between `<a>`/`<span>`) must not. A span that is not between two links is
+ * the same kind of prose: `convertMenu` would store it as the separator.
  */
 function looksLikeMenu(html: string, requireRenderedSequence = false): boolean {
   const $inner = parseInner(html);
@@ -197,7 +420,8 @@ function looksLikeMenu(html: string, requireRenderedSequence = false): boolean {
   let expectAnchor = true;
   let separatorText: string | undefined;
   let separatorStyle: string | undefined;
-  for (const kid of kids) {
+  for (let index = 0; index < kids.length; index++) {
+    const kid = kids[index];
     if (isText(kid)) {
       if (kid.data.trim() !== "") return false;
       continue;
@@ -212,6 +436,7 @@ function looksLikeMenu(html: string, requireRenderedSequence = false): boolean {
         return false;
       }
     } else if (tag === "span") {
+      if (!spanBetweenLinks(kids, index)) return false;
       const text = $inner(kid).text();
       const style = $inner(kid).attr("style");
       if (
@@ -476,6 +701,116 @@ function convertParagraph(
 }
 
 /**
+ * Outer HTML of one root node, encoded the way cheerio serializes the
+ * document. A text node's own `data` is decoded, so it would put a raw `&`
+ * or `<` into the paragraph markup.
+ */
+function nodeHtml($inner: CheerioAPI, node: AnyNode): string {
+  return $inner.html(node)!;
+}
+
+/**
+ * Top-level headings and tables that share an `mj-text` with anything else,
+ * in source order. `null` when the existing single-shape arms apply: one
+ * heading, one table, or neither.
+ *
+ * The paragraph editor's StarterKit sets `heading: false` and ships no table
+ * node (`ParagraphEditor.vue`), so a heading or table left inside paragraph
+ * markup is flattened to its text on the first edit. Each one is its own
+ * block instead. Whitespace and comments around a lone heading or table stay
+ * on the single-shape path.
+ */
+function mixedHeadingOrTable(html: string): TextPart[] | null {
+  const $inner = parseInner(html);
+  const kids = $inner("body").contents().toArray();
+  const elements = kids.filter((node) => isTag(node));
+  const structural = elements.filter((node) => {
+    const tag = node.tagName.toLowerCase();
+    return tag === "table" || HEADING_LEVELS[tag] !== undefined;
+  });
+  if (structural.length === 0) return null;
+
+  const strayText = kids.some(
+    (node) => isText(node) && node.data.trim() !== "",
+  );
+  const otherElements = elements.length - structural.length;
+  if (structural.length === 1 && !strayText && otherElements === 0) return null;
+
+  const parts: TextPart[] = [];
+  let flow: AnyNode[] = [];
+  const flush = () => {
+    const meaningful = flow.some(
+      (node) => isTag(node) || (isText(node) && node.data.trim() !== ""),
+    );
+    if (meaningful) {
+      parts.push({
+        kind: "flow",
+        html: flow.map((node) => nodeHtml($inner, node)).join(""),
+      });
+    }
+    flow = [];
+  };
+
+  for (const kid of kids) {
+    if (isTag(kid)) {
+      const tag = kid.tagName.toLowerCase();
+      const level = HEADING_LEVELS[tag];
+      if (level) {
+        flush();
+        parts.push({ kind: "title", level, html: nodeHtml($inner, kid) });
+        continue;
+      }
+      if (tag === "table") {
+        flush();
+        const $caption = $inner(kid).children("caption").first();
+        if ($caption.length > 0) {
+          parts.push(captionPart($inner, $caption));
+        }
+        parts.push({ kind: "table", html: nodeHtml($inner, kid) });
+        continue;
+      }
+    }
+    flow.push(kid);
+  }
+  flush();
+  return parts;
+}
+
+type TextPart =
+  | { kind: "title"; level: number; html: string }
+  | { kind: "table"; html: string }
+  | { kind: "flow"; html: string; note?: string };
+
+/**
+ * A table caption as the paragraph before its table, in the shape the
+ * paragraph editor keeps through an edit: `text-align` on the `<p>`, colour
+ * and size on a span inside it. Any other caption style is named in a note.
+ */
+function captionPart($inner: CheerioAPI, $caption: Cheerio<Element>): TextPart {
+  const style: ParagraphStyle = { textAlign: "", color: "", fontSize: "" };
+  const dropped: string[] = [];
+  for (const match of styleDeclarations($caption.attr("style"))) {
+    const name = match[1].toLowerCase();
+    const value = match[2].trim();
+    if (name === "text-align") style.textAlign = value;
+    else if (name === "color") style.color = value;
+    else if (name === "font-size") style.fontSize = value;
+    else dropped.push(name);
+  }
+  const $p = $inner("<p></p>").html($caption.html()!);
+  styleParagraph($inner, $p as Cheerio<Element>, style);
+  return {
+    kind: "flow",
+    html: $inner.html($p),
+    ...(dropped.length > 0
+      ? {
+          note: `Caption styles ${dropped.join(", ")} cannot be represented by a paragraph.`,
+        }
+      : {}),
+  };
+}
+
+/**
  * Resolve an `mj-text` to Title, Table, Menu or Paragraph by the shape of its
  * content — the reverse of the four renderers that all emit `mj-text`.
  *
@@ -485,14 +820,66 @@ function convertParagraph(
  * and narrowing the Title/Table shapes to compensate would break the common
  * case to serve the rare one. See §10 of the design.
  *
- * Paragraph is the terminal arm and always reachable, so this is total.
+ * A heading or table that shares the element with other content is several
+ * blocks, in source order (`mixedHeadingOrTable`). Paragraph is the terminal
+ * arm for everything else and always reachable, so this is total.
  */
 export function convertTextElement(
   $el: Cheerio<Element>,
   attrs: Attrs,
   ctx: ConvertContext,
-): Converted {
+): Converted[] {
   const html = $el.html() ?? "";
+  const mixed = mixedHeadingOrTable(html);
+  if (mixed) {
+    return mixed.map((part, index) => {
+      const partAttrs = attrsForSplitPart(attrs, index, mixed.length);
+      if (part.kind === "title") {
+        return convertTitle(part.html, partAttrs, part.level, ctx.cascade);
+      }
+      if (part.kind === "table") {
+        return convertTable(part.html, partAttrs, ctx.cascade);
+      }
+      const paragraph = convertParagraph(part.html, partAttrs, ctx);
+      return part.note
+        ? {
+            ...paragraph,
+            entry: {
+              ...paragraph.entry,
+              status: "approximated",
+              note: part.note,
+            },
+          }
+        : paragraph;
+    });
+  }
+  return [inferTextElement(html, attrs, ctx)];
+}
+
+/**
+ * Padding for one block of a split `mj-text`. The first block keeps the top,
+ * the last the bottom, and every block the horizontal padding. Longhands are
+ * folded into the shorthand so a later block cannot read the original top or
+ * bottom again.
+ */
+function attrsForSplitPart(attrs: Attrs, index: number, count: number): Attrs {
+  const padding = readBlockPadding(attrs);
+  const next: Attrs = { ...attrs };
+  delete next["padding-top"];
+  delete next["padding-right"];
+  delete next["padding-bottom"];
+  delete next["padding-left"];
+  const top = index === 0 ? padding.top : 0;
+  const bottom = index === count - 1 ? padding.bottom : 0;
+  next.padding = `${top}px ${padding.right}px ${bottom}px ${padding.left}px`;
+  return next;
+}
+
+function inferTextElement(
+  html: string,
+  attrs: Attrs,
+  ctx: ConvertContext,
+): Converted {
   const root = rootElements(html);
 
   if (root.count === 1 && HEADING_LEVELS[root.tag]) {
@@ -533,4 +920,64 @@ export function convertTextElement(
   }
 
   return convertParagraph(html, attrs, ctx);
+}
+
+/**
+ * The declarations of a style attribute as `[name, value]` pairs, in order:
+ * split on `;` outside strings and parentheses, with `/* … *\/` comments
+ * skipped, so a comment can't supply a declaration and a quoted `;` doesn't
+ * end one. One forward pass. Each entry is shaped like a regex match:
+ * `[1]` is the name as written, `[2]` the raw value.
+ */
+function styleDeclarations(
+  style: string | undefined,
+): Array<[string, string, string]> {
+  const text = style ?? "";
+  const parts: string[] = [];
+  let current = "";
+  let quote = "";
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      current += c;
+      // A backslash escapes the next character, an escaped quote included.
+      if (c === "\\" && i + 1 < text.length) current += text[++i];
+      else if (c === quote) quote = "";
+      continue;
+    }
+    if (c === "/" && text[i + 1] === "*") {
+      const end = text.indexOf("*/", i + 2);
+      if (end === -1) break;
+      // A comment still separates tokens: `ri/**/ght` isn't `right`.
+      current += " ";
+      i = end + 1;
+      continue;
+    }
+    // An escape outside a string is part of an identifier: `ACME\(Sans`
+    // opens no function and `O\'Brien` opens no string.
+    if (c === "\\" && i + 1 < text.length) {
+      current += c + text[++i];
+      continue;
+    }
+    if (c === '"' || c === "'") quote = c;
+    else if (c === "(") depth++;
+    else if (c === ")" && depth > 0) depth--;
+    else if (c === ";" && depth === 0) {
+      parts.push(current);
+      current = "";
+      continue;
+    }
+    current += c;
+  }
+  parts.push(current);
+  const out: Array<[string, string, string]> = [];
+  for (const part of parts) {
+    const colon = part.indexOf(":");
+    if (colon === -1) continue;
+    const name = part.slice(0, colon).trim();
+    if (!/^[-\w]+$/.test(name)) continue;
+    out.push([part, name, part.slice(colon + 1)]);
+  }
+  return out;
 }

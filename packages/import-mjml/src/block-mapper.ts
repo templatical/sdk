@@ -11,7 +11,7 @@ import {
   createImageBlock,
   createSpacerBlock,
 } from "@templatical/types";
-import type { Block, ButtonBlock, DividerBlock } from "@templatical/types";
+import type { Block, ButtonBlock } from "@templatical/types";
 import {
   parseAlignment,
   parseBorderStyle,
@@ -28,10 +28,14 @@ import {
 import {
   baseFields,
   convertHtmlFallback,
+  fallbackTagList,
+  imageHtml,
   mjmlHorizontalInset,
   isNewTab,
+  linkedHtml,
   readBorder,
   readBorderRadius,
+  readDividerWidth,
   warnForeignClasses,
   type ConvertContext,
   type Converted,
@@ -241,7 +245,27 @@ function convertButton(
   ctx: ConvertContext,
 ): Converted | null {
   const text = ($el.text() ?? "").trim();
-  if (!text) return null;
+  const markup = $el.html()!;
+  if (!text && !markup.trim()) return null;
+  // MJML permits HTML inside a button's link. A text label cannot carry an
+  // image (or non-text markup without a label), so keep that content and href.
+  if (
+    !text ||
+    $el.find("img,svg,picture,video,canvas,iframe,object,embed").length > 0
+  ) {
+    return {
+      block: createHtmlBlock({
+        content: linkedHtml(markup, attrs.href, attrs.target, ctx),
+        ...baseFields(attrs),
+      }),
+      entry: {
+        sourceTag: "mj-button",
+        templaticalBlockType: "html",
+        status: "approximated",
+        note: "Button HTML and link were kept; MJML button styling was not retained.",
+      },
+    };
+  }
 
   const backgroundColor = parseColor(attrs["background-color"]);
   const textColor = parseColor(attrs.color);
@@ -294,48 +318,41 @@ function convertButton(
   };
 }
 
-/**
- * `mj-divider`'s `width` as `DividerBlock.width`. A percentage is a share of
- * the column and stays one, to two decimals within 0–100%. `100%`, and a px
- * width that reaches `lineWidth`, span the line's whole box, which is
- * `"full"`. A clamped or unreadable value pushes a note.
- *
- * It reads a sign, which `parsePercent` does not, so a negative value is
- * clamped to 0 and reported instead of being dropped.
- */
-function readDividerWidth(
-  value: string | undefined,
-  lineWidth: number,
-  notes: string[],
-): DividerBlock["width"] {
-  const raw = (value ?? "").trim();
-  if (!raw) return "full";
+/** Static HTML keeps carousel images visible when the renderer compiles MJML. */
+function convertCarousel(
+  $el: Cheerio<Element>,
+  attrs: Attrs,
+  ctx: ConvertContext,
+): Converted | null {
+  const images = $el.children("mj-carousel-image").toArray();
+  if (images.length === 0) return null;
 
-  const match = /^(-?\d+(?:\.\d+)?)\s*(px|%)?$/i.exec(raw);
-  if (!match) {
-    notes.push(
-      `Divider width "${raw}" could not be read; imported as full width.`,
-    );
-    return "full";
-  }
-  const parsed = parseFloat(match[1]);
-
-  if (match[2] === "%") {
-    const percent = Math.min(100, Math.max(0, parsed));
-    if (percent !== parsed) {
-      notes.push(`Divider width ${raw} was clamped to ${percent}%.`);
+  const fragments: string[] = [];
+  let omitted = 0;
+  for (const image of images) {
+    const imageAttrs = resolveAttributes(ctx.$(image), ctx.cascade);
+    const src = imageAttrs.src?.trim();
+    if (!src) {
+      omitted++;
+      continue;
     }
-    // Two decimals keep the value inside `DividerPercentWidth`'s pattern,
-    // which a float printed in exponent form would leave.
-    const share = Math.round(percent * 100) / 100;
-    return share === 100 ? "full" : `${share}%`;
+    fragments.push(imageHtml(imageAttrs, ctx, true));
   }
 
-  const px = Math.max(0, Math.round(parsed));
-  if (px !== Math.round(parsed)) {
-    notes.push(`Divider width ${raw} was clamped to 0px.`);
-  }
-  return px >= lineWidth ? "full" : px;
+  if (fragments.length === 0) return null;
+  const note = `Carousel interaction has no Templatical equivalent; its ${fragments.length} images were kept as static HTML.${omitted > 0 ? ` ${omitted} image(s) without src were omitted.` : ""}`;
+  return {
+    block: createHtmlBlock({
+      content: fragments.join(""),
+      ...baseFields(attrs),
+    }),
+    entry: {
+      sourceTag: "mj-carousel",
+      templaticalBlockType: "html",
+      status: "approximated",
+      note,
+    },
+  };
 }
 
 /**
@@ -392,16 +409,28 @@ function convertSpacer(attrs: Attrs): Block {
 }
 
 /**
+ * One element's conversions as a list. An `mj-text` that holds a heading or
+ * table beside other content is several blocks; every other element is one.
+ */
+export function listConverted(
+  converted: Converted | Converted[] | null,
+): Converted[] {
+  if (converted == null) return [];
+  return Array.isArray(converted) ? converted : [converted];
+}
+
+/**
  * Convert one MJML element to a Templatical block.
  *
  * Returns `null` for an element that produces nothing *and* warrants no report
  * entry — an image with no `src`, a button with no label. A `Converted` whose
- * `block` is null is a *skip*, which does get an entry.
+ * `block` is null is a *skip*, which does get an entry. An array is an
+ * `mj-text` split into several blocks, in source order.
  */
 export function convertElement(
   $el: Cheerio<Element>,
   ctx: ConvertContext,
-): Converted | null {
+): Converted | Converted[] | null {
   const tag = tagOf($el[0]);
   if (!tag) return null;
 
@@ -422,7 +451,8 @@ export function convertElement(
   }
 
   if (tag === "mj-text") {
-    return convertTextElement($el, attrs, ctx);
+    const parts = convertTextElement($el, attrs, ctx);
+    return parts.length === 1 ? parts[0]! : parts;
   }
 
   if (tag === "mj-social") {
@@ -475,26 +505,33 @@ export function convertElement(
   }
 
   if (NO_EQUIVALENT_TAGS.has(tag)) {
+    if (tag === "mj-carousel") {
+      const carousel = convertCarousel($el, attrs, ctx);
+      if (carousel) return carousel;
+    }
     return {
       block: convertHtmlFallback($el, ctx, attrs),
       entry: {
         sourceTag: tag,
         templaticalBlockType: "html",
         status: "html-fallback",
-        note: `<${tag}> has no Templatical block equivalent; the original markup is preserved.`,
+        note: `<${tag}> has no Templatical block equivalent; flattened ${fallbackTagList($el)} into HTML.`,
       },
     };
   }
 
   if (STRUCTURAL_TAGS.has(tag)) return null;
 
+  const flattened = fallbackTagList($el);
   return {
     block: convertHtmlFallback($el, ctx, attrs),
     entry: {
       sourceTag: tag,
       templaticalBlockType: "html",
       status: "html-fallback",
-      note: `<${tag}> is not a known MJML element (a custom component?); the original markup is preserved.`,
+      note: flattened
+        ? `<${tag}> is not a known MJML element (a custom component?); flattened ${flattened} into HTML.`
+        : `<${tag}> is not an MJML element; its HTML markup was preserved.`,
     },
   };
 }
