@@ -46,7 +46,10 @@ export default defineConfig({
   webServer: {
     // The fixture's own Vite, not `pnpm --dir … exec vite`: the consumer is an
     // npm project outside the workspace, and pnpm reinstalls it first.
-    command: `node ./packages/editor/scripts/e2e-consumer-prepare.mjs && cd "${CONSUMER_ROOT}" && node node_modules/vite/bin/vite.js --port ${PORT} --strictPort`,
+    // `vite preview` serves the consumer's production build, which the prepare
+    // step makes. The dev server never runs Rollup, so it hid a Vite 6 build
+    // that narrowed the editor's liquidjs import and broke every custom block.
+    command: `node ./packages/editor/scripts/e2e-consumer-prepare.mjs && cd "${CONSUMER_ROOT}" && node node_modules/vite/bin/vite.js preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     // Pack + install can take 30–60s on a cold cache.

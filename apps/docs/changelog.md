@@ -15,6 +15,144 @@ Installing or upgrading is covered in [Installation](/getting-started/installati
 
 ::: v-pre
 
+## 0.64.1
+
+<time datetime="2026-12-04">2026-12-04</time>
+
+### Fixes and improvements
+
+**Fix `@templatical/import-topol` defects found in a full review of the package:**
+
+`@templatical/import-topol`
+
+- A fully transparent `rgba()` colour is unset and a partly transparent one keeps its `rgba()` string; an unreadable alpha is unset, and every zero-alpha spelling gives a button a `transparent` fill instead of the default dark one.
+- Named colours and social platforms ignore inherited keys, so a source `constructor` key changes nothing.
+- Tag padding defaults (`mj-text`, `mj-button` and the rest) apply to every leaf, with the node's own padding winning.
+- A paragraph keeps its node's `align` and `color`: alignment on its block elements (`justify` kept), colour on a span around each text run, without splitting a merge tag, comment or CDATA or overriding the content's own declaration.
+- Two headings of one level import as a paragraph, and numeric character references in labels decode.
+- A row that matches a preset but doesn't total 100% is reported `approximated`.
+- When the source's primary language key isn't a language tag, the fallback language's translations become the base fields instead of being dropped.
+
+**Fix `@templatical/import-chamaileon` defects found in a full review of the package:**
+
+`@templatical/import-chamaileon`
+
+- Named colours, social platforms and the normalized style maps ignore inherited keys, so a source `constructor` or `__proto__` key changes nothing.
+- A fully transparent `rgba()` colour is unset; a partly transparent one keeps its `rgba()` string instead of turning opaque.
+- Two headings of one level import as a paragraph, and a heading attribute holding `>` no longer leaks into the title.
+- A `<br>` or block edge in a button label keeps the words apart.
+- A lone box copies only a real fill onto its section; its padding, radius or a background image the section can't keep is reported, including a box with nothing to flatten.
+- A long line-height note is truncated, and a non-string node type is reported as a string.
+
+**Fix `@templatical/import-stripo` defects found in a full review of the package:**
+
+`@templatical/import-stripo`
+
+- In plugin (editor) HTML, stripes with and without an `esd-structure` convert in document order, so a footer stripe holding only a labelled button is kept beside a structured header.
+- A frame's unlabelled content beside a labelled block imports too, in source order, each with a report entry.
+- An `esd-hidden` frame is excluded and reported `skipped` instead of being re-imported by the structure fallback scan.
+- In compiled HTML, a `td.es-content` stripe with a nested content table and no `es-content-body` converts instead of being dropped.
+- Beside a labelled block or a hidden part, unlabelled content keeps its paragraph boundaries, and escaped text such as `&lt;img&gt;` stays text.
+- A labelled block inside a hidden part no longer splits the visible element around it, so that element keeps its own markup. An element that held only hidden parts imports nothing, while a video or link whose only text was hidden is kept.
+
+**Fix `@templatical/media-library` defects found in a full review of the package (the editor embeds its media picker):**
+
+`@templatical/editor` · `@templatical/media-library`
+
+- An upload batch stores every file in the folder and template selected when it started, even if you navigate away or the template changes while it waits; batches dropped while one runs are queued and run in order with their own progress; a finished upload appears in the list only while its folder is still shown; and nothing runs after the library is closed.
+- Standalone `init()` / `unmount()`: an instance's own `unmount()` tears down only that instance, and `unmount()` while `init()` is still loading cancels it, so the library doesn't mount after teardown.
+- Every button declares `type="button"`, so the library's buttons no longer submit a `<form>` the host mounted it in.
+- Enter or Space on a focused button inside a grid row, the edit dialog or the import dialog activates that button instead of the row's or dialog's shortcut.
+- The grid loads the next page when the end of the list stays visible after a short page. A failed page is retried when the end of the list scrolls out and back in, never in a loop.
+- The edit dialog recovers from a failed save instead of staying stuck, and after a file is replaced the submitted crop becomes the baseline, so a crop changed during the save is still sent on retry. A max size changed or cleared during that save makes the retry export again.
+- The replace dialog can't be closed while a replacement is running.
+
+**Fix two `@templatical/editor` defects that appear only in an app's Vite 6 production build:**
+
+`@templatical/editor`
+
+- Custom blocks render again. Vite 6 narrowed the editor's `liquidjs` import to `parseAndRender`, so every custom block showed `Render error: <type>` on the canvas and in `toMjml()` / `toHtml()` output, with `TypeError: e.Liquid is not a constructor` in the console.
+- Without `@templatical/quality` installed, the editor no longer logs `TypeError: lintTemplate is not a function` when lint options change (for example on `setContent()`). Vite's build resolves the omitted optional peer to an empty module, which the editor now treats like a missing package: the Issues panel stays off.
+
+**`strings import` applies the last entry with text when a strings file lists the same field more than once, instead of aborting the whole import on the second entry's precondition. An entry without text never replaces a translation; it is reported as skipped.**
+
+`@templatical/template-tools`
+
+**Fix `@templatical/types` defects found in a full review of the package:**
+
+`@templatical/editor` · `@templatical/types`
+
+- Templates created from one `templateDefaults` object no longer share its nested settings: adding a locale to one template no longer adds it to the others or to the defaults.
+- Section block defaults give copied child blocks fresh ids, so two sections inserted from the same defaults no longer contain blocks with duplicate ids. A section created with `columns` and no `children` gets one empty column per column of the layout, instead of a single column.
+- A font family name containing `"` is written with the CSS escape `\22 `, so it can't end a double-quoted `style` attribute. Before, `@templatical/import-html` and `@templatical/import-unlayer` wrote it unescaped into imported markup.
+- `updateBlockLocale` rejects a section `wrapper` override for a section that already sits inside a wrapper, as `updateBlock` already did.
+- `invertOperations` builds its undo guard from the keys an update actually applied, so an update with a `set` entry whose value is `undefined` no longer makes undo fail.
+- `localeStrings` returns `targets`, each string's stored translation at extraction, as plain JSON. Pass it to `applyLocaleStrings` and a translation edited while the provider worked is rejected as `target_changed` instead of being overwritten by the late response; the editor passes it. Without `targets`, `applyLocaleStrings` behaves as before.
+- `localeStrings` keeps a field's base text eligible when a parent override keeps that text and changes only something else, such as a link.
+- A protected term masked in an HTML attribute must stay in that attribute; a translation that moves it into text is rejected as `tags_changed`.
+- A merge-tag syntax regex with the `u` or `v` flag that matches an empty string no longer hangs extraction before an emoji.
+
+**Fix template-tools defects found in a full review of the package:**
+
+`@templatical/import-stripo` · `@templatical/template-tools`
+
+- `validate` reports a section column that isn't an array (`children: [null]`) instead of skipping it, and a block `type` that names an inherited object key (`toString`) gets the unknown-type error instead of a crash.
+- `custom-block validate` no longer reports a false `liquid.unknown-item-key` when a nested `for` loop rebinds the outer loop's variable; the nested loop's `{% else %}` branch is still checked in the outer scope.
+- `strings import` accepts `ul`, `ol` and `li` in a translation when the default uses the same tag, so a list default round-trips. A list the default doesn't have is still rejected.
+- Piped output is no longer cut off: the CLI sets the exit code and lets stdout drain instead of exiting at once, which truncated a large `render` result at 64 KiB.
+- A value flag given no operand, or followed by another option (`--cwd` at the end, `--format --json`), is a usage error (exit 2) naming the flag, instead of silently using the default; `edit` with a trailing `--cwd` edited the current directory. Write a value that starts with `-` as `--flag=value`.
+- `edit` writes the template through a temporary file in the same directory and renames it into place, so a failed write no longer leaves an empty or partial template. The replacement keeps the file's permissions (the temporary file is created owner-only, so other users never see the new contents early), and a symbolic link is written through to its target instead of being replaced by a regular file.
+- `import` detects Stripo from real `class` attributes (not `data-class`, and unquoted values count), classifies JSON exports from the parsed object so a class name inside a JSON string isn't read as Stripo, and treats a `.json` file that isn't valid JSON as undetected.
+- `@templatical/import-stripo`'s `detectStripoKind` reads unquoted `class` values and no longer reads `data-class` as `class`, matching how the template-tools CLI routes a file to the Stripo converter.
+
+**Fix three `templatical live` defects found in a full review of the live-mode code:**
+
+`@templatical/template-tools`
+
+- With `--fetch`, a busy preferred port no longer sends the recipe's request twice. The bridge now binds its port first and runs the first fetch once, and every request waits for that fetch, so a page still never loads the sheet without the fetched state. Before, the port fallback started a second bridge, and both sent the request; a recipe that uses `POST` hit the endpoint twice.
+- Editing a note (`PUT /annotations/<id>`) finds the note after the request body arrives. A `DELETE` of an earlier note, or a reload that consumes notes, landing while the body was in flight made the edit overwrite another note or leave an empty slot in the list. A note consumed that way now answers `404`.
+- `--port` must be a whole number from 0 to 65535. Any other value is a usage error (exit 2) with a message naming the flag, instead of Node's raw `ERR_SOCKET_BAD_PORT`.
+
+**Fix five renderer defects found in a full-package review:**
+
+`@templatical/editor` · `@templatical/import-mjml` · `@templatical/renderer` · `@templatical/types`
+
+- A paragraph's `paragraphSpacing` that isn't a finite number now renders with the built-in gap. A string value used to be written into `<mj-style>` unescaped, which could close it and add markup even with `allowHtmlBlocks: false`.
+- A fractional `paragraphSpacing` (for example `4.5`, which the editor's spacing field accepts) now renders at its exact value under the class `tpl-rich-text-4_5`. The old class `tpl-rich-text-4.5` was an invalid selector, so no rule ever matched it and the gap fell back to MJML's 13px paragraph margin. It was never a working contract, so this is a fix, not a breaking change: integer gaps keep their classes (`tpl-rich-text-8`), and a custom paragraph renderer that calls `richTextGapClass` gets the new form automatically. `@templatical/import-mjml` reads both `tpl-rich-text-4_5` and the older `tpl-rich-text-4.5` back as a gap of 4.5.
+- `resolveParagraphGap` moves to `@templatical/types`; `@templatical/renderer` still exports it. The editor canvas now uses it too, so a stored gap that isn't a finite number draws the built-in gap on the canvas, as it renders in the email.
+- A menu block's `color` goes through `escapeCssValue`, like every other CSS-valued attribute, so a `;` in it can no longer add a CSS declaration.
+- A decorative image no longer emits `role="presentation"` on `mj-image`. MJML accepts no `role` there: soft validation dropped it, and `validationLevel: "strict"` threw. The empty `alt` still marks the image decorative.
+- A custom-block stylesheet keeps a `<` that opens no tag, so range media queries such as `@media (width < 600px)` match. A `<` that could open a tag is still rewritten: before a letter, the letter becomes its CSS escape (`(400px<width)` → `(400px<\77 idth)`, still the same query), and before `/`, `!` or `?` the `<` becomes `\3c `. A stylesheet still can't close its `<mj-style>`.
+
+**Fix Unlayer import gaps found in a whole-package review:**
+
+`@templatical/import-unlayer`
+
+- `hideDesktop` / `hideMobile` on a content block or row now map to `Block.visibility`; they were dropped.
+- A Lexical link whose URL fails `isSafeHtmlUrl` keeps its text without the link, and the entry is `approximated` with a warning naming the URL.
+- An ordered list keeps its `start` number.
+- Menu translations match items by `key` when every item has a unique one, instead of by position.
+- A translation overrides only the fields the importer maps; a translation that isn't an object is dropped with a warning.
+- Paragraph styles are validated and encoded before they are written into the `style` attribute.
+- A tiny percentage image width keeps at least 1px, a non-finite px width takes the fallback, social platforms ignore inherited object keys, and a form emits no block.
+- A node or row with no `values` imports instead of throwing.
+
+**Fix `@templatical/quality` defects found in a full review of the package:**
+
+`@templatical/quality`
+
+- `img-alt-is-filename` no longer reads descriptive alt text that starts with "Screenshot of" or "Untitled" as a file name.
+- `img-linked-no-context` normalizes alt text to NFC before splitting it, so decomposed accents and `İ` no longer cause false positives.
+- `text-justified` detects `text-align: justify !important`.
+- `link-text-domain-mismatch` no longer reads product or file names such as `Node.js` or `report.pdf` as a domain.
+- `url-shortener` normalizes custom `shortenerHosts` entries (case and a leading `www.`).
+- `malformed-mailto` decodes percent-escapes before checking and accepts a merge-tag recipient such as `{{ email }}`; a bad escape is malformed.
+- `unsupported-protocol` no longer reports `localhost:3000/path`, `example.com:8080` or a Windows drive path as a scheme.
+- `malformed-tel` reports a `tel:` URI with no digit (`tel:+`).
+- Every message registry falls back to English for an inherited key such as `constructor`.
+- The alt-text length suggestion says "at most" in German, Polish and Turkish, matching the rule's inclusive limit.
+- The compatibility client-list summary uses the full locale for list formatting and each locale's own "more" text.
+
 ## 0.64.0
 
 <time datetime="2026-11-30">2026-11-30</time>

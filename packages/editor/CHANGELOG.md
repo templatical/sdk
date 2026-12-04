@@ -1,5 +1,50 @@
 # @templatical/editor
 
+## 0.64.1
+
+### Patch Changes
+
+- 69d2606: Fix two `@templatical/editor` defects that appear only in an app's Vite 6 production build:
+
+  - Custom blocks render again. Vite 6 narrowed the editor's `liquidjs` import to `parseAndRender`, so every custom block showed `Render error: <type>` on the canvas and in `toMjml()` / `toHtml()` output, with `TypeError: e.Liquid is not a constructor` in the console.
+  - Without `@templatical/quality` installed, the editor no longer logs `TypeError: lintTemplate is not a function` when lint options change (for example on `setContent()`). Vite's build resolves the omitted optional peer to an empty module, which the editor now treats like a missing package: the Issues panel stays off.
+
+- 6155e8a: Fix `@templatical/media-library` defects found in a full review of the package (the editor embeds its media picker):
+
+  - An upload batch stores every file in the folder and template selected when it started, even if you navigate away or the template changes while it waits; batches dropped while one runs are queued and run in order with their own progress; a finished upload appears in the list only while its folder is still shown; and nothing runs after the library is closed.
+  - Standalone `init()` / `unmount()`: an instance's own `unmount()` tears down only that instance, and `unmount()` while `init()` is still loading cancels it, so the library doesn't mount after teardown.
+  - Every button declares `type="button"`, so the library's buttons no longer submit a `<form>` the host mounted it in.
+  - Enter or Space on a focused button inside a grid row, the edit dialog or the import dialog activates that button instead of the row's or dialog's shortcut.
+  - The grid loads the next page when the end of the list stays visible after a short page. A failed page is retried when the end of the list scrolls out and back in, never in a loop.
+  - The edit dialog recovers from a failed save instead of staying stuck, and after a file is replaced the submitted crop becomes the baseline, so a crop changed during the save is still sent on retry. A max size changed or cleared during that save makes the retry export again.
+  - The replace dialog can't be closed while a replacement is running.
+
+- a9a0166: Fix five renderer defects found in a full-package review:
+
+  - A paragraph's `paragraphSpacing` that isn't a finite number now renders with the built-in gap. A string value used to be written into `<mj-style>` unescaped, which could close it and add markup even with `allowHtmlBlocks: false`.
+  - A fractional `paragraphSpacing` (for example `4.5`, which the editor's spacing field accepts) now renders at its exact value under the class `tpl-rich-text-4_5`. The old class `tpl-rich-text-4.5` was an invalid selector, so no rule ever matched it and the gap fell back to MJML's 13px paragraph margin. It was never a working contract, so this is a fix, not a breaking change: integer gaps keep their classes (`tpl-rich-text-8`), and a custom paragraph renderer that calls `richTextGapClass` gets the new form automatically. `@templatical/import-mjml` reads both `tpl-rich-text-4_5` and the older `tpl-rich-text-4.5` back as a gap of 4.5.
+  - `resolveParagraphGap` moves to `@templatical/types`; `@templatical/renderer` still exports it. The editor canvas now uses it too, so a stored gap that isn't a finite number draws the built-in gap on the canvas, as it renders in the email.
+  - A menu block's `color` goes through `escapeCssValue`, like every other CSS-valued attribute, so a `;` in it can no longer add a CSS declaration.
+  - A decorative image no longer emits `role="presentation"` on `mj-image`. MJML accepts no `role` there: soft validation dropped it, and `validationLevel: "strict"` threw. The empty `alt` still marks the image decorative.
+  - A custom-block stylesheet keeps a `<` that opens no tag, so range media queries such as `@media (width < 600px)` match. A `<` that could open a tag is still rewritten: before a letter, the letter becomes its CSS escape (`(400px<width)` → `(400px<\77 idth)`, still the same query), and before `/`, `!` or `?` the `<` becomes `\3c `. A stylesheet still can't close its `<mj-style>`.
+
+- 7f72b89: Fix `@templatical/types` defects found in a full review of the package:
+
+  - Templates created from one `templateDefaults` object no longer share its nested settings: adding a locale to one template no longer adds it to the others or to the defaults.
+  - Section block defaults give copied child blocks fresh ids, so two sections inserted from the same defaults no longer contain blocks with duplicate ids. A section created with `columns` and no `children` gets one empty column per column of the layout, instead of a single column.
+  - A font family name containing `"` is written with the CSS escape `\22 `, so it can't end a double-quoted `style` attribute. Before, `@templatical/import-html` and `@templatical/import-unlayer` wrote it unescaped into imported markup.
+  - `updateBlockLocale` rejects a section `wrapper` override for a section that already sits inside a wrapper, as `updateBlock` already did.
+  - `invertOperations` builds its undo guard from the keys an update actually applied, so an update with a `set` entry whose value is `undefined` no longer makes undo fail.
+  - `localeStrings` returns `targets`, each string's stored translation at extraction, as plain JSON. Pass it to `applyLocaleStrings` and a translation edited while the provider worked is rejected as `target_changed` instead of being overwritten by the late response; the editor passes it. Without `targets`, `applyLocaleStrings` behaves as before.
+  - `localeStrings` keeps a field's base text eligible when a parent override keeps that text and changes only something else, such as a link.
+  - A protected term masked in an HTML attribute must stay in that attribute; a translation that moves it into text is rejected as `tags_changed`.
+  - A merge-tag syntax regex with the `u` or `v` flag that matches an empty string no longer hangs extraction before an emoji.
+
+- Updated dependencies [dd1621c]
+- Updated dependencies [a9a0166]
+  - @templatical/quality@0.64.1
+  - @templatical/renderer@0.64.1
+
 ## 0.64.0
 
 ### Minor Changes
