@@ -4,6 +4,7 @@ import {
   writeFileSync,
   readFileSync,
   readdirSync,
+  existsSync,
   rmSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -134,9 +135,14 @@ describe("dist/bundle-stats.json", () => {
       .map((f) => f.slice(0, -3));
 
   it("leaves out every non-English locale chunk of the editor and media-library", () => {
-    const stats = JSON.parse(
-      readFileSync(join(DIST, "bundle-stats.json"), "utf8"),
-    );
+    // Built artifact: CI's test job downloads the build job's dist.
+    const file = join(DIST, "bundle-stats.json");
+    if (!existsSync(file)) {
+      throw new Error(
+        "dist/bundle-stats.json not found. Run `pnpm --filter @templatical/editor run build` before running this test.",
+      );
+    }
+    const stats = JSON.parse(readFileSync(file, "utf8"));
     const others = [
       ...localeCodes("editor"),
       ...localeCodes("media-library"),
