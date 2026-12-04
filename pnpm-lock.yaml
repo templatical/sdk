@@ -343,8 +343,8 @@ importers:
         specifier: ^1.5.7
         version: 1.5.7
       '@lucide/vue':
-        specifier: ^1.84.0
-        version: 1.84.0(vue@3.5.46(typescript@6.0.3))
+        specifier: ^1.85.0
+        version: 1.85.0(vue@3.5.46(typescript@6.0.3))
       '@templatical/ai-kit':
         specifier: workspace:*
         version: link:../../packages/ai-kit
@@ -482,8 +482,8 @@ importers:
         version: link:../renderer
     devDependencies:
       '@lucide/vue':
-        specifier: ^1.84.0
-        version: 1.84.0(vue@3.5.46(typescript@6.0.3))
+        specifier: ^1.85.0
+        version: 1.85.0(vue@3.5.46(typescript@6.0.3))
       '@templatical/core':
         specifier: workspace:*
         version: link:../core
@@ -746,8 +746,8 @@ importers:
   packages/media-library:
     dependencies:
       '@lucide/vue':
-        specifier: ^1.84.0
-        version: 1.84.0(vue@3.5.46(typescript@6.0.3))
+        specifier: ^1.85.0
+        version: 1.85.0(vue@3.5.46(typescript@6.0.3))
       '@templatical/types':
         specifier: workspace:*
         version: link:../types
@@ -1367,8 +1367,8 @@ packages:
   '@lezer/lr@1.4.13':
     resolution: {integrity: sha512-Ez6qF9rXdnR/7hTcA6kHq1uTcPV+17hyUFjiHBVYNi0a81TgbkC0SwiNvxcuUMkvX7phuhTHo+QAXh9L2kjGdg==}
 
-  '@lucide/vue@1.84.0':
-    resolution: {integrity: sha512-vZ3zqp8djXeuphloLxcFuQ2ehHdorPBIHXUy6H70Z62zxUoufQOqqo+pFyQRgMiZSvVtr5oCUeF45WynvBJfbw==}
+  '@lucide/vue@1.85.0':
+    resolution: {integrity: sha512-y8KW08BgJqxE0TZOWihjWB8Ku5M/m/Odto2q7rdhXsxb7OhJrMWkNKYcz3zb4xZE0S+U2cOHFwZ/NYER/W5Crg==}
     peerDependencies:
       vue: '>=3.0.1'
 
@@ -5032,7 +5032,7 @@ snapshots:
     dependencies:
       '@lezer/common': 1.5.7
 
-  '@lucide/vue@1.84.0(vue@3.5.46(typescript@6.0.3))':
+  '@lucide/vue@1.85.0(vue@3.5.46(typescript@6.0.3))':
     dependencies:
       vue: 3.5.46(typescript@6.0.3)
 
