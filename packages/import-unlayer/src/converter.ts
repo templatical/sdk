@@ -29,6 +29,7 @@ import type {
 } from "./types";
 import {
   convertContent,
+  visibilityFrom,
   DEFAULT_BODY_WIDTH,
   FALLBACK_TEXT_COLOR,
   skippedContentEntry,
@@ -172,9 +173,13 @@ function convertColumnContents(
       entries.push(skipped);
       continue;
     }
-    const { block, entry } = convertContent(content, warnings, context);
-    blocks.push(block);
-    entries.push(entry);
+    const converted = convertContent(content, warnings, context);
+    if (!converted.block) {
+      entries.push(converted.entry);
+      continue;
+    }
+    blocks.push(converted.block);
+    entries.push(converted.entry);
   }
 
   return blocks;
@@ -281,9 +286,11 @@ function processRow(
   }
 
   const paint = resolveRowPaint(row, settings.width, warnings);
+  const visibility = visibilityFrom(row.values ?? {});
 
   const section = createSectionBlock({
     columns: layout,
+    ...(visibility ? { visibility } : {}),
     ...(resolved.columnWidths ? { columnWidths: resolved.columnWidths } : {}),
     children,
     styles: {
@@ -299,19 +306,31 @@ function processRow(
   });
 
   const languages = row.values?._languages as
-    Record<string, UnlayerRow["values"]> | undefined;
-  for (const [code, values] of Object.entries(languages ?? {})) {
+    Record<string, unknown> | undefined;
+  for (const [code, raw] of Object.entries(languages ?? {})) {
     const locale = localeTag(code, warnings);
     if (!locale) continue;
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+      warn(
+        warnings,
+        `Dropped language "${locale}" on row: the translation is not an object.`,
+      );
+      continue;
+    }
+    const values = raw as UnlayerRow["values"];
     if (values.backgroundImage?.url !== undefined) {
       const backgroundImage = {
         ...row.values?.backgroundImage,
         ...values.backgroundImage,
       };
       const translatedIsBand = backgroundImage.fullWidth !== false;
-      const imagePath = translatedIsBand
+      // A language URL follows the source image's block; an image without a
+      // source uses its own fullWidth setting.
+      let imagePath = translatedIsBand
         ? "wrapper.backgroundImage"
         : "backgroundImage";
+      if (paint.wrapper?.backgroundImage) imagePath = "wrapper.backgroundImage";
+      if (paint.backgroundImage) imagePath = "backgroundImage";
       if (
         typeof backgroundImage.url === "string" &&
         backgroundImage.url.trim() === ""
@@ -325,7 +344,17 @@ function processRow(
         );
         if (read) {
           warnings.push(...read.notes);
+          // A locale path cannot create a missing parent, so seed the band
+          // wrapper before its nested image and full-width overrides.
+          if (
+            translatedIsBand &&
+            imagePath === "wrapper.backgroundImage" &&
+            !section.wrapper
+          )
+            set(section, locale, "wrapper", {});
           set(section, locale, imagePath, read.image);
+          if (translatedIsBand && imagePath === "wrapper.backgroundImage")
+            set(section, locale, "wrapper.fullWidth", true);
         } else if (typeof backgroundImage.url !== "string")
           warn(
             warnings,

@@ -86,7 +86,15 @@ export function useBlockRegistry(): UseBlockRegistryReturn {
 
     try {
       // The shared factory keeps editor, CLI and headless block output equal.
-      const engine = createCustomBlockLiquid(await import("liquidjs"));
+      // The module goes through `.then()` so a consumer's bundler sees the
+      // whole namespace in use. Minified as `f(await import(x)).y`, Vite 6's
+      // dynamic-import tree-shaking read it as `(await import(x)).y` and kept
+      // only `parseAndRender`, so `Liquid` arrived undefined and every custom
+      // block rendered as an error. Guarded by the consumer smoke
+      // (tests/e2e-consumer/custom-block.spec.ts) and bundle-topology.test.ts.
+      const engine = await import("liquidjs").then((liquidjs) =>
+        createCustomBlockLiquid(liquidjs),
+      );
 
       return await engine.parseAndRender(
         definition.template,

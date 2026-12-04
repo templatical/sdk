@@ -1,5 +1,13 @@
 # @templatical/import-beefree
 
+## 0.64.1
+
+### Patch Changes
+
+- Updated dependencies [a9a0166]
+- Updated dependencies [7f72b89]
+  - @templatical/types@0.64.1
+
 ## 0.64.0
 
 ### Patch Changes

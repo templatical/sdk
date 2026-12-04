@@ -114,6 +114,11 @@ export function useTemplateLint(
       // to avoid mutating dead refs and to avoid leaking a watcher that
       // destroy() can no longer reach.
       if (destroyed) return;
+      // A consumer's Vite production build resolves the omitted optional peer
+      // to an empty module rather than failing the import.
+      if (typeof mod.lintTemplate !== "function") {
+        throw new TypeError("@templatical/quality has no lintTemplate export");
+      }
       loaded.value = {
         lintTemplate: mod.lintTemplate,
       };
