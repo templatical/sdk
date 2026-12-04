@@ -56,12 +56,37 @@ export function withCollaborativeSave(
         : remember(await provider.load(id));
     },
   };
-  return new Proxy(provider, {
-    get(target, key) {
-      if (key === "load" || key === "create" || key === "save")
-        return overrides[key];
-      const value = Reflect.get(target, key, target);
-      return typeof value === "function" ? value.bind(target) : value;
+  // The proxy's own target is a fresh object, never the provider: a frozen
+  // provider's non-configurable properties would make the `get` trap throw
+  // when it returns an override instead of the stored function. Every
+  // member is still read from the provider, and methods are bound to it so
+  // class providers keep their receiver and private fields.
+  const isOverride = (key: PropertyKey): key is "load" | "create" | "save" =>
+    key === "load" || key === "create" || key === "save";
+  return new Proxy({} as TemplatesProvider, {
+    get(_target, key) {
+      if (isOverride(key)) return overrides[key];
+      const value = Reflect.get(provider, key, provider);
+      return typeof value === "function" ? value.bind(provider) : value;
+    },
+    has(_target, key) {
+      return isOverride(key) || Reflect.has(provider, key);
+    },
+    ownKeys() {
+      return [
+        ...new Set([...Reflect.ownKeys(provider), "load", "create", "save"]),
+      ];
+    },
+    getOwnPropertyDescriptor(_target, key) {
+      if (!isOverride(key) && !Object.hasOwn(provider, key)) return undefined;
+      return {
+        value: isOverride(key)
+          ? overrides[key]
+          : Reflect.get(provider, key, provider),
+        writable: false,
+        enumerable: true,
+        configurable: true,
+      };
     },
   });
 }

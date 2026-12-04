@@ -7,7 +7,7 @@ import { useDataSourceFetch } from "@templatical/core";
 import type { CustomBlock, CustomBlockField } from "@templatical/types";
 import { CircleAlert, RefreshCw } from "@lucide/vue";
 import { computed, inject } from "vue";
-import { CUSTOM_BLOCK_DEFINITIONS_KEY } from "../../keys";
+import { CUSTOM_BLOCK_DEFINITIONS_KEY, EDITOR_KEY } from "../../keys";
 import { resolveFieldComponent } from "./fields";
 
 const props = defineProps<{
@@ -29,9 +29,27 @@ const definition = computed(() =>
 
 const blockRef = computed(() => props.block);
 const aliveFlag = useAliveFlag();
-// The toolbar is not remounted when another custom block is selected, and
-// only one fetch can be in flight, so the id captured at click is enough.
-let fetchBlockId = "";
+const editor = inject(EDITOR_KEY, null);
+// The toolbar stays mounted when another custom block is selected, when a
+// load brings a document that has the same block id, and when the language
+// changes, so a fetch applies only to the block, document and language it
+// started in. Only one fetch can be in flight.
+let fetchStart: {
+  blockId: string;
+  locale: string | null;
+  templateId: string | null;
+  loadVersion: number | undefined;
+} | null = null;
+
+function sameAsFetchStart(): boolean {
+  return (
+    fetchStart !== null &&
+    props.block.id === fetchStart.blockId &&
+    (editor?.activeLocale?.value ?? null) === fetchStart.locale &&
+    (editor?.state?.template?.id ?? null) === fetchStart.templateId &&
+    editor?.loadVersion?.value === fetchStart.loadVersion
+  );
+}
 
 const {
   isFetching,
@@ -43,14 +61,19 @@ const {
   definition,
   block: blockRef,
   onUpdate: (fieldValues, fetched) => {
-    if (!aliveFlag.alive || props.block.id !== fetchBlockId) return;
+    if (!aliveFlag.alive || !sameAsFetchStart()) return;
     emit("updateFieldValues", fieldValues);
     emit("updateDataSourceFetched", fetched);
   },
 });
 
 function fetchData(): Promise<void> {
-  fetchBlockId = props.block.id;
+  fetchStart = {
+    blockId: props.block.id,
+    locale: editor?.activeLocale?.value ?? null,
+    templateId: editor?.state?.template?.id ?? null,
+    loadVersion: editor?.loadVersion?.value,
+  };
   return runFetch();
 }
 

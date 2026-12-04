@@ -106,6 +106,45 @@ describe("withCollaborativeSave", () => {
     expect((wrapped as ClassProvider).sourceKind).toBe("class-backed");
   });
 
+  it("wraps a frozen provider and keeps its other members visible", async () => {
+    const provider = Object.freeze({
+      load: async (id: string): Promise<Template> => ({
+        id,
+        name: "Stored",
+        content: STORED,
+      }),
+      create: false as const,
+      save: async (id: string, patch: TemplatePatch): Promise<Template> => ({
+        id,
+        name: patch.name,
+        content: STORED,
+      }),
+      autoSave: true,
+    });
+    const wrapped = withCollaborativeSave(
+      provider,
+      { settle: async () => {} },
+      () => null,
+    );
+
+    expect(await wrapped.load("tpl-1")).toMatchObject({ name: "Stored" });
+    expect(wrapped.create).toBe(false);
+    const saved = await (
+      wrapped.save as Exclude<TemplatesProvider["save"], false>
+    )("tpl-1", { name: "Renamed" });
+    expect(saved.name).toBe("Renamed");
+    expect(wrapped.autoSave).toBe(true);
+    expect("autoSave" in wrapped).toBe(true);
+    expect(Object.getOwnPropertyDescriptor(wrapped, "missing")).toBeUndefined();
+    expect("missing" in wrapped).toBe(false);
+    expect(Object.keys({ ...wrapped }).sort()).toEqual([
+      "autoSave",
+      "create",
+      "load",
+      "save",
+    ]);
+  });
+
   it("waits for the batches, then answers with what is open and sends nothing", async () => {
     const s = setup();
     const loaded = await s.load("tpl-1");
