@@ -18,6 +18,10 @@ describe("parsePx", () => {
   it("returns undefined for unset", () => {
     expect(parsePx("")).toBe(undefined);
   });
+  it("rejects non-finite pixel values", () => {
+    expect(parsePx("1e309px")).toBeUndefined();
+    expect(parsePx("600px")).toBe(600);
+  });
 });
 
 describe("parsePercent", () => {
@@ -32,6 +36,10 @@ describe("parsePercent", () => {
   });
   it("returns null for empty", () => {
     expect(parsePercent("")).toBe(null);
+  });
+  it("keeps a bare unit distinct from zero percent", () => {
+    expect(parsePercent("%")).toBeNull();
+    expect(parsePercent("0%")).toBe(0);
   });
 });
 
@@ -65,6 +73,36 @@ describe("readPadding", () => {
       right: 0,
       bottom: 0,
       left: 0,
+    });
+  });
+  it("expands padding shorthand and applies explicit side overrides", () => {
+    const attrs: Record<string, string> = {
+      padding: "10px 20px 30px 40px",
+      "padding-right": "0px",
+    };
+    expect(readPadding((key) => attrs[key])).toEqual({
+      top: 10,
+      right: 0,
+      bottom: 30,
+      left: 40,
+    });
+    expect(readPadding((key) => ({ padding: "5px 15px" })[key])).toEqual({
+      top: 5,
+      right: 15,
+      bottom: 5,
+      left: 15,
+    });
+    expect(readPadding((key) => ({ padding: "7px" })[key])).toEqual({
+      top: 7,
+      right: 7,
+      bottom: 7,
+      left: 7,
+    });
+    expect(readPadding((key) => ({ padding: "1px 2px 3px" })[key])).toEqual({
+      top: 1,
+      right: 2,
+      bottom: 3,
+      left: 2,
     });
   });
 });
