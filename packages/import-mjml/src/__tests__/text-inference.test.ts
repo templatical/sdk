@@ -488,6 +488,23 @@ describe("table inference", () => {
     });
   });
 
+  it("lets an important table style beat a later normal one", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="color:#ff0000 !important;color:inherit;text-align:right!important"><tr><td>10</td></tr></table>',
+      'color="#123456"',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#ff0000",
+      textAlign: "right",
+    });
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "table",
+      status: "converted",
+    });
+  });
+
   it("ignores an empty table style declaration", () => {
     const { results } = convert(
       '<h2>Offer</h2><table style="color:#ff0000;color:"><tr><td>10</td></tr></table>',

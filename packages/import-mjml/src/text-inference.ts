@@ -279,18 +279,21 @@ function readTableStyle(style: string | undefined): {
   const read: ReturnType<typeof readTableStyle> = { dropped: [], notes: [] };
   // The last declaration of a property wins, as in CSS: `color:#f00;
   // color:inherit` inherits.
-  const declarations = new Map<string, string>();
+  // An `!important` declaration beats a later normal one.
+  const declarations = new Map<string, { value: string; important: boolean }>();
   for (const match of (style ?? "").matchAll(
     /(?:^|;)\s*([-\w]+)\s*:\s*([^;]*)/g,
   )) {
     const name = match[1].toLowerCase();
-    const value = match[2].trim();
+    const important = /!\s*important\s*$/i.test(match[2]);
+    const value = match[2].replace(/!\s*important\s*$/i, "").trim();
     // CSS ignores an empty declaration; it doesn't replace an earlier one.
     if (!value) continue;
+    if (declarations.get(name)?.important && !important) continue;
     declarations.delete(name);
-    declarations.set(name, value);
+    declarations.set(name, { value, important });
   }
-  for (const [name, value] of declarations) {
+  for (const [name, { value }] of declarations) {
     const lower = value.toLowerCase();
     if (name === "width" && lower === "100%") continue;
     // `inherit` takes the mj-text's own value, which the table reads anyway.
