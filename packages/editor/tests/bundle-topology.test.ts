@@ -339,6 +339,28 @@ describe("editor bundle topology", () => {
     }
   });
 
+  it("passes no awaited dynamic import straight into a call whose result is read", () => {
+    // `f(await import(x)).y` is what the minifier makes of
+    // `const m = f(await import(x)); m.y`. Vite 6's dynamic-import
+    // tree-shaking reads it as `(await import(x)).y` and rewrites the consumer
+    // build to `const { y } = await import(x)`, so `f` receives a namespace
+    // holding only `y`. That broke every custom block in Vite 6 apps (liquidjs
+    // arrived without `Liquid`). Route the module through `.then()` instead.
+    // A direct `(await import(x)).y` is a real narrowing and stays allowed.
+    // The consumer smoke (tests/e2e-consumer/custom-block.spec.ts) proves the
+    // effect in a real Vite 6 build; this names the chunk in milliseconds.
+    const CALL_ON_AWAITED_IMPORT =
+      /[\w$)\]]\(\s*await\s+import\(\s*[^()]*\)\s*\)\s*\.\s*[\w$]+/;
+    for (const chunk of allFiles) {
+      const match = CALL_ON_AWAITED_IMPORT.exec(readFileSync(chunk, "utf8"));
+      expect(
+        match?.[0],
+        `Chunk ${chunk} reads a property off a call that takes an awaited ` +
+          `dynamic import; Vite 6 consumers narrow that import to the property.`,
+      ).toBeUndefined();
+    }
+  });
+
   it("does not ship the inline-style-css placeholder in any chunk", () => {
     // Regression: `inline-style-css-plugin` emits a `__TPL_INLINE_EDITOR_CSS__`
     // placeholder at `load()` time and `generateBundle()` swaps it for the
