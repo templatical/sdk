@@ -255,21 +255,29 @@ function convertTable(
  */
 function validTableStyle(name: string, value: string): boolean {
   const lower = value.toLowerCase();
+  if (GLOBAL_KEYWORD.test(lower)) return true;
   if (name === "text-align") {
-    return /^(left|right|center|justify|start|end|inherit|initial|unset)$/.test(
+    return /^(start|end|left|right|center|justify|justify-all|match-parent)$/.test(
       lower,
     );
   }
   if (name === "font-size") {
     return (
-      /^\+?(\d+(\.\d+)?|\.\d+)(px|pt|em|rem|%|vw|vh|ex|ch)?$/.test(lower) ||
-      /^(inherit|initial|unset|xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large|smaller|larger)$/.test(
+      CSS_LENGTH.test(lower) ||
+      /^(xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large|smaller|larger|math)$/.test(
         lower,
-      )
+      ) ||
+      /^(calc|min|max|clamp|var)\(/.test(lower)
     );
   }
   return true;
 }
+
+const GLOBAL_KEYWORD = /^(inherit|initial|unset|revert|revert-layer)$/;
+
+/** A CSS length or percentage in any unit (`0` may omit it). */
+const CSS_LENGTH =
+  /^\+?(\d+(\.\d+)?|\.\d+)(px|cm|mm|q|in|pt|pc|em|rem|ex|rex|ch|rch|cap|rcap|ic|ric|lh|rlh|vw|vh|vi|vb|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|cqw|cqh|cqi|cqb|cqmin|cqmax|%)?$/;
 
 /** The report status for a table's own style: lossless, or what it lost. */
 function tableStyleEntry(local: { dropped: string[]; notes: string[] }) {

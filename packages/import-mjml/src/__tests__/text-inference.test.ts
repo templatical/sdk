@@ -517,6 +517,18 @@ describe("table inference", () => {
     expect(results[1]!.entry.status).toBe("converted");
   });
 
+  it("keeps a valid but unrepresentable table style in the cascade and reports it", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="font-size:12px;font-size:1cm;text-align:right;text-align:match-parent"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "table",
+      status: "approximated",
+      note: "Table styles font-size, text-align cannot be represented by a table block.",
+    });
+  });
+
   it("ignores an empty table style declaration", () => {
     const { results } = convert(
       '<h2>Offer</h2><table style="color:#ff0000;color:"><tr><td>10</td></tr></table>',
