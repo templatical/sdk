@@ -33,9 +33,9 @@ describe("patch coverage — paragraph scanning", () => {
     );
   });
 
-  it("leaves an unclosed script comment and its following markup untouched", () => {
+  it("treats a script's legacy comment as script text and styles the paragraph after its close", () => {
     expect(contentOf("<script><!-- <p>Script</script><p>Visible</p>")).toBe(
-      "<script><!-- <p>Script</script><p>Visible</p>",
+      '<script><!-- <p>Script</script><p><span style="color: #cc0000">Visible</span></p>',
     );
   });
 

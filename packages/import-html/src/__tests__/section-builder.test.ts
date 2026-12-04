@@ -1026,6 +1026,27 @@ describe("extractCellBlocks — inline formatting stays in the text around it", 
 });
 
 describe("extractCellBlocks — a button cell is one whose whole content is the link", () => {
+  it("keeps a drawn divider inside a button link out of skipped entries and reports its loss", () => {
+    const { content, report } = convertHtmlTemplate(
+      '<table width="600"><tr><td style="background:#0b7285;padding:14px"><a href="https://x.test/buy">Buy<hr style="border-top:2px solid #000">Now</a></td></tr></table>',
+    );
+    const section = content.blocks[0];
+    if (section.type !== "section") throw new Error("expected a section");
+    const button = section.children[0]?.[0];
+    if (button?.type !== "button") throw new Error("expected a button");
+    expect(button.url).toBe("https://x.test/buy");
+    expect(button.text).toBe("BuyNow");
+    expect(report.entries.find((entry) => entry.sourceTag === "td")).toEqual({
+      sourceTag: "td",
+      templaticalBlockType: "button",
+      status: "approximated",
+      note: "A divider inside the link is not carried.",
+    });
+    expect(report.entries.some((entry) => entry.sourceTag === "hr")).toBe(
+      false,
+    );
+  });
+
   it("reports skipped images on the same side of the button as their DOM position", () => {
     const { blocks, entries } = runCell(
       '<img src="https://cdn.test/a.png" style="width:300px;max-width:0">' +

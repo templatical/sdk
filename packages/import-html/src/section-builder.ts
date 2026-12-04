@@ -877,11 +877,12 @@ function extractCellBlocks(
   const btn = cellButton($cell, $, room);
   if (btn.match && btn.anchor) {
     const { block, notes } = buildCellButton($cell, btn.anchor);
-    // The button keeps only the link, so each image that draws nothing is
-    // reported where it sits, before or after the button's own entry.
+    // The button keeps only the link. Report skipped elements in DOM order;
+    // a drawn divider inside the link is lost from the button's text label.
     const anchor = btn.anchor[0];
     const before: ImportReportEntry[] = [];
     const after: ImportReportEntry[] = [];
+    let droppedDivider = false;
     let passedAnchor = false;
     for (const node of $cell.find("*").toArray()) {
       if (node === anchor) {
@@ -889,11 +890,17 @@ function extractCellBlocks(
         continue;
       }
       if (node.name !== "img" && node.name !== "hr") continue;
-      // cellButton established that every image and divider here is skipped.
-      (passedAnchor ? after : before).push(
-        skippedElementEntry($(node) as unknown as Cheerio<Element>, $, inner)!,
+      const skipped = skippedElementEntry(
+        $(node) as unknown as Cheerio<Element>,
+        $,
+        inner,
       );
+      // cellButton rejects visible images and dividers outside the link, so
+      // only a drawn divider inside the link can reach this arm.
+      if (skipped) (passedAnchor ? after : before).push(skipped);
+      else droppedDivider = true;
     }
+    if (droppedDivider) notes.push("A divider inside the link is not carried.");
     entries.push(
       ...before,
       {

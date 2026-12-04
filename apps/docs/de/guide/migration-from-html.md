@@ -119,19 +119,25 @@ Das `text-align` eines Wrappers, der nur Text enthält, gilt für jedes `<p>` da
 
 | `<img>`-Breite | `ImageBlock.width` | Status |
 |---|---|---|
-| fehlend oder `100%` und mehr ohne seitliches Padding | `"full"` | Konvertiert |
-| `100%` und mehr, mit seitlichem Padding, das dem Bild weniger Platz als die Spalte lässt | `"full"` | Angenähert |
-| px, schmaler als der Platz des Bildes | die px-Zahl | Konvertiert |
+| fehlend | `"full"` | Konvertiert |
+| `100%` ohne seitliches Padding | `"full"` | Konvertiert |
+| content-box `100%` mit seitlichem Padding | `"full"` | Angenähert |
+| border-box `100%` mit seitlichem Padding | `"full"` | Konvertiert |
+| über `100%`, wenn der Wert den Platz des Bildes überschreitet | `"full"` | Angenähert |
+| content-box-px, schmaler als der Platz des Bildes | die px-Zahl | Konvertiert |
 | px, so breit wie der Platz oder breiter | `"full"` | Konvertiert |
+| border-box-px, schmaler als der Platz des Bildes | die px-Zahl abzüglich seitlichem Padding und Rahmen | Konvertiert |
 | ein Prozentwert unter `100%`, etwa `50%` | dieser Anteil der umgebenden Spalte in px oder `"full"`, falls er nicht in den Platz des Bildes passt | Angenähert |
 
-Der CSS-Style `width` hat Vorrang vor dem Attribut `width`; eine reine Zahl im Attribut ist px. Eine `width` von `0` oder `0%` aus einer der beiden Quellen zeichnet nichts, und das Bild wird übersprungen, außer ein positives `min-width` hebt es an; dann wird es mit diesem Minimum importiert, angenähert. Ein führendes `+` bei einem CSS-Prozentwert oder einer px-Länge wird akzeptiert (`width:+50%` in einer 600px-Spalte ergibt 300px; `width:+120px` ergibt 120px). Prozentwerte beziehen sich auf die umgebende Spalte vor dem eigenen Padding des Bildes. Der Platz des Bildes ist die Spaltenbreite abzüglich dieses Paddings und bestimmt, ob das Ergebnis hineinpasst. Wo der Platz unbekannt ist (ein Bild in einem Link, der auch Text enthält), bleibt eine px-Breite wie angegeben und ein Prozentwert wird `"full"`, angenähert.
+Der CSS-Style `width` hat Vorrang vor dem Attribut `width`; eine reine Zahl im Attribut ist px. Eine `width` von `0` oder `0%` aus einer der beiden Quellen zeichnet nichts, und das Bild wird übersprungen, außer ein positives `min-width` hebt es an; dann wird es mit diesem Minimum importiert, angenähert. Ein führendes `+` bei einem CSS-Prozentwert oder einer px-Länge wird akzeptiert (`width:+50%` in einer 600px-Spalte ergibt 300px; `width:+120px` ergibt 120px). Prozentwerte beziehen sich auf die umgebende Spalte vor dem eigenen Padding des Bildes. Der Inhaltsraum des Bildes ist die Spaltenbreite abzüglich seitlichem Padding und bei border-box-Bildern auch der seitlichen Rahmen. Auch ein Bild in einem Link mit Text verwendet die bekannte Spaltenbreite: `width:50%` in einer 600px-Spalte ergibt 300px. Nur wenn die Spaltenbreite unbekannt ist, wird ein Prozentwert ersatzweise `"full"`, angenähert; eine px-Breite bleibt wie angegeben.
 
 Eine prozentuale `max-width` oder `min-width` ist wie in CSS ein Anteil der Spalte selbst, nicht des Raums. Ist das seitliche Padding des Bildes so breit wie seine Spalte, kann das Bild nicht in seiner Quellbreite erscheinen, und der Eintrag ist mit einer Notiz angenähert.
 
+Bei `box-sizing:border-box` umfassen die angegebene Breite und ihre Beschränkungen das seitliche Padding und die Rahmen; `ImageBlock.width` enthält die Inhaltsbreite nach deren Abzug. Zum Beispiel wird `width:80px;padding:0 20px` in einer 600px-Spalte als 40px importiert. Mit `box-sizing:content-box` bleibt dasselbe Bild bei 80px.
+
 Breiten- und Höhenbeschränkungen akzeptieren px-Längen und eine Null ohne Einheit; Null in jeder unterstützten CSS-Längeneinheit oder `%` ist ebenfalls gültig, während Leerraum zwischen Zahl und Einheit ungültig ist. Werte ohne Einheit ungleich null, Zeit- und Rastereinheiten (`0s`, `0fr`) sowie negative Mindestwerte sind ungültig. Ein Bild ohne Breite mit angegebener Höhe verwendet beim Import als Spacer seine gültigen `max-height`- und `min-height`-Werte, auch px-Werte mit Vorzeichen wie `max-height:+10px`.
 
-Ein übersprungenes Bild ohne Breite oder ein nicht gezeichneter Divider ohne Höhe neben einem Link, der die ganze Zelle einnimmt, verhindert nicht dessen Umwandlung in einen Button; beide erhalten einen `skipped`-Berichtseintrag. Ein Bild mit sichtbarer Breite oder Höhe zählt weiterhin als Zellinhalt. Ein Bild ohne Breite mit gezeichnetem Rahmen wird ein Spacer in der belegten Höhe; eine Notiz meldet den Verlust des Rahmens.
+Ein übersprungenes Bild ohne Breite oder ein nicht gezeichneter Divider ohne Höhe neben einem Link, der die ganze Zelle einnimmt, verhindert nicht dessen Umwandlung in einen Button; beide erhalten einen `skipped`-Berichtseintrag. Ein gezeichneter Divider innerhalb des Button-Links entfällt; der `td`-Eintrag des Buttons ist mit einer Notiz angenähert. Ein Bild mit sichtbarer Breite oder Höhe zählt weiterhin als Zellinhalt; ein Link mit Bild wird in ein verlinktes Bild und einen Textblock aufgeteilt. Ein Bild ohne Breite mit gezeichnetem Rahmen wird ein Spacer in der belegten Höhe; eine Notiz meldet den Verlust des Rahmens.
 
 Ein gültiger `height`-Style hat wie im Browser Vorrang vor dem Attribut `height`. `height: auto` lässt die Höhe also offen, und das Bild behält sein Seitenverhältnis. Bei einem ungültigen CSS-Höhenwert bleibt das Attribut wirksam.
 

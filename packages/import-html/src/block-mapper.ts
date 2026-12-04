@@ -426,6 +426,18 @@ function addCount(counts: Map<number, number>, index: number): void {
   counts.set(index, (counts.get(index) ?? 0) + 1);
 }
 
+const RAW_TEXT_TAGS = new Set([
+  "script",
+  "style",
+  "textarea",
+  "title",
+  "xmp",
+  "iframe",
+  "noembed",
+  "noframes",
+  "plaintext",
+]);
+
 /**
  * Wrap the contents of every real `<p>` in a span carrying `spanStyle`.
  *
@@ -450,6 +462,7 @@ export function applyFontStylesToParagraphs(
   const opens: number[] = [];
   const openAt = new Map<number, number>();
   const closeAt = new Map<number, number>();
+  const lowerHtml = html.toLowerCase();
 
   let index = 0;
   while (index < html.length) {
@@ -471,6 +484,27 @@ export function applyFontStylesToParagraphs(
     }
 
     const gt = endOfTag(html, index);
+    if (kind === null && html[index + 1] !== "/") {
+      const tag = lowerHtml.slice(index + 1, gt).match(/^[a-z]+/)?.[0];
+      if (tag && RAW_TEXT_TAGS.has(tag)) {
+        if (tag === "plaintext") {
+          index = html.length;
+          continue;
+        }
+        const close = `</${tag}`;
+        let next = lowerHtml.indexOf(close, gt + 1);
+        while (
+          next !== -1 &&
+          lowerHtml[next + close.length] !== ">" &&
+          lowerHtml[next + close.length] !== "/" &&
+          !isHtmlWhitespace(lowerHtml[next + close.length])
+        ) {
+          next = lowerHtml.indexOf(close, next + close.length);
+        }
+        index = next === -1 ? html.length : next;
+        continue;
+      }
+    }
     if (kind === "open" && !isSelfClosingTag(html, index, gt)) {
       opens.push(gt + 1);
     } else if (kind === "close") {
@@ -731,9 +765,10 @@ function resolveImageWidth(
       );
       return px;
     }
-    const px =
-      index === 0 ? (cssLength(value, room) ?? 0) : parsePxValue(value);
-    if (px > 0) return room !== undefined && px >= room ? "full" : px;
+    if (index === 1 && !/^\d+(?:\.\d+)?(?:px)?$/i.test(value)) continue;
+    const px = index === 0 ? cssLength(value, room) : parsePxValue(value);
+    if (px !== null && px >= 0)
+      return room !== undefined && px >= room ? "full" : px;
   }
   return "full";
 }
@@ -930,10 +965,16 @@ function zeroWidthCause(
   const imageRoom = room;
   const capText = (styles["max-width"] ?? "").trim();
   // The `width` attribute is a presentational hint for CSS `width`, used when
-  // no style sets one; a bare number there is pixels.
+  // no valid style sets one; a bare number there is pixels.
   const attrText = (widthAttr ?? "").trim();
+  const styleText = (styles.width ?? "").trim();
   const widthText =
-    (styles.width ?? "").trim() ||
+    (cssLength(styleText, imageRoom) !== null ||
+    cssPercent(styleText) !== null ||
+    styleText.toLowerCase() === "auto" ||
+    unresolvedCssMinimum(styleText)
+      ? styleText
+      : "") ||
     (/^\+?(\d+(\.\d+)?|\.\d+)$/.test(attrText) ? `${attrText}px` : attrText);
   const cap = cssLength(capText, imageRoom);
   const width = widthText ? cssLength(widthText, imageRoom) : null;
@@ -992,12 +1033,18 @@ function convertImage(
   const src = $el.attr("src") ?? "";
   const alt = $el.attr("alt") ?? "";
   const padding = readPaddingFromStyles(styles);
-  const imageRoom =
-    room === undefined ? undefined : room - padding.left - padding.right;
+  const borderBox =
+    (styles["box-sizing"] ?? "").trim().toLowerCase() === "border-box";
+  const sideBorder = borderBox
+    ? hrSide(styles, "left").width + hrSide(styles, "right").width
+    : 0;
+  const sides = padding.left + padding.right + sideBorder;
+  const imageRoom = room === undefined ? undefined : room - sides;
+  const declaredRoom = borderBox ? room : imageRoom;
   const notes: string[] = [];
   const resolved = resolveImageWidth(
     [styles.width, $el.attr("width")],
-    imageRoom,
+    declaredRoom,
     notes,
     room,
   );
@@ -1006,7 +1053,7 @@ function convertImage(
     resolved,
     styles["max-width"],
     styles["min-width"],
-    imageRoom,
+    declaredRoom,
     room,
   );
   if (imageRoom !== undefined && imageRoom <= 0) {
@@ -1015,7 +1062,10 @@ function convertImage(
       `Image side padding ${padding.left + padding.right}px leaves no room in its ${room}px column; the image can't show at its source width.`,
     );
   }
-  const width = constrained.width;
+  const width =
+    borderBox && constrained.width !== "full"
+      ? Math.max(0, constrained.width - sides)
+      : constrained.width;
   // Only a px width keeps its size on a phone; full width follows the column.
   const outcome = (value: ImageBlock["width"]) =>
     value === "full"
@@ -1030,7 +1080,7 @@ function convertImage(
     notes.push(
       `Image max-width ${styles["max-width"]!.trim()} draws it at zero width; imported as ${width === "full" ? "full width" : `${width}px`}.`,
     );
-  } else if (constrained.by && width !== resolved) {
+  } else if (constrained.by && constrained.width !== resolved) {
     const value = styles[constrained.by]!.trim();
     if (widthNoteIndex !== null) {
       // The note's outcome was written for the unconstrained width, so the
@@ -1044,6 +1094,10 @@ function convertImage(
         (phone || width === "full"
           ? outcome(width)
           : `imported as ${width}px.`);
+    } else if (resolved === 0) {
+      notes.push(
+        `Image width ${(styles.width ?? $el.attr("width")!).trim()} raised by min-width ${value}; ${outcome(width)}`,
+      );
     } else if (value.endsWith("%")) {
       // A percentage stored as px no longer follows the column on a phone.
       notes.push(`Image ${constrained.by} ${value} ${outcome(width)}`);
@@ -1531,12 +1585,15 @@ function dividerAlign($el: Cheerio<Element>): "left" | "center" | "right" {
 }
 
 /**
- * One side of an `<hr>`'s border: `border-<side>`, else the `border`
+ * One side of an element's border: `border-<side>`, else the `border`
  * shorthand, with `border-<side>-width/-style/-color` and the
  * `border-width/-style/-color` box values applied over it. `declared` is false
  * when nothing sets that side.
  */
-function hrSide(styles: Record<string, string>, side: "top" | "bottom") {
+function hrSide(
+  styles: Record<string, string>,
+  side: "top" | "right" | "bottom" | "left",
+) {
   const shorthand = styles[`border-${side}`] ?? styles.border;
   const longhands = {
     width:

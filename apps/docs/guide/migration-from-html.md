@@ -119,19 +119,25 @@ A text-only wrapper's `text-align` applies to each `<p>` inside it that states n
 
 | `<img>` width | `ImageBlock.width` | Status |
 |---|---|---|
-| missing, or `100%` or more with no side padding | `"full"` | Converted |
-| `100%` or more, with side padding that leaves the image less room than the column | `"full"` | Approximated |
-| px, narrower than the image's room | the px number | Converted |
+| missing | `"full"` | Converted |
+| `100%` with no side padding | `"full"` | Converted |
+| content-box `100%` with side padding | `"full"` | Approximated |
+| border-box `100%` with side padding | `"full"` | Converted |
+| more than `100%` that exceeds the image's room | `"full"` | Approximated |
+| content-box px, narrower than the image's room | the px number | Converted |
 | px, as wide as the room or wider | `"full"` | Converted |
+| border-box px, narrower than the image's room | the px number less side padding and border | Converted |
 | a percentage under `100%`, such as `50%` | that share of the containing column in px, or `"full"` if it does not fit the image's room | Approximated |
 
-The CSS `width` takes precedence over the `width` attribute; a bare number in the attribute is px. A `width` of `0` or `0%` from either source draws nothing and the image is skipped, unless a positive `min-width` lifts it, in which case it imports at that minimum, approximated. A leading `+` on a CSS percentage or px length is accepted (`width:+50%` in a 600px column becomes 300px; `width:+120px` becomes 120px). Percentages resolve against the containing column before the image's own padding. The image's room is its column's width less that padding and determines whether the result fits. Where the room is unknown (an image inside a link that also holds text), a px width stays as written and a percentage is `"full"`, approximated.
+The CSS `width` takes precedence over the `width` attribute; a bare number in the attribute is px. A `width` of `0` or `0%` from either source draws nothing and the image is skipped, unless a positive `min-width` lifts it, in which case it imports at that minimum, approximated. A leading `+` on a CSS percentage or px length is accepted (`width:+50%` in a 600px column becomes 300px; `width:+120px` becomes 120px). Percentages resolve against the containing column before the image's own padding. The image's content room is its column's width less side padding and, for border-box images, side borders. An image in a link that also holds text still uses a known column width: `width:50%` in a 600px column becomes 300px. Only when the column width is unknown does a percentage fall back to `"full"`, approximated; a px width stays as written.
 
 A percentage `max-width` or `min-width` is a share of the column itself, as in CSS, not of the room. When the image's side padding is as wide as its column, the image can't show at its source width and the entry is approximated with a note.
 
+With `box-sizing:border-box`, the declared width and its constraints include side padding and borders; `ImageBlock.width` holds the content width after subtracting them. For example, `width:80px;padding:0 20px` imports as 40px in a 600px column. With `box-sizing:content-box`, the same image imports at 80px.
+
 Width and height constraints accept px lengths and unitless zero; zero in any supported CSS length unit or `%` is also valid, while whitespace between a number and its unit is invalid. Nonzero unitless values, time and grid units (`0s`, `0fr`), and negative minimums are invalid. A zero-width image with a stated height uses its valid `max-height` and `min-height` when imported as a spacer, including signed px values such as `max-height:+10px`.
 
-A skipped zero-width image or zero-height undrawn divider beside a cell-wide link does not stop that link from becoming a button; each gets a skipped report entry. An image with visible width or height still counts as cell content. A zero-width image with a painted border becomes a spacer for its occupied height, with a note that the paint was lost.
+A skipped zero-width image or zero-height undrawn divider beside a cell-wide link does not stop that link from becoming a button; each gets a skipped report entry. A drawn divider inside the button's link is dropped, and the button's `td` entry is approximated with a note. An image with visible width or height still counts as cell content; a link containing an image is split into linked image and text blocks. A zero-width image with a painted border becomes a spacer for its occupied height, with a note that the paint was lost.
 
 A valid `height` style overrides the `height` attribute, as it does in a browser, so `height: auto` leaves the height unset and the image keeps its aspect ratio. An invalid CSS height leaves the attribute in effect.
 

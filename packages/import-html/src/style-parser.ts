@@ -500,16 +500,19 @@ export function parseBorderShorthand(value: string | undefined): {
 }
 
 /**
- * The top or bottom value of a 1–4 value box property, such as
- * `border-width: 0 0 1px` (bottom `1px`). `undefined` when it isn't set.
+ * One side of a 1–4 value box property, such as `border-width: 0 0 1px`
+ * (bottom `1px`). `undefined` when it isn't set.
  */
 export function boxSideValue(
   value: string | undefined,
-  side: "top" | "bottom",
+  side: "top" | "right" | "bottom" | "left",
 ): string | undefined {
   const parts = cssTokens((value ?? "").trim());
   if (parts.length === 0) return undefined;
-  return side === "top" ? parts[0] : (parts[2] ?? parts[0]);
+  if (side === "top") return parts[0];
+  if (side === "bottom") return parts[2] ?? parts[0];
+  if (side === "right") return parts[1] ?? parts[0];
+  return parts[3] ?? parts[1] ?? parts[0];
 }
 
 /** A background image read from the source, with a note for each value that had no exact keyword. */

@@ -376,6 +376,19 @@ describe("parseBorderSide", () => {
 });
 
 describe("boxSideValue", () => {
+  it("reads the right and left of one- to four-value boxes", () => {
+    expect(
+      ["1px", "1px 2px", "1px 2px 3px", "1px 2px 3px 4px"].map((value) => [
+        boxSideValue(value, "right"),
+        boxSideValue(value, "left"),
+      ]),
+    ).toEqual([
+      ["1px", "1px"],
+      ["2px", "2px"],
+      ["2px", "2px"],
+      ["2px", "4px"],
+    ]);
+  });
   it("reads the top and bottom of a one- to four-value box", () => {
     expect(
       ["1px", "1px 2px", "1px 2px 3px", "1px 2px 3px 4px"].map((value) => [

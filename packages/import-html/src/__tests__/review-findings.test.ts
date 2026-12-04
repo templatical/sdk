@@ -17,6 +17,33 @@ function fixture(name: string): string {
   );
 }
 
+describe("HTML migration guide image-width contract", () => {
+  it.each([
+    [
+      "English",
+      "../../../../apps/docs/guide/migration-from-html.md",
+      '| `100%` with no side padding | `"full"` | Converted |',
+      '| more than `100%` that exceeds the image\'s room | `"full"` | Approximated |',
+      'Only when the column width is unknown does a percentage fall back to `"full"`',
+    ],
+    [
+      "German",
+      "../../../../apps/docs/de/guide/migration-from-html.md",
+      '| `100%` ohne seitliches Padding | `"full"` | Konvertiert |',
+      '| über `100%`, wenn der Wert den Platz des Bildes überschreitet | `"full"` | Angenähert |',
+      'Nur wenn die Spaltenbreite unbekannt ist, wird ein Prozentwert ersatzweise `"full"`',
+    ],
+  ])(
+    "states the over-100% and mixed-link rules in %s",
+    (_language, path, oneHundred, overHundred, unknown) => {
+      const guide = readFileSync(new URL(path, import.meta.url), "utf8");
+      expect(guide).toContain(oneHundred);
+      expect(guide).toContain(overHundred);
+      expect(guide).toContain(unknown);
+    },
+  );
+});
+
 describe("review finding probes", () => {
   it("ignores media inside CDO and CDC tokens", () => {
     const $ = load(fixture("review-cdo-media-only"));

@@ -1513,6 +1513,87 @@ describe("convertHtmlTemplate — zero-width images", () => {
     });
   });
 
+  it("uses valid zero CSS width before the width attribute when min-width lifts it", () => {
+    const lifted = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/lifted.png" width="300" style="width:0px;min-width:100px" />',
+      ),
+    );
+    expect(findBlock(lifted.content.blocks, "image")?.width).toBe(100);
+    expect(
+      lifted.report.entries.find((entry) => entry.sourceTag === "img"),
+    ).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: "image",
+      status: "approximated",
+      note: "Image width 0px raised by min-width 100px; imported as 100px, which keeps its size on a phone.",
+    });
+
+    const hidden = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/hidden.png" width="300" style="width:0px" />',
+      ),
+    );
+    expect(findBlock(hidden.content.blocks, "image")).toBeUndefined();
+    expect(
+      hidden.report.entries.find((entry) => entry.sourceTag === "img"),
+    ).toMatchObject({
+      status: "skipped",
+      note: "The image's width 0px draws nothing in its column.",
+    });
+  });
+
+  it("falls back to a zero width attribute only when CSS width is invalid", () => {
+    const hidden = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/hidden.png" width="0" style="width:bogus" />',
+      ),
+    );
+    expect(findBlock(hidden.content.blocks, "image")).toBeUndefined();
+    expect(
+      hidden.report.entries.find((entry) => entry.sourceTag === "img"),
+    ).toMatchObject({
+      status: "skipped",
+      note: "The image's width 0px draws nothing in its column.",
+    });
+
+    const visible = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/visible.png" width="0" style="width:120px" />',
+      ),
+    );
+    expect(findBlock(visible.content.blocks, "image")?.width).toBe(120);
+    expect(
+      visible.report.entries.find((entry) => entry.sourceTag === "img")?.status,
+    ).toBe("converted");
+  });
+
+  it("reports a 150% width as approximated and resolves a mixed link's 50% image", () => {
+    const wide = convertHtmlTemplate(
+      doc('<img src="https://example.com/wide.png" style="width:150%" />'),
+    );
+    expect(findBlock(wide.content.blocks, "image")?.width).toBe("full");
+    expect(
+      wide.report.entries.find((entry) => entry.sourceTag === "img"),
+    ).toMatchObject({
+      status: "approximated",
+      note: "Image width 150% exceeds its 600px padded room; imported as full width.",
+    });
+
+    const mixed = convertHtmlTemplate(
+      doc(
+        '<a href="https://x.test"><img src="https://example.com/half.png" style="width:50%" />Text</a>',
+      ),
+    );
+    expect(findBlock(mixed.content.blocks, "image")?.width).toBe(300);
+    expect(
+      mixed.report.entries.find((entry) => entry.sourceTag === "a"),
+    ).toMatchObject({
+      status: "approximated",
+      note: "Image width 50% imported as 300px, which keeps its size on a phone.",
+    });
+  });
+
   it("keeps an image whose width attribute is a positive number", () => {
     const { content } = convertHtmlTemplate(
       doc('<img src="https://example.com/kept.png" width="50" />'),

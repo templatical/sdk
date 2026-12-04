@@ -184,6 +184,42 @@ describe("convertElement — paragraphs", () => {
     );
   });
 
+  it.each(["script", "style", "textarea", "title", "xmp"])(
+    "leaves paragraph-shaped text in <%s> untouched",
+    (tag) => {
+      const source = `<${tag}><p>Example</p></${tag}><p>Copy</p>`;
+      expect(applyFontStylesToParagraphs(source, "color: #cc0000")).toBe(
+        `<${tag}><p>Example</p></${tag}><p><span style="color: #cc0000">Copy</span></p>`,
+      );
+    },
+  );
+
+  it("keeps plaintext and an unclosed raw-text element literal to the end", () => {
+    expect(
+      applyFontStylesToParagraphs(
+        "<plaintext><p>Example</p><p>Copy</p>",
+        "color: #cc0000",
+      ),
+    ).toBe("<plaintext><p>Example</p><p>Copy</p>");
+    expect(
+      applyFontStylesToParagraphs("<script><p>Example</p>", "color: #cc0000"),
+    ).toBe("<script><p>Example</p>");
+  });
+
+  it.each(["</scripture>", "</script/>", "</script >"])(
+    "does not mistake %s for script text markup",
+    (closeCandidate) => {
+      const source = `<script><p>Example</p>${closeCandidate}<p>Copy</p></script><p>After</p>`;
+      const expected =
+        closeCandidate === "</scripture>"
+          ? `<script><p>Example</p></scripture><p>Copy</p></script><p><span style="color: #cc0000">After</span></p>`
+          : `<script><p>Example</p>${closeCandidate}<p><span style="color: #cc0000">Copy</span></p></script><p><span style="color: #cc0000">After</span></p>`;
+      expect(applyFontStylesToParagraphs(source, "color: #cc0000")).toBe(
+        expected,
+      );
+    },
+  );
+
   it("wraps paragraph font styles in linear time", () => {
     expectLinear((n) => {
       const html =
@@ -417,6 +453,40 @@ describe("convertElement — images", () => {
       return { block, entry };
     }
 
+    it("maps a border-box image's content width after padding and borders", () => {
+      const borderBox = image(
+        '<img src="https://x.test/image.png" style="box-sizing:border-box;width:80px;padding:0 20px;border:2px solid #000" />',
+        600,
+      );
+      expect(borderBox.block.width).toBe(36);
+      expect(borderBox.block.styles.padding.left).toBe(20);
+
+      const contentBox = image(
+        '<img src="https://x.test/image.png" style="box-sizing:content-box;width:80px;padding:0 20px" />',
+        600,
+      );
+      expect(contentBox.block.width).toBe(80);
+      expect(contentBox.entry.status).toBe("converted");
+    });
+
+    it("resolves border-box width constraints before subtracting its sides", () => {
+      const capped = image(
+        '<img src="https://x.test/image.png" style="box-sizing:border-box;width:120px;max-width:100px;padding:0 20px" />',
+        600,
+      );
+      expect(capped.block.width).toBe(60);
+      expect(capped.entry.status).toBe("converted");
+    });
+
+    it("keeps a border-box 100% image full width inside its padding", () => {
+      const full = image(
+        '<img src="https://x.test/image.png" style="box-sizing:border-box;width:100%;padding:0 20px" />',
+        600,
+      );
+      expect(full.block.width).toBe("full");
+      expect(full.entry.status).toBe("converted");
+    });
+
     it("is full at exactly the room inside the image's padding", () => {
       const at = (px: number) =>
         image(`<img src="x" width="${px}" style="padding:0 20px" />`, 600).block
@@ -427,6 +497,25 @@ describe("convertElement — images", () => {
 
     it("keeps a px width as stated when the room is unknown", () => {
       expect(image('<img src="x" width="900" />').block.width).toBe(900);
+    });
+
+    it("uses full width when the attribute is not a valid width", () => {
+      expect(
+        image('<img src="https://x.test/image.png" width="bogus" />', 600).block
+          .width,
+      ).toBe("full");
+    });
+
+    it("uses a zero width attribute as the source when min-width lifts it", () => {
+      const lifted = image(
+        '<img src="https://x.test/image.png" width="0" style="min-width:100px" />',
+        600,
+      );
+      expect(lifted.block.width).toBe(100);
+      expect(lifted.entry).toMatchObject({
+        status: "approximated",
+        note: "Image width 0 raised by min-width 100px; imported as 100px, which keeps its size on a phone.",
+      });
     });
 
     it("is full at 100%", () => {
