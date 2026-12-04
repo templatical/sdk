@@ -276,9 +276,9 @@ function validTableStyle(name: string, value: string): boolean {
 
 const GLOBAL_KEYWORD = /^(inherit|initial|unset|revert|revert-layer)$/;
 
-/** A CSS length or percentage in any unit (`0` may omit it). */
+/** A CSS length or percentage; only `0` may omit the unit, as in standards mode. */
 const CSS_LENGTH =
-  /^\+?(\d+(\.\d+)?|\.\d+)(px|cm|mm|q|in|pt|pc|em|rem|ex|rex|ch|rch|cap|rcap|ic|ric|lh|rlh|vw|vh|vi|vb|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|cqw|cqh|cqi|cqb|cqmin|cqmax|%)?$/;
+  /^(\+?0+(\.0+)?|\+?(\d+(\.\d+)?|\.\d+)(px|cm|mm|q|in|pt|pc|em|rem|ex|rex|ch|rch|cap|rcap|ic|ric|lh|rlh|vw|vh|vi|vb|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|cqw|cqh|cqi|cqb|cqmin|cqmax|%))$/;
 
 /** The report status for a table's own style: lossless, or what it lost. */
 function tableStyleEntry(local: { dropped: string[]; notes: string[] }) {

@@ -529,6 +529,14 @@ describe("table inference", () => {
     });
   });
 
+  it("drops a unitless nonzero table font size as invalid", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="font-size:13!important;font-size:14px"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.block).toMatchObject({ type: "table", fontSize: 14 });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
   it("keeps match-parent as an important text-align winner", () => {
     const { results } = convert(
       '<h2>Offer</h2><table style="text-align:match-parent!important;text-align:right"><tr><td>10</td></tr></table>',
