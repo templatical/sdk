@@ -1448,6 +1448,9 @@ describe("convertHtmlTemplate — zero-width images", () => {
     );
     expect(findBlock(content.blocks, "image")).toBeUndefined();
     expect(
+      findBlock(content.blocks, "section")?.styles.backgroundColor,
+    ).toBeUndefined();
+    expect(
       report.entries.map((entry) => [entry.sourceTag, entry.status]),
     ).toEqual([
       ["img", "skipped"],

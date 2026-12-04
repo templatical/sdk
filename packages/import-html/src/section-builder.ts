@@ -604,7 +604,7 @@ function sectionFill(
 ): { color: string; note?: string } {
   const rowFill = fillOf($row);
   const cellFills = layoutCells
-    .filter(($cell, index) => !isButtonCell($cell, $, cellRooms[index]).match)
+    .filter(($cell, index) => !cellButton($cell, $, cellRooms[index]).match)
     .map(fillOf);
   const shared =
     cellFills.length > 0 && cellFills.every((fill) => fill === cellFills[0])
@@ -705,7 +705,7 @@ function sectionImage(
     imageOf($row, room) ??
     (hosts[0]?.kind === "container" ? imageOf(layoutCells[0], room) : null);
   const columns = hosts.map((host, index) =>
-    host.kind === "cell" && isButtonCell(host.$el, $, rooms[index]).match
+    host.kind === "cell" && cellButton(host.$el, $, rooms[index]).match
       ? null
       : imageOf(host.$el, room),
   );
@@ -842,6 +842,20 @@ function readDeclaredWidth($el: Cheerio<Element>): ColumnWidth | null {
   return readColumnWidth($el.attr("class"), getStyles($el), $el.attr("width"));
 }
 
+/**
+ * Whether a cell is a button, with its images measured inside the cell's
+ * padding, as the content walk measures them. Every caller goes through here
+ * so the section's fill and image agree with the cell's own blocks on which
+ * images draw nothing.
+ */
+function cellButton(
+  $cell: Cheerio<Element>,
+  $: CheerioAPI,
+  room: number | undefined,
+): ReturnType<typeof isButtonCell> {
+  return isButtonCell($cell, $, narrow(room, readHostPadding($cell)));
+}
+
 function extractCellBlocks(
   $cell: Cheerio<Element>,
   $: CheerioAPI,
@@ -858,10 +872,8 @@ function extractCellBlocks(
     return [buildSpacerFromCell($cell)];
   }
 
-  // Images are measured inside the cell's padding, as the content walk below
-  // measures them, so both agree on which images draw nothing.
   const inner = narrow(room, readHostPadding($cell));
-  const btn = isButtonCell($cell, $, inner);
+  const btn = cellButton($cell, $, room);
   if (btn.match && btn.anchor) {
     const { block, notes } = buildCellButton($cell, btn.anchor);
     // The button keeps only the link, so each image that draws nothing is
