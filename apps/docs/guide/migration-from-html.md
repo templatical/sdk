@@ -126,6 +126,8 @@ A text-only wrapper's `text-align` applies to each `<p>` inside it that states n
 
 The `width` attribute is read first, then the `width` style. The image's room is its column's width less the image's left and right padding. Where the room is unknown (an image inside a link that also holds text), a px width stays as written and a percentage is `"full"`, approximated.
 
+A percentage `max-width` or `min-width` is a share of the column itself, as in CSS, not of the room. When the image's side padding is as wide as its column, the image can't show at its source width and the entry is approximated with a note.
+
 A `height` style overrides the `height` attribute, as it does in a browser, so `height: auto` leaves the height unset and the image keeps its aspect ratio.
 
 ### Button line height

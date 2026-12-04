@@ -126,6 +126,8 @@ Das `text-align` eines Wrappers, der nur Text enthält, gilt für jedes `<p>` da
 
 Zuerst wird das Attribut `width` gelesen, dann der Style `width`. Der Platz des Bildes ist die Breite seiner Spalte abzüglich des linken und rechten Paddings des Bildes. Wo der Platz unbekannt ist (ein Bild in einem Link, der auch Text enthält), bleibt eine px-Breite wie angegeben und ein Prozentwert wird `"full"`, angenähert.
 
+Eine prozentuale `max-width` oder `min-width` ist wie in CSS ein Anteil der Spalte selbst, nicht des Raums. Ist das seitliche Padding des Bildes so breit wie seine Spalte, kann das Bild nicht in seiner Quellbreite erscheinen, und der Eintrag ist mit einer Notiz angenähert.
+
 Ein `height`-Style hat wie im Browser Vorrang vor dem Attribut `height`. `height: auto` lässt die Höhe also offen, und das Bild behält sein Seitenverhältnis.
 
 ### Zeilenhöhe von Buttons {#button-line-height}

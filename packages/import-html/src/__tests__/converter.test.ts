@@ -1516,12 +1516,18 @@ describe("convertHtmlTemplate — zero-width images", () => {
   });
 
   it("keeps an image whose percentage cap is wide before its own padding", () => {
-    const { content } = convertHtmlTemplate(
+    const { content, report } = convertHtmlTemplate(
       doc(
         '<p>Before</p><img src="https://example.com/seen.png" style="width:100px;max-width:50%;padding:0 300px" /><p>After</p>',
       ),
     );
     expect(JSON.stringify(content.blocks)).toContain("seen.png");
+    const entry = report.entries.find((e) => e.sourceTag === "img");
+    expect(entry?.status).toBe("approximated");
+    expect(entry?.note).toContain(
+      "Image side padding 600px leaves no room in its 600px column",
+    );
+    expect(entry?.note).not.toContain("draws it at zero width");
   });
 
   it("names the max-width of several dropped linked images in their column", () => {

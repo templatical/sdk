@@ -753,15 +753,18 @@ function constrainImageWidth(
   maxWidth: string | undefined,
   minWidth: string | undefined,
   room: number | undefined,
+  percentBasis: number | undefined = room,
 ): {
   width: ImageBlock["width"];
   by: "max-width" | "min-width" | null;
   drawsNothing: boolean;
 } {
   // A cap is present whenever it reads as a length, zero or below 1px
-  // included: CSS still caps the image there.
-  const cap = cssLength(maxWidth, room);
-  const floor = cssLength(minWidth, room) ?? 0;
+  // included: CSS still caps the image there. Its percentage resolves against
+  // the containing block (`percentBasis`), not the room left after the
+  // image's own padding.
+  const cap = cssLength(maxWidth, percentBasis);
+  const floor = cssLength(minWidth, percentBasis) ?? 0;
   if (cap === null && !(floor > 0)) {
     return { width, by: null, drawsNothing: false };
   }
@@ -771,10 +774,14 @@ function constrainImageWidth(
   const used = Math.round(Math.max(floor, capped));
   // An image block can't hold a zero width; the caller keeps the width and
   // reports it.
-  // Only a cap draws the image at zero width; a width that is already zero
-  // was resolved before this and stays as it was.
+  // Only a cap that is itself zero draws the image at zero width; a width
+  // that is already zero (or no room after padding) stays as it was.
   if (used <= 0) {
-    return { width, by: null, drawsNothing: cap !== null };
+    return {
+      width,
+      by: null,
+      drawsNothing: cap !== null && Math.round(Math.max(floor, cap)) <= 0,
+    };
   }
   // `used` is rounded, so compare it with the rounded shown width: a
   // fractional column room is not a change.
@@ -929,7 +936,14 @@ function convertImage(
     styles["max-width"],
     styles["min-width"],
     imageRoom,
+    room,
   );
+  if (imageRoom !== undefined && imageRoom <= 0) {
+    // An image block can't hold side padding as wide as its column.
+    notes.push(
+      `Image side padding ${padding.left + padding.right}px leaves no room in its ${room}px column; the image can't show at its source width.`,
+    );
+  }
   const width = constrained.width;
   // Only a px width keeps its size on a phone; full width follows the column.
   const outcome = (value: ImageBlock["width"]) =>
