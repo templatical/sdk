@@ -537,6 +537,17 @@ describe("table inference", () => {
     expect(results[1]!.entry.status).toBe("converted");
   });
 
+  it("drops a myvar() look-alike as invalid", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="text-align:right;text-align:myvar(--align)"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      textAlign: "right",
+    });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
   it("keeps match-parent as an important text-align winner", () => {
     const { results } = convert(
       '<h2>Offer</h2><table style="text-align:match-parent!important;text-align:right"><tr><td>10</td></tr></table>',

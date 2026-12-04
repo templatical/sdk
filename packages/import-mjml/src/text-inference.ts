@@ -256,7 +256,7 @@ function convertTable(
 function validTableStyle(name: string, value: string): boolean {
   const lower = value.toLowerCase();
   // A value with var() is valid at parse time whatever it resolves to.
-  if (GLOBAL_KEYWORD.test(lower) || lower.includes("var(")) return true;
+  if (GLOBAL_KEYWORD.test(lower) || /(^|[^\w-])var\(/.test(lower)) return true;
   if (name === "text-align") {
     return /^(start|end|left|right|center|justify|justify-all|match-parent)$/.test(
       lower,
