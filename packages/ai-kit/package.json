@@ -7,7 +7,7 @@
     "@templatical/types": "workspace:*"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.15.0",
+    "@anthropic-ai/sdk": "^1.16.0",
     "@types/node": "^26.6.11",
     "ai": "^7.0.186",
     "openai": "^7.66.0",
