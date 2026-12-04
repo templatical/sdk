@@ -8,13 +8,13 @@ import type {
 import { isUnset } from "./normalize";
 import { noteValue } from "./note-value";
 
-/** Strip a trailing `px` (case-insensitive) and coerce to number. Unset/NaN → undefined. */
+/** Strip a trailing `px` (case-insensitive) and coerce to number. Unset/non-finite → undefined. */
 export function parsePx(value: unknown): number | undefined {
   if (isUnset(value)) return undefined;
   let raw = String(value).trim();
   if (raw.toLowerCase().endsWith("px")) raw = raw.slice(0, -2).trimEnd();
   const n = Number(raw);
-  return Number.isNaN(n) ? undefined : n;
+  return Number.isFinite(n) ? n : undefined;
 }
 
 /**
@@ -25,6 +25,7 @@ export function parsePercent(value: unknown): number | null {
   if (isUnset(value)) return null;
   let raw = String(value).trim();
   if (raw.endsWith("%")) raw = raw.slice(0, -1).trimEnd();
+  if (raw === "") return null;
   const n = Number(raw);
   return Number.isNaN(n) ? null : n;
 }
@@ -36,19 +37,31 @@ export function parseColor(value: unknown): string | undefined {
   return value;
 }
 
-/** Read the four padding sides via a callback (typically wrapping `readAttr`). Missing → 0. */
+/** Read CSS padding shorthand and side overrides via a callback (typically wrapping `readAttr`). */
 export function readPadding(read: (key: string) => unknown): {
   top: number;
   right: number;
   bottom: number;
   left: number;
 } {
-  const side = (key: string) => parsePx(read(key)) ?? 0;
+  const raw = read("padding");
+  const parts = typeof raw === "string" ? raw.trim().split(/\s+/) : [];
+  const values =
+    parts.length >= 1 && parts.length <= 4 ? parts.map(parsePx) : [];
+  const shorthand =
+    values.length > 0 && values.every((value) => value !== undefined)
+      ? (values as number[])
+      : [];
+  const side = (key: string, index: number) =>
+    parsePx(read(key)) ?? shorthand[index] ?? 0;
   return {
-    top: side("padding-top"),
-    right: side("padding-right"),
-    bottom: side("padding-bottom"),
-    left: side("padding-left"),
+    top: side("padding-top", 0),
+    right: side("padding-right", shorthand.length === 1 ? 0 : 1),
+    bottom: side("padding-bottom", shorthand.length < 3 ? 0 : 2),
+    left: side(
+      "padding-left",
+      shorthand.length < 4 ? (shorthand.length === 1 ? 0 : 1) : 3,
+    ),
   };
 }
 

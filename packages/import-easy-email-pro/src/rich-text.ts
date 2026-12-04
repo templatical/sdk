@@ -113,8 +113,10 @@ function serialiseNode(node: EasyEmailProNode | EasyEmailProTextNode): string {
   if (node.type === "html-block-node") {
     const element = node as EasyEmailProNode;
     const rawTag = element.data?.["tagName"];
-    const tagName =
-      typeof rawTag === "string" && rawTag !== "" ? rawTag : "div";
+    const lowered = typeof rawTag === "string" ? rawTag.toLowerCase() : "";
+    // Same name check as an inline html-node. An invalid name would close
+    // the wrong tag (`</div class=note>`); a block falls back to `div`.
+    const tagName = TAG_NAME.test(lowered) ? lowered : "div";
     const inner = serialiseChildren(element.children);
     return `<${tagName}>${inner}</${tagName}>`;
   }

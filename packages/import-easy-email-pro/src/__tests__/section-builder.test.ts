@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildTopLevel } from "../section-builder";
+import { applyWrapper, buildTopLevel } from "../section-builder";
 import { contextFromPage } from "../normalize";
 import type { EasyEmailProNode } from "../types";
-import type { Block, DividerBlock, SectionBlock } from "@templatical/types";
+import {
+  createSectionBlock,
+  type Block,
+  type DividerBlock,
+  type SectionBlock,
+} from "@templatical/types";
 
 const page: EasyEmailProNode = {
   type: "page",
@@ -102,6 +107,88 @@ describe("buildTopLevel", () => {
     expect(s.columns).toBe("3");
     expect(s.stackOnMobile).toBe(false);
     expect(entries.some((e) => e.sourceTag === "standard-group")).toBe(false);
+    expect(entries[0]).toEqual({
+      sourceTag: "standard-section",
+      templaticalBlockType: "section",
+      status: "converted",
+    });
+  });
+
+  it("reports a sole group that is narrower than the section", () => {
+    const group = (
+      width: unknown,
+      contentWidth?: number,
+    ): { columns: string; status: string; note?: string } => {
+      const { blocks, entries } = build(
+        {
+          type: "standard-section",
+          data: {},
+          attributes: {},
+          children: [
+            {
+              type: "standard-group",
+              data: {},
+              attributes: width === undefined ? {} : { width },
+              children: [col([para("A")], "50%"), col([para("B")], "50%")],
+            },
+          ],
+        },
+        page,
+        contentWidth,
+      );
+      const section = blocks[0] as SectionBlock;
+      return {
+        columns: section.columns,
+        status: entries[0].status,
+        note: entries[0].note,
+      };
+    };
+
+    expect(group("50%")).toEqual({
+      columns: "2",
+      status: "approximated",
+      note: "Group width 50% is narrower than the section; Templatical columns fill the section.",
+    });
+    expect(group("100%")).toEqual({
+      columns: "2",
+      status: "converted",
+      note: undefined,
+    });
+    expect(group("150%")).toEqual({
+      columns: "2",
+      status: "converted",
+      note: undefined,
+    });
+    expect(group("auto")).toEqual({
+      columns: "2",
+      status: "converted",
+      note: undefined,
+    });
+    expect(group(50)).toEqual({
+      columns: "2",
+      status: "approximated",
+      note: "Group width 50 is narrower than the section; Templatical columns fill the section.",
+    });
+    expect(group("300px", 600)).toEqual({
+      columns: "2",
+      status: "approximated",
+      note: "Group width 300px is narrower than the section; Templatical columns fill the section.",
+    });
+    expect(group("600px", 600)).toEqual({
+      columns: "2",
+      status: "converted",
+      note: undefined,
+    });
+    expect(group("300px")).toEqual({
+      columns: "2",
+      status: "converted",
+      note: undefined,
+    });
+    expect(group("wide px", 600)).toEqual({
+      columns: "2",
+      status: "converted",
+      note: undefined,
+    });
   });
 
   it("keeps 4 equal columns", () => {
@@ -639,6 +726,137 @@ describe("buildTopLevel", () => {
     expect((two.blocks[0] as SectionBlock).wrapper?.borderRadius).toBe(8);
   });
 
+  it("reports the styling a nested full-width wrapper loses to a styled outer band", () => {
+    const { blocks, entries } = build({
+      type: "standard-wrapper",
+      data: {},
+      attributes: { "background-color": "#f5f5f5" },
+      children: [
+        {
+          type: "standard-wrapper",
+          data: {},
+          attributes: {
+            "full-width": "full-width",
+            "background-color": "#111111",
+            "border-radius": "8px",
+            "padding-top": "20px",
+            "padding-right": "20px",
+            "padding-bottom": "20px",
+            "padding-left": "20px",
+          },
+          children: [
+            {
+              type: "standard-section",
+              data: {},
+              attributes: {},
+              children: [col([para("Hi")])],
+            },
+          ],
+        },
+      ],
+    });
+    const section = blocks[0] as SectionBlock;
+    expect(section.styles.backgroundColor).toBe("#111111");
+    expect(
+      entries.filter((e) => e.templaticalBlockType === "section"),
+    ).toContainEqual(
+      expect.objectContaining({
+        status: "approximated",
+        note: "Dropped the inner wrapper's border radius 8px, padding; the outer band's styling is kept.",
+      }),
+    );
+  });
+
+  it("reports the styling a nested full-width wrapper loses to an unpainted viewport band", () => {
+    const { blocks, entries } = build({
+      type: "standard-wrapper",
+      data: {},
+      attributes: { "full-width": "full-width" },
+      children: [
+        {
+          type: "standard-wrapper",
+          data: {},
+          attributes: {
+            "full-width": "full-width",
+            "background-color": "#111111",
+            "border-radius": "8px",
+            "padding-top": "20px",
+            "padding-right": "20px",
+            "padding-bottom": "20px",
+            "padding-left": "20px",
+          },
+          children: [
+            {
+              type: "standard-section",
+              data: {},
+              attributes: {},
+              children: [col([para("Hi")])],
+            },
+          ],
+        },
+      ],
+    });
+    const section = blocks[0] as SectionBlock;
+    expect(section.wrapper?.backgroundColor).toBe("#111111");
+    expect(
+      entries.filter((e) => e.templaticalBlockType === "section"),
+    ).toContainEqual(
+      expect.objectContaining({
+        status: "approximated",
+        note: "Dropped the inner wrapper's border radius 8px, padding; the outer band's styling is kept.",
+      }),
+    );
+  });
+
+  it("keeps the multi-section warning on sections already approximated", () => {
+    const { entries } = build({
+      type: "standard-wrapper",
+      data: {},
+      attributes: { "background-color": "#eee" },
+      children: [
+        {
+          type: "standard-section",
+          data: {},
+          attributes: {},
+          children: [
+            {
+              type: "standard-group",
+              data: {},
+              attributes: { width: "50%" },
+              children: [col([para("Hi")])],
+            },
+          ],
+        },
+        {
+          type: "standard-section",
+          data: {},
+          attributes: {},
+          children: [
+            {
+              type: "standard-group",
+              data: {},
+              attributes: { width: "50%" },
+              children: [col([para("Hi")])],
+            },
+          ],
+        },
+      ],
+    });
+    const notes = entries
+      .filter((e) => e.templaticalBlockType === "section")
+      .map((e) => [e.status, e.note]);
+    expect(notes).toEqual([
+      [
+        "approximated",
+        "Group width 50% is narrower than the section; Templatical columns fill the section. standard-wrapper holding 2 sections was applied to each of them — Templatical has no multi-section band.",
+      ],
+      [
+        "approximated",
+        "Group width 50% is narrower than the section; Templatical columns fill the section. standard-wrapper holding 2 sections was applied to each of them — Templatical has no multi-section band.",
+      ],
+    ]);
+  });
+
   it("keeps a hero without a background-url as a 1-col section", () => {
     const { blocks, entries } = build({
       type: "standard-hero",
@@ -869,6 +1087,262 @@ describe("buildTopLevel", () => {
     );
     const s = blocks[0] as SectionBlock;
     expect(dividerWidths(s.children[0].slice(0, 2))).toEqual(["full", 299]);
+  });
+
+  function wrapped(
+    outer: Record<string, unknown>,
+    inner: Record<string, unknown>,
+    sectionChildren: EasyEmailProNode[] = [col([para("Hi")])],
+  ) {
+    return build({
+      type: "standard-wrapper",
+      data: {},
+      attributes: outer,
+      children: [
+        {
+          type: "standard-wrapper",
+          data: {},
+          attributes: inner,
+          children: [
+            {
+              type: "standard-section",
+              data: {},
+              attributes: {},
+              children: sectionChildren,
+            },
+          ],
+        },
+      ],
+    });
+  }
+
+  it("keeps an inner wrapper when the outer band adds no styling", () => {
+    const { blocks, entries } = wrapped({}, { "background-color": "#0000ee" });
+    expect((blocks[0] as SectionBlock).wrapper).toEqual({
+      backgroundColor: "#0000ee",
+      padding: { top: 0, right: 0, bottom: 0, left: 0 },
+    });
+    expect(entries[0]).toEqual({
+      sourceTag: "standard-section",
+      templaticalBlockType: "section",
+      status: "converted",
+    });
+  });
+
+  it("treats a zero border radius as no outer styling", () => {
+    const { blocks, entries } = wrapped(
+      { "border-radius": "0px" },
+      { "background-color": "#0000ee" },
+    );
+    expect((blocks[0] as SectionBlock).wrapper?.backgroundColor).toBe(
+      "#0000ee",
+    );
+    expect(entries[0].status).toBe("converted");
+    expect(entries[0].note).toBeUndefined();
+  });
+
+  it("reports each kind of inner styling a styled outer band replaces", () => {
+    const color = wrapped(
+      { "background-color": "#111111" },
+      { "background-color": "#0000ee" },
+    );
+    expect((color.blocks[0] as SectionBlock).wrapper?.backgroundColor).toBe(
+      "#111111",
+    );
+    expect(color.entries[0]).toEqual({
+      sourceTag: "standard-section",
+      templaticalBlockType: "section",
+      status: "approximated",
+      note: "Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
+    });
+
+    const image = wrapped(
+      {
+        "background-url": "https://cdn.test/outer.png",
+        "background-position": "left bottom",
+      },
+      { "background-url": "https://cdn.test/inner.png" },
+    );
+    expect(
+      (image.blocks[0] as SectionBlock).wrapper?.backgroundImage?.url,
+    ).toBe("https://cdn.test/outer.png");
+    expect(image.entries[0].note).toBe(
+      "Dropped the inner wrapper's background image; the outer band's styling is kept.",
+    );
+
+    const radius = wrapped(
+      { "border-radius": "8px" },
+      { "border-radius": "4px" },
+    );
+    expect((radius.blocks[0] as SectionBlock).wrapper?.borderRadius).toBe(8);
+    expect(radius.entries[0].note).toBe(
+      "Dropped the inner wrapper's border radius 4px; the outer band's styling is kept.",
+    );
+
+    const padding = wrapped(
+      { "padding-top": "10px" },
+      { "padding-right": "6px" },
+    );
+    expect((padding.blocks[0] as SectionBlock).wrapper?.padding).toEqual({
+      top: 10,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    });
+    expect(padding.entries[0].note).toBe(
+      "Dropped the inner wrapper's padding; the outer band's styling is kept.",
+    );
+
+    const full = wrapped(
+      { "full-width": "full-width" },
+      { "background-color": "#0000ee" },
+    );
+    expect((full.blocks[0] as SectionBlock).wrapper?.fullWidth).toBe(true);
+    expect(
+      (full.blocks[0] as SectionBlock).wrapper?.backgroundColor,
+    ).toBeUndefined();
+    expect(full.entries[0].note).toBe(
+      "Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
+    );
+
+    const several = wrapped(
+      { "background-color": "#111111" },
+      {
+        "background-color": "#0000ee",
+        "background-url": "https://cdn.test/inner.png",
+        "border-radius": "4px",
+        "padding-left": "6px",
+      },
+    );
+    expect(several.entries[0].note).toBe(
+      "Dropped the inner wrapper's background #0000ee, background image, border radius 4px, padding; the outer band's styling is kept.",
+    );
+  });
+
+  it("appends a replaced inner wrapper to a section note that already exists", () => {
+    const { entries } = wrapped(
+      { "background-color": "#111111" },
+      { "background-color": "#0000ee" },
+      [col([para("A")], "30%"), col([para("B")], "40%")],
+    );
+    expect(entries[0]).toEqual({
+      sourceTag: "standard-section",
+      templaticalBlockType: "section",
+      status: "approximated",
+      note: "Column widths 30%, 40% have no exact Templatical layout; resolved to \"2\". Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
+    });
+  });
+
+  it("records a dropped inner wrapper when the section has no entry yet", () => {
+    const section = createSectionBlock();
+    section.wrapper = { backgroundColor: "#0000ee" };
+    const entries: ReturnType<typeof build>["entries"] = [];
+    applyWrapper(
+      {
+        type: "page-header",
+        data: {},
+        attributes: { "background-color": "#111111" },
+        children: [],
+      },
+      [section],
+      entries,
+      { resolve: contextFromPage(page), warnings: [] },
+    );
+    expect(section.wrapper?.backgroundColor).toBe("#111111");
+    expect(entries).toEqual([
+      {
+        sourceTag: "page-header",
+        templaticalBlockType: "section",
+        status: "approximated",
+        note: "Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
+      },
+    ]);
+  });
+
+  it("keeps each dropped-wrapper note on its own section when a bare section has no entry", () => {
+    const bare = createSectionBlock();
+    const blue = createSectionBlock();
+    blue.wrapper = { backgroundColor: "#0000ee" };
+    const red = createSectionBlock();
+    red.wrapper = { backgroundColor: "#ee0000" };
+    const blueEntry = {
+      sourceTag: "standard-section",
+      templaticalBlockType: "section" as const,
+      status: "converted" as const,
+    };
+    const redEntry = { ...blueEntry };
+    const entries: ReturnType<typeof build>["entries"] = [blueEntry, redEntry];
+    applyWrapper(
+      {
+        type: "page-header",
+        data: {},
+        attributes: { "background-color": "#111111" },
+        children: [],
+      },
+      [bare, blue, red],
+      entries,
+      { resolve: contextFromPage(page), warnings: [] },
+    );
+    // These hand-built entries have no section identity, so each dropped
+    // wrapper gets a band entry of its own.
+    expect(blueEntry).toEqual({
+      sourceTag: "standard-section",
+      templaticalBlockType: "section",
+      status: "approximated",
+      note: "page-header holding 3 sections was applied to each of them — Templatical has no multi-section band.",
+    });
+    expect(redEntry).toEqual(blueEntry);
+    expect(entries.slice(2)).toEqual([
+      {
+        sourceTag: "page-header",
+        templaticalBlockType: "section",
+        status: "approximated",
+        note: "Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
+      },
+      {
+        sourceTag: "page-header",
+        templaticalBlockType: "section",
+        status: "approximated",
+        note: "Dropped the inner wrapper's background #ee0000; the outer band's styling is kept.",
+      },
+    ]);
+  });
+
+  it("names a typeless band standard-wrapper when the section entry is missing", () => {
+    const section = createSectionBlock();
+    section.wrapper = { backgroundColor: "#0000ee" };
+    const entries: ReturnType<typeof build>["entries"] = [];
+    applyWrapper(
+      {
+        data: {},
+        attributes: { "background-color": "#111111" },
+        children: [],
+      },
+      [section],
+      entries,
+      { resolve: contextFromPage(page), warnings: [] },
+    );
+    expect(section.wrapper?.backgroundColor).toBe("#111111");
+    expect(entries).toEqual([
+      {
+        sourceTag: "standard-wrapper",
+        templaticalBlockType: "section",
+        status: "approximated",
+        note: "Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
+      },
+    ]);
+  });
+
+  it("does not report a loss when the inner wrapper adds no styling", () => {
+    const { blocks, entries } = wrapped({ "background-color": "#111111" }, {});
+    expect((blocks[0] as SectionBlock).wrapper?.backgroundColor).toBe(
+      "#111111",
+    );
+    expect(entries[0]).toEqual({
+      sourceTag: "standard-section",
+      templaticalBlockType: "section",
+      status: "converted",
+    });
   });
 
   it("drops leftover non-column children into the first slot", () => {
