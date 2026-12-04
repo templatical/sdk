@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "@templatical/types";
 /** The languages Translate offers (D22): BCP 47 tags the provider receives as they are. */
 export const REWRITE_LANGUAGES = [
   "en",
@@ -60,5 +61,7 @@ export function htmlToPlainText(html: string): string {
       // Trusted Types can reject string input without a default policy.
     }
   }
-  return html.split(/<[^>]*>/).join("");
+  // The result is shown as text, never put into HTML, so decoding the
+  // references after the tags are gone can't introduce markup.
+  return decodeHtmlEntities(html.split(/<[^>]*>/).join(""));
 }
