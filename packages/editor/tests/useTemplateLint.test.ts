@@ -1,6 +1,6 @@
 import "./dom-stubs";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { ref, nextTick } from "vue";
+import { nextTick, reactive, ref } from "vue";
 import type { TemplateContent } from "@templatical/types";
 
 function createContent(): TemplateContent {
@@ -153,6 +153,46 @@ describe("useTemplateLint", () => {
     await vi.waitFor(() => expect(result.unavailable.value).toBe(true));
     expect(result.ready.value).toBe(false);
     expect(mock.lintTemplate).not.toHaveBeenCalled();
+  });
+
+  it("treats an empty module as unavailable, the way a production build stubs an omitted peer", async () => {
+    // Vite's production build resolves an omitted optional peer to an empty
+    // module instead of rejecting, so the import succeeds with no exports.
+    // `lintTemplate` is listed as undefined because Vitest throws on reading
+    // an export the factory leaves out, which a real namespace never does.
+    vi.resetModules();
+    vi.doMock("@templatical/quality", () => ({
+      default: {},
+      lintTemplate: undefined,
+    }));
+    const { logger } = await import("../src/utils/logger");
+    const info = vi.spyOn(logger, "info").mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const useTemplateLint = await loadComposable();
+    const options = reactive<Record<string, unknown>>({});
+
+    const result = useTemplateLint({
+      content: ref(createContent()),
+      options,
+      updateBlock: vi.fn(),
+      updateSettings: vi.fn(),
+      removeBlock: vi.fn(),
+    });
+    await vi.waitFor(() => expect(result.unavailable.value).toBe(true));
+
+    // A later options change must not reach the missing linter.
+    options.contentLocale = "de";
+    await nextTick();
+
+    expect(result.ready.value).toBe(false);
+    expect(result.issues.value).toEqual([]);
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "@templatical/quality isn't installed, so the Issues panel and its lint badges are off. Add @templatical/quality to your dependencies to turn them on.",
+    );
+    result.destroy();
   });
 
   it("runs lintTemplate on content changes when alive", async () => {
