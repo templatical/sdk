@@ -139,6 +139,58 @@ describe("Editor.vue's shared timer reaches useAutoSave with no templates provid
   });
 });
 
+describe("Editor.vue change notification and autosave", () => {
+  it("notifies without a templates provider", async () => {
+    vi.mocked(useAutoSave).mockClear();
+    const onChange = vi.fn();
+    await mountEditorWithConfig({ onChange });
+    const tick = vi.mocked(useAutoSave).mock.calls.at(-1)![0].onChange;
+    const content = createDefaultTemplateContent();
+    tick(content);
+    expect(onChange).toHaveBeenCalledWith(content);
+  });
+
+  it("requests autosave for an edited loaded template when onChange throws", async () => {
+    vi.mocked(useAutoSave).mockClear();
+    const save = vi.fn(
+      async (id: string, patch: TemplatePatch): Promise<Template> => ({
+        id,
+        content: patch.content ?? createDefaultTemplateContent(),
+      }),
+    );
+    const provider: TemplatesProvider = {
+      load: async (id) => ({ id, content: createDefaultTemplateContent() }),
+      create: false,
+      save,
+      autoSave: true,
+    };
+    const onChange = vi.fn(() => {
+      throw new Error("host callback failed");
+    });
+    const wrapper = await mountEditorWithConfig({
+      templates: provider,
+      onChange,
+    });
+    const exposed = wrapper.vm as unknown as {
+      load: (id: string) => Promise<Template>;
+      getContent: () => ReturnType<typeof createDefaultTemplateContent>;
+      setContent: (
+        content: ReturnType<typeof createDefaultTemplateContent>,
+      ) => void;
+    };
+    await exposed.load("loaded");
+    const edited = exposed.getContent();
+    edited.settings.preheaderText = "Changed";
+    exposed.setContent(edited);
+    const tick = vi.mocked(useAutoSave).mock.calls.at(-1)![0].onChange;
+
+    expect(() => tick(edited)).toThrow("host callback failed");
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][0]).toBe("loaded");
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("Editor.vue warns when changeDebounce has nothing to consume it", () => {
   it("warns when a provider is present, autoSave is unset, and there is no onChange", async () => {
     const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});

@@ -173,6 +173,7 @@ const excerpt = computed(() => {
     :excerpt="excerpt"
     :eligible-gaps="translationStrings.length > 0"
     :translation-count="translationStrings.length"
+    :eligible-ids="translationStrings.map(({ id }) => id)"
     :replaces-current="replacesCurrent"
     :editable="!!locale && config.locales.includes(locale)"
     @target="requested = $event"

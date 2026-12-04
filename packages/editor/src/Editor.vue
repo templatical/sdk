@@ -109,7 +109,7 @@ const props = defineProps<{
    *
    * Absent means no MJML: a directly-mounted editor has no entry point to ask.
    */
-  renderMjml?: () => Promise<string>;
+  renderMjml?: (options?: { locale?: string }) => Promise<string>;
   renderHtml?: () => Promise<string>;
   canRenderHtml?: () => boolean;
   /** Whether {@link renderMjml} reaches the bundled `@templatical/renderer`. */
@@ -290,7 +290,14 @@ const testEmail = props.config.testEmail
   ? useTestEmailFeature({
       provider: props.config.testEmail,
       getContent: () => editor.content.value,
-      renderMjml: props.renderMjml,
+      renderMjml: props.renderMjml
+        ? () =>
+            props.renderMjml!({
+              locale:
+                editor.activeLocale.value ??
+                defaultLocaleOf(editor.content.value),
+            })
+        : undefined,
       usesLocalRenderer: props.usesLocalRenderer,
       onError: props.config.onError,
     })
@@ -479,12 +486,15 @@ const autoSaveOptions =
   props.config.onChange || isAutoSaving
     ? {
         onChange: () => {
-          props.config.onChange?.(
-            JSON.parse(JSON.stringify(editor.state.content)),
-          );
-          // `requestAutoSave()` already no-ops without a saveable template, so a
-          // read-only provider costs one predicate per tick and nothing else.
-          if (isAutoSaving) templates!.requestAutoSave();
+          try {
+            props.config.onChange?.(
+              JSON.parse(JSON.stringify(editor.state.content)),
+            );
+          } finally {
+            // A host notification error must not suppress a save request.
+            // This still does nothing for a notification-only integration.
+            if (isAutoSaving) templates!.requestAutoSave();
+          }
         },
         ...(props.config.changeDebounce !== undefined
           ? { debounce: props.config.changeDebounce }

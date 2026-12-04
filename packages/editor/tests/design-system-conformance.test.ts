@@ -55,6 +55,18 @@ function offenders(
 
 const INDEX_CSS = () => readFileSync(join(SRC, "styles", "index.css"), "utf8");
 
+describe("forced-colors keyboard focus", () => {
+  it("outlines focused controls with a system color while keeping the normal ring", () => {
+    const css = INDEX_CSS();
+    expect(css).toMatch(
+      /button:focus-visible,[\s\S]*?outline: none;\s*box-shadow: var\(--tpl-ring\);/,
+    );
+    expect(css).toMatch(
+      /@media \(forced-colors: active\)\s*\{[\s\S]*?button:focus-visible,[\s\S]*?outline: 2px solid Highlight !important;/,
+    );
+  });
+});
+
 describe("design system conformance", () => {
   it("source tree was discovered (sanity check)", () => {
     // Guard against the walker silently returning [] (e.g. a wrong SRC path),
@@ -607,5 +619,4 @@ describe("design system conformance", () => {
       expect(offenders(/text-\[11px\]/g)).toEqual([]);
     });
   });
-
 });
