@@ -858,15 +858,44 @@ function extractCellBlocks(
     return [buildSpacerFromCell($cell)];
   }
 
-  const btn = isButtonCell($cell, $, room);
+  // Images are measured inside the cell's padding, as the content walk below
+  // measures them, so both agree on which images draw nothing.
+  const inner = narrow(room, readHostPadding($cell));
+  const btn = isButtonCell($cell, $, inner);
   if (btn.match && btn.anchor) {
     const { block, notes } = buildCellButton($cell, btn.anchor);
-    entries.push({
-      sourceTag: "td",
-      templaticalBlockType: "button",
-      status: notes.length > 0 ? "approximated" : "converted",
-      ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
-    });
+    // The button keeps only the link, so each image that draws nothing is
+    // reported where it sits, before or after the button's own entry.
+    const anchor = btn.anchor[0];
+    const nodes = $cell.find("*").toArray();
+    const anchorAt = nodes.indexOf(anchor);
+    const images = $cell
+      .find("img")
+      .toArray()
+      .map((node) => ({
+        at: nodes.indexOf(node),
+        entry: skippedElementEntry(
+          $(node) as unknown as Cheerio<Element>,
+          $,
+          inner,
+        ),
+      }));
+    const skippedEntries = (side: typeof images): ImportReportEntry[] =>
+      side
+        .map((image) => image.entry)
+        .filter((entry): entry is ImportReportEntry => entry !== undefined);
+    const before = skippedEntries(images.filter((i) => i.at < anchorAt));
+    const after = skippedEntries(images.filter((i) => i.at > anchorAt));
+    entries.push(
+      ...before,
+      {
+        sourceTag: "td",
+        templaticalBlockType: "button",
+        status: notes.length > 0 ? "approximated" : "converted",
+        ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
+      },
+      ...after,
+    );
     return [block];
   }
 

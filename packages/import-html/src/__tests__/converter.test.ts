@@ -1435,6 +1435,45 @@ describe("convertHtmlTemplate — zero-width images", () => {
     ).toBe("button");
   });
 
+  it("measures a button cell's image inside the cell padding and reports it skipped", () => {
+    const { content, report } = convertHtmlTemplate(
+      '<html><body><table width="600"><tr>' +
+        '<td style="background:#0b7285;padding:0 14px">' +
+        '<img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" style="width:300px;max-width:0.085%">' +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table></body></html>",
+    );
+    expect(findBlock(content.blocks, "button")?.url).toBe(
+      "https://shop.test/buy",
+    );
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(
+      report.entries.map((entry) => [entry.sourceTag, entry.status]),
+    ).toEqual([
+      ["img", "skipped"],
+      ["td", "converted"],
+      ["tr", "converted"],
+    ]);
+
+    const after = convertHtmlTemplate(
+      '<html><body><table width="600"><tr>' +
+        '<td style="background:#0b7285;padding:0 14px">' +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        '<img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" style="width:300px;max-width:0.085%">' +
+        "</td></tr></table></body></html>",
+    );
+    expect(findBlock(after.content.blocks, "button")?.url).toBe(
+      "https://shop.test/buy",
+    );
+    expect(
+      after.report.entries.map((entry) => [entry.sourceTag, entry.status]),
+    ).toEqual([
+      ["td", "converted"],
+      ["img", "skipped"],
+      ["tr", "converted"],
+    ]);
+  });
+
   it("skips a link whose only image draws at no width", () => {
     const { content, report } = convertHtmlTemplate(
       doc(`<p>Before</p><a href="https://example.com">${zero}</a><p>After</p>`),
