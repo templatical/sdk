@@ -537,6 +537,28 @@ describe("table inference", () => {
     expect(results[1]!.entry.status).toBe("converted");
   });
 
+  it("reads no declaration from a CSS comment and keeps a quoted semicolon", () => {
+    const { results } = convert(
+      "<h2>Offer</h2><table style=\"color:#0000ff;/*;color:#ff0000;*/font-family:'A;B', Georgia\"><tr><td>10</td></tr></table>",
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#0000ff",
+    });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
+  it("ignores an unclosed comment and a malformed declaration name", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="b ad:1px;color:#0000ff;/* color:#ff0000"><tr><td>10</td></tr></table>',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#0000ff",
+    });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
   it("drops a myvar() look-alike as invalid", () => {
     const { results } = convert(
       '<h2>Offer</h2><table style="text-align:right;text-align:myvar(--align)"><tr><td>10</td></tr></table>',

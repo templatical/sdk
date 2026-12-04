@@ -129,11 +129,7 @@ function convertTitle(
     }
     return false;
   };
-  const unsupportedStyles = [
-    ...($heading.attr("style") ?? "").matchAll(
-      /(?:^|;)\s*([-\w]+)\s*:\s*([^;]*)/g,
-    ),
-  ]
+  const unsupportedStyles = [...styleDeclarations($heading.attr("style"))]
     .map((match) => ({
       name: match[1].toLowerCase(),
       value: match[2].trim().toLowerCase(),
@@ -312,9 +308,7 @@ function readTableStyle(style: string | undefined): {
   // color:inherit` inherits.
   // An `!important` declaration beats a later normal one.
   const declarations = new Map<string, { value: string; important: boolean }>();
-  for (const match of (style ?? "").matchAll(
-    /(?:^|;)\s*([-\w]+)\s*:\s*([^;]*)/g,
-  )) {
+  for (const match of styleDeclarations(style)) {
     const name = match[1].toLowerCase();
     const important = /!\s*important\s*$/i.test(match[2]);
     const value = match[2].replace(/!\s*important\s*$/i, "").trim();
@@ -795,9 +789,7 @@ type TextPart =
 function captionPart($inner: CheerioAPI, $caption: Cheerio<Element>): TextPart {
   const style: ParagraphStyle = { textAlign: "", color: "", fontSize: "" };
   const dropped: string[] = [];
-  for (const match of ($caption.attr("style") ?? "").matchAll(
-    /(?:^|;)\s*([-\w]+)\s*:\s*([^;]*)/g,
-  )) {
+  for (const match of styleDeclarations($caption.attr("style"))) {
     const name = match[1].toLowerCase();
     const value = match[2].trim();
     if (name === "text-align") style.textAlign = value;
@@ -928,4 +920,54 @@ function inferTextElement(
   }
 
   return convertParagraph(html, attrs, ctx);
+}
+
+/**
+ * The declarations of a style attribute as `[name, value]` pairs, in order:
+ * split on `;` outside strings and parentheses, with `/* … *\/` comments
+ * skipped, so a comment can't supply a declaration and a quoted `;` doesn't
+ * end one. One forward pass. Each entry is shaped like a regex match:
+ * `[1]` is the name as written, `[2]` the raw value.
+ */
+function styleDeclarations(
+  style: string | undefined,
+): Array<[string, string, string]> {
+  const text = style ?? "";
+  const parts: string[] = [];
+  let current = "";
+  let quote = "";
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      current += c;
+      if (c === quote) quote = "";
+      continue;
+    }
+    if (c === "/" && text[i + 1] === "*") {
+      const end = text.indexOf("*/", i + 2);
+      if (end === -1) break;
+      i = end + 1;
+      continue;
+    }
+    if (c === '"' || c === "'") quote = c;
+    else if (c === "(") depth++;
+    else if (c === ")" && depth > 0) depth--;
+    else if (c === ";" && depth === 0) {
+      parts.push(current);
+      current = "";
+      continue;
+    }
+    current += c;
+  }
+  parts.push(current);
+  const out: Array<[string, string, string]> = [];
+  for (const part of parts) {
+    const colon = part.indexOf(":");
+    if (colon === -1) continue;
+    const name = part.slice(0, colon).trim();
+    if (!/^[-\w]+$/.test(name)) continue;
+    out.push([part, name, part.slice(colon + 1)]);
+  }
+  return out;
 }
