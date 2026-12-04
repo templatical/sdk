@@ -124,9 +124,13 @@ Das `text-align` eines Wrappers, der nur Text enthält, gilt für jedes `<p>` da
 | px, so breit wie der Platz oder breiter | `"full"` | Konvertiert |
 | ein Prozentwert unter `100%`, etwa `50%` | dieser Anteil des Platzes in px | Angenähert |
 
-Zuerst wird das Attribut `width` gelesen, dann der Style `width`. Der Platz des Bildes ist die Breite seiner Spalte abzüglich des linken und rechten Paddings des Bildes. Wo der Platz unbekannt ist (ein Bild in einem Link, der auch Text enthält), bleibt eine px-Breite wie angegeben und ein Prozentwert wird `"full"`, angenähert.
+Der CSS-Style `width` hat Vorrang vor dem Attribut `width`. Ein führendes `+` bei einem CSS-Prozentwert wird akzeptiert (`width:+50%` in einer 600px-Spalte ergibt 300px). Der Platz des Bildes ist die Breite seiner Spalte abzüglich des linken und rechten Paddings des Bildes. Wo der Platz unbekannt ist (ein Bild in einem Link, der auch Text enthält), bleibt eine px-Breite wie angegeben und ein Prozentwert wird `"full"`, angenähert.
 
 Eine prozentuale `max-width` oder `min-width` ist wie in CSS ein Anteil der Spalte selbst, nicht des Raums. Ist das seitliche Padding des Bildes so breit wie seine Spalte, kann das Bild nicht in seiner Quellbreite erscheinen, und der Eintrag ist mit einer Notiz angenähert.
+
+Breiten- und Höhenbeschränkungen akzeptieren px-Längen und eine Null ohne Einheit; Werte ohne Einheit ungleich null und negative Mindestwerte sind ungültig. Ein Bild ohne Breite mit angegebener Höhe verwendet beim Import als Spacer seine gültigen `max-height`- und `min-height`-Werte, auch px-Werte mit Vorzeichen wie `max-height:+10px`.
+
+Ein übersprungenes Bild ohne Breite neben einem Link, der die ganze Zelle einnimmt, verhindert nicht dessen Umwandlung in einen Button. Ein Bild mit sichtbarer Breite oder Höhe zählt weiterhin als Zellinhalt.
 
 Ein `height`-Style hat wie im Browser Vorrang vor dem Attribut `height`. `height: auto` lässt die Höhe also offen, und das Bild behält sein Seitenverhältnis.
 

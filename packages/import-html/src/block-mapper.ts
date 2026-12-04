@@ -22,6 +22,7 @@ import type {
 } from "@templatical/types";
 import type { ImportReportEntry } from "./types";
 import {
+  CSS_LENGTH_UNITS,
   backgroundShorthandColor,
   boxSideValue,
   isTransparentColor,
@@ -699,9 +700,8 @@ function resolveImageWidth(
       );
       return width;
     }
-    const percent = value.match(/^(\d+(?:\.\d+)?)\s*%$/);
-    if (percent) {
-      const share = parseFloat(percent[1]);
+    const share = cssPercent(value);
+    if (share !== null) {
       if (share <= 0 || share >= 100) return "full";
       if (room === undefined) {
         notes.push(
@@ -722,6 +722,12 @@ function resolveImageWidth(
   return "full";
 }
 
+/** A CSS percentage's numeric share, or null for a different syntax. */
+function cssPercent(value: string): number | null {
+  const match = value.match(/^\+?(\d+(?:\.\d+)?|\.\d+)\s*%$/);
+  return match ? parseFloat(match[1]) : null;
+}
+
 /**
  * A non-negative CSS length in unrounded px: px as is, a percentage as a share
  * of `room`, a zero in any unit as 0. Null when absent, `none`, unreadable,
@@ -734,12 +740,22 @@ function cssLength(
 ): number | null {
   const text = (value ?? "").trim();
   if (isZeroLength(text)) return 0;
-  const percent = text.match(/^\+?(\d+(?:\.\d+)?|\.\d+)\s*%$/);
-  if (percent) {
-    return room === undefined ? null : (room * parseFloat(percent[1])) / 100;
+  const share = cssPercent(text);
+  if (share !== null) {
+    return room === undefined ? null : (room * share) / 100;
   }
-  const px = text.match(/^\+?(\d+(?:\.\d+)?|\.\d+)\s*(?:px)?$/i);
+  const px = text.match(/^\+?(\d+(?:\.\d+)?|\.\d+)\s*px$/i);
   return px ? parseFloat(px[1]) : null;
+}
+
+/** CSS minimums that are valid but need a font, viewport, or computed value. */
+function unresolvedCssMinimum(value: string): boolean {
+  if (cssPercent(value) !== null) return true;
+  const unit = value.match(/^\+?(?:\d+(?:\.\d+)?|\.\d+)([a-z]+)$/i)?.[1];
+  if (unit) return CSS_LENGTH_UNITS.includes(unit.toLowerCase());
+  return /^(?:auto|min-content|max-content|stretch|fit-content(?:\(.+\))?|(?:calc|min|max|clamp|var|env)\(.+\))$/i.test(
+    value,
+  );
 }
 
 /**
@@ -815,18 +831,17 @@ function zeroWidthImageHeight($img: Cheerio<Element>): number {
   const style = (styles.height ?? "").trim();
   const height = Math.max(
     0,
-    style ? parsePxValue(style) : parsePxValue($img.attr("height")),
+    style
+      ? Math.round(cssLength(style, undefined) ?? 0)
+      : parsePxValue($img.attr("height")),
   );
   // CSS resolves max(min-height, min(height, max-height)); a px or zero
   // max-height caps the room the image takes.
-  const maxText = (styles["max-height"] ?? "").trim();
-  const capped =
-    isZeroLength(maxText) || parsePxValue(maxText) > 0
-      ? Math.min(height, Math.max(0, parsePxValue(maxText)))
-      : height;
+  const maximum = cssLength(styles["max-height"], undefined);
+  const capped = maximum === null ? height : Math.min(height, maximum);
   const content = Math.max(
     capped,
-    Math.max(0, parsePxValue(styles["min-height"])),
+    cssLength(styles["min-height"], undefined) ?? 0,
   );
   // Vertical padding takes room too: outside the content box, or inside a
   // border-box height, which can't be smaller than the padding itself.
@@ -876,8 +891,13 @@ function zeroWidthCause(
   const width = widthText ? cssLength(widthText, imageRoom) : null;
   if (cap === null && width === null) return null;
   const floorText = (styles["min-width"] ?? "").trim();
-  const floor = floorText ? cssLength(floorText, imageRoom) : 0;
-  if (floor === null) return null;
+  const parsedFloor = floorText ? cssLength(floorText, imageRoom) : 0;
+  // An unresolved but valid minimum may lift a zero width. Invalid syntax
+  // cannot, so the browser ignores that declaration.
+  if (parsedFloor === null && unresolvedCssMinimum(floorText)) {
+    return null;
+  }
+  const floor = parsedFloor ?? 0;
   const used = Math.max(
     floor,
     Math.min(
@@ -931,6 +951,7 @@ function convertImage(
     imageRoom,
     notes,
   );
+  const widthNoteIndex = notes.length > 0 ? notes.length - 1 : null;
   const constrained = constrainImageWidth(
     resolved,
     styles["max-width"],
@@ -959,16 +980,16 @@ function convertImage(
     notes.push(
       `Image max-width ${styles["max-width"]!.trim()} draws it at zero width; imported as ${width === "full" ? "full width" : `${width}px`}.`,
     );
-  } else if (constrained.by) {
+  } else if (constrained.by && width !== resolved) {
     const value = styles[constrained.by]!.trim();
-    if (notes.length > 0) {
+    if (widthNoteIndex !== null) {
       // The note's outcome was written for the unconstrained width, so the
       // whole outcome is rewritten: its size and its explanation both change.
       const verb = constrained.by === "min-width" ? "raised" : "capped";
-      const last = notes[notes.length - 1];
+      const last = notes[widthNoteIndex];
       const cause = last.slice(0, last.indexOf("imported as "));
       const phone = last.endsWith("keeps its size on a phone.");
-      notes[notes.length - 1] =
+      notes[widthNoteIndex] =
         `${cause}${verb} by ${constrained.by} ${value}; ` +
         (phone || width === "full"
           ? outcome(width)
@@ -1735,13 +1756,14 @@ function containedBy(node: AnyNode, ancestor: AnyNode): boolean {
  * Text is not the whole test. An `<img>` adds no text, so a logo beside a
  * styled link compares equal and the cell walk would keep only the button.
  * A replaced element outside the anchor is content; an empty wrapper is not.
- * An `<hr>` that draws nothing is not content: the divider rule already
- * drops it, so it must not block a whole-cell button.
+ * An `<hr>` or `<img>` that the walk skips is not content, so it must not
+ * block a whole-cell button.
  */
 function isWholeCellAnchor(
   $el: Cheerio<Element>,
   $anchor: Cheerio<Element>,
   $: CheerioAPI,
+  room?: number,
 ): boolean {
   if (normalizeCellText($el.text()) !== normalizeCellText($anchor.text())) {
     return false;
@@ -1752,6 +1774,13 @@ function isWholeCellAnchor(
     if (
       tagOf(node) === "hr" &&
       undrawnHrHeight($(node) as unknown as Cheerio<Element>) === 0
+    ) {
+      continue;
+    }
+    if (
+      tagOf(node) === "img" &&
+      skippedElementEntry($(node) as unknown as Cheerio<Element>, $, room) !==
+        undefined
     ) {
       continue;
     }
@@ -1773,6 +1802,7 @@ function isWholeCellAnchor(
 export function isButtonCell(
   $el: Cheerio<Element>,
   $: CheerioAPI,
+  room?: number,
 ): { match: boolean; anchor?: Cheerio<Element> } {
   const anchors = $el.find("a");
   if (anchors.length !== 1) return { match: false };
@@ -1781,7 +1811,7 @@ export function isButtonCell(
   // button labelled from that empty text is the factory default — the image
   // is discarded. Mixed image-plus-text is the same loss of the image.
   if (isImageAnchor(anchor)) return { match: false };
-  if (!isWholeCellAnchor($el, anchor, $)) return { match: false };
+  if (!isWholeCellAnchor($el, anchor, $, room)) return { match: false };
 
   if (looksLikeButton(getStyles(anchor))) return { match: true, anchor };
   // Cell-level styling (bg, padding) wrapping a plain anchor reads as a

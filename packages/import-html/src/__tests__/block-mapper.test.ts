@@ -478,6 +478,34 @@ describe("convertElement — images", () => {
       );
     });
 
+    it("uses a signed CSS percentage instead of the width attribute", () => {
+      const { block, entry } = image(
+        '<img src="x" width="120" style="width:+50%" />',
+        600,
+      );
+      expect(block.width).toBe(300);
+      expect(entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image width +50% imported as 300px, which keeps its size on a phone.",
+      });
+    });
+
+    it("keeps the padding warning intact when min-width leaves the mapped width full", () => {
+      const { block, entry } = image(
+        '<img src="x" style="width:100px;min-width:200px;padding:0 300px" />',
+        600,
+      );
+      expect(block.width).toBe("full");
+      expect(entry).toEqual({
+        sourceTag: "img",
+        templaticalBlockType: "image",
+        status: "approximated",
+        note: "Image side padding 600px leaves no room in its 600px column; the image can't show at its source width.",
+      });
+    });
+
     it("uses the CSS width before the HTML width attribute", () => {
       // A browser shows the style, so the attribute is only the fallback.
       // `auto` needs the unavailable intrinsic size and uses the stated
@@ -1653,6 +1681,7 @@ describe("isSpacerCell", () => {
 });
 
 describe("isButtonCell", () => {
+  const imageSrc = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
   it("matches td with single styled anchor", () => {
     const { $, $el } = firstEl(
       '<table><tr><td><a href="x" style="background:#ff0000;padding:10px">Go</a></td></tr></table>',
@@ -1851,6 +1880,51 @@ describe("isButtonCell", () => {
     const r = isButtonCell($el, $);
     expect(r.match).toBe(true);
     expect(r.anchor?.attr("href")).toBe("https://shop.test/buy");
+  });
+
+  it("matches a painted button cell beside a skipped image", () => {
+    const { $, $el } = firstEl(
+      '<table><tr><td style="background:#0b7285;padding:14px">' +
+        `<img src="${imageSrc}" style="width:300px;max-width:0">` +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table>",
+      "td",
+    );
+    expect(isButtonCell($el, $).match).toBe(true);
+  });
+
+  it("uses known column width when deciding whether a tiny image blocks a button", () => {
+    const { $, $el } = firstEl(
+      '<table><tr><td style="background:#0b7285;padding:14px">' +
+        `<img src="${imageSrc}" style="width:300px;max-width:0.01%">` +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table>",
+      "td",
+    );
+    expect(isButtonCell($el, $, 600).match).toBe(true);
+    expect(isButtonCell($el, $).match).toBe(false);
+  });
+
+  it("keeps a zero-width image with height as cell content", () => {
+    const { $, $el } = firstEl(
+      '<table><tr><td style="background:#0b7285;padding:14px">' +
+        `<img src="${imageSrc}" style="width:300px;max-width:0;height:20px">` +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table>",
+      "td",
+    );
+    expect(isButtonCell($el, $).match).toBe(false);
+  });
+
+  it("keeps a visible image as cell content beside a link", () => {
+    const { $, $el } = firstEl(
+      '<table><tr><td style="background:#0b7285;padding:14px">' +
+        `<img src="${imageSrc}" width="40">` +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table>",
+      "td",
+    );
+    expect(isButtonCell($el, $).match).toBe(false);
   });
 
   it("does not match a padded coloured cell that holds a drawn divider beside the anchor", () => {

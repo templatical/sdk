@@ -599,11 +599,12 @@ function sectionFill(
   $row: Cheerio<Element>,
   layoutCells: Cheerio<Element>[],
   tableFill: string,
+  cellRooms: readonly (number | undefined)[],
   $: CheerioAPI,
 ): { color: string; note?: string } {
   const rowFill = fillOf($row);
   const cellFills = layoutCells
-    .filter(($cell) => !isButtonCell($cell, $).match)
+    .filter(($cell, index) => !isButtonCell($cell, $, cellRooms[index]).match)
     .map(fillOf);
   const shared =
     cellFills.length > 0 && cellFills.every((fill) => fill === cellFills[0])
@@ -693,6 +694,7 @@ function sectionImage(
   hosts: ColumnHost[],
   carried: CarriedImage | null,
   room: number | undefined,
+  rooms: readonly (number | undefined)[],
   $: CheerioAPI,
 ): {
   image: BackgroundImage | undefined;
@@ -702,8 +704,8 @@ function sectionImage(
   const own =
     imageOf($row, room) ??
     (hosts[0]?.kind === "container" ? imageOf(layoutCells[0], room) : null);
-  const columns = hosts.map((host) =>
-    host.kind === "cell" && isButtonCell(host.$el, $).match
+  const columns = hosts.map((host, index) =>
+    host.kind === "cell" && isButtonCell(host.$el, $, rooms[index]).match
       ? null
       : imageOf(host.$el, room),
   );
@@ -856,7 +858,7 @@ function extractCellBlocks(
     return [buildSpacerFromCell($cell)];
   }
 
-  const btn = isButtonCell($cell, $);
+  const btn = isButtonCell($cell, $, room);
   if (btn.match && btn.anchor) {
     const { block, notes } = buildCellButton($cell, btn.anchor);
     entries.push({
@@ -1410,8 +1412,17 @@ export function processTable(
       continue;
     }
 
-    const fill = sectionFill($row, layoutCells, tableFill, $);
-    const image = sectionImage($row, layoutCells, hosts, tableImage, room, $);
+    const cellRooms = layoutCells.length === hosts.length ? rooms : [room];
+    const fill = sectionFill($row, layoutCells, tableFill, cellRooms, $);
+    const image = sectionImage(
+      $row,
+      layoutCells,
+      hosts,
+      tableImage,
+      room,
+      rooms,
+      $,
+    );
     const entry = sectionEntry(
       hosts.length,
       columnsBlocks.length,

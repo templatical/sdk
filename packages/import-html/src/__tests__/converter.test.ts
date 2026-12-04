@@ -1414,6 +1414,27 @@ describe("convertHtmlTemplate — zero-width images", () => {
   const zero =
     '<img src="https://example.com/zero.png" style="width:300px;max-width:0" />';
 
+  it("keeps a painted cell as a button beside an image that rounds to zero", () => {
+    const { content, report } = convertHtmlTemplate(
+      '<html><body><table width="600"><tr>' +
+        '<td style="background:#0b7285;padding:14px">' +
+        '<img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" style="width:300px;max-width:0.01%">' +
+        '<a href="https://shop.test/buy">Buy</a>' +
+        "</td></tr></table></body></html>",
+    );
+    expect(findBlock(content.blocks, "button")?.url).toBe(
+      "https://shop.test/buy",
+    );
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(
+      findBlock(content.blocks, "section")?.styles.backgroundColor,
+    ).toBeUndefined();
+    expect(
+      report.entries.find((entry) => entry.sourceTag === "td")
+        ?.templaticalBlockType,
+    ).toBe("button");
+  });
+
   it("skips a link whose only image draws at no width", () => {
     const { content, report } = convertHtmlTemplate(
       doc(`<p>Before</p><a href="https://example.com">${zero}</a><p>After</p>`),
@@ -1447,6 +1468,69 @@ describe("convertHtmlTemplate — zero-width images", () => {
         note: "The image's max-width of zero draws nothing.",
       },
     ]);
+  });
+
+  it("ignores a nonzero unitless maximum and keeps a drawn image", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/seen.png" style="width:300px;max-width:0.1" />',
+      ),
+    );
+    expect(findBlock(content.blocks, "image")?.width).toBe(300);
+    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: "image",
+      status: "converted",
+    });
+  });
+
+  it("keeps a valid fractional pixel maximum as a zero-width image", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/tiny.png" style="width:300px;max-width:0.1px" />',
+      ),
+    );
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(
+      report.entries.find((entry) => entry.sourceTag === "img")?.status,
+    ).toBe("skipped");
+  });
+
+  it("ignores a negative min-width when a zero maximum hides the image", () => {
+    const { content, report } = convertHtmlTemplate(
+      doc(
+        '<img src="https://example.com/zero.png" style="width:300px;max-width:0;min-width:-1px" />',
+      ),
+    );
+    expect(findBlock(content.blocks, "image")).toBeUndefined();
+    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
+      sourceTag: "img",
+      templaticalBlockType: null,
+      status: "skipped",
+      note: "The image's max-width of zero draws nothing.",
+    });
+  });
+
+  it("ignores malformed minimum widths while preserving unresolved lengths", () => {
+    for (const minimum of ["bogus", "1s", "0.1", "none"]) {
+      const { content, report } = convertHtmlTemplate(
+        doc(
+          `<img src="https://example.com/zero.png" style="width:300px;max-width:0;min-width:${minimum}" />`,
+        ),
+      );
+      expect(findBlock(content.blocks, "image")).toBeUndefined();
+      expect(
+        report.entries.find((entry) => entry.sourceTag === "img")?.status,
+      ).toBe("skipped");
+    }
+    for (const minimum of ["2em", "auto", "min-content", "calc(20px + 2em)"]) {
+      const unresolved = convertHtmlTemplate(
+        doc(
+          `<img src="https://example.com/seen.png" style="width:300px;max-width:0;min-width:${minimum}" />`,
+        ),
+      );
+      expect(findBlock(unresolved.content.blocks, "image")?.width).toBe(300);
+    }
   });
 
   it("skips an image whose percentage max-width rounds to zero in its column", () => {
@@ -1634,6 +1718,26 @@ describe("convertHtmlTemplate — zero-width images", () => {
     expect(JSON.stringify(raised.content.blocks)).toContain(
       '"type":"spacer","height":30',
     );
+  });
+
+  it("applies signed and unsigned pixel height caps to a zero-width spacer", () => {
+    for (const [maximum, expected] of [
+      ["max-height:+10px", 10],
+      ["max-height:10px", 10],
+      ["", 40],
+    ] as const) {
+      const { content, report } = convertHtmlTemplate(
+        doc(
+          `<img src="https://example.com/zero.png" style="width:300px;max-width:0;height:40px;${maximum}" />`,
+        ),
+      );
+      expect(findBlock(content.blocks, "spacer")?.height).toBe(expected);
+      expect(
+        report.entries.find((entry) => entry.sourceTag === "img")?.note,
+      ).toBe(
+        `The image's max-width of zero draws it at no width; its ${expected}px height imported as a spacer.`,
+      );
+    }
   });
 
   it("keeps the height a zero-width image takes as a spacer", () => {

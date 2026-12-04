@@ -376,7 +376,7 @@ const BORDER_STYLE_KEYWORDS = new Set([
 const BORDER_WIDTH_TOKEN = /^-?\d+(?:\.\d+)?(?:px)?$/i;
 
 /** The CSS length units (CSS Values 4 and container queries). */
-const CSS_LENGTH_UNITS = [
+export const CSS_LENGTH_UNITS = [
   "px",
   "cm",
   "mm",

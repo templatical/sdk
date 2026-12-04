@@ -124,9 +124,13 @@ A text-only wrapper's `text-align` applies to each `<p>` inside it that states n
 | px, as wide as the room or wider | `"full"` | Converted |
 | a percentage under `100%`, such as `50%` | that share of the room in px | Approximated |
 
-The `width` attribute is read first, then the `width` style. The image's room is its column's width less the image's left and right padding. Where the room is unknown (an image inside a link that also holds text), a px width stays as written and a percentage is `"full"`, approximated.
+The CSS `width` takes precedence over the `width` attribute. A leading `+` on a CSS percentage is accepted (`width:+50%` in a 600px column becomes 300px). The image's room is its column's width less the image's left and right padding. Where the room is unknown (an image inside a link that also holds text), a px width stays as written and a percentage is `"full"`, approximated.
 
 A percentage `max-width` or `min-width` is a share of the column itself, as in CSS, not of the room. When the image's side padding is as wide as its column, the image can't show at its source width and the entry is approximated with a note.
+
+Width and height constraints accept px lengths and unitless zero; nonzero unitless values and negative minimums are invalid. A zero-width image with a stated height uses its valid `max-height` and `min-height` when imported as a spacer, including signed px values such as `max-height:+10px`.
+
+A skipped zero-width image beside a cell-wide link does not stop that link from becoming a button. An image with visible width or height still counts as cell content.
 
 A `height` style overrides the `height` attribute, as it does in a browser, so `height: auto` leaves the height unset and the image keeps its aspect ratio.
 
