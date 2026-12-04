@@ -488,6 +488,18 @@ describe("table inference", () => {
     });
   });
 
+  it("ignores an empty table style declaration", () => {
+    const { results } = convert(
+      '<h2>Offer</h2><table style="color:#ff0000;color:"><tr><td>10</td></tr></table>',
+      'color="#123456"',
+    );
+    expect(results[1]!.block).toMatchObject({
+      type: "table",
+      color: "#ff0000",
+    });
+    expect(results[1]!.entry.status).toBe("converted");
+  });
+
   it("keeps an unstyled split table native and converted", () => {
     const { results } = convert(
       "<h2>Offer</h2><table><tr><td>10</td></tr></table>",

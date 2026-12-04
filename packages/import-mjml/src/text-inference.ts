@@ -284,8 +284,11 @@ function readTableStyle(style: string | undefined): {
     /(?:^|;)\s*([-\w]+)\s*:\s*([^;]*)/g,
   )) {
     const name = match[1].toLowerCase();
+    const value = match[2].trim();
+    // CSS ignores an empty declaration; it doesn't replace an earlier one.
+    if (!value) continue;
     declarations.delete(name);
-    declarations.set(name, match[2].trim());
+    declarations.set(name, value);
   }
   for (const [name, value] of declarations) {
     const lower = value.toLowerCase();
