@@ -108,6 +108,95 @@ describe("CustomBlockToolbar", () => {
     );
   });
 
+  it("points each visible label at its number, image, and select control", () => {
+    const { wrapper } = mountToolbar(
+      definition({
+        fields: [
+          { key: "on", label: "Active", type: "boolean" },
+          { key: "count", label: "Count", type: "number" },
+          { key: "photo", label: "Photo", type: "image" },
+          {
+            key: "size",
+            label: "Size",
+            type: "select",
+            options: [{ value: "s", label: "Small" }],
+          },
+        ],
+      }),
+    );
+
+    for (const selector of [
+      'button[role="switch"]',
+      'input[type="number"]',
+      'input[type="url"]',
+      "select",
+    ]) {
+      const id = wrapper.get(selector).attributes("id");
+      expect(id).toMatch(/^tpl-field-/);
+      expect(wrapper.get(`label[for="${id}"]`).text()).not.toBe("");
+    }
+  });
+
+  it("does not apply a fetch started for one block onto the block now showing", async () => {
+    let finish: (value: Record<string, unknown>) => void = () => {};
+    const { wrapper } = mountToolbar(
+      definition({
+        dataSource: {
+          label: en.customBlocks.dataSource.fetchButton,
+          onFetch: () =>
+            new Promise((resolve) => {
+              finish = resolve;
+            }),
+        },
+      }),
+      { dataSourceFetched: false },
+    );
+    await wrapper
+      .findAll("button")
+      .find((b) => b.text().includes(en.customBlocks.dataSource.fetchButton))!
+      .trigger("click");
+    await nextTick();
+
+    const other = createCustomBlock(definition());
+    other.id = "other-block";
+    other.fieldValues = { title: "Other", locked: "kept" };
+    await wrapper.setProps({ block: other });
+    finish({ title: "From the first block" });
+    await nextTick();
+    await nextTick();
+
+    expect(wrapper.emitted("updateFieldValues")).toBeUndefined();
+    expect(wrapper.emitted("updateDataSourceFetched")).toBeUndefined();
+  });
+
+  it("drops a fetch that finishes after the toolbar is gone", async () => {
+    let finish: (value: Record<string, unknown>) => void = () => {};
+    const { wrapper } = mountToolbar(
+      definition({
+        dataSource: {
+          label: en.customBlocks.dataSource.fetchButton,
+          onFetch: () =>
+            new Promise((resolve) => {
+              finish = resolve;
+            }),
+        },
+      }),
+      { dataSourceFetched: false },
+    );
+    await wrapper
+      .findAll("button")
+      .find((b) => b.text().includes(en.customBlocks.dataSource.fetchButton))!
+      .trigger("click");
+    await nextTick();
+    wrapper.unmount();
+    finish({ title: "Too late" });
+    await nextTick();
+    await nextTick();
+
+    expect(wrapper.emitted("updateFieldValues")).toBeUndefined();
+    expect(wrapper.emitted("updateDataSourceFetched")).toBeUndefined();
+  });
+
   it("surfaces a fetch error from the data source", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { wrapper } = mountToolbar(

@@ -531,6 +531,11 @@ describe("Editor.vue displayConditions.onRequest", () => {
     options?: {
       localization?: { locales: string[] };
       contentLocales?: string[];
+      templates?: {
+        load: (id: string) => Promise<{ id: string; content: ReturnType<typeof createDefaultTemplateContent> }>;
+        create: false;
+        save: false;
+      };
     },
   ) {
     const content = createDefaultTemplateContent();
@@ -547,6 +552,7 @@ describe("Editor.vue displayConditions.onRequest", () => {
           container: document.createElement("div"),
           content,
           displayConditions,
+          ...(options?.templates ? { templates: options.templates } : {}),
           ...(options?.localization
             ? { localization: options.localization }
             : {}),
@@ -720,6 +726,102 @@ describe("Editor.vue displayConditions.onRequest", () => {
     expect(title.displayCondition).toBeUndefined();
     expect(title.l10n?.de?.set?.displayCondition).toEqual(condition);
     expect(blockById(editor, "other").l10n?.de?.set?.displayCondition).toBeUndefined();
+  });
+
+  it("drops a late result when another template with the same block id was loaded", async () => {
+    const gate = deferred<DisplayCondition | null>();
+    const condition: DisplayCondition = {
+      label: "VIP",
+      before: "{% if vip %}",
+      after: "{% endif %}",
+    };
+    const contentFor = (marker: string) => {
+      const content = createDefaultTemplateContent();
+      content.blocks = [createTitleBlock({ id: "section-1", content: marker })];
+      return content;
+    };
+    const { wrapper, editor } = await mountRealEditor(
+      { onRequest: () => gate.promise },
+      {
+        templates: {
+          load: async (id) => ({ id, content: contentFor(id) }),
+          create: false,
+          save: false,
+        },
+      },
+    );
+    await editor.load?.("template-a");
+    editor.selectBlock("section-1");
+    await vi.dynamicImportSettled();
+    await flushPromises();
+    await wrapper
+      .get('[data-testid="display-condition-section"]')
+      .trigger("click");
+    const pending = wrapper
+      .get('[data-testid="display-condition-request"]')
+      .trigger("click");
+    await nextTick();
+
+    await editor.load?.("template-b");
+    await nextTick();
+    gate.resolve(condition);
+    await pending;
+    await flushPromises();
+
+    const block = blockById(editor, "section-1");
+    expect(editor.state.template?.id).toBe("template-b");
+    expect(block.content).toBe("template-b");
+    expect(block.displayCondition).toBeUndefined();
+  });
+
+  it("drops a late result when the same template id is loaded again", async () => {
+    const gate = deferred<DisplayCondition | null>();
+    const condition: DisplayCondition = {
+      label: "VIP",
+      before: "{% if vip %}",
+      after: "{% endif %}",
+    };
+    const contentFor = () => {
+      const content = createDefaultTemplateContent();
+      content.blocks = [
+        createTitleBlock({ id: "section-1", content: "fresh" }),
+      ];
+      return content;
+    };
+    const { wrapper, editor } = await mountRealEditor(
+      { onRequest: () => gate.promise },
+      {
+        templates: {
+          load: async (id) => ({ id, content: contentFor() }),
+          create: false,
+          save: false,
+        },
+      },
+    );
+    await editor.load?.("template-a");
+    editor.selectBlock("section-1");
+    await vi.dynamicImportSettled();
+    await flushPromises();
+    await wrapper
+      .get('[data-testid="display-condition-section"]')
+      .trigger("click");
+    const pending = wrapper
+      .get('[data-testid="display-condition-request"]')
+      .trigger("click");
+    await nextTick();
+    const versionAtRequest = editor.loadVersion?.value;
+
+    await editor.load?.("template-a");
+    await nextTick();
+    gate.resolve(condition);
+    await pending;
+    await flushPromises();
+
+    const block = blockById(editor, "section-1");
+    expect(editor.state.template?.id).toBe("template-a");
+    expect(editor.loadVersion?.value).not.toBe(versionAtRequest);
+    expect(block.content).toBe("fresh");
+    expect(block.displayCondition).toBeUndefined();
   });
 
   it("drops a late result when the active locale changed during the request", async () => {

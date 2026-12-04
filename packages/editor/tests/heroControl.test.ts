@@ -200,6 +200,44 @@ describe("HeroControl", () => {
     expect(updates(wrapper)).toEqual([{ backgroundImage: MEASURED }]);
   });
 
+  it("does not write a measurement onto a different section that reused the image url", async () => {
+    vi.useFakeTimers();
+    stubImages({ [HERO]: { width: 1200, height: 800 } });
+    const wrapper = mountHero(
+      createSectionBlock({
+        id: "section-a",
+        backgroundImage: createBackgroundImage(HERO),
+        hero: { height: "image", verticalAlign: "middle" },
+      }),
+    );
+    await heightPill(wrapper, en.blockSettings.heroHeightImage).trigger("click");
+    await wrapper.setProps({
+      section: createSectionBlock({
+        id: "section-b",
+        backgroundImage: createBackgroundImage(HERO),
+        hero: { height: "image", verticalAlign: "middle" },
+      }),
+    });
+    await vi.advanceTimersByTimeAsync(FAKE_IMAGE_LOAD_MS);
+    expect(updates(wrapper)).toEqual([]);
+  });
+
+  it("drops a hero measurement that finishes after the control is gone", async () => {
+    vi.useFakeTimers();
+    stubImages({ [HERO]: { width: 1200, height: 800 } });
+    const wrapper = mountHero(
+      createSectionBlock({
+        id: "section-a",
+        backgroundImage: createBackgroundImage(HERO),
+        hero: { height: "image", verticalAlign: "middle" },
+      }),
+    );
+    await heightPill(wrapper, en.blockSettings.heroHeightImage).trigger("click");
+    wrapper.unmount();
+    await vi.advanceTimersByTimeAsync(FAKE_IMAGE_LOAD_MS);
+    expect(updates(wrapper)).toEqual([]);
+  });
+
   it("emits nothing when Match image is clicked again on a measured image", async () => {
     const wrapper = mountHero(
       createSectionBlock({
