@@ -65,6 +65,47 @@ function setup() {
 }
 
 describe("withCollaborativeSave", () => {
+  it("preserves class provider methods and their receiver", async () => {
+    class ClassProvider implements TemplatesProvider {
+      #name = "Original";
+      readonly sourceKind = "class-backed";
+      async load(id: string): Promise<Template> {
+        return { id, name: this.#name, content: STORED };
+      }
+      async create(input: {
+        name?: string;
+        content: TemplateContent;
+      }): Promise<Template> {
+        this.#name = input.name ?? "Original";
+        return { id: "tpl-2", name: this.#name, content: input.content };
+      }
+      async save(id: string, patch: TemplatePatch): Promise<Template> {
+        this.#name = patch.name ?? this.#name;
+        return { id, name: this.#name, content: STORED };
+      }
+      currentName(): string {
+        return this.#name;
+      }
+    }
+    const provider = new ClassProvider();
+    const wrapped = withCollaborativeSave(
+      provider,
+      { settle: async () => {} },
+      () => null,
+    );
+    const created = await (
+      wrapped.create as Exclude<TemplatesProvider["create"], false>
+    )({ name: "Draft", content: STORED });
+    expect(created.name).toBe("Draft");
+    expect(await wrapped.load("tpl-2")).toMatchObject({ name: "Draft" });
+    const saved = await (
+      wrapped.save as Exclude<TemplatesProvider["save"], false>
+    )("tpl-2", { name: "Published" });
+    expect(saved.name).toBe("Published");
+    expect((wrapped as ClassProvider).currentName()).toBe("Published");
+    expect((wrapped as ClassProvider).sourceKind).toBe("class-backed");
+  });
+
   it("waits for the batches, then answers with what is open and sends nothing", async () => {
     const s = setup();
     const loaded = await s.load("tpl-1");

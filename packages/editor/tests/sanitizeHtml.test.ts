@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import DOMPurify from "dompurify";
 import {
   HTML_URL_ATTRIBUTES,
@@ -10,6 +10,43 @@ import {
 import { sanitizeHtml, sanitizeHtmlForStorage, sanitizeSvg } from "../src/utils/sanitizeHtml";
 
 describe("sanitizeHtml", () => {
+  it("escapes fragments in a server process without browser globals", async () => {
+    vi.stubGlobal("window", undefined);
+    vi.stubGlobal("document", undefined);
+    // The static DOMPurify import above was initialized with jsdom; a fresh
+    // server import receives the library's unsupported, windowless factory.
+    vi.doMock("dompurify", () => ({
+      default: Object.assign(() => undefined, { isSupported: false }),
+    }));
+    vi.resetModules();
+    try {
+      const ssrSanitizer = await import("../src/utils/sanitizeHtml");
+      expect(ssrSanitizer.sanitizeHtmlForStorage('<p title="x">A & B</p>')).toBe(
+        "&lt;p title=&quot;x&quot;&gt;A &amp; B&lt;/p&gt;",
+      );
+      expect(ssrSanitizer.sanitizeSvg('<svg onload="fire()"></svg>')).toBe(
+        "&lt;svg onload=&quot;fire()&quot;&gt;&lt;/svg&gt;",
+      );
+    } finally {
+      vi.doUnmock("dompurify");
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
+  });
+
+  it("keeps storage markup when a host configures its own DOMPurify instance", () => {
+    DOMPurify.setConfig({ ALLOWED_TAGS: ["b"] });
+    try {
+      expect(
+        sanitizeHtmlForStorage('<p><a href="https://example.com">Link</a></p>'),
+      ).toBe(
+        '<p><a href="https://example.com">Link</a></p>',
+      );
+    } finally {
+      DOMPurify.clearConfig();
+    }
+  });
+
   it("keeps a translation's authored rel tokens before storage", () => {
     expect(sanitizeHtmlForStorage('<a target="_blank" rel="opener">x</a>')).toBe(
       '<a target="_blank" rel="opener">x</a>',
@@ -124,12 +161,18 @@ describe("sanitizeHtml", () => {
     ).toBe('<svg viewBox="0 0 10 10"><path d="M0 0L10 10"></path></svg>');
   });
 
-  it("escapes HTML when DOMPurify has no DOM support", () => {
+  it("escapes HTML and SVG when DOMPurify has no DOM support", () => {
     const supported = DOMPurify.isSupported;
     DOMPurify.isSupported = false;
     try {
       expect(sanitizeHtml('<img src="x" onerror="fire()"> & "')).toBe(
         "&lt;img src=&quot;x&quot; onerror=&quot;fire()&quot;&gt; &amp; &quot;",
+      );
+      expect(sanitizeHtmlForStorage('<p title="x">A & B</p>')).toBe(
+        "&lt;p title=&quot;x&quot;&gt;A &amp; B&lt;/p&gt;",
+      );
+      expect(sanitizeSvg('<svg onload="fire()"></svg>')).toBe(
+        "&lt;svg onload=&quot;fire()&quot;&gt;&lt;/svg&gt;",
       );
     } finally {
       DOMPurify.isSupported = supported;
@@ -297,6 +340,14 @@ describe("sanitizeHtml", () => {
 });
 
 describe("sanitizeSvg", () => {
+  it("does not let an icon stylesheet affect editor controls", () => {
+    const clean = sanitizeSvg(
+      '<svg><style>button{display:none!important}</style><path d="M0 0L1 1"/></svg>',
+    );
+    expect(clean).not.toContain("<style");
+    expect(clean).toContain('<path d="M0 0L1 1"');
+  });
+
   it("keeps a normal icon", () => {
     const html = '<svg viewBox="0 0 20 20"><path d="M0 0L20 20"></path></svg>';
     expect(sanitizeSvg(html)).toBe(html);

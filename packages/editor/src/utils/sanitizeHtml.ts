@@ -45,6 +45,7 @@ const STORAGE_HTML_CONFIG = { ...HTML_CONFIG, CANVAS_LINKS: false };
 const SVG_CONFIG = {
   USE_PROFILES: { svg: true, svgFilters: true },
   FORBID_TAGS: [
+    "style",
     "script",
     "foreignObject",
     "animate",
@@ -53,6 +54,7 @@ const SVG_CONFIG = {
     "animateTransform",
   ],
   ADD_FORBID_CONTENTS: [
+    "style",
     "script",
     "foreignObject",
     "animate",
@@ -64,8 +66,12 @@ const SVG_CONFIG = {
   ALLOWED_URI_REGEXP,
 };
 
-if (DOMPurify.isSupported) {
-  DOMPurify.addHook("uponSanitizeAttribute", (node, data) => {
+// A host importing DOMPurify may set persistent config on its shared instance.
+// Use a separate instance so per-call policies and hooks remain ours.
+const purifier = typeof window === "undefined" ? DOMPurify : DOMPurify(window);
+
+if (purifier.isSupported) {
+  purifier.addHook("uponSanitizeAttribute", (node, data) => {
     const name = data.attrName.toLowerCase();
     if (name === "contenteditable") {
       if (node.getAttribute(data.attrName) === "false") {
@@ -82,7 +88,7 @@ if (DOMPurify.isSupported) {
       data.keepAttr = false;
     }
   });
-  DOMPurify.addHook("afterSanitizeAttributes", (node, _data, config) => {
+  purifier.addHook("afterSanitizeAttributes", (node, _data, config) => {
     if (!(config as typeof HTML_CONFIG).CANVAS_LINKS) return;
     if (
       node.namespaceURI !== "http://www.w3.org/1999/xhtml" ||
@@ -112,8 +118,9 @@ function escapeHtmlText(value: string): string {
 
 /** Sanitize a rich-text fragment before inserting it into a live canvas. */
 export function sanitizeHtml(html: string): string {
-  if (!DOMPurify.isSupported) return escapeHtmlText(html);
-  return DOMPurify.sanitize(html, HTML_CONFIG);
+  if (!DOMPurify.isSupported || !purifier.isSupported)
+    return escapeHtmlText(html);
+  return purifier.sanitize(html, HTML_CONFIG);
 }
 
 /**
@@ -122,12 +129,14 @@ export function sanitizeHtml(html: string): string {
  * canvas's `rel` rewrite is for display only.
  */
 export function sanitizeHtmlForStorage(html: string): string {
-  if (!DOMPurify.isSupported) return escapeHtmlText(html);
-  return DOMPurify.sanitize(html, STORAGE_HTML_CONFIG);
+  if (!DOMPurify.isSupported || !purifier.isSupported)
+    return escapeHtmlText(html);
+  return purifier.sanitize(html, STORAGE_HTML_CONFIG);
 }
 
 /** Sanitize an integrator-supplied inline SVG icon. */
 export function sanitizeSvg(svg: string): string {
-  if (!DOMPurify.isSupported) return escapeHtmlText(svg);
-  return DOMPurify.sanitize(svg, SVG_CONFIG);
+  if (!DOMPurify.isSupported || !purifier.isSupported)
+    return escapeHtmlText(svg);
+  return purifier.sanitize(svg, SVG_CONFIG);
 }

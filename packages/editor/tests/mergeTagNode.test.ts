@@ -336,6 +336,30 @@ describe("MergeTagNode addCommands", () => {
 });
 
 describe("MergeTagNode addKeyboardShortcuts", () => {
+  it("routes Backspace and Delete to the atom on the pressed side", () => {
+    const selectNode = vi.fn(() => true);
+    const editor = {
+      state: {
+        selection: {
+          $from: {
+            pos: 3,
+            nodeBefore: { type: { name: "mergeTagNode" }, nodeSize: 1 },
+            nodeAfter: { type: { name: "mergeTagNode" }, nodeSize: 1 },
+          },
+          $to: { pos: 3 },
+        },
+      },
+      commands: { setNodeSelection: selectNode },
+    };
+    const shortcuts = (MergeTagNode.config.addKeyboardShortcuts as Function).call({
+      editor,
+      name: "mergeTagNode",
+    });
+    expect(shortcuts.Backspace()).toBe(true);
+    expect(shortcuts.Delete()).toBe(true);
+    expect(selectNode.mock.calls).toEqual([[2], [3]]);
+  });
+
   it("registers Backspace and Delete shortcuts", () => {
     const shortcuts = (
       MergeTagNode.config.addKeyboardShortcuts as Function

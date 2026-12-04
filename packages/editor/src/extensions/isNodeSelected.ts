@@ -17,7 +17,11 @@ import type { Editor } from "@tiptap/core";
  * merge tag (entire deletion was cancelled, nothing happened). The
  * cursor-adjacent protection is the only piece that should survive.
  */
-export function isNodeSelected(editor: Editor, nodeTypeName: string): boolean {
+export function isNodeSelected(
+  editor: Editor,
+  nodeTypeName: string,
+  direction?: "backward" | "forward",
+): boolean {
   const { $from, $to } = editor.state.selection;
 
   // Range selection: let TipTap's default range-delete run. Even when
@@ -25,14 +29,21 @@ export function isNodeSelected(editor: Editor, nodeTypeName: string): boolean {
   // handles atomic deletion correctly.
   if ($from.pos !== $to.pos) return false;
 
-  // Cursor-adjacent atom: protect from single-keystroke deletion.
+  // Cursor-adjacent atom: select it on the first press so the next press
+  // falls through to ProseMirror's normal NodeSelection deletion.
   // (`$from.pos > 0` guards against reading `nodeBefore` at doc start
   // where ProseMirror's index would be undefined for nodeBefore.)
-  if ($from.pos > 0 && $from.nodeBefore?.type.name === nodeTypeName) {
-    return true;
+  if (
+    direction !== "forward" &&
+    $from.pos > 0 &&
+    $from.nodeBefore?.type.name === nodeTypeName
+  ) {
+    return editor.commands.setNodeSelection(
+      $from.pos - $from.nodeBefore.nodeSize,
+    );
   }
-  if ($from.nodeAfter?.type.name === nodeTypeName) {
-    return true;
+  if (direction !== "backward" && $from.nodeAfter?.type.name === nodeTypeName) {
+    return editor.commands.setNodeSelection($from.pos);
   }
 
   return false;
