@@ -427,7 +427,8 @@ function lastClosingTags(text: string): Map<string, number> {
   for (let i = 0; i < text.length; i++) {
     // A complete comment is neither quotes nor tags: its `'` or `</b>` must
     // not hide or fake evidence.
-    if (text.startsWith("<!--", i) && lastCommentClose >= i + 4) {
+    // Inside a quoted token string a `<!--` is text, not a comment.
+    if (!quote && text.startsWith("<!--", i) && lastCommentClose >= i + 4) {
       i = text.indexOf("-->", i + 4) + 2;
       continue;
     }
