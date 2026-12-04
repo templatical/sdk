@@ -25,7 +25,7 @@
     "@tiptap/extension-color": "^3.35.1",
     "@tiptap/extension-font-family": "^3.35.1",
     "@tiptap/extension-text-style": "^3.35.1",
-    "@vitejs/plugin-vue": "^6.0.11",
+    "@vitejs/plugin-vue": "^6.1.0",
     "@vitest/coverage-v8": "^5.1.2",
     "@vue/reactivity": "^3.5.46",
     "eslint": "^10.16.0",

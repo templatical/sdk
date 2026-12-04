@@ -543,6 +543,62 @@ function paragraphText(block: Block): string {
 }
 
 describe("page-header and page-footer", () => {
+  it("rejects malformed band content when the band has no children field", () => {
+    for (const type of ["page-header", "page-footer"]) {
+      for (const content of [
+        [null],
+        [{}],
+        [{ type: "standard-section", children: [null] }],
+      ]) {
+        expect(() =>
+          convertEasyEmailProTemplate({
+            type: "page",
+            children: [{ type, data: { content } }],
+          } as never),
+        ).toThrow(INVALID_MESSAGE);
+      }
+    }
+  });
+
+  it("converts valid band content when the band has no children field", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        { type: "page-header", data: { content: [textSection("Header")] } },
+      ],
+    });
+    expect(content.blocks.map(paragraphText)).toEqual(["Header"]);
+    expect(report.entries).toEqual([
+      {
+        sourceTag: "standard-section",
+        templaticalBlockType: "section",
+        status: "converted",
+      },
+      {
+        sourceTag: "standard-paragraph",
+        templaticalBlockType: "paragraph",
+        status: "converted",
+      },
+    ]);
+  });
+
+  it("accepts an empty band with no data or children fields", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [{ type: "page-footer" }],
+    });
+    expect(content.blocks).toEqual([]);
+    expect(report.entries).toEqual([
+      {
+        sourceTag: "page-footer",
+        templaticalBlockType: null,
+        status: "skipped",
+        note: "An empty page-footer produces nothing.",
+      },
+    ]);
+    expect(report.warnings).toEqual([EMPTY_WARNING]);
+  });
+
   it("converts their sections in order and paints the band onto them", () => {
     const { content, report } = convertEasyEmailProTemplate({
       type: "page",
@@ -753,6 +809,137 @@ describe("page-header and page-footer", () => {
     ]);
   });
 
+  it("keeps a styled inner wrapper when the page-header adds no styling", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      data: {},
+      attributes: {},
+      children: [
+        band("page-header", [
+          {
+            type: "standard-wrapper",
+            data: {},
+            attributes: { "background-color": "#0000ee" },
+            children: [textSection("Hello")],
+          },
+        ]),
+      ],
+    });
+    const header = content.blocks[0] as SectionBlock;
+    expect(header.wrapper).toEqual({
+      backgroundColor: "#0000ee",
+      padding: { top: 0, right: 0, bottom: 0, left: 0 },
+    });
+    expect(paragraphText(header)).toBe("Hello");
+    expect(
+      report.entries.filter(
+        (entry) => entry.templaticalBlockType === "section",
+      ),
+    ).toEqual([
+      {
+        sourceTag: "standard-section",
+        templaticalBlockType: "section",
+        status: "converted",
+      },
+    ]);
+  });
+
+  it("reports the inner wrapper styling a styled page-header replaces", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      data: {},
+      attributes: {},
+      children: [
+        band(
+          "page-header",
+          [
+            {
+              type: "standard-wrapper",
+              data: {},
+              attributes: { "background-color": "#0000ee" },
+              children: [textSection("Hello")],
+            },
+          ],
+          { attributes: { "background-color": "#111111" } },
+        ),
+      ],
+    });
+    const header = content.blocks[0] as SectionBlock;
+    expect(header.wrapper?.backgroundColor).toBe("#111111");
+    expect(
+      report.entries.filter(
+        (entry) => entry.templaticalBlockType === "section",
+      ),
+    ).toEqual([
+      {
+        sourceTag: "standard-section",
+        templaticalBlockType: "section",
+        status: "approximated",
+        note: "Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
+      },
+    ]);
+  });
+
+  it("keeps dropped wrapper notes on the right sections across nested page bands", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        band(
+          "page-footer",
+          [
+            band(
+              "page-header",
+              [
+                {
+                  type: "standard-wrapper",
+                  attributes: { "background-color": "#0000ee" },
+                  children: [textSection("Wrapped")],
+                },
+                {
+                  type: "standard-paragraph",
+                  children: [{ text: "Bare" }],
+                },
+              ],
+              { attributes: { "background-color": "#111111" } },
+            ),
+          ],
+          { attributes: { "background-color": "#222222" } },
+        ),
+      ],
+    });
+
+    expect(content.blocks.map(paragraphText)).toEqual(["Wrapped", "Bare"]);
+    expect(
+      (content.blocks as SectionBlock[]).map(
+        (section) => section.wrapper?.backgroundColor,
+      ),
+    ).toEqual(["#222222", "#222222"]);
+    expect(report.entries).toEqual([
+      {
+        sourceTag: "standard-section",
+        templaticalBlockType: "section",
+        status: "approximated",
+        note: "page-header holding 2 sections was applied to each of them — Templatical has no multi-section band. Dropped the inner wrapper's background #0000ee; the outer band's styling is kept. page-footer holding 2 sections was applied to each of them — Templatical has no multi-section band. Dropped the inner wrapper's background #111111; the outer band's styling is kept.",
+      },
+      {
+        sourceTag: "standard-paragraph",
+        templaticalBlockType: "paragraph",
+        status: "converted",
+      },
+      {
+        sourceTag: "standard-paragraph",
+        templaticalBlockType: "paragraph",
+        status: "converted",
+      },
+      {
+        sourceTag: "page-footer",
+        templaticalBlockType: "section",
+        status: "approximated",
+        note: "Dropped the inner wrapper's background #111111; the outer band's styling is kept.",
+      },
+    ]);
+  });
+
   it("warns about mobileAttributes carried inside a band", () => {
     const section = textSection("Header");
     section.mobileAttributes = { "padding-top": "4px" };
@@ -794,6 +981,420 @@ function dividerWidths(block: Block): Array<DividerBlock["width"]> {
     (divider) => divider.width,
   );
 }
+
+describe("reviewed page edge cases", () => {
+  it("rejects malformed top-level and nested child lists with the importer error", () => {
+    expect(() =>
+      convertEasyEmailProTemplate({ type: "page", children: [null] } as never),
+    ).toThrow(INVALID_MESSAGE);
+    expect(() =>
+      convertEasyEmailProTemplate({ type: "page", children: {} } as never),
+    ).toThrow(INVALID_MESSAGE);
+    expect(() =>
+      convertEasyEmailProTemplate({ type: "page", children: [{}] } as never),
+    ).toThrow(INVALID_MESSAGE);
+    expect(() =>
+      convertEasyEmailProTemplate({
+        type: "page",
+        children: [
+          {
+            type: "standard-section",
+            children: [{ type: "standard-column", children: [null] }],
+          },
+        ],
+      } as never),
+    ).toThrow(INVALID_MESSAGE);
+  });
+
+  it("accepts an omitted child list as an empty page", () => {
+    const { content, report } = convertEasyEmailProTemplate({ type: "page" });
+    expect(content.blocks).toEqual([]);
+    expect(report.warnings).toEqual([EMPTY_WARNING]);
+  });
+
+  it("keeps text-only conditional leaves and reports their lost logic", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-paragraph",
+          logic: { condition: "showGreeting" },
+          children: [{ text: "Hello" }],
+        },
+      ],
+    });
+    expect((content.blocks[0] as SectionBlock).children[0][0]).toMatchObject({
+      type: "paragraph",
+      content: "Hello",
+    });
+    expect(report.entries).toContainEqual({
+      sourceTag: "standard-paragraph",
+      templaticalBlockType: "paragraph",
+      status: "approximated",
+      note: "logic showGreeting",
+    });
+  });
+
+  it("keeps a conditional unknown node as its JSON fallback", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            {
+              type: "standard-column",
+              children: [
+                {
+                  type: "custom-card",
+                  data: { title: "Offer" },
+                  logic: { condition: "showOffer" },
+                  children: [],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const section = content.blocks[0] as SectionBlock;
+    expect(section.children[0].map((block) => block.type)).toEqual(["html"]);
+    expect(JSON.stringify(section.children[0][0])).toContain("Offer");
+    const entry = report.entries.find((e) => e.sourceTag === "custom-card");
+    expect(entry?.status).toBe("html-fallback");
+    expect(entry?.note).toContain("logic showOffer");
+  });
+
+  it("reports a conditional column's condition on what it holds", () => {
+    const { report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            {
+              type: "standard-column",
+              logic: { condition: "showOffer" },
+              children: [
+                {
+                  type: "standard-paragraph",
+                  children: [{ text: "Offer" }],
+                },
+                { type: "custom-card", data: { title: "Card" }, children: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const paragraph = report.entries.find(
+      (e) => e.sourceTag === "standard-paragraph",
+    );
+    expect(paragraph?.status).toBe("approximated");
+    expect(paragraph?.note).toBe("logic showOffer");
+    const card = report.entries.find((e) => e.sourceTag === "custom-card");
+    expect(card?.status).toBe("html-fallback");
+    expect(card?.note).toContain("logic showOffer");
+  });
+
+  it("reports the condition of a column flattened out of a nested group", () => {
+    const { report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            {
+              type: "standard-column",
+              children: [
+                {
+                  type: "standard-group",
+                  children: [
+                    {
+                      type: "standard-column",
+                      logic: { condition: "showOffer" },
+                      children: [
+                        {
+                          type: "standard-paragraph",
+                          children: [{ text: "Offer" }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const paragraph = report.entries.find(
+      (e) => e.sourceTag === "standard-paragraph",
+    );
+    expect(paragraph?.status).toBe("approximated");
+    expect(paragraph?.note).toBe("logic showOffer");
+  });
+
+  it("reports the condition of a section's sole group on its columns", () => {
+    const { report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            {
+              type: "standard-group",
+              logic: { condition: "showOffer" },
+              children: [
+                {
+                  type: "standard-column",
+                  children: [
+                    {
+                      type: "standard-paragraph",
+                      children: [{ text: "Offer" }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const paragraph = report.entries.find(
+      (e) => e.sourceTag === "standard-paragraph",
+    );
+    expect(paragraph?.status).toBe("approximated");
+    expect(paragraph?.note).toBe("logic showOffer");
+  });
+
+  it("reports each group's condition when a section holds several groups", () => {
+    const group = (condition: string, text: string, extra: object[] = []) => ({
+      type: "standard-group",
+      logic: { condition },
+      children: [
+        {
+          type: "standard-column",
+          children: [{ type: "standard-paragraph", children: [{ text }] }],
+        },
+        ...extra,
+      ],
+    });
+    const { report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            group("showA", "A"),
+            group("showB", "B", [
+              { type: "standard-paragraph", children: [{ text: "Loose" }] },
+            ]),
+          ],
+        },
+      ],
+    });
+    const notes = report.entries
+      .filter((e) => e.sourceTag === "standard-paragraph")
+      .map((e) => [e.status, e.note]);
+    expect(notes).toEqual([
+      ["approximated", "logic showB"],
+      ["approximated", "logic showA"],
+      ["approximated", "logic showB"],
+    ]);
+  });
+
+  it("converts conditional attribute-backed leaves with empty child lists", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            {
+              type: "standard-column",
+              children: [
+                {
+                  type: "standard-divider",
+                  attributes: { width: "75%" },
+                  logic: { condition: "showDivider" },
+                  children: [],
+                },
+                {
+                  type: "standard-image",
+                  attributes: { src: "https://cdn.test/logo.png" },
+                  logic: { condition: "showImage" },
+                  children: [],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "standard-spacer",
+          attributes: { height: "24px" },
+          logic: { condition: "showSpacer" },
+          children: [],
+        },
+      ],
+    });
+    const section = content.blocks[0] as SectionBlock;
+    expect(section.children[0].map((block) => block.type)).toEqual([
+      "divider",
+      "image",
+    ]);
+    expect((section.children[0][0] as DividerBlock).width).toBe("75%");
+    expect((section.children[0][1] as ImageBlock).src).toBe(
+      "https://cdn.test/logo.png",
+    );
+    expect(content.blocks[1]).toMatchObject({
+      type: "section",
+      children: [[{ type: "spacer", height: 24 }]],
+    });
+    for (const [sourceTag, type, note] of [
+      ["standard-divider", "divider", "logic showDivider"],
+      ["standard-image", "image", "logic showImage"],
+      ["standard-spacer", "spacer", "logic showSpacer"],
+    ]) {
+      expect(report.entries).toContainEqual({
+        sourceTag,
+        templaticalBlockType: type,
+        status: "approximated",
+        note,
+      });
+    }
+  });
+
+  it("reports dropped logic on leaves inside columns and skips empty logic", () => {
+    const page = pageWithParagraph();
+    const section = page.children![0] as EasyEmailProNode;
+    const column = section.children![0] as EasyEmailProNode;
+    const paragraph = column.children![0] as EasyEmailProNode;
+    paragraph.logic = { condition: "showGreeting" };
+    column.children!.push({
+      type: "standard-paragraph",
+      logic: { condition: "empty" },
+      children: [],
+    });
+    const { content, report } = convertEasyEmailProTemplate(page);
+    expect((content.blocks[0] as SectionBlock).children[0]).toHaveLength(1);
+    expect((content.blocks[0] as SectionBlock).children[0][0]).toMatchObject({
+      type: "paragraph",
+      content: "Hi",
+    });
+    expect(report.entries).toContainEqual({
+      sourceTag: "standard-paragraph",
+      templaticalBlockType: "paragraph",
+      status: "approximated",
+      note: "logic showGreeting",
+    });
+    expect(report.entries).toContainEqual({
+      sourceTag: "standard-paragraph",
+      templaticalBlockType: null,
+      status: "skipped",
+      note: "Skipped empty logic (empty)",
+    });
+  });
+
+  it("reports logic on nested columns and groups after flattening", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          type: "standard-section",
+          children: [
+            {
+              type: "standard-column",
+              children: [
+                {
+                  type: "standard-column",
+                  logic: { condition: "inner" },
+                  children: [
+                    { type: "standard-paragraph", children: [{ text: "A" }] },
+                  ],
+                },
+                {
+                  type: "standard-group",
+                  logic: { condition: "group" },
+                  children: [
+                    {
+                      type: "standard-column",
+                      children: [
+                        {
+                          type: "standard-paragraph",
+                          children: [{ text: "B" }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(
+      (content.blocks[0] as SectionBlock).children[0].map(
+        (block) => (block as ParagraphBlock).content,
+      ),
+    ).toEqual(["A", "B"]);
+    expect(report.entries).toContainEqual({
+      sourceTag: "standard-paragraph",
+      templaticalBlockType: "paragraph",
+      status: "approximated",
+      note: "logic inner",
+    });
+    expect(report.entries).toContainEqual({
+      sourceTag: "standard-group",
+      templaticalBlockType: null,
+      status: "approximated",
+      note: "nested group flattened (1 columns) logic group",
+    });
+  });
+
+  it("falls back for a unit-only divider width and keeps zero percent", () => {
+    const { content, report } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [dividerSection("%", "0%")],
+    });
+    expect(dividerWidths(content.blocks[0])).toEqual(["full", "0%"]);
+    expect(
+      report.entries.find((entry) => entry.sourceTag === "standard-divider"),
+    ).toMatchObject({
+      status: "approximated",
+      note: 'Divider width "%" is unreadable; imported as full width.',
+    });
+  });
+
+  it("uses the default page width for non-finite pixel values", () => {
+    const { content } = convertEasyEmailProTemplate({
+      type: "page",
+      attributes: { width: "1e309px" },
+      children: [],
+    });
+    expect(content.settings.width).toBe(600);
+  });
+
+  it("sizes a divider against a section's padding shorthand", () => {
+    const { content } = convertEasyEmailProTemplate({
+      type: "page",
+      children: [
+        {
+          ...dividerSection("560px", "559px"),
+          attributes: { padding: "10px 20px" },
+        },
+      ],
+    });
+    expect((content.blocks[0] as SectionBlock).styles.padding).toEqual({
+      top: 10,
+      right: 20,
+      bottom: 10,
+      left: 20,
+    });
+    expect(dividerWidths(content.blocks[0])).toEqual(["full", 559]);
+  });
+});
 
 describe("custom column widths and percentage buttons", () => {
   function button(
