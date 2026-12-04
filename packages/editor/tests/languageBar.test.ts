@@ -152,6 +152,31 @@ describe("language bar", () => {
     );
   });
 
+  it("requires a fresh confirmation when the eligible field identities change at the same count", async () => {
+    const translate = vi.fn(provider.translate);
+    const content = languageContent();
+    content.blocks = [
+      createTitleBlock({ id: "a", content: "A" }),
+      createTitleBlock({ id: "b", content: "B" }),
+      createTitleBlock({ id: "c", content: "" }),
+    ];
+    const { wrapper, editor } = await openLanguages({
+      content,
+      translation: { translate },
+    });
+    await chooseLanguage(wrapper, "de");
+    await wrapper.get(id("translate-all-again")).trigger("click");
+    expect(wrapper.get('[role="dialog"]').text()).toContain("2 fields");
+    editor.content.value.blocks[1].content = "";
+    editor.content.value.blocks[2].content = "C";
+    await nextTick();
+    expect(wrapper.get('[role="dialog"]').text()).toContain("2 fields");
+
+    await wrapper.get(id("translation-confirm")).trigger("click");
+    expect(translate).not.toHaveBeenCalled();
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+  });
+
   it("announces 12 of 40, invokes Cancel and renders every result part until dismissed", async () => {
     const { wrapper } = await openLanguages({ translation: provider });
     await chooseLanguage(wrapper, "de");

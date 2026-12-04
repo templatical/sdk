@@ -39,6 +39,7 @@ const props = defineProps<{
   excerpt: string;
   eligibleGaps: boolean;
   translationCount?: number;
+  eligibleIds: string[];
   replacesCurrent?: boolean;
   editable: boolean;
 }>();
@@ -56,6 +57,7 @@ const trigger = ref<HTMLButtonElement | null>(null);
 const popover = ref<HTMLElement | null>(null);
 const open = ref(false);
 const confirming = ref(false);
+let confirmedFieldIds: string[] | null = null;
 const retranslate = ref<HTMLButtonElement | null>(null);
 const confirmationCancel = ref<HTMLButtonElement | null>(null);
 let openAnchor: DOMRect | null = null;
@@ -119,6 +121,7 @@ const canTranslate = computed(
 function close(focus = false) {
   open.value = false;
   confirming.value = false;
+  confirmedFieldIds = null;
   openAnchor = null;
   if (focus) trigger.value?.focus({ preventScroll: true });
 }
@@ -266,6 +269,7 @@ function openLanguage(locale: string) {
 function translate() {
   if (!canTranslate.value || translation?.running.value) return;
   if (shown.value === "tags-differ" && props.replacesCurrent) {
+    confirmedFieldIds = props.eligibleIds.slice();
     confirming.value = true;
     return;
   }
@@ -276,6 +280,7 @@ function translate() {
 }
 function cancelConfirmation() {
   confirming.value = false;
+  confirmedFieldIds = null;
 }
 function onEscape() {
   if (confirming.value) cancelConfirmation();
@@ -285,10 +290,15 @@ function confirmTranslation() {
   if (
     canTranslate.value &&
     !translation?.running.value &&
-    props.translationCount
+    props.translationCount &&
+    confirmedFieldIds !== null &&
+    JSON.stringify(confirmedFieldIds) === JSON.stringify(props.eligibleIds)
   ) {
     confirming.value = false;
+    confirmedFieldIds = null;
     void translation?.translate({ only: "all", blockId: props.blockId });
+  } else {
+    cancelConfirmation();
   }
 }
 </script>

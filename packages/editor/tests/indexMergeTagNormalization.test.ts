@@ -41,11 +41,15 @@ function firstParagraph(content: TemplateContent): string {
 const captured: { props: Record<string, unknown> | null } = { props: null };
 
 let initFn: typeof import("../src/index").init;
+let readSizeDuringMount = false;
+let sizeAtMount: boolean | null = null;
 
 beforeEach(async () => {
   vi.clearAllMocks();
   vi.resetModules();
   captured.props = null;
+  readSizeDuringMount = false;
+  sizeAtMount = null;
 
   vi.doMock("vue", async () => {
     const actual = await vi.importActual<typeof import("vue")>("vue");
@@ -53,7 +57,15 @@ beforeEach(async () => {
       ...actual,
       createApp: vi.fn((options: { setup: () => () => unknown }) => {
         options.setup()();
-        return { mount: vi.fn(), unmount: vi.fn() };
+        return {
+          mount: vi.fn(() => {
+            if (readSizeDuringMount)
+              sizeAtMount = (
+                captured.props as { canRenderHtml: () => boolean }
+              ).canRenderHtml();
+          }),
+          unmount: vi.fn(),
+        };
       }),
       h: vi.fn((_comp: unknown, props: Record<string, unknown>) => {
         captured.props = props;
@@ -199,6 +211,17 @@ describe("instance.setContent() normalizes its argument", () => {
 
     expect(firstParagraph(instance.getContent())).toBe(WRAPPED);
   });
+
+  it("uses tags registered after mount", async () => {
+    const instance = await initFn({ container: container() });
+    const setContent = vi.fn();
+    const setMergeTags = vi.fn();
+    attachInstance({ setContent, setMergeTags });
+    instance.setMergeTags(MERGE_TAGS.tags);
+    instance.setContent(bareContent());
+    expect(setMergeTags).toHaveBeenCalledWith(MERGE_TAGS.tags);
+    expect(firstParagraph(setContent.mock.calls[0][0])).toBe(WRAPPED);
+  });
 });
 
 describe("instance.create() normalizes supplied content", () => {
@@ -234,9 +257,39 @@ describe("instance.create() normalizes supplied content", () => {
 
     expect(create.mock.calls[0][0]).toEqual({ name: "New" });
   });
+
+  it("uses tags registered after mount for create content", async () => {
+    const instance = await initFn({ container: container() });
+    const create = vi.fn(async () => ({ id: "t1", content: bareContent() }));
+    attachInstance({ create, setMergeTags: vi.fn() });
+    instance.setMergeTags(MERGE_TAGS.tags);
+    await instance.create({ content: bareContent() });
+    expect(firstParagraph(create.mock.calls[0][0].content)).toBe(WRAPPED);
+  });
+});
+
+describe("instance.insertBlock() normalizes supplied content", () => {
+  it("uses tags registered after mount", async () => {
+    const instance = await initFn({ container: container() });
+    const insertBlock = vi.fn(() => "p1");
+    attachInstance({ insertBlock, setMergeTags: vi.fn() });
+    instance.setMergeTags(MERGE_TAGS.tags);
+    expect(instance.insertBlock(bareContent().blocks[0])).toBe("p1");
+    expect((insertBlock.mock.calls[0][0] as ParagraphBlock).content).toBe(
+      WRAPPED,
+    );
+  });
 });
 
 describe("entry HTML size callbacks", () => {
+  it("can read renderer availability during the first mount", async () => {
+    readSizeDuringMount = true;
+    await initFn({
+      container: container(),
+      render: { toHtml: vi.fn(async () => "<html>ready</html>") },
+    });
+    expect(sizeAtMount).toBe(true);
+  });
   it("passes the configured renderer through the Editor props", async () => {
     const toHtml = vi.fn(async () => "<html>compiled</html>");
     const instance = await initFn({

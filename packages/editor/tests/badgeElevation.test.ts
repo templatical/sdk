@@ -47,6 +47,7 @@ async function badgeStyles(kind: "issue" | "locale") {
             staleLocales: [],
             excerpt: "",
             eligibleGaps: false,
+            eligibleIds: [],
             editable: false,
           },
         });

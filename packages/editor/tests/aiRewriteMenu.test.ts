@@ -193,10 +193,14 @@ describe("AiRewriteMenu (D22)", () => {
       html: '<p><a target="_blank" rel="opener" href="https://example.com">Shop</a></p>',
     });
     const { wrapper, tiptap } = await mountMenu();
-    await wrapper.get('[data-testid="ai-rewrite-preset-shorten"]').trigger("click");
+    await wrapper
+      .get('[data-testid="ai-rewrite-preset-shorten"]')
+      .trigger("click");
     await flushPromises();
 
-    expect(wrapper.get('[data-testid="ai-rewrite-preview"] a').attributes("rel")).toBe("noopener");
+    expect(
+      wrapper.get('[data-testid="ai-rewrite-preview"] a').attributes("rel"),
+    ).toBe("noopener");
     await wrapper.get('[data-testid="ai-rewrite-replace"]').trigger("click");
     expect(tiptap.steps.setContent).toHaveBeenCalledWith(
       '<p><a target="_blank" rel="opener" href="https://example.com">Shop</a></p>',
@@ -218,6 +222,37 @@ describe("AiRewriteMenu (D22)", () => {
     expect(
       wrapper.find('[data-testid="ai-rewrite-preset-shorten"]').exists(),
     ).toBe(true);
+  });
+
+  it("does not replace a paragraph changed while the rewrite is streaming", async () => {
+    let finish!: (value: { html: string }) => void;
+    answer = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    const { wrapper, tiptap } = await mountMenu();
+    await wrapper
+      .get('[data-testid="ai-rewrite-preset-shorten"]')
+      .trigger("click");
+    tiptap.getHTML.mockReturnValue("<p>A collaborator changed this.</p>");
+    finish({ html: "<p>Shortened old text.</p>" });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="ai-rewrite-replace"]').exists()).toBe(
+      false,
+    );
+    expect(tiptap.steps.setContent).not.toHaveBeenCalled();
+  });
+
+  it("does not replace a paragraph changed after the preview is ready", async () => {
+    answer = async () => ({ html: "<p>Shortened old text.</p>" });
+    const { wrapper, tiptap } = await mountMenu();
+    await wrapper
+      .get('[data-testid="ai-rewrite-preset-shorten"]')
+      .trigger("click");
+    await flushPromises();
+    tiptap.getHTML.mockReturnValue("<p>A collaborator changed this.</p>");
+    await wrapper.get('[data-testid="ai-rewrite-replace"]').trigger("click");
+    expect(tiptap.steps.setContent).not.toHaveBeenCalled();
   });
 
   it("says a refusal in words", async () => {
@@ -404,14 +439,17 @@ describe("AiRewriteMenu validation and cancellation regressions", () => {
   });
 });
 
-
 it("refuses oversized paragraph HTML before calling rewrite and shows a localized reason", async () => {
   answer = async () => ({ html: "<p>Hi</p>" });
   const { wrapper, tiptap } = await mountMenu();
   tiptap.getHTML.mockReturnValue("x".repeat(20_001));
-  await wrapper.get('[data-testid="ai-rewrite-preset-shorten"]').trigger("click");
+  await wrapper
+    .get('[data-testid="ai-rewrite-preset-shorten"]')
+    .trigger("click");
   await flushPromises();
   expect(feature.rewrite).not.toHaveBeenCalled();
-  expect(wrapper.get('[data-testid="ai-rewrite-error"]').text()).toBe("This paragraph is too long for AI. Select a paragraph with at most 20,000 characters.");
+  expect(wrapper.get('[data-testid="ai-rewrite-error"]').text()).toBe(
+    "This paragraph is too long for AI. Select a paragraph with at most 20,000 characters.",
+  );
   wrapper.unmount();
 });

@@ -64,7 +64,9 @@ describe("editor shadow mount (Phase 1.5)", () => {
     });
     vi.doMock("../src/Editor.vue", () => ({ default: { name: "Editor" } }));
     vi.doMock("../src/i18n", () => ({
-      loadTranslations: vi.fn(() => Promise.resolve({} as Record<string, unknown>)),
+      loadTranslations: vi.fn(() =>
+        Promise.resolve({} as Record<string, unknown>),
+      ),
     }));
     vi.doMock("../src/composables", () => ({
       useFonts: vi.fn(() => ({ fonts: { value: [] } })),
@@ -252,5 +254,52 @@ describe("editor shadow mount (Phase 1.5)", () => {
     expect(firstShadow.querySelector("#stale-marker")).toBeNull();
     // The fresh tpl-editor-host div is present.
     expect(firstShadow.querySelector(".tpl-editor-host")).not.toBeNull();
+  });
+
+  it("reuses its own shadow root after the module is evaluated again (HMR, a second copy)", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    await initFn({ container, shadowDom: true });
+    const firstShadow = container.shadowRoot!;
+
+    vi.resetModules();
+    const { init: freshInit } = await import("../src/index");
+    await freshInit({ container, shadowDom: true });
+
+    expect(container.shadowRoot).toBe(firstShadow);
+    expect(firstShadow.querySelector(".tpl-editor-host")).not.toBeNull();
+  });
+
+  it("rejects a host-owned shadow root without changing its children or sheets", async () => {
+    const container = document.createElement("div");
+    const root = container.attachShadow({ mode: "open" });
+    const child = document.createElement("span");
+    child.textContent = "host content";
+    root.append(child);
+    const sheet = new CSSStyleSheet();
+    root.adoptedStyleSheets = [sheet];
+
+    await expect(initFn({ container })).rejects.toThrow(
+      "[Templatical] Container shadow root is not owned by the editor.",
+    );
+    expect(root.firstChild).toBe(child);
+    expect(root.adoptedStyleSheets).toEqual([sheet]);
+    expect(mountedOn).toBeNull();
+  });
+
+  it("projects a light-DOM replacement after a shadow mount", async () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    await initFn({ container });
+    const root = container.shadowRoot!;
+
+    await initFn({ container, shadowDom: false });
+
+    expect(mountedOn).toBe(container);
+    expect(root.querySelector(".tpl-editor-host")).toBeNull();
+    expect(root.querySelector("slot")).not.toBeNull();
+    const lightContent = document.createElement("span");
+    container.append(lightContent);
+    expect(root.querySelector("slot")?.assignedNodes()).toContain(lightContent);
   });
 });

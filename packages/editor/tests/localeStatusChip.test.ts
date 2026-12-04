@@ -6,6 +6,8 @@ import {
   createParagraphBlock,
   createSectionBlock,
   applyOperations,
+  sourceHash,
+  localeCoverage,
 } from "@templatical/types";
 import { openLanguages, languageContent } from "./helpers/localization";
 
@@ -99,6 +101,82 @@ describe("locale status chips", () => {
     expect(editor.content.value.blocks[0].l10n?.de.text?.content.value).toBe(
       "Hallo",
     );
+  });
+
+  it("requires a fresh chip confirmation when an eligible field is replaced at the same count", async () => {
+    const translate = vi.fn(
+      async (request: { fields: { id: string; text: string }[] }) => ({
+        fields: request.fields.map(({ id, text }) => ({ id, text })),
+      }),
+    );
+    const content = languageContent();
+    content.blocks = [
+      createMenuBlock({
+        id: "menu",
+        items: [
+          { id: "a", text: "Hi {{first_name}}", url: "" },
+          { id: "b", text: "B", url: "" },
+          { id: "c", text: "", url: "" },
+        ],
+        l10n: {
+          de: {
+            text: {
+              "items.a.text": {
+                value: "Hallo {{last_name}}",
+                sourceHash: sourceHash("Hi {{first_name}}"),
+              },
+              "items.b.text": { value: "B DE", sourceHash: sourceHash("B") },
+            },
+          },
+        },
+      }),
+    ];
+    const { wrapper, editor } = await openLanguages({
+      content,
+      translation: { translate },
+    });
+    editor.setActiveLocale("de");
+    await nextTick();
+    expect(localeCoverage(editor.content.value, "de").stale).toEqual([]);
+    expect(
+      wrapper
+        .get(`${block("menu")} [data-testid="locale-chip"]`)
+        .attributes("data-state"),
+    ).toBe("tags-differ");
+    await wrapper
+      .get(`${block("menu")} [data-testid="locale-chip"]`)
+      .trigger("click");
+    expect(wrapper.find('[data-testid="locale-popover"]').exists()).toBe(true);
+    await wrapper.get('[data-testid="locale-retranslate"]').trigger("click");
+    expect(wrapper.find('[data-testid="translation-confirm"]').exists()).toBe(
+      true,
+    );
+    const menu = editor.content.value.blocks[0];
+    if (menu.type !== "menu") throw new Error("Expected menu block");
+    menu.items[1].text = "";
+    menu.items[2].text = "C";
+    delete menu.l10n!.de!.text!["items.b.text"];
+    menu.l10n!.de!.text!["items.c.text"] = {
+      value: "C DE",
+      sourceHash: sourceHash("C"),
+    };
+    await nextTick();
+    expect(wrapper.find('[data-testid="translation-confirm"]').exists()).toBe(
+      true,
+    );
+
+    await wrapper.get('[data-testid="translation-confirm"]').trigger("click");
+    expect(translate).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="translation-confirm"]').exists()).toBe(
+      false,
+    );
+    await wrapper.get('[data-testid="locale-retranslate"]').trigger("click");
+    await wrapper.get('[data-testid="translation-confirm"]').trigger("click");
+    await vi.waitFor(() => expect(translate).toHaveBeenCalledTimes(1));
+    expect(translate.mock.calls[0][0].fields.map(({ id }) => id)).toEqual([
+      "menu/items.a.text",
+      "menu/items.c.text",
+    ]);
   });
   it("uses default only for stale paths and resets only set paths", async () => {
     const { wrapper, editor } = await openLanguages();
@@ -474,6 +552,7 @@ describe("chip isolation", () => {
         staleLocales: [],
         excerpt: "Hello",
         eligibleGaps: false,
+        eligibleIds: [],
         editable: false,
       },
       provides: { [EDITOR_KEY]: editor, [POPOVER_ROOT_KEY]: ref(target) },
