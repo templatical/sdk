@@ -10,7 +10,7 @@
     "@anthropic-ai/sdk": "^1.16.0",
     "@types/node": "^26.6.11",
     "ai": "^7.0.187",
-    "openai": "^7.66.0",
+    "openai": "^7.67.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },
