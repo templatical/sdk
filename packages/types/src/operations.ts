@@ -504,10 +504,13 @@ function readExpect(op: Json, index: number): Json | null {
   return fail("invalid_operation", index, "expect must be an object.");
 }
 
-/** `expectNoPrune`; absent or `null` reads as `false`. */
+/**
+ * `expectNoPrune`; absent reads as `false`. `null` is refused like any other
+ * non-boolean: reading it as `false` would skip the guard and prune.
+ */
 function readExpectNoPrune(op: Json, index: number): boolean {
   const value = op.expectNoPrune;
-  if (value === undefined || value === null) return false;
+  if (value === undefined) return false;
   if (typeof value === "boolean") return value;
   return fail("invalid_operation", index, "expectNoPrune must be a boolean.");
 }

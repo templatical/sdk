@@ -63,7 +63,7 @@ Given `A.children = [S]` and `S.children = [[X]]`, this operation moves `X` dire
 Any operation but `addBlock` and `setContent` can carry `expect`, which must hold before it applies. A mismatch refuses the operation with `precondition_failed`. Undo uses this, so an undo that someone else's edit has overtaken is refused instead of overwriting it.
 
 - `updateBlock` and `updateSettings`: `expect` maps keys to their expected current values. `null` matches a `null` value or an absent key.
-- `updateBlock` and `updateSettings` can also carry `expectNoPrune: true`, which refuses the update when it would drop a language's `text` or `set` entry that resolves now, such as the translation of a menu item the update removes. Entries that already resolve to nothing are pruned as usual. `false` or absent means no such check; any other value is `invalid_operation`.
+- `updateBlock` and `updateSettings` can also carry `expectNoPrune: true`, which refuses the update when it would drop a language's `text` or `set` entry that resolves now, such as the translation of a menu item the update removes. Entries that already resolve to nothing are pruned as usual. `false` or absent means no such check; any other value, `null` included, is `invalid_operation`.
 - `moveBlock`: `expect.parent` and `expect.after` are the block's current position. A key left out counts as `null`.
 - `deleteBlock`: `expect.block` is the whole current block, children included, compared exactly.
 - Values compare as JSON: object key order is ignored, arrays compare in order, and numbers by value, so `1` equals `1.0`. `set`, `unset` and `expect` given as `null` count as absent.

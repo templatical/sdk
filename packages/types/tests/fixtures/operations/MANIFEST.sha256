@@ -197,6 +197,7 @@ d53d94e0250f24ef7c2c12e5805d565659ef4290f2be10d75ffb111c35706f6a  update-block-e
 03572291114cc41b22a7751049b93c66970dd1609b536eeaa17484e15ca61b86  update-block-expect-no-prune-false.json
 92618ed59a5febdb00f66f35b7446747af2fa3ff977872763e3d7094576022f5  update-block-expect-no-prune-holds.json
 f95dde4f3695c8787b72620e1d849aebcaff30829d82db9df58649e9dc7e93cd  update-block-expect-no-prune-malformed.json
+c5628da96b621b6376a26674491d9845d39ea6c11d256d423fd1ca798c62f8e7  update-block-expect-no-prune-null.json
 ff4899ff617be28d71429ed69e05fe70f5311837603755724bacdfeacdbbc30f  update-block-expect-no-prune-set-fails.json
 1d53a84e952425c2dd27e19e10c7dfb45ef8a844e664ae462a2115ab123bba5d  update-block-expect-no-prune-stale.json
 3da2f4dce578bcd8c9cbff7252d561efe52ed96f18b3911d37dab589e31cb713  update-block-expect-null-fails-on-value.json
