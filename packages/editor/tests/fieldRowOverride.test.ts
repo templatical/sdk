@@ -76,7 +76,8 @@ describe("field overrides", () => {
       visibility: { desktop: false, mobile: false },
     });
     expect(editor.content.value.blocks[1].l10n?.de.set).toEqual({
-      visibility: { desktop: false, mobile: false },
+      "visibility.desktop": false,
+      "visibility.mobile": false,
     });
     history.clear();
     await nextTick();
@@ -87,7 +88,7 @@ describe("field overrides", () => {
       .trigger("click");
     expect(reset).toHaveBeenCalledWith("image", ["visibility.mobile"]);
     expect(editor.content.value.blocks[1].l10n?.de.set).toEqual({
-      visibility: { desktop: false },
+      "visibility.desktop": false,
     });
     expect(
       wrapper
@@ -105,7 +106,8 @@ describe("field overrides", () => {
     ).toBe(false);
     history.undo();
     expect(editor.content.value.blocks[1].l10n?.de.set).toEqual({
-      visibility: { desktop: false, mobile: false },
+      "visibility.desktop": false,
+      "visibility.mobile": false,
     });
     expect(history.canUndo.value).toBe(false);
   });

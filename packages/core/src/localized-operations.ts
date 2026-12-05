@@ -20,6 +20,7 @@ import {
   deriveLayer,
   deriveSettingsLayer,
   reconcileStructure,
+  seedImpliedDefaults,
 } from "./localized-edit";
 
 interface Lifetime {
@@ -215,6 +216,7 @@ export function mapLocalizedOperations(
       );
       target = pruneLocaleOrphans(target);
       const previous = target.l10n?.[locale];
+      seedImpliedDefaults(target, final, [lifetime.initial]);
       writeLayer(
         target,
         locale,

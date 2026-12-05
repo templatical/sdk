@@ -322,13 +322,18 @@ describe("editor language routing", () => {
       visibility: { desktop: false, mobile: false },
     });
     history.clear();
+    expect(editor.content.value.blocks[1].visibility).toEqual({
+      desktop: true,
+      mobile: true,
+    });
     editor.resetLocaleFields("im1", ["visibility.mobile"]);
     expect(editor.content.value.blocks[1].l10n?.de.set).toEqual({
-      visibility: { desktop: false },
+      "visibility.desktop": false,
     });
     history.undo();
     expect(editor.content.value.blocks[1].l10n?.de.set).toEqual({
-      visibility: { desktop: false, mobile: false },
+      "visibility.desktop": false,
+      "visibility.mobile": false,
     });
     expect(history.canUndo.value).toBe(false);
     history.redo();
@@ -1280,4 +1285,65 @@ it("preserves a sibling edit combined with an inherited reset in editor routing"
   expect(
     localizeBlock(editor.content.value.blocks[0], "de", "en").styles.padding,
   ).toEqual({ top: 42, right: 40, bottom: 6, left: 7 });
+});
+
+describe("a localized visibility edit on a block without base visibility", () => {
+  it("stores only the changed leaf, so later base changes reach the language", () => {
+    const { editor } = german();
+    expect(editor.content.value.blocks[0].visibility).toBeUndefined();
+
+    editor.updateBlock("t1", {
+      visibility: { desktop: false, mobile: true },
+    } as Partial<Block>);
+
+    const block = editor.content.value.blocks[0];
+    expect(block.visibility).toEqual({ desktop: true, mobile: true });
+    expect(block.l10n?.de).toEqual({ set: { "visibility.desktop": false } });
+
+    editor.setActiveLocale(null);
+    editor.updateBlock("t1", {
+      visibility: { desktop: true, mobile: false },
+    } as Partial<Block>);
+    expect(
+      localizeBlock(editor.content.value.blocks[0], "de", "en").visibility,
+    ).toEqual({ desktop: false, mobile: false });
+    expect(
+      localizeBlock(editor.content.value.blocks[0], "en", "en").visibility,
+    ).toEqual({ desktop: true, mobile: false });
+  });
+
+  it("undoes the seeded base value with the edit", () => {
+    const { editor, history } = german();
+    editor.updateBlock("t1", {
+      visibility: { desktop: false, mobile: true },
+    } as Partial<Block>);
+    history.undo();
+    const block = editor.content.value.blocks[0];
+    expect(block.visibility).toBeUndefined();
+    expect(block.l10n?.de).toBeUndefined();
+  });
+
+  it("splits an existing whole-object override once a switch returns to the default", () => {
+    const content = createDefaultTemplateContent();
+    content.settings.locale = "en";
+    content.settings.locales = ["de"];
+    content.blocks = [
+      createTitleBlock({
+        id: "t1",
+        l10n: {
+          de: { set: { visibility: { desktop: false, mobile: false } } },
+        },
+      }),
+    ];
+    const editor = useEditor({ content });
+    editor.setActiveLocale("de");
+
+    editor.updateBlock("t1", {
+      visibility: { desktop: false, mobile: true },
+    } as Partial<Block>);
+
+    const block = editor.content.value.blocks[0];
+    expect(block.visibility).toEqual({ desktop: true, mobile: true });
+    expect(block.l10n?.de).toEqual({ set: { "visibility.desktop": false } });
+  });
 });

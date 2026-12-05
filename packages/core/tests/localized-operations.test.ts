@@ -54,6 +54,43 @@ function check(
 }
 
 describe("mapLocalizedOperations", () => {
+  it("seeds absent base visibility and stores only the changed leaf", () => {
+    const base = content();
+    const { result } = check(
+      base,
+      [
+        {
+          op: "updateBlock",
+          blockId: "p1",
+          set: { visibility: { desktop: false, mobile: true } },
+        },
+      ],
+      [
+        {
+          op: "updateBlock",
+          blockId: "p1",
+          set: { visibility: { desktop: true, mobile: true } },
+        },
+        {
+          op: "updateBlockLocale",
+          blockId: "p1",
+          locale: "de",
+          set: { "visibility.desktop": false },
+        },
+      ],
+      [
+        {
+          op: "updateBlock",
+          blockId: "p1",
+          set: { visibility: { desktop: true, mobile: true } },
+        },
+      ],
+    );
+    expect(result.blocks[0].l10n?.de).toEqual({
+      set: { "visibility.desktop": false },
+    });
+  });
+
   it("keeps other language layers when an added wrapper receives a moved child", () => {
     const block = paragraph("X");
     block.l10n = {

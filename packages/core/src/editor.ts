@@ -39,6 +39,7 @@ import {
   deriveSettingsLayer,
   reconcileStructure,
   resetLocalizedFields,
+  seedImpliedDefaults,
 } from "./localized-edit";
 import {
   canEditStructure,
@@ -617,6 +618,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       );
       if (isBlockLocked(blockId, structural)) return;
       if (structural) options.onStructureChange?.();
+      seedImpliedDefaults(base, next, [view]);
       const pruned = pruneLocaleOrphans(base);
       delete block.l10n;
       Object.assign(block, pruned);
