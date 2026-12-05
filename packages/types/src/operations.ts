@@ -13,6 +13,7 @@ import {
   isStructuralLocalePath,
   readPath,
   pruneLocaleOrphans,
+  withImpliedLocaleDefaults,
   pruneSettingsLocaleOrphans,
   SETTINGS_TRANSLATABLE_FIELDS,
   translatableFields,
@@ -1384,7 +1385,10 @@ function assertLocalePaths(
     const parent =
       segments.length === 1
         ? target
-        : readPath(target, segments.slice(0, -1).join("."));
+        : readPath(
+            withImpliedLocaleDefaults(target),
+            segments.slice(0, -1).join("."),
+          );
     if (
       !isSafePath(path) ||
       immutable.has(segments[0]) ||

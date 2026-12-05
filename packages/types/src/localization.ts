@@ -95,6 +95,52 @@ function step(current: unknown, segment: string): unknown {
     : undefined;
 }
 
+/**
+ * Block fields whose absence renders exactly like one whole object. A layer may
+ * override a leaf of one (`visibility.desktop`) while the base leaves the field
+ * out; the projection starts from this object.
+ */
+export const IMPLIED_LOCALE_DEFAULTS: Readonly<
+  Record<string, Readonly<Record<string, unknown>>>
+> = {
+  visibility: { desktop: true, mobile: true },
+};
+
+function impliedDefault(
+  target: Json,
+  key: string,
+  base: unknown = target,
+): Json | undefined {
+  return isRecord(base) &&
+    typeof base.type === "string" &&
+    Object.hasOwn(IMPLIED_LOCALE_DEFAULTS, key) &&
+    base[key] === undefined &&
+    target[key] === undefined
+    ? (safeClone(IMPLIED_LOCALE_DEFAULTS[key]) as Json)
+    : undefined;
+}
+
+/**
+ * A block with each absent `IMPLIED_LOCALE_DEFAULTS` field filled in, for
+ * comparing and resolving layer paths. Pass the base block as `base` to fill a
+ * projection of it: a field is filled only where the base leaves it out too, so
+ * a language that clears a field the base sets keeps comparing as absent.
+ * Returns the input when nothing is filled. Never store the result: the base
+ * keeps the field absent.
+ */
+export function withImpliedLocaleDefaults<T>(
+  target: T,
+  base: unknown = target,
+): T {
+  if (!isRecord(target)) return target;
+  let result: Json | undefined;
+  for (const key of Object.keys(IMPLIED_LOCALE_DEFAULTS)) {
+    const value = impliedDefault(target, key, base);
+    if (value !== undefined) (result ??= { ...target })[key] = value;
+  }
+  return (result ?? target) as T;
+}
+
 /** The value at a field path, or `undefined` when any segment doesn't resolve. */
 export function readPath(target: unknown, path: string): unknown {
   return path.split(".").reduce<unknown>(step, target);
@@ -104,11 +150,12 @@ function pruneLayers<T extends { l10n?: Record<string, BlockLocaleLayer> }>(
   target: T,
 ): T {
   const result = safeClone(target);
+  const resolved = withImpliedLocaleDefaults(target);
   for (const [locale, layer] of Object.entries(result.l10n ?? {})) {
     for (const kind of ["text", "set"] as const) {
       for (const path of Object.keys(layer[kind] ?? {})) {
         const parent = path.includes(".")
-          ? readPath(target, path.slice(0, path.lastIndexOf(".")))
+          ? readPath(resolved, path.slice(0, path.lastIndexOf(".")))
           : target;
         if (
           !isSafePath(path) ||
@@ -204,6 +251,10 @@ export function writePath(target: Json, path: string, value: unknown): boolean {
   if (!isSafePath(path)) return false;
   const segments = path.split(".");
   const last = segments.pop()!;
+  if (segments.length === 1) {
+    const implied = impliedDefault(target, segments[0]);
+    if (implied !== undefined) target[segments[0]] = implied;
+  }
   const parent = segments.reduce<unknown>(step, target);
   if (Array.isArray(parent)) {
     const index = parent.findIndex(
@@ -626,6 +677,7 @@ export function rebaseDefaultLocale(
       locale,
       textPaths,
     );
+    const resolvedTarget = withImpliedLocaleDefaults(target);
     const layers = safeClone(target.l10n ?? {});
     const promoted = layers[locale] ?? {};
     const next = safeClone(target) as T & Json;
@@ -643,7 +695,7 @@ export function rebaseDefaultLocale(
       ...gapPaths,
     ]);
     for (const path of paths) {
-      const before = readPath(target, path);
+      const before = readPath(resolvedTarget, path);
       const after = readPath(next, path);
       if (deepEqual(before, after)) {
         // Keep the former default current even when the new default has no
@@ -677,8 +729,12 @@ export function rebaseDefaultLocale(
       const roots = new Set<string>();
       for (const path of Object.keys(layer.set ?? {})) {
         const segments = path.split(".");
+        const resolvedNext = withImpliedLocaleDefaults(next, target);
         while (segments.length > 1) {
-          const parent = readPath(next, segments.slice(0, -1).join("."));
+          const parent = readPath(
+            resolvedNext,
+            segments.slice(0, -1).join("."),
+          );
           if (
             isRecord(parent) ||
             (Array.isArray(parent) &&
@@ -696,7 +752,10 @@ export function rebaseDefaultLocale(
             if (path === root || path.startsWith(`${root}.`))
               delete layer[kind]![path];
         }
-        const value = readPath(projected, root);
+        const value = readPath(
+          withImpliedLocaleDefaults(projected, target),
+          root,
+        );
         (layer.set ??= {})[root] =
           value === undefined ? null : safeClone(value);
       }

@@ -4,6 +4,7 @@ import {
   localizeBlock,
   defaultLocaleOf,
   pruneLocaleOrphans,
+  withImpliedLocaleDefaults,
   readPath,
   resolveLocale,
   safeClone,
@@ -20,6 +21,7 @@ import {
   deriveLayer,
   deriveSettingsLayer,
   reconcileStructure,
+  redundantImpliedOverrides,
 } from "./localized-edit";
 
 interface Lifetime {
@@ -215,15 +217,29 @@ export function mapLocalizedOperations(
       );
       target = pruneLocaleOrphans(target);
       const previous = target.l10n?.[locale];
+      const resolvedTarget = withImpliedLocaleDefaults(target);
+      const resolvedFinal = withImpliedLocaleDefaults(final, target);
       writeLayer(
         target,
         locale,
         changedLayer(
           previous,
-          deriveLayer(target, lifetime.initial, previous, definitions),
-          deriveLayer(target, final, previous, definitions),
-          target,
-          final,
+          deriveLayer(
+            resolvedTarget,
+            withImpliedLocaleDefaults(lifetime.initial, target),
+            previous,
+            definitions,
+          ),
+          deriveLayer(resolvedTarget, resolvedFinal, previous, definitions),
+          resolvedTarget,
+          resolvedFinal,
+          redundantImpliedOverrides(
+            previous,
+            lifetime.initial,
+            final,
+            resolvedTarget,
+            resolvedFinal,
+          ),
         ),
       );
     }
