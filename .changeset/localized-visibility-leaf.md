@@ -1,7 +1,7 @@
 ---
-"@templatical/types": patch
-"@templatical/core": patch
-"@templatical/template-tools": patch
+"@templatical/types": minor
+"@templatical/core": minor
+"@templatical/template-tools": minor
 ---
 
 Breaking changes:
