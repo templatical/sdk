@@ -69,6 +69,20 @@ export function parseImageBorderRadius(
   return px > 0 ? px : undefined;
 }
 
+const RGB_COLOR =
+  /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/;
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const hex = (n: number) =>
+    Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
+  return `#${hex(r)}${hex(g)}${hex(b)}`;
+}
+
+/**
+ * A color as lowercase 6-digit hex where it is hex or an opaque rgb()/rgba(),
+ * a partly transparent rgba() lowercased, otherwise as written. `""` means
+ * unset: returned for transparent and an rgba() alpha of 0.
+ */
 export function parseColor(value: string | undefined): string {
   if (!value || value === "transparent") return "";
 
@@ -81,6 +95,15 @@ export function parseColor(value: string | undefined): string {
     const g = trimmed[2];
     const b = trimmed[3];
     return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+  }
+
+  const lower = trimmed.toLowerCase();
+  const rgb = RGB_COLOR.exec(lower);
+  if (rgb) {
+    const alpha = rgb[4] === undefined ? 1 : Number(rgb[4]);
+    if (!Number.isFinite(alpha) || alpha === 0) return "";
+    if (alpha < 1) return lower;
+    return rgbToHex(Number(rgb[1]), Number(rgb[2]), Number(rgb[3]));
   }
 
   return trimmed;

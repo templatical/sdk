@@ -77,8 +77,32 @@ describe("parseColor", () => {
     expect(parseColor(undefined)).toBe("");
   });
 
-  it("passes through rgb values", () => {
-    expect(parseColor("rgb(255, 0, 0)")).toBe("rgb(255, 0, 0)");
+  it("reads an opaque rgb() as hex", () => {
+    expect(parseColor("rgb(255, 0, 0)")).toBe("#ff0000");
+  });
+
+  it("keeps a partly transparent rgba() as written", () => {
+    expect(parseColor("RGBA(255, 0, 0, 0.5)")).toBe("rgba(255, 0, 0, 0.5)");
+    expect(parseColor("rgb(255, 0, 0, 0.5)")).toBe("rgb(255, 0, 0, 0.5)");
+  });
+
+  it("reads an rgba() alpha of 0 as unset and of 1 as hex", () => {
+    expect(parseColor("rgba(255, 0, 0, 0)")).toBe("");
+    expect(parseColor("rgba(0,0,0,.00)")).toBe("");
+    expect(parseColor("rgba(255, 0, 0, 1)")).toBe("#ff0000");
+    expect(parseColor("rgba(255, 0, 0, 1.5)")).toBe("#ff0000");
+  });
+
+  it("rejects an rgba() alpha that is not a number", () => {
+    expect(parseColor("rgba(255, 0, 0, .)")).toBe("");
+    expect(parseColor("rgba(255, 0, 0, 1.2.3)")).toBe("");
+  });
+
+  it("passes other colour notations through as written", () => {
+    expect(parseColor("hsla(0, 100%, 50%, 0.5)")).toBe(
+      "hsla(0, 100%, 50%, 0.5)",
+    );
+    expect(parseColor("red")).toBe("red");
   });
 
   // A CSS-wide keyword names no color, so it has to read as unset: returned

@@ -187,6 +187,7 @@ An image behind several sections, such as a body image or a stripe image across 
 - **Block IDs** — every imported block gets a freshly generated ID.
 - **AMP / timers / modules** — no Templatical equivalent; inner markup lands as `html` or is skipped with a warning.
 - **Plugin CSS** — pass `options.css` with plugin storage. Rules that live only in that stylesheet are applied to the converted blocks. Compiled exports already inline them.
+- **Colours** — hex (with or without `#`) and `rgb()` import as 6-digit hex. An `rgb()` or `rgba()` with an alpha between 0 and 1 keeps its CSS string, as the editor stores it. An alpha of 0 is unset, like `transparent`. A fill, border or button colour written as `hsl()`, `hsla()` or a colour name is not read.
 
 ## Things that don't map automatically
 

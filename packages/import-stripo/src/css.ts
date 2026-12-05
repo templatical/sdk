@@ -1,7 +1,7 @@
 /**
  * Tiny CSS readers for paint, padding and divider width.
- * Hex (3/6), a bare bgcolor hex, and rgb()/rgba() (alpha dropped).
- * "transparent" is unset. A present padding longhand of 0 beats the shorthand.
+ * Hex (3/6), a bare bgcolor hex, and rgb()/rgba(): opaque as hex, partly
+ * transparent as written. "transparent" and an rgba() alpha of 0 are unset. A present padding longhand of 0 beats the shorthand.
  */
 
 import { sectionColumnPercents } from "@templatical/types";
@@ -77,6 +77,11 @@ function splitTopLevel(value: string, separator: string): string[] {
   return parts;
 }
 
+/** Whitespace-separated tokens; a colour function's inner spaces stay put. */
+function splitTokens(value: string): string[] {
+  return splitTopLevel(value.trim().replace(/\s+/g, " "), " ").filter(Boolean);
+}
+
 function channelHex(value: number): string {
   const clamped = Math.max(0, Math.min(255, Math.round(value)));
   return clamped.toString(16).padStart(2, "0");
@@ -97,9 +102,12 @@ export function parseColor(value: string | undefined): string {
     return `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
   }
   const rgb = trimmed.match(
-    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[\d.]+\s*)?\)$/,
+    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/,
   );
   if (rgb) {
+    const alpha = rgb[4] === undefined ? 1 : Number(rgb[4]);
+    if (!Number.isFinite(alpha) || alpha === 0) return "";
+    if (alpha < 1) return trimmed;
     return `#${channelHex(Number(rgb[1]))}${channelHex(Number(rgb[2]))}${channelHex(Number(rgb[3]))}`;
   }
   return "";
@@ -118,7 +126,7 @@ export function colorFromPaint(
 ): string {
   const styles = parseStyleAttribute(styleAttr);
   const fromShorthand = styles.background
-    ? parseColor(styles.background.trim().split(/\s+/)[0])
+    ? parseColor(splitTokens(styles.background)[0])
     : "";
   return (
     parseColor(styles["background-color"]) ||
@@ -412,7 +420,7 @@ export interface ParsedBorder {
 export function parseBorderShorthand(value: string | undefined): ParsedBorder {
   const parsed: ParsedBorder = { width: 0, style: "solid", color: "" };
   if (!value) return parsed;
-  for (const token of value.trim().split(/\s+/)) {
+  for (const token of splitTokens(value)) {
     const lower = token.toLowerCase();
     if (BORDER_STYLES.has(lower)) {
       parsed.style = lower;

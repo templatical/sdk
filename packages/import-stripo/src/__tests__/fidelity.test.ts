@@ -1243,3 +1243,67 @@ describe("Launchpad sample", () => {
     }
   });
 });
+
+describe("partly transparent colours", () => {
+  function frame(rows: string): string {
+    return contentBody(
+      `<tr><td class="esd-structure"><table><tr><td class="esd-container-frame"><table>${rows}</table></td></tr></table></td></tr>`,
+      { body: "rgba(10,20,30,0.25)" },
+    );
+  }
+
+  it("keeps an rgba() alpha between 0 and 1 on text, backgrounds and borders", () => {
+    const html = compiled(
+      frame(`<tr><td class="esd-block-text"><p style="color:rgba(255,0,0,0.5)">Para</p></td></tr>
+<tr><td class="esd-block-spacer">${line("100%", "2px solid rgba(0,0,255,0.4)")}</td></tr>
+<tr><td class="esd-block-button"><a class="es-button" href="https://example.test" style="background:rgba(0,128,0,0.5);color:rgba(255,255,255,0.8)">Go</a></td></tr>`),
+      "rgba(0,0,0,0.5)",
+    );
+    const { content, report } = convertStripoTemplate(html);
+    expect(content.settings.backgroundColor).toBe("rgba(0,0,0,0.5)");
+    expect(sections(content.blocks)[0].styles.backgroundColor).toBe(
+      "rgba(10,20,30,0.25)",
+    );
+    const blocks = flat(content.blocks);
+    const paragraph = blocks.find((b) => b.type === "paragraph");
+    expect(paragraph?.type === "paragraph" && paragraph.content).toBe(
+      '<p><span style="color: rgba(255,0,0,0.5)">Para</span></p>',
+    );
+    expect(dividers(content.blocks)[0].color).toBe("rgba(0,0,255,0.4)");
+    const button = blocks.find((b) => b.type === "button");
+    expect(button?.type === "button" && button.backgroundColor).toBe(
+      "rgba(0,128,0,0.5)",
+    );
+    expect(button?.type === "button" && button.textColor).toBe(
+      "rgba(255,255,255,0.8)",
+    );
+    for (const type of ["paragraph", "divider", "button"]) {
+      expect(
+        report.entries.find((e) => e.templaticalBlockType === type)?.status,
+      ).toBe("converted");
+    }
+  });
+
+  it("reads an rgba() alpha of 0 as unset and of 1 as hex", () => {
+    const html = compiled(
+      frame(
+        `<tr><td class="esd-block-spacer">${line("100%", "2px solid rgba(0,0,255,1)")}</td></tr>
+<tr><td class="esd-block-button"><a class="es-button" href="https://example.test" style="color:rgba(0,0,0,0)">Go</a></td></tr>`,
+      ),
+    );
+    const { content } = convertStripoTemplate(html);
+    expect(dividers(content.blocks)[0].color).toBe("#0000ff");
+    const button = flat(content.blocks).find((b) => b.type === "button");
+    expect(button?.type === "button" && button.textColor).toBe("#ffffff");
+  });
+
+  it("reads a spaced rgba() on a divider border", () => {
+    const html = compiled(
+      frame(
+        `<tr><td class="esd-block-spacer">${line("100%", "2px solid rgba(0, 0, 255, 0.4)")}</td></tr>`,
+      ),
+    );
+    const { content } = convertStripoTemplate(html);
+    expect(dividers(content.blocks)[0].color).toBe("rgba(0, 0, 255, 0.4)");
+  });
+});

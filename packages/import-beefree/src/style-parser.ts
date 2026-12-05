@@ -63,11 +63,21 @@ export function parseImageBorderRadius(
   return px > 0 ? px : undefined;
 }
 
+const RGB_COLOR =
+  /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/;
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const hex = (n: number) =>
+    Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
+  return `#${hex(r)}${hex(g)}${hex(b)}`;
+}
+
 /**
- * A color as lowercase 6-digit hex where it is hex, otherwise as written.
+ * A color as lowercase 6-digit hex where it is hex or an opaque rgb()/rgba(),
+ * a partly transparent rgba() lowercased, otherwise as written.
  *
- * `""` means unset: returned for transparent, `none` and the CSS-wide
- * keywords, so the caller's fallback applies.
+ * `""` means unset: returned for transparent, `none`, the CSS-wide keywords
+ * and an rgba() alpha of 0, so the caller's fallback applies.
  */
 export function parseColor(value: string | undefined): string {
   if (!value) return "";
@@ -92,7 +102,15 @@ export function parseColor(value: string | undefined): string {
     return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
   }
 
-  // Return as-is for rgb(), named colors, etc.
+  const rgb = RGB_COLOR.exec(keyword);
+  if (rgb) {
+    const alpha = rgb[4] === undefined ? 1 : Number(rgb[4]);
+    if (!Number.isFinite(alpha) || alpha === 0) return "";
+    if (alpha < 1) return keyword;
+    return rgbToHex(Number(rgb[1]), Number(rgb[2]), Number(rgb[3]));
+  }
+
+  // Return as-is for named colors, hsl(), etc.
   return trimmed;
 }
 

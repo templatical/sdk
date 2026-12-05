@@ -274,6 +274,8 @@ Ein Spacer wird in seiner Höhe gerendert, daher nimmt ein Spacer am Rand einer 
 
 Beste Treue erreichen Sie, indem Sie Styles vor dem Import inlinen. Produktions-Pipelines erledigen das in der Regel ohnehin.
 
+Farben: Hex-, `rgb()`- und benannte Farben werden als 6-stelliges Hex importiert. Ein `rgb()` oder `rgba()` mit einem Alpha zwischen 0 und 1 behält seinen CSS-String, so wie der Editor ihn speichert. Ein Alpha von 0 ist ungesetzt, wie `transparent`, sodass der Standardwert des Blocks greift. `hsl()` und `hsla()` werden nicht gelesen und sind ungesetzt.
+
 ## Template-Einstellungen
 
 Globale Template-Einstellungen werden aus dem Dokument gelesen:

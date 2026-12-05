@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  parseBorderShorthand,
   colorFromPaint,
   imageFromPaint,
   parseColor,
@@ -36,8 +37,25 @@ describe("parseColor", () => {
     expect(parseColor("rgb(229, 251, 246)")).toBe("#e5fbf6");
   });
 
-  it("drops the alpha from rgba()", () => {
-    expect(parseColor("rgba(229, 251, 246, 0.5)")).toBe("#e5fbf6");
+  it("keeps a partly transparent rgba() as written", () => {
+    expect(parseColor("RGBA(229, 251, 246, 0.5)")).toBe(
+      "rgba(229, 251, 246, 0.5)",
+    );
+    expect(parseColor("rgb(229, 251, 246, 0.5)")).toBe(
+      "rgb(229, 251, 246, 0.5)",
+    );
+  });
+
+  it("reads an rgba() alpha of 0 as unset and of 1 as hex", () => {
+    expect(parseColor("rgba(229, 251, 246, 0)")).toBe("");
+    expect(parseColor("rgba(0,0,0,.00)")).toBe("");
+    expect(parseColor("rgba(229, 251, 246, 1)")).toBe("#e5fbf6");
+    expect(parseColor("rgba(229, 251, 246, 1.5)")).toBe("#e5fbf6");
+  });
+
+  it("rejects an rgba() alpha that is not a number", () => {
+    expect(parseColor("rgba(229, 251, 246, .)")).toBe("");
+    expect(parseColor("rgba(229, 251, 246, 1.2.3)")).toBe("");
   });
 });
 
@@ -75,6 +93,18 @@ describe("colorFromPaint", () => {
 
   it("reads a background shorthand color", () => {
     expect(colorFromPaint("background:#113F37")).toBe("#113f37");
+  });
+
+  it("reads a spaced rgba() in a background shorthand", () => {
+    expect(colorFromPaint("background: rgba(0, 128, 0, 0.5) no-repeat")).toBe(
+      "rgba(0, 128, 0, 0.5)",
+    );
+  });
+
+  it("skips a stripe fill with an rgba() alpha of 0", () => {
+    expect(colorFromPaint("background-color:rgba(0,0,0,0)", "#ffffff")).toBe(
+      "#ffffff",
+    );
   });
 
   it("skips a transparent stripe fill", () => {
@@ -627,6 +657,16 @@ describe("readCssBackground position overrides and the position note", () => {
         'Section background-position "30% 80%" has no exact Templatical equivalent; imported as "center bottom".',
         'Section background-position-x "sideways" has no exact Templatical equivalent; imported as "center".',
       ],
+    });
+  });
+});
+
+describe("parseBorderShorthand", () => {
+  it("keeps a spaced colour function together", () => {
+    expect(parseBorderShorthand("2px  solid\trgba(0, 0, 255, 0.4)")).toEqual({
+      width: 2,
+      style: "solid",
+      color: "rgba(0, 0, 255, 0.4)",
     });
   });
 });

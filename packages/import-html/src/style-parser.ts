@@ -176,10 +176,14 @@ function rgbToHex(r: number, g: number, b: number): string {
   return `#${hex(r)}${hex(g)}${hex(b)}`;
 }
 
+const RGB_COLOR =
+  /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/;
+
 /**
- * Normalizes a CSS color value to a 6-digit lowercase hex string.
+ * Normalizes an opaque CSS color value to a 6-digit lowercase hex string.
  * - 3-digit hex expands to 6-digit
- * - rgb()/rgba() converts to hex (alpha is dropped)
+ * - rgb()/rgba() converts to hex; a partly transparent rgba() stays in CSS
+ *   form so its alpha is not lost, and an rgba() alpha of 0 is unset
  * - Named colors map via lookup
  * - "transparent" / unknown returns ""
  */
@@ -198,14 +202,15 @@ export function parseColor(value: string | undefined): string {
     return `#${r}${r}${g}${g}${b}${b}`;
   }
 
-  const rgbMatch = trimmed.match(
-    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[\d.]+\s*)?\)$/,
-  );
-  if (rgbMatch) {
+  const rgb = RGB_COLOR.exec(trimmed);
+  if (rgb) {
+    const alpha = rgb[4] === undefined ? 1 : Number(rgb[4]);
+    if (!Number.isFinite(alpha) || alpha === 0) return "";
+    if (alpha < 1) return trimmed;
     return rgbToHex(
-      parseInt(rgbMatch[1], 10),
-      parseInt(rgbMatch[2], 10),
-      parseInt(rgbMatch[3], 10),
+      parseInt(rgb[1], 10),
+      parseInt(rgb[2], 10),
+      parseInt(rgb[3], 10),
     );
   }
 
@@ -340,7 +345,7 @@ export function parseAlignment(
 /**
  * Whether a CSS colour paints nothing: `transparent`, or an alpha of 0 in a
  * hex (`#rgba`, `#rrggbbaa`) or functional (`rgba()`, `hsl(… / 0%)`) colour.
- * `parseColor` drops the alpha, so ask this before it.
+ * `parseColor` reads only an rgba() alpha, so ask this before it.
  */
 export function isTransparentColor(value: string | undefined): boolean {
   if (!value) return false;
