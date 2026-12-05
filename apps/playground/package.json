@@ -12,7 +12,7 @@
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
     "@lezer/javascript": "^1.5.7",
-    "@lucide/vue": "^1.85.0",
+    "@lucide/vue": "^1.86.0",
     "@templatical/ai-kit": "workspace:*",
     "@templatical/editor": "workspace:*",
     "@templatical/import-beefree": "workspace:*",
@@ -36,11 +36,11 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@types/mjml-browser": "^5.0.0",
-    "@vitejs/plugin-vue": "^6.1.0",
+    "@vitejs/plugin-vue": "^6.1.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.3.14"
   },
