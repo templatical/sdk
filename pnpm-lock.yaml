@@ -447,7 +447,7 @@ importers:
         specifier: ^7.0.187
         version: 7.0.187(zod@4.6.7)
       openai:
-        specifier: ^7.67.0
+        specifier: ^7.68.0
         version: 7.68.0(undici@8.13.1)(ws@8.23.0)(zod@4.6.7)
       typescript:
         specifier: ^6.0.3
