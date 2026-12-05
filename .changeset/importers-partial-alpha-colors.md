@@ -1,8 +1,8 @@
 ---
-"@templatical/import-html": patch
-"@templatical/import-stripo": patch
-"@templatical/import-beefree": patch
-"@templatical/import-unlayer": patch
+"@templatical/import-html": minor
+"@templatical/import-stripo": minor
+"@templatical/import-beefree": minor
+"@templatical/import-unlayer": minor
 ---
 
 Breaking changes:
