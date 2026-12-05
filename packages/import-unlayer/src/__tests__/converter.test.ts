@@ -1423,3 +1423,36 @@ describe("convertUnlayerTemplate", () => {
     expect(report.warnings.some((w) => w.includes("footer"))).toBe(true);
   });
 });
+
+describe("partly transparent colours", () => {
+  function convertRow(values: UnlayerRow["values"]) {
+    const { content } = convertUnlayerTemplate({
+      body: {
+        values: { backgroundColor: "rgba(0, 0, 0, 0.5)" },
+        rows: [{ cells: [1], columns: [{ contents: [], values: {} }], values }],
+      },
+    });
+    const section = content.blocks[0];
+    if (section.type !== "section") throw new Error("expected a section");
+    return { settings: content.settings, section };
+  }
+
+  it("keeps an rgba() alpha between 0 and 1 on the body, section and band", () => {
+    const { settings, section } = convertRow({
+      columnsBackgroundColor: "rgba(10, 20, 30, 0.25)",
+      backgroundColor: "rgba(1, 2, 3, 0.3)",
+    });
+    expect(settings.backgroundColor).toBe("rgba(0, 0, 0, 0.5)");
+    expect(section.styles.backgroundColor).toBe("rgba(10, 20, 30, 0.25)");
+    expect(section.wrapper?.backgroundColor).toBe("rgba(1, 2, 3, 0.3)");
+  });
+
+  it("drops a band with an rgba() alpha of 0", () => {
+    const { section } = convertRow({
+      columnsBackgroundColor: "rgba(10, 20, 30, 1)",
+      backgroundColor: "rgba(1, 2, 3, 0)",
+    });
+    expect(section.styles.backgroundColor).toBe("#0a141e");
+    expect(section.wrapper).toBeUndefined();
+  });
+});

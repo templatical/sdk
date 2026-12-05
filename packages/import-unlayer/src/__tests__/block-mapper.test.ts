@@ -2023,3 +2023,70 @@ describe("convertContent", () => {
     });
   });
 });
+
+describe("partly transparent colours", () => {
+  it("keeps an rgba() alpha between 0 and 1 on text, buttons and dividers", () => {
+    const text = convertContent(
+      makeContent("text", {
+        text: "<p>Para</p>",
+        color: "rgba(255, 0, 0, 0.5)",
+      }),
+      [],
+    );
+    expect(text.entry.status).toBe("converted");
+    if (text.block.type !== "paragraph") throw new Error("paragraph");
+    expect(text.block.content).toContain("color: rgba(255, 0, 0, 0.5)");
+
+    const button = convertContent(
+      makeContent("button", {
+        text: "Go",
+        buttonColors: {
+          color: "rgba(255, 255, 255, 0.8)",
+          backgroundColor: "rgba(0, 128, 0, 0.5)",
+        },
+      }),
+      [],
+    );
+    expect(button.entry.status).toBe("converted");
+    if (button.block.type !== "button") throw new Error("button");
+    expect(button.block.backgroundColor).toBe("rgba(0, 128, 0, 0.5)");
+    expect(button.block.textColor).toBe("rgba(255, 255, 255, 0.8)");
+
+    const divider = convertContent(
+      makeContent("divider", {
+        border: {
+          borderTopWidth: "2px",
+          borderTopStyle: "solid",
+          borderTopColor: "rgba(0, 0, 255, 0.4)",
+        },
+      }),
+      [],
+    );
+    expect(divider.entry.status).toBe("converted");
+    if (divider.block.type !== "divider") throw new Error("divider");
+    expect(divider.block.color).toBe("rgba(0, 0, 255, 0.4)");
+  });
+
+  it("reads an rgba() alpha of 0 as unset and of 1 as hex", () => {
+    const text = convertContent(
+      makeContent("text", { text: "<p>Para</p>", color: "rgba(255, 0, 0, 0)" }),
+      [],
+    );
+    if (text.block.type !== "paragraph") throw new Error("paragraph");
+    expect(text.block.content).not.toContain("color:");
+
+    const button = convertContent(
+      makeContent("button", {
+        text: "Go",
+        buttonColors: {
+          color: "rgba(0, 0, 0, 0)",
+          backgroundColor: "rgba(0, 128, 0, 1)",
+        },
+      }),
+      [],
+    );
+    if (button.block.type !== "button") throw new Error("button");
+    expect(button.block.textColor).toBe("#ffffff");
+    expect(button.block.backgroundColor).toBe("#008000");
+  });
+});
