@@ -21,6 +21,7 @@ import {
   deriveLayer,
   deriveSettingsLayer,
   reconcileStructure,
+  redundantImpliedOverrides,
 } from "./localized-edit";
 
 interface Lifetime {
@@ -232,6 +233,13 @@ export function mapLocalizedOperations(
           deriveLayer(resolvedTarget, resolvedFinal, previous, definitions),
           resolvedTarget,
           resolvedFinal,
+          redundantImpliedOverrides(
+            previous,
+            lifetime.initial,
+            final,
+            resolvedTarget,
+            resolvedFinal,
+          ),
         ),
       );
     }

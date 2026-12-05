@@ -124,6 +124,21 @@ describe("mapLocalizedOperations", () => {
     });
   });
 
+  it("removes a whole-object override equal to the default when the language unsets visibility", () => {
+    const block = paragraph();
+    block.l10n = {
+      de: { set: { visibility: { desktop: true, mobile: true } } },
+    };
+    const base = content([block]);
+    const result = applyOperations(
+      base,
+      mapLocalizedOperations(base, "de", [
+        { op: "updateBlock", blockId: "p1", unset: ["visibility"] },
+      ]),
+    );
+    expect(result.blocks[0].l10n).toBeUndefined();
+  });
+
   it("keeps a language's leaf when the base removes its visibility", () => {
     const block = paragraph();
     block.visibility = { desktop: true, mobile: false };

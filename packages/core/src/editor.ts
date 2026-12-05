@@ -39,6 +39,7 @@ import {
   deriveLayer,
   deriveSettingsLayer,
   reconcileStructure,
+  redundantImpliedOverrides,
   resetLocalizedFields,
 } from "./localized-edit";
 import {
@@ -638,6 +639,13 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
           deriveLayer(resolvedBase, resolvedNext, previous, definitions),
           resolvedBase,
           resolvedNext,
+          redundantImpliedOverrides(
+            previous,
+            view,
+            next,
+            resolvedBase,
+            resolvedNext,
+          ),
         ),
       );
     }

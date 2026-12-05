@@ -1379,6 +1379,31 @@ describe("a localized visibility edit on a block without base visibility", () =>
     expect(block.l10n?.de).toBeUndefined();
   });
 
+  it("removes a whole-object override equal to the default when the language clears visibility", () => {
+    const content = createDefaultTemplateContent();
+    content.settings.locale = "en";
+    content.settings.locales = ["de"];
+    content.blocks = [
+      createTitleBlock({
+        id: "t1",
+        l10n: { de: { set: { visibility: { desktop: true, mobile: true } } } },
+      }),
+    ];
+    const editor = useEditor({ content });
+    editor.setActiveLocale("de");
+
+    editor.updateBlock("t1", { visibility: undefined } as Partial<Block>);
+    expect(editor.content.value.blocks[0].l10n).toBeUndefined();
+
+    editor.setActiveLocale(null);
+    editor.updateBlock("t1", {
+      visibility: { desktop: true, mobile: false },
+    } as Partial<Block>);
+    expect(
+      localizeBlock(editor.content.value.blocks[0], "de", "en").visibility,
+    ).toEqual({ desktop: true, mobile: false });
+  });
+
   it("splits an existing whole-object override once a switch returns to the default", () => {
     const content = createDefaultTemplateContent();
     content.settings.locale = "en";
