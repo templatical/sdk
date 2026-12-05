@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyOperations,
   cloneBlock,
   createCustomBlock,
   createDefaultTemplateContent,
@@ -12,11 +13,13 @@ import {
   isTranslatablePath,
   localeCoverage,
   localizeBlock,
+  pruneLocaleOrphans,
   readPath,
   resolveLocale,
   SdkError,
   sourceHash,
   translatableFields,
+  withImpliedLocaleDefaults,
   type TemplateContent,
 } from "../src";
 
@@ -242,7 +245,10 @@ describe("list elements whose ids contain dots", () => {
     const menu = (content.blocks[2] as any).children[0][1];
     menu.items[0].id = "shop.link";
     menu.l10n.de.text = {
-      "items.shop.link.text": { value: "Laden", sourceHash: sourceHash("Shop") },
+      "items.shop.link.text": {
+        value: "Laden",
+        sourceHash: sourceHash("Shop"),
+      },
     };
     content.blocks = [menu];
     expect(translatableFields(menu)).toEqual([]);
@@ -326,9 +332,12 @@ describe("custom social icon alt", () => {
       missing: [],
       stale: [],
     });
-    if (block.icons[1].platform !== "custom") throw new Error("expected custom");
+    if (block.icons[1].platform !== "custom")
+      throw new Error("expected custom");
     block.icons[1].alt = "GH";
-    expect(localeCoverage(content, "de").stale).toEqual(["social/icons.gh.alt"]);
+    expect(localeCoverage(content, "de").stale).toEqual([
+      "social/icons.gh.alt",
+    ]);
   });
 
   it("omits a custom icon whose id contains a dot", () => {
@@ -587,7 +596,9 @@ describe("cloneBlock", () => {
       styles: {},
       items: [{ id: "text", text: "Shop", url: "u" }],
       l10n: {
-        de: { text: { "items.text.text": { value: "Laden", sourceHash: "x" } } },
+        de: {
+          text: { "items.text.text": { value: "Laden", sourceHash: "x" } },
+        },
       },
     } as any;
     const copy = cloneBlock(menu) as any;
@@ -625,4 +636,112 @@ it("does not resurrect absent optional text in projection or coverage", () => {
     stale: [],
   });
   expect(localizeBlock(custom, "de", "en")).toMatchObject({ fieldValues: {} });
+});
+
+describe("implied visibility in language layers", () => {
+  const content = (): TemplateContent => {
+    const result = createDefaultTemplateContent();
+    result.settings.locale = "en";
+    result.settings.locales = ["de"];
+    result.blocks = [
+      createParagraphBlock({
+        id: "p1",
+        content: "Hello",
+        l10n: { de: { set: { "visibility.desktop": false } } },
+      }),
+    ];
+    return result;
+  };
+
+  it("projects a leaf over the implied default when the base has no visibility", () => {
+    const block = content().blocks[0];
+    expect(localizeBlock(block, "de", "en").visibility).toEqual({
+      desktop: false,
+      mobile: true,
+    });
+    expect(localizeBlock(block, "en", "en").visibility).toBeUndefined();
+  });
+
+  it("keeps the leaf when orphan pruning runs", () => {
+    const block = content().blocks[0];
+    expect(pruneLocaleOrphans(block)).toBe(block);
+  });
+
+  it("still prunes a leaf under an absent parent without an implied default", () => {
+    const block = content().blocks[0];
+    block.l10n = { de: { set: { "border.top": null } } };
+    expect(pruneLocaleOrphans(block).l10n).toBeUndefined();
+  });
+
+  it("fills implied fields only where the reference block leaves them out", () => {
+    const block = content().blocks[0];
+    expect(withImpliedLocaleDefaults(block).visibility).toEqual({
+      desktop: true,
+      mobile: true,
+    });
+    expect(block.visibility).toBeUndefined();
+    const shown = { ...block, visibility: { desktop: false, mobile: false } };
+    const cleared = { ...block, visibility: undefined };
+    expect(
+      withImpliedLocaleDefaults(cleared, shown).visibility,
+    ).toBeUndefined();
+    const settings = createDefaultTemplateContent().settings;
+    expect(withImpliedLocaleDefaults(settings)).toBe(settings);
+  });
+
+  it("accepts an updateBlockLocale leaf on a block without visibility", () => {
+    const before = content();
+    before.blocks[0].l10n = undefined;
+    const after = applyOperations(before, [
+      {
+        op: "updateBlockLocale",
+        blockId: "p1",
+        locale: "de",
+        set: { "visibility.mobile": false },
+      },
+    ]);
+    expect(after.blocks[0].l10n).toEqual({
+      de: { set: { "visibility.mobile": false } },
+    });
+    expect(after.blocks[0].visibility).toBeUndefined();
+  });
+
+  it("keeps another language's inherited switch when the promoted language clears visibility", () => {
+    const before = content();
+    before.settings.locales = ["de", "fr"];
+    before.blocks[0].visibility = { desktop: true, mobile: false };
+    before.blocks[0].l10n = {
+      de: { set: { visibility: null } },
+      fr: { set: { "visibility.desktop": false } },
+    };
+    expect(resolveLocale(before, "fr").blocks[0].visibility).toEqual({
+      desktop: false,
+      mobile: false,
+    });
+    const after = applyOperations(before, [
+      { op: "setDefaultLocale", locale: "de" },
+    ]);
+    expect(after.blocks[0].visibility).toBeUndefined();
+    expect(resolveLocale(after, "fr").blocks[0].visibility).toEqual({
+      desktop: false,
+      mobile: false,
+    });
+  });
+
+  it("promotes the leaf to the base and keeps the former default visible", () => {
+    const after = applyOperations(content(), [
+      { op: "setDefaultLocale", locale: "de" },
+    ]);
+    expect(after.blocks[0].visibility).toEqual({
+      desktop: false,
+      mobile: true,
+    });
+    expect(after.blocks[0].l10n?.en.set).toEqual({
+      "visibility.desktop": true,
+    });
+    expect(resolveLocale(after, "en").blocks[0].visibility).toEqual({
+      desktop: true,
+      mobile: true,
+    });
+  });
 });

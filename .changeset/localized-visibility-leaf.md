@@ -1,10 +1,13 @@
 ---
+"@templatical/types": patch
 "@templatical/core": patch
+"@templatical/template-tools": patch
 ---
-
-A `visibility` edit in a language view now stores only the changed switch, so a later change to the default's other switch reaches that language.
 
 Breaking changes:
 
-- When a block has no `visibility`, a language-view edit to it first writes `{ desktop: true, mobile: true }` to the block itself (it renders the same as no `visibility`). The language layer then stores leaves such as `l10n.<lang>.set["visibility.desktop"]` instead of the whole `l10n.<lang>.set.visibility` object, and `mapLocalizedOperations` emits an `updateBlock` for the default `visibility` before the `updateBlockLocale`. Code that reads a language's visibility should read the projection (`localizeBlock` or `resolveLocale`), not `l10n.<lang>.set.visibility`.
-- An existing whole-object override is split into leaves on the first edit in that language that turns one of its switches back to the default.
+- A block without `visibility` now counts as `{ desktop: true, mobile: true }` in language layers. A language-view `visibility` edit on such a block stores only the switch it changes, `l10n.<lang>.set["visibility.desktop"]`, instead of the whole `l10n.<lang>.set.visibility` object, and a later change to the default's other switch reaches that language. Read a language's visibility from the projection (`localizeBlock` or `resolveLocale`), not from `l10n.<lang>.set.visibility`.
+- `updateBlockLocale` accepts `set` leaves `visibility.desktop` and `visibility.mobile` on a block without `visibility`, where it used to fail with `invalid_operation`. `writePath`, `pruneLocaleOrphans`, `validateTemplate` and `setDefaultLocale` resolve these leaves against the new `IMPLIED_LOCALE_DEFAULTS` export, so removing the default's `visibility` (`unset: ["visibility"]`) keeps them. Code that applies layers itself should start from `withImpliedLocaleDefaults(block)`.
+- A language that stores the whole `visibility` object keeps it until an edit returns one of its switches to the default, which leaves only the other switch overridden.
+
+A language-view edit never writes to the default's `visibility`, so it needs only that language's lock.

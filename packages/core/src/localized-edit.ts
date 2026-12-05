@@ -32,38 +32,6 @@ const SKIP = new Set([
   "renderedHtml",
 ]);
 
-/**
- * Block fields whose absence renders exactly like one whole default object.
- * A layer can only address a leaf whose parent exists in the base, so without
- * a base object a localized edit would pin the whole object and stop
- * inheriting later base changes to its other keys.
- */
-const IMPLIED_DEFAULTS: Readonly<Record<string, Json>> = {
-  visibility: { desktop: true, mobile: true },
-};
-
-/**
- * Before a localized edit, write the implied default into the base (and any
- * projections of it) for a field the edit sets while the base has none, so
- * the layer stores only the changed leaves.
- */
-export function seedImpliedDefaults(
-  base: Block,
-  next: Block,
-  views: readonly Block[] = [],
-): void {
-  const target = base as unknown as Json;
-  for (const [key, value] of Object.entries(IMPLIED_DEFAULTS)) {
-    if (target[key] !== undefined || !isRecord((next as unknown as Json)[key]))
-      continue;
-    target[key] = safeClone(value);
-    for (const view of views) {
-      const json = view as unknown as Json;
-      if (json[key] === undefined) json[key] = safeClone(value);
-    }
-  }
-}
-
 /** Restore requested fields in a projection, preserving sibling overrides. */
 export function resetLocalizedFields(
   base: Block,

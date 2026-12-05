@@ -23,6 +23,7 @@ import {
   localizeBlock,
   readPath,
   pruneLocaleOrphans,
+  withImpliedLocaleDefaults,
   pruneSettingsLocaleOrphans,
   resolveLocale,
   safeClone,
@@ -39,7 +40,6 @@ import {
   deriveSettingsLayer,
   reconcileStructure,
   resetLocalizedFields,
-  seedImpliedDefaults,
 } from "./localized-edit";
 import {
   canEditStructure,
@@ -343,23 +343,24 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     const block = findBlockById(state.content.blocks, blockId);
     if (!block) return null;
     const previous = block.l10n?.[activeLocale.value];
-    const view = localizeBlock(
+    // Absent implied fields compare as their defaults, so leaves stay leaves.
+    const base = withImpliedLocaleDefaults(block);
+    const view = withImpliedLocaleDefaults(
+      localizeBlock(block, activeLocale.value, defaultLocaleOf(state.content)),
       block,
-      activeLocale.value,
-      defaultLocaleOf(state.content),
     );
-    const before = deriveLayer(block, view, previous, definitions);
+    const before = deriveLayer(base, view, previous, definitions);
     const restoredAncestors =
       method === "resetLocaleFields" && Array.isArray(value)
-        ? resetLocalizedFields(block, view, value)
+        ? resetLocalizedFields(base, view, value)
         : undefined;
     const layer =
       method === "resetLocaleFields"
         ? changedLayer(
             previous,
             before,
-            deriveLayer(block, view, previous, definitions, restoredAncestors),
-            block,
+            deriveLayer(base, view, previous, definitions, restoredAncestors),
+            base,
             view,
             Array.isArray(value) ? value : [],
           )
@@ -618,18 +619,25 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       );
       if (isBlockLocked(blockId, structural)) return;
       if (structural) options.onStructureChange?.();
-      seedImpliedDefaults(base, next, [view]);
       const pruned = pruneLocaleOrphans(base);
       delete block.l10n;
       Object.assign(block, pruned);
+      const previous = block.l10n?.[locale];
+      const resolvedBase = withImpliedLocaleDefaults(block);
+      const resolvedNext = withImpliedLocaleDefaults(next, block);
       writeLayer(
         block,
         changedLayer(
-          block.l10n?.[locale],
-          deriveLayer(block, view, block.l10n?.[locale], definitions),
-          deriveLayer(block, next, block.l10n?.[locale], definitions),
-          block,
-          next,
+          previous,
+          deriveLayer(
+            resolvedBase,
+            withImpliedLocaleDefaults(view, block),
+            previous,
+            definitions,
+          ),
+          deriveLayer(resolvedBase, resolvedNext, previous, definitions),
+          resolvedBase,
+          resolvedNext,
         ),
       );
     }

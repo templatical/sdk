@@ -54,10 +54,9 @@ function check(
 }
 
 describe("mapLocalizedOperations", () => {
-  it("seeds absent base visibility and stores only the changed leaf", () => {
-    const base = content();
+  it("maps a visibility edit on a block without visibility to one leaf in the language", () => {
     const { result } = check(
-      base,
+      content(),
       [
         {
           op: "updateBlock",
@@ -67,27 +66,77 @@ describe("mapLocalizedOperations", () => {
       ],
       [
         {
-          op: "updateBlock",
-          blockId: "p1",
-          set: { visibility: { desktop: true, mobile: true } },
-        },
-        {
           op: "updateBlockLocale",
           blockId: "p1",
           locale: "de",
           set: { "visibility.desktop": false },
         },
       ],
-      [
-        {
-          op: "updateBlock",
-          blockId: "p1",
-          set: { visibility: { desktop: true, mobile: true } },
-        },
-      ],
     );
+    expect(result.blocks[0].visibility).toBeUndefined();
+  });
+
+  it("applies the visibility leaf while another session holds a different language's lock", () => {
+    const base = content();
+    const mapped = mapLocalizedOperations(base, "de", [
+      {
+        op: "updateBlock",
+        blockId: "p1",
+        set: { visibility: { desktop: false, mobile: true } },
+      },
+    ]);
+    const result = applyOperations(base, mapped, {
+      session: "me",
+      locks: [{ blockId: "p1", sessionId: "peer", locale: "fr" }],
+    });
     expect(result.blocks[0].l10n?.de).toEqual({
       set: { "visibility.desktop": false },
+    });
+  });
+
+  it("keeps another language's leaf when the first edit is undone after it", () => {
+    const base = content();
+    const german = mapLocalizedOperations(base, "de", [
+      {
+        op: "updateBlock",
+        blockId: "p1",
+        set: { visibility: { desktop: false, mobile: true } },
+      },
+    ]);
+    const afterGerman = applyOperations(base, german);
+    const french = mapLocalizedOperations(afterGerman, "fr", [
+      {
+        op: "updateBlock",
+        blockId: "p1",
+        set: { visibility: { desktop: true, mobile: false } },
+      },
+    ]);
+    const afterFrench = applyOperations(afterGerman, french);
+
+    const undone = applyOperations(afterFrench, invertOperations(base, german));
+
+    expect(undone.blocks[0].l10n).toEqual({
+      fr: { set: { "visibility.mobile": false } },
+    });
+    expect(resolveLocale(undone, "fr").blocks[0].visibility).toEqual({
+      desktop: true,
+      mobile: false,
+    });
+  });
+
+  it("keeps a language's leaf when the base removes its visibility", () => {
+    const block = paragraph();
+    block.visibility = { desktop: true, mobile: false };
+    block.l10n = { de: { set: { "visibility.desktop": false } } };
+    const result = applyOperations(content([block]), [
+      { op: "updateBlock", blockId: "p1", unset: ["visibility"] },
+    ]);
+    expect(result.blocks[0].l10n).toEqual({
+      de: { set: { "visibility.desktop": false } },
+    });
+    expect(resolveLocale(result, "de").blocks[0].visibility).toEqual({
+      desktop: false,
+      mobile: true,
     });
   });
 

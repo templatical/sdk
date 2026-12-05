@@ -214,7 +214,7 @@ describe("CommonBlockSettings", () => {
     await toggle("desktop");
 
     const image = () => editor.content.value.blocks[1];
-    expect(image().visibility).toEqual({ desktop: true, mobile: true });
+    expect(image().visibility).toBeUndefined();
     expect(image().l10n?.de).toEqual({ set: { "visibility.desktop": false } });
 
     await chooseLanguage(wrapper, "en");
