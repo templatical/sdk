@@ -10,7 +10,7 @@
     "@changesets/cli": "^3.1.0",
     "@microsoft/api-extractor": "^7.60.2",
     "@playwright/mcp": "^0.0.86",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@templatical/editor": "workspace:*",
     "@templatical/import-beefree": "workspace:*",
