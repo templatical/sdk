@@ -113,83 +113,60 @@ describe("element ids already in the template", () => {
     underline: false,
   };
 
-  it("stay editable: a color change on a menu whose item id is nav.home succeeds", () => {
-    const content = legacy();
-    const after = applyOperations(content, [
-      { op: "updateBlock", blockId: "menu", set: { color: "#ff0000" } },
-    ]);
-    expect(after.blocks[0]).toMatchObject({
-      color: "#ff0000",
-      items: [{ id: "nav.home", text: "Home" }],
+  const refused = (id: string, blockId = "menu") =>
+    expect.objectContaining({
+      code: "invalid_operation",
+      blockId,
+      message: `Element id "${id}" must not contain "." or "/".`,
     });
+
+  it("refuse any update to the block that holds them, even a color change", () => {
+    const content = legacy();
+    expect(() =>
+      applyOperations(content, [
+        { op: "updateBlock", blockId: "menu", set: { color: "#ff0000" } },
+      ]),
+    ).toThrowError(refused("nav.home"));
   });
 
-  it("stay editable when an update rewrites the list that holds them", () => {
+  it("allow the update that renames them", () => {
     const content = legacy();
     const menu = content.blocks[0] as ReturnType<typeof createMenuBlock>;
     const after = applyOperations(content, [
       {
         op: "updateBlock",
         blockId: "menu",
-        set: { items: [{ ...menu.items[0], text: "Start" }] },
+        set: { items: [{ ...menu.items[0], id: "nav-home" }] },
       },
     ]);
     expect(after.blocks[0]).toMatchObject({
-      items: [{ id: "nav.home", text: "Start" }],
+      items: [{ id: "nav-home", text: "Home" }],
     });
   });
 
-  it("survive a setContent that keeps them on the same block", () => {
+  it("refuse a setContent that keeps them, or adds a.b", () => {
     const content = legacy();
-    const next = structuredClone(content);
-    next.settings.width = 640;
-    expect(
-      applyOperations(content, [{ op: "setContent", content: next }]),
-    ).toEqual(next);
-  });
-
-  it("refuse an update that adds an item a.b next to them", () => {
-    const content = legacy();
-    const menu = content.blocks[0] as ReturnType<typeof createMenuBlock>;
-    expect(() =>
-      applyOperations(content, [
-        {
-          op: "updateBlock",
-          blockId: "menu",
-          set: { items: [...menu.items, added] },
-        },
-      ]),
-    ).toThrowError(
-      expect.objectContaining({
-        code: "invalid_operation",
-        blockId: "menu",
-        message: 'Element id "a.b" must not contain "." or "/".',
-      }),
-    );
-  });
-
-  it("refuse a setContent that adds a.b, or copies nav.home into a new block", () => {
-    const content = legacy();
+    const kept = structuredClone(content);
+    kept.settings.width = 640;
     const withItem = structuredClone(content);
-    (withItem.blocks[0] as ReturnType<typeof createMenuBlock>).items.push(
-      added,
-    );
-    const copied = structuredClone(content);
-    copied.blocks.push({ ...structuredClone(content.blocks[0]), id: "copy" });
-    for (const [next, id, blockId] of [
-      [withItem, "a.b", "menu"],
-      [copied, "nav.home", "copy"],
+    const menu = withItem.blocks[0] as ReturnType<typeof createMenuBlock>;
+    menu.items = [{ ...added }];
+    for (const [next, id] of [
+      [kept, "nav.home"],
+      [withItem, "a.b"],
     ] as const) {
       expect(() =>
         applyOperations(content, [{ op: "setContent", content: next }]),
-      ).toThrowError(
-        expect.objectContaining({
-          code: "invalid_operation",
-          blockId,
-          message: `Element id "${id}" must not contain "." or "/".`,
-        }),
-      );
+      ).toThrowError(refused(id));
     }
+  });
+
+  it("still let the block be deleted", () => {
+    const content = legacy();
+    expect(
+      applyOperations(content, [{ op: "deleteBlock", blockId: "menu" }])
+        .blocks,
+    ).toEqual([]);
   });
 
   it("refuse an addBlock that carries one, even when another block has it", () => {

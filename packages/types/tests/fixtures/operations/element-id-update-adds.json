@@ -7,7 +7,7 @@
         "type": "menu",
         "items": [
           {
-            "id": "nav.home",
+            "id": "home",
             "text": "Home",
             "url": "https://example.com"
           }
@@ -26,7 +26,7 @@
       "set": {
         "items": [
           {
-            "id": "nav.home",
+            "id": "home",
             "text": "Home",
             "url": "https://example.com"
           },

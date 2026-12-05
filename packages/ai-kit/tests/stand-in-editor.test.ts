@@ -18,6 +18,7 @@ describe("createStandInEditor", () => {
           blockId: "cta",
           set: { text: "Get started" },
           expect: { text: "Try it" },
+          expectNoPrune: true,
         },
       ],
     });
@@ -78,7 +79,12 @@ describe("createStandInEditor", () => {
     ).toEqual({
       applied: true,
       inverse: [
-        { op: "updateSettings", set: { width: 600 }, expect: { width: 640 } },
+        {
+          op: "updateSettings",
+          set: { width: 600 },
+          expect: { width: 640 },
+          expectNoPrune: true,
+        },
       ],
     });
     expect(editor.content.settings.width).toBe(640);

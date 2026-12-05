@@ -690,6 +690,7 @@ describe("useCollaboration", () => {
             blockId: "t1",
             set: { content: "Hi" },
             expect: { content: "Hello" },
+            expectNoPrune: true,
           },
         ],
       });

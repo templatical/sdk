@@ -63,6 +63,7 @@ Bei `A.children = [S]` und `S.children = [[X]]` verschiebt diese Operation `X` d
 Jede Operation außer `addBlock` und `setContent` kann `expect` mitführen, das gelten muss, bevor sie angewendet wird. Bei einer Abweichung wird die Operation mit `precondition_failed` abgelehnt. Rückgängig nutzt das: Ein Rückgängig-Schritt, den die Änderung eines anderen überholt hat, wird abgelehnt, statt sie zu überschreiben.
 
 - `updateBlock` und `updateSettings`: `expect` ordnet Schlüsseln ihre erwarteten aktuellen Werte zu. `null` passt zu einem `null`-Wert oder einem fehlenden Schlüssel.
+- `updateBlock` und `updateSettings` können zusätzlich `expectNoPrune: true` mitführen. Das lehnt das Update ab, wenn es einen `text`- oder `set`-Eintrag einer Sprache entfernen würde, der jetzt auflösbar ist, etwa die Übersetzung eines Menüeintrags, den das Update entfernt. Einträge, die schon ins Leere zeigen, werden wie gewohnt entfernt. `false` oder ein fehlender Wert bedeutet keine solche Prüfung; jeder andere Wert ergibt `invalid_operation`.
 - `moveBlock`: `expect.parent` und `expect.after` sind die aktuelle Position des Blocks. Ein fehlender Schlüssel zählt als `null`.
 - `deleteBlock`: `expect.block` ist der ganze aktuelle Block, Kinder eingeschlossen, exakt verglichen.
 - Werte werden wie JSON verglichen: Die Reihenfolge der Objektschlüssel spielt keine Rolle, Arrays werden der Reihe nach verglichen und Zahlen nach Wert, sodass `1` gleich `1.0` ist. `set`, `unset` und `expect` mit dem Wert `null` zählen als nicht angegeben.
@@ -100,7 +101,7 @@ Der folgende Batch beginnt mit Absatz `b1` mit `<p>Original</p>`, Standardsprach
 
 `locale` muss `isLocaleTag` erfüllen: `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/`. Tags außerhalb dieses Musters, darunter `x-acme` und `i-klingon`, werden abgelehnt. Jede Operation außer dem Hinzufügen verlangt den exakten Tag in `settings.locales`; ungültige Tags und unbekannte Versionen ergeben `invalid_operation`.
 
-Basisupdates entfernen verwaiste Locale-Einträge; ihre Inverse stellt zuerst die Basis und dann die entfernten Ebenenpfade wieder her. Locale-`set`-Overrides lehnen `columns` bei Sektionen, `items` bei Menüs, `rows` und `rows.<id>.cells` bei Tabellen sowie `icons` bei Social-Blöcken mit `invalid_operation` ab. Eigenschaften einzelner Elemente und vollständige benutzerdefinierte `fieldValues.<key>`-Overrides bleiben erlaubt.
+Basisupdates entfernen verwaiste Locale-Einträge; ihre Inverse stellt zuerst die Basis und dann die entfernten Ebenenpfade wieder her und führt `expectNoPrune: true` mit, sodass das Rückgängigmachen eines hinzugefügten Eintrags abgelehnt wird, sobald jemand diesen Eintrag übersetzt hat. Locale-`set`-Overrides lehnen `columns` bei Sektionen, `items` bei Menüs, `rows` und `rows.<id>.cells` bei Tabellen sowie `icons` bei Social-Blöcken mit `invalid_operation` ab. Eigenschaften einzelner Elemente und vollständige benutzerdefinierte `fieldValues.<key>`-Overrides bleiben erlaubt.
 
 `LocalizedText` ist `{ value: string; sourceHash: string }`. Textpfade müssen `TRANSLATABLE_FIELDS` des Blocktyps oder `SETTINGS_TRANSLATABLE_FIELDS` (`preheaderText`) für Einstellungen entsprechen und in der Basis auflösbar sein. Pfade verwenden Element-IDs, etwa `items.i1.text`; IDs von Menüeinträgen, Social-Icons, Tabellenzeilen und Tabellenzellen dürfen weder `.` noch `/` enthalten. Ein `set`-Pfad muss auflösbar sein oder einen vorhandenen Objekt-Elternpfad haben. Prototypsegmente (`__proto__`, `constructor`, `prototype`) und leere Segmente werden abgelehnt. Block-Overrides dürfen nicht mit `id`, `type`, `children` oder `l10n` beginnen; Einstellungs-Overrides nicht mit `locale`, `locales` oder `l10n`.
 
@@ -173,7 +174,7 @@ Verletzt eine Operation mehrere Regeln, entscheidet die erste fehlschlagende Pr�
 7. Der Anker (`anchor_missing`).
 8. Die Änderung selbst (`invalid_operation`): ein Layout, das Spalten mit Blöcken wegfallen ließe.
 
-Element-IDs mit `.` oder `/` werden nur abgelehnt, wo eine Operation eine hinzufügt, und die Prüfung steht je Operation an einer anderen Stelle: `addBlock` prüft sie mit seiner Form (Schritt 1) und prüft gar keine Sperren; `updateBlock` prüft sie als die Änderung selbst (Schritt 8), nach Sperren und Vorbedingungen; `setContent` prüft sie nach seiner Form und vor den Sperren. Die gemeinsamen Fixtures halten jeden Fall fest.
+Element-IDs mit `.` oder `/` werden überall abgelehnt, wo eine Operation eine schreibt: irgendwo im Block eines `addBlock`, im Block, den ein `updateBlock` hinterlässt (jedes Update eines Blocks, der schon eine trägt, wird also abgelehnt, bis ein Update sie umbenennt), und irgendwo im Inhalt eines `setContent`. Die Prüfung steht je Operation an einer anderen Stelle: `addBlock` prüft sie mit seiner Form (Schritt 1) und prüft gar keine Sperren; `updateBlock` prüft sie als die Änderung selbst (Schritt 8), nach Sperren und Vorbedingungen; `setContent` prüft sie nach seiner Form und vor den Sperren. `deleteBlock` entfernt einen solchen Block weiterhin, sein Rückgängigmachen wird abgelehnt. Die gemeinsamen Fixtures halten jeden Fall fest.
 
 ## Operationen anwenden
 
