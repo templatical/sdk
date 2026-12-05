@@ -1,0 +1,56 @@
+{
+  "name": "updateSettings with expectNoPrune is refused when it would drop a translation",
+  "content": {
+    "blocks": [
+      {
+        "id": "t1",
+        "type": "title",
+        "content": "Hi"
+      },
+      {
+        "id": "m1",
+        "type": "menu",
+        "items": [
+          {
+            "id": "i1",
+            "text": "Shop",
+            "url": "https://example.com/shop"
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en",
+      "locales": [
+        "de"
+      ],
+      "preheaderText": "Hello",
+      "l10n": {
+        "de": {
+          "text": {
+            "preheaderText": {
+              "value": "Hallo",
+              "sourceHash": "1a2b3c4d"
+            }
+          }
+        }
+      }
+    }
+  },
+  "ops": [
+    {
+      "op": "updateSettings",
+      "unset": [
+        "preheaderText"
+      ],
+      "expectNoPrune": true
+    }
+  ],
+  "result": {
+    "error": {
+      "code": "precondition_failed",
+      "opIndex": 0
+    }
+  }
+}

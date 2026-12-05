@@ -1,0 +1,65 @@
+{
+  "name": "updateBlock with expectNoPrune is refused when it would drop a language override",
+  "content": {
+    "blocks": [
+      {
+        "id": "t1",
+        "type": "title",
+        "content": "Hi"
+      },
+      {
+        "id": "m1",
+        "type": "menu",
+        "items": [
+          {
+            "id": "i1",
+            "text": "Shop",
+            "url": "https://example.com/shop"
+          },
+          {
+            "id": "i2",
+            "text": "Blog",
+            "url": "https://example.com/blog"
+          }
+        ],
+        "l10n": {
+          "de": {
+            "set": {
+              "items.i2.url": "https://example.de/blog"
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en",
+      "locales": [
+        "de"
+      ]
+    }
+  },
+  "ops": [
+    {
+      "op": "updateBlock",
+      "blockId": "m1",
+      "set": {
+        "items": [
+          {
+            "id": "i1",
+            "text": "Shop",
+            "url": "https://example.com/shop"
+          }
+        ]
+      },
+      "expectNoPrune": true
+    }
+  ],
+  "result": {
+    "error": {
+      "code": "precondition_failed",
+      "opIndex": 0,
+      "blockId": "m1"
+    }
+  }
+}

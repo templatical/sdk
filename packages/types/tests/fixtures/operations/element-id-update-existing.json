@@ -29,25 +29,11 @@
     }
   ],
   "result": {
-    "content": {
-      "blocks": [
-        {
-          "id": "menu",
-          "type": "menu",
-          "items": [
-            {
-              "id": "nav.home",
-              "text": "Home",
-              "url": "https://example.com"
-            }
-          ],
-          "color": "#ff0000"
-        }
-      ],
-      "settings": {
-        "width": 600,
-        "locale": "en"
-      }
+    "error": {
+      "code": "invalid_operation",
+      "opIndex": 0,
+      "blockId": "menu",
+      "message": "Element id \"nav.home\" must not contain \".\" or \"/\"."
     }
   }
 }

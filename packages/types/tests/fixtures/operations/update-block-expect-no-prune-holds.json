@@ -1,0 +1,100 @@
+{
+  "name": "updateBlock with expectNoPrune applies when no translation would be dropped",
+  "content": {
+    "blocks": [
+      {
+        "id": "t1",
+        "type": "title",
+        "content": "Hi"
+      },
+      {
+        "id": "m1",
+        "type": "menu",
+        "items": [
+          {
+            "id": "i1",
+            "text": "Shop",
+            "url": "https://example.com/shop"
+          },
+          {
+            "id": "i2",
+            "text": "Blog",
+            "url": "https://example.com/blog"
+          }
+        ],
+        "l10n": {
+          "de": {
+            "text": {
+              "items.i1.text": {
+                "value": "Laden",
+                "sourceHash": "1a2b3c4d"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en",
+      "locales": [
+        "de"
+      ]
+    }
+  },
+  "ops": [
+    {
+      "op": "updateBlock",
+      "blockId": "m1",
+      "set": {
+        "items": [
+          {
+            "id": "i1",
+            "text": "Shop",
+            "url": "https://example.com/shop"
+          }
+        ]
+      },
+      "expectNoPrune": true
+    }
+  ],
+  "result": {
+    "content": {
+      "blocks": [
+        {
+          "id": "t1",
+          "type": "title",
+          "content": "Hi"
+        },
+        {
+          "id": "m1",
+          "type": "menu",
+          "items": [
+            {
+              "id": "i1",
+              "text": "Shop",
+              "url": "https://example.com/shop"
+            }
+          ],
+          "l10n": {
+            "de": {
+              "text": {
+                "items.i1.text": {
+                  "value": "Laden",
+                  "sourceHash": "1a2b3c4d"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "settings": {
+        "width": 600,
+        "locale": "en",
+        "locales": [
+          "de"
+        ]
+      }
+    }
+  }
+}

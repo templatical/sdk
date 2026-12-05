@@ -78,6 +78,13 @@ export interface UpdateBlockOperation {
   unset?: string[];
   /** Expected current values by key; `null` matches `null` or an absent key. */
   expect?: Record<string, unknown>;
+  /**
+   * `true` refuses the update (`precondition_failed`) when it would drop a
+   * language's `text` or `set` entry that resolves now, such as the
+   * translation of an item the update removes. `invertOperations` sets it, so
+   * an undo can't prune a translation someone wrote after the edit it undoes.
+   */
+  expectNoPrune?: boolean;
 }
 
 /** Replace and remove top-level keys of `content.settings`. */
@@ -87,6 +94,8 @@ export interface UpdateSettingsOperation {
   unset?: string[];
   /** Expected current values by key; `null` matches `null` or an absent key. */
   expect?: Record<string, unknown>;
+  /** As on {@link UpdateBlockOperation}, for the settings' own language layers. */
+  expectNoPrune?: boolean;
 }
 
 /**
@@ -496,6 +505,17 @@ function readExpect(op: Json, index: number): Json | null {
 }
 
 /**
+ * `expectNoPrune`; absent reads as `false`. `null` is refused like any other
+ * non-boolean: reading it as `false` would skip the guard and prune.
+ */
+function readExpectNoPrune(op: Json, index: number): boolean {
+  const value = op.expectNoPrune;
+  if (value === undefined) return false;
+  if (typeof value === "boolean") return value;
+  return fail("invalid_operation", index, "expectNoPrune must be a boolean.");
+}
+
+/**
  * `set` and `unset`, either absent or `null`, but not both empty. A key that
  * holds `undefined` isn't set: JSON drops it on the way to a server.
  */
@@ -684,6 +704,35 @@ function assertExpected(
   }
 }
 
+/**
+ * Refuse a change that drops a language entry that resolves now: one the
+ * current layers keep after pruning and `next`'s layers lose. Entries that
+ * already resolve to nothing are pruned either way and don't count.
+ */
+function assertNothingPruned(
+  current: Json,
+  next: Json,
+  prune: (target: Json) => { l10n?: Record<string, BlockLocaleLayer> },
+  index: number,
+  blockId?: string,
+): void {
+  const kept = prune(current).l10n ?? {};
+  const after = prune(next).l10n ?? {};
+  for (const [locale, layer] of Object.entries(kept)) {
+    for (const kind of ["text", "set"] as const) {
+      for (const path of Object.keys(layer[kind] ?? {})) {
+        if (Object.hasOwn(after[locale]?.[kind] ?? {}, path)) continue;
+        fail(
+          "precondition_failed",
+          index,
+          `Locale path "${path}" of "${locale}" would be dropped.`,
+          blockId,
+        );
+      }
+    }
+  }
+}
+
 // --- 6 and 7. Container and anchor --------------------------------------------
 
 /** The list a block goes into, changed in place. */
@@ -845,21 +894,11 @@ function dottedElementIds(
 }
 
 /**
- * Refuse an element id containing "." or "/" that the operation introduces:
- * one `content` has and `before` doesn't have on the same block. Ids a
- * template already holds stay editable.
+ * Refuse an element id containing "." or "/" anywhere in `content`: such an id
+ * can't key a language path, so no operation may write one.
  */
-function assertElementIds(
-  content: TemplateContent,
-  index: number,
-  before?: TemplateContent,
-): void {
-  const key = ({ id, blockId }: { id: string; blockId?: string }) =>
-    JSON.stringify([blockId ?? null, id]);
-  const existing = new Set(before ? dottedElementIds(before).map(key) : []);
-  const issue = dottedElementIds(content).find(
-    (candidate) => !existing.has(key(candidate)),
-  );
+function assertElementIds(content: TemplateContent, index: number): void {
+  const [issue] = dottedElementIds(content);
   if (!issue) return;
   fail(
     "invalid_operation",
@@ -1092,6 +1131,7 @@ function updateBlock(
   const blockId = readBlockId(op, index);
   const { set, unset } = readChanges(op, index, IMMUTABLE_KEYS);
   const expect = readExpect(op, index);
+  const expectNoPrune = readExpectNoPrune(op, index);
 
   const location = locate(content, blockId);
   if (!location) {
@@ -1114,6 +1154,16 @@ function updateBlock(
   }
   assertUnlocked(engine, [blockId], index);
   if (expect) assertExpected(block, expect, index, blockId);
+  const next = { ...block };
+  change(next, set, unset);
+  if (expectNoPrune)
+    assertNothingPruned(
+      block,
+      next,
+      (target) => pruneLocaleOrphans(target as unknown as Block),
+      index,
+      blockId,
+    );
   if (
     section &&
     location.parent !== null &&
@@ -1122,12 +1172,9 @@ function updateBlock(
   ) {
     fail("invalid_operation", index, SECTION_WRAPPER_IN_WRAPPER);
   }
-  const next = { ...block };
-  change(next, set, unset);
   assertElementIds(
     { blocks: [next as unknown as Block], settings: content.settings },
     index,
-    { blocks: [block as unknown as Block], settings: content.settings },
   );
   if (section && Object.hasOwn(set, "columns")) {
     resizeColumns(block, set.columns, index, blockId);
@@ -1152,6 +1199,7 @@ function updateSettings(
 ): void {
   const { set, unset } = readChanges(op, index, SETTINGS_IMMUTABLE_KEYS);
   const expect = readExpect(op, index);
+  const expectNoPrune = readExpectNoPrune(op, index);
   if (
     content.settings?.locales?.length &&
     (Object.hasOwn(set, "locale") || unset.includes("locale"))
@@ -1167,6 +1215,17 @@ function updateSettings(
   }
   const settings = content.settings as unknown as Json;
   if (expect) assertExpected(settings, expect, index);
+  if (expectNoPrune) {
+    const next = { ...settings };
+    change(next, set, unset);
+    assertNothingPruned(
+      settings,
+      next,
+      (target) =>
+        pruneSettingsLocaleOrphans(target as unknown as TemplateSettings),
+      index,
+    );
+  }
   change(settings, set, unset);
   const pruned = pruneSettingsLocaleOrphans(content.settings);
   if (!deepEqual(settings.l10n, pruned.l10n)) {
@@ -1614,7 +1673,7 @@ function setContent(
       "setContent needs content with a blocks array and a settings object.",
     );
   }
-  assertElementIds(next as unknown as TemplateContent, index, content);
+  assertElementIds(next as unknown as TemplateContent, index);
   const held = engine.locks.find((lock) => heldByOthers(engine, lock));
   if (held) {
     fail(

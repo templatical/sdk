@@ -214,6 +214,7 @@ describe("invertOperations, now in @templatical/types", () => {
         blockId: "p1",
         set: { content: "<p>Hi</p>" },
         expect: { content: "<p>Hello</p>" },
+        expectNoPrune: true,
       },
     ]);
   });
@@ -228,7 +229,12 @@ describe("invertOperations, now in @templatical/types", () => {
         { op: "updateSettings", set: { width: 640 } },
       ]),
     ).toEqual([
-      { op: "updateSettings", set: { width: 600 }, expect: { width: 640 } },
+      {
+        op: "updateSettings",
+        set: { width: 600 },
+        expect: { width: 640 },
+        expectNoPrune: true,
+      },
       { op: "deleteBlock", blockId: "b1", expect: { block } },
     ]);
   });

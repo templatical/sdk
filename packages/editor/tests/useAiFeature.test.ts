@@ -408,6 +408,7 @@ describe("useAiFeature without collaboration", () => {
           blockId: "t1",
           set: { content: "<p>Hi</p>" },
           expect: { content: "<p>Hello</p>" },
+          expectNoPrune: true,
         },
       ],
     });

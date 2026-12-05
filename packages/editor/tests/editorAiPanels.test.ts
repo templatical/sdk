@@ -147,6 +147,7 @@ describe("Editor.vue with an AI provider", () => {
                 content:
                   '<p>Hi <span data-merge-tag="{{first_name}}">First Name</span></p>',
               },
+              expectNoPrune: true,
             },
           ],
         });
