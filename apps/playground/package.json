@@ -12,7 +12,7 @@
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
     "@lezer/javascript": "^1.5.7",
-    "@lucide/vue": "^1.86.0",
+    "@lucide/vue": "^1.87.0",
     "@templatical/ai-kit": "workspace:*",
     "@templatical/editor": "workspace:*",
     "@templatical/import-beefree": "workspace:*",
@@ -31,7 +31,7 @@
     "codemirror": "^6.0.2",
     "focus-trap": "^8.2.6",
     "mjml-browser": "^5.4.1",
-    "vue": "^3.5.46"
+    "vue": "^3.5.47"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
