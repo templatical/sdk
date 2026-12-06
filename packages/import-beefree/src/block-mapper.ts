@@ -4380,7 +4380,7 @@ export function convertModule(
       result.entry.status === "approximated")
   ) {
     result.entry.status = "approximated";
-    const note = `The text colour "${textColor}" draws nothing; the text imports in the inherited colour.`;
+    const note = `The module text colour "${textColor}" draws nothing and is dropped; text without its own colour imports in the inherited colour.`;
     result.entry.note = result.entry.note
       ? `${result.entry.note} ${note}`
       : note;

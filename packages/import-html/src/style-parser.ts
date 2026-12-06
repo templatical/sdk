@@ -370,7 +370,7 @@ export function isTransparentColor(value: string | undefined): boolean {
   );
   if (hex) return /^0+$/.test(hex[1] ?? hex[2]);
 
-  const fn = color.match(/^(?:rgb|hsl)a?\((.*)\)$/);
+  const fn = color.match(/^(?:rgb|hsl)a?\(([\s\S]*)\)$/);
   if (!fn) return false;
   const alpha = fn[1].includes("/") ? fn[1].split("/")[1] : fn[1].split(",")[3];
   if (alpha === undefined) return false;

@@ -2081,6 +2081,15 @@ describe("partly transparent colours", () => {
     if (kept.block.type !== "button") throw new Error("button");
     expect(kept.block.textColor).toBe("hsla(0, 0%, 100%, 0)");
     expect(kept.entry.status).toBe("converted");
+
+    const wrapped = convertContent(
+      makeContent("button", {
+        text: "Go",
+        buttonColors: { color: "rgba(0,\n0, 0, 0)" },
+      }),
+      [],
+    );
+    expect(wrapped.entry.status).toBe("approximated");
   });
 
   it("keeps an rgba() alpha between 0 and 1 on text, buttons and dividers", () => {

@@ -6511,6 +6511,18 @@ describe("partly transparent colours", () => {
       [],
     );
     expect(spacer.block.type).toBe("spacer");
+    const inline = convertModule(
+      makeModule("mailup-bee-newsletter-modules-paragraph", {
+        paragraph: {
+          html: '<p><span style="color: #ff0000">Para</span></p>',
+          style: { color: "rgba(0, 0, 0, 0)" },
+        },
+      }),
+      [],
+    );
+    if (inline.block.type !== "paragraph") throw new Error("paragraph");
+    expect(inline.block.content).toContain("#ff0000");
+    expect(inline.entry.note).toContain("text without its own colour");
     expect(spacer.entry.note ?? "").not.toContain("draws nothing");
   });
 
@@ -6530,7 +6542,7 @@ describe("partly transparent colours", () => {
     expect(paragraph.block.styles.backgroundColor).toBe("#0a141e");
     expect(paragraph.entry.status).toBe("approximated");
     expect(paragraph.entry.note).toBe(
-      'The text colour "rgba(255, 0, 0, 0)" draws nothing; the text imports in the inherited colour.',
+      'The module text colour "rgba(255, 0, 0, 0)" draws nothing and is dropped; text without its own colour imports in the inherited colour.',
     );
 
     const button = convertModule(
