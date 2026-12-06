@@ -1,27 +1,19 @@
 name: Mirror Playwright image
 
-# mcr.microsoft.com intermittently throttles concurrent image pulls at its
-# Azure edge ("The request is blocked."). That fails the `container:`
-# "Initialize containers" step in ci.yml and turns the e2e, e2e-consumer and
-# examples jobs red at random — most often when the build job fans out into
-# simultaneous pulls of the same ~2GB image (the e2e shards, e2e-consumer and
-# the examples matrix). GHCR sits next to the
-# Actions runners and isn't throttled, so CI pulls the Playwright image from
-# there instead. This workflow keeps the GHCR copy in sync with MCR.
+# CI pulls the Playwright image from ghcr.io/templatical/playwright, because
+# mcr.microsoft.com intermittently throttles concurrent pulls at its Azure edge
+# ("The request is blocked.") and fails "Initialize containers". The
+# `playwright-image` job in ci.yml copies each new version on first use, at the
+# tag pnpm-lock.yaml resolves (.github/actions/playwright-image), so a
+# Playwright bump needs no step here.
 #
-# Seeding: run this once via "Run workflow" (workflow_dispatch) BEFORE the
-# matching ci.yml change lands, otherwise the first CI run has no image to
-# pull. After that the weekly schedule refreshes it.
-#
-# Version sync: TAG below must match the `container.image:` tag in the `e2e`,
-# `e2e-consumer` and `examples` jobs of ci.yml AND the pinned `@playwright/test`
-# version in pnpm-lock.yaml. Bump them together, then re-run this workflow to
-# mirror the new tag before the ci.yml bump merges.
+# This workflow only re-copies the current tag, weekly or on demand, in case
+# MCR re-publishes it.
 
 on:
   workflow_dispatch:
   schedule:
-    # Mondays 06:00 UTC — refresh the mirror in case MCR re-publishes the tag.
+    # Mondays 06:00 UTC
     - cron: "0 6 * * 1"
 
 permissions:
@@ -31,28 +23,14 @@ permissions:
 jobs:
   mirror:
     runs-on: ubuntu-latest
-    env:
-      TAG: v1.65.2-jammy
     steps:
-      - name: Log in to GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-
-      - name: Pull from MCR (retry through edge throttling)
-        run: |
-          SRC="mcr.microsoft.com/playwright:${TAG}"
-          for attempt in 1 2 3 4 5; do
-            if docker pull "$SRC"; then
-              exit 0
-            fi
-            echo "Pull attempt ${attempt}/5 failed; backing off ${attempt}0s before retry..."
-            sleep "${attempt}0"
-          done
-          echo "::error::Could not pull ${SRC} after 5 attempts (MCR edge throttling?)."
-          exit 1
-
-      - name: Tag and push to GHCR
-        run: |
-          SRC="mcr.microsoft.com/playwright:${TAG}"
-          DST="ghcr.io/templatical/playwright:${TAG}"
-          docker tag "$SRC" "$DST"
-          docker push "$DST"
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github
+            pnpm-lock.yaml
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/playwright-image
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          force: "true"
