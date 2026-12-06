@@ -63,8 +63,11 @@ Language versions of one template use the [Localize a template playbook](referen
 
 Layer your own context on top and the agent uses it instead of generic
 defaults — brand colors and fonts, tone of voice, a house system prompt. A
-mandatory footer or unsubscribe line belongs in `init({ layout })`, not in
-each template. Worth doing once if you plan to generate more than one email.
+mandatory footer or unsubscribe line belongs in your layout shell, not in each
+template: the editor applies it through `init({ layout })`, and a server
+render through `renderToMjml(content, { layout })`. The CLI's `render`
+exports the template alone. Worth doing once if you plan to generate more than
+one email.
 
 ### Templates never contain an invented custom block
 

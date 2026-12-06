@@ -147,7 +147,7 @@ Die Frage „Was würde bei einem Update brechen?" endet nach Schritt 2, ohne Ä
 
 ### Bringen Sie Ihr eigenes Branding mit
 
-Ergänzen Sie Ihren eigenen Kontext, und der Agent verwendet ihn anstelle generischer Standardwerte: Markenfarben und -schriften, Tonalität, einen eigenen System-Prompt. Ein verpflichtender Footer oder eine Abmeldezeile gehört in `init({ layout })`, nicht in jedes Template. Das lohnt sich einmalig, wenn Sie mehr als eine E-Mail erzeugen möchten.
+Ergänzen Sie Ihren eigenen Kontext, und der Agent verwendet ihn anstelle generischer Standardwerte: Markenfarben und -schriften, Tonalität, einen eigenen System-Prompt. Ein verpflichtender Footer oder eine Abmeldezeile gehört in Ihre Layout-Hülle, nicht in jedes Template: Der Editor wendet sie über `init({ layout })` an, ein Server-Rendering über `renderToMjml(content, { layout })`. Das `render` der CLI exportiert nur das Template. Das lohnt sich einmalig, wenn Sie mehr als eine E-Mail erzeugen möchten.
 
 ### Nie `custom` ausgeben
 
