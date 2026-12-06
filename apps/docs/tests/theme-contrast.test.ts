@@ -83,4 +83,21 @@ describe("docs theme contrast", () => {
       expect(contrast(brand(".dark", n), DARK_BG)).toBeGreaterThanOrEqual(4.5);
     },
   );
+
+  // Brand buttons fill with brand-3, brand-2 on hover and brand-1 when active.
+  it.each(["text", "hover-text", "active-text"] as const)(
+    "dark --vp-button-brand-%s holds 4.5:1 on every brand fill",
+    (key) => {
+      const block = css.slice(css.indexOf(".dark {"));
+      const match = block.match(
+        new RegExp(`--vp-button-brand-${key}: (#[0-9a-f]{6});`),
+      );
+      if (!match) throw new Error(`no dark --vp-button-brand-${key}`);
+      for (const n of [1, 2, 3] as const) {
+        expect(
+          contrast(hex(match[1]), brand(".dark", n)),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
 });
