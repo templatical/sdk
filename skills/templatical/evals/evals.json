@@ -10,7 +10,7 @@
     {
       "id": 2,
       "prompt": "welcome email for people who just signed up for our project-management app (Tasker). warm and short, goal is to get them to create their first project. show 2-3 things they can do next. brand blue is #1d4ed8.",
-      "expected_output": "Greeting hero (title using {{contact.first_name}}, short paragraph, 'Get started' CTA) plus a multi-column or stacked feature section with 2-3 next steps. Brand blue on the button with white text (AA contrast). Footer with help links + an unsubscribe line. Valid JSON.",
+      "expected_output": "Greeting hero (title using {{contact.first_name}}, short paragraph, 'Get started' CTA) plus a multi-column or stacked feature section with 2-3 next steps. Brand blue on the button with white text (AA contrast). Footer with help links and no unsubscribe line, since that comes from the layout shell. Valid JSON.",
       "files": []
     },
     {

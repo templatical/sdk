@@ -25,9 +25,12 @@ scoped — a whole-document rewrite discards work the user did by hand.
    document, following the schema exactly (see Rules). A shell around the
    email (view-in-browser, imprint, legal footer, card) is not part of this
    document — see the shell rule in [rules.md](rules.md).
-4. **Validate before returning** — write the JSON to the session's working file
-   `.templatical/<name>.json` (see [Working files](working-files.md) — generate a
-   fresh three-word name for a new template; create the folder if needed) and run:
+4. **Validate before returning** — a new template goes to the session's
+   working file `.templatical/<name>.json` (see [Working files](working-files.md)
+   — generate a fresh three-word name; create the folder if needed). A rebuild
+   of an existing template goes to `.templatical/drafts/<name>.json` instead,
+   and moves over the working file only once it validates. Run `validate` on
+   the file you wrote:
    ```
    npx -y @templatical/template-tools@0.65.0 validate .templatical/<name>.json --json
    ```

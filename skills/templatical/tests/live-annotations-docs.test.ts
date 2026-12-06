@@ -14,6 +14,14 @@ const edit = readFileSync(
   resolve(import.meta.dirname, "../reference/edit.md"),
   "utf8",
 );
+const build = readFileSync(
+  resolve(import.meta.dirname, "../reference/build.md"),
+  "utf8",
+);
+const failureModes = readFileSync(
+  resolve(import.meta.dirname, "../reference/failure-modes.md"),
+  "utf8",
+);
 const validate = readFileSync(
   resolve(import.meta.dirname, "../reference/validate.md"),
   "utf8",
@@ -79,5 +87,32 @@ describe("a rebuild is validated before it replaces the working file", () => {
     expect(workingFiles).toContain("`.templatical/drafts/<name>.json`");
     expect(validate).toContain("`.templatical/drafts/`");
     expect(validate).not.toContain("before writing any template to disk");
+  });
+});
+
+describe("build mode and edit follow the draft rule", () => {
+  it("sends a rebuild of an existing template through a draft", () => {
+    expect(build).toContain("`.templatical/drafts/<name>.json`");
+  });
+
+  it("says edit checks structure only and leaves lint to validate", () => {
+    expect(workingFiles).toContain("It doesn't run\n  the quality lint");
+    expect(workingFiles).not.toContain(
+      "because\n  it validates before it writes",
+    );
+  });
+});
+
+// A transformed ancestor is two problems: a stacking context and a containing
+// block. Only mounting outside or removing the property fixes the drag ghost.
+describe("trapped position: fixed keeps its two fixes apart", () => {
+  it("never offers z-index as the drag-ghost fix", () => {
+    expect(failureModes).toContain("no z-index fixes that");
+    expect(failureModes).toContain(
+      "off the container itself and every ancestor",
+    );
+    expect(failureModes).toContain(
+      "raise the stacking context that traps them",
+    );
   });
 });
