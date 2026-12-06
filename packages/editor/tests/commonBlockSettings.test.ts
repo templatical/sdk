@@ -200,6 +200,32 @@ describe("CommonBlockSettings", () => {
     ).toContain("Open");
   });
 
+  it("stores a language's visibility toggle as one leaf that keeps inheriting the other", async () => {
+    const { wrapper, editor } = await openLanguages();
+    await chooseLanguage(wrapper, "de");
+    editor.selectBlock("image");
+    await vi.dynamicImportSettled();
+    await nextTick();
+    const toggle = (key: "desktop" | "mobile") =>
+      wrapper
+        .get(`[data-locale-path="visibility.${key}"] [role="switch"]`)
+        .trigger("click");
+
+    await toggle("desktop");
+
+    const image = () => editor.content.value.blocks[1];
+    expect(image().visibility).toBeUndefined();
+    expect(image().l10n?.de).toEqual({ set: { "visibility.desktop": false } });
+
+    await chooseLanguage(wrapper, "en");
+    await nextTick();
+    await toggle("mobile");
+
+    expect(image().visibility).toEqual({ desktop: true, mobile: false });
+    const german = resolveLocale(editor.content.value, "de").blocks[1];
+    expect(german.visibility).toEqual({ desktop: false, mobile: false });
+  });
+
   it("clears an unapplied custom condition draft when the language changes", async () => {
     const { wrapper, editor } = await openLanguages({
       displayConditions: { conditions: [], allowCustom: true },
@@ -223,7 +249,9 @@ describe("CommonBlockSettings", () => {
 
     expect(settings.find("textarea").exists()).toBe(false);
     expect(editor.content.value.blocks[0].displayCondition).toBeUndefined();
-    expect(editor.content.value.blocks[0].l10n?.de?.set?.displayCondition).toBeUndefined();
+    expect(
+      editor.content.value.blocks[0].l10n?.de?.set?.displayCondition,
+    ).toBeUndefined();
   });
 
   it("applies a custom condition and refuses a blank opening tag", async () => {

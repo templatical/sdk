@@ -697,3 +697,18 @@ describe("built-in list element structure", () => {
     expect(result.errors.join("\n")).toContain("cannot override structure");
   });
 });
+
+it("accepts a visibility leaf over the implied default and rejects other absent parents", () => {
+  const content = createDefaultTemplateContent();
+  content.settings.locales = ["de"];
+  const block = createParagraphBlock({
+    content: "Hello",
+    l10n: { de: { set: { "visibility.desktop": false } } },
+  });
+  content.blocks = [block];
+  expect(validateTemplate(content)).toEqual({ valid: true, errors: [] });
+  block.l10n!.de.set = { "border.top": null };
+  expect(validateTemplate(content).errors).toContain(
+    'blocks[0].l10n["de"].set["border.top"] does not resolve in its base',
+  );
+});

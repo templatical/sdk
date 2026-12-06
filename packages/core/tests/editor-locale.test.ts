@@ -322,13 +322,15 @@ describe("editor language routing", () => {
       visibility: { desktop: false, mobile: false },
     });
     history.clear();
+    expect(editor.content.value.blocks[1].visibility).toBeUndefined();
     editor.resetLocaleFields("im1", ["visibility.mobile"]);
     expect(editor.content.value.blocks[1].l10n?.de.set).toEqual({
-      visibility: { desktop: false },
+      "visibility.desktop": false,
     });
     history.undo();
     expect(editor.content.value.blocks[1].l10n?.de.set).toEqual({
-      visibility: { desktop: false, mobile: false },
+      "visibility.desktop": false,
+      "visibility.mobile": false,
     });
     expect(history.canUndo.value).toBe(false);
     history.redo();
@@ -1280,4 +1282,149 @@ it("preserves a sibling edit combined with an inherited reset in editor routing"
   expect(
     localizeBlock(editor.content.value.blocks[0], "de", "en").styles.padding,
   ).toEqual({ top: 42, right: 40, bottom: 6, left: 7 });
+});
+
+describe("a localized visibility edit on a block without base visibility", () => {
+  it("stores only the changed leaf and leaves the base untouched", () => {
+    const { editor } = german();
+
+    editor.updateBlock("t1", {
+      visibility: { desktop: false, mobile: true },
+    } as Partial<Block>);
+
+    const block = editor.content.value.blocks[0];
+    expect(block.visibility).toBeUndefined();
+    expect(block.l10n?.de).toEqual({ set: { "visibility.desktop": false } });
+    expect(localizeBlock(block, "de", "en").visibility).toEqual({
+      desktop: false,
+      mobile: true,
+    });
+  });
+
+  it("inherits a later base change to the other switch", () => {
+    const { editor } = german();
+    editor.updateBlock("t1", {
+      visibility: { desktop: false, mobile: true },
+    } as Partial<Block>);
+
+    editor.setActiveLocale(null);
+    editor.updateBlock("t1", {
+      visibility: { desktop: true, mobile: false },
+    } as Partial<Block>);
+
+    const block = editor.content.value.blocks[0];
+    expect(block.l10n?.de).toEqual({ set: { "visibility.desktop": false } });
+    expect(localizeBlock(block, "de", "en").visibility).toEqual({
+      desktop: false,
+      mobile: false,
+    });
+  });
+
+  it("keeps the language's leaf when the base visibility is removed", () => {
+    const { editor } = german();
+    editor.updateBlock("t1", {
+      visibility: { desktop: false, mobile: true },
+    } as Partial<Block>);
+    editor.setActiveLocale(null);
+    editor.updateBlock("t1", {
+      visibility: { desktop: true, mobile: false },
+    } as Partial<Block>);
+
+    editor.updateBlock("t1", { visibility: undefined } as Partial<Block>);
+
+    const block = editor.content.value.blocks[0];
+    expect(block.visibility).toBeUndefined();
+    expect(block.l10n?.de).toEqual({ set: { "visibility.desktop": false } });
+    expect(localizeBlock(block, "de", "en").visibility).toEqual({
+      desktop: false,
+      mobile: true,
+    });
+  });
+
+  it("stores nothing when the edit equals the implied default", () => {
+    const { editor } = german();
+    editor.updateBlock("t1", {
+      visibility: { desktop: true, mobile: true },
+    } as Partial<Block>);
+    expect(editor.content.value.blocks[0].l10n).toBeUndefined();
+  });
+
+  it("resets one leaf against the implied default", () => {
+    const { editor } = german();
+    editor.updateBlock("t1", {
+      visibility: { desktop: false, mobile: false },
+    } as Partial<Block>);
+    expect(editor.content.value.blocks[0].l10n?.de).toEqual({
+      set: { "visibility.desktop": false, "visibility.mobile": false },
+    });
+
+    editor.resetLocaleFields("t1", ["visibility.mobile"]);
+
+    const block = editor.content.value.blocks[0];
+    expect(block.l10n?.de).toEqual({ set: { "visibility.desktop": false } });
+    expect(localizeBlock(block, "de", "en").visibility).toEqual({
+      desktop: false,
+      mobile: true,
+    });
+  });
+
+  it("undoes the edit", () => {
+    const { editor, history } = german();
+    editor.updateBlock("t1", {
+      visibility: { desktop: false, mobile: true },
+    } as Partial<Block>);
+    history.undo();
+    const block = editor.content.value.blocks[0];
+    expect(block.visibility).toBeUndefined();
+    expect(block.l10n?.de).toBeUndefined();
+  });
+
+  it("removes a whole-object override equal to the default when the language clears visibility", () => {
+    const content = createDefaultTemplateContent();
+    content.settings.locale = "en";
+    content.settings.locales = ["de"];
+    content.blocks = [
+      createTitleBlock({
+        id: "t1",
+        l10n: { de: { set: { visibility: { desktop: true, mobile: true } } } },
+      }),
+    ];
+    const editor = useEditor({ content });
+    editor.setActiveLocale("de");
+
+    editor.updateBlock("t1", { visibility: undefined } as Partial<Block>);
+    expect(editor.content.value.blocks[0].l10n).toBeUndefined();
+
+    editor.setActiveLocale(null);
+    editor.updateBlock("t1", {
+      visibility: { desktop: true, mobile: false },
+    } as Partial<Block>);
+    expect(
+      localizeBlock(editor.content.value.blocks[0], "de", "en").visibility,
+    ).toEqual({ desktop: true, mobile: false });
+  });
+
+  it("splits an existing whole-object override once a switch returns to the default", () => {
+    const content = createDefaultTemplateContent();
+    content.settings.locale = "en";
+    content.settings.locales = ["de"];
+    content.blocks = [
+      createTitleBlock({
+        id: "t1",
+        l10n: {
+          de: { set: { visibility: { desktop: false, mobile: false } } },
+        },
+      }),
+    ];
+    const editor = useEditor({ content });
+    editor.setActiveLocale("de");
+
+    editor.updateBlock("t1", {
+      visibility: { desktop: false, mobile: true },
+    } as Partial<Block>);
+
+    const block = editor.content.value.blocks[0];
+    expect(block.visibility).toBeUndefined();
+    expect(block.l10n?.de).toEqual({ set: { "visibility.desktop": false } });
+  });
 });
