@@ -23,6 +23,10 @@ export function EmailEditor() {
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<TemplaticalEditor | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
+  // A failed load keeps its alert and restart link: the template it names
+  // never opened, so a later error must not hide the way out.
+  const report = (message: string) =>
+    setProblem((current) => (current?.offerRestart ? current : { message, offerRestart: false }));
   // navigate, not useSearchParams' setter: the setter changes with the URL, so
   // depending on it re-runs this effect and mounts a second editor.
   const navigate = useNavigate();
@@ -45,7 +49,7 @@ export function EmailEditor() {
         testEmail: testEmailProvider,
         render: renderProvider,
         onError: (error) => {
-          if (!cancelled) setProblem({ message: messageOf(error), offerRestart: false });
+          if (!cancelled) report(messageOf(error));
         },
       });
       if (cancelled) {
@@ -84,7 +88,7 @@ export function EmailEditor() {
     // the HTML is ready.
     const tab = window.open("", "_blank");
     if (!tab) {
-      setProblem({ message: "Allow pop-ups for this page to see the export.", offerRestart: false });
+      report("Allow pop-ups for this page to see the export.");
       return;
     }
     try {
@@ -104,7 +108,7 @@ export function EmailEditor() {
       tab.document.body.append(frame);
     } catch (error) {
       tab.close();
-      setProblem({ message: messageOf(error), offerRestart: false });
+      report(messageOf(error));
     }
   }
 

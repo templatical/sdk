@@ -6785,6 +6785,10 @@ export function EmailEditor() {
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<TemplaticalEditor | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
+  // A failed load keeps its alert and restart link: the template it names
+  // never opened, so a later error must not hide the way out.
+  const report = (message: string) =>
+    setProblem((current) => (current?.offerRestart ? current : { message, offerRestart: false }));
 
   useEffect(() => {
     const container = containerRef.current;
@@ -6804,7 +6808,7 @@ export function EmailEditor() {
         testEmail: testEmailProvider,
         render: renderProvider,
         onError: (error) => {
-          if (!cancelled) setProblem({ message: messageOf(error), offerRestart: false });
+          if (!cancelled) report(messageOf(error));
         },
       });
       if (cancelled) {
@@ -6843,7 +6847,7 @@ export function EmailEditor() {
     // the HTML is ready.
     const tab = window.open("", "_blank");
     if (!tab) {
-      setProblem({ message: "Allow pop-ups for this page to see the export.", offerRestart: false });
+      report("Allow pop-ups for this page to see the export.");
       return;
     }
     try {
@@ -6863,7 +6867,7 @@ export function EmailEditor() {
       tab.document.body.append(frame);
     } catch (error) {
       tab.close();
-      setProblem({ message: messageOf(error), offerRestart: false });
+      report(messageOf(error));
     }
   }
 
@@ -7160,6 +7164,11 @@ const messageOf = (error: unknown) => {
 
 const container = ref<HTMLDivElement>();
 const problem = ref<Problem | null>(null);
+// A failed load keeps its alert and restart link: the template it names never
+// opened, so a later error must not hide the way out.
+function report(message: string) {
+  if (!problem.value?.offerRestart) problem.value = { message, offerRestart: false };
+}
 let editor: TemplaticalEditor | null = null;
 let unmounted = false;
 
@@ -7174,7 +7183,7 @@ async function openEditor(el: HTMLDivElement) {
     testEmail: testEmailProvider,
     render: renderProvider,
     onError: (error) => {
-      if (!unmounted) problem.value = { message: messageOf(error), offerRestart: false };
+      if (!unmounted) report(messageOf(error));
     },
   });
   if (unmounted) {
@@ -7220,7 +7229,7 @@ async function exportHtml() {
   // the HTML is ready.
   const tab = window.open("", "_blank");
   if (!tab) {
-    problem.value = { message: "Allow pop-ups for this page to see the export.", offerRestart: false };
+    report("Allow pop-ups for this page to see the export.");
     return;
   }
   try {
@@ -7240,7 +7249,7 @@ async function exportHtml() {
     tab.document.body.append(frame);
   } catch (error) {
     tab.close();
-    problem.value = { message: messageOf(error), offerRestart: false };
+    report(messageOf(error));
   }
 }
 </script>
@@ -7568,6 +7577,10 @@ export function EmailEditor() {
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<TemplaticalEditor | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
+  // A failed load keeps its alert and restart link: the template it names
+  // never opened, so a later error must not hide the way out.
+  const report = (message: string) =>
+    setProblem((current) => (current?.offerRestart ? current : { message, offerRestart: false }));
   // navigate, not useSearchParams' setter: the setter changes with the URL, so
   // depending on it re-runs this effect and mounts a second editor.
   const navigate = useNavigate();
@@ -7590,7 +7603,7 @@ export function EmailEditor() {
         testEmail: testEmailProvider,
         render: renderProvider,
         onError: (error) => {
-          if (!cancelled) setProblem({ message: messageOf(error), offerRestart: false });
+          if (!cancelled) report(messageOf(error));
         },
       });
       if (cancelled) {
@@ -7629,7 +7642,7 @@ export function EmailEditor() {
     // the HTML is ready.
     const tab = window.open("", "_blank");
     if (!tab) {
-      setProblem({ message: "Allow pop-ups for this page to see the export.", offerRestart: false });
+      report("Allow pop-ups for this page to see the export.");
       return;
     }
     try {
@@ -7649,7 +7662,7 @@ export function EmailEditor() {
       tab.document.body.append(frame);
     } catch (error) {
       tab.close();
-      setProblem({ message: messageOf(error), offerRestart: false });
+      report(messageOf(error));
     }
   }
 
@@ -7994,7 +8007,13 @@ export function EmailEditor() {
         container,
         content: storedContent(),
         onChange(content) {
-          localStorage.setItem(CONTENT_KEY, JSON.stringify(content));
+          // A full or blocked storage throws here; say so, or later edits are
+          // lost on reload without a word.
+          try {
+            localStorage.setItem(CONTENT_KEY, JSON.stringify(content));
+          } catch (error) {
+            if (!cancelled) setProblem(`Couldn't save to this browser's storage: ${messageOf(error)}`);
+          }
         },
         savedBlocks: createLocalStorageSavedBlocksProvider(),
         onError: (error) => {
@@ -8116,6 +8135,11 @@ The component mounts the editor in `onMount` and returns the cleanup that unmoun
   let container: HTMLDivElement;
   let editor: TemplaticalEditor | null = null;
   let problem = $state<Problem | null>(null);
+  // A failed load keeps its alert and restart link: the template it names
+  // never opened, so a later error must not hide the way out.
+  function report(message: string) {
+    if (!problem?.offerRestart) problem = { message, offerRestart: false };
+  }
 
   onMount(() => {
     let cancelled = false;
@@ -8131,7 +8155,7 @@ The component mounts the editor in `onMount` and returns the cleanup that unmoun
         testEmail: testEmailProvider,
         render: renderProvider,
         onError: (error) => {
-          if (!cancelled) problem = { message: messageOf(error), offerRestart: false };
+          if (!cancelled) report(messageOf(error));
         },
       });
       if (cancelled) {
@@ -8169,7 +8193,7 @@ The component mounts the editor in `onMount` and returns the cleanup that unmoun
     // the HTML is ready.
     const tab = window.open("", "_blank");
     if (!tab) {
-      problem = { message: "Allow pop-ups for this page to see the export.", offerRestart: false };
+      report("Allow pop-ups for this page to see the export.");
       return;
     }
     try {
@@ -8189,7 +8213,7 @@ The component mounts the editor in `onMount` and returns the cleanup that unmoun
       tab.document.body.append(frame);
     } catch (error) {
       tab.close();
-      problem = { message: messageOf(error), offerRestart: false };
+      report(messageOf(error));
     }
   }
 </script>

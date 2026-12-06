@@ -2,6 +2,7 @@
 // and so on). It receives the finished HTML, so any provider that sends HTML
 // fits. Until then, each message lands in data/outbox/ as an .html file you can
 // open in a browser.
+import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -19,7 +20,8 @@ export async function deliver(message: { to: string; subject: string; html: stri
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   // File systems cap a name at 255 bytes, and an address can be 254 characters.
   const name = message.to.replace(/[^a-z0-9@._-]/gi, "_").slice(0, 100);
-  const file = join(OUTBOX_DIR, `${stamp}-${name}.html`);
-  await writeFile(file, message.html);
+  // The id keeps two messages to one address in the same millisecond apart.
+  const file = join(OUTBOX_DIR, `${stamp}-${randomUUID().slice(0, 8)}-${name}.html`);
+  await writeFile(file, message.html, { flag: "wx" });
   console.log(`[outbox] "${message.subject}" to ${message.to}: ${file}`);
 }

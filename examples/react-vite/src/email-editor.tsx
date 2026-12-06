@@ -43,7 +43,13 @@ export function EmailEditor() {
         container,
         content: storedContent(),
         onChange(content) {
-          localStorage.setItem(CONTENT_KEY, JSON.stringify(content));
+          // A full or blocked storage throws here; say so, or later edits are
+          // lost on reload without a word.
+          try {
+            localStorage.setItem(CONTENT_KEY, JSON.stringify(content));
+          } catch (error) {
+            if (!cancelled) setProblem(`Couldn't save to this browser's storage: ${messageOf(error)}`);
+          }
         },
         savedBlocks: createLocalStorageSavedBlocksProvider(),
         onError: (error) => {
