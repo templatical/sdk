@@ -31,28 +31,8 @@ runs:
         ACTOR: ${{ github.actor }}
       run: echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
 
-    # mcr.microsoft.com intermittently throttles concurrent pulls at its Azure
-    # edge ("The request is blocked."), which is why CI pulls from GHCR at all.
-    # A copy happens once per Playwright version, so retrying here is cheap.
     - shell: bash
       env:
         TAG: ${{ steps.tag.outputs.tag }}
         FORCE: ${{ inputs.force }}
-      run: |
-        DST="ghcr.io/templatical/playwright:${TAG}"
-        if [ "$FORCE" != "true" ] && docker manifest inspect "$DST" > /dev/null 2>&1; then
-          echo "${DST} already mirrored."
-          exit 0
-        fi
-        SRC="mcr.microsoft.com/playwright:${TAG}"
-        for attempt in 1 2 3 4 5; do
-          if docker pull "$SRC"; then
-            docker tag "$SRC" "$DST"
-            docker push "$DST"
-            exit 0
-          fi
-          echo "Pull attempt ${attempt}/5 failed; backing off ${attempt}0s before retry..."
-          sleep "${attempt}0"
-        done
-        echo "::error::Could not pull ${SRC} after 5 attempts (MCR edge throttling?)."
-        exit 1
+      run: bash .github/scripts/mirror-playwright-image.sh "$TAG" "$FORCE"
