@@ -1,0 +1,38 @@
+name: Playwright image
+description: >-
+  Resolve the Playwright container tag from pnpm-lock.yaml and make sure
+  ghcr.io/templatical/playwright has it, copying it from mcr.microsoft.com
+  when it doesn't. Needs a checkout that includes pnpm-lock.yaml and .github.
+
+inputs:
+  token:
+    description: GITHUB_TOKEN with packages:write (packages:read is enough when the tag already exists)
+    required: true
+  force:
+    description: Copy from MCR even when GHCR already has the tag (the weekly refresh)
+    required: false
+    default: "false"
+
+outputs:
+  tag:
+    description: The tag, e.g. v1.65.2-jammy
+    value: ${{ steps.tag.outputs.tag }}
+
+runs:
+  using: composite
+  steps:
+    - id: tag
+      shell: bash
+      run: node .github/scripts/playwright-image-tag.mjs
+
+    - shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+        ACTOR: ${{ github.actor }}
+      run: echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+
+    - shell: bash
+      env:
+        TAG: ${{ steps.tag.outputs.tag }}
+        FORCE: ${{ inputs.force }}
+      run: bash .github/scripts/mirror-playwright-image.sh "$TAG" "$FORCE"
