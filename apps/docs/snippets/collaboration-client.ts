@@ -6,10 +6,16 @@ const lockUrl = (templateId: string, blockId: string, locale?: string | null) =>
   `/api/templates/${templateId}/locks/${blockId}` +
   (locale ? `?locale=${encodeURIComponent(locale)}` : "");
 
-// A refused request rejects with its HTTP status as `statusCode` and the
-// response's `code`, `holder` and `holders`.
+// Bodies are JSON. A refused request rejects with its HTTP status as
+// `statusCode` and the response's `code`, `holder` and `holders`.
 async function api(url: string, options: RequestInit = {}) {
-  const response = await fetch(url, options);
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers as Record<string, string>),
+    },
+  });
   const body = await response.json().catch(() => ({}));
   if (response.ok) return body;
   throw Object.assign(new Error(body.message ?? `HTTP ${response.status}`), {
@@ -52,11 +58,21 @@ const editor = await init({
         handlers.onUnlock(blockId, sessionId, locale),
       );
       on("members", (members) => handlers.onMembers(members));
-      events.onopen = () => handlers.onConnectionChange("connected");
-      events.onerror = () =>
+      // Ask for the revision only once the stream is open, so a batch
+      // committed in between still arrives as an event.
+      let settled = () => {};
+      const opened = new Promise<void>((resolve) => (settled = resolve));
+      events.onopen = () => {
+        settled();
+        handlers.onConnectionChange("connected");
+      };
+      events.onerror = () => {
+        settled();
         handlers.onConnectionChange(
           events.readyState === EventSource.CLOSED ? "offline" : "reconnecting",
         );
+      };
+      await opened;
       const state = await api(`/api/templates/${templateId}/join`, {
         method: "POST",
         headers: { "X-Session-Id": sessionId },

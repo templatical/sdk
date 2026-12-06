@@ -143,7 +143,7 @@ describe("the headless layout sample", () => {
 class FakeEventSource {
   static readonly CLOSED = 2;
   static instances: FakeEventSource[] = [];
-  readyState = 1;
+  readyState = 0;
   closed = false;
   onopen: (() => void) | null = null;
   onerror: (() => void) | null = null;
@@ -192,6 +192,19 @@ describe("the collaboration client sample", () => {
     return { config, collaboration: config.collaboration, requests, load };
   }
   const ok = () => ({ status: 200, body: { revision: 4 } });
+  /** Join, then open the stream `join` waits for. */
+  function joinOpen(
+    collaboration: any,
+    templateId: string,
+    session: { sessionId: string },
+    given: ReturnType<typeof handlers>,
+  ) {
+    const joining = collaboration.join(templateId, session, given);
+    const events = FakeEventSource.instances.at(-1)!;
+    events.readyState = 1;
+    events.onopen!();
+    return joining;
+  }
   const handlers = () => ({
     onBatch: vi.fn(),
     onResync: vi.fn(),
@@ -235,17 +248,25 @@ describe("the collaboration client sample", () => {
       body: { revision: 4, locks: [], members: [] },
     }));
     const given = handlers();
-    const join = await collaboration.join(
-      "tpl_123",
-      { sessionId: "s1" },
-      given,
-    );
+    const joining = collaboration.join("tpl_123", { sessionId: "s1" }, given);
     const [events] = FakeEventSource.instances;
     expect(events.url).toBe("/api/templates/tpl_123/events?sessionId=s1");
+    // The revision is asked for only once the stream is open.
+    await Promise.resolve();
+    expect(requests).toEqual([]);
+    events.readyState = 1;
+    events.onopen!();
+    const join = await joining;
     expect(requests).toEqual([
       {
         url: "/api/templates/tpl_123/join",
-        options: { method: "POST", headers: { "X-Session-Id": "s1" } },
+        options: {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Session-Id": "s1",
+          },
+        },
       },
     ]);
     expect(join).toMatchObject({ revision: 4, locks: [], members: [] });
@@ -259,7 +280,6 @@ describe("the collaboration client sample", () => {
     expect(given.onLock).toHaveBeenCalledWith({ blockId: "b1" });
     expect(given.onUnlock).toHaveBeenCalledWith("b1", "s2", "de");
     expect(given.onMembers).toHaveBeenCalledWith([{ sessionId: "s2" }]);
-    events.onopen!();
     events.readyState = 0;
     events.onerror!();
     events.readyState = FakeEventSource.CLOSED;
@@ -273,22 +293,38 @@ describe("the collaboration client sample", () => {
     expect(events.closed).toBe(true);
   });
 
+  it("joins after a stream error, which the editor answers with a re-join once it opens", async () => {
+    const { collaboration, requests } = await mount(() => ({
+      status: 200,
+      body: { revision: 4, locks: [], members: [] },
+    }));
+    const given = handlers();
+    const joining = collaboration.join("tpl_123", { sessionId: "s1" }, given);
+    const [events] = FakeEventSource.instances;
+    events.onerror!();
+    expect(await joining).toMatchObject({ revision: 4 });
+    expect(requests.map((request) => request.url)).toEqual([
+      "/api/templates/tpl_123/join",
+    ]);
+    expect(given.onConnectionChange.mock.calls).toEqual([["reconnecting"]]);
+  });
+
   it("replaces the subscription when the editor joins the same template again", async () => {
     const { collaboration } = await mount(() => ({
       status: 200,
       body: { revision: 4, locks: [], members: [] },
     }));
-    await collaboration.join("tpl_123", { sessionId: "s1" }, handlers());
-    await collaboration.join("tpl_123", { sessionId: "s1" }, handlers());
+    await joinOpen(collaboration, "tpl_123", { sessionId: "s1" }, handlers());
+    await joinOpen(collaboration, "tpl_123", { sessionId: "s1" }, handlers());
     expect(FakeEventSource.instances.map((events) => events.closed)).toEqual([
       true,
       false,
     ]);
   });
 
-  it("sends the session id with every request and the locale with locks", async () => {
+  it("sends the session id with every request, JSON bodies and the locale with locks", async () => {
     const { collaboration, requests } = await mount(() => ok());
-    await collaboration.join("tpl_123", { sessionId: "s1" }, handlers());
+    await joinOpen(collaboration, "tpl_123", { sessionId: "s1" }, handlers());
     requests.length = 0;
     const batch = { batchId: "b", baseRevision: 4, ops: [] };
     await collaboration.submit("tpl_123", batch);
@@ -303,6 +339,7 @@ describe("the collaboration client sample", () => {
         options.method ?? "GET",
         url,
         (options.headers as Record<string, string>)["X-Session-Id"],
+        (options.headers as Record<string, string>)["Content-Type"],
         options.body,
       ]),
     ).toEqual([
@@ -310,24 +347,51 @@ describe("the collaboration client sample", () => {
         "POST",
         "/api/templates/tpl_123/operations",
         "s1",
+        "application/json",
         JSON.stringify(batch),
       ],
-      ["GET", "/api/templates/tpl_123/operations?after=4", "s1", undefined],
+      [
+        "GET",
+        "/api/templates/tpl_123/operations?after=4",
+        "s1",
+        "application/json",
+        undefined,
+      ],
       [
         "POST",
         "/api/templates/tpl_123/locks",
         "s1",
+        "application/json",
         '{"blockId":"b1","locale":"de"}',
       ],
       [
         "POST",
         "/api/templates/tpl_123/locks",
         "s1",
+        "application/json",
         '{"blockId":"b1","locale":null}',
       ],
-      ["PUT", "/api/templates/tpl_123/locks/b1?locale=de", "s1", undefined],
-      ["PUT", "/api/templates/tpl_123/locks/b1", "s1", undefined],
-      ["DELETE", "/api/templates/tpl_123/locks/b1?locale=de", "s1", undefined],
+      [
+        "PUT",
+        "/api/templates/tpl_123/locks/b1?locale=de",
+        "s1",
+        "application/json",
+        undefined,
+      ],
+      [
+        "PUT",
+        "/api/templates/tpl_123/locks/b1",
+        "s1",
+        "application/json",
+        undefined,
+      ],
+      [
+        "DELETE",
+        "/api/templates/tpl_123/locks/b1?locale=de",
+        "s1",
+        undefined,
+        undefined,
+      ],
     ]);
     expect(requests.at(-1)!.options.keepalive).toBe(true);
   });
