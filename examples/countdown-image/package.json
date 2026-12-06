@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",
-    "@templatical/types": "^0.64.2",
+    "@templatical/types": "^0.65.0",
     "gifenc": "^1.0.3"
   },
   "devDependencies": {

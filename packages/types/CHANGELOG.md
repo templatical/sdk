@@ -1,5 +1,27 @@
 # @templatical/types
 
+## 0.65.0
+
+### Minor Changes
+
+- d59a757: Breaking changes:
+
+  - A block without `visibility` now counts as `{ desktop: true, mobile: true }` in language layers. A language-view `visibility` edit on such a block stores only the switch it changes, `l10n.<lang>.set["visibility.desktop"]`, instead of the whole `l10n.<lang>.set.visibility` object, and a later change to the default's other switch reaches that language. Read a language's visibility from the projection (`localizeBlock` or `resolveLocale`), not from `l10n.<lang>.set.visibility`.
+  - `updateBlockLocale` accepts `set` leaves `visibility.desktop` and `visibility.mobile` on a block without `visibility`, where it used to fail with `invalid_operation`. `writePath`, `pruneLocaleOrphans`, `validateTemplate` and `setDefaultLocale` resolve these leaves against the new `IMPLIED_LOCALE_DEFAULTS` export, so removing the default's `visibility` (`unset: ["visibility"]`) keeps them. Code that applies layers itself should start from `withImpliedLocaleDefaults(block)`.
+  - An existing whole-object override, `l10n.<lang>.set.visibility`, needs no migration and keeps rendering through `localizeBlock` and `resolveLocale`. It stays whole until an edit in that language changes `visibility`: returning one switch to the default (or `updateBlockLocale` with `unset: ["visibility"]` and `set` on the other leaf) leaves only the other switch, and an edit that clears `visibility`, or changes it to a value equal to the default, removes the override. Setting the value the override already holds is no change and keeps it.
+
+  A language-view edit never writes to the default's `visibility`, so it needs only that language's lock.
+
+- c43b9f9: Breaking changes:
+
+  - `updateBlock` and `updateSettings` take a new optional `expectNoPrune` boolean, and every update inverse from `invertOperations` now carries `expectNoPrune: true`, so collaboration undo and redo batches send it. With `true`, the engine refuses the update (`precondition_failed`) when it would drop a language's `text` or `set` entry that resolves now. A backend that applies batches with `applyOperations` from this version gets the check without changes. A backend with its own engine must implement it: refuse the update when an entry its locale pruning removes resolved before the update.
+  - Element ids containing `.` or `/` (menu items, social icons, table rows and cells) are refused wherever an operation writes one. An id a block already held is no longer exempt, so `updateBlock` on such a block and a `setContent` that keeps one now fail with `invalid_operation`. Rename such ids before loading a template saved with them, keeping each new id unique within its list (for example `.` and `/` to `-`, or another name when that id is taken), and rename the language paths that name them in each `l10n` layer the same way (`items.a/b.text` becomes `items.a-b.text`), or the next update prunes those translations. `validateTemplate` and `elementIdIssues` list them. `deleteBlock` still removes such a block.
+
+  Fixes:
+
+  - Undoing an item add, such as a new menu item, no longer deletes a translation or language override another session wrote for that item afterwards. The undo is refused and skipped with the usual notice.
+  - The `@templatical/ai-kit` operations guide (the editing prompt) covers `expectNoPrune` and the refusal of element ids containing `.` or `/`.
+
 ## 0.64.2
 
 No changes in this release.

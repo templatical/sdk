@@ -1,5 +1,13 @@
 # @templatical/import-easy-email-pro
 
+## 0.65.0
+
+### Patch Changes
+
+- Updated dependencies [d59a757]
+- Updated dependencies [c43b9f9]
+  - @templatical/types@0.65.0
+
 ## 0.64.2
 
 ### Patch Changes
