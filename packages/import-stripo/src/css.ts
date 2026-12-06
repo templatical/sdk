@@ -1,7 +1,7 @@
 /**
  * Tiny CSS readers for paint, padding and divider width.
  * Hex (3/6), a bare bgcolor hex, and rgb()/rgba(): opaque as hex, partly
- * transparent as written. "transparent" and an rgba() alpha of 0 are unset. A present padding longhand of 0 beats the shorthand.
+ * transparent as `rgba(r, g, b, a)` with a numeric alpha. "transparent" and an rgba() alpha of 0 are unset. A present padding longhand of 0 beats the shorthand.
  */
 
 import { sectionColumnPercents } from "@templatical/types";
@@ -102,12 +102,24 @@ export function parseColor(value: string | undefined): string {
     return `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
   }
   const rgb = trimmed.match(
-    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/,
+    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+%?)\s*)?\)$/,
   );
   if (rgb) {
-    const alpha = rgb[4] === undefined ? 1 : Number(rgb[4]);
+    const raw = rgb[4];
+    const alpha =
+      raw === undefined
+        ? 1
+        : raw.endsWith("%")
+          ? Number(raw.slice(0, -1)) / 100
+          : Number(raw);
     if (!Number.isFinite(alpha) || alpha === 0) return "";
-    if (alpha < 1) return trimmed;
+    // One spelling per colour, so two writings of it compare equal.
+    if (alpha < 1) {
+      const [r, g, b] = [rgb[1], rgb[2], rgb[3]].map((c) =>
+        Math.min(255, Number(c)),
+      );
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
     return `#${channelHex(Number(rgb[1]))}${channelHex(Number(rgb[2]))}${channelHex(Number(rgb[3]))}`;
   }
   return "";

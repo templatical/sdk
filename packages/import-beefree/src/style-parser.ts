@@ -64,7 +64,7 @@ export function parseImageBorderRadius(
 }
 
 const RGB_COLOR =
-  /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/;
+  /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+%?)\s*)?\)$/;
 
 function rgbToHex(r: number, g: number, b: number): string {
   const hex = (n: number) =>
@@ -74,7 +74,8 @@ function rgbToHex(r: number, g: number, b: number): string {
 
 /**
  * A color as lowercase 6-digit hex where it is hex or an opaque rgb()/rgba(),
- * a partly transparent rgba() lowercased, otherwise as written.
+ * a partly transparent one as `rgba(r, g, b, a)` with a numeric alpha (a
+ * percentage alpha too), otherwise as written.
  *
  * `""` means unset: returned for transparent, `none`, the CSS-wide keywords
  * and an rgba() alpha of 0, so the caller's fallback applies.
@@ -104,9 +105,21 @@ export function parseColor(value: string | undefined): string {
 
   const rgb = RGB_COLOR.exec(keyword);
   if (rgb) {
-    const alpha = rgb[4] === undefined ? 1 : Number(rgb[4]);
+    const raw = rgb[4];
+    const alpha =
+      raw === undefined
+        ? 1
+        : raw.endsWith("%")
+          ? Number(raw.slice(0, -1)) / 100
+          : Number(raw);
     if (!Number.isFinite(alpha) || alpha === 0) return "";
-    if (alpha < 1) return keyword;
+    // One spelling per colour, so two writings of it compare equal.
+    if (alpha < 1) {
+      const [r, g, b] = [rgb[1], rgb[2], rgb[3]].map((c) =>
+        Math.min(255, Number(c)),
+      );
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
     return rgbToHex(Number(rgb[1]), Number(rgb[2]), Number(rgb[3]));
   }
 

@@ -116,7 +116,7 @@ describe("parseColor", () => {
     expect(parseColor("rgb(255, 128, 0)")).toBe("#ff8000");
   });
 
-  it("keeps a partly transparent rgba() as written", () => {
+  it("keeps a partly transparent rgba() in one spelling", () => {
     expect(parseColor("RGBA(255, 128, 0, 0.5)")).toBe("rgba(255, 128, 0, 0.5)");
   });
 
@@ -128,7 +128,9 @@ describe("parseColor", () => {
   });
 
   it("reads a fourth rgb() argument as alpha, as CSS does", () => {
-    expect(parseColor("rgb(255, 128, 0, 0.5)")).toBe("rgb(255, 128, 0, 0.5)");
+    expect(parseColor("rgb(255,128,0,.5)")).toBe("rgba(255, 128, 0, 0.5)");
+    expect(parseColor("rgba(255, 128, 0, 50%)")).toBe("rgba(255, 128, 0, 0.5)");
+    expect(parseColor("rgba(0, 0, 0, 0%)")).toBe("");
     expect(parseColor("rgb(255, 128, 0, 0)")).toBe("");
   });
 

@@ -177,13 +177,14 @@ function rgbToHex(r: number, g: number, b: number): string {
 }
 
 const RGB_COLOR =
-  /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/;
+  /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+%?)\s*)?\)$/;
 
 /**
  * Normalizes an opaque CSS color value to a 6-digit lowercase hex string.
  * - 3-digit hex expands to 6-digit
- * - rgb()/rgba() converts to hex; a partly transparent rgba() stays in CSS
- *   form so its alpha is not lost, and an rgba() alpha of 0 is unset
+ * - rgb()/rgba() converts to hex; a partly transparent one becomes
+ *   `rgba(r, g, b, a)` with a numeric alpha so it isn't lost, and an alpha
+ *   of 0 is unset
  * - Named colors map via lookup
  * - "transparent" / unknown returns ""
  */
@@ -204,9 +205,21 @@ export function parseColor(value: string | undefined): string {
 
   const rgb = RGB_COLOR.exec(trimmed);
   if (rgb) {
-    const alpha = rgb[4] === undefined ? 1 : Number(rgb[4]);
+    const raw = rgb[4];
+    const alpha =
+      raw === undefined
+        ? 1
+        : raw.endsWith("%")
+          ? Number(raw.slice(0, -1)) / 100
+          : Number(raw);
     if (!Number.isFinite(alpha) || alpha === 0) return "";
-    if (alpha < 1) return trimmed;
+    // One spelling per colour, so two writings of it compare equal.
+    if (alpha < 1) {
+      const [r, g, b] = [rgb[1], rgb[2], rgb[3]].map((c) =>
+        Math.min(255, Number(c)),
+      );
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
     return rgbToHex(
       parseInt(rgb[1], 10),
       parseInt(rgb[2], 10),

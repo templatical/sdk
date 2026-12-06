@@ -37,13 +37,11 @@ describe("parseColor", () => {
     expect(parseColor("rgb(229, 251, 246)")).toBe("#e5fbf6");
   });
 
-  it("keeps a partly transparent rgba() as written", () => {
+  it("keeps a partly transparent rgba() in one spelling", () => {
     expect(parseColor("RGBA(229, 251, 246, 0.5)")).toBe(
       "rgba(229, 251, 246, 0.5)",
     );
-    expect(parseColor("rgb(229, 251, 246, 0.5)")).toBe(
-      "rgb(229, 251, 246, 0.5)",
-    );
+    expect(parseColor("rgb(229,251,246,.5)")).toBe("rgba(229, 251, 246, 0.5)");
   });
 
   it("reads an rgba() alpha of 0 as unset and of 1 as hex", () => {

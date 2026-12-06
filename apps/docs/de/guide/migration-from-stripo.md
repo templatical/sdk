@@ -187,7 +187,7 @@ Ein Bild hinter mehreren Abschnitten, etwa ein Body-Bild oder ein Streifenbild �
 - **Block-IDs** — jeder importierte Block bekommt eine neu erzeugte ID.
 - **AMP / Timer / Module** — kein Templatical-Äquivalent; inneres Markup landet als `html` oder wird mit Warnung übersprungen.
 - **Plugin-CSS** — übergeben Sie `options.css` mit dem Plugin-Speicher. Regeln, die nur in diesem Stylesheet stehen, werden auf die konvertierten Blöcke angewendet. Kompilierte Exporte tragen sie bereits inline.
-- **Farben** — Hex (mit oder ohne `#`) und `rgb()` werden als 6-stelliges Hex importiert. Ein `rgb()` oder `rgba()` mit einem Alpha zwischen 0 und 1 behält seinen CSS-String, so wie der Editor ihn speichert. Ein Alpha von 0 ist ungesetzt, wie `transparent`. Eine Füllung, ein Rahmen oder eine Button-Farbe in `hsl()`, `hsla()` oder als Farbname wird nicht gelesen.
+- **Farben** — Hex (mit oder ohne `#`) und `rgb()` werden als 6-stelliges Hex importiert. Ein `rgb()` oder `rgba()` mit einem Alpha zwischen 0 und 1 bleibt als `rgba(r, g, b, a)` erhalten, das Alpha als Zahl (`50%` wird zu `0.5`), sodass zwei Schreibweisen einer Farbe übereinstimmen. Ein Alpha von 0 ist ungesetzt, wie `transparent`. Eine Füllung, ein Rahmen oder eine Button-Farbe in `hsl()`, `hsla()` oder als Farbname wird nicht gelesen.
 
 ## Was nicht automatisch abgebildet wird
 

@@ -624,6 +624,19 @@ describe("compiled paint and padding", () => {
     ).toBe(false);
   });
 
+  it("reads two spellings of one partly transparent band and page colour as equal", () => {
+    const html = compiled(
+      contentBody(`<tr><td style="padding:0"><p>Card</p></td></tr>`, {
+        band: "rgba(0,0,0,0.5)",
+        body: "#ffffff",
+      }),
+      "rgba(0, 0, 0, 50%)",
+    );
+    const { content } = convertStripoTemplate(html);
+    expect(sections(content.blocks)[0].wrapper).toBeUndefined();
+    expect(content.settings.backgroundColor).toBe("rgba(0, 0, 0, 0.5)");
+  });
+
   it("uses the band as the section fill when the body is transparent", () => {
     const html = compiled(
       contentBody(`<tr><td style="padding:0"><p>Band</p></td></tr>`, {
@@ -1260,22 +1273,22 @@ describe("partly transparent colours", () => {
       "rgba(0,0,0,0.5)",
     );
     const { content, report } = convertStripoTemplate(html);
-    expect(content.settings.backgroundColor).toBe("rgba(0,0,0,0.5)");
+    expect(content.settings.backgroundColor).toBe("rgba(0, 0, 0, 0.5)");
     expect(sections(content.blocks)[0].styles.backgroundColor).toBe(
-      "rgba(10,20,30,0.25)",
+      "rgba(10, 20, 30, 0.25)",
     );
     const blocks = flat(content.blocks);
     const paragraph = blocks.find((b) => b.type === "paragraph");
     expect(paragraph?.type === "paragraph" && paragraph.content).toBe(
       '<p><span style="color: rgba(255,0,0,0.5)">Para</span></p>',
     );
-    expect(dividers(content.blocks)[0].color).toBe("rgba(0,0,255,0.4)");
+    expect(dividers(content.blocks)[0].color).toBe("rgba(0, 0, 255, 0.4)");
     const button = blocks.find((b) => b.type === "button");
     expect(button?.type === "button" && button.backgroundColor).toBe(
-      "rgba(0,128,0,0.5)",
+      "rgba(0, 128, 0, 0.5)",
     );
     expect(button?.type === "button" && button.textColor).toBe(
-      "rgba(255,255,255,0.8)",
+      "rgba(255, 255, 255, 0.8)",
     );
     for (const type of ["paragraph", "divider", "button"]) {
       expect(

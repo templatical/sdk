@@ -81,9 +81,11 @@ describe("parseColor", () => {
     expect(parseColor("rgb(255, 0, 0)")).toBe("#ff0000");
   });
 
-  it("keeps a partly transparent rgba() as written", () => {
+  it("keeps a partly transparent rgba() in one spelling", () => {
     expect(parseColor("RGBA(255, 0, 0, 0.5)")).toBe("rgba(255, 0, 0, 0.5)");
-    expect(parseColor("rgb(255, 0, 0, 0.5)")).toBe("rgb(255, 0, 0, 0.5)");
+    expect(parseColor("rgb(255,0,0,.5)")).toBe("rgba(255, 0, 0, 0.5)");
+    expect(parseColor("rgba(255, 0, 0, 50%)")).toBe("rgba(255, 0, 0, 0.5)");
+    expect(parseColor("rgba(0, 0, 0, 0%)")).toBe("");
   });
 
   it("reads an rgba() alpha of 0 as unset and of 1 as hex", () => {
