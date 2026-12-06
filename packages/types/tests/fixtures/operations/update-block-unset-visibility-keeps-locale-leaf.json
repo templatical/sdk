@@ -1,0 +1,66 @@
+{
+  "name": "update-block-unset-visibility-keeps-locale-leaf",
+  "content": {
+    "blocks": [
+      {
+        "id": "t1",
+        "type": "title",
+        "content": "Hi",
+        "visibility": {
+          "desktop": true,
+          "mobile": false
+        },
+        "l10n": {
+          "de": {
+            "set": {
+              "visibility.desktop": false
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "backgroundColor": "#ffffff",
+      "locale": "en",
+      "locales": [
+        "de"
+      ]
+    }
+  },
+  "ops": [
+    {
+      "op": "updateBlock",
+      "blockId": "t1",
+      "unset": [
+        "visibility"
+      ]
+    }
+  ],
+  "result": {
+    "content": {
+      "blocks": [
+        {
+          "id": "t1",
+          "type": "title",
+          "content": "Hi",
+          "l10n": {
+            "de": {
+              "set": {
+                "visibility.desktop": false
+              }
+            }
+          }
+        }
+      ],
+      "settings": {
+        "width": 600,
+        "backgroundColor": "#ffffff",
+        "locale": "en",
+        "locales": [
+          "de"
+        ]
+      }
+    }
+  }
+}

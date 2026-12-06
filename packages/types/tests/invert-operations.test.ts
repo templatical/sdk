@@ -80,6 +80,7 @@ describe("invertOperations", () => {
         blockId: "X",
         set: { content: "<p>X</p>" },
         expect: { content: "new" },
+        expectNoPrune: true,
       },
     ]);
   });
@@ -173,6 +174,7 @@ describe("invertOperations", () => {
         set: { content: "<p>a</p>", color: "#000" },
         unset: ["align"],
         expect: { content: "<p>x</p>", align: "left", color: null },
+        expectNoPrune: true,
       },
     ]);
   });
@@ -193,6 +195,7 @@ describe("invertOperations", () => {
         blockId: "a",
         set: { content: "<p>a</p>" },
         expect: { content: "New" },
+        expectNoPrune: true,
       },
     ]);
     expect(applyOperations(applyOperations(before, ops), inverse)).toEqual(
@@ -212,6 +215,7 @@ describe("invertOperations", () => {
         set: { width: 600 },
         unset: ["linkColor"],
         expect: { width: 640, linkColor: "#00f" },
+        expectNoPrune: true,
       },
     ]);
   });
@@ -250,7 +254,92 @@ describe("invertOperations", () => {
     ).toBe("precondition_failed");
   });
 
-  it.todo("undo can prune an added item's translation; needs per-path guard");
+  describe("an added item translated by someone else", () => {
+    const shop = { id: "shop", text: "Shop", url: "/shop" };
+    const blog = { id: "blog", text: "Blog", url: "/blog" };
+    const before = content(
+      [{ id: "menu", type: "menu", items: [shop] } as Block],
+      { width: 600, locale: "en", locales: ["de"] },
+    );
+    const ops: Operation[] = [
+      { op: "updateBlock", blockId: "menu", set: { items: [shop, blog] } },
+    ];
+    const translate = (path: string, value: string): Operation => ({
+      op: "updateBlockLocale",
+      blockId: "menu",
+      locale: "de",
+      text: { [path]: { value, sourceHash: "12345678" } },
+    });
+
+    it("refuses the undo instead of pruning their translation", () => {
+      const theirs = applyOperations(applyOperations(before, ops), [
+        translate("items.blog.text", "Blog DE"),
+      ]);
+
+      expect(
+        refusal(() => applyOperations(theirs, invertOperations(before, ops))),
+      ).toBe("precondition_failed");
+    });
+
+    it("refuses the undo instead of pruning their language override", () => {
+      const theirs = applyOperations(applyOperations(before, ops), [
+        {
+          op: "updateBlockLocale",
+          blockId: "menu",
+          locale: "de",
+          set: { "items.blog.url": "/de/blog" },
+        },
+      ]);
+
+      expect(
+        refusal(() => applyOperations(theirs, invertOperations(before, ops))),
+      ).toBe("precondition_failed");
+    });
+
+    it("still undoes when they translated only items the undo keeps", () => {
+      const theirs = applyOperations(applyOperations(before, ops), [
+        translate("items.shop.text", "Laden"),
+      ]);
+
+      expect(
+        applyOperations(theirs, invertOperations(before, ops)).blocks[0],
+      ).toEqual({
+        id: "menu",
+        type: "menu",
+        items: [shop],
+        l10n: {
+          de: {
+            text: {
+              "items.shop.text": { value: "Laden", sourceHash: "12345678" },
+            },
+          },
+        },
+      });
+    });
+  });
+
+  it("restores a deleted block exactly, so a dotted element id refuses the undo", () => {
+    const before = content([
+      {
+        id: "menu",
+        type: "menu",
+        items: [{ id: "main.link", text: "Main", url: "/" }],
+      } as unknown as Block,
+    ]);
+    const ops: Operation[] = [{ op: "deleteBlock", blockId: "menu" }];
+
+    expect(invertOperations(before, ops)).toEqual([
+      { op: "addBlock", block: before.blocks[0], parent: null, after: null },
+    ]);
+    expect(
+      refusal(() =>
+        applyOperations(
+          applyOperations(before, ops),
+          invertOperations(before, ops),
+        ),
+      ),
+    ).toBe("invalid_operation");
+  });
 
   it("ignores an inert set key in an inverse while keeping a translation", () => {
     const alpha = { id: "alpha", text: "Alpha", url: "/alpha" };

@@ -259,6 +259,7 @@ function invertOne(
           ...(Object.keys(set).length > 0 ? { set } : {}),
           ...(unset.length > 0 ? { unset } : {}),
           expect,
+          expectNoPrune: true,
         },
         ...restorePrunedLayers(state, op),
       ];
@@ -275,6 +276,7 @@ function invertOne(
           ...(Object.keys(set).length > 0 ? { set } : {}),
           ...(unset.length > 0 ? { unset } : {}),
           expect,
+          expectNoPrune: true,
         },
         ...restorePrunedLayers(state, op),
       ];
@@ -376,6 +378,8 @@ function invertOne(
  * without a guard of their own: the backend's `locked_by_others` rule stops
  * them while others hold locks, and the collaboration controller skips such a
  * step once another session's batch has changed the content it applies to.
+ * Inverse updates carry `expectNoPrune`, so an undo that would drop a
+ * translation written since is refused too.
  *
  * Throws the engine's `OperationError` when `ops` don't apply to `before`.
  */

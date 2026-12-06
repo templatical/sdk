@@ -151,6 +151,7 @@ describe("createMockAiProvider (D35)", () => {
           blockId: "t1",
           set: { content: "<p>Hi</p>" },
           expect: { content: "<p>Hello</p>" },
+          expectNoPrune: true,
         },
       ],
     });
@@ -192,6 +193,7 @@ describe("createMockAiProvider (D35)", () => {
           blockId: "t1",
           set: { content: "<p>Hello</p>" },
           expect: { content: "<p>Hi</p>" },
+          expectNoPrune: true,
         },
       ],
     });
