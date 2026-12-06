@@ -176,10 +176,15 @@ function rgbToHex(r: number, g: number, b: number): string {
   return `#${hex(r)}${hex(g)}${hex(b)}`;
 }
 
+const RGB_COLOR =
+  /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+%?)\s*)?\)$/;
+
 /**
- * Normalizes a CSS color value to a 6-digit lowercase hex string.
+ * Normalizes an opaque CSS color value to a 6-digit lowercase hex string.
  * - 3-digit hex expands to 6-digit
- * - rgb()/rgba() converts to hex (alpha is dropped)
+ * - rgb()/rgba() converts to hex; a partly transparent one becomes
+ *   `rgba(r, g, b, a)` with a numeric alpha so it isn't lost, and an alpha
+ *   of 0 is unset
  * - Named colors map via lookup
  * - "transparent" / unknown returns ""
  */
@@ -198,14 +203,27 @@ export function parseColor(value: string | undefined): string {
     return `#${r}${r}${g}${g}${b}${b}`;
   }
 
-  const rgbMatch = trimmed.match(
-    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[\d.]+\s*)?\)$/,
-  );
-  if (rgbMatch) {
+  const rgb = RGB_COLOR.exec(trimmed);
+  if (rgb) {
+    const raw = rgb[4];
+    const alpha =
+      raw === undefined
+        ? 1
+        : raw.endsWith("%")
+          ? Number(raw.slice(0, -1)) / 100
+          : Number(raw);
+    if (!Number.isFinite(alpha) || alpha === 0) return "";
+    // One spelling per colour, so two writings of it compare equal.
+    if (alpha < 1) {
+      const [r, g, b] = [rgb[1], rgb[2], rgb[3]].map((c) =>
+        Math.min(255, Number(c)),
+      );
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
     return rgbToHex(
-      parseInt(rgbMatch[1], 10),
-      parseInt(rgbMatch[2], 10),
-      parseInt(rgbMatch[3], 10),
+      parseInt(rgb[1], 10),
+      parseInt(rgb[2], 10),
+      parseInt(rgb[3], 10),
     );
   }
 
@@ -340,7 +358,7 @@ export function parseAlignment(
 /**
  * Whether a CSS colour paints nothing: `transparent`, or an alpha of 0 in a
  * hex (`#rgba`, `#rrggbbaa`) or functional (`rgba()`, `hsl(… / 0%)`) colour.
- * `parseColor` drops the alpha, so ask this before it.
+ * `parseColor` reads only an rgba() alpha, so ask this before it.
  */
 export function isTransparentColor(value: string | undefined): boolean {
   if (!value) return false;
@@ -352,7 +370,7 @@ export function isTransparentColor(value: string | undefined): boolean {
   );
   if (hex) return /^0+$/.test(hex[1] ?? hex[2]);
 
-  const fn = color.match(/^(?:rgb|hsl)a?\((.*)\)$/);
+  const fn = color.match(/^(?:rgb|hsl)a?\(([\s\S]*)\)$/);
   if (!fn) return false;
   const alpha = fn[1].includes("/") ? fn[1].split("/")[1] : fn[1].split(",")[3];
   if (alpha === undefined) return false;

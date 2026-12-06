@@ -72,8 +72,31 @@ describe("parseColor", () => {
   it("returns empty for transparent", () => {
     expect(parseColor("transparent")).toBe("");
   });
-  it("passes through rgb()", () => {
-    expect(parseColor("rgb(1, 2, 3)")).toBe("rgb(1, 2, 3)");
+  it("reads an opaque rgb() as hex", () => {
+    expect(parseColor("rgb(1, 2, 3)")).toBe("#010203");
+  });
+  it("keeps a partly transparent rgba() in one spelling", () => {
+    expect(parseColor("RGBA(1, 2, 3, 0.5)")).toBe("rgba(1, 2, 3, 0.5)");
+    expect(parseColor("rgb(1,2,3,.5)")).toBe("rgba(1, 2, 3, 0.5)");
+    expect(parseColor("rgba(1, 2, 3, 50%)")).toBe("rgba(1, 2, 3, 0.5)");
+    expect(parseColor("rgba(0, 0, 0, 0%)")).toBe("");
+    expect(parseColor("rgba(1, 2, 3, 100%)")).toBe("#010203");
+  });
+  it("reads an rgba() alpha of 0 as unset and of 1 as hex", () => {
+    expect(parseColor("rgba(1, 2, 3, 0)")).toBe("");
+    expect(parseColor("rgba(0,0,0,.00)")).toBe("");
+    expect(parseColor("rgba(1, 2, 3, 1)")).toBe("#010203");
+    expect(parseColor("rgba(255, 300, 3, 1.5)")).toBe("#ffff03");
+  });
+  it("rejects an rgba() alpha that is not a number", () => {
+    expect(parseColor("rgba(1, 2, 3, .)")).toBe("");
+    expect(parseColor("rgba(1, 2, 3, 1.2.3)")).toBe("");
+  });
+  it("passes other colour notations through as written", () => {
+    expect(parseColor("hsla(0, 100%, 50%, 0.5)")).toBe(
+      "hsla(0, 100%, 50%, 0.5)",
+    );
+    expect(parseColor("red")).toBe("red");
   });
 });
 

@@ -116,8 +116,27 @@ describe("parseColor", () => {
     expect(parseColor("rgb(255, 128, 0)")).toBe("#ff8000");
   });
 
-  it("converts rgba() to hex (drops alpha)", () => {
-    expect(parseColor("rgba(255, 128, 0, 0.5)")).toBe("#ff8000");
+  it("keeps a partly transparent rgba() in one spelling", () => {
+    expect(parseColor("RGBA(255, 128, 0, 0.5)")).toBe("rgba(255, 128, 0, 0.5)");
+  });
+
+  it("reads an rgba() alpha of 0 as unset and of 1 as hex", () => {
+    expect(parseColor("rgba(255, 128, 0, 0)")).toBe("");
+    expect(parseColor("rgba(0,0,0,.00)")).toBe("");
+    expect(parseColor("rgba(255, 128, 0, 1)")).toBe("#ff8000");
+    expect(parseColor("rgba(255, 128, 0, 1.5)")).toBe("#ff8000");
+  });
+
+  it("reads a fourth rgb() argument as alpha, as CSS does", () => {
+    expect(parseColor("rgb(255,128,0,.5)")).toBe("rgba(255, 128, 0, 0.5)");
+    expect(parseColor("rgba(255, 128, 0, 50%)")).toBe("rgba(255, 128, 0, 0.5)");
+    expect(parseColor("rgba(0, 0, 0, 0%)")).toBe("");
+    expect(parseColor("rgb(255, 128, 0, 0)")).toBe("");
+  });
+
+  it("rejects an rgba() alpha that is not a number", () => {
+    expect(parseColor("rgba(255, 0, 0, .)")).toBe("");
+    expect(parseColor("rgba(255, 0, 0, 1.2.3)")).toBe("");
   });
 
   it("resolves named colors", () => {
@@ -309,7 +328,7 @@ describe("parseBorderShorthand", () => {
     expect(parseBorderShorthand("2px dotted rgba(10, 20, 30, 0.5)")).toEqual({
       width: 2,
       style: "dotted",
-      color: "#0a141e",
+      color: "rgba(10, 20, 30, 0.5)",
       drawn: true,
     });
   });
@@ -411,6 +430,9 @@ describe("boxSideValue", () => {
 });
 
 describe("isTransparentColor", () => {
+  it("reads a colour function written across lines", () => {
+    expect(isTransparentColor("rgba(0,\n0, 0, 0)")).toBe(true);
+  });
   it("is true for a colour with no opacity", () => {
     for (const value of [
       "transparent",

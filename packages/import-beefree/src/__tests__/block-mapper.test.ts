@@ -6438,3 +6438,128 @@ describe("convertModule", () => {
     });
   });
 });
+
+describe("partly transparent colours", () => {
+  it("keeps an rgba() alpha between 0 and 1 on text, backgrounds and borders", () => {
+    const paragraph = convertModule(
+      makeModule("mailup-bee-newsletter-modules-paragraph", {
+        paragraph: {
+          html: "<p>Para</p>",
+          style: { color: "rgba(255, 0, 0, 0.5)" },
+        },
+        style: { "background-color": "rgba(10, 20, 30, 0.25)" },
+      }),
+      [],
+    );
+    expect(paragraph.entry.status).toBe("converted");
+    if (paragraph.block.type !== "paragraph") throw new Error("paragraph");
+    expect(paragraph.block.content).toContain("color: rgba(255, 0, 0, 0.5)");
+    expect(paragraph.block.styles.backgroundColor).toBe(
+      "rgba(10, 20, 30, 0.25)",
+    );
+
+    const divider = convertModule(
+      makeModule("mailup-bee-newsletter-modules-divider", {
+        divider: { style: { "border-top": "2px solid rgba(0, 0, 255, 0.4)" } },
+      }),
+      [],
+    );
+    expect(divider.entry.status).toBe("converted");
+    if (divider.block.type !== "divider") throw new Error("divider");
+    expect(divider.block.color).toBe("rgba(0, 0, 255, 0.4)");
+
+    const button = convertModule(
+      makeModule("mailup-bee-newsletter-modules-button", {
+        button: {
+          label: "Go",
+          href: "https://example.test",
+          style: {
+            "background-color": "rgba(0, 128, 0, 0.5)",
+            color: "rgba(255, 255, 255, 0.8)",
+            "border-top": "1px solid rgba(0, 0, 0, 0.3)",
+          },
+        },
+      }),
+      [],
+    );
+    expect(button.entry.status).toBe("converted");
+    if (button.block.type !== "button") throw new Error("button");
+    expect(button.block.backgroundColor).toBe("rgba(0, 128, 0, 0.5)");
+    expect(button.block.textColor).toBe("rgba(255, 255, 255, 0.8)");
+    expect(button.block.border?.top.color).toBe("rgba(0, 0, 0, 0.3)");
+  });
+
+  it("reports a hidden text colour only where the import drops it", () => {
+    const kept = convertModule(
+      makeModule("mailup-bee-newsletter-modules-button", {
+        button: {
+          label: "Go",
+          href: "https://example.test",
+          style: { color: "hsla(0, 0%, 100%, 0)" },
+        },
+      }),
+      [],
+    );
+    if (kept.block.type !== "button") throw new Error("button");
+    expect(kept.block.textColor).toBe("hsla(0, 0%, 100%, 0)");
+    expect(kept.entry.status).toBe("converted");
+
+    const spacer = convertModule(
+      makeModule("mailup-bee-newsletter-modules-paragraph", {
+        paragraph: { html: "<p></p>", style: { color: "rgba(0, 0, 0, 0)" } },
+      }),
+      [],
+    );
+    expect(spacer.block.type).toBe("spacer");
+    const inline = convertModule(
+      makeModule("mailup-bee-newsletter-modules-paragraph", {
+        paragraph: {
+          html: '<p><span style="color: #ff0000">Para</span></p>',
+          style: { color: "rgba(0, 0, 0, 0)" },
+        },
+      }),
+      [],
+    );
+    if (inline.block.type !== "paragraph") throw new Error("paragraph");
+    expect(inline.block.content).toContain("#ff0000");
+    expect(inline.entry.note).toContain("text without its own colour");
+    expect(spacer.entry.note ?? "").not.toContain("draws nothing");
+  });
+
+  it("reads an rgba() alpha of 0 as unset and of 1 as hex", () => {
+    const paragraph = convertModule(
+      makeModule("mailup-bee-newsletter-modules-paragraph", {
+        paragraph: {
+          html: "<p>Para</p>",
+          style: { color: "rgba(255, 0, 0, 0)" },
+        },
+        style: { "background-color": "rgba(10, 20, 30, 1)" },
+      }),
+      [],
+    );
+    if (paragraph.block.type !== "paragraph") throw new Error("paragraph");
+    expect(paragraph.block.content).not.toContain("color:");
+    expect(paragraph.block.styles.backgroundColor).toBe("#0a141e");
+    expect(paragraph.entry.status).toBe("approximated");
+    expect(paragraph.entry.note).toBe(
+      'The module text colour "rgba(255, 0, 0, 0)" draws nothing and is dropped; text without its own colour imports in the inherited colour.',
+    );
+
+    const button = convertModule(
+      makeModule("mailup-bee-newsletter-modules-button", {
+        button: {
+          label: "Go",
+          href: "https://example.test",
+          style: { color: "rgba(0, 0, 0, 0)" },
+        },
+      }),
+      [],
+    );
+    if (button.block.type !== "button") throw new Error("button");
+    expect(button.block.textColor).toBe("#ffffff");
+    expect(button.entry.status).toBe("approximated");
+    expect(button.entry.note).toContain(
+      'The label colour "rgba(0, 0, 0, 0)" draws nothing; the button imports with white text.',
+    );
+  });
+});

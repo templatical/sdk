@@ -274,6 +274,8 @@ A spacer renders at its height, so a spacer at a cell's edge takes that side's p
 
 For best fidelity, inline your styles before importing. Most production marketing emails are already inlined by their sending pipeline.
 
+Colours: hex, `rgb()` and named colours import as 6-digit hex. An `rgb()` or `rgba()` with an alpha between 0 and 1 is kept as `rgba(r, g, b, a)`, with the alpha as a number (`50%` becomes `0.5`), so two spellings of one colour match. An alpha of 0 is unset, like `transparent`, so the block's default applies. `hsl()` and `hsla()` are not read and are unset.
+
 ## Template Settings
 
 Global template settings are extracted from the document:

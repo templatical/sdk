@@ -2102,3 +2102,57 @@ describe("convertHtmlTemplate — zero-width images", () => {
     );
   });
 });
+
+describe("partly transparent colours", () => {
+  const html = `<html><body style="background-color: rgba(0, 0, 0, 0.5)">
+<table width="600" style="background-color: rgba(10, 20, 30, 0.25)"><tr><td>
+<h1 style="color: rgba(255, 0, 0, 0.5)">Hi</h1>
+<p style="color: rgba(255, 0, 0, 0.5)">Para</p>
+<hr style="border: 0; border-top: 2px solid rgba(0, 0, 255, 0.4)">
+<a href="https://example.test" style="background-color: rgba(0, 128, 0, 0.5); color: rgba(255, 255, 255, 0.8); padding: 10px">Go</a>
+</td></tr></table></body></html>`;
+
+  it("keeps an rgba() alpha between 0 and 1 on text, backgrounds and borders", () => {
+    const { content, report } = convertHtmlTemplate(html);
+    expect(content.settings.backgroundColor).toBe("rgba(0, 0, 0, 0.5)");
+    expect(findBlock(content.blocks, "section")?.styles.backgroundColor).toBe(
+      "rgba(10, 20, 30, 0.25)",
+    );
+    expect(findBlock(content.blocks, "title")?.color).toBe(
+      "rgba(255, 0, 0, 0.5)",
+    );
+    expect(findBlock(content.blocks, "paragraph")?.content).toBe(
+      '<p><span style="color: rgba(255, 0, 0, 0.5)">Para</span></p>',
+    );
+    expect(findBlock(content.blocks, "divider")?.color).toBe(
+      "rgba(0, 0, 255, 0.4)",
+    );
+    const button = findBlock(content.blocks, "button");
+    expect(button?.backgroundColor).toBe("rgba(0, 128, 0, 0.5)");
+    expect(button?.textColor).toBe("rgba(255, 255, 255, 0.8)");
+    for (const type of ["title", "paragraph", "divider", "button"]) {
+      expect(
+        report.entries.find((e) => e.templaticalBlockType === type)?.status,
+      ).toBe("converted");
+    }
+  });
+
+  it("reads an rgba() alpha of 0 as unset and of 1 as hex", () => {
+    const { content } = convertHtmlTemplate(
+      `<html><body><table width="600"><tr><td>
+<h1 style="color: rgba(255, 0, 0, 0)">Hi</h1>
+<h2 style="color: rgba(255, 0, 0, 1)">Hey</h2>
+</td></tr></table></body></html>`,
+    );
+    const titles: (string | undefined)[] = [];
+    const walk = (blocks: Block[]) => {
+      for (const block of blocks) {
+        if (block.type === "title") titles.push(block.color);
+        if (block.type === "section")
+          (block as SectionBlock).children.forEach(walk);
+      }
+    };
+    walk(content.blocks);
+    expect(titles).toEqual(["#1a1a1a", "#ff0000"]);
+  });
+});

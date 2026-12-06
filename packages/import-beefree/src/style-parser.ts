@@ -63,11 +63,22 @@ export function parseImageBorderRadius(
   return px > 0 ? px : undefined;
 }
 
+const RGB_COLOR =
+  /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+%?)\s*)?\)$/;
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const hex = (n: number) =>
+    Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
+  return `#${hex(r)}${hex(g)}${hex(b)}`;
+}
+
 /**
- * A color as lowercase 6-digit hex where it is hex, otherwise as written.
+ * A color as lowercase 6-digit hex where it is hex or an opaque rgb()/rgba(),
+ * a partly transparent one as `rgba(r, g, b, a)` with a numeric alpha (a
+ * percentage alpha too), otherwise as written.
  *
- * `""` means unset: returned for transparent, `none` and the CSS-wide
- * keywords, so the caller's fallback applies.
+ * `""` means unset: returned for transparent, `none`, the CSS-wide keywords
+ * and an rgba() alpha of 0, so the caller's fallback applies.
  */
 export function parseColor(value: string | undefined): string {
   if (!value) return "";
@@ -92,7 +103,27 @@ export function parseColor(value: string | undefined): string {
     return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
   }
 
-  // Return as-is for rgb(), named colors, etc.
+  const rgb = RGB_COLOR.exec(keyword);
+  if (rgb) {
+    const raw = rgb[4];
+    const alpha =
+      raw === undefined
+        ? 1
+        : raw.endsWith("%")
+          ? Number(raw.slice(0, -1)) / 100
+          : Number(raw);
+    if (!Number.isFinite(alpha) || alpha === 0) return "";
+    // One spelling per colour, so two writings of it compare equal.
+    if (alpha < 1) {
+      const [r, g, b] = [rgb[1], rgb[2], rgb[3]].map((c) =>
+        Math.min(255, Number(c)),
+      );
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    return rgbToHex(Number(rgb[1]), Number(rgb[2]), Number(rgb[3]));
+  }
+
+  // Return as-is for named colors, hsl(), etc.
   return trimmed;
 }
 
@@ -110,7 +141,7 @@ export function isTransparentColor(value: string | undefined): boolean {
   );
   if (hex) return /^0+$/.test(hex[1] ?? hex[2]);
 
-  const fn = color.match(/^(?:rgb|hsl)a?\((.*)\)$/);
+  const fn = color.match(/^(?:rgb|hsl)a?\(([\s\S]*)\)$/);
   if (!fn) return false;
   const alpha = fn[1].includes("/") ? fn[1].split("/")[1] : fn[1].split(",")[3];
   if (alpha === undefined) return false;

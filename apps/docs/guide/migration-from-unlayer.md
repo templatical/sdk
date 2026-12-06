@@ -245,6 +245,7 @@ Global template settings are converted where possible:
 - **Background color** — `body.values.backgroundColor` maps to `settings.backgroundColor`
 - **Background image** — `body.values.backgroundImage` has no Templatical equivalent, since the email body takes a colour only. It's dropped, and `report.warnings` names it.
 - **Text color** — `body.values.textColor` maps to `settings.textColor`. Headings, menus and paragraphs with no colour of their own inherit it.
+- **Colours** — hex and `rgb()` import as 6-digit hex. An `rgb()` or `rgba()` with an alpha between 0 and 1 is kept as `rgba(r, g, b, a)`, with the alpha as a number (`50%` becomes `0.5`), so two spellings of one colour match. An alpha of 0 is unset, like `transparent`, so the block's default applies; on a text colour, button label or button fill the item is `approximated`, with a note naming the default. Other notations, such as `hsl()` or a colour name, are kept as written.
 - **Links** — `body.values.linkStyle.linkColor` maps to `settings.linkColor`, and `linkStyle.linkUnderline` to `settings.linkUnderline`. When `linkStyle` sets no `linkUnderline`, links are underlined, as in Unlayer.
 - **Preheader** — `body.values.preheaderText` maps to `settings.preheaderText`, omitted when empty
 - **Font family** — `body.values.fontFamily.value` carries over to `settings.fontFamily`. The whole stack carries over, so its fallbacks survive; a stack that is exactly a built-in font's own (`Arial, sans-serif`) is stored as the bare name.
