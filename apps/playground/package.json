@@ -31,7 +31,7 @@
     "codemirror": "^6.0.2",
     "focus-trap": "^8.2.6",
     "mjml-browser": "^5.4.1",
-    "vue": "^3.5.46"
+    "vue": "^3.5.47"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
