@@ -120,8 +120,7 @@
       "groupName": "build tooling"
     },
     {
-      "description": "Auto-merge devDependency patch + minor updates",
-      "matchDepTypes": ["devDependencies"],
+      "description": "Auto-merge patch + minor updates of every dependency type (dependencies, devDependencies, peerDependencies, GitHub Actions, Docker). A PR merges only after the required CI checks pass; majors are excluded by the rule above.",
       "matchUpdateTypes": ["patch", "minor"],
       "automerge": true
     },
@@ -131,7 +130,7 @@
       "pinDigests": false
     },
     {
-      "description": "The GHCR Playwright image is our own mirror (.github/workflows/mirror-playwright.yml), not an upstream dependency. Its tag is driven by @playwright/test (tracked in the 'test tooling' group) and synced manually, so Renovate must not look it up: the private package returns 'no-result' and clutters the dependency dashboard.",
+      "description": "The GHCR Playwright image is our own mirror, not an upstream dependency. CI reads its tag from the @playwright/test resolution in pnpm-lock.yaml (the ci.yml playwright-image job), so bumping @playwright/test is the whole update. Renovate must not look the image up: the private package returns 'no-result' and clutters the dependency dashboard.",
       "matchManagers": ["github-actions"],
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/templatical/playwright"],
