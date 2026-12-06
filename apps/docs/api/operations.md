@@ -63,6 +63,7 @@ Given `A.children = [S]` and `S.children = [[X]]`, this operation moves `X` dire
 Any operation but `addBlock` and `setContent` can carry `expect`, which must hold before it applies. A mismatch refuses the operation with `precondition_failed`. Undo uses this, so an undo that someone else's edit has overtaken is refused instead of overwriting it.
 
 - `updateBlock` and `updateSettings`: `expect` maps keys to their expected current values. `null` matches a `null` value or an absent key.
+- `updateBlock` and `updateSettings` can also carry `expectNoPrune: true`, which refuses the update when it would drop a language's `text` or `set` entry that resolves now, such as the translation of a menu item the update removes. Entries that already resolve to nothing are pruned as usual. `false` or absent means no such check; any other value, `null` included, is `invalid_operation`.
 - `moveBlock`: `expect.parent` and `expect.after` are the block's current position. A key left out counts as `null`.
 - `deleteBlock`: `expect.block` is the whole current block, children included, compared exactly.
 - Values compare as JSON: object key order is ignored, arrays compare in order, and numbers by value, so `1` equals `1.0`. `set`, `unset` and `expect` given as `null` count as absent.
@@ -100,7 +101,7 @@ The following batch starts with paragraph `b1` containing `<p>Original</p>`, def
 
 `locale` must satisfy `isLocaleTag`: `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/`. Tags outside that pattern, including `x-acme` and `i-klingon`, are refused. Every operation except adding a language requires its exact tag in `settings.locales`; invalid tags and unknown versions produce `invalid_operation`.
 
-Base updates prune orphan locale entries; their inverse restores the base before restoring the pruned layer paths. Locale `set` overrides refuse section `columns`, menu `items`, table `rows` and `rows.<id>.cells`, and social `icons` with `invalid_operation`. Element leaf paths and custom `fieldValues.<key>` whole-field overrides remain allowed.
+Base updates prune orphan locale entries; their inverse restores the base before restoring the pruned layer paths, and carries `expectNoPrune: true`, so undoing an item add is refused once someone has translated that item. Locale `set` overrides refuse section `columns`, menu `items`, table `rows` and `rows.<id>.cells`, and social `icons` with `invalid_operation`. Element leaf paths and custom `fieldValues.<key>` whole-field overrides remain allowed.
 
 `LocalizedText` is `{ value: string; sourceHash: string }`. Text paths must match `TRANSLATABLE_FIELDS` for the block type, or `SETTINGS_TRANSLATABLE_FIELDS` (`preheaderText`) for settings, and resolve in the base. Paths use element ids, such as `items.i1.text`; menu item, social icon, table row and table cell ids must not contain `.` or `/`. A `set` path must resolve or have an existing object parent; on a block without `visibility`, a `visibility.desktop` or `visibility.mobile` leaf resolves against `IMPLIED_LOCALE_DEFAULTS` (`{ desktop: true, mobile: true }`). Prototype segments (`__proto__`, `constructor`, `prototype`) and empty segments are refused. Block overrides cannot start with `id`, `type`, `children` or `l10n`; settings overrides cannot start with `locale`, `locales` or `l10n`.
 
@@ -173,7 +174,7 @@ When one operation breaks several rules, the first failing check decides:
 7. The anchor (`anchor_missing`).
 8. The change itself (`invalid_operation`): a layout that would drop columns that still hold blocks.
 
-Element ids containing `.` or `/` are refused only where an operation adds one, and the check sits at a different step per operation: `addBlock` checks them with its shape (step 1), and checks no locks at all; `updateBlock` checks them as the change itself (step 8), after locks and preconditions; `setContent` checks them after its shape and before locks. The shared fixtures pin each case.
+Element ids containing `.` or `/` are refused wherever an operation writes one: anywhere in an `addBlock`'s block, in the block an `updateBlock` leaves (so any update to a block that already holds one is refused until an update renames it), and anywhere in a `setContent`'s content. The check sits at a different step per operation: `addBlock` checks them with its shape (step 1), and checks no locks at all; `updateBlock` checks them as the change itself (step 8), after locks and preconditions; `setContent` checks them after its shape and before locks. `deleteBlock` still removes such a block, and its undo is refused. The shared fixtures pin each case.
 
 ## Applying operations
 
