@@ -1,5 +1,6 @@
 ---
 "@templatical/types": minor
+"@templatical/ai-kit": patch
 ---
 
 Breaking changes:
@@ -10,3 +11,4 @@ Breaking changes:
 Fixes:
 
 - Undoing an item add, such as a new menu item, no longer deletes a translation or language override another session wrote for that item afterwards. The undo is refused and skipped with the usual notice.
+- The `@templatical/ai-kit` operations guide (the editing prompt) covers `expectNoPrune` and the refusal of element ids containing `.` or `/`.
