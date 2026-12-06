@@ -333,7 +333,7 @@ describe("the collaboration client sample", () => {
     expect(given.onConnectionChange.mock.calls).toEqual([["offline"]]);
   });
 
-  it("releases a join whose stream is replaced before it opens", async () => {
+  it("cancels a join whose stream is replaced before it opens, without asking the backend", async () => {
     const { collaboration, requests } = await mount(() => ({
       status: 200,
       body: { revision: 4, locks: [], members: [] },
@@ -352,12 +352,58 @@ describe("the collaboration client sample", () => {
     const [replaced, current] = FakeEventSource.instances;
     expect(replaced.closed).toBe(true);
     expect(current.closed).toBe(false);
-    expect(await first).toMatchObject({ revision: 4 });
+    expect(await first).toMatchObject({ revision: 0, locks: [], members: [] });
     expect(await second).toMatchObject({ revision: 4 });
     expect(requests.map((request) => request.url)).toEqual([
       "/api/templates/tpl_123/join",
-      "/api/templates/tpl_123/join",
     ]);
+  });
+
+  it("closes a retrying stream of a template the editor left before it opened", async () => {
+    const { collaboration, requests } = await mount(() => ({
+      status: 200,
+      body: { revision: 4, locks: [], members: [] },
+    }));
+    // The editor retires tpl_a while its stream retries: no `leave` exists
+    // yet, so the next join is the only call the sample sees.
+    const left = collaboration.join("tpl_a", { sessionId: "s1" }, handlers());
+    const [retrying] = FakeEventSource.instances;
+    retrying.onerror!();
+    const next = joinOpen(
+      collaboration,
+      "tpl_b",
+      { sessionId: "s1" },
+      handlers(),
+    );
+    expect(retrying.closed).toBe(true);
+    const cancelled = await left;
+    expect(cancelled).toMatchObject({ revision: 0, locks: [], members: [] });
+    expect(await next).toMatchObject({ revision: 4 });
+    expect(requests.map((request) => request.url)).toEqual([
+      "/api/templates/tpl_b/join",
+    ]);
+    // The editor calls `leave` on the cancelled join; it stays closed.
+    cancelled.leave();
+    expect(retrying.closed).toBe(true);
+  });
+
+  it("leaves an open stream of another template to its own leave", async () => {
+    const { collaboration } = await mount(() => ({
+      status: 200,
+      body: { revision: 4, locks: [], members: [] },
+    }));
+    const a = await joinOpen(
+      collaboration,
+      "tpl_a",
+      { sessionId: "s1" },
+      handlers(),
+    );
+    await joinOpen(collaboration, "tpl_b", { sessionId: "s1" }, handlers());
+    const [streamA, streamB] = FakeEventSource.instances;
+    expect(streamA.closed).toBe(false);
+    a.leave();
+    expect(streamA.closed).toBe(true);
+    expect(streamB.closed).toBe(false);
   });
 
   it("replaces the subscription when the editor joins the same template again", async () => {

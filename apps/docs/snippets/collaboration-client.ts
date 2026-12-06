@@ -27,11 +27,9 @@ async function api(url: string, options: RequestInit = {}) {
 }
 
 // Server-sent events carry the other sessions' changes, one subscription per
-// template. `ready` releases the join waiting for that stream to open.
-const subscriptions = new Map<
-  string,
-  { events: EventSource; ready: () => void }
->();
+// template. `cancel` ends a join still waiting for its stream to open.
+type Subscription = { events: EventSource; cancel: (() => void) | null };
+const subscriptions = new Map<string, Subscription>();
 
 const editor = await init({
   container: "#editor",
@@ -47,16 +45,31 @@ const editor = await init({
       sessionId = session.sessionId;
       // Ask for the revision only once the stream is open, so a batch
       // committed in between still arrives as an event.
-      let ready = () => {};
-      const opened = new Promise<void>((resolve) => (ready = resolve));
-      // A closed stream fires no event, so release the join that waited on it.
-      const previous = subscriptions.get(templateId);
-      previous?.events.close();
-      previous?.ready();
+      let settle = (_proceed: boolean) => {};
+      const opened = new Promise<boolean>((resolve) => (settle = resolve));
+      // The editor has one template open, and a template it closes gets no
+      // `leave` until its join returns. So a new join closes this template's
+      // old stream and any stream still waiting to open; a closed stream fires
+      // no event, so its join is cancelled here.
+      for (const [id, other] of subscriptions) {
+        if (id !== templateId && !other.cancel) continue;
+        other.events.close();
+        other.cancel?.();
+        subscriptions.delete(id);
+      }
       const events = new EventSource(
         `/api/templates/${templateId}/events?sessionId=${sessionId}`,
       );
-      subscriptions.set(templateId, { events, ready });
+      const subscription: Subscription = {
+        events,
+        cancel: () => settle(false),
+      };
+      subscriptions.set(templateId, subscription);
+      const leave = () => {
+        events.close();
+        if (subscriptions.get(templateId) === subscription)
+          subscriptions.delete(templateId);
+      };
       const on = (name: string, handle: (data: any) => void) =>
         events.addEventListener(name, (event) =>
           handle(JSON.parse((event as MessageEvent<string>).data)),
@@ -69,22 +82,25 @@ const editor = await init({
       );
       on("members", (members) => handlers.onMembers(members));
       events.onopen = () => {
-        ready();
+        settle(true);
         handlers.onConnectionChange("connected");
       };
       // The browser retries a dropped stream on its own, so only a stream it
       // has given up on lets the join go ahead without one.
       events.onerror = () => {
         const closed = events.readyState === EventSource.CLOSED;
-        if (closed) ready();
+        if (closed) settle(true);
         handlers.onConnectionChange(closed ? "offline" : "reconnecting");
       };
-      await opened;
+      const proceed = await opened;
+      subscription.cancel = null;
+      // A cancelled join belongs to a template the editor already closed.
+      if (!proceed) return { revision: 0, locks: [], members: [], leave };
       const state = await api(`/api/templates/${templateId}/join`, {
         method: "POST",
         headers: { "X-Session-Id": sessionId },
       });
-      return { ...state, leave: () => events.close() };
+      return { ...state, leave };
     },
     submit: (templateId, batch) =>
       api(`/api/templates/${templateId}/operations`, {
