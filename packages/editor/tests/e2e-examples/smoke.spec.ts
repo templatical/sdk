@@ -321,10 +321,17 @@ test.describe("full-stack example", () => {
           })
         : route.fallback(),
     );
+    // Wait for the failed list request and for the browser to leave its
+    // loading state: onError runs after the provider rejects, so checking
+    // earlier would see the old alert whatever onError does.
+    const failedList = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/saved-blocks") &&
+        response.request().method() === "GET",
+    );
     await page.locator('button[aria-label="Browse saved blocks"]').click();
-    await expect(
-      page.locator('[data-testid="saved-blocks-browser-close"]'),
-    ).toBeVisible();
+    expect((await failedList).status()).toBe(500);
+    await expect(page.getByTestId("saved-blocks-loading")).toHaveCount(0);
     await page.locator('[data-testid="saved-blocks-browser-close"]').click();
     await keepsRestart();
 
