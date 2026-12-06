@@ -7994,6 +7994,9 @@ export function EmailEditor() {
   const editorRef = useRef<TemplaticalEditor | null>(null);
   const [mjml, setMjml] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  // Kept apart from \`problem\`: an export must not hide that edits aren't
+  // being saved, and the next successful write clears it.
+  const [storageProblem, setStorageProblem] = useState<string | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -8011,8 +8014,9 @@ export function EmailEditor() {
           // lost on reload without a word.
           try {
             localStorage.setItem(CONTENT_KEY, JSON.stringify(content));
+            if (!cancelled) setStorageProblem(null);
           } catch (error) {
-            if (!cancelled) setProblem(`Couldn't save to this browser's storage: ${messageOf(error)}`);
+            if (!cancelled) setStorageProblem(`Couldn't save to this browser's storage: ${messageOf(error)}`);
           }
         },
         savedBlocks: createLocalStorageSavedBlocksProvider(),
@@ -8058,6 +8062,7 @@ export function EmailEditor() {
           Export MJML
         </button>
         {problem && <span role="alert">{problem}</span>}
+        {storageProblem && <span role="alert">{storageProblem}</span>}
       </div>
       <div className="workspace">
         <div ref={containerRef} className="editor" />
