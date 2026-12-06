@@ -1,6 +1,6 @@
 ---
 "@templatical/types": minor
-"@templatical/ai-kit": patch
+"@templatical/ai-kit": minor
 ---
 
 Breaking changes:
