@@ -250,6 +250,27 @@ describe("collectPages", () => {
       ).toThrow("page.md: frontmatter description continues on an indented line");
     });
 
+    it("skips an indented comment line after a one-line value", () => {
+      const [page] = collectOne(
+        "---\ndescription: Configure the editor.\n  # Editorial note\n---\n\nBody.\n",
+      );
+      expect(page.description).toBe("Configure the editor.");
+    });
+
+    it("throws on a continuation after a blank line", () => {
+      expect(() =>
+        collectOne("---\ndescription: Configure\n\n  the editor.\n---\n\nBody.\n"),
+      ).toThrow("page.md: frontmatter description continues on an indented line");
+    });
+
+    it("reads the next top-level key after a blank line", () => {
+      const [page] = collectOne(
+        "---\ndescription: Configure the editor.\n\ntitle: Setup\n---\n\nBody.\n",
+      );
+      expect(page.description).toBe("Configure the editor.");
+      expect(page.title).toBe("Setup");
+    });
+
     it("keeps a lone quote character as the value", () => {
       const [page] = collectOne("---\ndescription: '\n---\n\nBody.\n");
       expect(page.description).toBe("'");

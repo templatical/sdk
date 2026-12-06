@@ -4107,8 +4107,11 @@ async function api(url: string, options: RequestInit = {}) {
 }
 
 // Server-sent events carry the other sessions' changes, one subscription per
-// template.
-const subscriptions = new Map<string, EventSource>();
+// template. `ready` releases the join waiting for that stream to open.
+const subscriptions = new Map<
+  string,
+  { events: EventSource; ready: () => void }
+>();
 
 const editor = await init({
   container: "#editor",
@@ -4122,11 +4125,18 @@ const editor = await init({
   collaboration: {
     join: async (templateId, session, handlers) => {
       sessionId = session.sessionId;
-      subscriptions.get(templateId)?.close();
+      // Ask for the revision only once the stream is open, so a batch
+      // committed in between still arrives as an event.
+      let ready = () => {};
+      const opened = new Promise<void>((resolve) => (ready = resolve));
+      // A closed stream fires no event, so release the join that waited on it.
+      const previous = subscriptions.get(templateId);
+      previous?.events.close();
+      previous?.ready();
       const events = new EventSource(
         `/api/templates/${templateId}/events?sessionId=${sessionId}`,
       );
-      subscriptions.set(templateId, events);
+      subscriptions.set(templateId, { events, ready });
       const on = (name: string, handle: (data: any) => void) =>
         events.addEventListener(name, (event) =>
           handle(JSON.parse((event as MessageEvent<string>).data)),
@@ -4138,19 +4148,16 @@ const editor = await init({
         handlers.onUnlock(blockId, sessionId, locale),
       );
       on("members", (members) => handlers.onMembers(members));
-      // Ask for the revision only once the stream is open, so a batch
-      // committed in between still arrives as an event.
-      let settled = () => {};
-      const opened = new Promise<void>((resolve) => (settled = resolve));
       events.onopen = () => {
-        settled();
+        ready();
         handlers.onConnectionChange("connected");
       };
+      // The browser retries a dropped stream on its own, so only a stream it
+      // has given up on lets the join go ahead without one.
       events.onerror = () => {
-        settled();
-        handlers.onConnectionChange(
-          events.readyState === EventSource.CLOSED ? "offline" : "reconnecting",
-        );
+        const closed = events.readyState === EventSource.CLOSED;
+        if (closed) ready();
+        handlers.onConnectionChange(closed ? "offline" : "reconnecting");
       };
       await opened;
       const state = await api(`/api/templates/${templateId}/join`, {

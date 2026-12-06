@@ -114,8 +114,11 @@ function parsePage(source, rel = "page") {
   const fields = {};
   let last = null;
   for (const line of match[1].split("\n")) {
+    // Blank and comment lines continue nothing, and keep `last`: a blank line
+    // inside a multi-line value must not hide the indented line after it.
+    if (line.trim() === "" || line.trim().startsWith("#")) continue;
     if (/^\s/.test(line)) {
-      if (last && line.trim() !== "") {
+      if (last) {
         throw new Error(
           `${rel}: frontmatter ${last} continues on an indented line. Write it on one line.`,
         );
@@ -123,7 +126,6 @@ function parsePage(source, rel = "page") {
       continue;
     }
     last = null;
-    if (line.startsWith("#")) continue;
     const sep = line.indexOf(":");
     if (sep === -1) continue;
     const key = line.slice(0, sep).trim();

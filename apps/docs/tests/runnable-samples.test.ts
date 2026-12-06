@@ -293,7 +293,7 @@ describe("the collaboration client sample", () => {
     expect(events.closed).toBe(true);
   });
 
-  it("joins after a stream error, which the editor answers with a re-join once it opens", async () => {
+  it("keeps waiting through a stream error the browser retries", async () => {
     const { collaboration, requests } = await mount(() => ({
       status: 200,
       body: { revision: 4, locks: [], members: [] },
@@ -302,11 +302,62 @@ describe("the collaboration client sample", () => {
     const joining = collaboration.join("tpl_123", { sessionId: "s1" }, given);
     const [events] = FakeEventSource.instances;
     events.onerror!();
+    await Promise.resolve();
+    expect(requests).toEqual([]);
+    events.readyState = 1;
+    events.onopen!();
     expect(await joining).toMatchObject({ revision: 4 });
     expect(requests.map((request) => request.url)).toEqual([
       "/api/templates/tpl_123/join",
     ]);
-    expect(given.onConnectionChange.mock.calls).toEqual([["reconnecting"]]);
+    expect(given.onConnectionChange.mock.calls).toEqual([
+      ["reconnecting"],
+      ["connected"],
+    ]);
+  });
+
+  it("joins without a stream the browser has given up on", async () => {
+    const { collaboration, requests } = await mount(() => ({
+      status: 200,
+      body: { revision: 4, locks: [], members: [] },
+    }));
+    const given = handlers();
+    const joining = collaboration.join("tpl_123", { sessionId: "s1" }, given);
+    const [events] = FakeEventSource.instances;
+    events.readyState = FakeEventSource.CLOSED;
+    events.onerror!();
+    expect(await joining).toMatchObject({ revision: 4 });
+    expect(requests.map((request) => request.url)).toEqual([
+      "/api/templates/tpl_123/join",
+    ]);
+    expect(given.onConnectionChange.mock.calls).toEqual([["offline"]]);
+  });
+
+  it("releases a join whose stream is replaced before it opens", async () => {
+    const { collaboration, requests } = await mount(() => ({
+      status: 200,
+      body: { revision: 4, locks: [], members: [] },
+    }));
+    const first = collaboration.join(
+      "tpl_123",
+      { sessionId: "s1" },
+      handlers(),
+    );
+    const second = joinOpen(
+      collaboration,
+      "tpl_123",
+      { sessionId: "s1" },
+      handlers(),
+    );
+    const [replaced, current] = FakeEventSource.instances;
+    expect(replaced.closed).toBe(true);
+    expect(current.closed).toBe(false);
+    expect(await first).toMatchObject({ revision: 4 });
+    expect(await second).toMatchObject({ revision: 4 });
+    expect(requests.map((request) => request.url)).toEqual([
+      "/api/templates/tpl_123/join",
+      "/api/templates/tpl_123/join",
+    ]);
   });
 
   it("replaces the subscription when the editor joins the same template again", async () => {
