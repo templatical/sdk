@@ -1,5 +1,13 @@
 # @templatical/import-stripo
 
+## 0.64.2
+
+### Patch Changes
+
+- Updated dependencies [86cdffb]
+  - @templatical/import-html@0.64.2
+  - @templatical/types@0.64.2
+
 ## 0.64.1
 
 ### Patch Changes

@@ -10,10 +10,10 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@templatical/editor": "^0.64.1",
-    "@templatical/quality": "^0.64.1",
-    "@templatical/renderer": "^0.64.1",
-    "@templatical/types": "^0.64.1",
+    "@templatical/editor": "^0.64.2",
+    "@templatical/quality": "^0.64.2",
+    "@templatical/renderer": "^0.64.2",
+    "@templatical/types": "^0.64.2",
     "mjml": "^5.4.1",
     "nuxt": "^4.7.1",
     "vue": "^3.5.46"
