@@ -2954,7 +2954,9 @@ function convertButton(descriptor: BeeFreeeModuleDescriptor): {
   // A label colour that paints nothing is unset, and the white fallback shows
   // text the source hid.
   const hiddenLabel =
-    style.color !== undefined && isTransparentColor(style.color)
+    style.color !== undefined &&
+    isTransparentColor(style.color) &&
+    parseColor(style.color) === ""
       ? `The label colour "${style.color}" draws nothing; the button imports with white text.`
       : undefined;
 
@@ -4372,6 +4374,8 @@ export function convertModule(
   if (
     textColor !== undefined &&
     isTransparentColor(textColor) &&
+    parseColor(textColor) === "" &&
+    (block.type === "paragraph" || block.type === "title") &&
     (result.entry.status === "converted" ||
       result.entry.status === "approximated")
   ) {

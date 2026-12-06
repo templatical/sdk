@@ -6489,6 +6489,31 @@ describe("partly transparent colours", () => {
     expect(button.block.border?.top.color).toBe("rgba(0, 0, 0, 0.3)");
   });
 
+  it("reports a hidden text colour only where the import drops it", () => {
+    const kept = convertModule(
+      makeModule("mailup-bee-newsletter-modules-button", {
+        button: {
+          label: "Go",
+          href: "https://example.test",
+          style: { color: "hsla(0, 0%, 100%, 0)" },
+        },
+      }),
+      [],
+    );
+    if (kept.block.type !== "button") throw new Error("button");
+    expect(kept.block.textColor).toBe("hsla(0, 0%, 100%, 0)");
+    expect(kept.entry.status).toBe("converted");
+
+    const spacer = convertModule(
+      makeModule("mailup-bee-newsletter-modules-paragraph", {
+        paragraph: { html: "<p></p>", style: { color: "rgba(0, 0, 0, 0)" } },
+      }),
+      [],
+    );
+    expect(spacer.block.type).toBe("spacer");
+    expect(spacer.entry.note ?? "").not.toContain("draws nothing");
+  });
+
   it("reads an rgba() alpha of 0 as unset and of 1 as hex", () => {
     const paragraph = convertModule(
       makeModule("mailup-bee-newsletter-modules-paragraph", {

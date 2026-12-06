@@ -534,7 +534,9 @@ function hiddenColorNote(
   what: string,
   fallback: string,
 ): string | undefined {
-  return value !== undefined && isTransparentColor(value)
+  return value !== undefined &&
+    isTransparentColor(value) &&
+    parseColor(value) === ""
     ? `The ${what} "${value}" draws nothing; it imports as ${fallback}.`
     : undefined;
 }
