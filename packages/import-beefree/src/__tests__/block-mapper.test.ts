@@ -6503,6 +6503,10 @@ describe("partly transparent colours", () => {
     if (paragraph.block.type !== "paragraph") throw new Error("paragraph");
     expect(paragraph.block.content).not.toContain("color:");
     expect(paragraph.block.styles.backgroundColor).toBe("#0a141e");
+    expect(paragraph.entry.status).toBe("approximated");
+    expect(paragraph.entry.note).toBe(
+      'The text colour "rgba(255, 0, 0, 0)" draws nothing; the text imports in the inherited colour.',
+    );
 
     const button = convertModule(
       makeModule("mailup-bee-newsletter-modules-button", {
@@ -6516,5 +6520,9 @@ describe("partly transparent colours", () => {
     );
     if (button.block.type !== "button") throw new Error("button");
     expect(button.block.textColor).toBe("#ffffff");
+    expect(button.entry.status).toBe("approximated");
+    expect(button.entry.note).toContain(
+      'The label colour "rgba(0, 0, 0, 0)" draws nothing; the button imports with white text.',
+    );
   });
 });

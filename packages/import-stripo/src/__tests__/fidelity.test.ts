@@ -1280,7 +1280,7 @@ describe("partly transparent colours", () => {
     const blocks = flat(content.blocks);
     const paragraph = blocks.find((b) => b.type === "paragraph");
     expect(paragraph?.type === "paragraph" && paragraph.content).toBe(
-      '<p><span style="color: rgba(255,0,0,0.5)">Para</span></p>',
+      '<p><span style="color: rgba(255, 0, 0, 0.5)">Para</span></p>',
     );
     expect(dividers(content.blocks)[0].color).toBe("rgba(0, 0, 255, 0.4)");
     const button = blocks.find((b) => b.type === "button");

@@ -2951,6 +2951,12 @@ function convertButton(descriptor: BeeFreeeModuleDescriptor): {
   );
   const href = button.href ? decodeEntitiesInTokens(button.href) : "#";
   const unsafeHref = !isSafeHtmlUrl(href, "href");
+  // A label colour that paints nothing is unset, and the white fallback shows
+  // text the source hid.
+  const hiddenLabel =
+    style.color !== undefined && isTransparentColor(style.color)
+      ? `The label colour "${style.color}" draws nothing; the button imports with white text.`
+      : undefined;
 
   return {
     block: createButtonBlock({
@@ -2977,6 +2983,7 @@ function convertButton(descriptor: BeeFreeeModuleDescriptor): {
     notes: [
       note,
       widthNote,
+      hiddenLabel,
       unsafeHref ? `Dropped the unsafe button link "${href}".` : undefined,
     ].filter((item): item is string => item !== undefined),
   };
@@ -4352,6 +4359,28 @@ export function convertModule(
     ["menuItemsList", descriptor.menuItemsList],
   ] as const;
   const active = payloads.find(([, payload]) => payload !== undefined);
+  // A text colour that paints nothing is unset, so the text shows in the
+  // inherited colour where the source hid it.
+  const textPayload = [
+    descriptor.heading,
+    descriptor.text,
+    descriptor.paragraph,
+    descriptor.list,
+  ].find((payload) => payload !== undefined);
+  const textColor = (textPayload as { style?: Record<string, string> })?.style
+    ?.color;
+  if (
+    textColor !== undefined &&
+    isTransparentColor(textColor) &&
+    (result.entry.status === "converted" ||
+      result.entry.status === "approximated")
+  ) {
+    result.entry.status = "approximated";
+    const note = `The text colour "${textColor}" draws nothing; the text imports in the inherited colour.`;
+    result.entry.note = result.entry.note
+      ? `${result.entry.note} ${note}`
+      : note;
+  }
   const sources = [
     module.translations,
     ...payloads.map(([, payload]) => payload?.translations),

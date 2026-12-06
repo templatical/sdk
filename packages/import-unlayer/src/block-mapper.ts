@@ -40,6 +40,7 @@ import {
   parsePaddingShorthand,
   parseBorderObject,
   parseDividerWidth,
+  isTransparentColor,
 } from "./style-parser";
 
 const SOCIAL_PLATFORM_MAP: Record<string, BuiltInSocialPlatform> = {
@@ -524,6 +525,37 @@ function readButtonLineHeight(
   return rounded === BUTTON_LINE_HEIGHT ? undefined : rounded;
 }
 
+/**
+ * A note for a colour that paints nothing. It imports unset, so the block's
+ * default shows where the source drew nothing.
+ */
+function hiddenColorNote(
+  value: string | undefined,
+  what: string,
+  fallback: string,
+): string | undefined {
+  return value !== undefined && isTransparentColor(value)
+    ? `The ${what} "${value}" draws nothing; it imports as ${fallback}.`
+    : undefined;
+}
+
+function headingEntry(
+  type: string,
+  values: UnlayerContentValues,
+): ImportReportEntry {
+  const hidden = hiddenColorNote(
+    values.color,
+    "text colour",
+    "the default title colour",
+  );
+  return {
+    unlayerContentType: type,
+    templaticalBlockType: "title",
+    status: hidden ? "approximated" : "converted",
+    ...(hidden ? { note: hidden } : {}),
+  };
+}
+
 function convertButton(values: UnlayerContentValues): {
   block: Block;
   notes: string[];
@@ -538,6 +570,16 @@ function convertButton(values: UnlayerContentValues): {
   const width = buttonWidth(values.size, notes);
   const fontSize = parsePxValue(values.fontSize) || 16;
   const lineHeight = readButtonLineHeight(values.lineHeight, fontSize, notes);
+  for (const note of [
+    hiddenColorNote(colors.color, "label colour", "white text"),
+    hiddenColorNote(
+      colors.backgroundColor,
+      "button fill",
+      "the default fill #4f46e5",
+    ),
+  ]) {
+    if (note) notes.push(note);
+  }
 
   const block = createButtonBlock({
     text: label,
@@ -769,7 +811,8 @@ function reportDroppedLexicalLinks(
       `Dropped unsafe Lexical link URL ${JSON.stringify(url)}${location}; kept link text.`,
     );
   entry.status = "approximated";
-  entry.note = "An unsafe Lexical link URL was dropped; its text was kept.";
+  const note = "An unsafe Lexical link URL was dropped; its text was kept.";
+  entry.note = entry.note ? `${entry.note} ${note}` : note;
 }
 
 /**
@@ -794,10 +837,16 @@ function convertContentBase(
         convertText(values, textColor, droppedUrls),
         values,
       );
+      const hidden = hiddenColorNote(
+        values.color,
+        "text colour",
+        "the template's text colour",
+      );
       const entry: ImportReportEntry = {
         unlayerContentType: type,
         templaticalBlockType: "paragraph",
-        status: "converted",
+        status: hidden ? "approximated" : "converted",
+        ...(hidden ? { note: hidden } : {}),
       };
       reportDroppedLexicalLinks(droppedUrls, warnings, entry);
       return {
@@ -808,11 +857,7 @@ function convertContentBase(
     case "heading":
       return {
         block: withVisibility(convertHeading(values), values),
-        entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "title",
-          status: "converted",
-        },
+        entry: headingEntry(type, values),
       };
     case "image": {
       const { block, notes } = convertImage(values, columnWidth);

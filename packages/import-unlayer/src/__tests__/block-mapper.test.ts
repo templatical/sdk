@@ -2025,6 +2025,53 @@ describe("convertContent", () => {
 });
 
 describe("partly transparent colours", () => {
+  it("reports a colour that draws nothing as approximated, with the fallback named", () => {
+    const text = convertContent(
+      makeContent("text", {
+        text: "<p>Hidden</p>",
+        color: "rgba(255, 0, 0, 0%)",
+      }),
+      [],
+    );
+    expect(text.entry.status).toBe("approximated");
+    expect(text.entry.note).toBe(
+      'The text colour "rgba(255, 0, 0, 0%)" draws nothing; it imports as the template\'s text colour.',
+    );
+
+    const heading = convertContent(
+      makeContent("heading", { text: "Hidden", color: "rgba(0, 0, 0, 0)" }),
+      [],
+    );
+    expect(heading.entry.status).toBe("approximated");
+    expect(heading.entry.note).toBe(
+      'The text colour "rgba(0, 0, 0, 0)" draws nothing; it imports as the default title colour.',
+    );
+
+    const button = convertContent(
+      makeContent("button", {
+        text: "Go",
+        buttonColors: {
+          color: "rgba(0, 0, 0, 0)",
+          backgroundColor: "transparent",
+        },
+      }),
+      [],
+    );
+    expect(button.entry.status).toBe("approximated");
+    expect(button.entry.note).toContain(
+      'The label colour "rgba(0, 0, 0, 0)" draws nothing; it imports as white text.',
+    );
+    expect(button.entry.note).toContain(
+      'The button fill "transparent" draws nothing; it imports as the default fill #4f46e5.',
+    );
+
+    const opaque = convertContent(
+      makeContent("text", { text: "<p>Shown</p>", color: "rgb(255, 0, 0)" }),
+      [],
+    );
+    expect(opaque.entry.status).toBe("converted");
+  });
+
   it("keeps an rgba() alpha between 0 and 1 on text, buttons and dividers", () => {
     const text = convertContent(
       makeContent("text", {
