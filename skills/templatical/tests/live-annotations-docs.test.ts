@@ -10,6 +10,18 @@ const live = readFileSync(
   resolve(import.meta.dirname, "../reference/live.md"),
   "utf8",
 );
+const edit = readFileSync(
+  resolve(import.meta.dirname, "../reference/edit.md"),
+  "utf8",
+);
+const validate = readFileSync(
+  resolve(import.meta.dirname, "../reference/validate.md"),
+  "utf8",
+);
+const workingFiles = readFileSync(
+  resolve(import.meta.dirname, "../reference/working-files.md"),
+  "utf8",
+);
 
 describe("live annotation instructions", () => {
   it("tells the agent to consume notes only on the apply path", () => {
@@ -23,5 +35,49 @@ describe("live annotation instructions", () => {
     expect(live).not.toContain("clears `annotations`");
     expect(live).toContain("leaves notes in place");
     expect(live).toContain("--consume-annotations");
+  });
+});
+
+// The bridge never writes the browser's copy to disk, and `edit` and
+// `live reload` both read the working file. Keeping the browser version is
+// therefore a write the agent makes, or `live reload` pushes the old file over
+// the edits the user chose to keep.
+describe("keeping the browser copy writes it to the working file", () => {
+  it("writes `content` to the working file on the browser-version path", () => {
+    const branch = /\*\*Browser version\*\*[\s\S]*?(?=- \*\*Replace)/.exec(
+      live,
+    )?.[0];
+    expect(branch).toBeDefined();
+    expect(branch).toContain("to `.templatical/<name>.json`");
+  });
+
+  it("writes `content` to the working file before applying notes", () => {
+    const step1 = /^1\. The browser copy is the base[\s\S]*?(?=^2\.)/m.exec(
+      annotations,
+    )?.[0];
+    expect(step1).toBeDefined();
+    expect(step1).toContain(
+      "to\n   `.templatical/<name>.json` before any edit",
+    );
+  });
+
+  it("does not promise that an operation alone keeps browser edits", () => {
+    expect(edit).not.toContain("composes on top of\nit");
+    expect(edit).toContain("`edit` reads the working file, never the browser.");
+  });
+});
+
+// `validate` reads a file. A regenerated document for an existing file is
+// validated as a draft, so an invalid one never replaces what the browser shows.
+describe("a rebuild is validated before it replaces the working file", () => {
+  it("validates the draft path in live mode, not the active file", () => {
+    expect(live).toContain("validate .templatical/drafts/<name>.json --json");
+    expect(live).not.toContain("validate .templatical/<name>.json --json");
+  });
+
+  it("states the draft rule where validate and working files look", () => {
+    expect(workingFiles).toContain("`.templatical/drafts/<name>.json`");
+    expect(validate).toContain("`.templatical/drafts/`");
+    expect(validate).not.toContain("before writing any template to disk");
   });
 });

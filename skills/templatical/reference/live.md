@@ -34,26 +34,33 @@ When the user asks for a change:
    - `divergent: true` → the user hand-edited in the browser. **Ask before
      overwriting:** _"You've edited the template in the browser since I last
      updated it. Build on your browser version, or replace it with what I have?"_
-     - **Browser version** → take the returned `content` as your new base and
-       continue.
+     - **Browser version** → write the returned `content` (that field alone,
+       not the whole response) to `.templatical/<name>.json`, then continue.
+       The bridge never writes the browser copy to disk, and `edit` and
+       `live reload` both use the file, so skipping this write discards the
+       browser edits the user chose to keep.
      - **Replace with mine** → apply to your own version; say explicitly that
        this discards their browser edits.
    `annotations` is the queue of notes left in the browser. Applying that
    queue is [annotations.md](annotations.md), and that path keeps the browser
-   copy without asking. The question above is for every other request.
+   copy without asking, with the same write to the working file. The question above is for every other request.
 2. **Apply the change.** For a scoped edit, prefer an operation (see [Editing
    with operations](edit.md)) — `edit` validates and writes
    in one step, composing on top of whatever's currently in the working file
-   rather than discarding it:
+   rather than discarding it. After step 1 that file holds the base you chose:
    ```
    npx -y @templatical/template-tools@0.65.0 edit .templatical/<name>.json --op '<json>' --json
    ```
-   For a genuine rebuild, regenerate the document and **validate it before
-   writing** — never push invalid content to the editor:
+   For a genuine rebuild, write the regenerated document to the draft
+   `.templatical/drafts/<name>.json` and **validate the draft** — never push
+   invalid content to the editor:
    ```
-   npx -y @templatical/template-tools@0.65.0 validate .templatical/<name>.json --json
+   npx -y @templatical/template-tools@0.65.0 validate .templatical/drafts/<name>.json --json
    ```
-   then write it to `.templatical/<name>.json` yourself.
+   Move the draft over `.templatical/<name>.json` only when that exits `0`
+   (see [working-files.md](working-files.md)). On exit `1`, fix the draft and
+   validate again; the working file and the browser keep the last valid
+   version.
 3. **Push the write** to the browser:
    ```
    npx -y @templatical/template-tools@0.65.0 live reload --json

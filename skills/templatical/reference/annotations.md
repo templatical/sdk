@@ -18,7 +18,9 @@ When the user asks you to apply the notes ("apply my notes", "do these notes",
 else):
 
 1. The browser copy is the base. When `divergent` is true, do not ask whether
-   to replace their edits.
+   to replace their edits: write the returned `content` (that field alone) to
+   `.templatical/<name>.json` before any edit, because `edit` and
+   `live reload` both use that file.
 2. Before any edit, look at notes with a non-null `parentBlockId`. Where the
    text does not say whether it means that block or the parent, ask one
    question listing every such note, then wait. Do not edit the unambiguous

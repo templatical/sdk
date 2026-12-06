@@ -6,6 +6,10 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (rel: string) => readFileSync(resolve(here, rel), "utf8");
 
+// "en-US" is still English: compare the primary language subtag, not the tag.
+const isNonEnglish = (tag: string | undefined): boolean =>
+  !!tag && tag.split(/[-_]/)[0].toLowerCase() !== "en";
+
 // The live-mode half of this guarantee — that the harness passes a locale to
 // init() at all — lives with the harness, in
 // packages/template-tools/tests/live-locale.test.ts. What is asserted here is
@@ -35,6 +39,15 @@ describe("generated templates declare their own language", () => {
     expect(settings).toContain("locale");
   });
 
+  it("reads a locale's language from its primary subtag", () => {
+    expect(isNonEnglish("en")).toBe(false);
+    expect(isNonEnglish("en-US")).toBe(false);
+    expect(isNonEnglish("EN_gb")).toBe(false);
+    expect(isNonEnglish("de")).toBe(true);
+    expect(isNonEnglish("de-AT")).toBe(true);
+    expect(isNonEnglish(undefined)).toBe(false);
+  });
+
   it("includes a few-shot whose locale is not English", () => {
     const dir = resolve(here, "../reference/examples");
     const locales = readdirSync(dir)
@@ -45,7 +58,7 @@ describe("generated templates declare their own language", () => {
         };
         return content.settings?.locale;
       });
-    expect(locales.some((l) => l && l !== "en")).toBe(true);
+    expect(locales.some(isNonEnglish)).toBe(true);
   });
 });
 
