@@ -430,6 +430,9 @@ describe("boxSideValue", () => {
 });
 
 describe("isTransparentColor", () => {
+  it("reads a colour function written across lines", () => {
+    expect(isTransparentColor("rgba(0,\n0, 0, 0)")).toBe(true);
+  });
   it("is true for a colour with no opacity", () => {
     for (const value of [
       "transparent",
