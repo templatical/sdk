@@ -286,6 +286,8 @@ export {
   localizeBlock,
   pruneLocaleOrphans,
   pruneSettingsLocaleOrphans,
+  IMPLIED_LOCALE_DEFAULTS,
+  withImpliedLocaleDefaults,
   defaultLocaleOf,
   resolveLocale,
   localeCoverage,

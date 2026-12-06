@@ -20,6 +20,7 @@ import {
   isStructuralLocalePath,
   isLocaleTag,
   readPath,
+  withImpliedLocaleDefaults,
   resolveLocale,
   SETTINGS_TRANSLATABLE_FIELDS,
   translatableFields,
@@ -240,7 +241,10 @@ function validateLocalization(
             const parent =
               segments.length === 1
                 ? target
-                : readPath(target, segments.slice(0, -1).join("."));
+                : readPath(
+                    withImpliedLocaleDefaults(target),
+                    segments.slice(0, -1).join("."),
+                  );
             if (
               kind === "text" ||
               parent === null ||

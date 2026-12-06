@@ -1,4 +1,5 @@
 import {
+  IMPLIED_LOCALE_DEFAULTS,
   SETTINGS_TRANSLATABLE_FIELDS,
   safeClone,
   deepEqual,
@@ -31,6 +32,29 @@ const SKIP = new Set([
   "l10n",
   "renderedHtml",
 ]);
+
+/**
+ * Implied fields whose whole-object override an edit makes redundant: the edit
+ * changed the field and its value now equals the default. Leaves compare equal
+ * on both sides of such an edit, so `changedLayer` would otherwise keep the
+ * override and the language would stop inheriting the default.
+ */
+export function redundantImpliedOverrides(
+  previous: BlockLocaleLayer | undefined,
+  view: Block,
+  next: Block,
+  resolvedBase: Block,
+  resolvedNext: Block,
+): string[] {
+  const field = (block: Block, key: string) => (block as unknown as Json)[key];
+  return Object.keys(IMPLIED_LOCALE_DEFAULTS).filter(
+    (key) =>
+      previous?.set !== undefined &&
+      Object.hasOwn(previous.set, key) &&
+      !deepEqual(field(view, key), field(next, key)) &&
+      deepEqual(field(resolvedNext, key), field(resolvedBase, key)),
+  );
+}
 
 /** Restore requested fields in a projection, preserving sibling overrides. */
 export function resetLocalizedFields(

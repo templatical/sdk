@@ -1,0 +1,56 @@
+{
+  "name": "locale-block-set-implied-visibility",
+  "content": {
+    "blocks": [
+      {
+        "id": "t1",
+        "type": "title",
+        "content": "Hi"
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "backgroundColor": "#ffffff",
+      "locale": "en",
+      "locales": [
+        "de"
+      ]
+    }
+  },
+  "ops": [
+    {
+      "op": "updateBlockLocale",
+      "blockId": "t1",
+      "locale": "de",
+      "set": {
+        "visibility.desktop": false
+      }
+    }
+  ],
+  "result": {
+    "content": {
+      "blocks": [
+        {
+          "id": "t1",
+          "type": "title",
+          "content": "Hi",
+          "l10n": {
+            "de": {
+              "set": {
+                "visibility.desktop": false
+              }
+            }
+          }
+        }
+      ],
+      "settings": {
+        "width": 600,
+        "backgroundColor": "#ffffff",
+        "locale": "en",
+        "locales": [
+          "de"
+        ]
+      }
+    }
+  }
+}

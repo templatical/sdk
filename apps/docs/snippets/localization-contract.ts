@@ -70,6 +70,15 @@ export declare function writePath(
   path: string,
   value: unknown,
 ): boolean;
+/** Block fields whose absence renders like this whole object: `visibility`. */
+export declare const IMPLIED_LOCALE_DEFAULTS: Readonly<
+  Record<string, Readonly<Record<string, unknown>>>
+>;
+/** A block copy with absent implied fields filled where `base` leaves them out too. */
+export declare function withImpliedLocaleDefaults<T>(
+  target: T,
+  base?: unknown,
+): T;
 
 export interface AddLocaleOperation {
   op: "addLocale";

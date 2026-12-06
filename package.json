@@ -32,7 +32,7 @@
     "eslint-plugin-vue": "^10.13.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "syncpack": "^15.3.5",
     "tsdown": "^0.23.8",
     "typescript": "^6.0.3",
