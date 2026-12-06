@@ -109,6 +109,9 @@ describe("trapped position: fixed keeps its two fixes apart", () => {
   it("never offers z-index as the drag-ghost fix", () => {
     expect(failureModes).toContain("no z-index fixes that");
     expect(failureModes).toContain(
+      "**Containing block** (`transform`, `filter`, `backdrop-filter`,",
+    );
+    expect(failureModes).toContain(
       "off the container itself and every ancestor",
     );
     expect(failureModes).toContain(
