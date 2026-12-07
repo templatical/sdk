@@ -96,25 +96,57 @@ function walk(dir, base, out = []) {
   return out;
 }
 
-/** Split a page into its frontmatter fields and its body. */
-function parsePage(source) {
-  const match = /^---\n([\s\S]*?)\n---\n?/.exec(source);
-  if (!match) return { fields: {}, body: source.trim() };
+/** The frontmatter keys the generator reads. */
+const READ_FIELDS = new Set(["title", "description", "llms"]);
+
+/**
+ * Split a page into its top-level frontmatter fields and its body.
+ *
+ * Reads one-line scalars only, which is all the docs write. Nested keys (a
+ * home page's `hero.text`) are skipped, and a read key written as a block
+ * scalar (`description: >-`) or continued on indented lines throws, naming the
+ * page: read line by line, either would index a fragment of the value.
+ */
+function parsePage(source, rel = "page") {
+  const text = source.replace(/\r\n?/g, "\n");
+  const match = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(text);
+  if (!match) return { fields: {}, body: text.trim() };
   const fields = {};
+  let last = null;
   for (const line of match[1].split("\n")) {
+    // Blank and comment lines continue nothing, and keep `last`: a blank line
+    // inside a multi-line value must not hide the indented line after it.
+    if (line.trim() === "" || line.trim().startsWith("#")) continue;
+    if (/^\s/.test(line)) {
+      if (last) {
+        throw new Error(
+          `${rel}: frontmatter ${last} continues on an indented line. Write it on one line.`,
+        );
+      }
+      continue;
+    }
+    last = null;
     const sep = line.indexOf(":");
     if (sep === -1) continue;
     const key = line.slice(0, sep).trim();
     let value = line.slice(sep + 1).trim();
+    if (!READ_FIELDS.has(key)) continue;
+    if (/^[|>]/.test(value)) {
+      throw new Error(
+        `${rel}: frontmatter ${key} is a YAML block scalar. Write it on one line.`,
+      );
+    }
     if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
+      value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'")))
     ) {
       value = value.slice(1, -1);
     }
     fields[key] = value;
+    last = key;
   }
-  return { fields, body: source.slice(match[0].length).trim() };
+  return { fields, body: text.slice(match[0].length).trim() };
 }
 
 /**
@@ -246,7 +278,7 @@ export function collectPages(docsDir = DOCS_DIR) {
     .sort()
     .flatMap((rel) => {
       const abs = join(docsDir, rel);
-      const { fields, body } = parsePage(readFileSync(abs, "utf8"));
+      const { fields, body } = parsePage(readFileSync(abs, "utf8"), rel);
       // Stubs that exist so a human URL does not 404. Agents should fetch the
       // canonical page instead (see llms: false on guide/keyboard.md).
       if (fields.llms === "false") return [];

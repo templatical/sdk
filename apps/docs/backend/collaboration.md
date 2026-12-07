@@ -11,7 +11,7 @@ The paths, event names and `X-Session-Id` header in this example are its own tra
 
 <<< @/snippets/collaboration-client.ts
 
-This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first, then asks the backend for the revision, the unexpired locks and the members. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `releaseLock` uses `fetch` with `keepalive`, so the request survives a closing page.
+This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first and waits for the stream to open, then asks the backend for the revision, the unexpired locks and the members. A stream the browser gives up on before `/join` returns fails the join. A join that starts while an earlier one still waits for its stream, because the editor switched templates, closes that stream and cancels its join without asking the backend. Destroying the editor while the stream is still connecting leaves it retrying until it opens or the page goes away, because the editor calls `leave()` only on a join that has returned. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `releaseLock` uses `fetch` with `keepalive`, so the request survives a closing page.
 
 `api` is the sample's fetch helper: a refused request rejects with the HTTP status as `statusCode` and the response's `code`, `holder` and `holders` (see [Refusals](#refusals)), because a missing status counts as a network failure and is retried.
 
@@ -39,6 +39,8 @@ The declarations give every field, optional value and nullability. `OperationBat
 ### `join`
 
 Called when a template is loaded, with this editor's session id (a UUID the editor makes). Subscribe to the template's events, then answer with its current revision, the unexpired locks and everyone with it open, this session included. Call the handlers for everything that happens afterwards; `leave()` stops them.
+
+A rejected `join` reaches `onError`, and the editor doesn't retry it.
 
 `join` is called again for the same template after a reconnect: answer with fresh state without subscribing twice. Call `onConnectionChange` when your realtime connection drops and comes back; the editor re-joins and catches up on `connected`.
 

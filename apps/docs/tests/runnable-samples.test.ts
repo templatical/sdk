@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import ts from "typescript";
 import * as types from "../../../packages/types/src";
 import { renderToMjml } from "../../../packages/renderer/src";
+import { useCollaboration } from "../../../packages/core/src/collaboration";
+import { useEditor } from "../../../packages/core/src/editor";
 
 const root = join(import.meta.dirname, "../../..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -143,7 +145,7 @@ describe("the headless layout sample", () => {
 class FakeEventSource {
   static readonly CLOSED = 2;
   static instances: FakeEventSource[] = [];
-  readyState = 1;
+  readyState = 0;
   closed = false;
   onopen: (() => void) | null = null;
   onerror: (() => void) | null = null;
@@ -164,20 +166,32 @@ class FakeEventSource {
   }
 }
 
+/** A fake response: a body, or `json` to control how the body reads. */
+type Answer = { status: number; body?: unknown; json?: () => Promise<unknown> };
+
 describe("the collaboration client sample", () => {
   async function mount(
-    respond: (
-      url: string,
-      options: RequestInit,
-    ) => { status: number; body: unknown },
+    respond: (url: string, options: RequestInit) => Answer | Promise<Answer>,
   ) {
     FakeEventSource.instances = [];
     const requests: { url: string; options: RequestInit }[] = [];
-    const fetch = async (url: string, options: RequestInit = {}) => {
-      requests.push({ url, options });
-      const { status, body } = respond(url, options);
-      return { ok: status < 400, status, json: async () => body };
-    };
+    // Rejects with the signal's reason once it aborts, as fetch does.
+    const fetch = (url: string, options: RequestInit = {}) =>
+      new Promise((resolve, reject) => {
+        requests.push({ url, options });
+        const { signal } = options;
+        if (signal?.aborted) return reject(signal.reason);
+        signal?.addEventListener("abort", () => reject(signal.reason), {
+          once: true,
+        });
+        Promise.resolve(respond(url, options)).then((answer) =>
+          resolve({
+            ok: answer.status < 400,
+            status: answer.status,
+            json: answer.json ?? (async () => answer.body),
+          }),
+        );
+      });
     const load = vi.fn(async () => {});
     let config: any;
     await runSnippet(
@@ -192,6 +206,21 @@ describe("the collaboration client sample", () => {
     return { config, collaboration: config.collaboration, requests, load };
   }
   const ok = () => ({ status: 200, body: { revision: 4 } });
+  /** The session argument the editor passes. */
+  const session = () => ({ sessionId: "s1" });
+  /** Join, then open the stream `join` waits for. */
+  function joinOpen(
+    collaboration: any,
+    templateId: string,
+    session: { sessionId: string },
+    given: ReturnType<typeof handlers>,
+  ) {
+    const joining = collaboration.join(templateId, session, given);
+    const events = FakeEventSource.instances.at(-1)!;
+    events.readyState = 1;
+    events.onopen!();
+    return joining;
+  }
   const handlers = () => ({
     onBatch: vi.fn(),
     onResync: vi.fn(),
@@ -235,17 +264,26 @@ describe("the collaboration client sample", () => {
       body: { revision: 4, locks: [], members: [] },
     }));
     const given = handlers();
-    const join = await collaboration.join(
-      "tpl_123",
-      { sessionId: "s1" },
-      given,
-    );
+    const joining = collaboration.join("tpl_123", session(), given);
     const [events] = FakeEventSource.instances;
     expect(events.url).toBe("/api/templates/tpl_123/events?sessionId=s1");
+    // The revision is asked for only once the stream is open.
+    await Promise.resolve();
+    expect(requests).toEqual([]);
+    events.readyState = 1;
+    events.onopen!();
+    const join = await joining;
     expect(requests).toEqual([
       {
         url: "/api/templates/tpl_123/join",
-        options: { method: "POST", headers: { "X-Session-Id": "s1" } },
+        options: {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Session-Id": "s1",
+          },
+          signal: expect.any(AbortSignal),
+        },
       },
     ]);
     expect(join).toMatchObject({ revision: 4, locks: [], members: [] });
@@ -259,7 +297,6 @@ describe("the collaboration client sample", () => {
     expect(given.onLock).toHaveBeenCalledWith({ blockId: "b1" });
     expect(given.onUnlock).toHaveBeenCalledWith("b1", "s2", "de");
     expect(given.onMembers).toHaveBeenCalledWith([{ sessionId: "s2" }]);
-    events.onopen!();
     events.readyState = 0;
     events.onerror!();
     events.readyState = FakeEventSource.CLOSED;
@@ -273,22 +310,250 @@ describe("the collaboration client sample", () => {
     expect(events.closed).toBe(true);
   });
 
+  it("keeps waiting through a stream error the browser retries", async () => {
+    const { collaboration, requests } = await mount(() => ({
+      status: 200,
+      body: { revision: 4, locks: [], members: [] },
+    }));
+    const given = handlers();
+    const joining = collaboration.join("tpl_123", session(), given);
+    const [events] = FakeEventSource.instances;
+    events.onerror!();
+    await Promise.resolve();
+    expect(requests).toEqual([]);
+    events.readyState = 1;
+    events.onopen!();
+    expect(await joining).toMatchObject({ revision: 4 });
+    expect(requests.map((request) => request.url)).toEqual([
+      "/api/templates/tpl_123/join",
+    ]);
+    expect(given.onConnectionChange.mock.calls).toEqual([
+      ["reconnecting"],
+      ["connected"],
+    ]);
+  });
+
+  it("fails the join, without asking the backend, when the browser gives up on the stream", async () => {
+    const { collaboration, requests } = await mount(() => ({
+      status: 200,
+      body: { revision: 4, locks: [], members: [] },
+    }));
+    const given = handlers();
+    const joining = collaboration.join("tpl_123", session(), given);
+    const [events] = FakeEventSource.instances;
+    events.readyState = FakeEventSource.CLOSED;
+    events.onerror!();
+    await expect(joining).rejects.toThrow("The event stream closed.");
+    expect(requests).toEqual([]);
+    expect(given.onConnectionChange.mock.calls).toEqual([["offline"]]);
+  });
+
+  it("fails a pending /join when the browser gives up on the stream after it opened", async () => {
+    let answer = () => {};
+    const { collaboration, requests } = await mount(
+      () =>
+        new Promise((resolve) => {
+          answer = () =>
+            resolve({
+              status: 200,
+              body: { revision: 4, locks: [], members: [] },
+            });
+        }),
+    );
+    const given = handlers();
+    const joining = joinOpen(collaboration, "tpl_123", session(), given);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(requests.map((request) => request.url)).toEqual([
+      "/api/templates/tpl_123/join",
+    ]);
+    const [events] = FakeEventSource.instances;
+    events.readyState = FakeEventSource.CLOSED;
+    events.onerror!();
+    answer();
+    await expect(joining).rejects.toThrow("The event stream closed.");
+    expect((requests[0].options.signal as AbortSignal).aborted).toBe(true);
+    expect(given.onConnectionChange.mock.calls).toEqual([
+      ["connected"],
+      ["offline"],
+    ]);
+  });
+
+  it("fails the join when the stream closes while the /join body is still being read", async () => {
+    const { collaboration } = await mount((_url, options) => ({
+      status: 200,
+      // The headers are in; the body reads until the request is aborted.
+      json: () =>
+        new Promise((_resolve, reject) =>
+          options.signal!.addEventListener(
+            "abort",
+            () => reject(options.signal!.reason),
+            { once: true },
+          ),
+        ),
+    }));
+    const joining = joinOpen(collaboration, "tpl_123", session(), handlers());
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    const [events] = FakeEventSource.instances;
+    events.readyState = FakeEventSource.CLOSED;
+    events.onerror!();
+    await expect(joining).rejects.toThrow("The event stream closed.");
+  });
+
+  /** The sample's provider driven by the real controller and editor. */
+  async function openWithController(joinMembers: unknown[]) {
+    const content = { blocks: [], settings: { width: 600 } };
+    const { collaboration: provider, requests } = await mount((url) =>
+      url.endsWith("/join")
+        ? {
+            status: 200,
+            body: { revision: 0, locks: [], members: joinMembers },
+          }
+        : { status: 200, body: {} },
+    );
+    const errors: Error[] = [];
+    const template = async (id: string) =>
+      ({ id, revision: 0, content: structuredClone(content) }) as any;
+    const controller = useCollaboration({
+      provider,
+      loadTemplate: template,
+      onError: (error) => errors.push(error),
+    });
+    const editor = useEditor({
+      content: structuredClone(content) as any,
+      templates: { load: template, create: false, save: template },
+      lockedBlocks: controller.locks,
+      lockLocale: controller.lockLocale,
+      lockSessionId: controller.sessionId,
+    });
+    controller.attach(editor);
+    await editor.load("tpl_123");
+    const settle = async () => {
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+    };
+    return { controller, editor, errors, requests, settle };
+  }
+
+  it("leaves the editor offline, not connected, when the browser gives up on the stream", async () => {
+    const { controller, errors, requests, settle } = await openWithController([
+      { sessionId: "s1", name: "Ada" },
+    ]);
+    const events = FakeEventSource.instances.at(-1)!;
+    events.readyState = FakeEventSource.CLOSED;
+    events.onerror!();
+    await settle();
+    expect(controller.connection.value).toBe("offline");
+    expect(errors.map((error) => error.message)).toEqual([
+      "The event stream closed.",
+    ]);
+    expect(requests.some((request) => request.url.endsWith("/join"))).toBe(
+      false,
+    );
+    controller.destroy();
+  });
+
+  it("closes the stream when a successful /join body can't be decoded", async () => {
+    const { collaboration } = await mount(() => ({
+      status: 200,
+      json: async () => {
+        throw new SyntaxError("Unexpected end of JSON input");
+      },
+    }));
+    const joining = joinOpen(collaboration, "tpl_123", session(), handlers());
+    await expect(joining).rejects.toThrow("Unexpected end of JSON input");
+    expect(FakeEventSource.instances[0].closed).toBe(true);
+  });
+
+  it("cancels a join whose stream is replaced before it opens, without asking the backend", async () => {
+    const { collaboration, requests } = await mount(() => ({
+      status: 200,
+      body: { revision: 4, locks: [], members: [] },
+    }));
+    const first = collaboration.join("tpl_123", session(), handlers());
+    const second = joinOpen(collaboration, "tpl_123", session(), handlers());
+    const [replaced, current] = FakeEventSource.instances;
+    expect(replaced.closed).toBe(true);
+    expect(current.closed).toBe(false);
+    expect(await first).toMatchObject({ revision: 0, locks: [], members: [] });
+    expect(await second).toMatchObject({ revision: 4 });
+    expect(requests.map((request) => request.url)).toEqual([
+      "/api/templates/tpl_123/join",
+    ]);
+  });
+
+  it("closes a retrying stream of a template the editor left before it opened", async () => {
+    const { collaboration, requests } = await mount(() => ({
+      status: 200,
+      body: { revision: 4, locks: [], members: [] },
+    }));
+    // The editor leaves tpl_a while its stream retries: no `leave` exists
+    // yet, so the next join is the only call the sample sees.
+    const left = collaboration.join("tpl_a", session(), handlers());
+    const [retrying] = FakeEventSource.instances;
+    retrying.onerror!();
+    const next = joinOpen(collaboration, "tpl_b", session(), handlers());
+    expect(retrying.closed).toBe(true);
+    const cancelled = await left;
+    expect(cancelled).toMatchObject({ revision: 0, locks: [], members: [] });
+    expect(await next).toMatchObject({ revision: 4 });
+    expect(requests.map((request) => request.url)).toEqual([
+      "/api/templates/tpl_b/join",
+    ]);
+    cancelled.leave();
+    expect(retrying.closed).toBe(true);
+  });
+
+  it("keeps the first join when its stream's first open starts a reconnect", async () => {
+    const { controller, requests, settle } = await openWithController([
+      { sessionId: "s1", name: "Ada" },
+    ]);
+    // The stream retries before it first opens, so its open reads to the
+    // editor as a reconnect and starts a refresh join.
+    const [first] = FakeEventSource.instances;
+    first.onerror!();
+    first.readyState = 1;
+    first.onopen!();
+    expect(FakeEventSource.instances).toHaveLength(2);
+    await settle();
+    expect(
+      requests.filter((request) => request.url.endsWith("/join")),
+    ).toHaveLength(1);
+    expect(controller.members.value.map((member) => member.sessionId)).toEqual([
+      "s1",
+    ]);
+    controller.destroy();
+  });
+
+  it("leaves an open stream of another template to its own leave", async () => {
+    const { collaboration } = await mount(() => ({
+      status: 200,
+      body: { revision: 4, locks: [], members: [] },
+    }));
+    const a = await joinOpen(collaboration, "tpl_a", session(), handlers());
+    await joinOpen(collaboration, "tpl_b", session(), handlers());
+    const [streamA, streamB] = FakeEventSource.instances;
+    expect(streamA.closed).toBe(false);
+    a.leave();
+    expect(streamA.closed).toBe(true);
+    expect(streamB.closed).toBe(false);
+  });
+
   it("replaces the subscription when the editor joins the same template again", async () => {
     const { collaboration } = await mount(() => ({
       status: 200,
       body: { revision: 4, locks: [], members: [] },
     }));
-    await collaboration.join("tpl_123", { sessionId: "s1" }, handlers());
-    await collaboration.join("tpl_123", { sessionId: "s1" }, handlers());
+    await joinOpen(collaboration, "tpl_123", session(), handlers());
+    await joinOpen(collaboration, "tpl_123", session(), handlers());
     expect(FakeEventSource.instances.map((events) => events.closed)).toEqual([
       true,
       false,
     ]);
   });
 
-  it("sends the session id with every request and the locale with locks", async () => {
+  it("sends the session id with every request, JSON bodies and the locale with locks", async () => {
     const { collaboration, requests } = await mount(() => ok());
-    await collaboration.join("tpl_123", { sessionId: "s1" }, handlers());
+    await joinOpen(collaboration, "tpl_123", session(), handlers());
     requests.length = 0;
     const batch = { batchId: "b", baseRevision: 4, ops: [] };
     await collaboration.submit("tpl_123", batch);
@@ -303,6 +568,7 @@ describe("the collaboration client sample", () => {
         options.method ?? "GET",
         url,
         (options.headers as Record<string, string>)["X-Session-Id"],
+        (options.headers as Record<string, string>)["Content-Type"],
         options.body,
       ]),
     ).toEqual([
@@ -310,24 +576,51 @@ describe("the collaboration client sample", () => {
         "POST",
         "/api/templates/tpl_123/operations",
         "s1",
+        "application/json",
         JSON.stringify(batch),
       ],
-      ["GET", "/api/templates/tpl_123/operations?after=4", "s1", undefined],
+      [
+        "GET",
+        "/api/templates/tpl_123/operations?after=4",
+        "s1",
+        "application/json",
+        undefined,
+      ],
       [
         "POST",
         "/api/templates/tpl_123/locks",
         "s1",
+        "application/json",
         '{"blockId":"b1","locale":"de"}',
       ],
       [
         "POST",
         "/api/templates/tpl_123/locks",
         "s1",
+        "application/json",
         '{"blockId":"b1","locale":null}',
       ],
-      ["PUT", "/api/templates/tpl_123/locks/b1?locale=de", "s1", undefined],
-      ["PUT", "/api/templates/tpl_123/locks/b1", "s1", undefined],
-      ["DELETE", "/api/templates/tpl_123/locks/b1?locale=de", "s1", undefined],
+      [
+        "PUT",
+        "/api/templates/tpl_123/locks/b1?locale=de",
+        "s1",
+        "application/json",
+        undefined,
+      ],
+      [
+        "PUT",
+        "/api/templates/tpl_123/locks/b1",
+        "s1",
+        "application/json",
+        undefined,
+      ],
+      [
+        "DELETE",
+        "/api/templates/tpl_123/locks/b1?locale=de",
+        "s1",
+        undefined,
+        undefined,
+      ],
     ]);
     expect(requests.at(-1)!.options.keepalive).toBe(true);
   });
