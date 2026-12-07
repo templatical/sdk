@@ -16,16 +16,16 @@ it("passes the active language to both Export dialog render methods", () => {
     new URL("../src/host/ExportModal.vue", import.meta.url),
     "utf8",
   );
-  // The HTML compile lives in exportHtml.ts, behind the dialog's editor.
+  // The MJML render and HTML compile live in exportOutput.ts.
   const compile = readFileSync(
-    new URL("../src/host/exportHtml.ts", import.meta.url),
+    new URL("../src/host/exportOutput.ts", import.meta.url),
     "utf8",
   );
-  expect(source).toContain("createExportHtml(() => props.editor,");
+  expect(source).toContain("createExportOutput(() => props.editor,");
   expect(compile).toMatch(
     /toHtml\(\{\s*locale: editor\.getLocale\(\),?\s*\}\)/,
   );
-  expect(source).toMatch(
-    /toMjml\(\{\s*locale: props\.editor\.getLocale\(\),?\s*\}\)/,
+  expect(compile).toMatch(
+    /toMjml\(\{\s*locale: editor\.getLocale\(\),?\s*\}\)/,
   );
 });

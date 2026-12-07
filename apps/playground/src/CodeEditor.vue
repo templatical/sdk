@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, inject, type Ref } from "vue";
 import { EditorView } from "@codemirror/view";
-import { EditorState, Compartment, Transaction } from "@codemirror/state";
+import { EditorState, Compartment } from "@codemirror/state";
 import {
   syntaxHighlighting,
   defaultHighlightStyle,
 } from "@codemirror/language";
-import { codeEditorExtensions } from "@/codeEditorExtensions";
+import { codeEditorExtensions, replaceDocument } from "@/codeEditorExtensions";
 import { oneDark } from "@codemirror/theme-one-dark";
 
 const isDark = inject<Ref<boolean>>("isDark", ref(false));
@@ -74,12 +74,9 @@ watch(
     if (!view || skipUpdate) return;
     const current = view.state.doc.toString();
     if (newValue !== current) {
-      // A new value from the parent (another export tab) isn't an edit, so
-      // Undo must not step back into it.
-      view.dispatch({
-        changes: { from: 0, to: current.length, insert: newValue },
-        annotations: Transaction.addToHistory.of(false),
-      });
+      for (const spec of replaceDocument(view.state, newValue)) {
+        view.dispatch(spec);
+      }
     }
   },
 );

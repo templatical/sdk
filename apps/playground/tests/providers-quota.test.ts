@@ -95,3 +95,48 @@ describe("version history storage", () => {
     expect(JSON.stringify(versions[0].content)).toContain("edit 30 ");
   });
 });
+
+describe("version history at the quota edge", () => {
+  it("saves the template when not even one snapshot fits", async () => {
+    const provider = templatesProviderFor("unit-quota-no-snapshot");
+    const created = await (
+      provider.create as Exclude<typeof provider.create, false>
+    )({ name: "Tight", content: contentOf("start") });
+    const save = provider.save as Exclude<typeof provider.save, false>;
+
+    // The next template fits in place of the old one; a snapshot never does.
+    capacity = used() + 50;
+
+    const saved = await save(created.id, { content: contentOf("next") });
+
+    expect(JSON.stringify(saved.content)).toContain("next");
+    const stored = JSON.parse(
+      memory.get("templatical:template:unit-quota-no-snapshot")!,
+    );
+    expect(JSON.stringify(stored.content)).toContain("next");
+    expect(versionsOf("unit-quota-no-snapshot")).toEqual([]);
+  });
+
+  it("puts the history back when the template still doesn't fit without it", async () => {
+    const provider = templatesProviderFor("unit-quota-too-big");
+    const created = await (
+      provider.create as Exclude<typeof provider.create, false>
+    )({ name: "Big", content: contentOf("start") });
+    const save = provider.save as Exclude<typeof provider.save, false>;
+    await save(created.id, { content: contentOf("one") });
+    await save(created.id, { content: contentOf("two") });
+    const history = memory.get("templatical:versions:unit-quota-too-big");
+    expect(versionsOf("unit-quota-too-big")).toHaveLength(2);
+
+    capacity = used();
+
+    await expect(
+      save(created.id, { content: contentOf("x".repeat(10_000)) }),
+    ).rejects.toThrow("QuotaExceededError");
+    expect(memory.get("templatical:versions:unit-quota-too-big")).toBe(history);
+    const stored = JSON.parse(
+      memory.get("templatical:template:unit-quota-too-big")!,
+    );
+    expect(JSON.stringify(stored.content)).toContain("two");
+  });
+});

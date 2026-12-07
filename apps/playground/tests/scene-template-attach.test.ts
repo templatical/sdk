@@ -114,3 +114,27 @@ describe("returning to a storage setup", () => {
     expect(calls.create).toEqual([]);
   });
 });
+
+describe("blocked storage", () => {
+  it("still returns a usable editor when reading the store throws", async () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("SecurityError: storage is blocked");
+      },
+      setItem: () => {
+        throw new Error("SecurityError: storage is blocked");
+      },
+      removeItem: () => {},
+    });
+    const { mountScene } = await import("../src/host/useSceneInit");
+    const { getScene } = await import("../src/scenes");
+
+    const editor = await mountScene(getScene("templates")!, {} as HTMLElement, {
+      search: new URLSearchParams(),
+    });
+
+    expect(typeof editor.setMergeTags).toBe("function");
+    expect(calls.init).toHaveLength(1);
+    expect(calls.load).toEqual([]);
+  });
+});

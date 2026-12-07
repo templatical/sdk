@@ -164,6 +164,10 @@ interface VersionStore {
   append: (content: TemplateContent, isAutomatic: boolean) => StoredVersion;
   /** Drops the oldest version to free storage; false when none is left. */
   evictOldest: () => boolean;
+  /** The stored history as it is now, for `restore`. */
+  snapshot: () => string | null;
+  /** Puts back a history taken with `snapshot`. */
+  restore: (raw: string | null) => void;
 }
 
 const HYDRATED_VERSIONS = 5;
@@ -223,7 +227,22 @@ function versionStoreFor(name: string): VersionStore {
     return true;
   }
 
-  const store: VersionStore = { read, append, evictOldest };
+  function snapshot(): string | null {
+    return localStorage.getItem(key);
+  }
+
+  function restore(raw: string | null): void {
+    if (raw === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, raw);
+  }
+
+  const store: VersionStore = {
+    read,
+    append,
+    evictOldest,
+    snapshot,
+    restore,
+  };
   versionStores.set(name, store);
   return store;
 }
@@ -344,13 +363,23 @@ export function templatesProviderFor(
 
   function write(stored: StoredTemplate): StoredTemplate {
     const serialized = JSON.stringify(stored);
+    const history = versions.snapshot();
     for (;;) {
       try {
         localStorage.setItem(key, serialized);
         return stored;
       } catch (error) {
         // The template outranks its history: free room from old versions.
-        if (!versions.evictOldest()) throw error;
+        // When even an empty history leaves no room, the save fails, so the
+        // history it gave up comes back (it fit beside the stored template).
+        if (!versions.evictOldest()) {
+          try {
+            versions.restore(history);
+          } catch {
+            // Nothing more to recover; the write error below is the answer.
+          }
+          throw error;
+        }
       }
     }
   }

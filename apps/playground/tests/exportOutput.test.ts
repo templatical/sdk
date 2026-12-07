@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createExportHtml } from "../src/host/exportHtml";
+import { createExportOutput } from "../src/host/exportOutput";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -11,15 +11,22 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-/** An editor whose every `toHtml()` waits for the test to answer it. */
+/** An editor whose every `toMjml()` and `toHtml()` waits for the test. */
 function pendingEditor() {
   const requests: Array<ReturnType<typeof deferred<string>>> = [];
+  const mjmlRequests: Array<ReturnType<typeof deferred<string>>> = [];
   const options: Array<{ locale?: string }> = [];
   return {
     requests,
+    mjmlRequests,
     options,
     editor: {
       getLocale: () => "de",
+      toMjml: () => {
+        const request = deferred<string>();
+        mjmlRequests.push(request);
+        return request.promise;
+      },
       toHtml: (passed: { locale?: string }) => {
         options.push(passed);
         const request = deferred<string>();
@@ -30,10 +37,32 @@ function pendingEditor() {
   };
 }
 
-describe("Export dialog HTML compile", () => {
+describe("Export dialog output", () => {
+  it("keeps the newer opening's MJML when an earlier opening's render settles last", async () => {
+    const { editor, mjmlRequests, requests } = pendingEditor();
+    const state = createExportOutput(
+      () => editor,
+      () => [],
+    );
+
+    const openingA = state.open();
+    // Closed, template edited, reopened while A's MJML still renders.
+    const openingB = state.open();
+    expect(mjmlRequests).toHaveLength(2);
+
+    mjmlRequests[1].resolve("<mjml>B</mjml>");
+    await openingB;
+    mjmlRequests[0].resolve("<mjml>A</mjml>");
+    await openingA;
+
+    expect(state.mjml.value).toBe("<mjml>B</mjml>");
+    // Only B's opening went on to compile HTML.
+    expect(requests).toHaveLength(1);
+  });
+
   it("compiles again for a new opening and drops the earlier opening's result", async () => {
     const { editor, requests } = pendingEditor();
-    const state = createExportHtml(
+    const state = createExportOutput(
       () => editor,
       () => [],
     );
@@ -58,7 +87,7 @@ describe("Export dialog HTML compile", () => {
 
   it("drops an earlier opening's failure", async () => {
     const { editor, requests } = pendingEditor();
-    const state = createExportHtml(
+    const state = createExportOutput(
       () => editor,
       () => ["old warning"],
     );
@@ -80,7 +109,7 @@ describe("Export dialog HTML compile", () => {
 
   it("compiles once per opening and reports the current opening's failure", async () => {
     const { editor, requests, options } = pendingEditor();
-    const state = createExportHtml(
+    const state = createExportOutput(
       () => editor,
       () => [],
     );

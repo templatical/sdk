@@ -4,7 +4,7 @@ import { useClipboard } from "@vueuse/core";
 import { LoaderCircle, Monitor, Smartphone } from "@lucide/vue";
 import type { TemplaticalEditor } from "@templatical/editor";
 import BuildInfo from "@/host/BuildInfo.vue";
-import { createExportHtml } from "@/host/exportHtml";
+import { createExportOutput } from "@/host/exportOutput";
 import { getLastMjmlWarnings } from "@/host/providers";
 import { useHostModal } from "@/host/useHostModal";
 import { usePlaygroundI18n } from "@/i18n";
@@ -41,16 +41,15 @@ const previewFrameWidth = computed(
 );
 
 const exportJson = ref("");
-const exportMjml = ref("");
 const {
+  mjml: exportMjml,
   html: exportHtml,
   loading: exportHtmlLoading,
   error: exportHtmlError,
   mjmlErrors: exportHtmlMjmlErrors,
-  reset: resetExportHtml,
-  isCurrent: isCurrentOpening,
   compile: compileExportHtml,
-} = createExportHtml(() => props.editor, getLastMjmlWarnings);
+  open: openExport,
+} = createExportOutput(() => props.editor, getLastMjmlWarnings);
 
 const dialogRef = useHostModal(open);
 const { copy: copyExport, copied: exportCopied } = useClipboard({
@@ -102,16 +101,10 @@ function focusExportTab(delta: number): void {
 
 async function populate(): Promise<void> {
   if (!props.editor) return;
-  const opening = resetExportHtml();
   exportTab.value = "preview";
   previewWidth.value = "desktop";
   exportJson.value = JSON.stringify(props.editor.getContent(), null, 2);
-  const mjml = await props.editor.toMjml({
-    locale: props.editor.getLocale(),
-  });
-  if (!isCurrentOpening(opening)) return;
-  exportMjml.value = mjml;
-  void compileExportHtml();
+  await openExport();
 }
 
 watch(open, (isOpen) => {

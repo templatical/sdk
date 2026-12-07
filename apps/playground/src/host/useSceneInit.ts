@@ -50,8 +50,9 @@ export async function mountScene(
   } else if (typeof config.templates?.create === "function") {
     // Coming back to a setup resumes the template saved there; creating it
     // again would overwrite saved edits and strand comments on old block ids.
-    const storedId = shareId ? null : storedTemplateIdFor(config.templates);
     try {
+      // Inside the try: reading the store throws where storage is blocked.
+      const storedId = shareId ? null : storedTemplateIdFor(config.templates);
       if (storedId) await editor.load(storedId);
       else await editor.create({ name: scene.title });
     } catch {

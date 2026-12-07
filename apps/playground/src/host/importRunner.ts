@@ -27,8 +27,18 @@ export function createImportRunner(deps: ImportRunnerDeps) {
   const reportOpen = ref(false);
   let operation = 0;
 
-  function invalidate(): void {
+  /**
+   * Starts a new operation. The one it replaces stops loading here, since its
+   * own completion is guarded and will never clear `converting`.
+   */
+  function begin(): number {
     operation++;
+    converting.value = false;
+    return operation;
+  }
+
+  function invalidate(): void {
+    begin();
   }
 
   /** A new scene: drop pending work and start over with an empty box. */
@@ -37,7 +47,6 @@ export function createImportRunner(deps: ImportRunnerDeps) {
     source.value = "";
     error.value = "";
     open.value = true;
-    converting.value = false;
     report.value = null;
     reportOpen.value = false;
   }
@@ -71,12 +80,12 @@ export function createImportRunner(deps: ImportRunnerDeps) {
   }
 
   function runConvert(): Promise<void> {
-    return convertAs(++operation);
+    return convertAs(begin());
   }
 
   /** Fill the box from `read`, then convert, unless something replaced it. */
   async function fillAndConvert(read: Promise<string>): Promise<void> {
-    const op = ++operation;
+    const op = begin();
     const text = await read;
     if (op !== operation) return;
     source.value = text;

@@ -140,3 +140,40 @@ describe("import panel runner", () => {
     expect(editor.setContent).not.toHaveBeenCalled();
   });
 });
+
+describe("import panel loading state", () => {
+  it("stops loading when only the editor changes mid-conversion, and drops the result", async () => {
+    const { scene, runner, conversions } = panel();
+    const oldEditor = scene.editor;
+    runner.source.value = '{"body":{}}';
+
+    const done = runner.runConvert();
+    expect(runner.converting.value).toBe(true);
+    // The editor remounts on the same scene.
+    scene.editor = { setContent: vi.fn() };
+    runner.invalidate();
+    expect(runner.converting.value).toBe(false);
+
+    conversions[0].answer.resolve(resultOf("unlayer"));
+    await done;
+    expect(oldEditor.setContent).not.toHaveBeenCalled();
+    expect(scene.editor.setContent).not.toHaveBeenCalled();
+    expect(runner.converting.value).toBe(false);
+  });
+
+  it("stops loading when an empty file replaces a running conversion", async () => {
+    const { runner, conversions } = panel();
+    runner.source.value = '{"body":{}}';
+
+    const done = runner.runConvert();
+    await runner.fillAndConvert(Promise.resolve("   "));
+
+    expect(runner.converting.value).toBe(false);
+    expect(runner.error.value).toBe("Paste something");
+
+    conversions[0].answer.resolve(resultOf("unlayer"));
+    await done;
+    expect(runner.converting.value).toBe(false);
+    expect(runner.error.value).toBe("Paste something");
+  });
+});

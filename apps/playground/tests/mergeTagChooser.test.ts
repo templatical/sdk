@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MergeTag } from "@templatical/types";
+import { createApp, ref } from "vue";
 import { createOnRequestMergeTag } from "../src/scenes/author/shared";
+// The editor's own request path, run against the playground's chooser.
+import { useMergeTag } from "../../../packages/editor/src/composables/useMergeTag";
+import {
+  MERGE_TAG_REQUESTING_KEY,
+  ON_REQUEST_MERGE_TAG_KEY,
+} from "../../../packages/editor/src/keys";
 
 /** Just enough DOM for the chooser: elements, listeners and the body. */
 class FakeElement {
@@ -73,17 +80,47 @@ const TAGS: MergeTag[] = [
   { label: "Company", value: "{{company}}" },
 ];
 
-it("settles the open chooser as cancelled when a second request replaces it", async () => {
-  const first = createOnRequestMergeTag(TAGS)();
+it("settles a replaced chooser as cancelled once the newer one settles", async () => {
+  const settled: string[] = [];
+  const first = createOnRequestMergeTag(TAGS)().then((tag) => {
+    settled.push("first");
+    return tag;
+  });
   // A second editor (or a second request) asks while the first is open.
-  const second = createOnRequestMergeTag(TAGS)();
+  const second = createOnRequestMergeTag(TAGS)().then((tag) => {
+    settled.push("second");
+    return tag;
+  });
 
   expect(body.children).toHaveLength(1);
-  await expect(first).resolves.toBe(null);
+  await Promise.resolve();
+  expect(settled).toEqual([]);
 
   body.find("Company")!.click();
 
   await expect(second).resolves.toEqual(TAGS[1]);
+  await expect(first).resolves.toBe(null);
+  expect(settled).toEqual(["second", "first"]);
   expect(body.children).toHaveLength(0);
   expect(keyListeners.size).toBe(0);
+});
+
+it("keeps the editor's requesting flag set while the newer chooser is open", async () => {
+  const isRequesting = ref(false);
+  const app = createApp({});
+  app.provide(MERGE_TAG_REQUESTING_KEY, isRequesting);
+  app.provide(ON_REQUEST_MERGE_TAG_KEY, createOnRequestMergeTag(TAGS));
+  const { requestMergeTag } = app.runWithContext(() => useMergeTag());
+
+  const first = requestMergeTag();
+  const second = requestMergeTag();
+  // Let the replaced request's `finally` run, if it settled already.
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  expect(isRequesting.value).toBe(true);
+
+  body.find("First name")!.click();
+
+  await expect(second).resolves.toEqual(TAGS[0]);
+  await expect(first).resolves.toBe(null);
+  expect(isRequesting.value).toBe(false);
 });

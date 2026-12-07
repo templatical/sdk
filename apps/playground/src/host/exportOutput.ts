@@ -1,20 +1,22 @@
 import { ref } from "vue";
 
-/** The part of the editor the Export dialog compiles HTML with. */
-export interface ExportHtmlSource {
+/** The part of the editor the Export dialog renders with. */
+export interface ExportSource {
+  toMjml(options: { locale?: string }): Promise<string>;
   toHtml(options: { locale?: string }): Promise<string>;
   getLocale(): string;
 }
 
 /**
- * The Export dialog's HTML compile. Each opening starts a new generation, so
- * a compile still running from an earlier opening (of an older template)
- * neither blocks this one nor lands in it.
+ * The Export dialog's MJML render and HTML compile. Each opening starts a new
+ * generation, so a render or compile still running from an earlier opening
+ * (of an older template) neither blocks this one nor lands in it.
  */
-export function createExportHtml(
-  getEditor: () => ExportHtmlSource | null,
+export function createExportOutput(
+  getEditor: () => ExportSource | null,
   getWarnings: () => readonly string[],
 ) {
+  const mjml = ref("");
   const html = ref("");
   const loading = ref(false);
   const error = ref("");
@@ -61,5 +63,26 @@ export function createExportHtml(
     }
   }
 
-  return { html, loading, error, mjmlErrors, reset, isCurrent, compile };
+  /** A new opening: render the MJML, then compile the HTML from it. */
+  async function open(): Promise<void> {
+    const editor = getEditor();
+    if (!editor) return;
+    const opening = reset();
+    const rendered = await editor.toMjml({ locale: editor.getLocale() });
+    if (opening !== generation) return;
+    mjml.value = rendered;
+    void compile();
+  }
+
+  return {
+    mjml,
+    html,
+    loading,
+    error,
+    mjmlErrors,
+    reset,
+    isCurrent,
+    compile,
+    open,
+  };
 }
