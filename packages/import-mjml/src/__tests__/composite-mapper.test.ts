@@ -637,6 +637,22 @@ describe("mj-table", () => {
     });
   });
 
+  it("separates words at a rule or other block boundary and joins inline markup", () => {
+    const { result } = convert(
+      `<mj-table>
+         <tr><td>First<hr>Second</td><td><b>Total</b>:</td></tr>
+         <tr><td><pre>Code</pre>after</td><td><dl><dt>Term</dt><dd>Meaning</dd></dl></td></tr>
+       </mj-table>`,
+      "mj-table",
+    );
+    const block = result.block as TableBlock;
+
+    expect(block.rows.map((r) => r.cells.map((c) => c.content))).toEqual([
+      ["First Second", "Total:"],
+      ["Code after", "Term Meaning"],
+    ]);
+  });
+
   it("decodes character references once, so the renderer's escape is the only one", () => {
     const { result } = convert(
       "<mj-table><tr><td>a &lt; b &amp; c</td><td>{{ price }}</td></tr></mj-table>",
