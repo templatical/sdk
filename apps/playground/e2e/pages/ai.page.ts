@@ -28,9 +28,31 @@ export class AiPage {
     ).toBeVisible();
   }
 
+  /**
+   * Send `message` and wait for its turn to settle, successful or not: a new
+   * reply, a new per-turn error, or the panel's failure notice, with the turn
+   * no longer busy. `lastReply()` then reads this turn's reply.
+   */
   async ask(message: string): Promise<void> {
+    const replies = this.page.locator('[data-testid="ai-chat-reply"]');
+    const itemErrors = this.page.locator('[data-testid="ai-chat-item-error"]');
+    const failure = this.page.locator('[data-testid="ai-chat-error"]');
+    const busy = this.page.locator('[data-testid="ai-chat-stop"]');
+    const repliesBefore = await replies.count();
+    const itemErrorsBefore = await itemErrors.count();
+    const failureBefore = await failure.count();
     await this.page.locator('[data-testid="ai-chat-input"]').fill(message);
     await this.page.locator('[data-testid="ai-chat-send"]').click();
+    await expect
+      .poll(async () => {
+        if ((await busy.count()) > 0) return false;
+        return (
+          (await replies.count()) > repliesBefore ||
+          (await itemErrors.count()) > itemErrorsBefore ||
+          (failureBefore === 0 && (await failure.count()) > 0)
+        );
+      })
+      .toBe(true);
   }
 
   lastReply(): Locator {
@@ -146,11 +168,14 @@ export class AiPage {
     await this.page.locator(SELECTORS.exportTabJson).click();
     const downloaded = this.page.waitForEvent("download");
     await this.page.locator(SELECTORS.exportDownloadBtn).click();
-    const file = await downloaded;
-    const content = JSON.parse(
-      await readFile((await file.path())!, "utf8"),
-    ) as TemplateContent;
-    await this.page.locator(SELECTORS.exportModalClose).click();
-    return content;
+    try {
+      const file = await downloaded;
+      return JSON.parse(
+        await readFile((await file.path())!, "utf8"),
+      ) as TemplateContent;
+    } finally {
+      await this.page.locator(SELECTORS.exportModalClose).click();
+      await expect(this.page.locator(SELECTORS.exportModal)).toHaveCount(0);
+    }
   }
 }

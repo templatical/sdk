@@ -164,17 +164,34 @@ export class EditorPage {
     await expect(this.page.locator(SELECTORS.blockToolbar)).toHaveCount(0);
   }
 
+  /** Duplicate the selected block and wait for the copy to render. */
   async duplicateSelectedBlock(): Promise<void> {
+    const before = await this.getBlocks().count();
     const actions = this.page.locator(SELECTORS.blockActions);
     await actions.getByRole("button", { name: /duplicate/i }).click();
+    // A section's copy brings its children, so the count can grow by more.
+    await expect
+      .poll(() => this.getBlocks().count(), { timeout: 5000 })
+      .toBeGreaterThan(before);
   }
 
+  /** Delete the selected block and wait for it to leave the canvas. */
   async deleteSelectedBlock(): Promise<void> {
+    const id = await this.page
+      .locator(SELECTORS.blockSelected)
+      .getAttribute("data-block-id");
+    if (!id) throw new Error("The selected block has no data-block-id");
     await this.page.locator(SELECTORS.blockDeleteBtn).click();
+    await expect(
+      this.page.locator(`${SELECTORS.block}[data-block-id="${id}"]`),
+    ).toHaveCount(0);
   }
 
+  /** Open a title or paragraph for editing and wait for its editable. */
   async doubleClickBlock(type: string): Promise<void> {
-    await this.getBlockByType(type).first().dblclick();
+    const block = this.getBlockByType(type).first();
+    await block.dblclick();
+    await block.locator('[contenteditable="true"]').waitFor();
   }
 
   // --- Text editing ---
@@ -526,9 +543,7 @@ export class EditorPage {
     colIndex: number = 0,
   ): Promise<void> {
     await this.hoverSidebar();
-    const section = this.page.locator(blockByType("section")).nth(sectionIndex);
     const target = this.getSectionColumn(sectionIndex, colIndex);
-    const countBefore = await section.locator(SELECTORS.block).count();
 
     const existingBlocks = this.getSectionColumnBlocks(sectionIndex, colIndex);
     const existingCount = await existingBlocks.count();
@@ -570,51 +585,31 @@ export class EditorPage {
     }
 
     await this.pointerDriveFromPalette(blockType, targetPoint);
+    // Counted in the requested column: a drop that lands in a sibling column
+    // grows the section by one too.
     await expect
-      .poll(() => section.locator(SELECTORS.block).count(), { timeout: 5000 })
-      .toBe(countBefore + 1);
+      .poll(() => existingBlocks.count(), { timeout: 5000 })
+      .toBe(existingCount + 1);
   }
 
   /**
-   * Reorder a block by dragging its handle onto another block.
-   *
-   * Sortable.js on the canvas listens to pointer events, not native HTML5
-   * drag, and needs multiple intermediate mousemove events to trigger a
-   * swap. Playwright's `dragTo` emits only two moves, which isn't enough —
-   * so we drive the mouse manually in steps.
+   * Move the block at `fromIndex` (in `getBlockIds()` order) beside the block
+   * at `toIndex`: after it when moving down, before it when moving up. Drives
+   * `dragBlockByGrip` with id-based locators, so the drop line shifting the
+   * layout mid-drag can't retarget either block.
    */
   async reorderBlock(fromIndex: number, toIndex: number): Promise<void> {
-    const fromBlock = this.getBlocks().nth(fromIndex);
-    await fromBlock.click();
-    await this.page.locator(SELECTORS.blockSelected).waitFor();
+    const ids = await this.getBlockIds();
+    const fromId = ids[fromIndex];
+    const toId = ids[toIndex];
+    if (!fromId || !toId)
+      throw new Error(`No block at index ${!fromId ? fromIndex : toIndex}`);
 
-    const fromId = await fromBlock.getAttribute("data-block-id");
-    if (!fromId) throw new Error(`Block #${fromIndex} has no data-block-id`);
-
-    const handle = fromBlock.locator(SELECTORS.blockDragHandle).first();
-    await handle.waitFor();
-
-    const handleBox = await handle.boundingBox();
-    const toBox = await this.getBlocks().nth(toIndex).boundingBox();
-    if (!handleBox || !toBox) throw new Error("Drag bounds unavailable");
-
-    const startX = handleBox.x + handleBox.width / 2;
-    const startY = handleBox.y + handleBox.height / 2;
-    const endX = toBox.x + toBox.width / 2;
-    // Aim past the target's center so Sortable swaps in the intended direction.
-    const endY = toIndex > fromIndex ? toBox.y + toBox.height - 4 : toBox.y + 4;
-
-    await this.page.mouse.move(startX, startY);
-    await this.page.mouse.down();
-    const steps = 20;
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps;
-      await this.page.mouse.move(
-        startX + (endX - startX) * t,
-        startY + (endY - startY) * t,
-      );
-    }
-    await this.page.mouse.up();
+    await this.dragBlockByGrip(
+      this.page.locator(`${SELECTORS.block}[data-block-id="${fromId}"]`),
+      this.page.locator(`${SELECTORS.block}[data-block-id="${toId}"]`),
+      toIndex > fromIndex ? "after" : "before",
+    );
 
     await expect
       .poll(async () => (await this.getBlockIds()).indexOf(fromId), {
@@ -731,6 +726,8 @@ export class EditorPage {
     if (!gripBox) throw new Error("Drag grip bounds unavailable");
     const startX = gripBox.x + gripBox.width / 2;
     const startY = gripBox.y + gripBox.height / 2;
+    const blockId = await block.getAttribute("data-block-id");
+    if (!blockId) throw new Error("Dragged block has no data-block-id");
 
     // The canvas and section columns both run `invertSwap` with
     // `invertedSwapThreshold: 0.65`, which makes the outer 32.5% at each end
@@ -746,21 +743,68 @@ export class EditorPage {
 
     await this.page.mouse.move(startX, startY);
     await this.page.mouse.down();
-    // Clears Sortable's drag-start threshold.
-    await this.page.mouse.move(startX + 4, startY + 4);
-    const first = await aim();
-    await this.page.mouse.move(first.x, first.y, { steps: 30 });
-    await expect(async () => {
-      const point = await aim();
-      await this.page.mouse.move(point.x, point.y, { steps: 5 });
-      expect(
-        await this.dropLineSide(target),
-        "drop line beside the target",
-      ).toBe(position);
-    }).toPass({ timeout: 5000 });
+    // Sortable has no cancel gesture, so a failed aim still releases (and
+    // commits wherever the line is) rather than leaving the button held for
+    // the next step on this page.
+    try {
+      // Clears Sortable's drag-start threshold.
+      await this.page.mouse.move(startX + 4, startY + 4);
+      const first = await aim();
+      await this.page.mouse.move(first.x, first.y, { steps: 30 });
+      await expect(async () => {
+        const point = await aim();
+        await this.page.mouse.move(point.x, point.y, { steps: 5 });
+        expect(
+          await this.dropLineSide(target),
+          "drop line beside the target",
+        ).toBe(position);
+      }).toPass({ timeout: 5000 });
 
-    await options.beforeDrop?.();
-    await this.page.mouse.up();
+      await options.beforeDrop?.();
+    } finally {
+      await this.page.mouse.up();
+    }
+
+    await expect
+      .poll(() => this.blockSide(target, blockId), { timeout: 5000 })
+      .toBe(position);
+  }
+
+  /**
+   * Which side of `target` the block `id` sits on, when the two are adjacent
+   * items of one list (the canvas or a section column); otherwise null.
+   */
+  private async blockSide(
+    target: Locator,
+    id: string,
+  ): Promise<"before" | "after" | null> {
+    return target.evaluate((el, sourceId) => {
+      const targetId = el.getAttribute("data-block-id");
+      const idOf = (item: Element) =>
+        item.hasAttribute("data-block-id")
+          ? item.getAttribute("data-block-id")
+          : (item
+              .querySelector("[data-block-id]")
+              ?.getAttribute("data-block-id") ?? null);
+      // Climb from the target through the items named by it; the first list
+      // that also holds the source as an item is the one to read.
+      for (
+        let item: Element | null = el;
+        item?.parentElement && idOf(item) === targetId;
+        item = item.parentElement
+      ) {
+        const order = Array.from(item.parentElement.children)
+          .filter((child) => !child.classList.contains("sortable-fallback"))
+          .map(idOf);
+        const at = order.indexOf(targetId);
+        const from = order.indexOf(sourceId);
+        if (from < 0) continue;
+        if (from === at - 1) return "before";
+        if (from === at + 1) return "after";
+        return null;
+      }
+      return null;
+    }, id);
   }
 
   /**
@@ -814,60 +858,77 @@ export class EditorPage {
   // --- Viewport & toggles ---
 
   async switchViewport(name: "Desktop" | "Mobile"): Promise<void> {
-    const selector =
-      name === "Desktop" ? SELECTORS.viewportDesktop : SELECTORS.viewportMobile;
+    const radio = this.page.locator(
+      name === "Desktop" ? SELECTORS.viewportDesktop : SELECTORS.viewportMobile,
+    );
+    // Already there: nothing animates, so there is nothing to wait for.
+    if ((await radio.getAttribute("aria-checked")) === "true") return;
+
     // Arm a transitionend listener before the click so we catch the exact
     // settled frame. Canvas.vue animates `width` with a 300ms spring-bounce
     // curve — polling for "width changed" fires mid-flight and returns an
     // overshoot value. The wrapper lives inside the editor's shadow root
     // when shadowDom is enabled, so look through every container's shadow
-    // root first; fall back to a document query for light-DOM mounts.
-    // Fallback timeout covers the same-viewport no-op case where no
-    // transition runs (and the listener never fires).
-    const settled = this.page.evaluate((testId) => {
-      return new Promise<void>((resolve) => {
-        let el: Element | null = document.querySelector(
-          `[data-testid="${testId}"]`,
-        );
-        if (!el) {
-          // Walk every host element with an open shadow root looking for
-          // the wrapper. Avoids hard-coding the editor container's
-          // testid in this helper.
-          const hosts = Array.from(document.querySelectorAll("*")).filter(
-            (n): n is HTMLElement => n instanceof HTMLElement && !!n.shadowRoot,
+    // root first; fall back to a document query for light-DOM mounts. The
+    // flag lives on `window` so the wait below starts after the click.
+    await this.page.evaluate((testId) => {
+      const flags = window as unknown as { __pgViewportSettled?: boolean };
+      flags.__pgViewportSettled = false;
+      let el: Element | null = document.querySelector(
+        `[data-testid="${testId}"]`,
+      );
+      if (!el) {
+        for (const host of Array.from(document.querySelectorAll("*"))) {
+          const inside = host.shadowRoot?.querySelector(
+            `[data-testid="${testId}"]`,
           );
-          for (const host of hosts) {
-            const inside = host.shadowRoot!.querySelector(
-              `[data-testid="${testId}"]`,
-            );
-            if (inside) {
-              el = inside;
-              break;
-            }
+          if (inside) {
+            el = inside;
+            break;
           }
         }
-        if (!el) return resolve();
-        const done = () => {
-          el!.removeEventListener("transitionend", handler);
-          resolve();
-        };
-        const handler = (e: Event) => {
-          if ((e as TransitionEvent).propertyName === "width") done();
-        };
-        el.addEventListener("transitionend", handler);
-        setTimeout(done, 600);
-      });
+      }
+      if (!el) {
+        flags.__pgViewportSettled = true;
+        return;
+      }
+      const handler = (e: Event) => {
+        if ((e as TransitionEvent).propertyName !== "width") return;
+        el!.removeEventListener("transitionend", handler);
+        flags.__pgViewportSettled = true;
+      };
+      el.addEventListener("transitionend", handler);
     }, "canvas-wrapper");
-    await this.page.locator(selector).click();
-    await settled;
+    await radio.click();
+    await expect(radio).toHaveAttribute("aria-checked", "true");
+    await expect
+      .poll(() =>
+        this.page.evaluate(
+          () =>
+            (window as unknown as { __pgViewportSettled?: boolean })
+              .__pgViewportSettled === true,
+        ),
+      )
+      .toBe(true);
   }
 
   async toggleDarkMode(): Promise<void> {
-    await this.page.locator(SELECTORS.darkModeToggle).click();
+    await this.clickPressedToggle(SELECTORS.darkModeToggle);
   }
 
   async togglePreview(): Promise<void> {
-    await this.page.locator(SELECTORS.previewToggle).click();
+    await this.clickPressedToggle(SELECTORS.previewToggle);
+  }
+
+  /** Click an `aria-pressed` toggle and wait for it to report the flip. */
+  private async clickPressedToggle(selector: string): Promise<void> {
+    const toggle = this.page.locator(selector);
+    const pressed = await toggle.getAttribute("aria-pressed");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute(
+      "aria-pressed",
+      pressed === "true" ? "false" : "true",
+    );
   }
 
   async getCanvasWrapperWidth(): Promise<number> {
@@ -880,6 +941,7 @@ export class EditorPage {
 
   async clickBack(): Promise<void> {
     await this.page.locator(SELECTORS.backButton).click();
+    await this.page.locator(SELECTORS.catalogScreen).waitFor();
   }
 
   /** Pick a playground theme through the header's settings menu. */
@@ -888,11 +950,6 @@ export class EditorPage {
     await this.page.locator(themeOption(theme)).click();
     await this.page.keyboard.press("Escape");
     await expect(this.page.locator(SELECTORS.hostSettingsPanel)).toHaveCount(0);
-  }
-
-  async openConfig(): Promise<void> {
-    await this.page.locator(SELECTORS.configButton).click();
-    await this.page.locator('[role="dialog"]').first().waitFor();
   }
 
   async openExport(): Promise<void> {
