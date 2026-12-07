@@ -245,16 +245,21 @@ export function customBlockCanvas(): TemplateContent {
   return content;
 }
 
+/** Cancels the chooser on screen, from whichever editor opened it. */
+let cancelOpenChooser: (() => void) | null = null;
+
 /**
  * Consumer-owned merge-tag chooser. Mounts on `document.body` so it stays
  * outside the editor shadow tree — same contract as the leftover App.vue modal.
+ * One chooser shows at a time: a newer request settles the open one as
+ * cancelled, so no insertion stays pending behind it.
  */
 export function createOnRequestMergeTag(
   tags: MergeTag[],
 ): () => Promise<MergeTag | null> {
   return () =>
     new Promise((resolve) => {
-      document.querySelector("[data-merge-tag-on-request]")?.remove();
+      cancelOpenChooser?.();
 
       const backdrop = document.createElement("div");
       backdrop.setAttribute("data-merge-tag-on-request", "");
@@ -262,10 +267,13 @@ export function createOnRequestMergeTag(
         "position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:10000";
 
       const finish = (tag: MergeTag | null) => {
+        if (cancelOpenChooser === cancel) cancelOpenChooser = null;
         window.removeEventListener("keydown", onKey);
         backdrop.remove();
         resolve(tag);
       };
+      const cancel = () => finish(null);
+      cancelOpenChooser = cancel;
 
       const onKey = (event: KeyboardEvent) => {
         if (event.key === "Escape") finish(null);

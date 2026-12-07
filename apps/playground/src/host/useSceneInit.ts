@@ -2,7 +2,7 @@ import { init, unmount as unmountEditor } from "@templatical/editor";
 import type { TemplaticalEditor } from "@templatical/editor";
 import type { MergeTag } from "@templatical/types";
 import { overlayTemplateSettings } from "./hostOverlays";
-import { compileMjmlDemo } from "./providers";
+import { compileMjmlDemo, storedTemplateIdFor } from "./providers";
 import { resolveShadowDom } from "./shadowMode";
 import {
   fetchShare,
@@ -42,11 +42,18 @@ export async function mountScene(
     // `?shadowDom=` must still win over a scene's own value.
     shadowDom: resolveShadowDom(config.shadowDom),
   });
-  if (scene.open) {
+  // A share opens its own content. `scene.open` can load a stored or shared
+  // (collaboration) template over it, so a share skips it and is created as
+  // a template of its own where the store allows.
+  if (scene.open && !shareId) {
     await scene.open(editor, ctx);
   } else if (typeof config.templates?.create === "function") {
+    // Coming back to a setup resumes the template saved there; creating it
+    // again would overwrite saved edits and strand comments on old block ids.
+    const storedId = shareId ? null : storedTemplateIdFor(config.templates);
     try {
-      await editor.create({ name: scene.title });
+      if (storedId) await editor.load(storedId);
+      else await editor.create({ name: scene.title });
     } catch {
       // Read-only store, or attach failed — the canvas still edits.
     }

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef, watch } from "vue";
+import { computed, onUnmounted, watch } from "vue";
 import { ChevronDown, Upload } from "@lucide/vue";
 import { useFileDialog } from "@vueuse/core";
 import type { TemplaticalEditor } from "@templatical/editor";
 import {
   convertImportSourceWithReport,
-  type ImportResult,
   type ImportReportEntry,
 } from "@/host/importConvert";
+import { createImportRunner } from "@/host/importRunner";
 import { loadImportSample } from "@/scenes/import/samples";
 import { usePlaygroundI18n } from "@/i18n";
 import {
@@ -22,12 +22,6 @@ const props = defineProps<{
 }>();
 
 const { t } = usePlaygroundI18n();
-const source = ref("");
-const error = ref("");
-const open = ref(true);
-const converting = ref(false);
-const report = shallowRef<ImportResult["report"] | null>(null);
-const reportOpen = ref(false);
 
 const statuses = [
   "converted",
@@ -67,18 +61,6 @@ const kind = computed((): ImportKind | undefined => {
   const id = props.sceneId as ImportSceneId;
   return IMPORT_KIND_BY_ID[id];
 });
-
-watch(
-  () => props.sceneId,
-  () => {
-    source.value = "";
-    error.value = "";
-    open.value = true;
-    converting.value = false;
-    report.value = null;
-    reportOpen.value = false;
-  },
-);
 
 const TEXTAREA_TESTID: Record<ImportKind, string> = {
   unlayer: "import-textarea-unlayer",
@@ -162,6 +144,29 @@ function copyFor(current: ImportKind) {
 
 const copy = computed(() => (kind.value ? copyFor(kind.value) : null));
 
+const {
+  source,
+  error,
+  open,
+  converting,
+  report,
+  reportOpen,
+  invalidate,
+  reset,
+  runConvert,
+  trySample,
+  fillAndConvert,
+} = createImportRunner({
+  kind: () => kind.value,
+  emptyError: () => copy.value?.emptyError,
+  editor: () => props.editor,
+  convert: convertImportSourceWithReport,
+  loadSample: loadImportSample,
+});
+
+watch(() => props.sceneId, reset);
+watch(() => props.editor, invalidate);
+
 function dismiss(): void {
   open.value = false;
   error.value = "";
@@ -192,40 +197,8 @@ watch(
 
 onUnmounted(() => {
   window.removeEventListener("keydown", onKeydown);
+  invalidate();
 });
-
-async function runConvert(): Promise<void> {
-  const current = kind.value;
-  if (!current || !copy.value) return;
-  const raw = source.value.trim();
-  if (!raw) {
-    error.value = copy.value.emptyError;
-    return;
-  }
-  if (!props.editor) return;
-  error.value = "";
-  converting.value = true;
-  try {
-    const { content, report: importReport } =
-      await convertImportSourceWithReport(current, raw);
-    props.editor.setContent(content);
-    report.value = importReport;
-    reportOpen.value = false;
-    open.value = false;
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
-  } finally {
-    converting.value = false;
-  }
-}
-
-/** One click from an empty box to a converted email: fill it, then import. */
-async function trySample(): Promise<void> {
-  const current = kind.value;
-  if (!current) return;
-  source.value = await loadImportSample(current);
-  await runConvert();
-}
 
 const { open: openImportFile, onChange: onImportFileChange } = useFileDialog({
   accept: ".json,.html,.htm,.mjml",
@@ -235,8 +208,7 @@ const { open: openImportFile, onChange: onImportFileChange } = useFileDialog({
 onImportFileChange(async (files) => {
   const file = files?.[0];
   if (!file) return;
-  source.value = await file.text();
-  await runConvert();
+  await fillAndConvert(file.text());
 });
 </script>
 

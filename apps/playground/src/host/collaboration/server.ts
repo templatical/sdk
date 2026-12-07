@@ -275,9 +275,16 @@ export class SharedCollaborationServer {
     this.broadcastMembers(state, sessionId);
   }
 
-  heartbeat(templateId: string, sessionId: string): void {
+  /**
+   * Keeps a member present. False when the session already lapsed (its tab
+   * stopped sending heartbeats for longer than `MEMBER_TTL_MS`, e.g. while
+   * throttled in the background): it gets no broadcasts until it joins again.
+   */
+  heartbeat(templateId: string, sessionId: string): boolean {
     const member = this.templates.get(templateId)?.members.get(sessionId);
-    if (member) member.seenAt = this.now();
+    if (!member) return false;
+    member.seenAt = this.now();
+    return true;
   }
 
   /** Let sessions that stopped sending heartbeats go, and expired locks lapse. */

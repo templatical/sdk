@@ -16,9 +16,14 @@ it("passes the active language to both Export dialog render methods", () => {
     new URL("../src/host/ExportModal.vue", import.meta.url),
     "utf8",
   );
-  expect(source).toContain("locale: props.editor.getLocale()");
-  expect(source).toMatch(
-    /toHtml\(\{\s*locale: props\.editor\.getLocale\(\),?\s*\}\)/,
+  // The HTML compile lives in exportHtml.ts, behind the dialog's editor.
+  const compile = readFileSync(
+    new URL("../src/host/exportHtml.ts", import.meta.url),
+    "utf8",
+  );
+  expect(source).toContain("createExportHtml(() => props.editor,");
+  expect(compile).toMatch(
+    /toHtml\(\{\s*locale: editor\.getLocale\(\),?\s*\}\)/,
   );
   expect(source).toMatch(
     /toMjml\(\{\s*locale: props\.editor\.getLocale\(\),?\s*\}\)/,

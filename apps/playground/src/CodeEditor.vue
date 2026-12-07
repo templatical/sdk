@@ -1,23 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, inject, type Ref } from "vue";
-import {
-  EditorView,
-  keymap,
-  lineNumbers,
-  highlightActiveLine,
-  highlightActiveLineGutter,
-} from "@codemirror/view";
-import { EditorState, Compartment } from "@codemirror/state";
-import { json } from "@codemirror/lang-json";
-import { javascript } from "@codemirror/lang-javascript";
-import { defaultKeymap, indentWithTab } from "@codemirror/commands";
+import { EditorView } from "@codemirror/view";
+import { EditorState, Compartment, Transaction } from "@codemirror/state";
 import {
   syntaxHighlighting,
   defaultHighlightStyle,
-  foldGutter,
-  bracketMatching,
 } from "@codemirror/language";
-import { closeBrackets } from "@codemirror/autocomplete";
+import { codeEditorExtensions } from "@/codeEditorExtensions";
 import { oneDark } from "@codemirror/theme-one-dark";
 
 const isDark = inject<Ref<boolean>>("isDark", ref(false));
@@ -53,26 +42,12 @@ onMounted(() => {
     state: EditorState.create({
       doc: props.modelValue,
       extensions: [
-        lineNumbers(),
-        highlightActiveLine(),
-        highlightActiveLineGutter(),
-        foldGutter(),
-        bracketMatching(),
-        closeBrackets(),
-        props.language === "javascript"
-          ? javascript({ typescript: true })
-          : json(),
+        ...codeEditorExtensions({
+          language: props.language,
+          readOnly: props.readOnly,
+          ariaLabel: props.ariaLabel,
+        }),
         themeConf.of(getThemeExtension(isDark.value)),
-        EditorState.readOnly.of(props.readOnly),
-        EditorView.editable.of(!props.readOnly),
-        keymap.of([...defaultKeymap, indentWithTab]),
-        ...(props.ariaLabel
-          ? [
-              EditorView.contentAttributes.of({
-                "aria-label": props.ariaLabel,
-              }),
-            ]
-          : []),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             skipUpdate = true;
@@ -99,8 +74,11 @@ watch(
     if (!view || skipUpdate) return;
     const current = view.state.doc.toString();
     if (newValue !== current) {
+      // A new value from the parent (another export tab) isn't an edit, so
+      // Undo must not step back into it.
       view.dispatch({
         changes: { from: 0, to: current.length, insert: newValue },
+        annotations: Transaction.addToHistory.of(false),
       });
     }
   },
