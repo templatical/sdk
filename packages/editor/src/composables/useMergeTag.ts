@@ -27,6 +27,7 @@ import {
   ON_REQUEST_MERGE_TAG_KEY,
   TRANSLATIONS_KEY,
 } from "../keys";
+import { trackRequesting } from "../utils/trackRequesting";
 
 export interface UseMergeTagReturn {
   /**
@@ -171,22 +172,12 @@ export function useMergeTag(): UseMergeTagReturn {
     context?: MergeTagRequestContext,
   ): Promise<MergeTag | null> {
     if (onRequestMergeTag) {
-      isRequesting.value = true;
-      try {
-        return await onRequestMergeTag(context);
-      } finally {
-        isRequesting.value = false;
-      }
+      return trackRequesting(isRequesting, () => onRequestMergeTag(context));
     }
     if (mergeTags.value.length > 0 && picker) {
-      isRequesting.value = true;
-      try {
-        return await picker.open(mergeTags.value, {
-          current: context?.current,
-        });
-      } finally {
-        isRequesting.value = false;
-      }
+      return trackRequesting(isRequesting, () =>
+        picker.open(mergeTags.value, { current: context?.current }),
+      );
     }
     return null;
   }

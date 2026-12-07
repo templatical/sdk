@@ -9,6 +9,7 @@ import {
   MERGE_TAG_SYNTAX_KEY,
   ON_REQUEST_LOGIC_TAG_KEY,
 } from "../keys";
+import { trackRequesting } from "../utils/trackRequesting";
 import type { LogicTagPickerResult } from "./useLogicTagPicker";
 
 export interface UseLogicTagReturn {
@@ -64,20 +65,12 @@ export function useLogicTag(): UseLogicTagReturn {
    */
   async function requestLogicTag(): Promise<LogicTagPickerResult | null> {
     if (onRequest) {
-      isRequesting.value = true;
-      try {
-        return await onRequest();
-      } finally {
-        isRequesting.value = false;
-      }
+      return trackRequesting(isRequesting, () => onRequest());
     }
     if (picker && hasStaticLogic) {
-      isRequesting.value = true;
-      try {
-        return await picker.open(logicTags, logicPairs);
-      } finally {
-        isRequesting.value = false;
-      }
+      return trackRequesting(isRequesting, () =>
+        picker.open(logicTags, logicPairs),
+      );
     }
     return null;
   }
