@@ -166,14 +166,12 @@ class FakeEventSource {
   }
 }
 
+/** A fake response: a body, or `json` to control how the body reads. */
+type Answer = { status: number; body?: unknown; json?: () => Promise<unknown> };
+
 describe("the collaboration client sample", () => {
   async function mount(
-    respond: (
-      url: string,
-      options: RequestInit,
-    ) =>
-      | { status: number; body: unknown }
-      | Promise<{ status: number; body: unknown }>,
+    respond: (url: string, options: RequestInit) => Answer | Promise<Answer>,
   ) {
     FakeEventSource.instances = [];
     const requests: { url: string; options: RequestInit }[] = [];
@@ -186,8 +184,12 @@ describe("the collaboration client sample", () => {
         signal?.addEventListener("abort", () => reject(signal.reason), {
           once: true,
         });
-        Promise.resolve(respond(url, options)).then(({ status, body }) =>
-          resolve({ ok: status < 400, status, json: async () => body }),
+        Promise.resolve(respond(url, options)).then((answer) =>
+          resolve({
+            ok: answer.status < 400,
+            status: answer.status,
+            json: answer.json ?? (async () => answer.body),
+          }),
         );
       });
     const load = vi.fn(async () => {});
@@ -390,6 +392,27 @@ describe("the collaboration client sample", () => {
       ["connected"],
       ["offline"],
     ]);
+  });
+
+  it("fails the join when the stream closes while the /join body is still being read", async () => {
+    const { collaboration } = await mount((_url, options) => ({
+      status: 200,
+      // The headers are in; the body reads until the request is aborted.
+      json: () =>
+        new Promise((_resolve, reject) =>
+          options.signal!.addEventListener(
+            "abort",
+            () => reject(options.signal!.reason),
+            { once: true },
+          ),
+        ),
+    }));
+    const joining = joinOpen(collaboration, "tpl_123", session(), handlers());
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    const [events] = FakeEventSource.instances;
+    events.readyState = FakeEventSource.CLOSED;
+    events.onerror!();
+    await expect(joining).rejects.toThrow("The event stream closed.");
   });
 
   it("closes the stream and cancels /join when the editor aborts while it is pending", async () => {

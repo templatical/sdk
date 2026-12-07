@@ -137,6 +137,58 @@ describe("join's abort signal", () => {
     expect(leave).toHaveBeenCalledTimes(1);
   });
 
+  /**
+   * A provider whose joins each return their own `leave` (or `shared`), with
+   * the second join — a reconnect's — held until `answer`.
+   */
+  function reconnectRace(shared?: () => void) {
+    const provider = server.provider("Ada");
+    const join = provider.join.bind(provider);
+    const sessions: CollaborationJoinSession[] = [];
+    const leaves = [vi.fn(), vi.fn()];
+    const held = gate();
+    vi.spyOn(provider, "join").mockImplementation(
+      async (...args): Promise<CollaborationJoin> => {
+        const index = sessions.push(args[1]) - 1;
+        if (index === 1) await held.wait;
+        const joined = await join(...args);
+        return { ...joined, leave: shared ?? leaves[index] };
+      },
+    );
+    return { provider, sessions, leaves, answer: held.open };
+  }
+
+  /** Drop the connection and bring it back, so the editor re-joins. */
+  function reconnect(client: Awaited<ReturnType<typeof openClient>>) {
+    client.handlers().onConnectionChange("reconnecting");
+    client.handlers().onConnectionChange("connected");
+  }
+
+  it("leaves a reconnect's result that arrives after the editor closed", async () => {
+    const { provider, sessions, leaves, answer } = reconnectRace();
+    const client = await openClient(server, "Ada", { provider });
+    reconnect(client);
+    expect(sessions).toHaveLength(2);
+    client.collaboration.destroy();
+    expect(sessions[1].signal.aborted).toBe(true);
+    expect(leaves[0]).toHaveBeenCalledTimes(1);
+    answer();
+    await settle();
+    expect(leaves[1]).toHaveBeenCalledTimes(1);
+    expect(leaves[0]).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves once when a reconnect's result shares the leave already called", async () => {
+    const shared = vi.fn();
+    const { provider, answer } = reconnectRace(shared);
+    const client = await openClient(server, "Ada", { provider });
+    reconnect(client);
+    client.collaboration.destroy();
+    answer();
+    await settle();
+    expect(shared).toHaveBeenCalledTimes(1);
+  });
+
   it("reports a rejected join while the template is still open", async () => {
     const { provider, fail } = heldJoin();
     const client = await openClient(server, "Ada", { provider });

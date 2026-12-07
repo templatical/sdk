@@ -16,8 +16,9 @@ async function api(url: string, options: RequestInit = {}) {
       ...(options.headers as Record<string, string>),
     },
   });
+  // An unreadable success body is a failure, never empty state.
+  if (response.ok) return response.json();
   const body = await response.json().catch(() => ({}));
-  if (response.ok) return body;
   throw Object.assign(new Error(body.message ?? `HTTP ${response.status}`), {
     statusCode: response.status,
     code: body.code,

@@ -263,6 +263,8 @@ interface Session {
   gapTimer: ReturnType<typeof setTimeout> | null;
   catchingUp: Promise<void> | null;
   leave: (() => void) | null;
+  /** The `leave` retirement called, so a late result sharing it isn't left twice. */
+  left: (() => void) | null;
   /** One per `join` call still unanswered; retiring the session aborts them. */
   joins: Set<AbortController>;
   retired: boolean;
@@ -1032,7 +1034,9 @@ export function useCollaboration(
         (joined) => {
           session.joins.delete(abort);
           if (session.retired || session !== active) {
-            if (!refresh) joined.leave();
+            // A reconnect's result may hold a new subscription; one that
+            // shares the leave retirement already called is left once.
+            if (joined.leave !== session.left) joined.leave();
             return;
           }
           session.leave = joined.leave;
@@ -1067,6 +1071,7 @@ export function useCollaboration(
       gapTimer: null,
       catchingUp: null,
       leave: null,
+      left: null,
       joins: new Set(),
       retired: false,
       recovering: false,
@@ -1086,8 +1091,7 @@ export function useCollaboration(
   function retire(session: Session): void {
     session.retired = true;
     clearGapTimer(session);
-    session.leave?.();
-    session.leave = null;
+    leaveSession(session);
     for (const join of session.joins) join.abort();
     session.joins.clear();
     rejectWaiters(session, new Error("[Templatical] The template was closed."));
@@ -1391,8 +1395,15 @@ export function useCollaboration(
       held = null;
       stopRenewing();
     }
-    active?.leave?.();
-    if (active) active.leave = null;
+    if (active) leaveSession(active);
+  }
+
+  /** Call the session's `leave` once, remembering it for a late join result. */
+  function leaveSession(session: Session): void {
+    if (!session.leave) return;
+    session.left = session.leave;
+    session.leave = null;
+    session.left();
   }
 
   // --- History ---------------------------------------------------------------
