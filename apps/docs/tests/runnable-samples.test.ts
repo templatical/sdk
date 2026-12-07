@@ -171,15 +171,25 @@ describe("the collaboration client sample", () => {
     respond: (
       url: string,
       options: RequestInit,
-    ) => { status: number; body: unknown },
+    ) =>
+      | { status: number; body: unknown }
+      | Promise<{ status: number; body: unknown }>,
   ) {
     FakeEventSource.instances = [];
     const requests: { url: string; options: RequestInit }[] = [];
-    const fetch = async (url: string, options: RequestInit = {}) => {
-      requests.push({ url, options });
-      const { status, body } = respond(url, options);
-      return { ok: status < 400, status, json: async () => body };
-    };
+    // Rejects with the signal's reason once it aborts, as fetch does.
+    const fetch = (url: string, options: RequestInit = {}) =>
+      new Promise((resolve, reject) => {
+        requests.push({ url, options });
+        const { signal } = options;
+        if (signal?.aborted) return reject(signal.reason);
+        signal?.addEventListener("abort", () => reject(signal.reason), {
+          once: true,
+        });
+        Promise.resolve(respond(url, options)).then(({ status, body }) =>
+          resolve({ ok: status < 400, status, json: async () => body }),
+        );
+      });
     const load = vi.fn(async () => {});
     let config: any;
     await runSnippet(
@@ -274,7 +284,7 @@ describe("the collaboration client sample", () => {
             "Content-Type": "application/json",
             "X-Session-Id": "s1",
           },
-          signal: abort.signal,
+          signal: expect.any(AbortSignal),
         },
       },
     ]);
@@ -338,6 +348,68 @@ describe("the collaboration client sample", () => {
     await expect(joining).rejects.toThrow("The event stream closed.");
     expect(requests).toEqual([]);
     expect(given.onConnectionChange.mock.calls).toEqual([["offline"]]);
+  });
+
+  it("rejects without opening a stream when the join is already aborted", async () => {
+    const { collaboration, requests } = await mount(() => ok());
+    const abort = new AbortController();
+    abort.abort(new Error("closed"));
+    await expect(
+      collaboration.join("tpl_123", session(abort), handlers()),
+    ).rejects.toThrow("closed");
+    expect(FakeEventSource.instances).toEqual([]);
+    expect(requests).toEqual([]);
+  });
+
+  it("fails a pending /join when the browser gives up on the stream after it opened", async () => {
+    let answer = () => {};
+    const { collaboration, requests } = await mount(
+      () =>
+        new Promise((resolve) => {
+          answer = () =>
+            resolve({
+              status: 200,
+              body: { revision: 4, locks: [], members: [] },
+            });
+        }),
+    );
+    const given = handlers();
+    const joining = joinOpen(collaboration, "tpl_123", session(), given);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(requests.map((request) => request.url)).toEqual([
+      "/api/templates/tpl_123/join",
+    ]);
+    const [events] = FakeEventSource.instances;
+    events.readyState = FakeEventSource.CLOSED;
+    events.onerror!();
+    answer();
+    await expect(joining).rejects.toThrow("The event stream closed.");
+    expect((requests[0].options.signal as AbortSignal).aborted).toBe(true);
+    expect(given.onConnectionChange.mock.calls).toEqual([
+      ["connected"],
+      ["offline"],
+    ]);
+  });
+
+  it("closes the stream and cancels /join when the editor aborts while it is pending", async () => {
+    const { collaboration, requests } = await mount(
+      () => new Promise(() => {}),
+    );
+    const abort = new AbortController();
+    const joining = joinOpen(
+      collaboration,
+      "tpl_123",
+      session(abort),
+      handlers(),
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(requests).toHaveLength(1);
+    abort.abort(new Error("closed"));
+    await expect(joining).rejects.toThrow("closed");
+    expect(FakeEventSource.instances[0].closed).toBe(true);
+    expect((requests[0].options.signal as AbortSignal).aborted).toBe(true);
   });
 
   it("closes the stream and skips the backend when the editor aborts the join", async () => {

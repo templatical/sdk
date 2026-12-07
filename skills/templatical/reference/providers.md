@@ -40,9 +40,10 @@ fires from the editor after at least one top-level block lands on the canvas;
 `collaboration` is a session, not storage: `join`, `submit` and
 `operationsAfter`, plus `acquireLock` / `renewLock` / `releaseLock`, which are
 optional together (no lock methods, no locks). `join(templateId, { sessionId, signal }, handlers)`:
-the editor aborts `signal` when it closes the template before `join`
-resolves, so stop subscribing and reject; after that, `leave()` ends the
-subscription. It needs `templates`, whose
+the editor aborts `signal` when it closes the template before it has taken
+`join`'s result, so stop subscribing and reject. An abort can arrive just
+after `join` resolves, followed by `leave()`, so both must be safe together;
+after that, `leave()` alone ends the subscription. It needs `templates`, whose
 `load` must return the template's `revision`; with it every edit reaches the
 backend as an operation through `submit`, so `templates.save` receives only
 renames, and undo sends inverse operations the backend may refuse. The

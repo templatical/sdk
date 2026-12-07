@@ -91,7 +91,35 @@ describe("join's abort signal", () => {
     ]);
   });
 
-  it("never aborts a join that has resolved, and leaves it instead", async () => {
+  it("can abort a join that resolved before core took its result, and still leaves it", async () => {
+    const provider = server.provider("Ada");
+    const join = provider.join.bind(provider);
+    const sessions: CollaborationJoinSession[] = [];
+    const leave = vi.fn();
+    let destroy = () => {};
+    vi.spyOn(provider, "join").mockImplementation(
+      async (...args): Promise<CollaborationJoin> => {
+        sessions.push(args[1]);
+        const joined = await join(...args);
+        // The editor closes in the same turn the join resolves, before
+        // core's fulfilment handler runs.
+        queueMicrotask(() => destroy());
+        return { ...joined, leave };
+      },
+    );
+    const client = await openClient(server, "Ada", {
+      provider,
+      load: false,
+    });
+    destroy = () => client.collaboration.destroy();
+    await client.editor.load(server.templateId);
+    await settle();
+    expect(sessions[0].signal.aborted).toBe(true);
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(client.errors).toEqual([]);
+  });
+
+  it("never aborts a join after core has taken its result, and leaves it instead", async () => {
     const provider = server.provider("Ada");
     const join = provider.join.bind(provider);
     const sessions: CollaborationJoinSession[] = [];
