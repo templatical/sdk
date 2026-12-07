@@ -11,7 +11,7 @@ Die Pfade, Ereignisnamen und der Header `X-Session-Id` in diesem Beispiel sind s
 
 <<< @/snippets/collaboration-client.ts
 
-Dieses vollständige TypeScript-Beispiel benötigt `@templatical/editor` sowie ein Backend mit den Routen, die es aufruft. Server-Sent Events übertragen die Änderungen der anderen Sitzungen: `join` abonniert zuerst und fragt dann das Backend nach Revision, nicht abgelaufenen Sperren und Mitgliedern. Der Editor ruft `join` nach einer Wiederverbindung erneut auf, ein zweiter Aufruf ersetzt also das Abonnement. `releaseLock` nutzt `fetch` mit `keepalive`, damit die Anfrage das Schließen der Seite übersteht.
+Dieses vollständige TypeScript-Beispiel benötigt `@templatical/editor` sowie ein Backend mit den Routen, die es aufruft. Server-Sent Events übertragen die Änderungen der anderen Sitzungen: `join` abonniert zuerst und wartet, bis der Stream offen ist, dann fragt es das Backend nach Revision, nicht abgelaufenen Sperren und Mitgliedern. Gibt der Browser den Stream auf, bevor `/join` antwortet, schlägt der Beitritt fehl. Beginnt ein Beitritt, während ein früherer noch auf seinen Stream wartet, weil der Editor das Template gewechselt hat, schließt er diesen Stream und bricht dessen Beitritt ab, ohne das Backend zu fragen. Wird der Editor zerstört, während der Stream noch verbindet, versucht dieser es weiter, bis er sich öffnet oder die Seite geschlossen wird, denn der Editor ruft `leave()` nur für einen Beitritt auf, der geantwortet hat. Der Editor ruft `join` nach einer Wiederverbindung erneut auf, ein zweiter Aufruf ersetzt also das Abonnement. `releaseLock` nutzt `fetch` mit `keepalive`, damit die Anfrage das Schließen der Seite übersteht.
 
 `api` ist der Fetch-Helfer des Beispiels: Eine abgelehnte Anfrage schlägt mit dem HTTP-Status als `statusCode` sowie `code`, `holder` und `holders` der Antwort fehl (siehe [Ablehnungen](#ablehnungen)), weil ein fehlender Status als Netzwerkfehler zählt und die Anfrage erneut versucht wird.
 
@@ -39,6 +39,8 @@ Die Deklarationen geben alle Felder, optionale Werte und Nullbarkeit an. `Operat
 ### `join`
 
 Wird aufgerufen, wenn ein Template geladen ist, mit der Sitzungs-ID dieses Editors (einer UUID, die der Editor erzeugt). Abonnieren Sie die Events des Templates und antworten Sie dann mit seiner aktuellen Revision, den nicht abgelaufenen Sperren und allen, die es geöffnet haben, diese Sitzung eingeschlossen. Rufen Sie für alles, was danach passiert, die Handler auf; `leave()` beendet das.
+
+Ein abgelehntes `join` erreicht `onError`, und der Editor wiederholt es nicht.
 
 Nach einem Reconnect wird `join` für dasselbe Template erneut aufgerufen: Antworten Sie mit frischem Zustand, ohne doppelt zu abonnieren. Rufen Sie `onConnectionChange` auf, wenn Ihre Echtzeitverbindung abbricht und zurückkommt; bei `connected` tritt der Editor erneut bei und holt auf.
 

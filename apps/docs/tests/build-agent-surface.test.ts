@@ -211,6 +211,72 @@ describe("collectPages", () => {
     }
   });
 
+  describe("frontmatter", () => {
+    function collectOne(source: string) {
+      const srcDir = mkdtempSync(join(tmpdir(), "agent-surface-frontmatter-"));
+      writeFileSync(join(srcDir, "page.md"), source);
+      try {
+        return collectPages(srcDir);
+      } finally {
+        rmSync(srcDir, { recursive: true, force: true });
+      }
+    }
+
+    it("reads a page with CRLF line endings", () => {
+      const [page] = collectOne(
+        "---\r\ntitle: Windows\r\ndescription: Saved with CRLF.\r\n---\r\n\r\nBody.\r\n",
+      );
+      expect(page.title).toBe("Windows");
+      expect(page.description).toBe("Saved with CRLF.");
+    });
+
+    it("ignores nested keys, so a hero's title is not the page's", () => {
+      const [page] = collectOne(
+        "---\ndescription: Home.\nhero:\n  title: Hero text\n  description: Hero line\n---\n\n# Real title\n",
+      );
+      expect(page.title).toBe("Real title");
+      expect(page.description).toBe("Home.");
+    });
+
+    it("throws, naming the file, on a block-scalar description", () => {
+      expect(() =>
+        collectOne("---\ndescription: >-\n  Configure the editor.\n---\n\nBody.\n"),
+      ).toThrow("page.md: frontmatter description is a YAML block scalar");
+    });
+
+    it("throws on a description continued on an indented line", () => {
+      expect(() =>
+        collectOne("---\ndescription: Configure\n  the editor.\n---\n\nBody.\n"),
+      ).toThrow("page.md: frontmatter description continues on an indented line");
+    });
+
+    it("skips an indented comment line after a one-line value", () => {
+      const [page] = collectOne(
+        "---\ndescription: Configure the editor.\n  # Editorial note\n---\n\nBody.\n",
+      );
+      expect(page.description).toBe("Configure the editor.");
+    });
+
+    it("throws on a continuation after a blank line", () => {
+      expect(() =>
+        collectOne("---\ndescription: Configure\n\n  the editor.\n---\n\nBody.\n"),
+      ).toThrow("page.md: frontmatter description continues on an indented line");
+    });
+
+    it("reads the next top-level key after a blank line", () => {
+      const [page] = collectOne(
+        "---\ndescription: Configure the editor.\n\ntitle: Setup\n---\n\nBody.\n",
+      );
+      expect(page.description).toBe("Configure the editor.");
+      expect(page.title).toBe("Setup");
+    });
+
+    it("keeps a lone quote character as the value", () => {
+      const [page] = collectOne("---\ndescription: '\n---\n\nBody.\n");
+      expect(page.description).toBe("'");
+    });
+  });
+
   it("excludes pages marked llms: false", () => {
     expect(collectPages(DOCS).some((p) => p.path === "guide/keyboard.md")).toBe(
       false,
