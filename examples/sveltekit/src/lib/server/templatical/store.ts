@@ -47,6 +47,23 @@ async function writeRecord(dir: string, id: string, record: unknown): Promise<vo
   await rename(temp, file);
 }
 
+// One change at a time per record: two patches that each read the old copy
+// would otherwise both write, and the later write would drop the other's
+// change (or bring back a record deleted in between). This holds within one
+// server process; a database transaction does the same job when you swap
+// this file out.
+const pending = new Map<string, Promise<unknown>>();
+
+function serialize<T>(key: string, task: () => Promise<T>): Promise<T> {
+  const run = (pending.get(key) ?? Promise.resolve()).then(task, task);
+  const settled = run.catch(() => undefined);
+  pending.set(key, settled);
+  void settled.then(() => {
+    if (pending.get(key) === settled) pending.delete(key);
+  });
+  return run;
+}
+
 /** A message to send back as 400, or null when the body is acceptable. */
 export function templateInputError(body: unknown, partial: boolean): string | null {
   if (typeof body !== "object" || body === null) return "Expected a JSON object.";
@@ -89,17 +106,19 @@ export function getTemplate(id: string): Promise<Template | null> {
   return readRecord<Template>(TEMPLATES_DIR, id);
 }
 
-export async function updateTemplate(id: string, patch: TemplatePatch): Promise<Template | null> {
-  const current = await getTemplate(id);
-  if (!current) return null;
-  const template: Template = {
-    ...current,
-    ...(patch.name !== undefined && { name: patch.name }),
-    ...(patch.content !== undefined && { content: patch.content }),
-    updatedAt: new Date().toISOString(),
-  };
-  await writeRecord(TEMPLATES_DIR, id, template);
-  return template;
+export function updateTemplate(id: string, patch: TemplatePatch): Promise<Template | null> {
+  return serialize(`templates/${id}`, async () => {
+    const current = await getTemplate(id);
+    if (!current) return null;
+    const template: Template = {
+      ...current,
+      ...(patch.name !== undefined && { name: patch.name }),
+      ...(patch.content !== undefined && { content: patch.content }),
+      updatedAt: new Date().toISOString(),
+    };
+    await writeRecord(TEMPLATES_DIR, id, template);
+    return template;
+  });
 }
 
 export async function listSavedBlocks(params: SavedBlocksListParams = {}): Promise<SavedBlock[]> {
@@ -137,27 +156,31 @@ export async function createSavedBlock(input: SavedBlockInput): Promise<SavedBlo
   return block;
 }
 
-export async function updateSavedBlock(id: string, patch: SavedBlockPatch): Promise<SavedBlock | null> {
-  const current = await readRecord<SavedBlock>(SAVED_BLOCKS_DIR, id);
-  if (!current) return null;
-  const block: SavedBlock = {
-    ...current,
-    ...(patch.name !== undefined && { name: patch.name.trim() }),
-    ...(patch.content !== undefined && { content: patch.content }),
-    ...(patch.category !== undefined && { category: patch.category }),
-    updatedAt: new Date().toISOString(),
-  };
-  await writeRecord(SAVED_BLOCKS_DIR, id, block);
-  return block;
+export function updateSavedBlock(id: string, patch: SavedBlockPatch): Promise<SavedBlock | null> {
+  return serialize(`saved-blocks/${id}`, async () => {
+    const current = await readRecord<SavedBlock>(SAVED_BLOCKS_DIR, id);
+    if (!current) return null;
+    const block: SavedBlock = {
+      ...current,
+      ...(patch.name !== undefined && { name: patch.name.trim() }),
+      ...(patch.content !== undefined && { content: patch.content }),
+      ...(patch.category !== undefined && { category: patch.category }),
+      updatedAt: new Date().toISOString(),
+    };
+    await writeRecord(SAVED_BLOCKS_DIR, id, block);
+    return block;
+  });
 }
 
-export async function deleteSavedBlock(id: string): Promise<boolean> {
-  if (!ID.test(id)) return false;
-  try {
-    await rm(join(SAVED_BLOCKS_DIR, `${id}.json`));
-    return true;
-  } catch (error) {
-    if (isMissing(error)) return false;
-    throw error;
-  }
+export function deleteSavedBlock(id: string): Promise<boolean> {
+  return serialize(`saved-blocks/${id}`, async () => {
+    if (!ID.test(id)) return false;
+    try {
+      await rm(join(SAVED_BLOCKS_DIR, `${id}.json`));
+      return true;
+    } catch (error) {
+      if (isMissing(error)) return false;
+      throw error;
+    }
+  });
 }

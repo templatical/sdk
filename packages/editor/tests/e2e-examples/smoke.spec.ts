@@ -291,6 +291,69 @@ test.describe("full-stack example", () => {
 
     expect(pageErrors).toEqual([]);
   });
+  test("keeps a missing template's link through later editor and export errors", async ({
+    page,
+    context,
+  }) => {
+    // The 404 and 500s are deliberate, so only page errors count.
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    const missing = "00000000-0000-4000-8000-000000000000";
+    const alert = toolbarAlert(page);
+    const keepsRestart = async () => {
+      await expect(alert).toHaveText(
+        "Template not found. Start a new template.",
+      );
+      await expect(
+        alert.getByRole("link", { name: "Start a new template" }),
+      ).toBeVisible();
+    };
+
+    await page.goto(`/?id=${missing}`);
+    await keepsRestart();
+
+    // An editor error through onError.
+    await page.route("**/api/saved-blocks", (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({
+            status: 500,
+            json: { message: "Saved blocks are unavailable." },
+          })
+        : route.fallback(),
+    );
+    // Wait for the failed list request and for the browser to leave its
+    // loading state: onError runs after the provider rejects, so checking
+    // earlier would see the old alert whatever onError does.
+    const failedList = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/saved-blocks") &&
+        response.request().method() === "GET",
+    );
+    await page.locator('button[aria-label="Browse saved blocks"]').click();
+    expect((await failedList).status()).toBe(500);
+    await expect(page.getByTestId("saved-blocks-loading")).toHaveCount(0);
+    await page.locator('[data-testid="saved-blocks-browser-close"]').click();
+    await keepsRestart();
+
+    // An export whose render fails.
+    await page.route("**/api/render", (route) =>
+      route.fulfill({ status: 500, json: { message: "Rendering failed." } }),
+    );
+    const failedTab = context.waitForEvent("page");
+    await page.getByTestId("export-html").click();
+    const failed = await failedTab;
+    await expect.poll(() => failed.isClosed()).toBe(true);
+    await keepsRestart();
+
+    // An export the browser blocks.
+    await page.evaluate(() => {
+      window.open = () => null;
+    });
+    await page.getByTestId("export-html").click();
+    await keepsRestart();
+
+    expect(pageErrors).toEqual([]);
+  });
 });
 
 test.describe("minimal example", () => {
@@ -355,6 +418,52 @@ test.describe("minimal example", () => {
     await page.getByTestId("export-mjml").click();
     await expect(page.getByTestId("export-output")).toContainText("<mjml");
     await expect(alert).toHaveCount(0);
+  });
+
+  test("keeps a failed content write in the toolbar until a write succeeds", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (
+        this: Storage,
+        key: string,
+        value: string,
+      ) {
+        if (
+          key === "templatical-example:content" &&
+          (window as { failWrites?: boolean }).failWrites
+        ) {
+          throw new Error("Storage is full.");
+        }
+        return setItem.call(this, key, value);
+      };
+    });
+    const alert = toolbarAlert(page);
+    const storageAlert = alert.filter({
+      hasText: "Couldn't save to this browser's storage",
+    });
+
+    await page.goto("/");
+    await page.evaluate(() => {
+      (window as { failWrites?: boolean }).failWrites = true;
+    });
+    await insertButton(page);
+    await expect(storageAlert).toHaveText(
+      "Couldn't save to this browser's storage: Storage is full.",
+    );
+
+    // An export leaves it: the edit still isn't saved.
+    await page.getByTestId("export-mjml").click();
+    await expect(page.getByTestId("export-output")).toContainText("<mjml");
+    await expect(storageAlert).toBeVisible();
+
+    // The next successful write clears it.
+    await page.evaluate(() => {
+      (window as { failWrites?: boolean }).failWrites = false;
+    });
+    await insertButton(page);
+    await expect(storageAlert).toHaveCount(0);
   });
 });
 

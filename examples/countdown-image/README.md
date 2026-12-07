@@ -1,6 +1,6 @@
 # Countdown image endpoint
 
-This Node server turns a `CountdownBlock` URL into a GIF for an email image. It requires Node.js 22.18 or newer; the `dev` script runs TypeScript directly through Node's type stripping. It uses one bundled font for every label; the block's `fontFamily` is not read. `assets/NotoSansJP-subset.ttf` is Noto Sans JP cut down to printable ASCII and the characters of the SDK's default countdown labels and expired messages in its supported locales, so the file stays small. Characters outside that set draw as empty boxes: to use other labels, replace the file with a font that covers them. The font is licensed under the SIL Open Font License in [`assets/OFL.txt`](assets/OFL.txt).
+This Node server turns a `CountdownBlock` URL into a GIF for an email image. It requires the Node.js version in `package.json`'s `engines` field; the `dev` script runs TypeScript directly through Node's type stripping. It uses one bundled font for every label; the block's `fontFamily` is not read. `assets/NotoSansJP-subset.ttf` is Noto Sans JP cut down to printable ASCII and the characters of the SDK's default countdown labels and expired messages in its supported locales, so the file stays small. Characters outside that set draw as empty boxes: to use other labels, replace the file with a font that covers them. The font is licensed under the SIL Open Font License in [`assets/OFL.txt`](assets/OFL.txt).
 
 ## Run
 
