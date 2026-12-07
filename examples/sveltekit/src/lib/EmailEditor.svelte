@@ -23,6 +23,11 @@
   let container: HTMLDivElement;
   let editor: TemplaticalEditor | null = null;
   let problem = $state<Problem | null>(null);
+  // A failed load keeps its alert and restart link: the template it names
+  // never opened, so a later error must not hide the way out.
+  function report(message: string) {
+    if (!problem?.offerRestart) problem = { message, offerRestart: false };
+  }
 
   onMount(() => {
     let cancelled = false;
@@ -38,7 +43,7 @@
         testEmail: testEmailProvider,
         render: renderProvider,
         onError: (error) => {
-          if (!cancelled) problem = { message: messageOf(error), offerRestart: false };
+          if (!cancelled) report(messageOf(error));
         },
       });
       if (cancelled) {
@@ -76,7 +81,7 @@
     // the HTML is ready.
     const tab = window.open("", "_blank");
     if (!tab) {
-      problem = { message: "Allow pop-ups for this page to see the export.", offerRestart: false };
+      report("Allow pop-ups for this page to see the export.");
       return;
     }
     try {
@@ -96,7 +101,7 @@
       tab.document.body.append(frame);
     } catch (error) {
       tab.close();
-      problem = { message: messageOf(error), offerRestart: false };
+      report(messageOf(error));
     }
   }
 </script>
