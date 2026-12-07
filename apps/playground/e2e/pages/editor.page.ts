@@ -868,8 +868,9 @@ export class EditorPage {
     await expect(radio).toHaveAttribute("aria-checked", "true");
     // Canvas.vue animates `width` with a 300ms spring-bounce curve, so a
     // "width changed" poll fires mid-flight on an overshoot value. Settled
-    // means the computed width equals the inline target width and no
-    // transition is running. That also holds at once when both viewports give
+    // means the computed width is within one layout unit (1/64px, Chromium's
+    // LayoutUnit) of the inline target width and no transition is running:
+    // a fractional `settings.width` reads back rounded to that unit. That also holds at once when both viewports give
     // the template the same width and nothing animates. The wrapper lives in
     // the editor's shadow root when shadowDom is enabled, so look through
     // every open shadow root before falling back to the document.
@@ -890,8 +891,12 @@ export class EditorPage {
           if (!(el instanceof HTMLElement)) return false;
           // Read the computed style first: the recalc it forces starts a
           // pending transition, which getAnimations() then reports.
-          const width = getComputedStyle(el).width;
-          return el.getAnimations().length === 0 && width === el.style.width;
+          const width = parseFloat(getComputedStyle(el).width);
+          const target = parseFloat(el.style.width);
+          return (
+            el.getAnimations().length === 0 &&
+            Math.abs(width - target) <= 1 / 64
+          );
         }, "canvas-wrapper"),
       )
       .toBe(true);

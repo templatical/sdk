@@ -130,6 +130,38 @@ test.describe("Editor canvas viewport switch with no width change", () => {
     );
     expect(await editorPage.getCanvasWrapperWidth()).toBe(375);
   });
+
+  // Chromium lays out in 1/64px units, so the computed width of a fractional
+  // `settings.width` never equals its inline value as a string.
+  test("switches both ways on a template with a fractional width", async ({
+    openSharedContent,
+    editorPage,
+    page,
+  }) => {
+    await openSharedContent("fractional-600", {
+      ...NARROW,
+      settings: { ...NARROW.settings, width: 600.1 },
+    });
+    await expect(page.locator(SELECTORS.viewportDesktop)).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(await editorPage.getCanvasWrapperWidth()).toBeCloseTo(600.1, 1);
+
+    await editorPage.switchViewport("Mobile");
+    await expect(page.locator(SELECTORS.viewportMobile)).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(await editorPage.getCanvasWrapperWidth()).toBe(375);
+
+    await editorPage.switchViewport("Desktop");
+    await expect(page.locator(SELECTORS.viewportDesktop)).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(await editorPage.getCanvasWrapperWidth()).toBeCloseTo(600.1, 1);
+  });
 });
 
 test.describe("Editor canvas in a narrow pane", () => {
