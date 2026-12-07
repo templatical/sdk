@@ -105,8 +105,15 @@ export class AiPage {
   /** Jump identifies the rule/block pair through the actual selected canvas block.
    * Selection opens Content, so return to Issues before the next action. */
   async findingTarget(ruleId: string, index: number): Promise<string> {
-    await this.findingRows(ruleId).nth(index).getByTestId("issue-jump").click();
+    // Clear the selection first: the rows carry no block id, so "one block
+    // selected" only identifies the jump's target when nothing was selected
+    // before it. Otherwise a late jump would read the previous block.
     const selected = this.page.locator(SELECTORS.blockSelected);
+    if ((await selected.count()) > 0) {
+      await this.page.keyboard.press("Escape");
+      await expect(selected).toHaveCount(0);
+    }
+    await this.findingRows(ruleId).nth(index).getByTestId("issue-jump").click();
     await expect(selected).toHaveCount(1);
     const id = await selected.getAttribute("data-block-id");
     if (!id) throw new Error("Jump must select the finding's block");
