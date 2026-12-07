@@ -6,8 +6,11 @@ what it named
 **Related:** [export.md](export.md) refuses to be useful on an invalid template,
 so this always runs first
 
-Run it before writing any template to disk, and whenever the user asks whether
-one is correct.
+Run it on every template before you hand it back, and whenever the user asks
+whether one is correct. It reads a file, so the template is on disk first: a
+new template is its fresh working file, and a regenerated document for an
+existing file is a draft under `.templatical/drafts/` that replaces the working
+file only after it passes (see [working-files.md](working-files.md)).
 
 ```
 npx -y @templatical/template-tools@0.65.0 validate <file> --json

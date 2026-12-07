@@ -9738,11 +9738,11 @@ Asking "what would break if we upgraded?" stops after step 2, with no edits.
 
 ### Bring your own branding
 
-Layer your own context on top and the agent uses it instead of generic defaults — brand colors and fonts, tone of voice, a house system prompt, a mandatory footer or unsubscribe block. Worth doing once if you plan to generate more than one email.
+Layer your own context on top and the agent uses it instead of generic defaults — brand colors and fonts, tone of voice, a house system prompt. A mandatory footer or unsubscribe line belongs in your layout shell, not in each template: the editor applies it through `init({ layout })`, and a server render through `renderToMjml(content, { layout })`. The CLI's `render` exports the template alone. Worth doing once if you plan to generate more than one email.
 
 ### Never emit `custom`
 
-Custom blocks are consumer-registered runtime extensions — the skill has no way to know what one does. Never emit `type: "custom"`. See [Custom Blocks](/guide/custom-blocks) for how to register your own.
+Custom blocks are consumer-registered runtime extensions — the skill has no way to know what one does. When it authors a template, it never emits `type: "custom"`. Defining and registering a custom block type in your codebase is a separate job, the custom block route above. See [Custom Blocks](/guide/custom-blocks) for how registration works.
 
 ### Emit `countdown` only with a provider
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,5 +25,22 @@ describe("a shell around the email stays out of the campaign and out of the repo
     expect(live).toContain("## A shell around the email");
     expect(live).toContain("The open editor will not show the shell");
     expect(live).toContain("Do not\nedit the CLI, the live harness, or the docs");
+  });
+});
+
+// The few-shots are what an agent copies. An unsubscribe line in one of them
+// contradicts the shell rule above and teaches the model to put platform
+// chrome into the campaign.
+describe("the few-shot templates carry no platform chrome", () => {
+  const dir = resolve(here, "../reference/examples");
+  const examples = readdirSync(dir).filter((f) => f.endsWith(".json"));
+
+  it("finds the examples", () => {
+    expect(examples.length).toBeGreaterThan(0);
+  });
+
+  it.each(examples)("%s has no unsubscribe line", (file) => {
+    const text = readFileSync(resolve(dir, file), "utf8");
+    expect(text).not.toMatch(/unsubscribe|abmelden|abbestellen/i);
   });
 });
