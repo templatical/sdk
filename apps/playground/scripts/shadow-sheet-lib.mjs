@@ -6,6 +6,8 @@
  * when it gets back in. Used by `verify-shadow-sheet.mjs`.
  */
 
+import { parseAst } from "vite";
+
 /**
  * Only the inlined editor stylesheet holds this selector, so it marks the
  * chunk carrying it. Kept in the minified form the build emits.
@@ -43,4 +45,39 @@ export function findHostRules(css) {
   return HOST_RULES.filter(({ pattern }) => pattern.test(css)).map(
     ({ name }) => name,
   );
+}
+
+/**
+ * The string literals in a built chunk that hold the editor stylesheet. The
+ * chunk carrying it also holds other code, whose strings (a `.pg-*` selector
+ * in a `querySelector`) say nothing about the adopted sheet.
+ */
+export function stylesheetLiterals(code) {
+  const found = [];
+  const visit = (node) => {
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child);
+      return;
+    }
+    if (!node || typeof node !== "object") return;
+    if (node.type === "Literal" && typeof node.value === "string") {
+      if (node.value.includes(EDITOR_CSS_MARKER)) found.push(node.value);
+      return;
+    }
+    if (node.type === "TemplateElement") {
+      const text = node.value.cooked ?? node.value.raw;
+      if (text.includes(EDITOR_CSS_MARKER)) found.push(text);
+      return;
+    }
+    for (const key in node) {
+      if (key !== "start" && key !== "end") visit(node[key]);
+    }
+  };
+  visit(parseAst(code));
+  return found;
+}
+
+/** The host rules in the stylesheet a built chunk carries, by name. */
+export function findHostRulesInChunk(code) {
+  return [...new Set(stylesheetLiterals(code).flatMap(findHostRules))];
 }

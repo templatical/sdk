@@ -246,25 +246,48 @@ export function customBlockCanvas(): TemplateContent {
 }
 
 /**
+ * Takes the chooser on screen down without settling it, and hands back the
+ * requests waiting on it (its own and any it replaced).
+ */
+let replaceOpenChooser: (() => Array<(tag: null) => void>) | null = null;
+
+/**
  * Consumer-owned merge-tag chooser. Mounts on `document.body` so it stays
  * outside the editor shadow tree — same contract as the leftover App.vue modal.
+ *
+ * One chooser shows at a time. A newer request replaces the open one, and the
+ * replaced request settles as cancelled when the newer one settles, not
+ * before: the editor holds its "a tag is being requested" flag until a
+ * request settles, and clearing it while the newer chooser is open lets a
+ * click on that chooser close the text block and drop the tag.
  */
 export function createOnRequestMergeTag(
   tags: MergeTag[],
 ): () => Promise<MergeTag | null> {
   return () =>
     new Promise((resolve) => {
-      document.querySelector("[data-merge-tag-on-request]")?.remove();
+      const replaced = replaceOpenChooser?.() ?? [];
 
       const backdrop = document.createElement("div");
       backdrop.setAttribute("data-merge-tag-on-request", "");
       backdrop.style.cssText =
         "position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:10000";
 
-      const finish = (tag: MergeTag | null) => {
+      const takeDown = () => {
+        if (replaceOpenChooser === replace) replaceOpenChooser = null;
         window.removeEventListener("keydown", onKey);
         backdrop.remove();
+      };
+      const replace = () => {
+        takeDown();
+        return [...replaced, () => resolve(null)];
+      };
+      replaceOpenChooser = replace;
+
+      const finish = (tag: MergeTag | null) => {
+        takeDown();
         resolve(tag);
+        for (const settle of replaced) settle(null);
       };
 
       const onKey = (event: KeyboardEvent) => {

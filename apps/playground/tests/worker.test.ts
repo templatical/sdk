@@ -77,3 +77,79 @@ describe("playground Pages worker", () => {
     expect(requested).toEqual(["/scenes/minimum.md"]);
   });
 });
+
+describe("POST /api/shares body limit", () => {
+  function kv() {
+    const puts: string[] = [];
+    return {
+      puts,
+      store: {
+        get: async () => null,
+        put: async (key: string) => {
+          puts.push(key);
+        },
+      },
+    };
+  }
+
+  /** A body streamed without Content-Length, as chunked uploads arrive. */
+  function streamed(text: string): Request {
+    const bytes = new TextEncoder().encode(text);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let i = 0; i < bytes.length; i += 64 * 1024) {
+          controller.enqueue(bytes.slice(i, i + 64 * 1024));
+        }
+        controller.close();
+      },
+    });
+    return new Request("https://playground.pages.dev/api/shares", {
+      method: "POST",
+      body,
+      headers: { "content-type": "application/json" },
+      duplex: "half",
+    } as RequestInit);
+  }
+
+  function share(padding: number): string {
+    return JSON.stringify({
+      content: {
+        blocks: [{ id: "p1", type: "paragraph", content: "x".repeat(padding) }],
+        settings: {},
+      },
+      sceneId: "minimum",
+    });
+  }
+
+  async function post(request: Request, shares: ReturnType<typeof kv>) {
+    const { assets } = pagesAssets();
+    return (
+      worker as unknown as {
+        fetch(
+          request: Request,
+          env: { ASSETS: PagesAssets; SHARES_KV: unknown },
+        ): Promise<Response>;
+      }
+    ).fetch(request, { ASSETS: assets, SHARES_KV: shares.store });
+  }
+
+  it("rejects a body over 512 KiB that carries no Content-Length", async () => {
+    const shares = kv();
+    const request = streamed(share(1024 * 1024));
+    expect(request.headers.get("content-length")).toBe(null);
+
+    const response = await post(request, shares);
+
+    expect(response.status).toBe(413);
+    expect(shares.puts).toEqual([]);
+  });
+
+  it("stores a body within the limit", async () => {
+    const shares = kv();
+
+    const response = await post(streamed(share(1024)), shares);
+
+    expect(response.status).toBe(201);
+    expect(shares.puts).toHaveLength(1);
+  });
+});
