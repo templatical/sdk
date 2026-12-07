@@ -90,6 +90,74 @@ describe('useMergeTag', () => {
       expect(b.isRequesting.value).toBe(false);
     });
 
+    // A host onRequest that cancels an earlier chooser for a newer one settles
+    // the earlier request first. Clearing the flag then would leave the newer
+    // chooser open with the click-outside guard off.
+    it('stays set until every overlapping request has settled', async () => {
+      const shared = ref(false);
+      const settlers: Array<(tag: MergeTag | null) => void> = [];
+      const onRequest = vi.fn(
+        () => new Promise<MergeTag | null>((resolve) => settlers.push(resolve)),
+      );
+      const [a, b] = withProvide(
+        () => [useMergeTag(), useMergeTag()] as const,
+        {
+          [MERGE_TAGS_KEY]: shallowRef(sampleTags),
+          [MERGE_TAG_REQUESTING_KEY]: shared,
+          [ON_REQUEST_MERGE_TAG_KEY]: onRequest,
+        },
+      );
+
+      const first = a.requestMergeTag();
+      const second = b.requestMergeTag();
+      expect(shared.value).toBe(true);
+
+      settlers[0](null);
+      expect(await first).toBe(null);
+      expect(shared.value).toBe(true);
+
+      settlers[1](sampleTags[1]);
+      expect(await second).toBe(sampleTags[1]);
+      expect(shared.value).toBe(false);
+    });
+
+    it('clears the flag once overlapping requests settle even when one rejects', async () => {
+      const shared = ref(false);
+      const settlers: Array<{ resolve: (tag: MergeTag | null) => void; reject: (e: Error) => void }> = [];
+      const onRequest = vi.fn(
+        () =>
+          new Promise<MergeTag | null>((resolve, reject) =>
+            settlers.push({ resolve, reject }),
+          ),
+      );
+      const [a, b] = withProvide(
+        () => [useMergeTag(), useMergeTag()] as const,
+        {
+          [MERGE_TAGS_KEY]: shallowRef(sampleTags),
+          [MERGE_TAG_REQUESTING_KEY]: shared,
+          [ON_REQUEST_MERGE_TAG_KEY]: onRequest,
+        },
+      );
+
+      const first = a.requestMergeTag();
+      const second = b.requestMergeTag();
+
+      settlers[0].reject(new Error('cancelled'));
+      await expect(first).rejects.toThrow('cancelled');
+      expect(shared.value).toBe(true);
+
+      settlers[1].resolve(sampleTags[0]);
+      expect(await second).toBe(sampleTags[0]);
+      expect(shared.value).toBe(false);
+
+      // A later request starts from a clean count.
+      const third = a.requestMergeTag();
+      expect(shared.value).toBe(true);
+      settlers[2].resolve(null);
+      await third;
+      expect(shared.value).toBe(false);
+    });
+
     it('falls back to a private ref when nothing is provided', () => {
       const [a, b] = withProvide(
         () => [useMergeTag(), useMergeTag()] as const,
