@@ -62,17 +62,21 @@ Language versions of one template use the [Localize a template playbook](referen
 ### Bring your own branding
 
 Layer your own context on top and the agent uses it instead of generic
-defaults — brand colors and fonts, tone of voice, a house system prompt, a
-mandatory footer or unsubscribe block. Worth doing once if you plan to
-generate more than one email.
+defaults — brand colors and fonts, tone of voice, a house system prompt. A
+mandatory footer or unsubscribe line belongs in your layout shell, not in each
+template: the editor applies it through `init({ layout })`, and a server
+render through `renderToMjml(content, { layout })`. The CLI's `render`
+exports the template alone. Worth doing once if you plan to generate more than
+one email.
 
-### Custom blocks are never generated from a prompt
+### Templates never contain an invented custom block
 
-This is the one exception. Custom blocks are consumer-registered runtime
-extensions — the skill has no way to know what one does, so it never
-invents one from a prompt. See
-[Custom Blocks](https://docs.templatical.com/guide/custom-blocks) for how to
-register your own.
+When it authors a template, the skill never emits a `custom` block. Custom
+blocks are consumer-registered runtime extensions, and a template can't use a
+type your editor hasn't registered. Defining and registering a custom block
+type in your codebase is a separate job: the **Custom block** route above. See
+[Custom Blocks](https://docs.templatical.com/guide/custom-blocks) for how
+registration works.
 
 ### How it fits alongside the SDK
 
