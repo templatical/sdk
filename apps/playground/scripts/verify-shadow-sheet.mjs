@@ -15,7 +15,11 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { EDITOR_CSS_MARKER, findHostRules } from "./shadow-sheet-lib.mjs";
+import {
+  EDITOR_CSS_MARKER,
+  findHostRulesInChunk,
+  stylesheetLiterals,
+} from "./shadow-sheet-lib.mjs";
 
 const ASSETS = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -43,7 +47,14 @@ if (carriers.length === 0) {
 
 let failed = false;
 for (const { file, code } of carriers) {
-  const found = findHostRules(code);
+  if (stylesheetLiterals(code).length === 0) {
+    failed = true;
+    console.error(
+      `verify-shadow-sheet: ${file} names the editor stylesheet marker outside a string literal.`,
+    );
+    continue;
+  }
+  const found = findHostRulesInChunk(code);
   if (found.length === 0) {
     console.log(`verify-shadow-sheet: ${file} carries the editor's CSS only.`);
     continue;

@@ -53,3 +53,30 @@ describe("shadow sheet host-rule check", () => {
     expect(editorCss).toContain(sheet.EDITOR_CSS_MARKER);
   });
 });
+
+describe("shadow sheet check on a built chunk", () => {
+  const cleanSheet =
+    ".tpl-text-content p,.tpl-text-editable .tiptap p{margin:0 0 var(--tpl-doc-paragraph-spacing,8px)}";
+
+  it("ignores host selectors in the chunk's code outside the stylesheet", () => {
+    const chunk =
+      `const css=${JSON.stringify(cleanSheet)};` +
+      'document.querySelector(".pg-shell")?.classList.add("pg-ready");';
+
+    expect(sheet.findHostRules(chunk)).toEqual([
+      "playground class selector (.pg-*)",
+    ]);
+    expect(sheet.findHostRulesInChunk(chunk)).toEqual([]);
+  });
+
+  it("flags host CSS inside the stylesheet literal, in any quoting", () => {
+    const leaked = `${cleanSheet}.pg-note{color:red}`;
+
+    expect(
+      sheet.findHostRulesInChunk(`var a=${JSON.stringify(leaked)};`),
+    ).toEqual(["playground class selector (.pg-*)"]);
+    expect(sheet.findHostRulesInChunk(`var a=\`${leaked}\`;`)).toEqual([
+      "playground class selector (.pg-*)",
+    ]);
+  });
+});
