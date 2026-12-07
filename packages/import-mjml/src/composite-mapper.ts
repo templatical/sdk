@@ -33,6 +33,7 @@ import {
   type ConvertContext,
   type Converted,
 } from "./block-base";
+import { CELL_MARKUP_DROPPED_NOTE, tableCellText } from "./table-cell";
 
 /**
  * Exhaustive over `BuiltInSocialPlatform` on purpose: adding a member to that union
@@ -349,20 +350,25 @@ export function convertNativeTable(
   // .find("tr") is a descendant search, so a <table> nested inside a cell
   // would otherwise contribute its own rows here too, interleaved with
   // $el's own. Keep only rows with no "table" ancestor between themselves
-  // and $el — a nested table's rows stay untouched inside their cell's
-  // content, read verbatim by the .html() call below.
+  // and $el — a nested table's rows stay inside their cell, read as part of
+  // that cell's text below.
   const rowEls = $el
     .find("tr")
     .toArray()
     .filter((tr) => $(tr).parentsUntil($el, "table").length === 0);
   if (rowEls.length === 0) return null;
 
+  let markupDropped = false;
   const rows: TableRowData[] = rowEls.map((rowEl) => ({
     id: generateId(),
     cells: $(rowEl)
       .children()
       .toArray()
-      .map((cellEl) => ({ id: generateId(), content: $(cellEl).html() ?? "" })),
+      .map((cellEl) => {
+        const cell = tableCellText($, cellEl);
+        markupDropped ||= cell.markupDropped;
+        return { id: generateId(), content: cell.text };
+      }),
   }));
 
   const hasHeaderRow = $(rowEls[0])
@@ -395,7 +401,9 @@ export function convertNativeTable(
     entry: {
       sourceTag: "mj-table",
       templaticalBlockType: "table",
-      status: "converted",
+      ...(markupDropped
+        ? { status: "approximated", note: CELL_MARKUP_DROPPED_NOTE }
+        : { status: "converted" }),
     },
   };
 }

@@ -633,7 +633,7 @@ describe("table inference", () => {
     expect(results[1]!.entry.status).toBe("converted");
   });
 
-  it("keeps nested table markup in its outer cell exactly once", () => {
+  it("reads a nested table as its outer cell's text, once", () => {
     const { result } = convert(
       "<table><tr><td>Outer<table><tr><td>Inner</td></tr></table></td></tr><tr><td>Last</td></tr></table>",
     );
@@ -641,11 +641,26 @@ describe("table inference", () => {
     expect(block.type).toBe("table");
     expect(
       block.rows.map((row) => row.cells.map((cell) => cell.content)),
-    ).toEqual([
-      ["Outer<table><tbody><tr><td>Inner</td></tr></tbody></table>"],
-      ["Last"],
-    ]);
+    ).toEqual([["Outer Inner"], ["Last"]]);
     expect(block.rows.length).toBe(2);
+    expect(result.entry.status).toBe("approximated");
+  });
+
+  it("imports cell markup as its text and notes the loss", () => {
+    const { result } = convert(
+      '<table><tr><td><strong>Total</strong></td><td>a &amp; <a href="https://x.test">b</a></td></tr></table>',
+    );
+    const block = result.block as TableBlock;
+    expect(block.rows[0].cells.map((c) => c.content)).toEqual([
+      "Total",
+      "a & b",
+    ]);
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "table",
+      status: "approximated",
+      note: "Table cells hold plain text; formatting, links and line breaks inside cells were dropped.",
+    });
   });
 
   it("keeps head, body and foot rows in order and ignores a caption", () => {

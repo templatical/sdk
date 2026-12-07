@@ -610,10 +610,45 @@ describe("mj-table", () => {
 
     expect(block.rows).toHaveLength(2);
     expect(block.rows[0].cells).toHaveLength(1);
-    expect(block.rows[0].cells[0].content).toBe(
-      "<table><tr><td>inner</td></tr></table>",
-    );
+    expect(block.rows[0].cells[0].content).toBe("inner");
     expect(block.rows[1].cells.map((c) => c.content)).toEqual(["outer"]);
+    expect(result.entry.status).toBe("approximated");
+  });
+
+  it("imports cell markup as its text, since table cells are plain text", () => {
+    const { result } = convert(
+      `<mj-table>
+         <tr><td><b>Total</b>:</td><td><a href="https://x.test">$10</a></td></tr>
+         <tr><td>Line one<br>line two</td><td><p>First</p><p>Second</p></td></tr>
+       </mj-table>`,
+      "mj-table",
+    );
+    const block = result.block as TableBlock;
+
+    expect(block.rows.map((r) => r.cells.map((c) => c.content))).toEqual([
+      ["Total:", "$10"],
+      ["Line one line two", "First Second"],
+    ]);
+    expect(result.entry).toEqual({
+      sourceTag: "mj-table",
+      templaticalBlockType: "table",
+      status: "approximated",
+      note: "Table cells hold plain text; formatting, links and line breaks inside cells were dropped.",
+    });
+  });
+
+  it("decodes character references once, so the renderer's escape is the only one", () => {
+    const { result } = convert(
+      "<mj-table><tr><td>a &lt; b &amp; c</td><td>{{ price }}</td></tr></mj-table>",
+      "mj-table",
+    );
+    const block = result.block as TableBlock;
+
+    expect(block.rows[0].cells.map((c) => c.content)).toEqual([
+      "a < b & c",
+      "{{ price }}",
+    ]);
+    expect(result.entry.status).toBe("converted");
   });
 
   it("converts an ordinary flat two-row table with no nesting", () => {
