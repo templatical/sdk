@@ -92,11 +92,12 @@ applies in order and all or nothing, and a refusal names the operation and why
 (`Operation 2 (updateBlock) was refused: block_missing — …`).
 
 **Prefer an operation over a whole-document rewrite whenever the change is
-scoped.** It matters most once [live mode](live.md) is running: a
-whole-document write discards whatever the user just hand-edited in the
-browser, even for a one-word change, while an operation composes on top of
-it — which is also what keeps the live-update loop's divergence check from
-firing on edits that were never actually in conflict. Reach for a full
+scoped.** An operation changes only what it names in the working file, while
+a whole-document write replaces everything in it, even for a one-word change.
+`edit` reads the working file, never the browser. In [live mode](live.md) the
+user's browser hand-edits survive an operation only after the live loop's
+divergence step has written the browser copy to the working file; without
+that write, `live reload` replaces them with the file. Reach for a full
 rewrite only for a genuine rebuild — a new layout, a different brief,
 starting over.
 

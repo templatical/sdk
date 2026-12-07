@@ -29,15 +29,20 @@ unannounced is the failure this procedure exists to avoid.
    `package-lock.json` / `yarn.lock` / `bun.lockb` / `bun.lock`). Framework
    and bundler from `package.json` and its config files. TypeScript from
    `tsconfig.json`. Whether `@templatical/editor` is already installed, and
-   at what version. Install `@templatical/editor` and `@templatical/quality`
-   as direct dependencies of the app.
-   Install other optional peers only when their feature was asked for. Also allow the packages an explicitly requested provider integration needs: the HTTP AI path needs `@templatical/ai-kit` for its client and server imports. Never add `vue`, `tailwindcss`, or `@templatical/core` to mount the editor.
+   at what version. This step only reads: install nothing and edit no file.
 2. **Propose, then wait.** Name the packages to add, the files to create or
-   edit, and the mount point. Propose quality for the Issues panel and lint badges
-   and let the user decline it — then wait for a go-ahead. Don't edit an
-   unfamiliar codebase unannounced. Include a decision for every row of the
-   Host capability map in [integrate.md](integrate.md): use, not needed or later.
-3. **Write.** Install with the consumer's own package manager. Create the
+   edit, and the mount point. The packages are `@templatical/editor` and
+   `@templatical/quality` as direct dependencies of the app. Propose quality
+   for the Issues panel and lint badges and let the user decline it. Add other
+   optional peers only when their feature was asked for, plus the packages an
+   explicitly requested provider integration needs: the HTTP AI path needs
+   `@templatical/ai-kit` for its client and server imports. Never add `vue`,
+   `tailwindcss`, or `@templatical/core` to mount the editor. Include a
+   decision for every row of the Host capability map in
+   [integrate.md](integrate.md): use, not needed or later. Then wait for a
+   go-ahead. Don't edit an unfamiliar codebase unannounced.
+3. **Write.** Install the approved packages, and only those, with the
+   consumer's own package manager. Create the
    container with a definite height, the mount call, and the `style.css`
    import. Add provider or theming config only where it was actually asked for.
 4. **Verify by running the consumer's dev server** and reading its console

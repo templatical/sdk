@@ -147,11 +147,11 @@ Die Frage „Was würde bei einem Update brechen?" endet nach Schritt 2, ohne Ä
 
 ### Bringen Sie Ihr eigenes Branding mit
 
-Ergänzen Sie Ihren eigenen Kontext, und der Agent verwendet ihn anstelle generischer Standardwerte: Markenfarben und -schriften, Tonalität, einen eigenen System-Prompt, einen verpflichtenden Footer oder Abmelde-Block. Das lohnt sich einmalig, wenn Sie mehr als eine E-Mail erzeugen möchten.
+Ergänzen Sie Ihren eigenen Kontext, und der Agent verwendet ihn anstelle generischer Standardwerte: Markenfarben und -schriften, Tonalität, einen eigenen System-Prompt. Ein verpflichtender Footer oder eine Abmeldezeile gehört in Ihre Layout-Hülle, nicht in jedes Template: Der Editor wendet sie über `init({ layout })` an, ein Server-Rendering über `renderToMjml(content, { layout })`. Das `render` der CLI exportiert nur das Template. Das lohnt sich einmalig, wenn Sie mehr als eine E-Mail erzeugen möchten.
 
 ### Nie `custom` ausgeben
 
-Benutzerdefinierte Blöcke sind zur Laufzeit registrierte Erweiterungen des Konsumenten — der Skill kann nicht wissen, was ein solcher Block tut. Nie `type: "custom"` ausgeben. Wie Sie einen eigenen registrieren, steht unter [Benutzerdefinierte Blöcke](/de/guide/custom-blocks).
+Benutzerdefinierte Blöcke sind zur Laufzeit registrierte Erweiterungen des Konsumenten — der Skill kann nicht wissen, was ein solcher Block tut. Beim Erstellen einer Vorlage gibt er nie `type: "custom"` aus. Einen benutzerdefinierten Blocktyp in Ihrer Codebasis zu definieren und zu registrieren ist eine eigene Aufgabe, der Weg für benutzerdefinierte Blöcke weiter oben. Wie die Registrierung funktioniert, steht unter [Benutzerdefinierte Blöcke](/de/guide/custom-blocks).
 
 ### `countdown` nur mit Provider ausgeben
 
