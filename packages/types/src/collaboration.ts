@@ -164,22 +164,6 @@ export interface CollaborationJoin {
   leave(): void;
 }
 
-/** The session argument of {@link CollaborationProvider.join}. */
-export interface CollaborationJoinSession {
-  /** This editor's session id, a UUID the editor makes. */
-  sessionId: string;
-  /**
-   * Aborted when the editor closes the template (another template is loaded,
-   * or the editor is destroyed) before it has taken this `join`'s result.
-   * Stop subscribing, skip any remaining request and reject; the editor
-   * ignores the rejection. An abort can still arrive just after `join`
-   * resolves; the editor then calls the result's `leave()` as well, so both
-   * must be safe together. Once the editor has taken the result, `leave()`
-   * alone ends the subscription.
-   */
-  signal: AbortSignal;
-}
-
 /** What {@link CollaborationProvider.operationsAfter} resolves with. */
 export type OperationsAfterResult =
   | { revision: number; batches: RevisionedBatch[] }
@@ -199,7 +183,7 @@ export type OperationsAfterResult =
 export interface CollaborationProvider {
   join(
     templateId: string,
-    session: CollaborationJoinSession,
+    session: { sessionId: string },
     handlers: CollaborationHandlers,
   ): Promise<CollaborationJoin>;
   submit(

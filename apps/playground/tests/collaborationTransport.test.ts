@@ -67,12 +67,12 @@ it("carries locale locks through the client, worker and server, including unlock
   await a.templates.load("tpl");
   const joinedA = await a.collaboration.join(
     "tpl",
-    { sessionId: "a", signal: new AbortController().signal },
+    { sessionId: "a" },
     handlers(),
   );
   const joinedB = await b.collaboration.join(
     "tpl",
-    { sessionId: "b", signal: new AbortController().signal },
+    { sessionId: "b" },
     observer,
   );
   expect((await a.collaboration.acquireLock!("tpl", "t1", "de")).locale).toBe(

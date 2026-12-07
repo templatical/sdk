@@ -4108,8 +4108,9 @@ async function api(url: string, options: RequestInit = {}) {
 }
 
 // Server-sent events carry the other sessions' changes, one subscription per
-// template.
-const subscriptions = new Map<string, EventSource>();
+// template. `cancel` ends a join still waiting for its stream to open.
+type Subscription = { events: EventSource; cancel: (() => void) | null };
+const subscriptions = new Map<string, Subscription>();
 
 const editor = await init({
   container: "#editor",
@@ -4123,17 +4124,32 @@ const editor = await init({
   collaboration: {
     join: async (templateId, session, handlers) => {
       sessionId = session.sessionId;
-      const { signal } = session;
-      // The editor closed the template before this join began.
-      if (signal.aborted) throw signal.reason;
-      subscriptions.get(templateId)?.close();
+      // The editor has one template open, and a template it closes gets no
+      // `leave` until its join returns. So a new join closes this template's
+      // old stream and any stream still waiting to open; a closed stream fires
+      // no event, so its join is cancelled here.
+      for (const [id, other] of subscriptions) {
+        if (id !== templateId && !other.cancel) continue;
+        other.events.close();
+        other.cancel?.();
+        subscriptions.delete(id);
+      }
       const events = new EventSource(
         `/api/templates/${templateId}/events?sessionId=${sessionId}`,
       );
-      subscriptions.set(templateId, events);
+      let cancelled = false;
+      let release = () => {};
+      const subscription: Subscription = {
+        events,
+        cancel: () => {
+          cancelled = true;
+          release();
+        },
+      };
+      subscriptions.set(templateId, subscription);
       const leave = () => {
         events.close();
-        if (subscriptions.get(templateId) === events)
+        if (subscriptions.get(templateId) === subscription)
           subscriptions.delete(templateId);
       };
       const on = (name: string, handle: (data: any) => void) =>
@@ -4147,17 +4163,9 @@ const editor = await init({
         handlers.onUnlock(blockId, sessionId, locale),
       );
       on("members", (members) => handlers.onMembers(members));
-      // `failed` ends the join: the editor closing the template, or the
-      // browser giving up on the stream (it retries a dropped one on its own).
+      // The browser retries a dropped stream on its own; one it gives up on
+      // before `/join` returns fails the join and cancels the request.
       const failed = new AbortController();
-      signal.addEventListener(
-        "abort",
-        () => {
-          leave();
-          failed.abort(signal.reason);
-        },
-        { once: true },
-      );
       events.onerror = () => {
         const closed = events.readyState === EventSource.CLOSED;
         handlers.onConnectionChange(closed ? "offline" : "reconnecting");
@@ -4166,6 +4174,7 @@ const editor = await init({
       // Ask for the revision only once the stream is open, so a batch
       // committed in between still arrives as an event.
       await new Promise<void>((resolve, reject) => {
+        release = resolve;
         events.onopen = () => {
           resolve();
           handlers.onConnectionChange("connected");
@@ -4176,6 +4185,9 @@ const editor = await init({
           { once: true },
         );
       });
+      subscription.cancel = null;
+      // A cancelled join belongs to a template the editor already closed.
+      if (cancelled) return { revision: 0, locks: [], members: [], leave };
       const state = await api(`/api/templates/${templateId}/join`, {
         method: "POST",
         headers: { "X-Session-Id": sessionId },
@@ -4217,7 +4229,7 @@ const editor = await init({
 await editor.load("tpl_123");
 ```
 
-This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first and waits for the stream to open, then asks the backend for the revision, the unexpired locks and the members. A stream the browser gives up on before `/join` returns fails the join, and an aborted `signal` closes the stream and cancels the request. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `releaseLock` uses `fetch` with `keepalive`, so the request survives a closing page.
+This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first and waits for the stream to open, then asks the backend for the revision, the unexpired locks and the members. A stream the browser gives up on before `/join` returns fails the join. A join that starts while an earlier one still waits for its stream, because the editor switched templates, closes that stream and cancels its join without asking the backend. Destroying the editor while the stream is still connecting leaves it retrying until it opens or the page goes away, because the editor calls `leave()` only on a join that has returned. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `releaseLock` uses `fetch` with `keepalive`, so the request survives a closing page.
 
 `api` is the sample's fetch helper: a refused request rejects with the HTTP status as `statusCode` and the response's `code`, `holder` and `holders` (see [Refusals](#refusals)), because a missing status counts as a network failure and is retried.
 
@@ -4354,21 +4366,6 @@ export interface CollaborationJoin {
   leave(): void;
 }
 
-export interface CollaborationJoinSession {
-  /** This editor's session id, a UUID the editor makes. */
-  sessionId: string;
-  /**
-   * Aborted when the editor closes the template (another template is loaded,
-   * or the editor is destroyed) before it has taken this `join`'s result.
-   * Stop subscribing, skip any remaining request and reject; the editor
-   * ignores the rejection. An abort can still arrive just after `join`
-   * resolves; the editor then calls the result's `leave()` as well, so both
-   * must be safe together. Once the editor has taken the result, `leave()`
-   * alone ends the subscription.
-   */
-  signal: AbortSignal;
-}
-
 export type OperationsAfterResult =
   | { revision: number; batches: RevisionedBatch[] }
   | { revision: number; resync: true };
@@ -4376,7 +4373,7 @@ export type OperationsAfterResult =
 export interface CollaborationProvider {
   join(
     templateId: string,
-    session: CollaborationJoinSession,
+    session: { sessionId: string },
     handlers: CollaborationHandlers,
   ): Promise<CollaborationJoin>;
   submit(
@@ -4431,9 +4428,9 @@ The declarations give every field, optional value and nullability. `OperationBat
 
 ### `join`
 
-Called when a template is loaded, with this editor's session id (a UUID the editor makes) and a `signal: AbortSignal`. Subscribe to the template's events, then answer with its current revision, the unexpired locks and everyone with it open, this session included. Call the handlers for everything that happens afterwards; `leave()` stops them.
+Called when a template is loaded, with this editor's session id (a UUID the editor makes). Subscribe to the template's events, then answer with its current revision, the unexpired locks and everyone with it open, this session included. Call the handlers for everything that happens afterwards; `leave()` stops them.
 
-The editor aborts `signal` when it closes the template (it loads another, or is destroyed) before it has taken `join`'s result. Stop subscribing, skip any remaining request and reject; the editor ignores that rejection. An abort can still arrive just after `join` resolves, and the editor then calls `leave()` as well, so make the two safe together. Once it has taken the result, it only calls `leave()`. Any other rejection reaches `onError`, and the editor doesn't retry it.
+A rejected `join` reaches `onError`, and the editor doesn't retry it.
 
 `join` is called again for the same template after a reconnect: answer with fresh state without subscribing twice. Call `onConnectionChange` when your realtime connection drops and comes back; the editor re-joins and catches up on `connected`.
 

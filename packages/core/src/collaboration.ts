@@ -263,10 +263,6 @@ interface Session {
   gapTimer: ReturnType<typeof setTimeout> | null;
   catchingUp: Promise<void> | null;
   leave: (() => void) | null;
-  /** The `leave` retirement called, so a late result sharing it isn't left twice. */
-  left: (() => void) | null;
-  /** One per `join` call still unanswered; retiring the session aborts them. */
-  joins: Set<AbortController>;
   retired: boolean;
   /** True while a reload runs: a drift found then is reported, not retried. */
   recovering: boolean;
@@ -1022,36 +1018,21 @@ export function useCollaboration(
 
   function join(session: Session, refresh: boolean): void {
     const locksAtJoin = liveLockVersion;
-    const abort = new AbortController();
-    session.joins.add(abort);
-    provider
-      .join(
-        session.templateId,
-        { sessionId, signal: abort.signal },
-        handlersFor(session),
-      )
-      .then(
-        (joined) => {
-          session.joins.delete(abort);
-          if (session.retired || session !== active) {
-            // A reconnect's result may hold a new subscription; one that
-            // shares the leave retirement already called is left once.
-            if (joined.leave !== session.left) joined.leave();
-            return;
-          }
-          session.leave = joined.leave;
-          replaceLocks(joined.locks, !refresh, locksAtJoin);
-          setMembers(joined.members);
-          if (joined.members.length > 0) connection.value = "connected";
-          if (joined.revision > session.revision) void catchUp();
-          if (refresh) reconcileLock();
-        },
-        (error: unknown) => {
-          session.joins.delete(abort);
-          // A join the editor aborted by closing the template is no error.
-          if (!session.retired) reportError(error);
-        },
-      );
+    provider.join(session.templateId, { sessionId }, handlersFor(session)).then(
+      (joined) => {
+        if (session.retired || session !== active) {
+          if (!refresh) joined.leave();
+          return;
+        }
+        session.leave = joined.leave;
+        replaceLocks(joined.locks, !refresh, locksAtJoin);
+        setMembers(joined.members);
+        if (joined.members.length > 0) connection.value = "connected";
+        if (joined.revision > session.revision) void catchUp();
+        if (refresh) reconcileLock();
+      },
+      (error: unknown) => reportError(error),
+    );
   }
 
   function start(
@@ -1071,8 +1052,6 @@ export function useCollaboration(
       gapTimer: null,
       catchingUp: null,
       leave: null,
-      left: null,
-      joins: new Set(),
       retired: false,
       recovering: false,
       undo: history?.undo ?? [],
@@ -1091,9 +1070,8 @@ export function useCollaboration(
   function retire(session: Session): void {
     session.retired = true;
     clearGapTimer(session);
-    leaveSession(session);
-    for (const join of session.joins) join.abort();
-    session.joins.clear();
+    session.leave?.();
+    session.leave = null;
     rejectWaiters(session, new Error("[Templatical] The template was closed."));
   }
 
@@ -1395,15 +1373,8 @@ export function useCollaboration(
       held = null;
       stopRenewing();
     }
-    if (active) leaveSession(active);
-  }
-
-  /** Call the session's `leave` once, remembering it for a late join result. */
-  function leaveSession(session: Session): void {
-    if (!session.leave) return;
-    session.left = session.leave;
-    session.leave = null;
-    session.left();
+    active?.leave?.();
+    if (active) active.leave = null;
   }
 
   // --- History ---------------------------------------------------------------
