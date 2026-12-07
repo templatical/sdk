@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "../fixtures/editor.fixture";
 import { captureCopies, copiedText } from "../helpers/clipboard";
 import { SELECTORS } from "../helpers/selectors";
@@ -147,5 +147,59 @@ test.describe("Build info", () => {
   test("shows in the settings menu", async ({ page }) => {
     await page.locator(SELECTORS.hostSettings).click();
     await expectBuildInfo(page.locator(SELECTORS.hostSettingsPanel));
+  });
+});
+
+test.describe("Export code tabs", () => {
+  test.beforeEach(async ({ scenePage, editorPage }) => {
+    await scenePage.goto("example-launchpad-launch");
+    await editorPage.waitForReady();
+    await editorPage.closeCodeDrawer();
+  });
+
+  /** The tab's code editor, and its first line once scrolled to the top. */
+  function codeEditor(page: Page) {
+    const modal = page.locator(SELECTORS.exportModal);
+    const content = modal.locator(".cm-content");
+    return {
+      content,
+      firstLine: content.locator(".cm-line").first(),
+      lines: content.locator(".cm-line"),
+    };
+  }
+
+  test("Undo on JSON never brings back an edit made on MJML, even with identical text", async ({
+    editorPage,
+    page,
+  }) => {
+    await captureCopies(page);
+    await editorPage.openExport();
+    const code = codeEditor(page);
+
+    // The JSON tab's exact text, from its Copy button (the editor renders
+    // only the lines in view).
+    await page.locator(SELECTORS.exportTabJson).click();
+    await expect(code.firstLine).toHaveText("{");
+    await page.locator(SELECTORS.exportCopyBtn).click();
+    await expect.poll(() => copiedText(page)).toMatch(/^\{\n/);
+    const json = (await copiedText(page))!;
+
+    // Replace the MJML with exactly that text. The JSON tab then receives a
+    // value equal to the document, so nothing replaces it on the switch.
+    await page.locator(SELECTORS.exportTabMjml).click();
+    await expect(code.firstLine).toHaveText(/^<mjml/);
+    await code.content.click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.insertText(json);
+    await page.keyboard.press("ControlOrMeta+Home");
+    await expect(code.firstLine).toHaveText("{");
+
+    await page.locator(SELECTORS.exportTabJson).click();
+    await code.content.click();
+    await page.keyboard.press("ControlOrMeta+z");
+    await page.keyboard.press("ControlOrMeta+Home");
+
+    await expect(code.firstLine).toHaveText("{");
+    await expect(code.lines.filter({ hasText: "<mj" })).toHaveCount(0);
   });
 });
