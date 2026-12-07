@@ -27,13 +27,8 @@ export const SELECTORS = {
   setupCardDocs: '[data-testid="setup-card-docs"]',
   setupCardWiderScreen: '[data-testid="setup-card-wider-screen"]',
 
-  // Chooser
-  templateCard: '[data-testid="template-card"]',
-  blankTemplateCard: '[data-testid="blank-template-card"]',
-
   // Editor toolbar (playground)
   backButton: '[data-testid="toolbar-back"]',
-  configButton: '[data-testid="toolbar-config"]',
   exportButton: '[data-testid="toolbar-export"]',
   shareButton: '[data-testid="toolbar-share"]',
   hostSettings: '[data-testid="host-settings"]',
@@ -318,24 +313,6 @@ export const SELECTORS = {
   modalBackdrop: ".pg-modal-backdrop",
 
   // Template import (Beefree / Unlayer / HTML / MJML / Topol / Stripo / Chamaileon / Easy Email Pro)
-  chooserMigrationBand: '[data-testid="chooser-migration-band"]',
-  chooserImportBeefree: '[data-testid="chooser-import-beefree"]',
-  chooserImportUnlayer: '[data-testid="chooser-import-unlayer"]',
-  chooserImportHtml: '[data-testid="chooser-import-html"]',
-  chooserImportMjml: '[data-testid="chooser-import-mjml"]',
-  chooserImportTopol: '[data-testid="chooser-import-topol"]',
-  chooserImportStripo: '[data-testid="chooser-import-stripo"]',
-  chooserImportChamaileon: '[data-testid="chooser-import-chamaileon"]',
-  chooserImportEasyEmailPro: '[data-testid="chooser-import-easy-email-pro"]',
-  importModal: '[data-testid="import-modal"]',
-  importTabBeefree: '[data-testid="import-tab-beefree"]',
-  importTabUnlayer: '[data-testid="import-tab-unlayer"]',
-  importTabHtml: '[data-testid="import-tab-html"]',
-  importTabMjml: '[data-testid="import-tab-mjml"]',
-  importTabTopol: '[data-testid="import-tab-topol"]',
-  importTabStripo: '[data-testid="import-tab-stripo"]',
-  importTabChamaileon: '[data-testid="import-tab-chamaileon"]',
-  importTabEasyEmailPro: '[data-testid="import-tab-easy-email-pro"]',
   importTextareaBeefree: '[data-testid="import-textarea-beefree"]',
   importTextareaUnlayer: '[data-testid="import-textarea-unlayer"]',
   importTextareaHtml: '[data-testid="import-textarea-html"]',

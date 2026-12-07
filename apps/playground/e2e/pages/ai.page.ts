@@ -28,9 +28,45 @@ export class AiPage {
     ).toBeVisible();
   }
 
+  /**
+   * Send `message` and wait for its turn to settle, successful or not. The
+   * composer is disabled exactly while a turn runs (`isBusy`), so a
+   * MutationObserver armed before the click records that it went busy, even
+   * for a turn that fails before a frame paints, and the wait ends once it is
+   * enabled again. `lastReply()` then reads this turn's reply.
+   */
   async ask(message: string): Promise<void> {
-    await this.page.locator('[data-testid="ai-chat-input"]').fill(message);
+    const input = this.page.locator('[data-testid="ai-chat-input"]');
+    await input.fill(message);
+    await input.evaluate((el) => {
+      const composer = el as HTMLTextAreaElement & {
+        __pgTurnStarted?: boolean;
+      };
+      composer.__pgTurnStarted = false;
+      const observer = new MutationObserver((records) => {
+        // `oldValue === null`: the attribute was added, i.e. the turn began.
+        if (records.some((record) => record.oldValue === null)) {
+          composer.__pgTurnStarted = true;
+          observer.disconnect();
+        }
+      });
+      observer.observe(composer, {
+        attributes: true,
+        attributeFilter: ["disabled"],
+        attributeOldValue: true,
+      });
+    });
     await this.page.locator('[data-testid="ai-chat-send"]').click();
+    await expect
+      .poll(() =>
+        input.evaluate((el) => {
+          const composer = el as HTMLTextAreaElement & {
+            __pgTurnStarted?: boolean;
+          };
+          return composer.__pgTurnStarted === true && !composer.disabled;
+        }),
+      )
+      .toBe(true);
   }
 
   lastReply(): Locator {
@@ -146,11 +182,14 @@ export class AiPage {
     await this.page.locator(SELECTORS.exportTabJson).click();
     const downloaded = this.page.waitForEvent("download");
     await this.page.locator(SELECTORS.exportDownloadBtn).click();
-    const file = await downloaded;
-    const content = JSON.parse(
-      await readFile((await file.path())!, "utf8"),
-    ) as TemplateContent;
-    await this.page.locator(SELECTORS.exportModalClose).click();
-    return content;
+    try {
+      const file = await downloaded;
+      return JSON.parse(
+        await readFile((await file.path())!, "utf8"),
+      ) as TemplateContent;
+    } finally {
+      await this.page.locator(SELECTORS.exportModalClose).click();
+      await expect(this.page.locator(SELECTORS.exportModal)).toHaveCount(0);
+    }
   }
 }
