@@ -1242,8 +1242,11 @@ test.describe("saved blocks — slow list()", () => {
   /** Pauses the page's timers, so a `list()` started after this stays pending. */
   async function holdTimers(page: Page): Promise<void> {
     await page.clock.install();
+    // The clock keeps running until the pause lands, so the target needs a
+    // margin that outlasts the round trip; 1ms ahead can be in the past by
+    // then, and Playwright throws "Cannot fast-forward to the past".
     const now = await page.evaluate(() => Date.now());
-    await page.clock.pauseAt(now + 1);
+    await page.clock.pauseAt(now + 1000);
   }
 
   test("rail is immediate; the browser shows a skeleton, never a false empty state", async ({
