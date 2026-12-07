@@ -1,4 +1,5 @@
-const ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+const ALPHABET =
+  "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
 // Rejection-sample upper bound. `256 % 62 = 8`, so bytes in [248, 256)
 // would map to indices 0..7 more often than to 8..61 if we just took
@@ -25,20 +26,54 @@ function generateId(size = 10) {
 const MAX_BODY_SIZE = 512 * 1024;
 const TTL_SECONDS = 30 * 24 * 60 * 60;
 
+/**
+ * The request body as text, or null once it passes `limit` bytes. Counted
+ * while reading: a request may omit Content-Length, or understate it.
+ */
+async function readBodyWithin(request, limit) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     // POST /api/shares — create a share
     if (url.pathname === "/api/shares" && request.method === "POST") {
+      // The header is an early rejection only; the read below enforces it.
       const contentLength = Number(request.headers.get("content-length"));
       if (contentLength > MAX_BODY_SIZE) {
         return Response.json({ error: "Payload too large" }, { status: 413 });
       }
 
+      const text = await readBodyWithin(request, MAX_BODY_SIZE);
+      if (text === null) {
+        return Response.json({ error: "Payload too large" }, { status: 413 });
+      }
+
       let body;
       try {
-        body = await request.json();
+        body = JSON.parse(text);
       } catch {
         return Response.json({ error: "Invalid JSON" }, { status: 400 });
       }
@@ -51,8 +86,11 @@ export default {
         typeof content.settings !== "object"
       ) {
         return Response.json(
-          { error: "Invalid content: must have blocks array and settings object" },
-          { status: 400 }
+          {
+            error:
+              "Invalid content: must have blocks array and settings object",
+          },
+          { status: 400 },
         );
       }
 
@@ -72,7 +110,7 @@ export default {
         if (attempt === 2) {
           return Response.json(
             { error: "Failed to generate unique ID" },
-            { status: 500 }
+            { status: 500 },
           );
         }
       }
@@ -80,7 +118,7 @@ export default {
       await env.SHARES_KV.put(
         `share:${id}`,
         JSON.stringify({ content, sceneId, createdAt }),
-        { expirationTtl: TTL_SECONDS }
+        { expirationTtl: TTL_SECONDS },
       );
 
       const origin = url.origin;
