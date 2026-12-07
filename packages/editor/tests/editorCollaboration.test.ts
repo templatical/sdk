@@ -213,7 +213,10 @@ describe("Editor.vue with a collaboration provider", () => {
 
     expect(provider.join).toHaveBeenCalledWith(
       "tpl-1",
-      { sessionId: expect.stringMatching(/^[0-9a-f-]{36}$/) },
+      {
+        sessionId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        signal: expect.any(AbortSignal),
+      },
       expect.any(Object),
     );
   });

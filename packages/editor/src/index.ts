@@ -1631,6 +1631,7 @@ export type {
   CollaborationConnectionState,
   CollaborationHandlers,
   CollaborationJoin,
+  CollaborationJoinSession,
   CollaborationMember,
   CollaborationProvider,
   CollaborationRemoteChange,
