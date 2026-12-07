@@ -27,12 +27,16 @@ scoped — a whole-document rewrite discards work the user did by hand.
    document — see the shell rule in [rules.md](rules.md).
 4. **Validate before returning** — a new template goes to the session's
    working file `.templatical/<name>.json` (see [Working files](working-files.md)
-   — generate a fresh three-word name; create the folder if needed). A rebuild
-   of an existing template goes to `.templatical/drafts/<name>.json` instead,
-   and moves over the working file only once it validates. Run `validate` on
-   the file you wrote:
+   — generate a fresh three-word name; create the folder if needed) and is
+   validated there:
    ```
    npx -y @templatical/template-tools@0.65.0 validate .templatical/<name>.json --json
+   ```
+   A rebuild of an existing template goes to `.templatical/drafts/<name>.json`
+   instead. Validate the draft, and move it over the working file only when
+   this exits `0`:
+   ```
+   npx -y @templatical/template-tools@0.65.0 validate .templatical/drafts/<name>.json --json
    ```
    Fix every structural error reported and re-run until it exits `0`
    (see [Requirements](cli.md)), and resolve the reported accessibility

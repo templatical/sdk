@@ -93,6 +93,8 @@ describe("a rebuild is validated before it replaces the working file", () => {
 describe("build mode and edit follow the draft rule", () => {
   it("sends a rebuild of an existing template through a draft", () => {
     expect(build).toContain("`.templatical/drafts/<name>.json`");
+    // The rebuild validates the draft itself, not the working file.
+    expect(build).toContain("validate .templatical/drafts/<name>.json --json");
   });
 
   it("says edit checks structure only and leaves lint to validate", () => {
