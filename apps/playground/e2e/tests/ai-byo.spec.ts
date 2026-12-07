@@ -3,6 +3,7 @@ import { test, expect } from "../fixtures/editor.fixture";
 import { AiPage } from "../pages/ai.page";
 import { EditorPage } from "../pages/editor.page";
 import { ScenePage } from "../pages/scene.page";
+import { SELECTORS } from "../helpers/selectors";
 
 /**
  * The AI setup: `init({ ai })` over `createMockAiProvider` playing
@@ -144,6 +145,31 @@ test.describe("AI over a BYO provider", () => {
     );
   });
 
+  test("a second failed turn returns while the first failure is still shown", async ({
+    page,
+    shadowDom,
+  }) => {
+    const { ai } = await openScene(page, shadowDom);
+    await ai.openPanel("chat");
+    const error = page.locator('[data-testid="ai-chat-error"]');
+    const input = page.locator('[data-testid="ai-chat-input"]');
+
+    await ai.ask("This will fail");
+    await expect(error).toHaveText(
+      "AI is unavailable right now. Try again later.",
+    );
+    await expect(input).toHaveValue("This will fail");
+
+    // A failed turn with no operations only re-shows the panel notice, so a
+    // wait that counts new notices against a baseline never returns here.
+    await ai.ask("This will fail");
+    await expect(error).toHaveText(
+      "AI is unavailable right now. Try again later.",
+    );
+    await expect(input).toHaveValue("This will fail");
+    await expect(page.locator('[data-testid="ai-chat-prompt"]')).toHaveCount(0);
+  });
+
   test("history survives closing the chat, with New chat to clear it", async ({
     page,
     shadowDom,
@@ -255,6 +281,34 @@ test.describe("AI over a BYO provider", () => {
     expect(
       content.blocks.find((block) => block.id === "ai-image-2"),
     ).toMatchObject({ alt: "", decorative: true });
+  });
+
+  test("reading the export closes the modal, also when the file is unreadable", async ({
+    page,
+    shadowDom,
+  }) => {
+    const { ai } = await openScene(page, shadowDom);
+    const modal = page.locator(SELECTORS.exportModal);
+
+    const content = await ai.content();
+    expect(content.blocks.some((block) => block.type === "title")).toBe(true);
+    await expect(modal).toHaveCount(0);
+
+    // Every JSON blob from here on holds text that isn't JSON, so the read
+    // in content() throws after the download lands.
+    await page.evaluate(() => {
+      const Original = window.Blob;
+      window.Blob = class extends Original {
+        constructor(parts?: BlobPart[], options?: BlobPropertyBag) {
+          super(
+            options?.type === "application/json" ? ["{ not json"] : parts,
+            options,
+          );
+        }
+      };
+    });
+    await expect(ai.content()).rejects.toThrow(SyntaxError);
+    await expect(modal).toHaveCount(0);
   });
 
   test("bulk alt text applies two of three reviews as one undo step", async ({
