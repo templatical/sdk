@@ -21,6 +21,11 @@ const messageOf = (error: unknown) => {
 
 const container = ref<HTMLDivElement>();
 const problem = ref<Problem | null>(null);
+// A failed load keeps its alert and restart link: the template it names never
+// opened, so a later error must not hide the way out.
+function report(message: string) {
+  if (!problem.value?.offerRestart) problem.value = { message, offerRestart: false };
+}
 let editor: TemplaticalEditor | null = null;
 let unmounted = false;
 
@@ -35,7 +40,7 @@ async function openEditor(el: HTMLDivElement) {
     testEmail: testEmailProvider,
     render: renderProvider,
     onError: (error) => {
-      if (!unmounted) problem.value = { message: messageOf(error), offerRestart: false };
+      if (!unmounted) report(messageOf(error));
     },
   });
   if (unmounted) {
@@ -81,7 +86,7 @@ async function exportHtml() {
   // the HTML is ready.
   const tab = window.open("", "_blank");
   if (!tab) {
-    problem.value = { message: "Allow pop-ups for this page to see the export.", offerRestart: false };
+    report("Allow pop-ups for this page to see the export.");
     return;
   }
   try {
@@ -101,7 +106,7 @@ async function exportHtml() {
     tab.document.body.append(frame);
   } catch (error) {
     tab.close();
-    problem.value = { message: messageOf(error), offerRestart: false };
+    report(messageOf(error));
   }
 }
 </script>
