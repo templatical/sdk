@@ -220,6 +220,51 @@ describe("join's abort signal", () => {
     expect(client.collaboration.connection.value).toBe("connected");
   });
 
+  /**
+   * `heldJoin`'s provider, with each result's `leave` a spy (or `shared`), so
+   * a provider that ignores `signal` can be followed to its late result.
+   */
+  function heldJoinWithLeaves(shared?: () => void) {
+    const held = heldJoin();
+    const leaves = [vi.fn(), vi.fn()];
+    const join = vi.mocked(held.provider.join).getMockImplementation()!;
+    let calls = 0;
+    vi.mocked(held.provider.join).mockImplementation(async (...args) => {
+      const index = calls++;
+      const joined = await join(...args);
+      return { ...joined, leave: shared ?? leaves[index] };
+    });
+    return { ...held, leaves };
+  }
+
+  it("leaves a replaced join's late result once the editor has closed", async () => {
+    const { provider, handlers, leaves, answer } = heldJoinWithLeaves();
+    const client = await openClient(server, "Ada", { provider });
+    handlers[0].onConnectionChange("reconnecting");
+    handlers[0].onConnectionChange("connected");
+    await settle();
+    client.collaboration.destroy();
+    expect(leaves[1]).toHaveBeenCalledTimes(1);
+    // The initial join ignored its signal: it subscribes and answers late.
+    answer();
+    await settle();
+    expect(leaves[0]).toHaveBeenCalledTimes(1);
+    expect(leaves[1]).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs a shared leave once when a replaced join's late result shares it", async () => {
+    const shared = vi.fn();
+    const { provider, handlers, answer } = heldJoinWithLeaves(shared);
+    const client = await openClient(server, "Ada", { provider });
+    handlers[0].onConnectionChange("reconnecting");
+    handlers[0].onConnectionChange("connected");
+    await settle();
+    client.collaboration.destroy();
+    answer();
+    await settle();
+    expect(shared).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the reconnect's result when the join it replaced answers last", async () => {
     const provider = server.provider("Ada");
     const join = provider.join.bind(provider);

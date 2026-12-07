@@ -42,10 +42,12 @@ fires from the editor after at least one top-level block lands on the canvas;
 optional together (no lock methods, no locks). `join(templateId, { sessionId, signal }, handlers)`:
 the editor aborts `signal` when it closes the template, or calls `join` again
 for it (a reconnect), before it has taken `join`'s result, so stop
-subscribing and reject. An abort for a closed template can arrive just after
-`join` resolves, followed by `leave()`, so both must be safe together; a
-replaced result is discarded without `leave()`. A rejected `join` sets the
-connection `offline` and reaches `onError`. It needs `templates`, whose
+subscribing and reject; the editor ignores that rejection. An abort can
+arrive just after `join` resolves: once the template is closed, the editor
+also calls a late result's `leave()` (each `leave` at most once), so both
+must be safe together; while it is open, a replaced result is discarded
+without `leave()`. Any other rejected `join` sets the connection `offline`
+and reaches `onError`. It needs `templates`, whose
 `load` must return the template's `revision`; with it every edit reaches the
 backend as an operation through `submit`, so `templates.save` receives only
 renames, and undo sends inverse operations the backend may refuse. The

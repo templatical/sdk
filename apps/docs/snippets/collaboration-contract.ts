@@ -122,11 +122,12 @@ export interface CollaborationJoinSession {
    * or it called `join` again for the same template (a reconnect) first.
    * Stop subscribing, skip any remaining request and reject; the editor
    * ignores the rejection. An abort can still arrive just after `join`
-   * resolves. For a closed template the editor then calls the result's
-   * `leave()` as well, so both must be safe together; a result the newer
-   * `join` replaced is discarded without `leave()`, since the newer call
-   * replaces its subscription. Once the editor has taken a result, `leave()`
-   * alone ends the subscription.
+   * resolves. Once the template is closed, the editor calls a late
+   * result's `leave()` as well, each `leave` at most once, so an abort and
+   * `leave()` must be safe together. While the template is open, a result
+   * the newer `join` replaced is discarded without `leave()`, since the
+   * newer call replaces its subscription. Once the editor has taken a
+   * result, `leave()` alone ends the subscription.
    */
   signal: AbortSignal;
 }

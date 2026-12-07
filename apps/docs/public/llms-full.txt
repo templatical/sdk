@@ -4366,11 +4366,12 @@ export interface CollaborationJoinSession {
    * or it called `join` again for the same template (a reconnect) first.
    * Stop subscribing, skip any remaining request and reject; the editor
    * ignores the rejection. An abort can still arrive just after `join`
-   * resolves. For a closed template the editor then calls the result's
-   * `leave()` as well, so both must be safe together; a result the newer
-   * `join` replaced is discarded without `leave()`, since the newer call
-   * replaces its subscription. Once the editor has taken a result, `leave()`
-   * alone ends the subscription.
+   * resolves. Once the template is closed, the editor calls a late
+   * result's `leave()` as well, each `leave` at most once, so an abort and
+   * `leave()` must be safe together. While the template is open, a result
+   * the newer `join` replaced is discarded without `leave()`, since the
+   * newer call replaces its subscription. Once the editor has taken a
+   * result, `leave()` alone ends the subscription.
    */
   signal: AbortSignal;
 }
@@ -4439,7 +4440,7 @@ The declarations give every field, optional value and nullability. `OperationBat
 
 Called when a template is loaded, with this editor's session id (a UUID the editor makes) and a `signal: AbortSignal`. Subscribe to the template's events, then answer with its current revision, the unexpired locks and everyone with it open, this session included. Call the handlers for everything that happens afterwards; `leave()` stops them.
 
-The editor aborts `signal` when it no longer wants `join`'s result: it closed the template (it loads another, or is destroyed), or it called `join` again for the same template after a reconnect. Stop subscribing, skip any remaining request and reject; the editor ignores that rejection. An abort for a closed template can still arrive just after `join` resolves, and the editor then calls `leave()` as well, so make the two safe together. A result a newer `join` replaced is discarded without `leave()`, because the newer call replaces its subscription. Once the editor has taken a result, it only calls `leave()`.
+The editor aborts `signal` when it no longer wants `join`'s result: it closed the template (it loads another, or is destroyed), or it called `join` again for the same template after a reconnect. Stop subscribing, skip any remaining request and reject; the editor ignores that rejection. An abort can still arrive just after `join` resolves. Once the template is closed, the editor calls a late result's `leave()` as well, each `leave` at most once, so make an abort and `leave()` safe together. While the template is open, a result a newer `join` replaced is discarded without `leave()`, because the newer call replaces its subscription. Once the editor has taken a result, it only calls `leave()`.
 
 Any other rejection sets the connection `offline` and reaches `onError`; the editor doesn't retry it.
 

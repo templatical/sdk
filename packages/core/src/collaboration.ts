@@ -266,8 +266,8 @@ interface Session {
   gapTimer: ReturnType<typeof setTimeout> | null;
   catchingUp: Promise<void> | null;
   leave: (() => void) | null;
-  /** The `leave` retirement called, so a late result sharing it isn't left twice. */
-  left: (() => void) | null;
+  /** Every `leave` already called, so none runs twice. */
+  left: Set<() => void>;
   /**
    * One per `join` call still unanswered. Retiring the session aborts them,
    * and a newer join aborts the older ones with `SUPERSEDED`.
@@ -1044,14 +1044,17 @@ export function useCollaboration(
       .then(
         (joined) => {
           session.joins.delete(abort);
-          // The newer join's subscription replaces this one.
-          if (superseded()) return;
+          // The template is closed: a late result, replaced or not, may
+          // hold a subscription of its own, so leave it unless that `leave`
+          // already ran.
           if (session.retired || session !== active) {
-            // A reconnect's result may hold a new subscription; one that
-            // shares the leave retirement already called is left once.
-            if (joined.leave !== session.left) joined.leave();
+            leaveOnce(session, joined.leave);
             return;
           }
+          // While the template is open, the newer join's subscription
+          // replaces this one: a re-join may share it, so this result's
+          // `leave` must not run.
+          if (superseded()) return;
           session.leave = joined.leave;
           replaceLocks(joined.locks, !refresh, locksAtJoin);
           setMembers(joined.members);
@@ -1088,7 +1091,7 @@ export function useCollaboration(
       gapTimer: null,
       catchingUp: null,
       leave: null,
-      left: null,
+      left: new Set(),
       joins: new Set(),
       retired: false,
       recovering: false,
@@ -1415,12 +1418,18 @@ export function useCollaboration(
     if (active) leaveSession(active);
   }
 
-  /** Call the session's `leave` once, remembering it for a late join result. */
+  /** Call the session's `leave`, at most once. */
   function leaveSession(session: Session): void {
-    if (!session.leave) return;
-    session.left = session.leave;
+    const leave = session.leave;
     session.leave = null;
-    session.left();
+    if (leave) leaveOnce(session, leave);
+  }
+
+  /** Call a `leave` unless it already ran for this session. */
+  function leaveOnce(session: Session, leave: () => void): void {
+    if (session.left.has(leave)) return;
+    session.left.add(leave);
+    leave();
   }
 
   // --- History ---------------------------------------------------------------
