@@ -452,6 +452,18 @@ describe("the collaboration client sample", () => {
     controller.destroy();
   });
 
+  it("closes the stream when a successful /join body can't be decoded", async () => {
+    const { collaboration } = await mount(() => ({
+      status: 200,
+      json: async () => {
+        throw new SyntaxError("Unexpected end of JSON input");
+      },
+    }));
+    const joining = joinOpen(collaboration, "tpl_123", session(), handlers());
+    await expect(joining).rejects.toThrow("Unexpected end of JSON input");
+    expect(FakeEventSource.instances[0].closed).toBe(true);
+  });
+
   it("cancels a join whose stream is replaced before it opens, without asking the backend", async () => {
     const { collaboration, requests } = await mount(() => ({
       status: 200,
@@ -489,6 +501,27 @@ describe("the collaboration client sample", () => {
     ]);
     cancelled.leave();
     expect(retrying.closed).toBe(true);
+  });
+
+  it("keeps the first join when its stream's first open starts a reconnect", async () => {
+    const { controller, requests, settle } = await openWithController([
+      { sessionId: "s1", name: "Ada" },
+    ]);
+    // The stream retries before it first opens, so its open reads to the
+    // editor as a reconnect and starts a refresh join.
+    const [first] = FakeEventSource.instances;
+    first.onerror!();
+    first.readyState = 1;
+    first.onopen!();
+    expect(FakeEventSource.instances).toHaveLength(2);
+    await settle();
+    expect(
+      requests.filter((request) => request.url.endsWith("/join")),
+    ).toHaveLength(1);
+    expect(controller.members.value.map((member) => member.sessionId)).toEqual([
+      "s1",
+    ]);
+    controller.destroy();
   });
 
   it("leaves an open stream of another template to its own leave", async () => {

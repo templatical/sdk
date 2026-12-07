@@ -4173,27 +4173,36 @@ const editor = await init({
       };
       // Ask for the revision only once the stream is open, so a batch
       // committed in between still arrives as an event.
-      await new Promise<void>((resolve, reject) => {
-        release = resolve;
-        events.onopen = () => {
-          resolve();
-          handlers.onConnectionChange("connected");
-        };
-        failed.signal.addEventListener(
-          "abort",
-          () => reject(failed.signal.reason),
-          { once: true },
-        );
-      });
-      subscription.cancel = null;
-      // A cancelled join belongs to a template the editor already closed.
-      if (cancelled) return { revision: 0, locks: [], members: [], leave };
-      const state = await api(`/api/templates/${templateId}/join`, {
-        method: "POST",
-        headers: { "X-Session-Id": sessionId },
-        signal: failed.signal,
-      });
-      return { ...state, leave };
+      try {
+        await new Promise<void>((resolve, reject) => {
+          release = resolve;
+          events.onopen = () => {
+            // Only a stream still waiting to open can be cancelled: the
+            // reconnect `connected` starts must not cancel this join.
+            subscription.cancel = null;
+            resolve();
+            handlers.onConnectionChange("connected");
+          };
+          failed.signal.addEventListener(
+            "abort",
+            () => reject(failed.signal.reason),
+            { once: true },
+          );
+        });
+        subscription.cancel = null;
+        // A cancelled join belongs to a template the editor already closed.
+        if (cancelled) return { revision: 0, locks: [], members: [], leave };
+        const state = await api(`/api/templates/${templateId}/join`, {
+          method: "POST",
+          headers: { "X-Session-Id": sessionId },
+          signal: failed.signal,
+        });
+        return { ...state, leave };
+      } catch (error) {
+        // A failed join returns no `leave`, so close its stream here.
+        leave();
+        throw error;
+      }
     },
     submit: (templateId, batch) =>
       api(`/api/templates/${templateId}/operations`, {
