@@ -1239,6 +1239,51 @@ test.describe("saved blocks — read-only library", () => {
 test.describe("saved blocks — slow list()", () => {
   const DELAY_MS = 2000;
 
+  /** Pauses the page's timers, so a `list()` started after this stays pending. */
+  async function holdTimers(page: Page): Promise<void> {
+    await page.clock.install();
+    // The clock keeps running until the pause lands, so a target read before
+    // the call can be in the past by then ("Cannot fast-forward to the past").
+    // A slow round trip retries with a fresh reading instead of failing.
+    for (let attempt = 1; ; attempt++) {
+      const now = await page.evaluate(() => Date.now());
+      try {
+        await page.clock.pauseAt(now + 1000);
+        return;
+      } catch (error) {
+        const past = String(error).includes("Cannot fast-forward to the past");
+        if (!past || attempt === 5) throw error;
+      }
+    }
+  }
+
+  /**
+   * Waits for a fully opaque dialog before anything inside it is checked:
+   * Playwright counts an `opacity-0` element (the modal's enter state) as
+   * visible, so `toBeVisible()` alone can pass on a transparent dialog.
+   */
+  async function settleModal(page: Page): Promise<void> {
+    await expect
+      .poll(() =>
+        page.locator(SELECTORS.savedBlocksBrowser).evaluate((el) => {
+          let opacity = 1;
+          let node: Element | null = el;
+          while (node) {
+            opacity *= Number(getComputedStyle(node).opacity);
+            const parent: Node | null = node.parentNode;
+            node =
+              parent instanceof ShadowRoot
+                ? parent.host
+                : parent instanceof Element
+                  ? parent
+                  : null;
+          }
+          return opacity;
+        }),
+      )
+      .toBe(1);
+  }
+
   test("rail is immediate; the browser shows a skeleton, never a false empty state", async ({
     page,
     scenePage,
@@ -1252,7 +1297,12 @@ test.describe("saved blocks — slow list()", () => {
     // Present straight away, with `list()` still unanswered — the whole point.
     await expect(page.locator(SELECTORS.savedBlocksRailBtn)).toBeVisible();
 
+    // `list()` waits on a setTimeout that starts at this click. A paused clock
+    // keeps it in flight until `resume()`, so a slow chunk load can't let the
+    // entries land before the loading state is checked.
+    await holdTimers(page);
     await page.locator(SELECTORS.savedBlocksRailBtn).click();
+    await settleModal(page);
 
     const browser = page.locator(SELECTORS.savedBlocksBrowser);
     const skeleton = page.locator(SELECTORS.savedBlocksLoading);
@@ -1264,6 +1314,7 @@ test.describe("saved blocks — slow list()", () => {
     await expect(browser.locator('input[type="text"]')).toBeDisabled();
 
     // Then the entries land and the skeleton goes.
+    await page.clock.resume();
     await expect(page.locator(SELECTORS.savedBlocksCard)).toHaveCount(2);
     await expect(skeleton).toBeHidden();
     await expect(browser.locator('input[type="text"]')).toBeEnabled();
@@ -1287,7 +1338,11 @@ test.describe("saved blocks — slow list()", () => {
 
     // Reopen: the refetch is in flight again, but there are entries in hand, so
     // they render immediately rather than being flashed away by a skeleton.
+    // The paused clock holds the refetch, or it could answer first and the
+    // assertions would pass without testing the in-flight state.
+    await holdTimers(page);
     await page.locator(SELECTORS.savedBlocksRailBtn).click();
+    await settleModal(page);
     await expect(page.locator(SELECTORS.savedBlocksCard)).toHaveCount(2);
     await expect(page.locator(SELECTORS.savedBlocksLoading)).toHaveCount(0);
   });
