@@ -67,6 +67,10 @@ export function registerDataSourcePicker(
 function openDataSourcePicker(
   request: DataSourcePickerRequest,
 ): Promise<DataSourcePickerItem | null> {
+  // One picker at a time: a newer request (another block, another editor)
+  // takes the dialog, so the one it replaces settles as cancelled instead of
+  // staying pending.
+  resolveDataSourcePicker(null);
   return new Promise((resolve) => {
     _pickerResolver = resolve;
     _pickerOpen?.(request);

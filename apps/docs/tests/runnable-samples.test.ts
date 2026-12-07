@@ -451,14 +451,18 @@ describe("the collaboration client sample", () => {
   });
 
   /** The sample's provider driven by the real controller and editor. */
-  async function openWithController(joinMembers: unknown[]) {
+  async function openWithController(
+    joinMembers: unknown[],
+    answerJoin?: (index: number) => Answer | Promise<Answer>,
+  ) {
     const content = { blocks: [], settings: { width: 600 } };
+    let joins = 0;
     const { collaboration: provider, requests } = await mount((url) =>
       url.endsWith("/join")
-        ? {
+        ? (answerJoin?.(joins++) ?? {
             status: 200,
             body: { revision: 0, locks: [], members: joinMembers },
-          }
+          })
         : { status: 200, body: {} },
     );
     const errors: Error[] = [];
@@ -515,6 +519,106 @@ describe("the collaboration client sample", () => {
     expect(requests.some((request) => request.url.endsWith("/join"))).toBe(
       false,
     );
+  });
+
+  const ADA = { sessionId: "s1", name: "Ada" };
+  const joined = (members: unknown[] = [ADA]): Answer => ({
+    status: 200,
+    body: { revision: 0, locks: [], members },
+  });
+  const joinRequests = (requests: { url: string }[]) =>
+    requests.filter((request) => request.url.endsWith("/join"));
+
+  it("joins through the reconnect a stream's first open starts after a retry", async () => {
+    const { controller, requests, settle } = await openWithController([ADA]);
+    const [first] = FakeEventSource.instances;
+    first.onerror!();
+    first.readyState = 1;
+    // Its open reads as a reconnect: the editor joins again, which replaces
+    // this stream and aborts the first join.
+    first.onopen!();
+    const [, second] = FakeEventSource.instances;
+    expect(first.closed).toBe(true);
+    second.readyState = 1;
+    second.onopen!();
+    await settle();
+    const sent = joinRequests(requests);
+    expect(sent.at(-1)!.options.signal!.aborted).toBe(false);
+    expect(sent.slice(0, -1).every((r) => r.options.signal!.aborted)).toBe(
+      true,
+    );
+    expect(controller.members.value.map((member) => member.sessionId)).toEqual([
+      "s1",
+    ]);
+    expect(controller.connection.value).toBe("connected");
+    controller.destroy();
+  });
+
+  it("aborts a replaced stream's /join, so its late answer can't mark a dead stream connected", async () => {
+    // The first /join never answers on its own; a reconnect replaces it.
+    const { controller, errors, requests, settle } = await openWithController(
+      [ADA],
+      (index) => (index === 0 ? new Promise(() => {}) : joined()),
+    );
+    const [first] = FakeEventSource.instances;
+    first.readyState = 1;
+    first.onopen!();
+    await settle();
+    first.readyState = 0;
+    first.onerror!();
+    first.readyState = 1;
+    first.onopen!();
+    const [, second] = FakeEventSource.instances;
+    second.readyState = FakeEventSource.CLOSED;
+    second.onerror!();
+    await settle();
+    expect(joinRequests(requests)[0].options.signal!.aborted).toBe(true);
+    expect(controller.connection.value).toBe("offline");
+    expect(errors.map((error) => error.message)).toEqual([
+      "The event stream closed.",
+    ]);
+    controller.destroy();
+  });
+
+  it("goes offline and closes the stream when a reconnect's /join fails", async () => {
+    const { controller, errors, settle } = await openWithController(
+      [ADA],
+      (index) =>
+        index === 0
+          ? joined()
+          : { status: 500, body: { message: "The backend failed." } },
+    );
+    const [first] = FakeEventSource.instances;
+    first.readyState = 1;
+    first.onopen!();
+    await settle();
+    expect(controller.connection.value).toBe("connected");
+    first.readyState = 0;
+    first.onerror!();
+    first.readyState = 1;
+    first.onopen!();
+    const [, second] = FakeEventSource.instances;
+    second.readyState = 1;
+    second.onopen!();
+    await settle();
+    expect(second.closed).toBe(true);
+    expect(controller.connection.value).toBe("offline");
+    expect(errors.map((error) => error.message)).toEqual([
+      "The backend failed.",
+    ]);
+    controller.destroy();
+  });
+
+  it("closes the stream when a successful /join body can't be decoded", async () => {
+    const { collaboration } = await mount(() => ({
+      status: 200,
+      json: async () => {
+        throw new SyntaxError("Unexpected end of JSON input");
+      },
+    }));
+    const joining = joinOpen(collaboration, "tpl_123", session(), handlers());
+    await expect(joining).rejects.toThrow("Unexpected end of JSON input");
+    expect(FakeEventSource.instances[0].closed).toBe(true);
   });
 
   it("leaves an open stream of another template to its own leave", async () => {

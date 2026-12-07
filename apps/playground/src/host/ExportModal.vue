@@ -4,6 +4,7 @@ import { useClipboard } from "@vueuse/core";
 import { LoaderCircle, Monitor, Smartphone } from "@lucide/vue";
 import type { TemplaticalEditor } from "@templatical/editor";
 import BuildInfo from "@/host/BuildInfo.vue";
+import { createExportOutput } from "@/host/exportOutput";
 import { getLastMjmlWarnings } from "@/host/providers";
 import { useHostModal } from "@/host/useHostModal";
 import { usePlaygroundI18n } from "@/i18n";
@@ -40,11 +41,15 @@ const previewFrameWidth = computed(
 );
 
 const exportJson = ref("");
-const exportMjml = ref("");
-const exportHtml = ref("");
-const exportHtmlLoading = ref(false);
-const exportHtmlError = ref("");
-const exportHtmlMjmlErrors = ref<string[]>([]);
+const {
+  mjml: exportMjml,
+  html: exportHtml,
+  loading: exportHtmlLoading,
+  error: exportHtmlError,
+  mjmlErrors: exportHtmlMjmlErrors,
+  compile: compileExportHtml,
+  open: openExport,
+} = createExportOutput(() => props.editor, getLastMjmlWarnings);
 
 const dialogRef = useHostModal(open);
 const { copy: copyExport, copied: exportCopied } = useClipboard({
@@ -85,23 +90,6 @@ function downloadFile(content: string, filename: string, type: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function compileExportHtml(): Promise<void> {
-  if (!props.editor || exportHtml.value || exportHtmlLoading.value) return;
-  exportHtmlLoading.value = true;
-  exportHtmlError.value = "";
-  exportHtmlMjmlErrors.value = [];
-  try {
-    exportHtml.value = await props.editor.toHtml({
-      locale: props.editor.getLocale(),
-    });
-    exportHtmlMjmlErrors.value = [...getLastMjmlWarnings()];
-  } catch (e) {
-    exportHtmlError.value = e instanceof Error ? e.message : String(e);
-  } finally {
-    exportHtmlLoading.value = false;
-  }
-}
-
 function focusExportTab(delta: number): void {
   const idx = exportTabs.indexOf(exportTab.value);
   const next = (idx + delta + exportTabs.length) % exportTabs.length;
@@ -115,14 +103,8 @@ async function populate(): Promise<void> {
   if (!props.editor) return;
   exportTab.value = "preview";
   previewWidth.value = "desktop";
-  exportHtml.value = "";
-  exportHtmlError.value = "";
-  exportHtmlMjmlErrors.value = [];
   exportJson.value = JSON.stringify(props.editor.getContent(), null, 2);
-  exportMjml.value = await props.editor.toMjml({
-    locale: props.editor.getLocale(),
-  });
-  void compileExportHtml();
+  await openExport();
 }
 
 watch(open, (isOpen) => {
@@ -287,8 +269,11 @@ function close(): void {
               </div>
             </template>
 
+            <!-- Keyed by tab: each tab gets its own editor and undo history, even
+                 when two tabs happen to hold the same text. -->
             <CodeEditor
               v-else
+              :key="exportTab"
               :model-value="exportTabValue"
               :aria-label="t.exportModal.title"
             />

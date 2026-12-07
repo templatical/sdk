@@ -249,6 +249,9 @@ interface PendingBatch {
   base?: TemplateContent;
 }
 
+/** The abort reason of a join a newer join for the same session replaced. */
+const SUPERSEDED = new Error("[Templatical] A newer join replaced this one.");
+
 interface Session {
   templateId: string;
   confirmed: TemplateContent;
@@ -265,7 +268,10 @@ interface Session {
   leave: (() => void) | null;
   /** The `leave` retirement called, so a late result sharing it isn't left twice. */
   left: (() => void) | null;
-  /** One per `join` call still unanswered; retiring the session aborts them. */
+  /**
+   * One per `join` call still unanswered. Retiring the session aborts them,
+   * and a newer join aborts the older ones with `SUPERSEDED`.
+   */
   joins: Set<AbortController>;
   retired: boolean;
   /** True while a reload runs: a drift found then is reported, not retried. */
@@ -1022,8 +1028,13 @@ export function useCollaboration(
 
   function join(session: Session, refresh: boolean): void {
     const locksAtJoin = liveLockVersion;
+    // A newer join supersedes any still unanswered: its result is the one
+    // the session keeps, so the older ones are aborted and discarded.
+    for (const older of session.joins) older.abort(SUPERSEDED);
+    session.joins.clear();
     const abort = new AbortController();
     session.joins.add(abort);
+    const superseded = () => abort.signal.reason === SUPERSEDED;
     provider
       .join(
         session.templateId,
@@ -1033,6 +1044,8 @@ export function useCollaboration(
       .then(
         (joined) => {
           session.joins.delete(abort);
+          // The newer join's subscription replaces this one.
+          if (superseded()) return;
           if (session.retired || session !== active) {
             // A reconnect's result may hold a new subscription; one that
             // shares the leave retirement already called is left once.
@@ -1048,8 +1061,12 @@ export function useCollaboration(
         },
         (error: unknown) => {
           session.joins.delete(abort);
-          // A join the editor aborted by closing the template is no error.
-          if (!session.retired) reportError(error);
+          // A join the editor aborted (the template closed, or a newer join
+          // replaced it) is no error.
+          if (session.retired || superseded()) return;
+          // Without a joined session there are no live events.
+          if (session === active) connection.value = "offline";
+          reportError(error);
         },
       );
   }

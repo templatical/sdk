@@ -60,6 +60,16 @@ export function createSharedCollaboration(options: {
       new URL("./shared.worker.ts", import.meta.url),
       { type: "module", name: "templatical-collaboration" },
     );
+    // A worker whose module fails to load never answers: fail what is
+    // waiting, and let the next request start a fresh worker.
+    worker.onerror = () => {
+      port = null;
+      const failure = new Error(
+        "The playground's collaboration backend (a SharedWorker) failed to start.",
+      );
+      for (const request of pending.values()) request.reject(failure);
+      pending.clear();
+    };
     port = worker.port;
     port.onmessage = (message: MessageEvent<Answer>) => {
       const answer = message.data;
@@ -143,6 +153,40 @@ export function createSharedCollaboration(options: {
     joined = null;
   }
 
+  /**
+   * A heartbeat the server no longer recognises means the session lapsed and
+   * missed broadcasts: join again, then hand the editor the current members,
+   * locks and revision so it catches up.
+   */
+  async function beat(current: {
+    templateId: string;
+    sessionId: string;
+  }): Promise<void> {
+    let alive: boolean;
+    try {
+      alive = await call<boolean>(
+        "heartbeat",
+        current.templateId,
+        current.sessionId,
+      );
+    } catch {
+      return;
+    }
+    if (alive || joined !== current) return;
+    const result = await call<{
+      revision: number;
+      locks: BlockLock[];
+      members: CollaborationMember[];
+    }>("join", current.templateId, identity(current.sessionId)).catch(
+      () => null,
+    );
+    const handler = handlers.get(current.sessionId);
+    if (!result || !handler || joined !== current) return;
+    handler.onMembers(result.members);
+    for (const lock of result.locks) handler.onLock(lock);
+    handler.onResync(result.revision);
+  }
+
   const collaboration: CollaborationProvider = {
     async join(templateId, session, sessionHandlers) {
       if (
@@ -161,7 +205,7 @@ export function createSharedCollaboration(options: {
         members: CollaborationMember[];
       }>("join", templateId, identity(session.sessionId));
       heartbeat ??= setInterval(() => {
-        if (joined) void call("heartbeat", joined.templateId, joined.sessionId);
+        if (joined) void beat(joined);
       }, HEARTBEAT_MS);
       return {
         ...result,

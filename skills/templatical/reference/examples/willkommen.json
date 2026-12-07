@@ -51,26 +51,6 @@
           }
         ]
       ]
-    },
-    {
-      "id": "sec_footer",
-      "type": "section",
-      "styles": {
-        "padding": { "top": 16, "right": 24, "bottom": 24, "left": 24 }
-      },
-      "columns": "1",
-      "children": [
-        [
-          {
-            "id": "para_footer",
-            "type": "paragraph",
-            "styles": {
-              "padding": { "top": 0, "right": 0, "bottom": 0, "left": 0 }
-            },
-            "content": "<p>Sie erhalten diese E-Mail, weil Sie sich bei Acme registriert haben. <a href=\"https://example.com/unsubscribe\">Abmelden</a>.</p>"
-          }
-        ]
-      ]
     }
   ],
   "settings": {

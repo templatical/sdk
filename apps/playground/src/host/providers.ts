@@ -162,9 +162,20 @@ interface StoredVersion {
 interface VersionStore {
   read: () => StoredVersion[];
   append: (content: TemplateContent, isAutomatic: boolean) => StoredVersion;
+  /** Drops the oldest version to free storage; false when none is left. */
+  evictOldest: () => boolean;
+  /** The stored history as it is now, for `restore`. */
+  snapshot: () => string | null;
+  /** Puts back a history taken with `snapshot`. */
+  restore: (raw: string | null) => void;
 }
 
 const HYDRATED_VERSIONS = 5;
+/**
+ * Versions kept per template. Each one is a full snapshot and autosave adds
+ * one per save, so an unbounded list fills localStorage.
+ */
+export const MAX_STORED_VERSIONS = 50;
 const versionStores = new Map<string, VersionStore>();
 
 function versionStoreFor(name: string): VersionStore {
@@ -194,11 +205,44 @@ function versionStoreFor(name: string): VersionStore {
       isAutomatic,
       content: JSON.parse(JSON.stringify(content)) as TemplateContent,
     };
-    localStorage.setItem(key, JSON.stringify([version, ...read()]));
-    return version;
+    let kept = [version, ...read()].slice(0, MAX_STORED_VERSIONS);
+    for (;;) {
+      try {
+        localStorage.setItem(key, JSON.stringify(kept));
+        return version;
+      } catch (error) {
+        // Storage is full: give up the oldest snapshots before the new one.
+        if (kept.length <= 1) throw error;
+        kept = kept.slice(0, -1);
+      }
+    }
   }
 
-  const store: VersionStore = { read, append };
+  function evictOldest(): boolean {
+    const versions = read();
+    if (versions.length === 0) return false;
+    const rest = versions.slice(0, -1);
+    if (rest.length === 0) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(rest));
+    return true;
+  }
+
+  function snapshot(): string | null {
+    return localStorage.getItem(key);
+  }
+
+  function restore(raw: string | null): void {
+    if (raw === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, raw);
+  }
+
+  const store: VersionStore = {
+    read,
+    append,
+    evictOldest,
+    snapshot,
+    restore,
+  };
   versionStores.set(name, store);
   return store;
 }
@@ -275,6 +319,26 @@ export type TemplatesProviderOptions = ProviderCacheOptions;
 
 const templatesProviders = new Map<string, TemplatesProvider>();
 
+/**
+ * Keyed by a provider's `load`, which survives `{ ...provider }` spreads and
+ * the read-only variant, so a scene's config still resolves to its store.
+ */
+const storedTemplateIds = new WeakMap<
+  TemplatesProvider["load"],
+  () => string | null
+>();
+
+/**
+ * The id of the template a playground templates provider already holds, or
+ * null when it holds none (or `templates` isn't one of the playground's).
+ */
+export function storedTemplateIdFor(
+  templates: Pick<TemplatesProvider, "load"> | undefined,
+): string | null {
+  if (!templates) return null;
+  return storedTemplateIds.get(templates.load)?.() ?? null;
+}
+
 export function templatesProviderFor(
   name: string,
   options: TemplatesProviderOptions = {},
@@ -295,9 +359,29 @@ export function templatesProviderFor(
     }
   }
 
+  const versions = versionStoreFor(name);
+
   function write(stored: StoredTemplate): StoredTemplate {
-    localStorage.setItem(key, JSON.stringify(stored));
-    return stored;
+    const serialized = JSON.stringify(stored);
+    const history = versions.snapshot();
+    for (;;) {
+      try {
+        localStorage.setItem(key, serialized);
+        return stored;
+      } catch (error) {
+        // The template outranks its history: free room from old versions.
+        // When even an empty history leaves no room, the save fails, so the
+        // history it gave up comes back (it fit beside the stored template).
+        if (!versions.evictOldest()) {
+          try {
+            versions.restore(history);
+          } catch {
+            // Nothing more to recover; the write error below is the answer.
+          }
+          throw error;
+        }
+      }
+    }
   }
 
   function requireStored(templateId: string): StoredTemplate {
@@ -307,8 +391,6 @@ export function templatesProviderFor(
     }
     return stored;
   }
-
-  const versions = versionStoreFor(name);
 
   const base: TemplatesProvider = {
     load: async (templateId) => requireStored(templateId),
@@ -326,7 +408,14 @@ export function templatesProviderFor(
         ...patch,
         updatedAt: new Date().toISOString(),
       });
-      if (patch.content) versions.append(patch.content, true);
+      if (patch.content) {
+        try {
+          versions.append(patch.content, true);
+        } catch {
+          // History is best-effort; the template above is already saved,
+          // so the save must not report a failure.
+        }
+      }
       return stored;
     },
     onSaved: (_template, { trigger }) => {
@@ -336,6 +425,8 @@ export function templatesProviderFor(
       (w.__tplPlaygroundSaveTriggers ??= []).push(trigger);
     },
   };
+
+  storedTemplateIds.set(base.load, () => read()?.id ?? null);
 
   const provider = options.readonly
     ? { ...base, create: false as const, save: false as const }

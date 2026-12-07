@@ -80,6 +80,90 @@ test.describe("Editor canvas", () => {
   });
 });
 
+/**
+ * `getEmailFrameWidth` gives desktop `settings.width` and mobile 375, so a
+ * 375px template keeps its width in both viewports: no width transition runs
+ * and no `transitionend` fires. `switchViewport` must still return.
+ */
+test.describe("Editor canvas viewport switch with no width change", () => {
+  const NARROW = {
+    settings: {
+      width: 375,
+      backgroundColor: "#ffffff",
+      textColor: "#1a1a1a",
+      fontFamily: "Arial",
+      locale: "en",
+    },
+    blocks: [
+      {
+        id: "only",
+        type: "paragraph",
+        content: "<p>Narrow template</p>",
+        styles: { padding: { top: 10, right: 10, bottom: 10, left: 10 } },
+      },
+    ],
+  };
+
+  test("switches both ways on a 375px template", async ({
+    openSharedContent,
+    editorPage,
+    page,
+  }) => {
+    await openSharedContent("narrow-375", NARROW);
+    await expect(page.locator(SELECTORS.viewportDesktop)).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(await editorPage.getCanvasWrapperWidth()).toBe(375);
+
+    await editorPage.switchViewport("Mobile");
+    await expect(page.locator(SELECTORS.viewportMobile)).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(await editorPage.getCanvasWrapperWidth()).toBe(375);
+
+    await editorPage.switchViewport("Desktop");
+    await expect(page.locator(SELECTORS.viewportDesktop)).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(await editorPage.getCanvasWrapperWidth()).toBe(375);
+  });
+
+  // Chromium lays out in 1/64px units, so the computed width of a fractional
+  // `settings.width` never equals its inline value as a string.
+  test("switches both ways on a template with a fractional width", async ({
+    openSharedContent,
+    editorPage,
+    page,
+  }) => {
+    await openSharedContent("fractional-600", {
+      ...NARROW,
+      settings: { ...NARROW.settings, width: 600.1 },
+    });
+    await expect(page.locator(SELECTORS.viewportDesktop)).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(await editorPage.getCanvasWrapperWidth()).toBeCloseTo(600.1, 1);
+
+    await editorPage.switchViewport("Mobile");
+    await expect(page.locator(SELECTORS.viewportMobile)).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(await editorPage.getCanvasWrapperWidth()).toBe(375);
+
+    await editorPage.switchViewport("Desktop");
+    await expect(page.locator(SELECTORS.viewportDesktop)).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(await editorPage.getCanvasWrapperWidth()).toBeCloseTo(600.1, 1);
+  });
+});
+
 test.describe("Editor canvas in a narrow pane", () => {
   // At this width the canvas pane is narrower than the email, so the stage
   // overflows it: both of its edges must still be reachable by scrolling.

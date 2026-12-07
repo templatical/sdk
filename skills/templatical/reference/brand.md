@@ -16,5 +16,5 @@ user's context defines the _taste_.
   title, supporting paragraphs).
 - One primary call-to-action button with a high-contrast background.
 - Readable body text (14–16px), sufficient contrast, alt text on every image.
-- A footer section (divider + social/menu + an unsubscribe line) for anything
-  campaign-like.
+- A footer section (divider + social/menu) for anything campaign-like. The
+  unsubscribe line comes from the layout shell (`init({ layout })`).

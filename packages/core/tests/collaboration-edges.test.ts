@@ -562,7 +562,7 @@ describe("useCollaboration at the edges", () => {
       await settle();
 
       expect(a.errors).toEqual([refused]);
-      expect(a.collaboration.connection.value).toBe(null);
+      expect(a.collaboration.connection.value).toBe("offline");
       expect(a.collaboration.members.value).toEqual([]);
       expect(ids(server.content)).toEqual(["t1", "s1"]);
       expect(a.collaboration.revision.value).toBe(1);

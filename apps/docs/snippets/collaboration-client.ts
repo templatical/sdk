@@ -43,9 +43,11 @@ const editor = await init({
   collaboration: {
     join: async (templateId, session, handlers) => {
       sessionId = session.sessionId;
+      // The editor aborts `signal` when it no longer wants this join: it
+      // closed the template, or it joins again after a reconnect.
       const { signal } = session;
-      // The editor closed the template before this join began.
       if (signal.aborted) throw signal.reason;
+      // A reconnect's join replaces this template's stream.
       subscriptions.get(templateId)?.close();
       const events = new EventSource(
         `/api/templates/${templateId}/events?sessionId=${sessionId}`,
@@ -67,41 +69,42 @@ const editor = await init({
         handlers.onUnlock(blockId, sessionId, locale),
       );
       on("members", (members) => handlers.onMembers(members));
-      // `failed` ends the join: the editor closing the template, or the
-      // browser giving up on the stream (it retries a dropped one on its own).
+      // `failed` ends the join: the editor's abort, or the browser giving up
+      // on the stream (it retries a dropped one on its own).
       const failed = new AbortController();
-      signal.addEventListener(
-        "abort",
-        () => {
-          leave();
-          failed.abort(signal.reason);
-        },
-        { once: true },
-      );
+      signal.addEventListener("abort", () => failed.abort(signal.reason), {
+        once: true,
+      });
       events.onerror = () => {
         const closed = events.readyState === EventSource.CLOSED;
         handlers.onConnectionChange(closed ? "offline" : "reconnecting");
         if (closed) failed.abort(new Error("The event stream closed."));
       };
-      // Ask for the revision only once the stream is open, so a batch
-      // committed in between still arrives as an event.
-      await new Promise<void>((resolve, reject) => {
-        events.onopen = () => {
-          resolve();
-          handlers.onConnectionChange("connected");
-        };
-        failed.signal.addEventListener(
-          "abort",
-          () => reject(failed.signal.reason),
-          { once: true },
-        );
-      });
-      const state = await api(`/api/templates/${templateId}/join`, {
-        method: "POST",
-        headers: { "X-Session-Id": sessionId },
-        signal: failed.signal,
-      });
-      return { ...state, leave };
+      try {
+        // Ask for the revision only once the stream is open, so a batch
+        // committed in between still arrives as an event.
+        await new Promise<void>((resolve, reject) => {
+          events.onopen = () => {
+            resolve();
+            handlers.onConnectionChange("connected");
+          };
+          failed.signal.addEventListener(
+            "abort",
+            () => reject(failed.signal.reason),
+            { once: true },
+          );
+        });
+        const state = await api(`/api/templates/${templateId}/join`, {
+          method: "POST",
+          headers: { "X-Session-Id": sessionId },
+          signal: failed.signal,
+        });
+        return { ...state, leave };
+      } catch (error) {
+        // A failed join returns no `leave`, so close its stream here.
+        leave();
+        throw error;
+      }
     },
     submit: (templateId, batch) =>
       api(`/api/templates/${templateId}/operations`, {

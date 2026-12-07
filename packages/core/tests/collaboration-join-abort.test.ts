@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
+  CollaborationHandlers,
   CollaborationJoin,
   CollaborationJoinSession,
   TemplatesProvider,
@@ -30,8 +31,10 @@ describe("join's abort signal", () => {
     const sessions: CollaborationJoinSession[] = [];
     const held = gate();
     let failure: Error | null = null;
+    const handlers: CollaborationHandlers[] = [];
     vi.spyOn(provider, "join").mockImplementation(async (...args) => {
       sessions.push(args[1]);
+      handlers.push(args[2]);
       if (sessions.length > 1) return join(...args);
       await held.wait;
       if (failure) throw failure;
@@ -40,6 +43,7 @@ describe("join's abort signal", () => {
     return {
       provider,
       sessions,
+      handlers,
       answer: held.open,
       fail: (error: Error) => {
         failure = error;
@@ -197,6 +201,51 @@ describe("join's abort signal", () => {
     expect(client.errors.map((error) => error.message)).toEqual([
       "The event stream closed.",
     ]);
-    expect(client.collaboration.connection.value).toBe(null);
+    expect(client.collaboration.connection.value).toBe("offline");
+  });
+
+  it("aborts an unanswered join when a reconnect joins again, and ignores its rejection", async () => {
+    const { provider, sessions, handlers, fail } = heldJoin();
+    const client = await openClient(server, "Ada", { provider });
+    handlers[0].onConnectionChange("reconnecting");
+    handlers[0].onConnectionChange("connected");
+    await settle();
+    expect(sessions.map((session) => session.signal.aborted)).toEqual([
+      true,
+      false,
+    ]);
+    fail(new Error("aborted"));
+    await settle();
+    expect(client.errors).toEqual([]);
+    expect(client.collaboration.connection.value).toBe("connected");
+  });
+
+  it("keeps the reconnect's result when the join it replaced answers last", async () => {
+    const provider = server.provider("Ada");
+    const join = provider.join.bind(provider);
+    const leaves = [vi.fn(), vi.fn()];
+    const first = gate();
+    let calls = 0;
+    let firstHandlers: CollaborationHandlers | null = null;
+    vi.spyOn(provider, "join").mockImplementation(
+      async (...args): Promise<CollaborationJoin> => {
+        const index = calls++;
+        if (index === 0) {
+          firstHandlers = args[2];
+          await first.wait;
+        }
+        const joined = await join(...args);
+        return { ...joined, leave: leaves[index] };
+      },
+    );
+    const client = await openClient(server, "Ada", { provider });
+    firstHandlers!.onConnectionChange("reconnecting");
+    firstHandlers!.onConnectionChange("connected");
+    await settle();
+    first.open();
+    await settle();
+    client.collaboration.destroy();
+    expect(leaves[1]).toHaveBeenCalledTimes(1);
+    expect(leaves[0]).not.toHaveBeenCalled();
   });
 });

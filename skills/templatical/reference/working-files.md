@@ -23,6 +23,15 @@ unrelated sessions.
   ```
   Each entry carries a title hint pulled from the template's first heading
   block — use it to figure out which one the user means.
+- **Replace an existing file through a draft.** A regenerated document for a
+  file that already exists goes to `.templatical/drafts/<name>.json` first.
+  Validate the draft, and move it over `.templatical/<name>.json` only when
+  validation passes. An invalid draft never replaces the working file, and
+  `list` does not show the `drafts/` folder. A new template needs no draft:
+  its fresh name has nothing to overwrite. `edit` needs none either: it checks
+  structure before it writes and refuses an invalid result. It doesn't run
+  the quality lint, so run `validate` after an edit to see error-severity
+  lint issues.
 - **One template per session.** Track the active file name for the whole
   session so build mode and live mode operate on the same template — validate,
   render, edit, and reload all target that file. The `.templatical/`
