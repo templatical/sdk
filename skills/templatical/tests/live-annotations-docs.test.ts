@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+/** Prose with every run of whitespace as one space, so a rewrap keeps passing. */
+const prose = (text: string) => text.replace(/\s+/g, " ");
+
 const annotations = readFileSync(
   resolve(import.meta.dirname, "../reference/annotations.md"),
   "utf8",
@@ -64,13 +67,13 @@ describe("keeping the browser copy writes it to the working file", () => {
       annotations,
     )?.[0];
     expect(step1).toBeDefined();
-    expect(step1).toContain(
-      "to\n   `.templatical/<name>.json` before any edit",
+    expect(prose(step1 ?? "")).toContain(
+      "to `.templatical/<name>.json` before any edit",
     );
   });
 
   it("does not promise that an operation alone keeps browser edits", () => {
-    expect(edit).not.toContain("composes on top of\nit");
+    expect(prose(edit)).not.toContain("composes on top of it");
     expect(edit).toContain("`edit` reads the working file, never the browser.");
   });
 });
@@ -98,9 +101,9 @@ describe("build mode and edit follow the draft rule", () => {
   });
 
   it("says edit checks structure only and leaves lint to validate", () => {
-    expect(workingFiles).toContain("It doesn't run\n  the quality lint");
-    expect(workingFiles).not.toContain(
-      "because\n  it validates before it writes",
+    expect(prose(workingFiles)).toContain("It doesn't run the quality lint");
+    expect(prose(workingFiles)).not.toContain(
+      "because it validates before it writes",
     );
   });
 });
