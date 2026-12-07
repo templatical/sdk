@@ -2,16 +2,43 @@ import type { Cheerio, CheerioAPI } from "cheerio";
 import type { Element } from "domhandler";
 
 /**
- * Elements whose edges separate words: a line break, a rule, a block, or a
- * nested table's parts. Inline markup (`<b>`, `<a>`, `<span>`) joins its text.
+ * Inline elements, whose text joins its neighbours (`<b>Total</b>:` reads
+ * `Total:`). Every other element, known or not, separates words, because a
+ * block, a rule or a line break does when rendered. An allowlist of inline
+ * tags is finite; a list of block tags never is.
  */
-const BOUNDARY_TAGS = [
-  "br, hr, p, div, pre, blockquote, address",
-  "h1, h2, h3, h4, h5, h6",
-  "ul, ol, li, dl, dt, dd",
-  "section, article, header, footer, figure, figcaption",
-  "table, caption, tr, td, th",
-].join(", ");
+const INLINE_TAGS = new Set([
+  "a",
+  "abbr",
+  "b",
+  "bdi",
+  "bdo",
+  "cite",
+  "code",
+  "data",
+  "del",
+  "dfn",
+  "em",
+  "font",
+  "i",
+  "ins",
+  "kbd",
+  "label",
+  "mark",
+  "q",
+  "s",
+  "samp",
+  "small",
+  "span",
+  "strike",
+  "strong",
+  "sub",
+  "sup",
+  "time",
+  "tt",
+  "u",
+  "var",
+]);
 
 export const CELL_MARKUP_DROPPED_NOTE =
   "Table cells hold plain text; formatting, links and line breaks inside cells were dropped.";
@@ -28,7 +55,11 @@ export function tableCellText(
 ): { text: string; markupDropped: boolean } {
   const $cell = $(cell).clone() as Cheerio<Element>;
   const markupDropped = $cell.find("*").length > 0;
-  $cell.find(BOUNDARY_TAGS).before(" ").after(" ");
+  $cell
+    .find("*")
+    .filter((_, el) => !INLINE_TAGS.has(el.tagName.toLowerCase()))
+    .before(" ")
+    .after(" ");
   const text = $cell
     .text()
     .replace(/[ \t\r\n]+/g, " ")

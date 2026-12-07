@@ -642,6 +642,8 @@ describe("mj-table", () => {
       `<mj-table>
          <tr><td>First<hr>Second</td><td><b>Total</b>:</td></tr>
          <tr><td><pre>Code</pre>after</td><td><dl><dt>Term</dt><dd>Meaning</dd></dl></td></tr>
+         <tr><td>First<center>Second</center>Third</td><td>a<custom-tag>b</custom-tag></td></tr>
+         <tr><td>One<i>Two</i><span>Three</span><code>Four</code></td><td>x</td></tr>
        </mj-table>`,
       "mj-table",
     );
@@ -650,6 +652,8 @@ describe("mj-table", () => {
     expect(block.rows.map((r) => r.cells.map((c) => c.content))).toEqual([
       ["First Second", "Total:"],
       ["Code after", "Term Meaning"],
+      ["First Second Third", "a b"],
+      ["OneTwoThreeFour", "x"],
     ]);
   });
 
