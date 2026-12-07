@@ -144,6 +144,31 @@ test.describe("AI over a BYO provider", () => {
     );
   });
 
+  test("a second failed turn returns while the first failure is still shown", async ({
+    page,
+    shadowDom,
+  }) => {
+    const { ai } = await openScene(page, shadowDom);
+    await ai.openPanel("chat");
+    const error = page.locator('[data-testid="ai-chat-error"]');
+    const input = page.locator('[data-testid="ai-chat-input"]');
+
+    await ai.ask("This will fail");
+    await expect(error).toHaveText(
+      "AI is unavailable right now. Try again later.",
+    );
+    await expect(input).toHaveValue("This will fail");
+
+    // A failed turn with no operations only re-shows the panel notice, so a
+    // wait that counts new notices against a baseline never returns here.
+    await ai.ask("This will fail");
+    await expect(error).toHaveText(
+      "AI is unavailable right now. Try again later.",
+    );
+    await expect(input).toHaveValue("This will fail");
+    await expect(page.locator('[data-testid="ai-chat-prompt"]')).toHaveCount(0);
+  });
+
   test("history survives closing the chat, with New chat to clear it", async ({
     page,
     shadowDom,
