@@ -29,29 +29,43 @@ export class AiPage {
   }
 
   /**
-   * Send `message` and wait for its turn to settle, successful or not: a new
-   * reply, a new per-turn error, or the panel's failure notice, with the turn
-   * no longer busy. `lastReply()` then reads this turn's reply.
+   * Send `message` and wait for its turn to settle, successful or not. The
+   * composer is disabled exactly while a turn runs (`isBusy`), so a
+   * MutationObserver armed before the click records that it went busy, even
+   * for a turn that fails before a frame paints, and the wait ends once it is
+   * enabled again. `lastReply()` then reads this turn's reply.
    */
   async ask(message: string): Promise<void> {
-    const replies = this.page.locator('[data-testid="ai-chat-reply"]');
-    const itemErrors = this.page.locator('[data-testid="ai-chat-item-error"]');
-    const failure = this.page.locator('[data-testid="ai-chat-error"]');
-    const busy = this.page.locator('[data-testid="ai-chat-stop"]');
-    const repliesBefore = await replies.count();
-    const itemErrorsBefore = await itemErrors.count();
-    const failureBefore = await failure.count();
-    await this.page.locator('[data-testid="ai-chat-input"]').fill(message);
+    const input = this.page.locator('[data-testid="ai-chat-input"]');
+    await input.fill(message);
+    await input.evaluate((el) => {
+      const composer = el as HTMLTextAreaElement & {
+        __pgTurnStarted?: boolean;
+      };
+      composer.__pgTurnStarted = false;
+      const observer = new MutationObserver((records) => {
+        // `oldValue === null`: the attribute was added, i.e. the turn began.
+        if (records.some((record) => record.oldValue === null)) {
+          composer.__pgTurnStarted = true;
+          observer.disconnect();
+        }
+      });
+      observer.observe(composer, {
+        attributes: true,
+        attributeFilter: ["disabled"],
+        attributeOldValue: true,
+      });
+    });
     await this.page.locator('[data-testid="ai-chat-send"]').click();
     await expect
-      .poll(async () => {
-        if ((await busy.count()) > 0) return false;
-        return (
-          (await replies.count()) > repliesBefore ||
-          (await itemErrors.count()) > itemErrorsBefore ||
-          (failureBefore === 0 && (await failure.count()) > 0)
-        );
-      })
+      .poll(() =>
+        input.evaluate((el) => {
+          const composer = el as HTMLTextAreaElement & {
+            __pgTurnStarted?: boolean;
+          };
+          return composer.__pgTurnStarted === true && !composer.disabled;
+        }),
+      )
       .toBe(true);
   }
 

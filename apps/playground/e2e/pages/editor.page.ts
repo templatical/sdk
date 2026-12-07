@@ -864,50 +864,35 @@ export class EditorPage {
     // Already there: nothing animates, so there is nothing to wait for.
     if ((await radio.getAttribute("aria-checked")) === "true") return;
 
-    // Arm a transitionend listener before the click so we catch the exact
-    // settled frame. Canvas.vue animates `width` with a 300ms spring-bounce
-    // curve — polling for "width changed" fires mid-flight and returns an
-    // overshoot value. The wrapper lives inside the editor's shadow root
-    // when shadowDom is enabled, so look through every container's shadow
-    // root first; fall back to a document query for light-DOM mounts. The
-    // flag lives on `window` so the wait below starts after the click.
-    await this.page.evaluate((testId) => {
-      const flags = window as unknown as { __pgViewportSettled?: boolean };
-      flags.__pgViewportSettled = false;
-      let el: Element | null = document.querySelector(
-        `[data-testid="${testId}"]`,
-      );
-      if (!el) {
-        for (const host of Array.from(document.querySelectorAll("*"))) {
-          const inside = host.shadowRoot?.querySelector(
-            `[data-testid="${testId}"]`,
-          );
-          if (inside) {
-            el = inside;
-            break;
-          }
-        }
-      }
-      if (!el) {
-        flags.__pgViewportSettled = true;
-        return;
-      }
-      const handler = (e: Event) => {
-        if ((e as TransitionEvent).propertyName !== "width") return;
-        el!.removeEventListener("transitionend", handler);
-        flags.__pgViewportSettled = true;
-      };
-      el.addEventListener("transitionend", handler);
-    }, "canvas-wrapper");
     await radio.click();
     await expect(radio).toHaveAttribute("aria-checked", "true");
+    // Canvas.vue animates `width` with a 300ms spring-bounce curve, so a
+    // "width changed" poll fires mid-flight on an overshoot value. Settled
+    // means the computed width equals the inline target width and no
+    // transition is running. That also holds at once when both viewports give
+    // the template the same width and nothing animates. The wrapper lives in
+    // the editor's shadow root when shadowDom is enabled, so look through
+    // every open shadow root before falling back to the document.
     await expect
       .poll(() =>
-        this.page.evaluate(
-          () =>
-            (window as unknown as { __pgViewportSettled?: boolean })
-              .__pgViewportSettled === true,
-        ),
+        this.page.evaluate((testId) => {
+          const selector = `[data-testid="${testId}"]`;
+          let el: Element | null = document.querySelector(selector);
+          if (!el) {
+            for (const host of Array.from(document.querySelectorAll("*"))) {
+              const inside = host.shadowRoot?.querySelector(selector);
+              if (inside) {
+                el = inside;
+                break;
+              }
+            }
+          }
+          if (!(el instanceof HTMLElement)) return false;
+          // Read the computed style first: the recalc it forces starts a
+          // pending transition, which getAnimations() then reports.
+          const width = getComputedStyle(el).width;
+          return el.getAnimations().length === 0 && width === el.style.width;
+        }, "canvas-wrapper"),
       )
       .toBe(true);
   }
