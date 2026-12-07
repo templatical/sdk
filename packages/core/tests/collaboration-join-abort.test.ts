@@ -1,0 +1,122 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type {
+  CollaborationJoin,
+  CollaborationJoinSession,
+  TemplatesProvider,
+} from "@templatical/types";
+import {
+  BASE,
+  gate,
+  openClient,
+  settle,
+} from "./helpers/collaboration-harness";
+import { FakeCollaborationServer } from "./helpers/fake-collaboration-server";
+
+describe("join's abort signal", () => {
+  let server: FakeCollaborationServer;
+
+  beforeEach(() => {
+    server = new FakeCollaborationServer(BASE);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** A provider whose first join waits until `answer` or `fail` is called. */
+  function heldJoin() {
+    const provider = server.provider("Ada");
+    const join = provider.join.bind(provider);
+    const sessions: CollaborationJoinSession[] = [];
+    const held = gate();
+    let failure: Error | null = null;
+    vi.spyOn(provider, "join").mockImplementation(async (...args) => {
+      sessions.push(args[1]);
+      if (sessions.length > 1) return join(...args);
+      await held.wait;
+      if (failure) throw failure;
+      return join(...args);
+    });
+    return {
+      provider,
+      sessions,
+      answer: held.open,
+      fail: (error: Error) => {
+        failure = error;
+        held.open();
+      },
+    };
+  }
+
+  /** Templates that load any id as the server's template under that id. */
+  const anyId = (): TemplatesProvider => ({
+    load: async (id) => ({ ...server.template(), id }),
+    create: false,
+    save: async () => server.template(),
+  });
+
+  it("passes the session id and an unaborted signal", async () => {
+    const { provider, sessions, answer } = heldJoin();
+    const client = await openClient(server, "Ada", { provider });
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0].sessionId).toBe(client.collaboration.sessionId);
+    expect(sessions[0].signal.aborted).toBe(false);
+    answer();
+    await settle();
+    expect(client.collaboration.connection.value).toBe("connected");
+  });
+
+  it("aborts a join still unanswered when the editor is destroyed", async () => {
+    const { provider, sessions, fail } = heldJoin();
+    const client = await openClient(server, "Ada", { provider });
+    client.collaboration.destroy();
+    expect(sessions[0].signal.aborted).toBe(true);
+    fail(new Error("aborted"));
+    await settle();
+    // The provider rejecting an aborted join is no error.
+    expect(client.errors).toEqual([]);
+  });
+
+  it("aborts a join still unanswered when another template is loaded", async () => {
+    const { provider, sessions } = heldJoin();
+    const client = await openClient(server, "Ada", {
+      provider,
+      templates: anyId(),
+    });
+    await client.editor.load("tpl_other");
+    await settle();
+    expect(sessions.map((session) => session.signal.aborted)).toEqual([
+      true,
+      false,
+    ]);
+  });
+
+  it("never aborts a join that has resolved, and leaves it instead", async () => {
+    const provider = server.provider("Ada");
+    const join = provider.join.bind(provider);
+    const sessions: CollaborationJoinSession[] = [];
+    const leave = vi.fn();
+    vi.spyOn(provider, "join").mockImplementation(
+      async (...args): Promise<CollaborationJoin> => {
+        sessions.push(args[1]);
+        const joined = await join(...args);
+        return { ...joined, leave };
+      },
+    );
+    const client = await openClient(server, "Ada", { provider });
+    client.collaboration.destroy();
+    expect(sessions[0].signal.aborted).toBe(false);
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a rejected join while the template is still open", async () => {
+    const { provider, fail } = heldJoin();
+    const client = await openClient(server, "Ada", { provider });
+    fail(new Error("The event stream closed."));
+    await settle();
+    expect(client.errors.map((error) => error.message)).toEqual([
+      "The event stream closed.",
+    ]);
+    expect(client.collaboration.connection.value).toBe(null);
+  });
+});

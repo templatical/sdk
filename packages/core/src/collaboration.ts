@@ -263,6 +263,8 @@ interface Session {
   gapTimer: ReturnType<typeof setTimeout> | null;
   catchingUp: Promise<void> | null;
   leave: (() => void) | null;
+  /** One per `join` call still unanswered; retiring the session aborts them. */
+  joins: Set<AbortController>;
   retired: boolean;
   /** True while a reload runs: a drift found then is reported, not retried. */
   recovering: boolean;
@@ -1018,21 +1020,34 @@ export function useCollaboration(
 
   function join(session: Session, refresh: boolean): void {
     const locksAtJoin = liveLockVersion;
-    provider.join(session.templateId, { sessionId }, handlersFor(session)).then(
-      (joined) => {
-        if (session.retired || session !== active) {
-          if (!refresh) joined.leave();
-          return;
-        }
-        session.leave = joined.leave;
-        replaceLocks(joined.locks, !refresh, locksAtJoin);
-        setMembers(joined.members);
-        if (joined.members.length > 0) connection.value = "connected";
-        if (joined.revision > session.revision) void catchUp();
-        if (refresh) reconcileLock();
-      },
-      (error: unknown) => reportError(error),
-    );
+    const abort = new AbortController();
+    session.joins.add(abort);
+    provider
+      .join(
+        session.templateId,
+        { sessionId, signal: abort.signal },
+        handlersFor(session),
+      )
+      .then(
+        (joined) => {
+          session.joins.delete(abort);
+          if (session.retired || session !== active) {
+            if (!refresh) joined.leave();
+            return;
+          }
+          session.leave = joined.leave;
+          replaceLocks(joined.locks, !refresh, locksAtJoin);
+          setMembers(joined.members);
+          if (joined.members.length > 0) connection.value = "connected";
+          if (joined.revision > session.revision) void catchUp();
+          if (refresh) reconcileLock();
+        },
+        (error: unknown) => {
+          session.joins.delete(abort);
+          // A join the editor aborted by closing the template is no error.
+          if (!session.retired) reportError(error);
+        },
+      );
   }
 
   function start(
@@ -1052,6 +1067,7 @@ export function useCollaboration(
       gapTimer: null,
       catchingUp: null,
       leave: null,
+      joins: new Set(),
       retired: false,
       recovering: false,
       undo: history?.undo ?? [],
@@ -1072,6 +1088,8 @@ export function useCollaboration(
     clearGapTimer(session);
     session.leave?.();
     session.leave = null;
+    for (const join of session.joins) join.abort();
+    session.joins.clear();
     rejectWaiters(session, new Error("[Templatical] The template was closed."));
   }
 

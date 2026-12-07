@@ -27,9 +27,8 @@ async function api(url: string, options: RequestInit = {}) {
 }
 
 // Server-sent events carry the other sessions' changes, one subscription per
-// template. `cancel` ends a join still waiting for its stream to open.
-type Subscription = { events: EventSource; cancel: (() => void) | null };
-const subscriptions = new Map<string, Subscription>();
+// template.
+const subscriptions = new Map<string, EventSource>();
 
 const editor = await init({
   container: "#editor",
@@ -43,31 +42,15 @@ const editor = await init({
   collaboration: {
     join: async (templateId, session, handlers) => {
       sessionId = session.sessionId;
-      // Ask for the revision only once the stream is open, so a batch
-      // committed in between still arrives as an event.
-      let settle = (_proceed: boolean) => {};
-      const opened = new Promise<boolean>((resolve) => (settle = resolve));
-      // The editor has one template open, and a template it closes gets no
-      // `leave` until its join returns. So a new join closes this template's
-      // old stream and any stream still waiting to open; a closed stream fires
-      // no event, so its join is cancelled here.
-      for (const [id, other] of subscriptions) {
-        if (id !== templateId && !other.cancel) continue;
-        other.events.close();
-        other.cancel?.();
-        subscriptions.delete(id);
-      }
+      const { signal } = session;
+      subscriptions.get(templateId)?.close();
       const events = new EventSource(
         `/api/templates/${templateId}/events?sessionId=${sessionId}`,
       );
-      const subscription: Subscription = {
-        events,
-        cancel: () => settle(false),
-      };
-      subscriptions.set(templateId, subscription);
+      subscriptions.set(templateId, events);
       const leave = () => {
         events.close();
-        if (subscriptions.get(templateId) === subscription)
+        if (subscriptions.get(templateId) === events)
           subscriptions.delete(templateId);
       };
       const on = (name: string, handle: (data: any) => void) =>
@@ -81,24 +64,33 @@ const editor = await init({
         handlers.onUnlock(blockId, sessionId, locale),
       );
       on("members", (members) => handlers.onMembers(members));
-      events.onopen = () => {
-        settle(true);
-        handlers.onConnectionChange("connected");
-      };
-      // The browser retries a dropped stream on its own, so only a stream it
-      // has given up on lets the join go ahead without one.
-      events.onerror = () => {
-        const closed = events.readyState === EventSource.CLOSED;
-        if (closed) settle(true);
-        handlers.onConnectionChange(closed ? "offline" : "reconnecting");
-      };
-      const proceed = await opened;
-      subscription.cancel = null;
-      // A cancelled join belongs to a template the editor already closed.
-      if (!proceed) return { revision: 0, locks: [], members: [], leave };
+      // Ask for the revision only once the stream is open, so a batch
+      // committed in between still arrives as an event. The browser retries a
+      // dropped stream on its own; one it gives up on fails the join, and so
+      // does the editor closing the template first.
+      await new Promise<void>((resolve, reject) => {
+        events.onopen = () => {
+          resolve();
+          handlers.onConnectionChange("connected");
+        };
+        events.onerror = () => {
+          const closed = events.readyState === EventSource.CLOSED;
+          handlers.onConnectionChange(closed ? "offline" : "reconnecting");
+          if (closed) reject(new Error("The event stream closed."));
+        };
+        signal.addEventListener(
+          "abort",
+          () => {
+            leave();
+            reject(signal.reason);
+          },
+          { once: true },
+        );
+      });
       const state = await api(`/api/templates/${templateId}/join`, {
         method: "POST",
         headers: { "X-Session-Id": sessionId },
+        signal,
       });
       return { ...state, leave };
     },

@@ -17,6 +17,19 @@ const factories = [
 ];
 
 describe("first-party model adapter documentation", () => {
+  it("passes the Vercel AI Gateway a model id in the gateway's dotted form", () => {
+    // The adapter forwards `model` to the gateway unchanged, and the gateway
+    // writes a model's version with a dot (anthropic/claude-opus-5.5), where
+    // the Anthropic API writes it with a dash (claude-opus-5-5).
+    const model = /model: "([^"]+)"/.exec(
+      read("apps/docs/snippets/model-vercel.ts"),
+    )?.[1];
+    expect(model).toBe("anthropic/claude-opus-5.5");
+    expect(read("packages/ai-kit/src/adapters/vercel.ts")).toContain(
+      "model: options.model,",
+    );
+  });
+
   it.each(["", "de/"])(
     "%sguide gives agents the checked adapter and evaluation snippets",
     (locale) => {
