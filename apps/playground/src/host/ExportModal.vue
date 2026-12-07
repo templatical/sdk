@@ -269,8 +269,11 @@ function close(): void {
               </div>
             </template>
 
+            <!-- Keyed by tab: each tab gets its own editor and undo history, even
+                 when two tabs happen to hold the same text. -->
             <CodeEditor
               v-else
+              :key="exportTab"
               :model-value="exportTabValue"
               :aria-label="t.exportModal.title"
             />
