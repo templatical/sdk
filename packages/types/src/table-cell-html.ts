@@ -191,32 +191,8 @@ export function toTableCellHtml(html: string): TableCellHtml {
   for (let at = html.length - 1; at >= 0; at--) {
     nextGt[at] = html[at] === ">" ? at : nextGt[at + 1];
   }
-  /**
-   * Whether an attribute an HTML parser would keep live (an event handler, a
-   * URL, a style) starts between each position and the next `>`.
-   */
-  const riskyAttrAhead = new Uint8Array(html.length + 1);
-  /**
-   * Whether a quote comes between each position and the next `>`. A quoted
-   * value can hold a `>`, so where the parser's tag ends is not the next `>`;
-   * such a tag is never left live.
-   */
-  const quoteAhead = new Uint8Array(html.length + 1);
-  for (let at = html.length - 1; at >= 0; at--) {
-    const char = html[at];
-    riskyAttrAhead[at] =
-      char === ">"
-        ? 0
-        : startsRiskyAttribute(lower, at) || riskyAttrAhead[at + 1]
-          ? 1
-          : 0;
-    quoteAhead[at] =
-      char === ">"
-        ? 0
-        : char === '"' || char === "'" || quoteAhead[at + 1]
-          ? 1
-          : 0;
-  }
+  /** Where `out` holds a `<` kept raw inside a token, checked once `out` is done. */
+  const tokenLts: number[] = [];
   let token = 0;
   let i = 0;
 
@@ -266,21 +242,13 @@ export function toTableCellHtml(html: string): TableCellHtml {
       tokenEnd !== -1 &&
       (nextGt[nameEnd] === -1 || nextGt[nameEnd] >= tokenEnd)
     ) {
-      // An HTML parser ignores token boundaries and reads a tag up to the
-      // next `>`, wherever it is. The `<` stays raw only when that tag would
-      // be harmless; otherwise it is escaped, so it opens nothing.
-      // A `<` before a non-letter opens no tag, and a closing tag carries
-      // nothing live.
-      // With no `>` left in the cell the tag still ends: at a closing tag
-      // added here, or at the renderer's `</td>`, so the scan runs to the end.
-      const harmless =
-        !/^[a-z]/.test(name) ||
-        closing ||
-        ((INLINE_TAGS[name] !== undefined || BLOCK_TAGS.has(name)) &&
-          !riskyAttrAhead[nameEnd] &&
-          !quoteAhead[nameEnd]);
-      if (!harmless) flattened = true;
-      write(harmless ? "<" : "&lt;");
+      // An HTML parser reads a tag up to the next `>`, past the token's end,
+      // and in the emitted HTML, not this source: dropped elements take their
+      // `>` with them. So a `<` before a letter is checked against `out` once
+      // it is complete. A `<` before a non-letter opens no tag, and a closing
+      // tag carries nothing live.
+      write("<");
+      if (/^[a-z]/.test(name) && !closing) tokenLts.push(out.length - 1);
       i = lt + 1;
       continue;
     }
@@ -369,5 +337,54 @@ export function toTableCellHtml(html: string): TableCellHtml {
   }
 
   while (open.length > 0) out += `</${pop()}>`;
-  return { html: out, flattened };
+  if (tokenLts.length === 0) return { html: out, flattened };
+  const checked = escapeRiskyTokenLts(out, tokenLts);
+  return {
+    html: checked.html,
+    flattened: flattened || checked.html !== out,
+  };
+}
+
+/**
+ * Escape each kept token `<` whose tag, as an HTML parser reads `html`, would
+ * be live: an element a cell doesn't keep, or one with an event handler, a
+ * URL, a style or a quoted value (a quote can move where the tag ends). The
+ * tag runs to the next `>`, or to the end, where the renderer's `</td>`
+ * closes it. One backward pass, so it stays linear.
+ */
+function escapeRiskyTokenLts(
+  html: string,
+  positions: readonly number[],
+): { html: string } {
+  const lower = html.replace(/[A-Z]+/g, (run) => run.toLowerCase());
+  const riskyAhead = new Uint8Array(html.length + 1);
+  const quoteAhead = new Uint8Array(html.length + 1);
+  for (let at = html.length - 1; at >= 0; at--) {
+    const char = html[at];
+    riskyAhead[at] =
+      char === ">"
+        ? 0
+        : startsRiskyAttribute(lower, at) || riskyAhead[at + 1]
+          ? 1
+          : 0;
+    quoteAhead[at] =
+      char === ">"
+        ? 0
+        : char === '"' || char === "'" || quoteAhead[at + 1]
+          ? 1
+          : 0;
+  }
+  let result = "";
+  let from = 0;
+  for (const position of positions) {
+    const { name, end } = tagNameAt(html, position + 1);
+    const harmless =
+      (INLINE_TAGS[name] !== undefined || BLOCK_TAGS.has(name)) &&
+      !riskyAhead[end] &&
+      !quoteAhead[end];
+    if (harmless) continue;
+    result += html.slice(from, position) + "&lt;";
+    from = position + 1;
+  }
+  return { html: result + html.slice(from) };
 }

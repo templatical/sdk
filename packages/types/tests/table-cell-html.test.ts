@@ -146,9 +146,9 @@ describe("toTableCellHtml", () => {
 
   it.each([
     [
-      "a lone < whose would-be tag reaches an image's handler, and the image",
+      "a lone < before an image with a handler, which is dropped first",
       "{% if a<b %} <img onerror=x> {# #}",
-      { html: "{% if a&lt;b %}  {# #}", flattened: true },
+      { html: "{% if a<b %}  {# #}", flattened: true },
     ],
     [
       "a > after the token, which closes nothing inside it",
@@ -184,6 +184,11 @@ describe("toTableCellHtml", () => {
       "a kept element with a handler whose > comes after the token",
       "{{ a<b onclick=x }}>",
       { html: "{{ a&lt;b onclick=x }}>", flattened: true },
+    ],
+    [
+      "a handler that a dropped element's > used to hide",
+      "{% if a<b %}<x> onclick=alert(1)>",
+      { html: "{% if a&lt;b %} onclick=alert(1)>", flattened: true },
     ],
     [
       "a handler with no > left in the cell, which the closing tags end",
