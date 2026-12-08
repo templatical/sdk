@@ -201,9 +201,9 @@ describe("block empty states are edit-only", () => {
       resolve(__dirname, "../src/components/blocks/TableBlock.vue"),
       "utf8",
     );
-    const rules = source.match(/[^{}]*:empty::before[^{]*\{/g) ?? [];
+    const rules = source.match(/[^{}]*:empty::before[^{]*(?=\{)/g) ?? [];
     expect(rules).toHaveLength(1);
-    const selectors = rules[0]!.replace(/\/\*[\s\S]*?\*\//g, "").replace("{", "").split(",");
+    const selectors = rules[0]!.replace(/\/\*[\s\S]*?\*\//g, "").split(",");
     expect(selectors.map((s) => s.trim())).toEqual([
       '.tpl-table-editable :deep(th[contenteditable="true"]:empty::before)',
       '.tpl-table-editable :deep(td[contenteditable="true"]:empty::before)',
