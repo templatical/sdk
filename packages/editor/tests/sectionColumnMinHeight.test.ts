@@ -6,6 +6,7 @@ import { VueDraggable } from "vue-draggable-plus";
 import { useEditor } from "@templatical/core";
 import {
   createDefaultTemplateContent,
+  createImageBlock,
   createSectionBlock,
   createSpacerBlock,
   type Block,
@@ -206,6 +207,17 @@ describe("section column chrome in preview", () => {
     expect(empty.list.classList.contains(DROP_HEIGHT)).toBe(false);
     expect(empty.list.classList.contains(PLACEHOLDER_HEIGHT)).toBe(true);
     expect(empty.hint).toBeNull();
+  });
+
+  it("gives a column holding only blocks the email skips the placeholder height", () => {
+    const [skipped] = columnParts(
+      mountSection([[createImageBlock({ src: "" })], []], {
+        [EDITOR_KEY]: previewEditor(),
+      }),
+    );
+
+    expect(skipped.list.classList.contains(PLACEHOLDER_HEIGHT)).toBe(true);
+    expect(skipped.list.classList.contains(DROP_HEIGHT)).toBe(false);
   });
 
   it("gives a filled column neither height", () => {

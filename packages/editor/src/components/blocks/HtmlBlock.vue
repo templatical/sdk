@@ -13,6 +13,7 @@ import {
 } from "../../keys";
 import { Code } from "@lucide/vue";
 import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
+import { usePreviewSurface } from "../../composables/usePreviewSurface";
 
 const props = defineProps<{
   block: HtmlBlockType;
@@ -26,6 +27,9 @@ const previewEnabled = inject(HTML_BLOCK_PREVIEW_KEY, false);
 
 const hasContent = computed(() => props.block.content.trim().length > 0);
 const showPreview = computed(() => previewEnabled && hasContent.value);
+
+// Blank HTML draws nothing in the email, so the "empty" box is edit-only.
+const isPreview = usePreviewSurface();
 
 /**
  * An `html` block reaches no label-resolving component, so its tokens are the
@@ -89,7 +93,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="tpl:w-full">
+  <div v-if="hasContent || !isPreview" class="tpl:w-full">
     <iframe
       v-if="showPreview"
       ref="iframeRef"

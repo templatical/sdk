@@ -19,6 +19,8 @@ import { Image } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useMediaDropField } from "../../composables/useMediaDropField";
 import { useResolvedImageSrc } from "../../composables/useImageUrlResolver";
+import { usePreviewSurface } from "../../composables/usePreviewSurface";
+import { isEmptyInEmail } from "../../utils/emptyInEmail";
 
 const props = defineProps<{
   block: ImageBlockType;
@@ -34,6 +36,13 @@ const { syntax } = useMergeTag();
 
 const hasMergeTagSrc = computed(() =>
   containsMergeTag(props.block.src, syntax),
+);
+
+// The email has no image without a src, so a preview shows none either: the
+// empty state is edit-only. A merge-tag src still renders in the email.
+const isPreview = usePreviewSurface();
+const collapsed = computed(
+  () => isPreview.value && isEmptyInEmail(props.block),
 );
 
 function applyMedia(result: MediaResult): void {
@@ -108,6 +117,7 @@ const displayPlaceholderUrl = useResolvedImageSrc(() =>
 
 <template>
   <div
+    v-if="!collapsed"
     ref="dropZoneRef"
     data-testid="image-drop-zone"
     :data-drop-enabled="dropEnabled"

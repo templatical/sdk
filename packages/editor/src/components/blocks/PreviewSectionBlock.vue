@@ -22,6 +22,7 @@ import type {
 } from "@templatical/types";
 import { computed, inject, type Component } from "vue";
 import { BLOCK_REGISTRY_KEY } from "../../keys";
+import { isEmptyInEmail } from "../../utils/emptyInEmail";
 
 const previewBlockComponentMap: Record<string, Component> = {
   title: TitleBlock,
@@ -60,8 +61,12 @@ const columns = computed(() => {
   return children.slice(0, count);
 });
 
+// Only ever a preview, so a block the email skips for its content is dropped
+// whole, wrapper padding included, as `BlockPreviewCanvas` does at the top level.
 function getColumnBlocks(colIndex: number): Block[] {
-  return columns.value[colIndex] || [];
+  return (columns.value[colIndex] || []).filter(
+    (block) => !isEmptyInEmail(block),
+  );
 }
 
 function getBlockComponent(block: Block): Component | null {
