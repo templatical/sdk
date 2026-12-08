@@ -22,8 +22,7 @@ import { computed, inject, nextTick, provide, ref, type Component } from "vue";
 import { VueDraggable } from "vue-draggable-plus";
 import { isEmptyInEmail } from "../../utils/emptyInEmail";
 import { usePreviewSurface } from "../../composables/usePreviewSurface";
-import { useEditorRoot } from "../../composables/useEditorRoot";
-import { useScrollToBlock } from "../../composables/useScrollToBlock";
+import { scrollBlockElementIntoView } from "../../composables/useScrollToBlock";
 import {
   EDITOR_KEY,
   ANCESTOR_HIDDEN_LOCALES_KEY,
@@ -101,8 +100,7 @@ function handleChildSelect(childBlockId: string): void {
   editor.selectBlock(childBlockId);
 }
 
-const editorRoot = useEditorRoot();
-const scrollToBlock = useScrollToBlock(editorRoot);
+const sectionRoot = ref<HTMLElement | null>(null);
 
 /**
  * Selects this section from one of its children's action bars. A section
@@ -115,14 +113,16 @@ async function handleSelectSection(): Promise<void> {
   if (isPreviewSurface.value) return;
   if (caps.collaboration?.lockOf(props.block.id) != null) return;
   editor.selectBlock(props.block.id);
-  scrollToBlock(props.block.id);
+  // The section's own wrapper, found from this component rather than by id:
+  // light-DOM editors on one page share `document` and can share block ids.
+  const wrapper = sectionRoot.value?.closest<HTMLElement>(".tpl-block");
+  if (!wrapper) return;
   // The child's bar unmounts with its selection, which drops focus to the
   // page; hand it to the section's own bar so keyboard users keep their place.
   await nextTick();
-  editorRoot
-    .querySelector<HTMLElement>(
-      `[data-block-id="${props.block.id}"] > .tpl-block-actions .tpl-block-btn`,
-    )
+  scrollBlockElementIntoView(wrapper);
+  wrapper
+    .querySelector<HTMLElement>(":scope > .tpl-block-actions .tpl-block-btn")
     ?.focus();
 }
 
@@ -238,7 +238,7 @@ function handleFetchData(
 </script>
 
 <template>
-  <div class="tpl:relative tpl:w-full">
+  <div ref="sectionRoot" class="tpl:relative tpl:w-full">
     <!-- In the section's top padding, above the content, so it covers none of it. -->
     <div
       v-if="showsHeroImageHint"

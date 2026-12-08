@@ -617,7 +617,7 @@ describe("saved blocks: section children are not savable", () => {
       blockWrapper.indexOf('data-testid="block-select-parent"') - 200,
       blockWrapper.indexOf('data-testid="block-select-parent"'),
     );
-    expect(button).toMatch(/v-if="nested"\s*$/);
+    expect(button).toMatch(/<button\s+v-if="nested"\s+type="button"\s*$/);
     expect(blockWrapper).toContain(':aria-label="t.blockActions.selectSection"');
   });
 

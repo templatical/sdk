@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import "./dom-stubs";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick, ref, type Ref } from "vue";
 import { flushPromises } from "@vue/test-utils";
 import { useEditor } from "@templatical/core";
@@ -13,7 +13,12 @@ import {
 } from "@templatical/types";
 import BlockWrapper from "../src/components/blocks/BlockWrapper.vue";
 import SectionBlock from "../src/components/blocks/SectionBlock.vue";
-import { CAPABILITIES_KEY, EDITOR_KEY, READ_ONLY_SURFACE_KEY } from "../src/keys";
+import {
+  CAPABILITIES_KEY,
+  EDITOR_KEY,
+  KEYBOARD_REORDER_KEY,
+  READ_ONLY_SURFACE_KEY,
+} from "../src/keys";
 import { mountEditor } from "./helpers/mount";
 
 /**
@@ -28,11 +33,15 @@ import { mountEditor } from "./helpers/mount";
 const SELECT_PARENT = '[data-testid="block-select-parent"]';
 
 afterEach(() => {
+  vi.restoreAllMocks();
   document.body.innerHTML = "";
 });
 
 describe("BlockWrapper select-section button", () => {
-  function mountWrapper(nested: boolean) {
+  function mountWrapper(
+    nested: boolean,
+    provides: Record<symbol, unknown> = {},
+  ) {
     return mountEditor(BlockWrapper, {
       props: {
         block: createTitleBlock({ content: "<p>Hi</p>", level: 2 }),
@@ -40,8 +49,50 @@ describe("BlockWrapper select-section button", () => {
         nested,
       },
       slots: { default: () => h("div", "child") },
+      provides,
     } as never);
   }
+
+  function keyboardReorder(liftedBlockId: string | null) {
+    return {
+      liftedBlockId: ref(liftedBlockId),
+      lift: vi.fn(),
+      drop: vi.fn(),
+      cancel: vi.fn(),
+      move: vi.fn(),
+    };
+  }
+
+  // Without it the button submits a host <form> around a light-DOM editor,
+  // even when the section then refuses the selection.
+  it("is a plain button, never a form submit", () => {
+    expect(mountWrapper(true).find(SELECT_PARENT).attributes("type")).toBe(
+      "button",
+    );
+  });
+
+  it("cancels this block's keyboard move before the section takes selection", async () => {
+    const reorder = keyboardReorder(null);
+    const wrapper = mountWrapper(true, { [KEYBOARD_REORDER_KEY]: reorder });
+    const blockId = wrapper.props("block").id as string;
+    reorder.liftedBlockId.value = blockId;
+    await nextTick();
+
+    await wrapper.find(SELECT_PARENT).trigger("click");
+
+    expect(reorder.cancel).toHaveBeenCalledTimes(1);
+    expect(wrapper.emitted("select-parent")).toHaveLength(1);
+  });
+
+  it("leaves another block's keyboard move alone", async () => {
+    const reorder = keyboardReorder("some-other-block");
+    const wrapper = mountWrapper(true, { [KEYBOARD_REORDER_KEY]: reorder });
+
+    await wrapper.find(SELECT_PARENT).trigger("click");
+
+    expect(reorder.cancel).not.toHaveBeenCalled();
+    expect(wrapper.emitted("select-parent")).toHaveLength(1);
+  });
 
   it("renders on a selected nested block, labelled for assistive tech", () => {
     const button = mountWrapper(true).find(SELECT_PARENT);
@@ -87,14 +138,22 @@ function mountSectionTree(
   opts: {
     lockedBy?: string | null;
     readOnly?: Ref<boolean>;
+    /** Reuse another tree's section, ids included, as a second editor would. */
+    sameAs?: SectionBlockType;
   } = {},
 ) {
-  const title = createTitleBlock({ content: "<p>Fills it</p>", level: 2 });
-  const paragraph = createParagraphBlock({ content: "<p>Body</p>" });
-  const section = createSectionBlock({
-    columns: "1",
-    children: [[title, paragraph]],
-  }) as SectionBlockType;
+  const section: SectionBlockType = opts.sameAs
+    ? JSON.parse(JSON.stringify(opts.sameAs))
+    : (createSectionBlock({
+        columns: "1",
+        children: [
+          [
+            createTitleBlock({ content: "<p>Fills it</p>", level: 2 }),
+            createParagraphBlock({ content: "<p>Body</p>" }),
+          ],
+        ],
+      }) as SectionBlockType);
+  const paragraph = section.children[0][1];
   const content = createDefaultTemplateContent();
   content.blocks = [section];
   const editor = useEditor({ content });
@@ -108,7 +167,10 @@ function mountSectionTree(
           block: section,
           isSelected: editor.state.selectedBlockId === section.id,
         },
-        { default: () => h(SectionBlock, { block: section, viewport: "desktop" }) },
+        {
+          default: () =>
+            h(SectionBlock, { block: section, viewport: "desktop" }),
+        },
       ),
   });
 
@@ -123,7 +185,10 @@ function mountSectionTree(
           agentHighlightOf: () => null,
           lockOf: (id: string) =>
             opts.lockedBy && id === section.id
-              ? { blockId: id, holder: { name: opts.lockedBy, color: "#2563eb" } }
+              ? {
+                  blockId: id,
+                  holder: { name: opts.lockedBy, color: "#2563eb" },
+                }
               : null,
         },
       },
@@ -150,8 +215,34 @@ describe("SectionBlock selects itself from a child's bar", () => {
     expect(document.activeElement).toBe(grip);
   });
 
+  it("scrolls and focuses its own section when another light-DOM editor shares the ids", async () => {
+    const first = mountSectionTree();
+    const second = mountSectionTree({ sameAs: first.section });
+    const scrolled: Element[] = [];
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (
+      this: Element,
+    ) {
+      scrolled.push(this);
+    });
+
+    await second.wrapper.find(SELECT_PARENT).trigger("click");
+    await nextTick();
+    await flushPromises();
+
+    const ownSection = second.wrapper.element as HTMLElement;
+    expect(ownSection.dataset.blockId).toBe(first.section.id);
+    expect(scrolled).toEqual([ownSection]);
+    expect(document.activeElement).toBe(
+      ownSection.querySelector(":scope > .tpl-block-actions .tpl-block-btn"),
+    );
+    expect(first.editor.state.selectedBlockId).toBe(first.paragraph.id);
+    expect(second.editor.state.selectedBlockId).toBe(second.section.id);
+  });
+
   it("refuses while another collaborator holds the section's lock", async () => {
-    const { wrapper, editor, paragraph } = mountSectionTree({ lockedBy: "Ada" });
+    const { wrapper, editor, paragraph } = mountSectionTree({
+      lockedBy: "Ada",
+    });
 
     await wrapper.find(SELECT_PARENT).trigger("click");
     await flushPromises();
