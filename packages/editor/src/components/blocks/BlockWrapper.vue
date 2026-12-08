@@ -5,6 +5,7 @@ import { useI18n } from "../../composables/useI18n";
 import type { Block, ViewportSize } from "@templatical/types";
 import { resolveContentDirection } from "@templatical/types";
 import {
+  ArrowUpToLine,
   Bookmark,
   Copy,
   EyeOff,
@@ -73,6 +74,11 @@ const display = computed(() => props.displayBlock ?? props.block);
 
 const emit = defineEmits<{
   (e: "select"): void;
+  /**
+   * Asks the enclosing section to select itself. Only nested blocks offer it:
+   * a section whose children fill it has no bare area left to click.
+   */
+  (e: "select-parent"): void;
 }>();
 
 const { t, format } = useI18n();
@@ -540,6 +546,16 @@ function handleConditionToggle(): void {
         @keydown="handleDragKeydown"
       >
         <GripVertical :size="14" :stroke-width="1.5" />
+      </button>
+      <button
+        v-if="nested"
+        data-testid="block-select-parent"
+        class="tpl-block-action-btn tpl-block-select-parent-btn tpl:flex tpl:size-7 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-sm tpl:border-none tpl:transition-colors"
+        :aria-label="t.blockActions.selectSection"
+        :title="t.blockActions.selectSection"
+        @click.stop="emit('select-parent')"
+      >
+        <ArrowUpToLine :size="14" :stroke-width="1.5" />
       </button>
       <button
         class="tpl-block-action-btn tpl:flex tpl:size-7 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-sm tpl:border-none tpl:transition-colors"

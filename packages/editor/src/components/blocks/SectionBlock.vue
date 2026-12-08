@@ -18,10 +18,12 @@ import type {
   SectionBlock as SectionBlockType,
   ViewportSize,
 } from "@templatical/types";
-import { computed, inject, provide, ref, type Component } from "vue";
+import { computed, inject, nextTick, provide, ref, type Component } from "vue";
 import { VueDraggable } from "vue-draggable-plus";
 import { isEmptyInEmail } from "../../utils/emptyInEmail";
 import { usePreviewSurface } from "../../composables/usePreviewSurface";
+import { useEditorRoot } from "../../composables/useEditorRoot";
+import { useScrollToBlock } from "../../composables/useScrollToBlock";
 import {
   EDITOR_KEY,
   ANCESTOR_HIDDEN_LOCALES_KEY,
@@ -97,6 +99,31 @@ function handleChildSelect(childBlockId: string): void {
     return;
   }
   editor.selectBlock(childBlockId);
+}
+
+const editorRoot = useEditorRoot();
+const scrollToBlock = useScrollToBlock(editorRoot);
+
+/**
+ * Selects this section from one of its children's action bars. A section
+ * whose children fill it has no bare area to click, so without this its
+ * settings, duplicate, delete, move and save are unreachable. Refused on a
+ * preview or read-only surface, and while another collaborator holds the
+ * section's lock, the same terms as a canvas click.
+ */
+async function handleSelectSection(): Promise<void> {
+  if (isPreviewSurface.value) return;
+  if (caps.collaboration?.lockOf(props.block.id) != null) return;
+  editor.selectBlock(props.block.id);
+  scrollToBlock(props.block.id);
+  // The child's bar unmounts with its selection, which drops focus to the
+  // page; hand it to the section's own bar so keyboard users keep their place.
+  await nextTick();
+  editorRoot
+    .querySelector<HTMLElement>(
+      `[data-block-id="${props.block.id}"] > .tpl-block-actions .tpl-block-btn`,
+    )
+    ?.focus();
 }
 
 const columnWidths = computed(() =>
@@ -287,6 +314,7 @@ function handleFetchData(
               :preview-mode="isPreviewSurface"
               nested
               @select="handleChildSelect(childBlock.id)"
+              @select-parent="handleSelectSection"
             >
               <component
                 :is="getBlockComponent(childBlock)"

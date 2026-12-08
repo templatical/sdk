@@ -262,6 +262,7 @@ const de: typeof en = {
     drag: "Zum Sortieren ziehen oder Leertaste drücken, um mit der Tastatur zu verschieben",
     dragLifted:
       "{block} wird verschoben. Pfeiltasten zum Positionieren, Leer- oder Eingabetaste zum Ablegen, Esc zum Abbrechen.",
+    selectSection: "Abschnitt auswählen",
     duplicate: "Block duplizieren",
     delete: "Block löschen",
     hiddenOnViewport: "Ausgeblendet auf {viewport}",

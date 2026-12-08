@@ -276,6 +276,7 @@ const tr: typeof en = {
     drag: "Yeniden sıralamak için sürükleyin veya klavyeyle taşımak için Space tuşuna basın",
     dragLifted:
       "{block} taşınıyor. Yeniden konumlandırmak için yukarı ve aşağı ok tuşlarını, bırakmak için Space veya Enter tuşunu, iptal etmek için Escape tuşunu kullanın.",
+    selectSection: "Bölümü seç",
     duplicate: "Bloğu çoğalt",
     delete: "Bloğu sil",
     hiddenOnViewport: "Şu görünümde gizli: {viewport}",

@@ -9908,6 +9908,8 @@ Drag-and-drop is pointer-emulated (`force-fallback`), so a palette item cannot b
 
 The grip at the start of a selected block's action bar is a keyboard reorder control. Canvas blocks are not focusable themselves; the action bar appears once a block is selected — by a click, or by a palette insert, which selects the new block.
 
+A block inside a section column has a **Select section** button after the grip. It selects the enclosing section and moves focus to the section's grip. It is the way to reach a section whose children fill it, where every click lands on a child.
+
 | Key (grip focused) | Action |
 |---|---|
 | `Space` / `Enter` | Lift the block. Press again to drop it |
