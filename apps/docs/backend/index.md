@@ -86,3 +86,5 @@ type ResolvePreview = (context: PreviewResolveContext) => Promise<TemplateConten
 
 `useSavedBlocks`, `useVersionHistory` and `useComments` are exported from `@templatical/core`, so a provider can drive your own interface with no editor mounted at all. Media state is modal-scoped: `useMediaLibrary` lives in `@templatical/media-library`, and the provider methods themselves are the headless API. Each page's *Headless use* section has the surface.
 
+An AI agent can edit the same templates from outside the editor through an MCP server on your backend: see [MCP server for agents](/backend/mcp).
+

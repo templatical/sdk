@@ -40,6 +40,11 @@ const CORE: Record<string, Record<string, string>> = {
 const NO_BACKEND = new Set(["react-vite"]);
 // Examples that don't host the editor carry none of the shared core.
 const NO_EDITOR = new Set(["countdown-image"]);
+// Backends that serve the same template store without hosting the editor carry
+// store.ts alone, so a template saved by one example reads the same in another.
+const STORE_ONLY: Record<string, string> = {
+  "mcp-server": "src/store.ts",
+};
 
 const read = (example: string, rel: string) =>
   readFileSync(join(EXAMPLES, example, rel), "utf8");
@@ -58,7 +63,14 @@ describe("the full-stack examples' shared core", () => {
       .filter((name) => statSync(join(EXAMPLES, name)).isDirectory())
       .sort();
     const fullStack = Object.keys(CORE["store.ts"]);
-    expect(onDisk).toEqual([...fullStack, ...NO_BACKEND, ...NO_EDITOR].sort());
+    expect(onDisk).toEqual(
+      [
+        ...fullStack,
+        ...NO_BACKEND,
+        ...NO_EDITOR,
+        ...Object.keys(STORE_ONLY),
+      ].sort(),
+    );
     for (const paths of Object.values(CORE)) {
       expect(Object.keys(paths)).toEqual(fullStack);
     }
@@ -74,6 +86,16 @@ describe("the full-stack examples' shared core", () => {
           `examples/${example}/${rel} differs from examples/nextjs/${paths.nextjs}`,
         ).toBe(reference);
       }
+    },
+  );
+
+  it.each(Object.entries(STORE_ONLY))(
+    "examples/%s carries store.ts byte for byte",
+    (example, rel) => {
+      expect(
+        read(example, rel),
+        `examples/${example}/${rel} differs from examples/nextjs/${CORE["store.ts"].nextjs}`,
+      ).toBe(read("nextjs", CORE["store.ts"].nextjs));
     },
   );
 
