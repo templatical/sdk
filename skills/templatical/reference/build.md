@@ -30,13 +30,13 @@ scoped — a whole-document rewrite discards work the user did by hand.
    — generate a fresh three-word name; create the folder if needed) and is
    validated there:
    ```
-   npx -y @templatical/template-tools@0.65.0 validate .templatical/<name>.json --json
+   npx -y @templatical/template-tools@0.65.1 validate .templatical/<name>.json --json
    ```
    A rebuild of an existing template goes to `.templatical/drafts/<name>.json`
    instead. Validate the draft, and move it over the working file only when
    this exits `0`:
    ```
-   npx -y @templatical/template-tools@0.65.0 validate .templatical/drafts/<name>.json --json
+   npx -y @templatical/template-tools@0.65.1 validate .templatical/drafts/<name>.json --json
    ```
    Fix every structural error reported and re-run until it exits `0`
    (see [Requirements](cli.md)), and resolve the reported accessibility

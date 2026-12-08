@@ -1,5 +1,14 @@
 # @templatical/editor
 
+## 0.65.1
+
+### Patch Changes
+
+- 26fefd6: With a host `mergeTags.onRequest` or `logic.onRequest` that cancels an earlier request when a newer one starts, a click on the newer chooser no longer closes the paragraph editor and drops the chosen tag. The editor now keeps a block in edit mode until every pending merge-tag or logic-tag request has settled, instead of until the first one does.
+- e9558ae: Previews no longer show a block's edit-only empty state. In preview mode, the test-email dialog and saved-block previews, a block the email leaves out for its content (an image with no source, a video with no thumbnail, empty HTML, a blank paragraph, a menu, table or social block with nothing to show) now shows nothing, padding included, as in the sent email. A section column holding only such blocks keeps the email's placeholder height. The spacer's dashed guide, the table's empty-cell hint and a custom social icon with no image also stay out of previews.
+- @templatical/quality@0.65.1
+  - @templatical/renderer@0.65.1
+
 ## 0.65.0
 
 ### Patch Changes
