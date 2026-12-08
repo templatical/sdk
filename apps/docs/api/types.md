@@ -406,6 +406,21 @@ interface VideoBlock extends BaseBlock {
   align: 'left' | 'center' | 'right';
   placeholderUrl?: string;
 }
+
+interface VideoUrlInfo {
+  platform: 'youtube' | 'vimeo' | 'unknown';
+  videoId: string | null;
+  thumbnailUrl: string | null;
+}
+
+/** The platform, ID and public thumbnail of a YouTube (`youtube.com`, `youtu.be`, `youtube-nocookie.com`) or Vimeo (`vimeo.com`) URL, subdomains included. Hosts match case-insensitively; a look-alike host such as `notyoutube.com` is `unknown`. */
+function parseVideoUrl(url: string | null | undefined): VideoUrlInfo;
+
+/** The image the email draws: `customThumbnail` when set, otherwise the platform thumbnail of `url`. `null` means the renderer leaves the video out. */
+function getVideoThumbnail(
+  url: string | null | undefined,
+  customThumbnail?: string | null,
+): string | null;
 ```
 
 ### SpacerBlock
