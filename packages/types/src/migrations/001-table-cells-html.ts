@@ -60,7 +60,7 @@ function walkLocalizedChildren(block: Record<string, unknown>): void {
       // A path into a table below the children (`children.tb1.rows.r1…`)
       // overrides one of its fields. Overrides resolve in the base, so the
       // path is walked through the base until it reaches the table.
-      const tablePath = pathBelowTable(block, path);
+      const tablePath = pathBelowTable(block, layer.set, path);
       if (tablePath !== null) {
         migrateTableOverride(layer.set, path, tablePath, value);
         continue;
@@ -147,21 +147,27 @@ function migrateTableOverride(
 /**
  * The rest of `path` below the first table it passes through in `block`, or
  * `null` when it reaches no table before its last segment. Array elements are
- * found by `id`, as language paths address them.
+ * found by `id`, as language paths address them. A shallower override in the
+ * same layer (`children` replaced) is what the path resolves through, as
+ * localization applies it first.
  */
 function pathBelowTable(
   block: Record<string, unknown>,
+  set: Record<string, unknown>,
   path: string,
 ): string | null {
   const segments = path.split(".");
   let current: unknown = block;
   for (let index = 0; index < segments.length - 1; index++) {
     const segment = segments[index];
-    current = Array.isArray(current)
-      ? current.find((item) => isRecord(item) && item.id === segment)
-      : isRecord(current) && Object.hasOwn(current, segment)
-        ? current[segment]
-        : undefined;
+    const prefix = segments.slice(0, index + 1).join(".");
+    current = Object.hasOwn(set, prefix)
+      ? set[prefix]
+      : Array.isArray(current)
+        ? current.find((item) => isRecord(item) && item.id === segment)
+        : isRecord(current) && Object.hasOwn(current, segment)
+          ? current[segment]
+          : undefined;
     if (current === undefined) return null;
     if (isRecord(current) && current.type === "table") {
       return segments.slice(index + 1).join(".");
