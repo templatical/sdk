@@ -23,6 +23,7 @@ import {
   OperationError,
   resolveSyntax,
   migrateTemplate,
+  TemplateSchemaVersionError,
   safeClone,
   scanSyntaxMatches,
 } from "@templatical/types";
@@ -718,17 +719,24 @@ export function normalizeRemoteOperations(
       added.clear();
       // A snapshot without a schemaVersion keeps the document's, which is
       // current here; one that names an older version is migrated like a load.
-      // A malformed snapshot is left for the engine to refuse.
+      // A malformed snapshot, or a version this SDK can't read, is left for
+      // the engine to refuse: its refusal is what an AI or remote caller gets.
       if (
         typeof op.content !== "object" ||
         op.content === null ||
         !Array.isArray(op.content.blocks)
       )
         return op;
-      const current =
-        op.content.schemaVersion === undefined
-          ? (op.content as TemplateContent)
-          : migrateTemplate(op.content).content;
+      let current: TemplateContent;
+      try {
+        current =
+          op.content.schemaVersion === undefined
+            ? (op.content as TemplateContent)
+            : migrateTemplate(op.content).content;
+      } catch (error) {
+        if (error instanceof TemplateSchemaVersionError) return op;
+        throw error;
+      }
       const normalized = normalizeMergeTagMarkup(current, tags, syntax);
       if (normalized === op.content) return op;
       changed = true;

@@ -521,6 +521,41 @@ describe("useAiFeature without collaboration", () => {
     },
   );
 
+  it.each([-1, 2, 1.5])(
+    "answers a setContent with schemaVersion %s as the engine's refusal, without rejecting chat",
+    async (schemaVersion) => {
+      let answer: Promise<AiOperationsResult> | undefined;
+      const { ai, editor, onError } = await openLocal({
+        chat: chatting(async (on) => {
+          answer = on.onOperations([
+            {
+              op: "setContent",
+              content: {
+                schemaVersion,
+                blocks: [],
+                settings: safeClone(CONTENT.settings),
+              },
+            },
+          ]);
+          await answer;
+        }),
+      });
+      const before = safeClone(editor.content.value);
+
+      const outcome = await ai.send("Replace it");
+
+      await expect(answer).resolves.toMatchObject({
+        applied: false,
+        code: "invalid_operation",
+        opIndex: 0,
+        message: "setContent needs a schemaVersion from 0 to 1.",
+      });
+      expect(outcome.failed).toBe(false);
+      expect(editor.content.value).toEqual(before);
+      expect(onError).not.toHaveBeenCalled();
+    },
+  );
+
   it("outlines what a turn changed (D42)", async () => {
     const { ai } = await openLocal({
       chat: chatting(async (on) => void (await on.onOperations(greet))),
