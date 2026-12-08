@@ -132,6 +132,17 @@ Commit the generated `.changeset/*.md` file alongside your code changes.
 
 PRs that touch only docs, tests, or internal tooling don't need a changeset.
 
+## The `v1` branch
+
+Templatical is preparing its 1.0 release on the `v1` branch. Open a PR against `v1`, not `main`, when it:
+
+- makes a breaking change to a public API, type, stored data or the operations wire format, including a changed default or documented behaviour that existing callers rely on;
+- is a large change meant to ship with 1.0.
+
+Its changeset bumps a breaking change `major`. Everything else (fixes, features that break nothing, docs, tests) targets `main` as before. `main` is merged into `v1` regularly.
+
+`v1` also carries one `major` changeset for the release itself, so 1.0.0 comes out even if every other change on the branch is non-breaking (the packages are one fixed group, so a single `major` moves them all). Shipping takes two PRs: the PR from `v1` into `main`, then the Version Packages PR that changesets opens after it, which publishes 1.0.0.
+
 ## Pull request checklist
 
 Before opening a PR:

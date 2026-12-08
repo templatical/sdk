@@ -28,9 +28,45 @@ export class AiPage {
     ).toBeVisible();
   }
 
+  /**
+   * Send `message` and wait for its turn to settle, successful or not. The
+   * composer is disabled exactly while a turn runs (`isBusy`), so a
+   * MutationObserver armed before the click records that it went busy, even
+   * for a turn that fails before a frame paints, and the wait ends once it is
+   * enabled again. `lastReply()` then reads this turn's reply.
+   */
   async ask(message: string): Promise<void> {
-    await this.page.locator('[data-testid="ai-chat-input"]').fill(message);
+    const input = this.page.locator('[data-testid="ai-chat-input"]');
+    await input.fill(message);
+    await input.evaluate((el) => {
+      const composer = el as HTMLTextAreaElement & {
+        __pgTurnStarted?: boolean;
+      };
+      composer.__pgTurnStarted = false;
+      const observer = new MutationObserver((records) => {
+        // `oldValue === null`: the attribute was added, i.e. the turn began.
+        if (records.some((record) => record.oldValue === null)) {
+          composer.__pgTurnStarted = true;
+          observer.disconnect();
+        }
+      });
+      observer.observe(composer, {
+        attributes: true,
+        attributeFilter: ["disabled"],
+        attributeOldValue: true,
+      });
+    });
     await this.page.locator('[data-testid="ai-chat-send"]').click();
+    await expect
+      .poll(() =>
+        input.evaluate((el) => {
+          const composer = el as HTMLTextAreaElement & {
+            __pgTurnStarted?: boolean;
+          };
+          return composer.__pgTurnStarted === true && !composer.disabled;
+        }),
+      )
+      .toBe(true);
   }
 
   lastReply(): Locator {
@@ -69,8 +105,15 @@ export class AiPage {
   /** Jump identifies the rule/block pair through the actual selected canvas block.
    * Selection opens Content, so return to Issues before the next action. */
   async findingTarget(ruleId: string, index: number): Promise<string> {
-    await this.findingRows(ruleId).nth(index).getByTestId("issue-jump").click();
+    // Clear the selection first: the rows carry no block id, so "one block
+    // selected" only identifies the jump's target when nothing was selected
+    // before it. Otherwise a late jump would read the previous block.
     const selected = this.page.locator(SELECTORS.blockSelected);
+    if ((await selected.count()) > 0) {
+      await this.page.keyboard.press("Escape");
+      await expect(selected).toHaveCount(0);
+    }
+    await this.findingRows(ruleId).nth(index).getByTestId("issue-jump").click();
     await expect(selected).toHaveCount(1);
     const id = await selected.getAttribute("data-block-id");
     if (!id) throw new Error("Jump must select the finding's block");
@@ -146,11 +189,14 @@ export class AiPage {
     await this.page.locator(SELECTORS.exportTabJson).click();
     const downloaded = this.page.waitForEvent("download");
     await this.page.locator(SELECTORS.exportDownloadBtn).click();
-    const file = await downloaded;
-    const content = JSON.parse(
-      await readFile((await file.path())!, "utf8"),
-    ) as TemplateContent;
-    await this.page.locator(SELECTORS.exportModalClose).click();
-    return content;
+    try {
+      const file = await downloaded;
+      return JSON.parse(
+        await readFile((await file.path())!, "utf8"),
+      ) as TemplateContent;
+    } finally {
+      await this.page.locator(SELECTORS.exportModalClose).click();
+      await expect(this.page.locator(SELECTORS.exportModal)).toHaveCount(0);
+    }
   }
 }

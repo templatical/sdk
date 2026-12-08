@@ -2,9 +2,11 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, v1]
   pull_request:
-    branches: [main]
+    # v1 is the 1.0 integration branch: breaking and large changes merge there
+    # and reach main in one release PR.
+    branches: [main, v1]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}

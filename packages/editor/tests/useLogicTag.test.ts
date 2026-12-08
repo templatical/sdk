@@ -4,11 +4,13 @@ import "./dom-stubs";
 import { describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, ref, type InjectionKey } from "vue";
 import type { LogicPair, LogicTag } from "@templatical/types";
+import type { LogicTagPickerResult } from "../src/composables/useLogicTagPicker";
 import { SYNTAX_PRESETS } from "@templatical/types";
 import { useLogicTag, type UseLogicTagReturn } from "../src/composables/useLogicTag";
 import {
   LOGIC_PAIRS_KEY,
   LOGIC_TAG_PICKER_KEY,
+  LOGIC_TAG_REQUESTING_KEY,
   LOGIC_TAGS_KEY,
   MERGE_TAG_SYNTAX_KEY,
   ON_REQUEST_LOGIC_TAG_KEY,
@@ -92,6 +94,38 @@ describe("useLogicTag", () => {
     ]);
     expect(await result.requestLogicTag()).toBe(null);
     expect(picker.open).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  // Same overlap as merge tags: an onRequest that cancels an earlier chooser
+  // settles it first, and the newer chooser must keep the click-outside guard.
+  it("keeps the shared isRequesting set until every overlapping request settles", async () => {
+    const shared = ref(false);
+    const settlers: Array<(result: LogicTagPickerResult | null) => void> = [];
+    const onRequest = vi.fn(
+      () =>
+        new Promise<LogicTagPickerResult | null>((resolve) =>
+          settlers.push(resolve),
+        ),
+    );
+    const { result, unmount } = run([
+      [LOGIC_TAGS_KEY, []],
+      [LOGIC_PAIRS_KEY, []],
+      [ON_REQUEST_LOGIC_TAG_KEY, onRequest],
+      [LOGIC_TAG_REQUESTING_KEY, shared],
+    ]);
+
+    const first = result.requestLogicTag();
+    const second = result.requestLogicTag();
+    expect(shared.value).toBe(true);
+
+    settlers[0](null);
+    expect(await first).toBe(null);
+    expect(shared.value).toBe(true);
+
+    settlers[1](pair);
+    expect(await second).toBe(pair);
+    expect(shared.value).toBe(false);
     unmount();
   });
 
