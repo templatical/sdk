@@ -58,8 +58,10 @@ export function currentTemplate(data: unknown, file: string): unknown {
   try {
     return toCurrentTemplate(data);
   } catch (error) {
-    if (!(error instanceof TemplateSchemaVersionError)) throw error;
-    throw new InvalidTemplateError(`${file}: ${error.message}`);
+    // toCurrentTemplate throws only TemplateSchemaVersionError.
+    throw new InvalidTemplateError(
+      `${file}: ${(error as TemplateSchemaVersionError).message}`,
+    );
   }
 }
 

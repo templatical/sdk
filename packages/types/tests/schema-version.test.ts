@@ -224,6 +224,13 @@ describe("readSchemaVersion", () => {
 });
 
 describe("toCurrentTemplate", () => {
+  it("migrates a value with a blocks array", () => {
+    expect(toCurrentTemplate({ blocks: [] })).toEqual({
+      schemaVersion: 1,
+      blocks: [],
+    });
+  });
+
   it("passes a value without blocks through, but still refuses its schemaVersion", () => {
     const partial = { settings: {} };
     expect(toCurrentTemplate(partial)).toBe(partial);

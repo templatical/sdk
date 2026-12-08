@@ -6,7 +6,12 @@ import {
 } from "@templatical/types";
 import { useEditor } from "../src/editor";
 import { FakeCollaborationServer } from "./helpers/fake-collaboration-server";
-import { BASE, openClient, settle } from "./helpers/collaboration-harness";
+import {
+  BASE,
+  gateSubmit,
+  openClient,
+  settle,
+} from "./helpers/collaboration-harness";
 
 /** BASE as a backend stored it before 1.0: no schemaVersion. */
 function storedV0(): TemplateContent {
@@ -128,6 +133,35 @@ describe("collaboration: a template migrated on load", () => {
       "setContent",
     ]);
     expect(server.content.schemaVersion).toBe(1);
+    expect(client.notices).toEqual([]);
+    client.scope.stop();
+  });
+
+  it("tries again when another session's batch lands before the migration is sent", async () => {
+    const server = new FakeCollaborationServer(BASE);
+    const client = await openClient(server, "ada");
+    const { release } = gateSubmit(client.provider);
+    client.editor.updateBlock("t1", { content: "Held" });
+    await settle();
+    server.content = { ...storedV0(), blocks: server.content.blocks };
+
+    await client.editor.load(server.templateId);
+    await settle();
+    server.pushAs(
+      { type: "user", id: "bob", name: "Bob", sessionId: "s-bob" },
+      [{ op: "deleteBlock", blockId: "d1" }],
+    );
+    server.deliverAll();
+    await settle();
+    release();
+    await settle();
+    await settle();
+
+    expect(server.content.schemaVersion).toBe(1);
+    expect(server.content.blocks.map((block) => block.id)).toEqual([
+      "t1",
+      "s1",
+    ]);
     expect(client.notices).toEqual([]);
     client.scope.stop();
   });

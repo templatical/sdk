@@ -7,7 +7,12 @@ import { setJsonMode } from "../src/cli/output";
 import { runMigrate } from "../src/cli/commands/migrate";
 import { runValidate } from "../src/cli/commands/validate";
 import { runEdit } from "../src/cli/commands/edit";
-import { InvalidTemplateError, UsageError } from "../src/cli/io";
+import {
+  currentTemplate,
+  InvalidTemplateError,
+  UsageError,
+} from "../src/cli/io";
+import { main } from "../src/bin";
 import { validateTemplate } from "../src/validate";
 
 const pad = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -199,5 +204,35 @@ describe("schemaVersion in validate and edit", () => {
       schemaVersion: 1,
       blocks: [{ id: "title_1", content: "Hi" }],
     });
+  });
+});
+
+describe("migrate through the CLI entry point", () => {
+  it("dispatches migrate from main()", async () => {
+    const file = write("t.json", { blocks: BLOCKS, settings: SETTINGS });
+    expect(await main(["migrate", file, "--write"])).toBe(0);
+    expect(read(file)).toMatchObject({ schemaVersion: 1 });
+  });
+
+  it("says a current file needs nothing written", () => {
+    const file = write("t.json", {
+      schemaVersion: 1,
+      blocks: BLOCKS,
+      settings: SETTINGS,
+    });
+    expect(runMigrate(parseArgs(["migrate", file, "--write"]))).toBe(0);
+    expect(stdout.join("")).toBe(
+      `${file} is already at schemaVersion 1; nothing written\n`,
+    );
+  });
+
+  it("reads a newer file in memory as an invalid template", () => {
+    expect(() =>
+      currentTemplate({ schemaVersion: 4, blocks: [] }, "x.json"),
+    ).toThrow(
+      new InvalidTemplateError(
+        "x.json: [Templatical] This template has schemaVersion 4, but this SDK reads up to 1. Upgrade @templatical packages to open it.",
+      ),
+    );
   });
 });
