@@ -1,6 +1,7 @@
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import {
   chmodSync,
+  existsSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -40,25 +41,32 @@ function runBlock(workflow: string): string {
 
 /**
  * Runs the step with `bash -e`, as Actions does, against a `curl` stub that
- * answers `status`. `000` exits non-zero, as curl does on a transport error.
+ * answers `status` and records its arguments, one per line, in `args`
+ * (`null` when curl never ran). `000` exits non-zero, as curl does on a
+ * transport error.
  */
 function runStep(
   env: Record<string, string>,
   status: string,
-): SpawnSyncReturns<string> {
+): SpawnSyncReturns<string> & { args: string[] | null } {
   const dir = mkdtempSync(join(tmpdir(), "context7-refresh-"));
   try {
     const curl = join(dir, "curl");
     writeFileSync(
       curl,
-      `#!/bin/sh\necho '{"message":"stub"}' > response.json\nprintf '${status}'\n[ '${status}' = 000 ] && exit 7\nexit 0\n`,
+      `#!/bin/sh\nprintf '%s\\n' "$@" > args.txt\necho '{"message":"stub"}' > response.json\nprintf '${status}'\n[ '${status}' = 000 ] && exit 7\nexit 0\n`,
     );
     chmodSync(curl, 0o755);
-    return spawnSync("bash", ["-e", "-c", runBlock(WORKFLOW)], {
+    const result = spawnSync("bash", ["-e", "-c", runBlock(WORKFLOW)], {
       cwd: dir,
       encoding: "utf8",
       env: { PATH: `${dir}:${process.env.PATH}`, ...env },
     });
+    const argsFile = join(dir, "args.txt");
+    const args = existsSync(argsFile)
+      ? readFileSync(argsFile, "utf8").split("\n").slice(0, -1)
+      : null;
+    return { ...result, args };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -127,8 +135,27 @@ describe("context7-refresh.yml", () => {
     expect(result.stdout).toContain(line);
   });
 
+  it("POSTs the library as JSON to the refresh endpoint with the key", () => {
+    const { args } = runStep({ CONTEXT7_API_KEY: "test-key" }, "200");
+    expect(args).not.toBeNull();
+    const after = (flag: string) =>
+      args!.flatMap((a, i) => (a === flag ? [args![i + 1]] : []));
+    expect(after("-X")).toEqual(["POST"]);
+    expect(args).toContain("https://context7.com/api/v1/refresh");
+    expect(after("-H").sort()).toEqual([
+      "Authorization: Bearer test-key",
+      "Content-Type: application/json",
+    ]);
+    const bodies = after("-d");
+    expect(bodies).toHaveLength(1);
+    expect(JSON.parse(bodies[0])).toEqual({
+      libraryName: new URL(CONFIG.url).pathname,
+    });
+  });
+
   it("skips with a notice when the secret is unset, without calling Context7", () => {
     const result = runStep({ CONTEXT7_API_KEY: "" }, "401");
+    expect(result.args).toBeNull();
     expect(result.status).toBe(0);
     expect(result.stdout).toBe(
       "::notice::CONTEXT7_API_KEY is not set; skipping the Context7 refresh.\n",
