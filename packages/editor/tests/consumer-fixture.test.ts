@@ -822,6 +822,20 @@ describe("the real workspace, fixtures and examples", () => {
     );
     expect(buildOrder(closure, manifests)).toEqual(["@templatical/types"]);
   });
+
+  it("examples/mcp-server builds template-tools and what it depends on", () => {
+    expect(editorExamples()).not.toContain("mcp-server");
+    const { closure } = resolveWorkspaceClosure(
+      readExampleRoots(readExample("mcp-server"), manifests),
+      manifests,
+    );
+    expect(buildOrder(closure, manifests)).toEqual([
+      "@templatical/types",
+      "@templatical/quality",
+      "@templatical/renderer",
+      "@templatical/template-tools",
+    ]);
+  });
 });
 
 describe("example materialization helpers", () => {

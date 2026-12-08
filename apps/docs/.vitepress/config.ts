@@ -108,6 +108,7 @@ const enSidebar: DefaultTheme.SidebarMulti = {
         { text: "Rendering & Export", link: "/backend/render" },
         { text: "AI", link: "/backend/ai" },
         { text: "Translation", link: "/backend/translation" },
+        { text: "MCP Server for Agents", link: "/backend/mcp" },
       ],
     },
     {
@@ -330,6 +331,7 @@ const deSidebar: DefaultTheme.SidebarMulti = {
         { text: "Rendering & Export", link: "/de/backend/render" },
         { text: "KI", link: "/de/backend/ai" },
         { text: "Übersetzung", link: "/de/backend/translation" },
+        { text: "MCP-Server für Agenten", link: "/de/backend/mcp" },
       ],
     },
     {

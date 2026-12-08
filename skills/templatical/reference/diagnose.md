@@ -23,6 +23,8 @@ For `translation`, Translate availability, provider errors or tag masking, follo
 
 For brand names changing during Translate, use `localization.doNotTranslate` from [providers.md](providers.md) and the [localize.md](localize.md) round trip; pass the same list to both strings helpers. Fetch `backend/translation` for matching and limits, then check that the provider sees a placeholder and the saved field keeps the term.
 
+For an agent's MCP edit that doesn't appear in an open editor, check whether the host has `collaboration`: without it the editor shows the change only after reloading the template, and an editor with unsaved changes overwrites it on its next save. With it, check that the MCP server stores the change as a batch at the next revision and broadcasts it with `actor.type: "mcp"`. For a refused `apply_operations`, read its `code`: `stale` means re-read the template and rebuild the batch; `precondition_failed`, `block_missing` or `anchor_missing` means the template changed since the agent read it; `invalid_operation` or `invalid_template` means the batch is wrong. Fetch `backend/mcp` and `api/operations` through [docs.md](docs.md).
+
 **Read first:** [failure-modes.md](failure-modes.md) — the table read backwards
 is the method
 **Related:** [integrate.md](integrate.md) for what a correct mount looks like ·
