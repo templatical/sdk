@@ -275,6 +275,8 @@ export function toTableCellHtml(html: string): TableCellHtml {
       do {
         closed = pop();
         out += `</${closed}>`;
+        // A kept `<` before a closing tag is followed by `<`, which opens nothing.
+        bareLt = false;
       } while (closed !== tag);
       continue;
     }

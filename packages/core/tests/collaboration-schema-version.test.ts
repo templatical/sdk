@@ -76,6 +76,69 @@ describe("collaboration: a template migrated on load", () => {
     client.scope.stop();
   });
 
+  describe("normalizeMigrated", () => {
+    /** Stands in for the editor's merge-tag pass: marks the title. */
+    const mark = (content: TemplateContent): TemplateContent => ({
+      ...content,
+      blocks: content.blocks.map((block) =>
+        block.id === "t1" ? ({ ...block, content: "Hi!" } as typeof block) : block,
+      ),
+    });
+    const titleOf = (content: TemplateContent) =>
+      (content.blocks[0] as { content: string }).content;
+
+    it("runs once after migration on load, and the session sends the normalized content once", async () => {
+      const server = v0Server();
+      const normalizeMigrated = vi.fn(mark);
+      const client = await openClient(server, "ada", { normalizeMigrated });
+
+      expect(titleOf(client.editor.content.value)).toBe("Hi!");
+      expect(normalizeMigrated).toHaveBeenCalledTimes(1);
+      expect(normalizeMigrated.mock.calls[0][0].schemaVersion).toBe(1);
+      expect(server.submitted).toHaveLength(1);
+      expect(server.submitted[0].ops).toEqual([
+        { op: "setContent", content: client.editor.content.value },
+      ]);
+      expect(titleOf(server.content)).toBe("Hi!");
+      expect(client.editor.takeMigratedTemplate(server.templateId)).toBe(false);
+      client.scope.stop();
+    });
+
+    it("is not called for content stored at the current version", async () => {
+      const server = new FakeCollaborationServer(BASE);
+      const normalizeMigrated = vi.fn(mark);
+      const client = await openClient(server, "ada", { normalizeMigrated });
+
+      expect(normalizeMigrated).not.toHaveBeenCalled();
+      expect(titleOf(client.editor.content.value)).toBe("Hi");
+      expect(server.submitted).toEqual([]);
+      client.scope.stop();
+    });
+
+    it("runs on a backend re-sync that returns the old shape", async () => {
+      const server = new FakeCollaborationServer(BASE);
+      const normalizeMigrated = vi.fn(mark);
+      const client = await openClient(server, "ada", {
+        normalizeMigrated,
+        loadTemplate: async () => ({ ...server.template(), content: storedV0() }),
+      });
+      vi.spyOn(client.provider, "operationsAfter").mockResolvedValue({
+        revision: 0,
+        resync: true,
+      });
+
+      client.handlers().onResync(1);
+      await settle();
+
+      expect(normalizeMigrated).toHaveBeenCalledTimes(1);
+      expect(titleOf(client.editor.content.value)).toBe("Hi!");
+      expect(server.submitted.map((batch) => batch.ops[0].op)).toEqual([
+        "setContent",
+      ]);
+      client.scope.stop();
+    });
+  });
+
   it("migrates and sends on a backend re-sync that returns the old shape", async () => {
     const server = new FakeCollaborationServer(BASE);
     const client = await openClient(server, "ada", {

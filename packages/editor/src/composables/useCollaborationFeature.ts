@@ -27,7 +27,10 @@ import type {
   Template,
 } from "@templatical/types";
 import type { EditorCapabilities } from "../types/editor-capabilities";
-import { normalizeRemoteOperations } from "../utils/normalizeMergeTagMarkup";
+import {
+  normalizeContentForConfig,
+  normalizeRemoteOperations,
+} from "../utils/normalizeMergeTagMarkup";
 
 /** How long a notice stays up. */
 export const COLLABORATION_NOTICE_MS = 5000;
@@ -356,6 +359,8 @@ export function useCollaborationFeature(
     loadTemplate: options.loadTemplate,
     normalizeRemoteOperations: (ops, content) =>
       normalizeRemoteOperations(ops, content, options.mergeTags),
+    normalizeMigrated: (content) =>
+      normalizeContentForConfig(content, options.mergeTags),
     // The consumer's callback runs whatever happens to the notice: an
     // integrator's `onRemoteChange` must not depend on the editor's chrome.
     onRemoteChange: (change) => {

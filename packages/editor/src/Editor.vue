@@ -55,6 +55,7 @@ import { logger } from "./utils/logger";
 import {
   normalizeRemoteOperations,
   withNormalizedContentWrites,
+  normalizeContentForConfig,
   withNormalizedTemplateLoads,
 } from "./utils/normalizeMergeTagMarkup";
 import type { Translations } from "./i18n";
@@ -190,6 +191,10 @@ const structureNotice = ref(0);
 provide(LOCALIZATION_KEY, props.config.localization);
 const editor = useEditor({
   localization: props.config.localization ?? { locales: [] },
+  // Provider loads normalize merge tags before core migrates (the stored
+  // version has to reach core); cells stored before 1.0 are read only after.
+  normalizeMigrated: (content) =>
+    normalizeContentForConfig(content, liveMergeTags),
   onLocaleChange: props.config.onLocaleChange,
   onStructureChange: () => {
     structureNotice.value++;

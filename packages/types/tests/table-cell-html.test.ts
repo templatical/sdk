@@ -148,6 +148,10 @@ describe("toTableCellHtml", () => {
     expect(toTableCellHtml("{{ a <b>x</b>").html).toBe("{{ a <b>x</b>");
   });
 
+  it("leaves a closing tag intact after a kept <", () => {
+    expect(toTableCellHtml("<b><</b>after").html).toBe("<b><</b>after");
+  });
+
   it("escapes a kept < that a dropped element would join into a tag", () => {
     expect(toTableCellHtml("<<x>img src=x onerror=alert(1)>").html).toBe(
       "&lt;img src=x onerror=alert(1)>",

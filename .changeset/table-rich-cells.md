@@ -1,6 +1,7 @@
 ---
 "@templatical/types": major
 "@templatical/editor": major
+"@templatical/core": major
 "@templatical/renderer": major
 "@templatical/quality": major
 "@templatical/import-beefree": major
@@ -17,6 +18,6 @@ Breaking changes:
 Table cells hold rich text.
 
 - In the editor, clicking a cell edits it with the paragraph toolbar's inline controls: bold, italic, underline, strike, sub- and superscript, font, size, colour, highlight, letter spacing, links, merge tags and logic tags. Enter adds a line break, Tab and Shift+Tab move to the next and previous cell, and Escape finishes. A cell has no paragraphs, lists or alignment of its own.
-- Merge tags typed or loaded into a cell become tags, as in a paragraph, in the base rows and in translated cell text.
+- Merge tags typed or loaded into a cell become tags, as in a paragraph, in the base rows and in translated cell text. A cell stored before 1.0 becomes a tag on its first load: `useEditor` and `useCollaboration` take `normalizeMigrated(content)`, called on loaded content after migration, and the editor normalizes merge tags there.
 - The link and accessibility linters read links in table cells: `link.*` rules, `a11y.link-vague-text`, `a11y.link-empty`, `a11y.link-href-empty` and `a11y.link-target-blank-no-rel`, whose fix adds `rel="noopener"` in every cell.
 - `toTableCellHtml(html)` (`@templatical/types`) turns source HTML into what a cell holds and reports whether it flattened anything.

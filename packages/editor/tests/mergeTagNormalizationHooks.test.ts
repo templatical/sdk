@@ -174,7 +174,7 @@ describe("withNormalizedTemplateLoads", () => {
       '1 &lt; 2 <span data-merge-tag="{{first_name}}">First Name</span>',
     ],
   ])(
-    "leaves table cells stored %s for migration to read, and loads them escaped once",
+    "leaves table cells stored %s for migration to read (without the editor's normalizeMigrated), escaped once",
     async (_name, schemaVersion, expected) => {
       const stored = {
         ...createDefaultTemplateContent(),
