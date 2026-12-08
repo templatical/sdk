@@ -115,6 +115,13 @@ describe("toTableCellHtml", () => {
     ).toEqual({ html: '<a title="t">Open</a>', flattened: true });
   });
 
+  it("drops a stray closing tag of a dropped element", () => {
+    expect(toTableCellHtml("a</script>b")).toEqual({
+      html: "ab",
+      flattened: true,
+    });
+  });
+
   it("drops a script whose close tag is missing, and everything after it", () => {
     expect(toTableCellHtml("a<script>b")).toEqual({
       html: "a",

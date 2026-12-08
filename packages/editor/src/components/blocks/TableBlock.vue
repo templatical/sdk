@@ -149,7 +149,6 @@ function writeCell(rowId: string, cellId: string, content: string): void {
             v-for="cell in headerRow.cells"
             :key="cell.id"
             header
-            :block-id="block.id"
             :content="cell.content ?? ''"
             :cell-style="headerCellStyle"
             :editing="isEditing(headerRow.id, cell.id)"
@@ -166,7 +165,6 @@ function writeCell(rowId: string, cellId: string, content: string): void {
             v-for="cell in row.cells"
             :key="cell.id"
             :header="false"
-            :block-id="block.id"
             :content="cell.content ?? ''"
             :cell-style="cellStyle"
             :editing="isEditing(row.id, cell.id)"

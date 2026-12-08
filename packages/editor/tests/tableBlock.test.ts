@@ -17,6 +17,7 @@ import {
   DISPLAY_CONDITIONS_KEY,
   ALLOW_CUSTOM_CONDITIONS_KEY,
   CAPABILITIES_KEY,
+  READ_ONLY_SURFACE_KEY,
 } from "../src/keys";
 import { SYNTAX_PRESETS } from "@templatical/types";
 import { makeStubTranslations } from "./helpers/translations";
@@ -30,7 +31,7 @@ vi.mock("../src/components/blocks/TableCellEditor.vue", () => ({
   __esModule: true,
   default: defineComponent({
     name: "TableCellEditor",
-    props: ["blockId", "content", "toolbarPosition", "write"],
+    props: ["content", "toolbarPosition", "write"],
     emits: ["done", "move"],
     setup(props) {
       return () => h("div", { class: "cell-editor-stub" }, props.content);
@@ -343,6 +344,101 @@ describe("TableBlock", () => {
       false,
     );
     expect(editor.selectBlock).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it("edits, writes, moves from and finishes a header cell", async () => {
+    const block = twoByTwo();
+    block.hasHeaderRow = true;
+    const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+    const wrapper = mountTable(block, editor);
+    await wrapper.findAll("th")[0].trigger("click");
+    await settle();
+    const cellEditor = wrapper.findComponent({ name: "TableCellEditor" });
+    expect(cellEditor.props("content")).toBe("<strong>Weight</strong>");
+
+    (cellEditor.props("write") as (html: string) => void)("<em>W</em>");
+    expect(editor.updateBlock).toHaveBeenCalledExactlyOnceWith("table-1", {
+      rows: [
+        {
+          id: "r1",
+          cells: [
+            { id: "c1", content: "<em>W</em>" },
+            { id: "c2", content: "a &amp; b" },
+          ],
+        },
+        block.rows[1],
+      ],
+    });
+
+    cellEditor.vm.$emit("move", 1);
+    await settle();
+    expect(
+      wrapper.findComponent({ name: "TableCellEditor" }).props("content"),
+    ).toBe("a &amp; b");
+    wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("done");
+    await settle();
+    expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+      false,
+    );
+    wrapper.unmount();
+  });
+
+  it("ends the edit when the surface turns read-only, and ignores a late write", async () => {
+    const readOnly = ref(false);
+    const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+    const wrapper = mount(TableBlock as any, {
+      props: { block: twoByTwo(), viewport: "desktop" },
+      global: {
+        provide: {
+          ...tableProvides(editor),
+          [READ_ONLY_SURFACE_KEY as symbol]: readOnly,
+        },
+      },
+    });
+    await wrapper.findAll("td")[0].trigger("click");
+    await settle();
+    const write = wrapper
+      .findComponent({ name: "TableCellEditor" })
+      .props("write") as (html: string) => void;
+
+    readOnly.value = true;
+    await settle();
+
+    expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+      false,
+    );
+    write("late");
+    expect(editor.updateBlock).not.toHaveBeenCalled();
+
+    readOnly.value = false;
+    await settle();
+    await wrapper.findAll("td")[1].trigger("click");
+    await settle();
+    expect(
+      wrapper.findComponent({ name: "TableCellEditor" }).props("content"),
+    ).toBe("a &amp; b");
+    wrapper.unmount();
+  });
+
+  it("treats a cell with no content as empty, and ignores keys other than Enter", async () => {
+    const block = createTableBlock([
+      { id: "h", cells: [{ id: "h1" } as any] },
+      { id: "r1", cells: [{ id: "c1" } as any] },
+    ]);
+    block.hasHeaderRow = true;
+    const wrapper = mountTable(block, {
+      selectBlock: vi.fn(),
+      updateBlock: vi.fn(),
+    });
+    expect(wrapper.get("th").classes()).toContain("tpl-table-cell--empty");
+    const cell = wrapper.get("td");
+    expect(cell.classes()).toContain("tpl-table-cell--empty");
+    await cell.trigger("keydown", { key: "a" });
+    await settle();
+    expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+      false,
+    );
     wrapper.unmount();
   });
 

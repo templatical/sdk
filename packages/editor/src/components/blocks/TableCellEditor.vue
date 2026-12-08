@@ -9,7 +9,6 @@ import { withLinkColor } from "../../utils/linkColorExtension";
 import { inlineFontFallbackExtension } from "../../utils/inlineFontFallbackExtension";
 
 const props = defineProps<{
-  blockId: string;
   content: string;
   toolbarPosition: { top: number; left: number };
   /** Stores the cell's HTML; the table writes it into its own `rows`. */
@@ -46,7 +45,6 @@ const {
   handleAddMergeTag,
   handleAddLogicTag,
 } = useRichTextEditor({
-  blockId: () => props.blockId,
   blockContent: () => props.content,
   writeContent: (html) => props.write(html),
   onDone: () => emit("done"),

@@ -22,7 +22,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-async function mountCell(content: string) {
+async function mountCell(content: string, tags = [{ label: 'First Name', value: '{{first_name}}' }]) {
   const stored = ref(content);
   const writes: string[] = [];
   const write = (html: string) => {
@@ -31,7 +31,6 @@ async function mountCell(content: string) {
   };
   wrapper = mountEditor(TableCellEditor, {
     props: {
-      blockId: 'table-1',
       content,
       toolbarPosition: { top: 0, left: 0 },
       write,
@@ -40,9 +39,7 @@ async function mountCell(content: string) {
     provides: {
       [EDITOR_KEY]: { updateBlock: vi.fn() },
       [TRANSLATIONS_KEY]: en,
-      [MERGE_TAGS_KEY]: shallowRef([
-        { label: 'First Name', value: '{{first_name}}' },
-      ]),
+      [MERGE_TAGS_KEY]: shallowRef(tags),
     },
     global: { stubs: { ParagraphToolbar: true, RichTextLinkDialog: true } },
   });
@@ -141,6 +138,35 @@ describe('TableCellEditor', () => {
     expect(handled).toBe(true);
     const { from, to } = editor.state.selection;
     expect(editor.state.doc.textBetween(from, to)).toBe('One two');
+  });
+
+  it.each([
+    ['registers', [{ label: 'First Name', value: '{{first_name}}' }], true],
+    ['registers no', [], false],
+  ])('%s merge-tag suggestion for the configured tags', async (_name, tags, expected) => {
+    const { editor } = await mountCell('x', tags);
+    expect(
+      editor.extensionManager.extensions.some(
+        (extension) => extension.name === 'mergeTagSuggestion',
+      ),
+    ).toBe(expected);
+  });
+
+  it('finishes on a click outside the cell', async () => {
+    await mountCell('x');
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    expect(wrapper!.emitted('done')).toEqual([[]]);
+  });
+
+  it('keeps the link dialog fields in sync', async () => {
+    await mountCell('x');
+    const dialog = wrapper!.findComponent({ name: 'RichTextLinkDialog' });
+    dialog.vm.$emit('update:linkUrl', 'https://example.com');
+    dialog.vm.$emit('update:linkColor', '#ff0000');
+    dialog.vm.$emit('update:dialogRef', null);
+    await flushPromises();
+    expect(dialog.props('linkUrl')).toBe('https://example.com');
+    expect(dialog.props('linkColor')).toBe('#ff0000');
   });
 
   it('turns a typed merge tag into a chip in the stored cell', async () => {

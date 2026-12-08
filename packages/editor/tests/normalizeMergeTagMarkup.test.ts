@@ -409,6 +409,90 @@ describe("normalizeMergeTagMarkup", () => {
     });
   });
 
+  it("leaves malformed rows and cells, untranslated layers and tag-free tables as they are", () => {
+    const rows = [
+      null,
+      { id: "r0", cells: "x" },
+      { id: "r1", cells: [null, { id: "c0", content: 7 }, { id: "c1", content: "plain" }] },
+      { id: "r2", cells: [{ id: "c2", content: "Hi {{first_name}}" }] },
+    ];
+    const table = createTableBlock({
+      id: "table",
+      rows: rows as never,
+      l10n: {
+        de: { set: { borderWidth: 2 } },
+        fr: {
+          text: {
+            "rows.r2.cells.c2.content": { value: "Salut", sourceHash: "stale" },
+            fontSize: { value: "{{first_name}}", sourceHash: "x" },
+            "rows.r1.cells.c1.content": { value: 7, sourceHash: "x" } as never,
+          },
+        },
+      },
+    });
+    const result = normalizeMergeTagMarkup(contentWith([table]), TAGS, LIQUID);
+    const out = result.blocks[0] as typeof table;
+
+    expect(out.rows[0]).toBe(rows[0]);
+    expect(out.rows[1]).toBe(rows[1]);
+    expect(out.rows[2]).toBe(rows[2]);
+    expect(out.rows[3].cells[0].content).toBe(
+      'Hi <span data-merge-tag="{{first_name}}">First Name</span>',
+    );
+    expect(out.l10n!.de).toBe(table.l10n!.de);
+    expect(out.l10n!.fr).toBe(table.l10n!.fr);
+
+    const plain = createTableBlock({
+      id: "plain",
+      rows: [{ id: "r", cells: [{ id: "c", content: "no tags" }] }],
+    });
+    const unchanged = contentWith([plain]);
+    expect(normalizeMergeTagMarkup(unchanged, TAGS, LIQUID)).toBe(unchanged);
+    const notRows = createTableBlock({ id: "bad", rows: "x" as never });
+    const withBad = contentWith([notRows]);
+    expect(normalizeMergeTagMarkup(withBad, TAGS, LIQUID)).toBe(withBad);
+  });
+
+  it("normalizes expect.rows in a remote updateBlock on a table, and passes an op without rows through", () => {
+    const table = createTableBlock({
+      id: "table",
+      rows: [{ id: "r1", cells: [{ id: "c1", content: "x" }] }],
+    });
+    const rows = [{ id: "r1", cells: [{ id: "c1", content: "{{first_name}}" }] }];
+    const ops: Operation[] = [
+      { op: "updateBlock", blockId: "table", set: { borderWidth: 2 }, expect: { rows } },
+      { op: "updateBlock", blockId: "table", expect: { rows } } as never,
+      { op: "updateBlock", blockId: "table", set: { rows: [{ id: "r1", cells: [{ id: "c1", content: "plain" }] }] } },
+    ];
+    const result = normalizeRemoteOperations(ops, contentWith([table]), {
+      tags: TAGS,
+    });
+    expect(result[0]).toEqual({
+      op: "updateBlock",
+      blockId: "table",
+      set: { borderWidth: 2 },
+      expect: {
+        rows: [
+          {
+            id: "r1",
+            cells: [
+              {
+                id: "c1",
+                content: '<span data-merge-tag="{{first_name}}">First Name</span>',
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(result[1]).toEqual({
+      op: "updateBlock",
+      blockId: "table",
+      expect: (result[0] as { expect: unknown }).expect,
+    });
+    expect(result[2]).toBe(ops[2]);
+  });
+
   it("normalizes rows in a remote updateBlock on a table, and leaves other tables' fields alone", () => {
     const table = createTableBlock({
       id: "table",

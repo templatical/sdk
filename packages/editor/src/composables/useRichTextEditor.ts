@@ -40,8 +40,7 @@ export interface MergeTagContext {
   suggestionEmptyText: string;
 }
 
-export interface UseRichTextEditorOptions {
-  blockId: () => string;
+interface UseRichTextEditorBaseOptions {
   blockContent: () => string;
   loadExtensions: (ctx: MergeTagContext) => Promise<{
     TiptapEditor: typeof Editor;
@@ -49,14 +48,19 @@ export interface UseRichTextEditorOptions {
     extensions: (Extension | Mark | Node)[];
   }>;
   onDone: () => void;
-  /**
-   * Stores the editor's HTML. Defaults to `updateBlock(blockId, { content })`;
-   * a table cell writes its own cell inside `rows` instead.
-   */
-  writeContent?: (html: string) => void;
   onClickOutsideSideEffect?: (target: HTMLElement) => void;
   editorName?: string;
 }
+
+/**
+ * Where the editor's HTML goes: a block's `content` through `updateBlock`, or
+ * `writeContent` for a field inside a block (a table cell writes its `rows`).
+ */
+export type UseRichTextEditorOptions = UseRichTextEditorBaseOptions &
+  (
+    | { blockId: () => string; writeContent?: never }
+    | { writeContent: (html: string) => void; blockId?: never }
+  );
 
 export interface UseRichTextEditorReturn {
   editor: ShallowRef<Editor | null>;

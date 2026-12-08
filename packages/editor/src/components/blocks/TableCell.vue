@@ -10,7 +10,6 @@ import {
 } from "../../keys";
 
 const props = defineProps<{
-  blockId: string;
   content: string;
   header: boolean;
   cellStyle: Record<string, string>;
@@ -68,7 +67,6 @@ function onKeydown(event: KeyboardEvent): void {
   >
     <TableCellEditor
       v-if="editing"
-      :block-id="blockId"
       :content="content"
       :toolbar-position="toolbarPosition"
       :write="write"
