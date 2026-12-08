@@ -18,6 +18,7 @@ import {
   createSocialIconsBlock,
   createMenuBlock,
   createTableBlock,
+  toTableCellHtml,
   createVideoBlock,
   generateId,
 } from "@templatical/types";
@@ -3916,26 +3917,6 @@ function convertMenu(
   };
 }
 
-/**
- * A line break, or a block element's opening or closing tag. The attributes
- * stop at the next `<`, so unclosed tags are scanned in linear time.
- */
-const CELL_TEXT_BOUNDARY =
-  /<br\s*\/?>|<\/?(?:p|div|li|ul|ol|h[1-6]|blockquote)(?:\s[^<>]*)?>/gi;
-
-/**
- * A table cell's plain text. Paragraphs and line breaks become one space, so
- * `<p>First</p><p>Second</p>` reads `First Second`; inline markup leaves its
- * text joined. A cell with no such boundary is read as before.
- */
-function tableCellText(html: string): string {
-  const spaced = html.replace(CELL_TEXT_BOUNDARY, " ");
-  if (spaced === html) return importedPlainText(html);
-  return importedPlainText(spaced)
-    .replace(/[ \t\r\n]+/g, " ")
-    .trim();
-}
-
 const TABLE_BORDER_SIDES = [
   "border-top",
   "border-right",
@@ -4032,19 +4013,17 @@ function convertTable(
   const style = table.style ?? {};
   const computed = table.computedStyle ?? {};
 
-  // Templatical table cells are a plain-text field (the editor stores the
-  // cell's innerText), so strip any HTML a Beefree cell carried the same way
-  // button labels are stripped. If a strip actually removed markup, the cell
-  // lost formatting or a link URL, so the conversion is an approximation.
+  // A Templatical cell holds inline HTML: Beefree's merge-tag chips and
+  // entities are read as in a paragraph, then markup a cell can't hold (more
+  // than one paragraph, lists, images) is flattened, which approximates.
   let cellHtmlStripped = false;
   const toRow = (row: BeeFreeeTableRow): TableRowData => ({
     id: generateId(),
     cells: (row.cells ?? []).map((cell): TableCellData => {
-      const raw = cell.html ?? "";
-      const content = tableCellText(raw);
-      if (content !== raw) {
-        cellHtmlStripped = true;
-      }
+      const { html: content, flattened } = toTableCellHtml(
+        importedHtml(cell.html ?? ""),
+      );
+      if (flattened) cellHtmlStripped = true;
       return { id: generateId(), content };
     }),
   });
@@ -4085,6 +4064,11 @@ function convertTable(
     }
   }
   notes.push(...border.notes);
+  if (cellHtmlStripped) {
+    notes.push(
+      "Markup a table cell can't hold was flattened: paragraphs and list items became line breaks, and other elements were dropped.",
+    );
+  }
 
   return { block, cellHtmlStripped, notes };
 }
@@ -4280,7 +4264,7 @@ function convertModuleBase(
       if (result.cellHtmlStripped) {
         isApproximation = true;
         warnings.push(
-          "HTML inside one or more table cells was reduced to plain text; any cell formatting or links were dropped.",
+          "Markup a table cell can't hold was flattened in one or more cells: paragraphs and list items became line breaks, and images and other elements were dropped.",
         );
       }
       break;

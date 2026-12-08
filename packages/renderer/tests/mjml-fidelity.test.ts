@@ -513,26 +513,62 @@ describe("button color attrs are escaped", () => {
   });
 });
 
-describe("table cell content is escaped, not injected as markup", () => {
-  it("a cell of <b>Weight</b> compiles to escaped text, not a live <b> element", async () => {
-    const block = createTableBlock({
-      rows: [
-        {
-          id: "row-0",
-          cells: [{ id: "cell-0-0", content: "<b>Weight</b>" }],
-        },
-      ],
+describe("table cells hold inline HTML", () => {
+  function cellTable(content: string) {
+    return createTableBlock({
+      rows: [{ id: "row-0", cells: [{ id: "cell-0-0", content }] }],
       hasHeaderRow: false,
-    } as Parameters<typeof createTableBlock>[0]);
+    });
+  }
 
-    const mjml = renderBlock(block, ctx);
-    const html = await compile(wrapBlock(mjml));
+  it("keeps bold, links, colour, line breaks and merge tags through the MJML compile", async () => {
+    const html = await compile(
+      wrapBlock(
+        renderBlock(
+          cellTable(
+            '<strong>Weight</strong> <a href="https://example.com/kg">kg</a><br>' +
+              '<span style="color: #ff0000">red</span> ' +
+              '<span data-merge-tag="{{ size }}" data-label="Size">Size</span>',
+          ),
+          ctx,
+        ),
+      ),
+    );
 
-    // Cells are a plain-text field, so the tag must survive as literal
-    // characters through the full MJML→HTML compile — matching how the
-    // editor shows it on canvas. A raw passthrough would emit a live <b>.
-    expect(html).toContain("&lt;b&gt;Weight&lt;/b&gt;");
-    expect(html).not.toContain("<b>Weight</b>");
+    expect(html).toContain("<strong>Weight</strong>");
+    expect(html).toContain('<a href="https://example.com/kg">kg</a><br>');
+    expect(html).toContain('<span style="color: #ff0000">red</span> {{ size }}');
+  });
+
+  it("compiles a quote character reference in a cell style without crashing the inliner", async () => {
+    const html = await compile(
+      wrapBlock(
+        renderBlock(
+          cellTable(
+            '<span style="font-family: &quot;Open Sans&quot;, sans-serif">x</span>',
+          ),
+          ctx,
+        ),
+      ),
+    );
+
+    expect(html).toContain("font-family: 'Open Sans', sans-serif\">x</span>");
+  });
+
+  it("renders a cell stored before 1.0 as the text it showed, not live markup", async () => {
+    const { schemaVersion: _version, ...stored } =
+      createDefaultTemplateContent();
+    const content = {
+      ...stored,
+      blocks: [cellTable("<b>Weight</b>")],
+    } as unknown as TemplateContent;
+    const result = await mjml2html(await renderToMjml(content), {
+      validationLevel: "strict",
+    });
+
+    expect(result.errors).toEqual([]);
+    expect(result.html).toContain("&lt;b&gt;Weight&lt;/b&gt;");
+    expect(result.html).not.toContain("<b>Weight</b>");
   });
 });
 

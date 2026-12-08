@@ -1,4 +1,5 @@
 import { load } from "cheerio";
+import { TABLE_CELL_FLATTENED_NOTE } from "../block-base";
 import type { Cheerio, CheerioAPI } from "cheerio";
 import type { Element } from "domhandler";
 import { describe, expect, it } from "vitest";
@@ -633,7 +634,7 @@ describe("table inference", () => {
     expect(results[1]!.entry.status).toBe("converted");
   });
 
-  it("keeps nested table markup in its outer cell exactly once", () => {
+  it("flattens a nested table into its outer cell's lines, exactly once", () => {
     const { result } = convert(
       "<table><tr><td>Outer<table><tr><td>Inner</td></tr></table></td></tr><tr><td>Last</td></tr></table>",
     );
@@ -641,11 +642,9 @@ describe("table inference", () => {
     expect(block.type).toBe("table");
     expect(
       block.rows.map((row) => row.cells.map((cell) => cell.content)),
-    ).toEqual([
-      ["Outer<table><tbody><tr><td>Inner</td></tr></tbody></table>"],
-      ["Last"],
-    ]);
-    expect(block.rows.length).toBe(2);
+    ).toEqual([["Outer<br>Inner"], ["Last"]]);
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(TABLE_CELL_FLATTENED_NOTE);
   });
 
   it("keeps head, body and foot rows in order and ignores a caption", () => {

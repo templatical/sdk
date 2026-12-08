@@ -7,6 +7,7 @@ import {
   createMenuBlock,
   createParagraphBlock,
   createTableBlock,
+  toTableCellHtml,
   createTitleBlock,
   generateId,
   RICH_TEXT_SPACING,
@@ -34,6 +35,7 @@ import {
 import {
   baseFields,
   readBlockPadding,
+  TABLE_CELL_FLATTENED_NOTE,
   type ConvertContext,
   type Converted,
 } from "./block-base";
@@ -199,15 +201,20 @@ function convertTable(
   const $rows = $table.children("thead, tbody, tfoot").children("tr");
   const local = readTableStyle($table.attr("style"));
 
+  // A cell holds inline HTML; markup it can't hold is flattened.
+  let flattened = false;
   const rows: TableRowData[] = $rows.toArray().map((rowEl) => ({
     id: generateId(),
     cells: $inner(rowEl)
       .children()
       .toArray()
-      .map((cellEl) => ({
-        id: generateId(),
-        content: stripOutlookLineHeight($inner(cellEl).html()!),
-      })),
+      .map((cellEl) => {
+        const cell = toTableCellHtml(
+          stripOutlookLineHeight($inner(cellEl).html()!),
+        );
+        if (cell.flattened) flattened = true;
+        return { id: generateId(), content: cell.html };
+      }),
   }));
 
   const hasHeaderRow =
@@ -240,7 +247,7 @@ function convertTable(
     entry: {
       sourceTag: "mj-text",
       templaticalBlockType: "table",
-      ...tableStyleEntry(local),
+      ...tableStyleEntry(local, flattened),
     },
   };
 }
@@ -277,8 +284,12 @@ const CSS_LENGTH =
   /^(\+?0+(\.0+)?|\+?(\d+(\.\d+)?|\.\d+)(px|cm|mm|q|in|pt|pc|em|rem|ex|rex|ch|rch|cap|rcap|ic|ric|lh|rlh|vw|vh|vi|vb|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|cqw|cqh|cqi|cqb|cqmin|cqmax|%))$/;
 
 /** The report status for a table's own style: lossless, or what it lost. */
-function tableStyleEntry(local: { dropped: string[]; notes: string[] }) {
+function tableStyleEntry(
+  local: { dropped: string[]; notes: string[] },
+  flattened: boolean,
+) {
   const notes = [...local.notes];
+  if (flattened) notes.push(TABLE_CELL_FLATTENED_NOTE);
   if (local.dropped.length > 0) {
     notes.push(
       `Table styles ${local.dropped.join(", ")} cannot be represented by a table block.`,

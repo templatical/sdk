@@ -246,6 +246,12 @@
       "prompt": "After upgrading Templatical, opening some templates throws an SdkError with code schema_version_unsupported, while our old templates without a schemaVersion field still open. What is going on and what should we do?",
       "expected_output": "Routes through reference/diagnose.md and reference/failure-modes.md. Explains that schemaVersion is the stored-shape version: content without it is from before 1.0 and every SDK entry point migrates it in memory, so those templates are fine. schema_version_unsupported (TemplateSchemaVersionError) means the stored schemaVersion is higher than the installed SDK reads, so a newer release wrote it, likely another service or environment on a newer @templatical version. The fix is to upgrade every @templatical package together, never to lower the number by hand. Mentions templatical migrate <file> --write for storing the current version when the host validates stored JSON. Points at docs api/template-versions.",
       "files": []
+    },
+    {
+      "id": 42,
+      "prompt": "pricing email for our design tool: a comparison table of the Free, Pro and Team plans with a price row, a features row where each cell lists two features on separate lines, and the plan names in bold linking to each plan's page.",
+      "expected_output": "A table block whose header row holds the plan names as <a href> links wrapped in <b> or <strong>, a price row, and a features row whose cells separate the two features with <br>, all inline HTML with no <p>, lists or headings in a cell and & escaped as &amp;. hasHeaderRow true, borders and padding set. Valid JSON that templatical validate accepts.",
+      "files": []
     }
   ]
 }

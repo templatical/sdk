@@ -59,13 +59,18 @@ const props = defineProps<{
   isEditable?: boolean;
   canRequestMergeTag: boolean;
   canInsertLogicTag: boolean;
+  /**
+   * Inline text only (a table cell): no lists, alignment, line height or
+   * whole-block AI rewrite, which act on paragraphs a cell does not have.
+   */
+  inline?: boolean;
 }>();
 
 const caps = inject(CAPABILITIES_KEY, {});
 // Rewrite acts on the whole paragraph (D22); the capability already waits
 // for a loaded template.
 const canRewriteWithAi = computed(
-  () => caps.ai?.isFeatureEnabled("rewrite") ?? false,
+  () => !props.inline && (caps.ai?.isFeatureEnabled("rewrite") ?? false),
 );
 
 const emit = defineEmits<{
@@ -324,52 +329,54 @@ function setHighlight(color: string): void {
           </div>
           <!-- Row 2: Lists, Alignment, LH, LS, Clear, Emoji, Merge tags -->
           <div class="tpl:flex tpl:items-center tpl:gap-1">
-            <ToolbarIconButton
-              :icon="List"
-              :label="t.paragraphEditor.bulletList"
-              :active="editor.isActive('bulletList')"
-              @click="editor.chain().focus().toggleBulletList().run()"
-            />
-            <ToolbarIconButton
-              :icon="ListOrdered"
-              :label="t.paragraphEditor.numberedList"
-              :active="editor.isActive('orderedList')"
-              @click="editor.chain().focus().toggleOrderedList().run()"
-            />
-            <ToolbarSeparator />
-            <ToolbarIconButton
-              :icon="AlignLeft"
-              :label="t.paragraphEditor.alignLeft"
-              :active="editor.isActive({ textAlign: 'left' })"
-              @click="editor.chain().focus().setTextAlign('left').run()"
-            />
-            <ToolbarIconButton
-              :icon="AlignCenter"
-              :label="t.paragraphEditor.alignCenter"
-              :active="editor.isActive({ textAlign: 'center' })"
-              @click="editor.chain().focus().setTextAlign('center').run()"
-            />
-            <ToolbarIconButton
-              :icon="AlignRight"
-              :label="t.paragraphEditor.alignRight"
-              :active="editor.isActive({ textAlign: 'right' })"
-              @click="editor.chain().focus().setTextAlign('right').run()"
-            />
-            <ToolbarIconButton
-              :icon="AlignJustify"
-              :label="t.paragraphEditor.alignJustify"
-              :active="editor.isActive({ textAlign: 'justify' })"
-              @click="editor.chain().focus().setTextAlign('justify').run()"
-            />
-            <ToolbarSeparator />
-            <ToolbarSelect
-              :model-value="getCurrentLineHeight()"
-              :options="LINE_HEIGHT_OPTIONS"
-              :label="t.paragraphEditor.lineHeight"
-              :placeholder="t.paragraphEditor.lineHeightShort"
-              width-class="tpl:w-16"
-              @update:model-value="setLineHeight"
-            />
+            <template v-if="!inline">
+              <ToolbarIconButton
+                :icon="List"
+                :label="t.paragraphEditor.bulletList"
+                :active="editor.isActive('bulletList')"
+                @click="editor.chain().focus().toggleBulletList().run()"
+              />
+              <ToolbarIconButton
+                :icon="ListOrdered"
+                :label="t.paragraphEditor.numberedList"
+                :active="editor.isActive('orderedList')"
+                @click="editor.chain().focus().toggleOrderedList().run()"
+              />
+              <ToolbarSeparator />
+              <ToolbarIconButton
+                :icon="AlignLeft"
+                :label="t.paragraphEditor.alignLeft"
+                :active="editor.isActive({ textAlign: 'left' })"
+                @click="editor.chain().focus().setTextAlign('left').run()"
+              />
+              <ToolbarIconButton
+                :icon="AlignCenter"
+                :label="t.paragraphEditor.alignCenter"
+                :active="editor.isActive({ textAlign: 'center' })"
+                @click="editor.chain().focus().setTextAlign('center').run()"
+              />
+              <ToolbarIconButton
+                :icon="AlignRight"
+                :label="t.paragraphEditor.alignRight"
+                :active="editor.isActive({ textAlign: 'right' })"
+                @click="editor.chain().focus().setTextAlign('right').run()"
+              />
+              <ToolbarIconButton
+                :icon="AlignJustify"
+                :label="t.paragraphEditor.alignJustify"
+                :active="editor.isActive({ textAlign: 'justify' })"
+                @click="editor.chain().focus().setTextAlign('justify').run()"
+              />
+              <ToolbarSeparator />
+              <ToolbarSelect
+                :model-value="getCurrentLineHeight()"
+                :options="LINE_HEIGHT_OPTIONS"
+                :label="t.paragraphEditor.lineHeight"
+                :placeholder="t.paragraphEditor.lineHeightShort"
+                width-class="tpl:w-16"
+                @update:model-value="setLineHeight"
+              />
+            </template>
             <ToolbarSelect
               :model-value="textStyleAttr('letterSpacing')"
               :options="letterSpacingOptions"
@@ -382,7 +389,11 @@ function setHighlight(color: string): void {
             <ToolbarIconButton
               :icon="RemoveFormatting"
               :label="t.paragraphEditor.clearFormatting"
-              @click="editor.chain().focus().clearNodes().unsetAllMarks().run()"
+              @click="
+                inline
+                  ? editor.chain().focus().unsetAllMarks().run()
+                  : editor.chain().focus().clearNodes().unsetAllMarks().run()
+              "
             />
             <ToolbarSeparator />
             <EmojiPickerDropdown @insert="insertEmoji" />

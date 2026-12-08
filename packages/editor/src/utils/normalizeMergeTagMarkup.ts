@@ -7,6 +7,9 @@ import type {
   Operation,
   SectionBlock,
   SyntaxPreset,
+  TableBlock,
+  TableCellData,
+  TableRowData,
   TemplateContent,
   TemplatesProvider,
   WrapperBlock,
@@ -234,6 +237,9 @@ export function normalizeMergeTagsInHtml(
   return doc.body.innerHTML;
 }
 
+/** A table cell's translatable path: `rows.<rowId>.cells.<cellId>.content`. */
+const TABLE_CELL_PATH = /^rows\.[^.]+\.cells\.[^.]+\.content$/;
+
 /** Normalize localized rich content without changing source hashes or caller-owned objects. */
 function normalizeLocaleText<T extends LocalizedText | null>(
   blockType: string | undefined,
@@ -241,6 +247,20 @@ function normalizeLocaleText<T extends LocalizedText | null>(
   mergeTags: MergeTag[],
   syntax: SyntaxPreset,
 ): Record<string, T> | undefined {
+  if (blockType === "table") {
+    if (!text) return text;
+    let result = text;
+    for (const [path, entry] of Object.entries(text)) {
+      if (!TABLE_CELL_PATH.test(path) || typeof entry?.value !== "string") {
+        continue;
+      }
+      const value = normalizeMergeTagsInHtml(entry.value, mergeTags, syntax);
+      if (value !== entry.value) {
+        result = { ...result, [path]: { ...entry, value } };
+      }
+    }
+    return result;
+  }
   if (
     (blockType !== "title" &&
       blockType !== "paragraph" &&
@@ -256,18 +276,16 @@ function normalizeLocaleText<T extends LocalizedText | null>(
 }
 
 /**
- * Localized layers normalize only content on titles, paragraphs and HTML
- * blocks. Among base fields, only title and paragraph rich text is normalized. Every other merge-tag-bearing field —
+ * Localized layers normalize content on titles, paragraphs and HTML blocks, and
+ * cell content on tables. Among base fields, title and paragraph rich text and
+ * table cells are normalized. Every other merge-tag-bearing field —
  * `ButtonBlock.text`/`url`, `ImageBlock.alt`, `HtmlBlock.content`, custom-block
  * `fieldValues`, `settings.preheaderText` — is a plain string rendered as text,
  * so a span written into one would be displayed literally on the canvas and
  * emitted into a `url=` attribute by the renderer.
  *
- * `TableCellData.content` is span-bearing to the renderer but is deliberately
- * excluded: `TableBlock.vue` hydrates a cell with `textContent` and writes
- * `innerText` back on blur, so the first focus-and-leave on a normalized cell
- * would persist the literal markup into stored content as text. The
- * editor/renderer asymmetry there is a separate, pre-existing gap.
+ * Table cells hold inline HTML, like a paragraph, so each cell's content is
+ * normalized too, in the base rows and in translated cell text.
  */
 function normalizeBlock(
   block: Block,
@@ -321,6 +339,8 @@ function normalizeBlock(
     return changed ? ({ ...block, children } as WrapperBlock) : block;
   }
 
+  if (block.type === "table") return normalizeTable(block, mergeTags, syntax);
+
   if (block.type !== "title" && block.type !== "paragraph") return block;
   if (typeof block.content !== "string") return block;
 
@@ -348,6 +368,76 @@ function normalizeBlock(
       }),
     );
   return { ...block, content, ...(restamped ? { l10n: restamped } : {}) };
+}
+
+/** Every cell's inline HTML, as in a paragraph. */
+function normalizeRows(
+  rows: unknown,
+  mergeTags: MergeTag[],
+  syntax: SyntaxPreset,
+  hashes?: Map<string, [string, string]>,
+): unknown {
+  if (!Array.isArray(rows)) return rows;
+  let changed = false;
+  const next = rows.map((row) => {
+    if (!row || typeof row !== "object" || !Array.isArray(row.cells)) {
+      return row;
+    }
+    let rowChanged = false;
+    const cells = (row.cells as unknown[]).map((cell) => {
+      if (
+        !cell ||
+        typeof cell !== "object" ||
+        typeof (cell as TableCellData).content !== "string"
+      ) {
+        return cell;
+      }
+      const before = (cell as TableCellData).content;
+      const content = normalizeMergeTagsInHtml(before, mergeTags, syntax);
+      if (content === before) return cell;
+      hashes?.set(
+        `rows.${row.id}.cells.${(cell as TableCellData).id}.content`,
+        [sourceHash(before), sourceHash(content)],
+      );
+      rowChanged = true;
+      return { ...cell, content };
+    });
+    if (!rowChanged) return row;
+    changed = true;
+    return { ...row, cells };
+  });
+  return changed ? next : rows;
+}
+
+function normalizeTable(
+  block: TableBlock,
+  mergeTags: MergeTag[],
+  syntax: SyntaxPreset,
+): Block {
+  const hashes = new Map<string, [string, string]>();
+  const rows = normalizeRows(block.rows, mergeTags, syntax, hashes);
+  if (rows === block.rows) return block;
+  // A translation that matched its cell's text keeps matching it.
+  const l10n =
+    block.l10n &&
+    Object.fromEntries(
+      Object.entries(block.l10n).map(([locale, layer]) => {
+        if (!layer?.text) return [locale, layer];
+        let text = layer.text;
+        for (const [path, [before, after]] of hashes) {
+          const entry = text[path];
+          if (entry?.sourceHash === before) {
+            text = { ...text, [path]: { ...entry, sourceHash: after } };
+          }
+        }
+        return [locale, text === layer.text ? layer : { ...layer, text }];
+      }),
+    );
+  return {
+    ...block,
+    rows: rows as TableRowData[],
+    ...(l10n ? { l10n } : {}),
+  };
 }
 
 /**
@@ -697,6 +787,24 @@ export function normalizeRemoteOperations(
     if (op.op === "updateBlock") {
       const type =
         added.get(op.blockId) ?? blockTypeOf(original?.blocks, op.blockId);
+      if (type === "table") {
+        const normalizeRowsField = (
+          fields: Record<string, unknown> | undefined,
+        ) => {
+          if (!fields || !("rows" in fields)) return fields;
+          const rows = normalizeRows(fields.rows, tags, syntax);
+          return rows === fields.rows ? fields : { ...fields, rows };
+        };
+        const set = normalizeRowsField(op.set);
+        const expect = normalizeRowsField(op.expect);
+        if (set === op.set && expect === op.expect) return op;
+        changed = true;
+        return {
+          ...op,
+          ...(set ? { set } : {}),
+          ...(expect ? { expect } : {}),
+        };
+      }
       if (type !== "title" && type !== "paragraph") return op;
       const normalizeField = (fields: Record<string, unknown> | undefined) => {
         if (typeof fields?.content !== "string") return fields;

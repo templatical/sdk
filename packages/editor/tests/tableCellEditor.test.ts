@@ -1,0 +1,159 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, type VueWrapper } from '@vue/test-utils';
+import { ref, shallowRef } from 'vue';
+import type { Editor } from '@tiptap/core';
+import TableCellEditor from '../src/components/blocks/TableCellEditor.vue';
+import en from '../src/i18n/locales/en';
+import { EDITOR_KEY, MERGE_TAGS_KEY, TRANSLATIONS_KEY } from '../src/keys';
+import { mountEditor } from './helpers/mount';
+
+/**
+ * The cell editor through real TipTap: a cell is inline content with no
+ * paragraph, Enter is a line break, and Tab, Shift+Tab and Escape leave the
+ * cell. Nothing from TipTap is mocked.
+ */
+
+let wrapper: VueWrapper<any> | null = null;
+
+afterEach(() => {
+  wrapper?.unmount();
+  wrapper = null;
+  document.body.innerHTML = '';
+});
+
+async function mountCell(content: string) {
+  const stored = ref(content);
+  const writes: string[] = [];
+  const write = (html: string) => {
+    writes.push(html);
+    stored.value = html;
+  };
+  wrapper = mountEditor(TableCellEditor, {
+    props: {
+      blockId: 'table-1',
+      content,
+      toolbarPosition: { top: 0, left: 0 },
+      write,
+    },
+    attachTo: document.body,
+    provides: {
+      [EDITOR_KEY]: { updateBlock: vi.fn() },
+      [TRANSLATIONS_KEY]: en,
+      [MERGE_TAGS_KEY]: shallowRef([
+        { label: 'First Name', value: '{{first_name}}' },
+      ]),
+    },
+    global: { stubs: { ParagraphToolbar: true, RichTextLinkDialog: true } },
+  });
+
+  // Extensions load through dynamic imports; the first mount in a file pays
+  // for cold module loads.
+  const editor = await vi.waitFor(
+    () => {
+      const dom = wrapper!.find('.ProseMirror');
+      const instance = dom.exists()
+        ? (dom.element as Element & { editor?: Editor }).editor
+        : undefined;
+      if (!instance) throw new Error('TipTap editor not constructed yet');
+      return instance;
+    },
+    { timeout: 15_000 },
+  );
+  return { editor, writes, stored };
+}
+
+function typeText(editor: Editor, text: string): void {
+  const { view } = editor;
+  const { from, to } = view.state.selection;
+  const handled = view.someProp('handleTextInput', (f) =>
+    f(view, from, to, text, () => view.state.tr.insertText(text, from, to)),
+  );
+  if (!handled) view.dispatch(view.state.tr.insertText(text, from, to));
+}
+
+function pressKey(editor: Editor, key: string, shiftKey = false): boolean {
+  const event = new KeyboardEvent('keydown', { key, shiftKey, bubbles: true });
+  return (
+    editor.view.someProp('handleKeyDown', (f) => f(editor.view, event)) ??
+    false
+  );
+}
+
+describe('TableCellEditor', () => {
+  it('reads and writes inline HTML with no paragraph', async () => {
+    const { editor, writes } = await mountCell(
+      '<strong>Weight</strong> a &amp; b',
+    );
+    expect(editor.getHTML()).toBe('<strong>Weight</strong> a &amp; b');
+
+    editor.commands.focus('end');
+    typeText(editor, '!');
+    await flushPromises();
+
+    expect(writes.at(-1)).toBe('<strong>Weight</strong> a &amp; b!');
+  });
+
+  it('turns block markup into inline content', async () => {
+    const { editor } = await mountCell('<p>One</p><p>Two</p>');
+    expect(editor.getHTML()).not.toContain('<p>');
+    expect(editor.state.doc.textContent).toBe('OneTwo');
+  });
+
+  it('writes an empty cell as an empty string', async () => {
+    const { editor, writes } = await mountCell('x');
+    editor.commands.clearContent(true);
+    await flushPromises();
+    expect(writes.at(-1)).toBe('');
+  });
+
+  it('inserts a line break on Enter', async () => {
+    const { editor, writes } = await mountCell('One');
+    editor.commands.focus('end');
+    expect(pressKey(editor, 'Enter')).toBe(true);
+    typeText(editor, 'Two');
+    await flushPromises();
+    expect(writes.at(-1)).toBe('One<br>Two');
+  });
+
+  it('moves to the next cell on Tab and the previous on Shift+Tab', async () => {
+    const { editor } = await mountCell('x');
+    expect(pressKey(editor, 'Tab')).toBe(true);
+    expect(pressKey(editor, 'Tab', true)).toBe(true);
+    expect(wrapper!.emitted('move')).toEqual([[1], [-1]]);
+  });
+
+  it('finishes on Escape', async () => {
+    const { editor } = await mountCell('x');
+    expect(pressKey(editor, 'Escape')).toBe(true);
+    expect(wrapper!.emitted('done')).toEqual([[]]);
+  });
+
+  it('selects the whole cell on Mod-a', async () => {
+    const { editor } = await mountCell('One <em>two</em>');
+    editor.commands.focus('start');
+    // `Mod` is Ctrl or Cmd depending on the platform the DOM reports.
+    const handled = [{ ctrlKey: true }, { metaKey: true }].some((mod) =>
+      editor.view.someProp('handleKeyDown', (f) =>
+        f(editor.view, new KeyboardEvent('keydown', { key: 'a', ...mod })),
+      ),
+    );
+    expect(handled).toBe(true);
+    const { from, to } = editor.state.selection;
+    expect(editor.state.doc.textBetween(from, to)).toBe('One two');
+  });
+
+  it('turns a typed merge tag into a chip in the stored cell', async () => {
+    const { editor, writes } = await mountCell('Hi {{first_name}');
+    editor.commands.focus('end');
+    typeText(editor, '}');
+    await flushPromises();
+
+    const host = document.createElement('div');
+    host.innerHTML = writes.at(-1)!;
+    const tags = host.querySelectorAll('span[data-merge-tag]');
+    expect(tags).toHaveLength(1);
+    expect(tags[0].getAttribute('data-merge-tag')).toBe('{{first_name}}');
+    expect(host.textContent?.startsWith('Hi ')).toBe(true);
+  });
+});

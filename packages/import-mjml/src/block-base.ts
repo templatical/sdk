@@ -56,6 +56,10 @@ import type { ImportReportEntry } from "./types";
  * start edge is where a paragraph sits when its markup states no alignment,
  * so an `mj-text` aligned to that edge needs none.
  */
+/** The report note for a table whose cells lost markup a cell can't hold. */
+export const TABLE_CELL_FLATTENED_NOTE =
+  "Markup a table cell can't hold was flattened in one or more cells: paragraphs and list items became line breaks, and images and other elements were dropped.";
+
 export interface ConvertContext {
   $: CheerioAPI;
   cascade: AttributeCascade;

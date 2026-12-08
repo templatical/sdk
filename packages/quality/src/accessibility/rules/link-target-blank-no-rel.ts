@@ -1,5 +1,6 @@
-import { isParagraph, isTitle } from "@templatical/types";
+import { isParagraph, isTable, isTitle } from "@templatical/types";
 import type { Block } from "@templatical/types";
+import { richTextHtml } from "../../rich-text-html";
 import type { LintPatchContext, Rule, RuleMeta } from "../../types";
 import {
   attrRawValue,
@@ -16,11 +17,6 @@ export const meta: RuleMeta = {
   severity: "warning",
 };
 
-function getHtml(block: Block): string | null {
-  if (isParagraph(block) || isTitle(block)) return block.content;
-  return null;
-}
-
 function hasSafeRel(rel: string | null): boolean {
   if (rel === null) return false;
   const tokens = rel.toLowerCase().split(/[ \t\n\f\r]+/);
@@ -30,7 +26,7 @@ function hasSafeRel(rel: string | null): boolean {
 export const linkTargetBlankNoRel: Rule = {
   meta,
   block(block) {
-    const html = getHtml(block);
+    const html = richTextHtml(block);
     if (html === null) return null;
     const anchors = extractAnchors(html);
     const offender = anchors.find(
@@ -43,6 +39,17 @@ export const linkTargetBlankNoRel: Rule = {
       fix: {
         description: 'Add rel="noopener"',
         apply: (ctx: Omit<LintPatchContext, "removeBlock">) => {
+          if (isTable(block)) {
+            const rows = block.rows.map((row) => ({
+              ...row,
+              cells: row.cells.map((cell) => ({
+                ...cell,
+                content: addNoopenerToTargetBlank(cell.content ?? ""),
+              })),
+            }));
+            ctx.updateBlock(block.id, { rows } as Partial<Block>);
+            return;
+          }
           if (!isParagraph(block) && !isTitle(block)) return;
           const updated = addNoopenerToTargetBlank(block.content ?? "");
           ctx.updateBlock(block.id, { content: updated } as Partial<Block>);

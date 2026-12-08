@@ -16,6 +16,13 @@ Every template carries `schemaVersion`, the version of the stored JSON shape. Ea
 
 Stored JSON without `schemaVersion` is read as version `0`: every template and saved block written before 1.0. The version changes only when a release changes what a stored field means. A new optional field never changes it.
 
+## Version history {#version-history}
+
+| Version | Stored change | Migration |
+|---|---|---|
+| `0` | Every template and saved block written before 1.0, which carries no `schemaVersion` | — |
+| `1` | A table cell's `content` is inline HTML instead of plain text | Escapes `&`, `<` and `>` in each cell, in the base rows and in translated cell text, so the cell renders the text it showed. A merge-tag or logic-tag span in a cell stays a tag. A translation that matched its cell keeps matching it. |
+
 ## Where migration runs
 
 | Entry point | Package |

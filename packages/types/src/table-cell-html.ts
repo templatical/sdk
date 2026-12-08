@@ -1,0 +1,219 @@
+import { findOpenTagEnd, getTagAttrValue } from "./html-scan";
+import { isSafeHtmlUrl } from "./url-policy";
+
+/** Inline elements a table cell keeps, with the attributes each keeps. */
+const INLINE_TAGS: Readonly<Record<string, readonly string[]>> = {
+  strong: [],
+  b: [],
+  em: [],
+  i: [],
+  u: [],
+  s: [],
+  sub: [],
+  sup: [],
+  mark: ["style", "data-color"],
+  a: ["href", "target", "rel", "title", "style"],
+  span: ["style", "data-merge-tag", "data-logic-merge-tag", "data-label"],
+};
+
+/** Elements written under another name in a cell. */
+const ALIASES: Readonly<Record<string, string>> = {
+  strike: "s",
+  del: "s",
+};
+
+/** Elements whose end is a line in a cell: the cell has no paragraphs. */
+const BLOCK_TAGS = new Set([
+  "p",
+  "div",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "li",
+  "blockquote",
+  "pre",
+  "tr",
+  "td",
+  "th",
+  "dt",
+  "dd",
+]);
+
+/** Elements dropped with everything inside them. */
+const DROPPED_WITH_CONTENT = new Set([
+  "script",
+  "style",
+  "template",
+  "noscript",
+  "iframe",
+  "object",
+  "title",
+  "head",
+]);
+
+export interface TableCellHtml {
+  /** Inline HTML a table cell can hold. */
+  html: string;
+  /**
+   * True when markup a cell can't hold was dropped, or block elements were
+   * turned into line breaks. Unwrapping a single block around the cell is not.
+   */
+  flattened: boolean;
+}
+
+function escapeAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function tagNameAt(html: string, from: number): { name: string; end: number } {
+  let end = from;
+  while (end < html.length && /[A-Za-z0-9-]/.test(html[end])) end++;
+  return { name: html.slice(from, end).toLowerCase(), end };
+}
+
+/**
+ * Turn source HTML into what a table cell holds: inline markup only. Bold,
+ * italic, underline, strike, sub- and superscript, highlights, links, styled
+ * spans and merge-tag spans keep their allowed attributes. Block elements
+ * (paragraphs, headings, list items) become line breaks between their text,
+ * and any other element is dropped, its text kept; scripts, styles and the
+ * like go with their content. Text is kept as written, a `<` that starts no
+ * tag included; a tag left open at the end of the input becomes text.
+ *
+ * For importers, whose source cells carry whatever their editor wrote.
+ */
+export function toTableCellHtml(html: string): TableCellHtml {
+  // ASCII only, so every offset in `lower` is the same offset in `html`.
+  const lower = html.replace(/[A-Z]+/g, (run) => run.toLowerCase());
+  let out = "";
+  let flattened = false;
+  const open: string[] = [];
+  /** How many of each tag are open, so an unmatched close costs nothing. */
+  const openCount = new Map<string, number>();
+  const pop = (): string => {
+    const tag = open.pop()!;
+    openCount.set(tag, openCount.get(tag)! - 1);
+    return tag;
+  };
+  /** A line break is owed before the next text, once some text has been written. */
+  let pendingBreak = false;
+  /** Whether text or a line break has been written, not only empty markup. */
+  let hasContent = false;
+  let i = 0;
+
+  /** `content` is false for an opening tag, which is not text by itself. */
+  const write = (part: string, content = true): void => {
+    if (pendingBreak && hasContent) {
+      out += "<br>";
+      flattened = true;
+    }
+    pendingBreak = false;
+    if (content) hasContent = true;
+    out += part;
+  };
+
+  while (i < html.length) {
+    const lt = html.indexOf("<", i);
+    const text = lt === -1 ? html.slice(i) : html.slice(i, lt);
+    if (text !== "") {
+      // Whitespace between block elements is source formatting, not content.
+      if (!(pendingBreak && text.trim() === "")) write(text);
+    }
+    if (lt === -1) break;
+
+    if (html.startsWith("<!--", lt)) {
+      const close = html.indexOf("-->", lt + 4);
+      i = close === -1 ? html.length : close + 3;
+      continue;
+    }
+
+    const closing = html[lt + 1] === "/";
+    const { name, end: nameEnd } = tagNameAt(html, lt + (closing ? 2 : 1));
+    // A `<` that starts no tag is text, kept as written as in a paragraph:
+    // a token such as `{% if a < b %}` must reach a send-time engine intact.
+    if (name === "" || !/^[a-z]/.test(name)) {
+      write("<");
+      i = lt + 1;
+      continue;
+    }
+    const tagEnd = findOpenTagEnd(html, nameEnd);
+    if (tagEnd === -1) {
+      // No tag closes after this point, so the rest is text.
+      write(html.slice(lt).replace(/</g, "&lt;"));
+      break;
+    }
+    i = tagEnd + 1;
+
+    if (DROPPED_WITH_CONTENT.has(name)) {
+      flattened = true;
+      if (!closing) {
+        const closeAt = lower.indexOf(`</${name}`, i);
+        const closeEnd =
+          closeAt === -1 ? -1 : findOpenTagEnd(html, closeAt + name.length + 2);
+        i = closeEnd === -1 ? html.length : closeEnd + 1;
+      }
+      continue;
+    }
+
+    if (name === "br") {
+      write("<br>");
+      continue;
+    }
+
+    // A block's edge is a line between text; one block around the whole
+    // cell loses nothing.
+    if (BLOCK_TAGS.has(name)) {
+      pendingBreak = true;
+      continue;
+    }
+
+    const tag = ALIASES[name] ?? name;
+    const allowed = INLINE_TAGS[tag];
+    if (!allowed) {
+      flattened = true;
+      continue;
+    }
+    if (ALIASES[name]) flattened = true;
+
+    if (closing) {
+      if (!openCount.get(tag)) continue;
+      // Close what opened inside it too, so the result stays balanced. Each
+      // pop is paid for by the open that pushed it.
+      let closed: string;
+      do {
+        closed = pop();
+        out += `</${closed}>`;
+      } while (closed !== tag);
+      continue;
+    }
+
+    const attrs = html.slice(nameEnd, tagEnd);
+    let kept = "";
+    for (const attr of allowed) {
+      const value = getTagAttrValue(attrs, attr);
+      if (value === null) continue;
+      if (attr === "href" && !isSafeHtmlUrl(value, "href")) {
+        flattened = true;
+        continue;
+      }
+      kept += ` ${attr}="${escapeAttr(value)}"`;
+    }
+    if (html[tagEnd - 1] === "/") {
+      flattened = true;
+      continue;
+    }
+    write(`<${tag}${kept}>`, false);
+    open.push(tag);
+    openCount.set(tag, (openCount.get(tag) ?? 0) + 1);
+  }
+
+  while (open.length > 0) out += `</${pop()}>`;
+  return { html: out, flattened };
+}

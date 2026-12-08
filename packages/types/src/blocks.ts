@@ -644,6 +644,12 @@ export interface MenuBlock extends BaseBlock {
 
 export interface TableCellData {
   id: string;
+  /**
+   * The cell's inline HTML, as the editor writes it: text with `<strong>`,
+   * `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, styled
+   * `<span>`s, merge-tag spans and `<br>` for a line break. No `<p>`, lists or
+   * headings. Escape `&`, `<` and `>` in text (`a &amp; b`).
+   */
   content: string;
 }
 

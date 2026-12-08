@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { computed, ref } from 'vue';
+import { flushPromises } from '@vue/test-utils';
 import { VueDraggable } from 'vue-draggable-plus';
 import { useEditor } from '@templatical/core';
 import {
@@ -22,6 +23,7 @@ import BlockWrapper from '../src/components/blocks/BlockWrapper.vue';
 import ParagraphBlock from '../src/components/blocks/ParagraphBlock.vue';
 import TitleBlock from '../src/components/blocks/TitleBlock.vue';
 import TableBlock from '../src/components/blocks/TableBlock.vue';
+import TableCell from '../src/components/blocks/TableCell.vue';
 import BlockPreviewCanvas from '../src/components/BlockPreviewCanvas.vue';
 import { EDITOR_KEY, READ_ONLY_SURFACE_KEY } from '../src/keys';
 import { mountEditor } from './helpers/mount';
@@ -337,45 +339,47 @@ describe('read-only block surfaces', () => {
   it.each([
     ['body', false, 'td'],
     ['header', true, 'th'],
-  ] as const)('blocks %s cell editing and blur writes inside BlockPreviewCanvas', async (_name, hasHeaderRow, selector) => {
+  ] as const)('never edits a %s cell inside BlockPreviewCanvas', async (_name, hasHeaderRow, selector) => {
     const table = createTableBlock();
     table.rows = [{ id: 'r1', cells: [{ id: 'c1', content: 'Original' }] }];
     table.hasHeaderRow = hasHeaderRow;
     const content = createDefaultTemplateContent();
     content.blocks = [table];
     const updateBlock = vi.fn();
+    const selectBlock = vi.fn();
     const wrapper = mountEditor(BlockPreviewCanvas, {
       props: { blocks: [table] },
       provides: {
-        [EDITOR_KEY]: { content: ref(content), state: {}, updateBlock, selectBlock: vi.fn() },
+        [EDITOR_KEY]: { content: ref(content), state: {}, updateBlock, selectBlock },
       },
     } as never);
 
     const cell = wrapper.get(selector);
-    expect(cell.attributes('contenteditable')).toBe('false');
-    (cell.element as HTMLElement).innerText = 'Changed';
-    await cell.trigger('blur');
+    expect(cell.attributes('tabindex')).toBeUndefined();
+    await cell.trigger('click');
+    await cell.trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+    expect(wrapper.findComponent({ name: 'TableCellEditor' }).exists()).toBe(false);
+    expect(wrapper.findComponent(TableCell).props('editing')).toBe(false);
+    expect(selectBlock).not.toHaveBeenCalled();
     expect(updateBlock).not.toHaveBeenCalled();
-    expect(table.rows[0]?.cells[0]?.content).toBe('Original');
   });
 
-  it('keeps table cells editable on an editing surface', async () => {
+  it('edits a clicked table cell on an editing surface', async () => {
     const table = createTableBlock();
     table.rows = [{ id: 'r1', cells: [{ id: 'c1', content: 'Original' }] }];
     table.hasHeaderRow = false;
-    const updateBlock = vi.fn();
+    const selectBlock = vi.fn();
     const wrapper = mountEditor(TableBlock, {
       props: { block: table, viewport: 'desktop' },
-      provides: { [EDITOR_KEY]: { updateBlock, selectBlock: vi.fn() } },
+      provides: { [EDITOR_KEY]: { updateBlock: vi.fn(), selectBlock } },
     } as never);
 
     const cell = wrapper.get('td');
-    expect(cell.attributes('contenteditable')).toBe('true');
-    (cell.element as HTMLElement).innerText = 'Changed';
-    await cell.trigger('blur');
-    expect(updateBlock).toHaveBeenCalledWith(table.id, {
-      rows: [{ id: 'r1', cells: [{ id: 'c1', content: 'Changed' }] }],
-    });
+    expect(cell.attributes('tabindex')).toBe('0');
+    await cell.trigger('click');
+    expect(selectBlock).toHaveBeenCalledWith(table.id);
+    expect(wrapper.findComponent(TableCell).props('editing')).toBe(true);
   });
 
   it('both canvas components provide the read-only surface key', () => {

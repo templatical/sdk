@@ -231,6 +231,22 @@ Eine Datentabelle mit optionaler Formatierung der Kopfzeile.
 | `color` | `string` | Textfarbe |
 | `textAlign` | `'left' \| 'center' \| 'right'` | Textausrichtung der Zelle |
 
+```ts
+interface TableRowData {
+  id: string;
+  cells: TableCellData[];
+}
+
+interface TableCellData {
+  id: string;
+  content: string;
+}
+```
+
+Der `content` einer Zelle ist Inline-HTML: Text mit `<strong>`, `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, formatierten `<span>`s, Merge-Tag-Spans und `<br>` für einen Zeilenumbruch. Er enthält keine `<p>`, Listen oder Überschriften. Maskieren Sie `&`, `<` und `>` im Text: Eine Zelle mit `a & b` wird als `a &amp; b` gespeichert. Zellen, die vor 1.0 gespeichert wurden, enthielten reinen Text und werden beim Laden maskiert ([Template-Versionen](/de/api/template-versions#version-history)).
+
+Im Editor bearbeiten Sie eine Zelle per Klick mit den Inline-Steuerelementen der Absatz-Werkzeugleiste. Enter fügt einen Zeilenumbruch ein, Tab und Umschalt+Tab wechseln zur nächsten und vorherigen Zelle, Escape beendet die Bearbeitung.
+
 ## Video
 
 Videoblöcke verwenden ein verlinktes Vorschaubild statt eingebettetem `<video>`; siehe [caniemail](https://www.caniemail.com/features/html-video/).

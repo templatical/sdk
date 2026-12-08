@@ -16,6 +16,13 @@ Jedes Template trägt `schemaVersion`, die Version der gespeicherten JSON-Form. 
 
 Gespeichertes JSON ohne `schemaVersion` gilt als Version `0`: jedes Template und jeder Saved Block, die vor 1.0 geschrieben wurden. Die Version ändert sich nur, wenn ein Release ändert, was ein gespeichertes Feld bedeutet. Ein neues optionales Feld ändert sie nie.
 
+## Versionsverlauf {#version-history}
+
+| Version | Geänderte Speicherung | Migration |
+|---|---|---|
+| `0` | Jedes Template und jeder gespeicherte Block, die vor 1.0 geschrieben wurden und kein `schemaVersion` tragen | — |
+| `1` | Der `content` einer Tabellenzelle ist Inline-HTML statt reinem Text | Maskiert `&`, `<` und `>` in jeder Zelle, in den Basiszeilen und im übersetzten Zellentext, sodass die Zelle den Text zeigt, den sie vorher zeigte. Ein Merge-Tag- oder Logik-Tag-Span in einer Zelle bleibt ein Tag. Eine Übersetzung, die zu ihrer Zelle passte, passt weiterhin. |
+
 ## Wo migriert wird
 
 | Einstiegspunkt | Paket |

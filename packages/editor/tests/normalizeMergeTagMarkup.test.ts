@@ -18,6 +18,7 @@ import {
   createDefaultTemplateContent,
   createWrapperBlock,
   SYNTAX_PRESETS,
+  sourceHash,
   type MergeTag,
   type TemplateContent,
   type CustomBlock,
@@ -351,19 +352,101 @@ describe("normalizeMergeTagMarkup", () => {
     expect(result.settings.preheaderText).toBe("Hi {{first_name}}");
   });
 
-  // Q3 — TableBlock.vue hydrates a cell via `textContent` and writes back
-  // `innerText` on blur, so a normalized cell would persist literal markup as
-  // text the first time a user focuses and leaves it.
-  it("leaves TableCellData.content byte-identical", () => {
-    const table = createTableBlock();
-    table.rows = [{ cells: [{ content: "Hi {{first_name}}" }] }];
+  it("normalizes table cells, which hold inline HTML", () => {
+    const table = createTableBlock({
+      id: "table",
+      rows: [
+        {
+          id: "r1",
+          cells: [
+            { id: "c1", content: "Hi {{first_name}}" },
+            { id: "c2", content: "no tags" },
+          ],
+        },
+      ],
+    });
     const content = contentWith([table]);
 
     const result = normalizeMergeTagMarkup(content, TAGS, LIQUID);
+    const rows = (result.blocks[0] as typeof table).rows;
 
-    expect((result.blocks[0] as typeof table).rows[0].cells[0].content).toBe(
-      "Hi {{first_name}}",
-    );
+    expect(rows[0].cells[0]).toEqual({
+      id: "c1",
+      content: 'Hi <span data-merge-tag="{{first_name}}">First Name</span>',
+    });
+    expect(rows[0].cells[1]).toBe(table.rows[0].cells[1]);
+    expect(table.rows[0].cells[0].content).toBe("Hi {{first_name}}");
+  });
+
+  it("normalizes translated cell text and keeps a matching translation current", () => {
+    const base = "Hi {{first_name}}";
+    const normalizedBase =
+      'Hi <span data-merge-tag="{{first_name}}">First Name</span>';
+    const path = "rows.r1.cells.c1.content";
+    const table = createTableBlock({
+      id: "table",
+      rows: [{ id: "r1", cells: [{ id: "c1", content: base }] }],
+      l10n: {
+        de: {
+          text: {
+            [path]: { value: "Hallo {{first_name}}", sourceHash: sourceHash(base) },
+            "rows.r1.cells.c2.content": { value: "{{last_name}}", sourceHash: "stale" },
+          },
+        },
+      },
+    });
+
+    const result = normalizeMergeTagMarkup(contentWith([table]), TAGS, LIQUID);
+    const text = (result.blocks[0] as typeof table).l10n!.de.text!;
+
+    expect(text[path]).toEqual({
+      value: 'Hallo <span data-merge-tag="{{first_name}}">First Name</span>',
+      sourceHash: sourceHash(normalizedBase),
+    });
+    expect(text["rows.r1.cells.c2.content"]).toEqual({
+      value: '<span data-merge-tag="{{last_name}}">Last Name</span>',
+      sourceHash: "stale",
+    });
+  });
+
+  it("normalizes rows in a remote updateBlock on a table, and leaves other tables' fields alone", () => {
+    const table = createTableBlock({
+      id: "table",
+      rows: [{ id: "r1", cells: [{ id: "c1", content: "x" }] }],
+    });
+    const ops: Operation[] = [
+      {
+        op: "updateBlock",
+        blockId: "table",
+        set: {
+          rows: [{ id: "r1", cells: [{ id: "c1", content: "{{last_name}}" }] }],
+          borderWidth: 2,
+        },
+      },
+      { op: "updateBlock", blockId: "table", set: { borderWidth: 3 } },
+    ];
+    const result = normalizeRemoteOperations(ops, contentWith([table]), {
+      tags: TAGS,
+    });
+    expect(result[0]).toEqual({
+      op: "updateBlock",
+      blockId: "table",
+      set: {
+        rows: [
+          {
+            id: "r1",
+            cells: [
+              {
+                id: "c1",
+                content: '<span data-merge-tag="{{last_name}}">Last Name</span>',
+              },
+            ],
+          },
+        ],
+        borderWidth: 2,
+      },
+    });
+    expect(result[1]).toBe(ops[1]);
   });
 
   it("returns the same content reference when nothing changed", () => {
@@ -557,13 +640,6 @@ describe("localized rich-text boundaries (amendment 18)", () => {
           ],
         }),
         ["items.item.text"],
-      ),
-      localized(
-        createTableBlock({
-          id: "table",
-          rows: [{ id: "row", cells: [{ id: "cell", content: "Cell" }] }],
-        }),
-        ["rows.row.cells.cell.content"],
       ),
       localized(createCountdownBlock({ id: "countdown" }), [
         "labelDays",

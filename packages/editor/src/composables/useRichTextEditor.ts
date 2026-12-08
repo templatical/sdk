@@ -49,6 +49,11 @@ export interface UseRichTextEditorOptions {
     extensions: (Extension | Mark | Node)[];
   }>;
   onDone: () => void;
+  /**
+   * Stores the editor's HTML. Defaults to `updateBlock(blockId, { content })`;
+   * a table cell writes its own cell inside `rows` instead.
+   */
+  writeContent?: (html: string) => void;
   onClickOutsideSideEffect?: (target: HTMLElement) => void;
   editorName?: string;
 }
@@ -207,7 +212,10 @@ export function useRichTextEditor(
         },
         onUpdate: ({ editor: e }) => {
           if (destroyed || !isEditable.value) return;
-          if (emailEditor) {
+          if (options.writeContent) {
+            lastSyncedContent = e.getHTML();
+            options.writeContent(lastSyncedContent);
+          } else if (emailEditor) {
             lastSyncedContent = e.getHTML();
             emailEditor.updateBlock(options.blockId(), {
               content: lastSyncedContent,

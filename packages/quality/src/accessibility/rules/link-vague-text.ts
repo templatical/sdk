@@ -1,5 +1,4 @@
-import { isParagraph, isTitle } from "@templatical/types";
-import type { Block } from "@templatical/types";
+import { richTextHtml } from "../../rich-text-html";
 import type { Rule, RuleMeta } from "../../types";
 import { extractAnchors } from "../../html-utils";
 import { getDictionary, normalizeForMatch } from "../dictionaries";
@@ -11,15 +10,10 @@ export const meta: RuleMeta = {
   severity: "warning",
 };
 
-function getHtml(block: Block): string | null {
-  if (isParagraph(block) || isTitle(block)) return block.content;
-  return null;
-}
-
 export const linkVagueText: Rule = {
   meta,
   block(block, _ctx, opts) {
-    const html = getHtml(block);
+    const html = richTextHtml(block);
     if (html === null) return null;
 
     const phrases = getDictionary(opts.locale).vagueLinkText;
