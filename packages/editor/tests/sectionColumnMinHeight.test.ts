@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import "./dom-stubs";
 import { describe, expect, it } from "vitest";
-import { computed, nextTick } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { VueDraggable } from "vue-draggable-plus";
 import { useEditor } from "@templatical/core";
 import {
@@ -230,6 +230,27 @@ describe("section column chrome in preview", () => {
 
     expect(skipped.list.classList.contains(PLACEHOLDER_HEIGHT)).toBe(true);
     expect(skipped.list.classList.contains(DROP_HEIGHT)).toBe(false);
+  });
+
+  it("checks the active language's child: an image whose translation clears its src", () => {
+    const image = createImageBlock({ src: "https://x.test/a.png" });
+    (image as { l10n?: unknown }).l10n = { de: { set: { src: "" } } };
+    const content = createDefaultTemplateContent();
+    content.settings.locales = ["de"];
+    const editor = (locale: string | null) => ({
+      ...useEditor({ content }),
+      activeLocale: ref(locale),
+    });
+    const placeholder = (locale: string | null) =>
+      columnParts(
+        mountSection([[image], []], {
+          [EDITOR_KEY]: editor(locale),
+          [READ_ONLY_SURFACE_KEY]: computed(() => true),
+        }),
+      )[0]!.list.classList.contains(PLACEHOLDER_HEIGHT);
+
+    expect(placeholder("de")).toBe(true);
+    expect(placeholder(null)).toBe(false);
   });
 
   it("gives a filled column neither height", () => {

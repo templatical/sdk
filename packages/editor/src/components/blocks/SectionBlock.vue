@@ -169,10 +169,14 @@ function isEmptyColumn(colIndex: number): boolean {
 // that height.
 // Read from the surface: the test-email dialog renders this component while the
 // editor itself is editing, and `BlockWrapper` drops the skipped blocks there.
+// Checks the localized child, the one `BlockWrapper` decides on.
 const isPreviewSurface = usePreviewSurface();
 function holdsPlaceholderHeight(colIndex: number): boolean {
   return (
-    isPreviewSurface.value && getColumnBlocks(colIndex).every(isEmptyInEmail)
+    isPreviewSurface.value &&
+    getColumnBlocks(colIndex).every((child) =>
+      isEmptyInEmail(displayBlock(child)),
+    )
   );
 }
 
