@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
 import './dom-stubs';
 import { describe, expect, it, vi } from 'vitest';
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { flushPromises } from '@vue/test-utils';
+import { useEditor } from '@templatical/core';
 import BlockPreviewCanvas from '../src/components/BlockPreviewCanvas.vue';
 import { mountEditor } from './helpers/mount';
 import { EMAIL_FRAME_WIDTH_TRANSITION } from '../src/utils/emailFrameWidth';
 import {
+  APPLIES_CONDITION_FILTER_KEY,
   CONDITION_PREVIEW_KEY,
   EDITOR_KEY,
   IMAGE_URL_RESOLVER_KEY,
@@ -269,6 +271,47 @@ describe('BlockPreviewCanvas visibility and viewport', () => {
     expect(wrapper.text()).not.toContain('excluded');
   });
 
+  function mountNested(applyConditionFilter: boolean) {
+    const excluded = createParagraphBlock({ content: '<p>nested excluded</p>' });
+    const section = createSectionBlock({
+      columns: '1',
+      children: [[createParagraphBlock({ content: '<p>nested kept</p>' }), excluded]],
+    });
+    const content = createDefaultTemplateContent();
+    content.blocks = [section];
+    const wrapper = mountEditor(BlockPreviewCanvas, {
+      props: { blocks: [section], applyConditionFilter },
+      provides: {
+        [EDITOR_KEY]: useEditor({ content }),
+        [CONDITION_PREVIEW_KEY]: {
+          isHidden: (id: string) => id === excluded.id,
+        },
+        // The editor's own rule says "filter": a section child must follow
+        // the prop, not this inherited value.
+        [APPLIES_CONDITION_FILTER_KEY]: computed(() => true),
+      },
+    } as never);
+    // Section children hide with `v-show` on the box around each child's
+    // BlockWrapper (the element carrying `data-block-id`).
+    const excludedBox = wrapper.get(`.tpl-block[data-block-id="${excluded.id}"]`)
+      .element.parentElement as HTMLElement;
+    return { wrapper, excludedBox };
+  }
+
+  it('keeps a condition-hidden section child when the filter does not apply', () => {
+    const { wrapper, excludedBox } = mountNested(false);
+
+    expect(wrapper.text()).toContain('nested kept');
+    expect(excludedBox.style.display).toBe('');
+  });
+
+  it('hides a condition-hidden section child when the filter applies', () => {
+    const { wrapper, excludedBox } = mountNested(true);
+
+    expect(wrapper.text()).toContain('nested kept');
+    expect(excludedBox.style.display).toBe('none');
+  });
+
   it('renders everything when no conditionPreview is provided', () => {
     // The saved-blocks browser has no condition tracking for stored ids; absence
     // must mean "show it", never "hide it".
@@ -363,7 +406,12 @@ describe('BlockPreviewCanvas background images', () => {
     });
     return mountEditor(BlockPreviewCanvas, {
       props: { blocks: [section] },
-      provides: { [IMAGE_URL_RESOLVER_KEY]: resolver, ...provides },
+      provides: {
+        // A section renders as the canvas's `SectionBlock`, which needs one.
+        [EDITOR_KEY]: useEditor({ content: createDefaultTemplateContent() }),
+        [IMAGE_URL_RESOLVER_KEY]: resolver,
+        ...provides,
+      },
     } as never);
   }
 
@@ -424,6 +472,9 @@ describe('BlockPreviewCanvas hero box', () => {
         blocks: [hero],
         settings: createDefaultTemplateContent().settings,
         viewport: 'mobile',
+      },
+      provides: {
+        [EDITOR_KEY]: useEditor({ content: createDefaultTemplateContent() }),
       },
     } as never);
 

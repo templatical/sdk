@@ -15,6 +15,24 @@ Installing or upgrading is covered in [Installation](/getting-started/installati
 
 ::: v-pre
 
+## 0.65.2
+
+<time datetime="2026-12-08">2026-12-08</time>
+
+### Fixes and improvements
+
+**Treat a non-string HTML block `content` as empty on the canvas. Stored or imported JSON can hold `null` or another non-string there, and the canvas threw while drawing it. The block now shows its empty state in the editor and draws nothing in previews. The renderer already exported a `null` or missing `content` as an empty block.**
+
+`@templatical/editor`
+
+**The test-email dialog's preview now renders sections the way Preview mode does, with no editing chrome: no block outlines, lint badges or hero image hint, no empty-column drop area, and blocks hidden on the previewed viewport left out. This holds for top-level sections and for sections inside an `init({ layout })` band. Blocks inside a section now also follow the dialog's display-condition rule: with `resolvePreview` set, a block you hid by hand on the canvas shows in the dialog, as top-level blocks already did. A block another collaborator holds no longer shows its lock outline in any preview, including the editor's Preview mode. Before, the preview drew sections with the canvas's edit chrome whenever the editor behind the dialog was in edit mode (#1432).**
+
+`@templatical/editor`
+
+**A YouTube or Vimeo URL with an upper-case scheme or host, such as `HTTPS://WWW.YOUTUBE.COM/watch?v=…` pasted from the address bar, now renders in the email. The canvas already showed its thumbnail, but the renderer matched hosts case-sensitively and left the video out of the sent email. The editor and the renderer now share one parser, `parseVideoUrl` and `getVideoThumbnail` in `@templatical/types`, so the canvas, previews and email agree on which videos appear. The parser now also checks the actual host: a look-alike such as `https://notyoutube.com/watch?v=…` no longer gets a YouTube thumbnail, and a subdomain (`m.youtube.com`, `player.vimeo.com`), a `youtube-nocookie.com` embed or a `watch` link with `v` after another parameter now does.**
+
+`@templatical/editor` · `@templatical/renderer` · `@templatical/types`
+
 ## 0.65.1
 
 <time datetime="2026-12-08">2026-12-08</time>

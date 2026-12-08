@@ -98,9 +98,9 @@ const childBoxes = computed(() =>
 );
 
 function getBlockComponent(block: Block) {
-  // Children resolve through the registry (title, section, …). No local
-  // fallback map: a Canvas import of PreviewSectionBlock (or a preview import
-  // of SectionBlock) would pull the other surface's tree into this band.
+  // Children resolve through the registry (title, section, …), so a band
+  // renders the same components as the surface it sits on. Whether those draw
+  // edit chrome is the surface's call (`READ_ONLY_SURFACE_KEY`).
   return resolveBlockComponent(block, blockRegistry, {});
 }
 </script>
