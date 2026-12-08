@@ -21,7 +21,7 @@ Gespeichertes JSON ohne `schemaVersion` gilt als Version `0`: jedes Template und
 | Version | Geänderte Speicherung | Migration |
 |---|---|---|
 | `0` | Jedes Template und jeder gespeicherte Block, die vor 1.0 geschrieben wurden und kein `schemaVersion` tragen | — |
-| `1` | Der `content` einer Tabellenzelle ist Inline-HTML statt reinem Text | Maskiert `&`, `<` und `>` in jeder Zelle, in den Basiszeilen und im übersetzten Zellentext, sodass die Zelle den Text zeigt, den sie vorher zeigte. Ein Merge-Tag- oder Logik-Tag-Span in einer Zelle bleibt ein Tag. Eine Übersetzung, die zu ihrer Zelle passte, passt weiterhin. |
+| `1` | Der `content` einer Tabellenzelle ist Inline-HTML statt reinem Text | Maskiert `&`, `<` und `>` in jeder Zelle, in den Basiszeilen, im übersetzten Zellentext und in Tabellen, die die ersetzten `children` einer Sprache enthalten, sodass die Zelle den Text zeigt, den sie vorher zeigte. Ein Merge-Tag- oder Logik-Tag-Span bleibt ein Tag, wenn sein Attribut `data-merge-tag` oder `data-logic-merge-tag` einen Wert hat und ein `</span>` ihn schließt; ein nicht geschlossener Span wird wie anderer Text maskiert. Eine Übersetzung, die zu ihrer Zelle passte, passt weiterhin. |
 
 ## Wo migriert wird
 

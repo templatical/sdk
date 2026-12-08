@@ -7,6 +7,7 @@ import RichTextLinkDialog from "./RichTextLinkDialog.vue";
 import RichTextEditorContent from "./RichTextEditorContent.vue";
 import { withLinkColor } from "../../utils/linkColorExtension";
 import { inlineFontFallbackExtension } from "../../utils/inlineFontFallbackExtension";
+import { toTableCellHtml } from "@templatical/types";
 
 const props = defineProps<{
   content: string;
@@ -122,6 +123,32 @@ const {
     return {
       TiptapEditor,
       EC,
+      editorProps: {
+        // Pasted HTML is brought to what a cell holds, so paragraphs become
+        // line breaks instead of being joined into one line.
+        transformPastedHTML: (html: string) => toTableCellHtml(html).html,
+        // Plain text with line breaks keeps them as hard breaks; the default
+        // parser makes a paragraph per line, which a cell has no room for.
+        handlePaste: (view, event) => {
+          const data = event.clipboardData;
+          if (!data || data.types.includes("text/html")) return false;
+          const text = data.getData("text/plain").replace(/\r\n?/g, "\n");
+          if (!text.includes("\n")) return false;
+          const { schema, selection } = view.state;
+          const nodes = text
+            .split("\n")
+            .flatMap((line, index) => [
+              ...(index > 0 ? [schema.nodes.hardBreak.create()] : []),
+              ...(line ? [schema.text(line)] : []),
+            ]);
+          view.dispatch(
+            view.state.tr
+              .replaceWith(selection.from, selection.to, nodes)
+              .scrollIntoView(),
+          );
+          return true;
+        },
+      },
       extensions: [
         Node.create({ name: "doc", topNode: true, content: "inline*" }),
         StarterKit.configure({

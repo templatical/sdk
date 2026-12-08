@@ -167,7 +167,21 @@ export function useTemplateLint(
 
   function applyFix(issue: LintIssue): void {
     if (!issue.fix) return;
-    issue.fix.apply({
+    // A fix rewrites fields from the content it was linted against, so an
+    // issue from before the last edit would write that edit back. Relint and
+    // apply the same rule's fix on the same block, if it still applies.
+    if (loaded.value && lintVersion.value !== contentVersion.value) {
+      runLint();
+      const fresh = issues.value.find(
+        (candidate) =>
+          candidate.ruleId === issue.ruleId &&
+          candidate.blockId === issue.blockId &&
+          candidate.fix,
+      );
+      if (!fresh) return;
+      issue = fresh;
+    }
+    issue.fix!.apply({
       updateBlock: opts.updateBlock,
       updateSettings: opts.updateSettings,
       removeBlock: (blockId) => {

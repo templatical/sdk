@@ -1,6 +1,6 @@
 import { isParagraph, isTable, isTitle } from "@templatical/types";
 import type { Block } from "@templatical/types";
-import { richTextHtml } from "../../rich-text-html";
+import { richTextFragments } from "../../rich-text-html";
 import type { LintPatchContext, Rule, RuleMeta } from "../../types";
 import {
   attrRawValue,
@@ -26,9 +26,9 @@ function hasSafeRel(rel: string | null): boolean {
 export const linkTargetBlankNoRel: Rule = {
   meta,
   block(block) {
-    const html = richTextHtml(block);
-    if (html === null) return null;
-    const anchors = extractAnchors(html);
+    const fragments = richTextFragments(block);
+    if (fragments === null) return null;
+    const anchors = fragments.flatMap((html) => extractAnchors(html));
     const offender = anchors.find(
       (a) => a.target === "_blank" && !hasSafeRel(a.rel),
     );
@@ -40,13 +40,23 @@ export const linkTargetBlankNoRel: Rule = {
         description: 'Add rel="noopener"',
         apply: (ctx: Omit<LintPatchContext, "removeBlock">) => {
           if (isTable(block)) {
-            const rows = block.rows.map((row) => ({
-              ...row,
-              cells: row.cells.map((cell) => ({
-                ...cell,
-                content: addNoopenerToTargetBlank(cell.content ?? ""),
-              })),
-            }));
+            // Rows and cells that are not the shape the type says stay as
+            // they are, as detection skipped them.
+            const rows = block.rows.map((row) =>
+              Array.isArray(row?.cells)
+                ? {
+                    ...row,
+                    cells: row.cells.map((cell) =>
+                      typeof cell?.content === "string"
+                        ? {
+                            ...cell,
+                            content: addNoopenerToTargetBlank(cell.content),
+                          }
+                        : cell,
+                    ),
+                  }
+                : row,
+            );
             ctx.updateBlock(block.id, { rows } as Partial<Block>);
             return;
           }

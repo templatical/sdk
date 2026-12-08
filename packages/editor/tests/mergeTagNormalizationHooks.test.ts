@@ -4,6 +4,8 @@ import { isReactive, markRaw, reactive } from "vue";
 import {
   createParagraphBlock,
   createDefaultTemplateContent,
+  createTableBlock,
+  type TableBlock,
   type MergeTagsConfig,
   type ParagraphBlock,
   type Template,
@@ -163,6 +165,57 @@ describe("withNormalizedTemplateLoads", () => {
 
     expect(firstParagraph(template.content)).toBe(WRAPPED);
   });
+
+  it.each([
+    ["before 1.0", undefined, "1 &lt; 2 {{first_name}}"],
+    [
+      "at the current version",
+      1,
+      '1 &lt; 2 <span data-merge-tag="{{first_name}}">First Name</span>',
+    ],
+  ])(
+    "leaves table cells stored %s for migration to read, and loads them escaped once",
+    async (_name, schemaVersion, expected) => {
+      const stored = {
+        ...createDefaultTemplateContent(),
+        blocks: [
+          createTableBlock({
+            id: "table",
+            rows: [
+              {
+                id: "r1",
+                cells: [
+                  {
+                    id: "c1",
+                    content:
+                      schemaVersion === undefined
+                        ? "1 < 2 {{first_name}}"
+                        : "1 &lt; 2 {{first_name}}",
+                  },
+                ],
+              },
+            ],
+          }),
+        ],
+      } as Partial<TemplateContent>;
+      if (schemaVersion === undefined) delete stored.schemaVersion;
+      else stored.schemaVersion = schemaVersion;
+      const editor = useEditor({
+        templates: withNormalizedTemplateLoads(
+          provider({
+            load: async (id) => ({ id, content: stored as TemplateContent }),
+          }),
+          MERGE_TAGS,
+        ),
+      });
+
+      await editor.load("tpl-1");
+
+      const table = editor.content.value.blocks[0] as TableBlock;
+      expect(table.rows[0].cells[0].content).toBe(expected);
+      expect(editor.content.value.schemaVersion).toBe(1);
+    },
+  );
 
   it("preserves every other field of the loaded template", async () => {
     const base = provider({

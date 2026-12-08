@@ -284,6 +284,30 @@ describe("TableBlock", () => {
     wrapper.unmount();
   });
 
+  it.each([
+    ["Tab from the last cell", 3, 1],
+    ["Shift+Tab from the first cell", 0, -1],
+  ] as const)("returns focus to the cell on %s", async (_name, index, step) => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const wrapper = mountTable(
+      twoByTwo(),
+      { selectBlock: vi.fn(), updateBlock: vi.fn() },
+      host,
+    );
+    await wrapper.findAll("td")[index].trigger("click");
+    await settle();
+    wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("move", step);
+    await settle();
+
+    expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+      false,
+    );
+    expect(document.activeElement).toBe(wrapper.findAll("td")[index].element);
+    wrapper.unmount();
+    host.remove();
+  });
+
   it("ends the edit on done, and when the edited cell is removed", async () => {
     const block = twoByTwo();
     const wrapper = mountTable(block, {

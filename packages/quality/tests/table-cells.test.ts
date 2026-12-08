@@ -6,7 +6,7 @@ import {
   type TableRowData,
 } from "@templatical/types";
 import { lintAccessibility, lintLinks, walkUrls } from "../src";
-import { richTextHtml } from "../src/rich-text-html";
+import { richTextFragments } from "../src/rich-text-html";
 
 /** Table cells hold inline HTML, so their links are linted like a paragraph's. */
 
@@ -22,29 +22,26 @@ function tableWith(cells: string[][]) {
   return { block, content };
 }
 
-describe("richTextHtml", () => {
-  it("joins every cell with a line break", () => {
+describe("richTextFragments", () => {
+  it("returns each cell on its own, skipping empty and malformed ones", () => {
     const { block } = tableWith([
       ["<b>a</b>", "b"],
       ["", "c"],
     ]);
-    expect(richTextHtml(block)).toBe("<b>a</b>\nb\n\nc");
-  });
-
-  it("tolerates rows and cells that are not the shape the type says", () => {
-    const block = {
+    expect(richTextFragments(block)).toEqual(["<b>a</b>", "b", "", "c"]);
+    const malformed = {
       ...tableWith([]).block,
       rows: [null, { id: "r", cells: [null, { id: "c", content: 7 }] }],
     } as unknown as Block;
-    expect(richTextHtml(block)).toBe("\n");
+    expect(richTextFragments(malformed)).toEqual([]);
     expect(
-      richTextHtml({ ...tableWith([]).block, rows: "x" } as unknown as Block),
-    ).toBe("");
+      richTextFragments({ ...tableWith([]).block, rows: "x" } as unknown as Block),
+    ).toEqual([]);
   });
 
   it("returns null for a block without rich text", () => {
     expect(
-      richTextHtml({ id: "s", type: "spacer" } as unknown as Block),
+      richTextFragments({ id: "s", type: "spacer" } as unknown as Block),
     ).toBeNull();
   });
 });
@@ -95,6 +92,12 @@ describe("accessibility link rules in table cells", () => {
     );
   });
 
+  it("reads an anchor left open in one cell without the next cell's text", () => {
+    expect(ids(tableWith([['<a href="/x">', "Pricing"]]).content)).toContain(
+      "a11y.link-empty",
+    );
+  });
+
   it("does not flag a descriptive link in a cell", () => {
     const found = ids(
       tableWith([['<a href="https://example.com">Spring pricing</a>']])
@@ -103,6 +106,41 @@ describe("accessibility link rules in table cells", () => {
     expect(found).not.toContain("a11y.link-vague-text");
     expect(found).not.toContain("a11y.link-empty");
     expect(found).not.toContain("a11y.link-href-empty");
+  });
+
+  it("fixes the valid cells and keeps malformed rows and cells as they are", () => {
+    const { content, block } = tableWith([
+      ['<a href="/a" target="_blank">A</a>'],
+    ]);
+    const rows = [
+      null,
+      { id: "r1", cells: [null, { id: "c1", content: 7 }] },
+      ...block.rows,
+    ] as unknown as typeof block.rows;
+    block.rows = rows;
+    const issue = lintAccessibility(content).find(
+      (i) => i.ruleId === "a11y.link-target-blank-no-rel",
+    )!;
+    let patched: { rows: unknown[] } | null = null;
+    issue.fix!.apply({
+      updateBlock: (_id, patch) => {
+        patched = patch as { rows: unknown[] };
+      },
+      updateSettings: () => {},
+    });
+    expect(patched!.rows).toEqual([
+      null,
+      { id: "r1", cells: [null, { id: "c1", content: 7 }] },
+      {
+        id: "r0",
+        cells: [
+          {
+            id: "c00",
+            content: '<a href="/a" target="_blank" rel="noopener">A</a>',
+          },
+        ],
+      },
+    ]);
   });
 
   it("fixes target=_blank without rel in every cell, and nothing else", () => {

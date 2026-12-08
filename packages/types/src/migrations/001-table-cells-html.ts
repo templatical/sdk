@@ -43,6 +43,28 @@ function walkBlocks(blocks: unknown): void {
     } else if (Array.isArray(block.children)) {
       walkBlocks(block.children);
     }
+    walkLocalizedChildren(block);
+  }
+}
+
+/**
+ * A language layer can replace a block's children (`set.children`), and a
+ * table among them is rendered in that language like any other.
+ */
+function walkLocalizedChildren(block: Record<string, unknown>): void {
+  if (!isRecord(block.l10n)) return;
+  for (const layer of Object.values(block.l10n)) {
+    if (!isRecord(layer) || !isRecord(layer.set)) continue;
+    for (const [path, value] of Object.entries(layer.set)) {
+      if (path !== "children" && !path.startsWith("children.")) continue;
+      if (!Array.isArray(value)) {
+        walkBlocks([value]);
+        continue;
+      }
+      for (const item of value) {
+        walkBlocks(Array.isArray(item) ? item : [item]);
+      }
+    }
   }
 }
 
@@ -179,10 +201,8 @@ function findTagSpan(
       continue;
     }
     if (tagEnd === -1) return null;
-    const attrs = text
-      .slice(start + 5, tagEnd)
-      .replace(/"[^"]*"|'[^']*'/g, '""');
-    if (/(?:^|[\s/])data-(?:logic-)?merge-tag\s*=/i.test(attrs)) {
+    const names = attributeNames(text.slice(start + 5, tagEnd));
+    if (names.has("data-merge-tag") || names.has("data-logic-merge-tag")) {
       const close = text.indexOf("</span>", tagEnd + 1);
       if (close === -1) return null;
       return { start, end: close + 7 };
@@ -190,6 +210,50 @@ function findTagSpan(
     cursor = tagEnd + 1;
   }
   return null;
+}
+
+/**
+ * The names of the attributes with a value in an open tag's attribute text,
+ * read as the 0.x renderer read them: a value runs to its closing quote, or,
+ * unquoted, to the next whitespace, so `title=a/data-merge-tag=x` is one
+ * `title`.
+ */
+function attributeNames(attrs: string): Set<string> {
+  const names = new Set<string>();
+  const space = /[\t\n\f\r ]/;
+  let i = 0;
+  while (i < attrs.length) {
+    while (i < attrs.length && (space.test(attrs[i]) || attrs[i] === "/")) i++;
+    const nameStart = i;
+    while (
+      i < attrs.length &&
+      !space.test(attrs[i]) &&
+      attrs[i] !== "=" &&
+      attrs[i] !== ">" &&
+      attrs[i] !== "/"
+    ) {
+      i++;
+    }
+    if (i === nameStart) {
+      i++;
+      continue;
+    }
+    const name = attrs.slice(nameStart, i).toLowerCase();
+    while (i < attrs.length && space.test(attrs[i])) i++;
+    // A name with no value held no token, so it never made a span a tag.
+    if (attrs[i] !== "=") continue;
+    names.add(name);
+    i++;
+    while (i < attrs.length && space.test(attrs[i])) i++;
+    const quote = attrs[i];
+    if (quote === '"' || quote === "'") {
+      const close = attrs.indexOf(quote, i + 1);
+      i = close === -1 ? attrs.length : close + 1;
+    } else {
+      while (i < attrs.length && !space.test(attrs[i])) i++;
+    }
+  }
+  return names;
 }
 
 function escapeText(text: string): string {

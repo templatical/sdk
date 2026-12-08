@@ -115,6 +115,37 @@ describe("toTableCellHtml", () => {
     ).toEqual({ html: '<a title="t">Open</a>', flattened: true });
   });
 
+  it.each([
+    ["a comparison without spaces", "<b>{% if a<b %}Yes{% endif %}</b>", "<b>{% if a<b %}Yes{% endif %}</b>"],
+    ["a merge tag with a <", "x {{ a<b }} y", "x {{ a<b }} y"],
+    ["a comment token", "{# <i>note</i> #}<i>z</i>", "{# <i>note</i> #}<i>z</i>"],
+  ])("keeps %s inside its token as text", (_name, input, expected) => {
+    expect(toTableCellHtml(input)).toEqual({ html: expected, flattened: false });
+  });
+
+  it("reads tags normally after a token opener that never closes", () => {
+    expect(toTableCellHtml("{{ a <b>x</b>").html).toBe("{{ a <b>x</b>");
+  });
+
+  it("escapes a kept < that a dropped element would join into a tag", () => {
+    expect(toTableCellHtml("<<x>img src=x onerror=alert(1)>").html).toBe(
+      "&lt;img src=x onerror=alert(1)>",
+    );
+    expect(toTableCellHtml("1 <<x> 2").html).toBe("1 < 2");
+  });
+
+  it.each([
+    ["a styled paragraph", '<p style="color:red">Red</p>'],
+    ["a style on bold", '<b style="color:red">Red</b>'],
+  ])("reports %s as flattened", (_name, input) => {
+    expect(toTableCellHtml(input).flattened).toBe(true);
+  });
+
+  it("keeps an unstyled wrapper, an empty style and a styled span lossless", () => {
+    expect(toTableCellHtml('<p style=" ">x <b>y</b></p>').flattened).toBe(false);
+    expect(toTableCellHtml('<span style="color:red">r</span>').flattened).toBe(false);
+  });
+
   it("drops a stray closing tag of a dropped element", () => {
     expect(toTableCellHtml("a</script>b")).toEqual({
       html: "ab",
@@ -140,6 +171,8 @@ describe("toTableCellHtml", () => {
       "open tags then unmatched closes",
       (n: number) => "<b>".repeat(n) + "</i>".repeat(n),
     ],
+    ["unclosed token openers", (n: number) => "{{ <b>".repeat(n)],
+    ["closed tokens", (n: number) => "{% a<b %}x".repeat(n)],
   ])("runs in linear time on %s", (_name, build) => {
     expectLinear((n) => {
       const input = build(n);

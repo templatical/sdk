@@ -6,12 +6,13 @@
 "@templatical/import-beefree": major
 "@templatical/import-mjml": major
 "@templatical/import-easy-email-pro": major
+"@templatical/ai-kit": major
 ---
 
 Breaking changes:
 
 - A table cell's `content` is inline HTML instead of plain text, and `renderToMjml` no longer escapes it. Content that writes cells by hand escapes `&`, `<` and `>` in cell text (`a &amp; b`). Stored templates and saved blocks without a `schemaVersion` are converted on load by schema step 1, which escapes each cell, so they render the same text as before.
-- The Beefree, MJML and Easy Email Pro importers store a cell's inline markup instead of its plain text. A cell's paragraphs, lists or nested table become line breaks, and other elements are dropped, reported `approximated`.
+- The Beefree, MJML and Easy Email Pro importers store a cell's inline markup instead of its plain text. A cell's paragraphs, lists or nested table become line breaks, other elements and styling a cell element can't carry are dropped, and unsafe link addresses are removed, reported `approximated`. A `<` inside a `{{ }}`, `{% %}` or `{# #}` token stays as written.
 
 Table cells hold rich text.
 

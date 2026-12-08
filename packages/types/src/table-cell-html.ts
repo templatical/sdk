@@ -58,8 +58,9 @@ export interface TableCellHtml {
   /** Inline HTML a table cell can hold. */
   html: string;
   /**
-   * True when markup a cell can't hold was dropped, or block elements were
-   * turned into line breaks. Unwrapping a single block around the cell is not.
+   * True when markup a cell can't hold was dropped, styling it can't carry was
+   * dropped, or block elements were turned into line breaks. Unwrapping a
+   * single unstyled block around the cell is not.
    */
   flattened: boolean;
 }
@@ -70,6 +71,56 @@ function escapeAttr(value: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+/** Delimiters of merge-tag and logic tokens, whose text a `<` can't open a tag in. */
+const TOKEN_DELIMITERS: readonly (readonly [string, string])[] = [
+  ["{{", "}}"],
+  ["{%", "%}"],
+  ["{#", "#}"],
+];
+
+/**
+ * The `[start, end)` spans of closed tokens, in order. A `<` inside one, as in
+ * `{% if a<b %}`, is text a send-time engine reads, never a tag.
+ */
+function tokenSpans(html: string): [number, number][] {
+  const spans: [number, number][] = [];
+  /** Kinds that can still open a closed token later in the input. */
+  const closable = TOKEN_DELIMITERS.map(() => true);
+  const next = TOKEN_DELIMITERS.map(() => -2);
+  let at = 0;
+  while (at < html.length) {
+    let best = -1;
+    let kind = -1;
+    TOKEN_DELIMITERS.forEach(([opener], k) => {
+      if (!closable[k]) return;
+      if (next[k] < at) next[k] = html.indexOf(opener, at);
+      // No opener of this kind is left, so it is never searched again.
+      if (next[k] === -1) {
+        closable[k] = false;
+        return;
+      }
+      if (best === -1 || next[k] < best) {
+        best = next[k];
+        kind = k;
+      }
+    });
+    if (kind === -1) break;
+    const close = html.indexOf(TOKEN_DELIMITERS[kind][1], best + 2);
+    if (close === -1) {
+      // No closer after this opener means none after any later one either.
+      closable[kind] = false;
+      continue;
+    }
+    spans.push([best, close + 2]);
+    at = close + 2;
+  }
+  return spans;
+}
+
+function hasStyle(attrs: string): boolean {
+  return (getTagAttrValue(attrs, "style") ?? "").trim() !== "";
 }
 
 function tagNameAt(html: string, from: number): { name: string; end: number } {
@@ -106,10 +157,20 @@ export function toTableCellHtml(html: string): TableCellHtml {
   let pendingBreak = false;
   /** Whether text or a line break has been written, not only empty markup. */
   let hasContent = false;
+  /** A `<` kept as text is last in `out`, and the next write must not open a tag with it. */
+  let bareLt = false;
+  const tokens = tokenSpans(html);
+  let token = 0;
   let i = 0;
 
   /** `content` is false for an opening tag, which is not text by itself. */
   const write = (part: string, content = true): void => {
+    if (bareLt && !(pendingBreak && hasContent) && /^[A-Za-z/!?]/.test(part)) {
+      // A dropped element sat between the `<` and this text; together they
+      // would read as a tag.
+      out = out.slice(0, -1) + "&lt;";
+    }
+    bareLt = false;
     if (pendingBreak && hasContent) {
       out += "<br>";
       flattened = true;
@@ -121,6 +182,12 @@ export function toTableCellHtml(html: string): TableCellHtml {
 
   while (i < html.length) {
     const lt = html.indexOf("<", i);
+    while (token < tokens.length && tokens[token][1] <= lt) token++;
+    if (lt !== -1 && token < tokens.length && tokens[token][0] < lt) {
+      write(html.slice(i, tokens[token][1]));
+      i = tokens[token][1];
+      continue;
+    }
     const text = lt === -1 ? html.slice(i) : html.slice(i, lt);
     if (text !== "") {
       // Whitespace between block elements is source formatting, not content.
@@ -140,6 +207,7 @@ export function toTableCellHtml(html: string): TableCellHtml {
     // a token such as `{% if a < b %}` must reach a send-time engine intact.
     if (name === "" || !/^[a-z]/.test(name)) {
       write("<");
+      bareLt = true;
       i = lt + 1;
       continue;
     }
@@ -170,6 +238,7 @@ export function toTableCellHtml(html: string): TableCellHtml {
     // A block's edge is a line between text; one block around the whole
     // cell loses nothing.
     if (BLOCK_TAGS.has(name)) {
+      if (!closing && hasStyle(html.slice(nameEnd, tagEnd))) flattened = true;
       pendingBreak = true;
       continue;
     }
@@ -195,6 +264,8 @@ export function toTableCellHtml(html: string): TableCellHtml {
     }
 
     const attrs = html.slice(nameEnd, tagEnd);
+    // Styling a cell element can't carry (a colour on `<b>`) is a loss too.
+    if (!allowed.includes("style") && hasStyle(attrs)) flattened = true;
     let kept = "";
     for (const attr of allowed) {
       const value = getTagAttrValue(attrs, attr);

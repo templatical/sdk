@@ -4,7 +4,7 @@ import type {
   Editor,
   EditorContent as EditorContentComponent,
 } from "@tiptap/vue-3";
-import type { Extension, Mark, Node } from "@tiptap/core";
+import type { EditorOptions, Extension, Mark, Node } from "@tiptap/core";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import {
   inject,
@@ -46,6 +46,8 @@ interface UseRichTextEditorBaseOptions {
     TiptapEditor: typeof Editor;
     EC: typeof EditorContentComponent;
     extensions: (Extension | Mark | Node)[];
+    /** ProseMirror props for this editor, such as its own paste handling. */
+    editorProps?: Omit<EditorOptions["editorProps"], "attributes">;
   }>;
   onDone: () => void;
   onClickOutsideSideEffect?: (target: HTMLElement) => void;
@@ -182,13 +184,14 @@ export function useRichTextEditor(
     isLoading.value = true;
 
     try {
-      const { TiptapEditor, EC, extensions } = await options.loadExtensions({
-        mergeTags,
-        syntax,
-        triggerChar,
-        autocompleteEnabled,
-        suggestionEmptyText,
-      });
+      const { TiptapEditor, EC, extensions, editorProps } =
+        await options.loadExtensions({
+          mergeTags,
+          syntax,
+          triggerChar,
+          autocompleteEnabled,
+          suggestionEmptyText,
+        });
 
       // Component unmounted while we awaited loadExtensions — bail out
       // before constructing the TipTap editor. Otherwise the editor escapes
@@ -210,6 +213,7 @@ export function useRichTextEditor(
         content: options.blockContent(),
         editable: isEditable.value,
         editorProps: {
+          ...editorProps,
           attributes: {
             dir: contentDirection(),
           },

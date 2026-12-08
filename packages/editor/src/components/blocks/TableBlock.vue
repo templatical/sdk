@@ -5,7 +5,7 @@ import type {
   ViewportSize,
 } from "@templatical/types";
 import { Table } from "@lucide/vue";
-import { computed, inject, ref, watch } from "vue";
+import { computed, inject, nextTick, ref, watch } from "vue";
 import {
   CAPABILITIES_KEY,
   EDITOR_KEY,
@@ -112,7 +112,13 @@ function activateCell(rowId: string, cellId: string): void {
   editingCell.value = { rowId, cellId };
 }
 
-/** Tab / Shift+Tab: the next or previous cell, row by row. */
+const tableRef = ref<HTMLElement | null>(null);
+
+/**
+ * Tab / Shift+Tab: the next or previous cell, row by row. Past either end the
+ * edit finishes and focus goes back to the cell, since the cell editor took
+ * the key and the browser moves focus nowhere.
+ */
 function moveFrom(rowId: string, cellId: string, step: 1 | -1): void {
   const order = props.block.rows.flatMap((row) =>
     row.cells.map((cell) => ({ rowId: row.id, cellId: cell.id })),
@@ -122,6 +128,14 @@ function moveFrom(rowId: string, cellId: string, step: 1 | -1): void {
   );
   const next = order[index + step];
   editingCell.value = next ?? null;
+  if (next) return;
+  void nextTick(() => {
+    const cell = [
+      ...(tableRef.value?.querySelectorAll<HTMLElement>("[data-cell-id]") ??
+        []),
+    ].find((element) => element.dataset.cellId === cellId);
+    cell?.focus();
+  });
 }
 
 function writeCell(rowId: string, cellId: string, content: string): void {
@@ -142,12 +156,18 @@ function writeCell(rowId: string, cellId: string, content: string): void {
 
 <template>
   <div class="tpl:w-full">
-    <table v-if="hasRows" :style="tableStyle" class="tpl-table-editable">
+    <table
+      v-if="hasRows"
+      ref="tableRef"
+      :style="tableStyle"
+      class="tpl-table-editable"
+    >
       <thead v-if="headerRow">
         <tr>
           <TableCell
             v-for="cell in headerRow.cells"
             :key="cell.id"
+            :data-cell-id="cell.id"
             header
             :content="cell.content ?? ''"
             :cell-style="headerCellStyle"
@@ -164,6 +184,7 @@ function writeCell(rowId: string, cellId: string, content: string): void {
           <TableCell
             v-for="cell in row.cells"
             :key="cell.id"
+            :data-cell-id="cell.id"
             :header="false"
             :content="cell.content ?? ''"
             :cell-style="cellStyle"

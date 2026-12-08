@@ -169,6 +169,47 @@ describe('TableCellEditor', () => {
     expect(dialog.props('linkColor')).toBe('#ff0000');
   });
 
+  it('keeps line breaks in pasted plain text', async () => {
+    const { editor, writes } = await mountCell('A');
+    editor.commands.focus('end');
+    const event = {
+      clipboardData: {
+        types: ['text/plain'],
+        getData: (type: string) => (type === 'text/plain' ? 'One\r\nTwo\n\nThree' : ''),
+      },
+    } as unknown as ClipboardEvent;
+    const handled = editor.view.someProp('handlePaste', (f) =>
+      f(editor.view, event, editor.state.doc.slice(0, 0)),
+    );
+    await flushPromises();
+    expect(handled).toBe(true);
+    expect(writes.at(-1)).toBe('AOne<br>Two<br><br>Three');
+  });
+
+  it.each([
+    ['single-line text', { types: ['text/plain'], text: 'One' }],
+    ['HTML', { types: ['text/html', 'text/plain'], text: 'One\nTwo' }],
+  ])('leaves a paste of %s to the default handling', async (_name, data) => {
+    const { editor } = await mountCell('A');
+    const event = {
+      clipboardData: { types: data.types, getData: () => data.text },
+    } as unknown as ClipboardEvent;
+    expect(
+      editor.view.someProp('handlePaste', (f) =>
+        f(editor.view, event, editor.state.doc.slice(0, 0)),
+      ),
+    ).toBeFalsy();
+  });
+
+  it('brings pasted HTML to what a cell holds', async () => {
+    const { editor } = await mountCell('A');
+    expect(
+      editor.view.someProp('transformPastedHTML', (f) =>
+        f('<p>One</p><p><b>Two</b></p>', editor.view),
+      ),
+    ).toBe('One<br><b>Two</b>');
+  });
+
   it('turns a typed merge tag into a chip in the stored cell', async () => {
     const { editor, writes } = await mountCell('Hi {{first_name}');
     editor.commands.focus('end');

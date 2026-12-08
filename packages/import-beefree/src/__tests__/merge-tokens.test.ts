@@ -318,6 +318,26 @@ describe("HTML entities inside Twig and Liquid tokens", () => {
     expect(block.rows[0].cells[0].content).toBe("<b>{% if n > 1 %}Many</b>");
   });
 
+  it("keeps an unspaced less-than comparison and the text after it in a table cell", () => {
+    const block = convertModule(
+      moduleOf("mailup-bee-newsletter-modules-table", {
+        table: {
+          content: {
+            headers: [],
+            rows: [
+              { cells: [{ html: "<b>{% if a&lt;b %}Yes{% endif %}</b>" }] },
+            ],
+          },
+        },
+      }),
+      [],
+    ).block;
+    if (block.type !== "table") throw new Error("expected a table");
+    expect(block.rows[0].cells[0].content).toBe(
+      "<b>{% if a<b %}Yes{% endif %}</b>",
+    );
+  });
+
   it("keeps a less-than comparison in a table cell's token as written", () => {
     const block = convertModule(
       moduleOf("mailup-bee-newsletter-modules-table", {

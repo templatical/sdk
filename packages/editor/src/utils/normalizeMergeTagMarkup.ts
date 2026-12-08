@@ -27,6 +27,7 @@ import {
   resolveSyntax,
   migrateTemplate,
   TemplateSchemaVersionError,
+  CURRENT_SCHEMA_VERSION,
   safeClone,
   scanSyntaxMatches,
 } from "@templatical/types";
@@ -291,9 +292,10 @@ function normalizeBlock(
   block: Block,
   mergeTags: MergeTag[],
   syntax: SyntaxPreset,
+  tableCells = true,
 ): Block {
   const l10n = block.l10n;
-  if (l10n) {
+  if (l10n && (block.type !== "table" || tableCells)) {
     let changed = false;
     const next = Object.fromEntries(
       Object.entries(l10n).map(([locale, layer]) => {
@@ -317,7 +319,7 @@ function normalizeBlock(
       if (!Array.isArray(column)) return column;
       let columnChanged = false;
       const next = column.map((child) => {
-        const normalized = normalizeBlock(child, mergeTags, syntax);
+        const normalized = normalizeBlock(child, mergeTags, syntax, tableCells);
         if (normalized !== child) columnChanged = true;
         return normalized;
       });
@@ -332,14 +334,16 @@ function normalizeBlock(
     if (!Array.isArray(block.children)) return block;
     let changed = false;
     const children = block.children.map((child) => {
-      const normalized = normalizeBlock(child, mergeTags, syntax);
+      const normalized = normalizeBlock(child, mergeTags, syntax, tableCells);
       if (normalized !== child) changed = true;
       return normalized;
     });
     return changed ? ({ ...block, children } as WrapperBlock) : block;
   }
 
-  if (block.type === "table") return normalizeTable(block, mergeTags, syntax);
+  if (block.type === "table") {
+    return tableCells ? normalizeTable(block, mergeTags, syntax) : block;
+  }
 
   if (block.type !== "title" && block.type !== "paragraph") return block;
   if (typeof block.content !== "string") return block;
@@ -456,12 +460,18 @@ export function normalizeMergeTagMarkup(
   content: TemplateContent,
   mergeTags: MergeTag[],
   syntax: SyntaxPreset,
+  options: { tableCells?: boolean } = {},
 ): TemplateContent {
   if (!content || !Array.isArray(content.blocks)) return content;
 
   let changed = false;
   const blocks = content.blocks.map((block) => {
-    const normalized = normalizeBlock(block, mergeTags, syntax);
+    const normalized = normalizeBlock(
+      block,
+      mergeTags,
+      syntax,
+      options.tableCells ?? true,
+    );
     if (normalized !== block) changed = true;
     return normalized;
   });
@@ -590,6 +600,18 @@ export function withNormalizedContentWrites<T extends ContentWritingEditor>(
   };
 }
 
+/** Whether stored content's table cells are already inline HTML. */
+function storesCurrentCells(content: unknown): boolean {
+  if (!content || typeof content !== "object") return false;
+  const version = (content as { schemaVersion?: unknown }).schemaVersion;
+  return (
+    typeof version === "number" &&
+    Number.isInteger(version) &&
+    version >= 1 &&
+    version <= CURRENT_SCHEMA_VERSION
+  );
+}
+
 export function withNormalizedTemplateLoads(
   provider: TemplatesProvider,
   mergeTags: MergeTagsConfig | undefined,
@@ -600,13 +622,17 @@ export function withNormalizedTemplateLoads(
       const template = await provider.load(id);
       // Merge tags only: the stored `schemaVersion` reaches core's `load()`
       // and the collaboration controller as stored, so they can tell that the
-      // template was migrated and send the current shape back.
+      // template was migrated and send the current shape back. Cells stored
+      // before 1.0 are plain text that migration escapes after this, so they
+      // are left alone here: parsing them as HTML first would re-encode their
+      // `&` and `<`, which migration would then escape a second time.
       return {
         ...template,
         content: normalizeMergeTagMarkup(
           copyIncomingContent(template.content, false),
           mergeTags?.tags ?? [],
           resolveSyntax(mergeTags?.syntax),
+          { tableCells: storesCurrentCells(template.content) },
         ),
       };
     },

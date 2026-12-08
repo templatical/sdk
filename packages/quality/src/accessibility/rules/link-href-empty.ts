@@ -1,4 +1,4 @@
-import { richTextHtml } from "../../rich-text-html";
+import { richTextFragments } from "../../rich-text-html";
 import type { Rule, RuleMeta } from "../../types";
 import { extractAnchors } from "../../html-utils";
 
@@ -12,9 +12,9 @@ export const meta: RuleMeta = {
 export const linkHrefEmpty: Rule = {
   meta,
   block(block) {
-    const html = richTextHtml(block);
-    if (html === null) return null;
-    const anchors = extractAnchors(html);
+    const fragments = richTextFragments(block);
+    if (fragments === null) return null;
+    const anchors = fragments.flatMap((html) => extractAnchors(html));
     const offender = anchors.find((a) => {
       const href = a.href.trim();
       return href === "" || href === "#";

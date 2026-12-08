@@ -1179,6 +1179,38 @@ describe("convertLeaf", () => {
     ]);
   });
 
+  it("reports a table2 cell whose paragraph colour is dropped as approximated", () => {
+    const { blocks, entries } = map({
+      type: "standard-table2",
+      data: {},
+      attributes: {},
+      children: [
+        {
+          type: "tr",
+          data: {},
+          attributes: {},
+          children: [
+            {
+              type: "td",
+              data: {},
+              attributes: {},
+              children: [
+                {
+                  type: "html-node",
+                  data: { tagName: "p" },
+                  attributes: { style: "color:red" },
+                  children: [{ text: "Red" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect((blocks[0] as TableBlock).rows[0].cells[0].content).toBe("Red");
+    expect(entries[0].status).toBe("approximated");
+  });
+
   it("maps table2 rows and cells from the standard-table2-tr / -td shape", () => {
     const td = (text: string, bold = false): EasyEmailProNode => ({
       type: "standard-table2-td",
