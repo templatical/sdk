@@ -119,6 +119,16 @@ for new templates, which can differ: the fallback keeps the email as it
 rendered. Change only the templates the user handed you. Rewriting their stored
 templates in bulk needs their go-ahead.
 
+A template stored before 1.0 has no `schemaVersion`. Every SDK entry point
+migrates it in memory, so it needs no change to keep working, and `validate`
+reports it on stderr, not as an error. When the host validates stored JSON
+against the schema, which requires the field, migrate the files the user
+handed you:
+```
+npx -y @templatical/template-tools@0.65.0 migrate <file> --write
+```
+Exit `1` means a newer SDK wrote the file; report it and change nothing.
+
 Any other structural error is not covered by this playbook. Report the template
 and its `errors[]`, and change nothing. An error-severity lint issue is a
 finding about the content, not the upgrade: report it with its `suggestion`, as

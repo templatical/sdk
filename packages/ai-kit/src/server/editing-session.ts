@@ -11,6 +11,7 @@ import {
   OperationError,
   resolveLocale,
   safeClone,
+  toCurrentTemplate,
 } from "@templatical/types";
 import { AI_LIMITS } from "../wire";
 import {
@@ -153,7 +154,9 @@ export function createEditingSession(
   const limits = { ...EDITING_SESSION_LIMITS, ...options.limits };
   const locks = options.locks ?? [];
   const sessionId = options.sessionId ?? null;
-  let content = safeClone(options.content);
+  // Stored content may predate the current schemaVersion; the model edits
+  // the shape the editor holds.
+  let content = safeClone(toCurrentTemplate(options.content));
   const batches: { ops: Operation[]; inverse: Operation[] }[] = [];
 
   function refuse(reason: string): EditingApplyResult {

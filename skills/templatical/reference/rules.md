@@ -25,6 +25,10 @@
   template. Do not edit the CLI, the live harness, or the docs to make a
   preview render the shell. Live mode's page calls `init()` with the working
   template only, so say plainly that this live preview will not show it.
+- **Every template starts with `"schemaVersion": 1`**, next to `blocks` and
+  `settings`, as in the examples. A template without it is read as one saved
+  before 1.0 and migrated in memory; `validate` then names `templatical
+  migrate`. Never write a higher number than the examples use.
 - **Every block needs** `id` (unique, e.g. `"title_1"`), `type`, and
   `styles.padding` (`{ top, right, bottom, left }` in px). Element ids inside
   blocks (menu `items[].id`, social `icons[].id`, table `rows[].id` and

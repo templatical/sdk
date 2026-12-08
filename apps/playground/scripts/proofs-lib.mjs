@@ -31,12 +31,14 @@ function withoutIds(value) {
 
 /**
  * Fingerprint of the template a proof was captured from. Block ids are
- * minted fresh on every `content()` call, so they are left out; anything a
- * reader would see is in.
+ * minted fresh on every `content()` call, and `schemaVersion` describes the
+ * stored shape, not what renders, so both are left out; anything a reader
+ * would see is in.
  */
 export function proofContentHash(content) {
+  const { schemaVersion: _schemaVersion, ...rendered } = content;
   return createHash("sha256")
-    .update(JSON.stringify(withoutIds(content)))
+    .update(JSON.stringify(withoutIds(rendered)))
     .digest("hex")
     .slice(0, 16);
 }

@@ -29,6 +29,7 @@ Add `--json` for machine-readable result output on stdout when a command produce
 | `schema [--out <file>]` | Print the block JSON Schema |
 | `render <file> [--format mjml\|html] [-o <file>]` | Render to MJML, or to sending-ready HTML |
 | `edit <file> --op '<json>'` \| `--ops <file>` | Apply one operation, or a batch, and write the result |
+| `migrate <file> [--write]` | Bring a template to the current `schemaVersion` |
 | `import <file> [--format <fmt>]` \| `--list-formats` | Convert a design from another tool into Templatical JSON |
 | `strings export <file> --locale <tag>` | Export language strings as JSON |
 | `strings import <file> <strings.json>` | Apply accepted translations and report rejections |
@@ -47,7 +48,7 @@ Add `--json` for machine-readable result output on stdout when a command produce
 npx -y @templatical/template-tools validate emails/welcome.json
 ```
 
-Structural validation against the generated JSON Schema, followed by `lintTemplate` over accessibility, structure, links, deliverability, compatibility and localization. `--locale de` selects the version to lint (the default is `settings.locale`); it does not select message language. `--html` also compiles the selected version to check HTML size and needs `mjml`. Missing/stale translations are warnings; `localization.merge-tags-differ` is a warning that still causes exit `1`, even with `valid: true`. An unknown locale exits `1`, writing `unknown_locale` to stderr without a result document (also with `--json`); an empty or missing `--locale` value is misuse (exit `2`). Pass `--definitions <file>` for custom `text` and `textarea` translations; the same definitions feed validation, quality lint and `--html` rendering. See [Localized templates](/guide/localized-templates#check-your-work). `--json` prints `{ valid, errors, issues }`, plus `htmlBytes` with `--html`; each issue is `{ blockId, ruleId, severity, message, suggestion, reference }`, optionally with `excerpt`, `clients` and `fix` (`{ description, removesBlock? }`, which the CLI doesn't apply). `blockId` is `null` for a template-level issue. Select localization findings by `ruleId`, for example by piping `validate template.json --locale de --json` into `jq '.issues[] | select(.ruleId | startswith("localization."))'`.
+Structural validation against the generated JSON Schema, followed by `lintTemplate` over accessibility, structure, links, deliverability, compatibility and localization. `--locale de` selects the version to lint (the default is `settings.locale`); it does not select message language. `--html` also compiles the selected version to check HTML size and needs `mjml`. Missing/stale translations are warnings; `localization.merge-tags-differ` is a warning that still causes exit `1`, even with `valid: true`. An unknown locale exits `1`, writing `unknown_locale` to stderr without a result document (also with `--json`); an empty or missing `--locale` value is misuse (exit `2`). Pass `--definitions <file>` for custom `text` and `textarea` translations; the same definitions feed validation, quality lint and `--html` rendering. See [Localized templates](/guide/localized-templates#check-your-work). A template stored at an older `schemaVersion` (or without one) is validated as migrated, and stderr names `templatical migrate`; a newer or malformed `schemaVersion` is a structural error. `--json` prints `{ valid, errors, issues }`, plus `htmlBytes` with `--html` and `migratedFrom` (the stored version) when the file is older; each issue is `{ blockId, ruleId, severity, message, suggestion, reference }`, optionally with `excerpt`, `clients` and `fix` (`{ description, removesBlock? }`, which the CLI doesn't apply). `blockId` is `null` for a template-level issue. Select localization findings by `ruleId`, for example by piping `validate template.json --locale de --json` into `jq '.issues[] | select(.ruleId | startswith("localization."))'`.
 
 ### `schema [--out <file> | -o <file>]`
 
@@ -116,6 +117,14 @@ One operation via `--op '<json>'`, or a batch via `--ops <file>` pointing at a J
 A batch is applied in order and all or nothing: the first operation that is refused stops the whole batch, nothing is written, and the error names the operation, its code and the reason (`Operation 2 (updateBlock) was refused: block_missing — …`). When the engine names a block, such as the first block hidden in a language that can't become the default, the message ends with `Block: "<id>".` unless the reason already contains that id in double quotes. A refusal exits `2`, with the message on stderr in both modes and nothing on stdout, also with `--json`. Even once every operation in a batch succeeds, the result is re-validated structurally before anything is written — a sequence that produces an invalid document is refused and the file is left untouched. On success, `edit` overwrites `<file>` in place; there's no `--out`.
 
 Pass `--definitions definitions.json` when promoting a language with custom `text` or `textarea` fields. `edit` captures their paths in `setDefaultLocale.customTextFields`, so the former default retains current copies of untranslated custom fields. Existing metadata is retained, and each operation uses the preceding operations' result. The result is validated with those definitions before writing.
+
+### `migrate <file> [--write]`
+
+```bash
+npx -y @templatical/template-tools migrate emails/welcome.json --write
+```
+
+Brings stored template JSON to the current [`schemaVersion`](/api/template-versions). Without `--write` it prints the migrated template and leaves the file alone; with `--write` it overwrites `<file>` only when a step ran. `--json` prints `{ from, to, migrated }`, plus `content` without `--write` and `file` when one was written. Exit `0` when the template is current or migrated; exit `1` when the file has no `blocks` array or a newer SDK wrote it. `edit` also writes the current version, so a file it touches is migrated as a side effect.
 
 ### `import <file> [--format <fmt>] [--default-locale <tag>] [--out <name>]` or `import --list-formats`
 

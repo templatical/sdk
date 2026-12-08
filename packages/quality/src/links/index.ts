@@ -1,3 +1,4 @@
+import { toCurrentTemplate } from "@templatical/types";
 import type { TemplateContent } from "@templatical/types";
 import type { LintIssue, LintOptions, Rule } from "../types";
 import { resolveLinksOptions, runRules } from "../run-rules";
@@ -22,6 +23,7 @@ export function lintLinks(
   content: TemplateContent,
   options: LintOptions = {},
 ): LintIssue[] {
+  content = toCurrentTemplate(content);
   if (options.disabled === true || options.links === false) return [];
   const tool = options.links ?? {};
   const resolved = resolveLinksOptions(options.locale, tool, LINK_RULES);

@@ -2,6 +2,7 @@ import {
   defaultLocaleOf,
   resolveLocale,
   type TemplateContent,
+  toCurrentTemplate,
 } from "@templatical/types";
 import type { LintIssue, LintOptions } from "../types";
 import { resolveOptions, runRules } from "../run-rules";
@@ -17,6 +18,7 @@ export function lintLocalization(
   content: TemplateContent,
   options: LintOptions = {},
 ): LintIssue[] {
+  content = toCurrentTemplate(content);
   if (options.disabled === true || options.localization === false) return [];
   const contentLocale = options.contentLocale ?? defaultLocaleOf(content);
   if (contentLocale === defaultLocaleOf(content)) return [];

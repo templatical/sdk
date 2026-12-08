@@ -28,6 +28,7 @@ import {
   isSafeTranslationText,
 } from "../html-safety";
 import {
+  currentTemplate,
   EXIT,
   InvalidTemplateError,
   readTemplateFile,
@@ -138,7 +139,7 @@ export function runStrings(args: ParsedArgs): number {
       );
   };
   assertValid(content);
-  const template = content as TemplateContent;
+  const template = currentTemplate(content, file) as TemplateContent;
 
   if (command === "export") {
     const locale = valueFlag(args, "locale");

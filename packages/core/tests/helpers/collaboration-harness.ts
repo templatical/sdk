@@ -21,8 +21,9 @@ import type { FakeCollaborationServer } from "./fake-collaboration-server";
  * `FakeCollaborationServer`, with what it reports collected for assertions.
  */
 
-/** A title, a two-column section and a divider. */
+/** A title, a two-column section and a divider, at the current schemaVersion. */
 export const BASE = {
+  schemaVersion: 1,
   blocks: [
     { id: "t1", type: "title", content: "Hi" },
     {

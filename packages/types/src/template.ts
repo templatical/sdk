@@ -1,6 +1,7 @@
 import type { Block } from "./blocks";
 import { safeClone } from "./clone";
 import { DEFAULT_TEMPLATE_DEFAULTS } from "./defaults";
+import { CURRENT_SCHEMA_VERSION } from "./schema-version";
 import type { TemplateDefaults } from "./defaults";
 import type { ContentDirection } from "./direction";
 import type { SettingsLocaleLayer } from "./localization";
@@ -58,6 +59,13 @@ export interface TemplateSettings {
 }
 
 export interface TemplateContent {
+  /**
+   * The stored-shape version this content was written in. The SDK writes
+   * `CURRENT_SCHEMA_VERSION`; content without it is from before 1.0 and is
+   * read as version 0. Every SDK entry point runs `migrateTemplate` on stored
+   * content, so a host keeps loading old templates unchanged.
+   */
+  schemaVersion: number;
   blocks: Block[];
   settings: TemplateSettings;
 }
@@ -69,6 +77,7 @@ export function createDefaultTemplateContent(
   // One `templateDefaults` object seeds every new template. Nested `locales`
   // and `l10n` are copied so editing one template cannot change the next.
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     blocks: [],
     settings: safeClone({
       ...DEFAULT_TEMPLATE_DEFAULTS,

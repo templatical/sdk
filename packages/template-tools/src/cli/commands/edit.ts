@@ -8,6 +8,7 @@ import {
 import { flagValue, type ParsedArgs } from "../args";
 import { emit } from "../output";
 import {
+  currentTemplate,
   EXIT,
   InvalidTemplateError,
   readTemplateFile,
@@ -77,7 +78,10 @@ export function runEdit(args: ParsedArgs): number {
         "see the operations reference.",
     );
   }
-  const before = readTemplateFile(file, cwd) as TemplateContent;
+  const before = currentTemplate(
+    readTemplateFile(file, cwd),
+    file,
+  ) as TemplateContent;
   const definitions = readDefinitions(args, cwd);
 
   // All or nothing: the engine throws at the first refused operation and

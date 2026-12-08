@@ -70,6 +70,7 @@ Documentation for SDK version 0.65.0. Every page below is also available as raw 
 - [Operations](https://docs.templatical.com/api/operations): The operation vocabulary the editor, the CLI and collaboration backends share.
 - [Renderer](https://docs.templatical.com/api/renderer-typescript): API reference for @templatical/renderer — convert template JSON to MJML.
 - [Template Tools](https://docs.templatical.com/api/template-tools): API reference for @templatical/template-tools — the CLI and library for validating, rendering, editing, importing, exchanging language strings and previewing Templatical templates and custom blocks outside the editor.
+- [Template versions](https://docs.templatical.com/api/template-versions): Every template carries a schemaVersion. Templatical migrates older stored JSON on the way in, so templates saved before 1.0 keep loading unchanged.
 - [Types Reference](https://docs.templatical.com/api/types): Complete reference for @templatical/types — shared TypeScript types, block factories, and utilities.
 
 ## Connect your backend

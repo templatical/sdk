@@ -1,3 +1,4 @@
+import { toCurrentTemplate } from "@templatical/types";
 import type { TemplateContent } from "@templatical/types";
 import type { LintIssue, LintOptions, Rule } from "../types";
 import { resolveAccessibilityOptions, runRules } from "../run-rules";
@@ -54,6 +55,7 @@ export function lintAccessibility(
   content: TemplateContent,
   options: LintOptions = {},
 ): LintIssue[] {
+  content = toCurrentTemplate(content);
   if (options.disabled === true || options.accessibility === false) return [];
   const tool = options.accessibility ?? {};
   const resolved = resolveAccessibilityOptions(

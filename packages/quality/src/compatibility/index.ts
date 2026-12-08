@@ -1,3 +1,4 @@
+import { toCurrentTemplate } from "@templatical/types";
 import type { Block, TemplateContent } from "@templatical/types";
 import type {
   CompatibilityLintOptions,
@@ -139,6 +140,7 @@ export function lintCompatibility(
   content: TemplateContent,
   options: LintOptions = {},
 ): LintIssue[] {
+  content = toCurrentTemplate(content);
   if (options.disabled === true || options.compatibility === false) return [];
   const issues: LintIssue[] = [];
   const cache = new WeakMap<Block, Scan>();

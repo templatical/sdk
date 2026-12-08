@@ -921,9 +921,12 @@ describe("AI scene", () => {
     );
     expect(editor.applied).toHaveLength(1);
     expect(editor.applied[0]).toHaveLength(1);
+    // The snapshot names no schemaVersion, so the canvas keeps its own.
+    const { schemaVersion, ...snapshot } = editor.content;
+    expect(schemaVersion).toBe(1);
     expect(editor.applied[0][0]).toEqual({
       op: "setContent",
-      content: editor.content,
+      content: snapshot,
     });
     expect(editor.applied[0][0]).not.toHaveProperty("parent");
     expect(editor.applied[0][0]).not.toHaveProperty("after");

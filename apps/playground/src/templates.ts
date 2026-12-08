@@ -4,6 +4,7 @@ import type {
   SavedBlock,
 } from "@templatical/types";
 import {
+  CURRENT_SCHEMA_VERSION,
   createTitleBlock,
   createParagraphBlock,
   createImageBlock,
@@ -620,6 +621,7 @@ export const shippingTrackerBlock: CustomBlockDefinition = {
 
 export function createProductLaunchTemplate(): TemplateContent {
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     settings: {
       width: 600,
       backgroundColor: "#ffffff",
@@ -874,6 +876,7 @@ export function createProductLaunchTemplate(): TemplateContent {
 
 export function createNewsletterTemplate(): TemplateContent {
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     settings: {
       width: 600,
       backgroundColor: "#ffffff",
@@ -972,6 +975,7 @@ export function createNewsletterTemplate(): TemplateContent {
 
 export function createWelcomeTemplate(): TemplateContent {
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     settings: {
       width: 600,
       backgroundColor: "#ffffff",
@@ -1124,6 +1128,7 @@ export function createWelcomeTemplate(): TemplateContent {
 
 export function createOrderConfirmationTemplate(): TemplateContent {
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     settings: {
       width: 600,
       backgroundColor: "#ffffff",
@@ -1339,6 +1344,7 @@ export function createOrderConfirmationTemplate(): TemplateContent {
 
 export function createEventInvitationTemplate(): TemplateContent {
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     settings: {
       width: 600,
       backgroundColor: "#ffffff",
@@ -1520,6 +1526,7 @@ export function createEventInvitationTemplate(): TemplateContent {
 
 export function createPasswordResetTemplate(): TemplateContent {
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     settings: {
       width: 600,
       backgroundColor: "#ffffff",
@@ -1612,6 +1619,7 @@ export function createPasswordResetTemplate(): TemplateContent {
 
 export function createBlackFridayTemplate(): TemplateContent {
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     settings: {
       width: 600,
       backgroundColor: "#1c1917",
@@ -1808,6 +1816,7 @@ export function createBlackFridayTemplate(): TemplateContent {
 
 export const productLaunchSavedBlocks: SavedBlock[] = [
   {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     id: "demo-launch-hero",
     name: "Launch hero",
     category: "Headers",
@@ -1830,6 +1839,7 @@ export const productLaunchSavedBlocks: SavedBlock[] = [
     ],
   },
   {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     id: "demo-launch-cta",
     name: "Centered CTA",
     category: "Calls to action",
@@ -1846,6 +1856,7 @@ export const productLaunchSavedBlocks: SavedBlock[] = [
     ],
   },
   {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     id: "demo-launch-footer",
     name: "Footer + legal",
     category: "Footers",
@@ -1868,6 +1879,7 @@ export const productLaunchSavedBlocks: SavedBlock[] = [
 
 export const newsletterSavedBlocks: SavedBlock[] = [
   {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     id: "demo-news-masthead",
     name: "Issue masthead",
     category: "Headers",
@@ -1890,6 +1902,7 @@ export const newsletterSavedBlocks: SavedBlock[] = [
     ],
   },
   {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     id: "demo-news-links",
     name: "Quick links",
     category: "Sections",
@@ -1907,6 +1920,7 @@ export const newsletterSavedBlocks: SavedBlock[] = [
     ],
   },
   {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     id: "demo-news-signoff",
     name: "Sign-off",
     category: "Footers",
@@ -1925,6 +1939,7 @@ export const newsletterSavedBlocks: SavedBlock[] = [
 
 export function createArabicInvitationTemplate(): TemplateContent {
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     settings: {
       width: 600,
       backgroundColor: "#ffffff",

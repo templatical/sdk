@@ -12,7 +12,12 @@ import type {
   Template,
   TemplateContent,
 } from "@templatical/types";
-import { createImageBlock, safeClone, SdkError, sourceHash } from "@templatical/types";
+import {
+  createImageBlock,
+  safeClone,
+  SdkError,
+  sourceHash,
+} from "@templatical/types";
 import {
   AI_BROADCAST_GRACE_MS,
   AI_MISSING_PROVIDER_MESSAGE,
@@ -31,6 +36,7 @@ import { FakeCollaborationServer } from "../../core/tests/helpers/fake-collabora
 import { AGENT } from "../../core/tests/helpers/collaboration-harness";
 
 const CONTENT = {
+  schemaVersion: 1,
   blocks: [
     { id: "t1", type: "title", content: "<p>Hi</p>" },
     { id: "p1", type: "paragraph", content: "<p>Body</p>" },
@@ -117,9 +123,18 @@ async function openLocal(
 describe("useAiFeature without collaboration", () => {
   it("reports unexpected normalization errors as failed turns without applying edits", async () => {
     const error = new Error("Normalizer unavailable");
-    const { ai, editor, history, onError } = await openLocal({
-      chat: chatting(async (on) => { await on.onOperations(greet); }),
-    }, { normalize: () => { throw error; } });
+    const { ai, editor, history, onError } = await openLocal(
+      {
+        chat: chatting(async (on) => {
+          await on.onOperations(greet);
+        }),
+      },
+      {
+        normalize: () => {
+          throw error;
+        },
+      },
+    );
     const record = vi.spyOn(history, "record");
     const outcome = await ai.send("Greet");
     expect(outcome.failed).toBe(true);
@@ -865,7 +880,11 @@ describe("useAiFeature with collaboration", () => {
             op: "updateBlock",
             blockId: "i",
             set: { alt: "Shop", decorative: false },
-            expect: { src: "https://example.com/i.png", alt: "Old", decorative: true },
+            expect: {
+              src: "https://example.com/i.png",
+              alt: "Old",
+              decorative: true,
+            },
           },
         ],
       }),
@@ -2590,7 +2609,9 @@ describe("final fix: replay settlement", () => {
       const settleReplay = vi.fn(async () => {});
       const { ai, editor, history, onError } = await openLocal({
         conversation: {
-          list: async () => [persistedMessage("persisted", direction === "redo")],
+          list: async () => [
+            persistedMessage("persisted", direction === "redo"),
+          ],
           clear: false,
           undo: replay,
           redo: replay,
@@ -2607,12 +2628,16 @@ describe("final fix: replay settlement", () => {
         ? ai.undoMessage("persisted")
         : ai.redoMessage("persisted"));
 
-      expect(settleReplay).toHaveBeenCalledExactlyOnceWith("tpl-1", "persisted", {
-        replayId: "refused",
-        direction,
-        applied: false,
-        sessionId: expect.any(String),
-      });
+      expect(settleReplay).toHaveBeenCalledExactlyOnceWith(
+        "tpl-1",
+        "persisted",
+        {
+          replayId: "refused",
+          direction,
+          applied: false,
+          sessionId: expect.any(String),
+        },
+      );
       expect(editor.content.value).toEqual(before);
       expect(record).not.toHaveBeenCalled();
       expect(ai.busy.value).toBe(false);
@@ -3338,19 +3363,30 @@ it("rejects obsolete recovery after A is reopened and has a newer turn", async (
   const oldRecovery = deferred<AiChatMessage[]>();
   let aReads = 0;
   let aTurns = 0;
-  const { ai, editor } = await openLocal({
-    chat: async (request, on) => {
-      if (request.templateId === "tpl-1" && ++aTurns === 1) {
-        on.onApplied({ batchId: "old-batch", revision: 1, operationCount: 1 });
-        throw new Error("partial");
-      }
-      return { messageId: "a-new", text: "New session answer" };
+  const { ai, editor } = await openLocal(
+    {
+      chat: async (request, on) => {
+        if (request.templateId === "tpl-1" && ++aTurns === 1) {
+          on.onApplied({
+            batchId: "old-batch",
+            revision: 1,
+            operationCount: 1,
+          });
+          throw new Error("partial");
+        }
+        return { messageId: "a-new", text: "New session answer" };
+      },
+      conversation: {
+        list: async (id) =>
+          id === "tpl-1" && ++aReads === 2 ? oldRecovery.promise : [],
+        clear: false,
+        undo: false,
+        redo: false,
+        settleReplay: async () => {},
+      },
     },
-    conversation: {
-      list: async (id) => id === "tpl-1" && ++aReads === 2 ? oldRecovery.promise : [],
-      clear: false, undo: false, redo: false, settleReplay: async () => {},
-    },
-  }, { reload: async () => {} });
+    { reload: async () => {} },
+  );
   ai.open("chat");
   await settle();
   const first = ai.send("Old A turn");
@@ -3365,20 +3401,38 @@ it("rejects obsolete recovery after A is reopened and has a newer turn", async (
   await first;
   await settle();
   await ai.send("Publish memory again");
-  expect(ai.messages.value.filter((row) => row.text === "New session answer")).toHaveLength(2);
+  expect(
+    ai.messages.value.filter((row) => row.text === "New session answer"),
+  ).toHaveLength(2);
   expect(ai.messages.value.map((row) => row.id)).not.toContain("obsolete");
 });
 
 it("reports a rewrite failure exactly once through onError", async () => {
   const error = new Error("rewrite failed");
-  const { ai, onError } = await openLocal({ rewrite: async () => { throw error; } });
-  await expect(ai.rewrite({ html: "<p>Hi</p>", preset: "shorten" }, () => {}, new AbortController().signal)).rejects.toBe(error);
+  const { ai, onError } = await openLocal({
+    rewrite: async () => {
+      throw error;
+    },
+  });
+  await expect(
+    ai.rewrite(
+      { html: "<p>Hi</p>", preset: "shorten" },
+      () => {},
+      new AbortController().signal,
+    ),
+  ).rejects.toBe(error);
   expect(onError).toHaveBeenCalledExactlyOnceWith(error);
 });
 
 it("does not report a stopped rewrite through onError", async () => {
-  const { ai, onError } = await openLocal({ rewrite: async (_r, _on, signal) => waitForStop(signal) });
-  const stopped = ai.rewrite({ html: "<p>Hi</p>", preset: "shorten" }, () => {}, new AbortController().signal);
+  const { ai, onError } = await openLocal({
+    rewrite: async (_r, _on, signal) => waitForStop(signal),
+  });
+  const stopped = ai.rewrite(
+    { html: "<p>Hi</p>", preset: "shorten" },
+    () => {},
+    new AbortController().signal,
+  );
   const result = expect(stopped).rejects.toMatchObject({ name: "AbortError" });
   await settle();
   ai.stop();
@@ -3388,26 +3442,61 @@ it("does not report a stopped rewrite through onError", async () => {
 
 it("checks captured image fields when queued alt text operations reach the lane", async () => {
   const pending = deferred<void>();
-  const { ai, editor, onError } = await openLocal({ chat: chatting(() => pending.promise) });
-  editor.setContent({ ...CONTENT, blocks: [{ id: "i", type: "image", src: "https://example.com/a.png", alt: "Old", decorative: false }] } as TemplateContent);
+  const { ai, editor, onError } = await openLocal({
+    chat: chatting(() => pending.promise),
+  });
+  editor.setContent({
+    ...CONTENT,
+    blocks: [
+      {
+        id: "i",
+        type: "image",
+        src: "https://example.com/a.png",
+        alt: "Old",
+        decorative: false,
+      },
+    ],
+  } as TemplateContent);
   const turn = ai.send("Wait");
   await settle();
-  const apply = ai.applyAltTexts([{ blockId: "i", alt: "Draft", decorative: false, expect: { src: "https://example.com/a.png", alt: "Old", decorative: false } }]);
-  const refused = expect(apply).rejects.toMatchObject({ code: "precondition_failed" });
+  const apply = ai.applyAltTexts([
+    {
+      blockId: "i",
+      alt: "Draft",
+      decorative: false,
+      expect: {
+        src: "https://example.com/a.png",
+        alt: "Old",
+        decorative: false,
+      },
+    },
+  ]);
+  const refused = expect(apply).rejects.toMatchObject({
+    code: "precondition_failed",
+  });
   editor.updateBlock("i", { src: "https://example.com/b.png" });
   pending.resolve();
   await turn;
   await refused;
-  expect(editor.content.value.blocks[0]).toMatchObject({ src: "https://example.com/b.png", alt: "Old", decorative: false });
+  expect(editor.content.value.blocks[0]).toMatchObject({
+    src: "https://example.com/b.png",
+    alt: "Old",
+    decorative: false,
+  });
   expect(onError).toHaveBeenCalledTimes(1);
 });
 
 it("keeps author edits made before a buffered server fact starts reconciliation", async () => {
   let handlers!: AiTurnHandlers;
-  const { ai, editor, reload } = await openLocal({ chat: async (_r, on, signal) => {
-    handlers = on;
-    return waitForStop(signal);
-  } }, { reload: async () => {} });
+  const { ai, editor, reload } = await openLocal(
+    {
+      chat: async (_r, on, signal) => {
+        handlers = on;
+        return waitForStop(signal);
+      },
+    },
+    { reload: async () => {} },
+  );
   const turn = ai.send("Server turn");
   await settle();
   ai.stop();
@@ -3417,15 +3506,22 @@ it("keeps author edits made before a buffered server fact starts reconciliation"
   await settle();
   expect(reload).not.toHaveBeenCalled();
   expect(ai.keptYourVersion.value).toBe(true);
-  expect(editor.content.value.blocks[0]).toMatchObject({ content: "<p>Keep this author edit</p>" });
+  expect(editor.content.value.blocks[0]).toMatchObject({
+    content: "<p>Keep this author edit</p>",
+  });
 });
 
 it("detects author edits during a job queued from a component scope that has since stopped", async () => {
   const applied = deferred<void>();
-  const { ai, editor, reload } = await openLocal({ chat: chatting(async (on) => {
-    await applied.promise;
-    on.onApplied({ batchId: "server", revision: 2, operationCount: 1 });
-  }) }, { reload: async () => {} });
+  const { ai, editor, reload } = await openLocal(
+    {
+      chat: chatting(async (on) => {
+        await applied.promise;
+        on.onApplied({ batchId: "server", revision: 2, operationCount: 1 });
+      }),
+    },
+    { reload: async () => {} },
+  );
   const component = effectScope();
   const turn = component.run(() => ai.send("Server turn"))!;
   component.stop();
@@ -3435,74 +3531,109 @@ it("detects author edits during a job queued from a component scope that has sin
   await turn;
   expect(reload).not.toHaveBeenCalled();
   expect(ai.keptYourVersion.value).toBe(true);
-  expect(editor.content.value.blocks[0]).toMatchObject({ content: "<p>Author edit during the turn</p>" });
+  expect(editor.content.value.blocks[0]).toMatchObject({
+    content: "<p>Author edit during the turn</p>",
+  });
 });
 
 it("does not count the AI's own applied batches as author edits before reload", async () => {
-  const { ai, reload } = await openLocal({ chat: chatting(async (on) => {
-    await on.onOperations(greet);
-    on.onApplied({ batchId: "server", revision: 2, operationCount: 1 });
-  }) }, { reload: async () => {} });
+  const { ai, reload } = await openLocal(
+    {
+      chat: chatting(async (on) => {
+        await on.onOperations(greet);
+        on.onApplied({ batchId: "server", revision: 2, operationCount: 1 });
+      }),
+    },
+    { reload: async () => {} },
+  );
   await ai.send("Mixed turn");
   expect(reload).toHaveBeenCalledTimes(1);
   expect(ai.keptYourVersion.value).toBe(false);
 });
 
-
-it.each(["saved", "failed", "superseded"] as const)("clears the retained-version notice only for a covering successful save: %s", async (ending) => {
-  const turnFinished = deferred<void>();
-  const saved = deferred<Template>();
-  const scope = effectScope();
-  const { editor, ai } = scope.run(() => {
-    const editor = useEditor({
-      content: safeClone(CONTENT),
-      templates: {
-        load: async (id) => ({ id, content: safeClone(CONTENT) }),
-        create: false,
-        save: async () => saved.promise,
-      },
-    });
-    const history = useHistory({ content: editor.content, setContent: editor.setContent });
-    const ai = useAiFeature({
-      provider: { ...off, chat: chatting(async (on) => {
-        await turnFinished.promise;
-        on.onApplied({ batchId: "server", revision: 2, operationCount: 1 });
-      }) } as AiProvider,
-      editor, collaboration: null, history: () => history,
-      reload: (id, guard) => editor.load(id, guard),
-      mergeTags: () => ({ syntax: "liquid", tags: [] }), normalize: (ops) => [...ops], commentsOpen: null,
-    });
-    return { editor, ai };
-  })!;
-  try {
-    await editor.load("tpl-1");
-    const turn = ai.send("Server turn");
-    await settle();
-    editor.updateBlock("t1", { content: "<p>Retained author version</p>" });
-    turnFinished.resolve();
-    await turn;
-    expect(ai.keptYourVersion.value).toBe(true);
-    const snapshot = safeClone(editor.content.value);
-    const saving = editor.save();
-    const result = saving.catch((error) => error);
-    expect(ai.keptYourVersion.value).toBe(true);
-    if (ending === "superseded") editor.updateBlock("t1", { content: "<p>Newer author version</p>" });
-    if (ending === "failed") saved.reject(new Error("Save failed"));
-    else saved.resolve({ id: "tpl-1", content: snapshot });
-    await result;
-    expect(editor.state.isDirty).toBe(ending !== "saved");
-    expect(ai.keptYourVersion.value).toBe(ending !== "saved");
-    expect(editor.content.value.blocks[0]).toMatchObject({ content: ending === "superseded" ? "<p>Newer author version</p>" : "<p>Retained author version</p>" });
-  } finally { ai.destroy(); scope.stop(); }
-});
-
+it.each(["saved", "failed", "superseded"] as const)(
+  "clears the retained-version notice only for a covering successful save: %s",
+  async (ending) => {
+    const turnFinished = deferred<void>();
+    const saved = deferred<Template>();
+    const scope = effectScope();
+    const { editor, ai } = scope.run(() => {
+      const editor = useEditor({
+        content: safeClone(CONTENT),
+        templates: {
+          load: async (id) => ({ id, content: safeClone(CONTENT) }),
+          create: false,
+          save: async () => saved.promise,
+        },
+      });
+      const history = useHistory({
+        content: editor.content,
+        setContent: editor.setContent,
+      });
+      const ai = useAiFeature({
+        provider: {
+          ...off,
+          chat: chatting(async (on) => {
+            await turnFinished.promise;
+            on.onApplied({ batchId: "server", revision: 2, operationCount: 1 });
+          }),
+        } as AiProvider,
+        editor,
+        collaboration: null,
+        history: () => history,
+        reload: (id, guard) => editor.load(id, guard),
+        mergeTags: () => ({ syntax: "liquid", tags: [] }),
+        normalize: (ops) => [...ops],
+        commentsOpen: null,
+      });
+      return { editor, ai };
+    })!;
+    try {
+      await editor.load("tpl-1");
+      const turn = ai.send("Server turn");
+      await settle();
+      editor.updateBlock("t1", { content: "<p>Retained author version</p>" });
+      turnFinished.resolve();
+      await turn;
+      expect(ai.keptYourVersion.value).toBe(true);
+      const snapshot = safeClone(editor.content.value);
+      const saving = editor.save();
+      const result = saving.catch((error) => error);
+      expect(ai.keptYourVersion.value).toBe(true);
+      if (ending === "superseded")
+        editor.updateBlock("t1", { content: "<p>Newer author version</p>" });
+      if (ending === "failed") saved.reject(new Error("Save failed"));
+      else saved.resolve({ id: "tpl-1", content: snapshot });
+      await result;
+      expect(editor.state.isDirty).toBe(ending !== "saved");
+      expect(ai.keptYourVersion.value).toBe(ending !== "saved");
+      expect(editor.content.value.blocks[0]).toMatchObject({
+        content:
+          ending === "superseded"
+            ? "<p>Newer author version</p>"
+            : "<p>Retained author version</p>",
+      });
+    } finally {
+      ai.destroy();
+      scope.stop();
+    }
+  },
+);
 
 it("keeps the returning A session's messages and replay records after an old New chat clears", async () => {
   const cleared = deferred<void>();
   const clear = vi.fn(() => cleared.promise);
   const { ai, editor } = await openLocal({
-    chat: chatting(async (on) => { await on.onOperations(greet); }),
-    conversation: { list: async () => [], clear, undo: false, redo: false, settleReplay: async () => {} },
+    chat: chatting(async (on) => {
+      await on.onOperations(greet);
+    }),
+    conversation: {
+      list: async () => [],
+      clear,
+      undo: false,
+      redo: false,
+      settleReplay: async () => {},
+    },
   });
   ai.open("chat");
   await settle();
@@ -3517,126 +3648,228 @@ it("keeps the returning A session's messages and replay records after an old New
   const messages = safeClone(ai.messages.value);
   const answer = messages.find((row) => row.role === "assistant")!;
   expect(answer.canUndo).toBe(true);
-  expect(editor.content.value.blocks[0]).toMatchObject({ content: "<p>Hello</p>" });
+  expect(editor.content.value.blocks[0]).toMatchObject({
+    content: "<p>Hello</p>",
+  });
   cleared.resolve();
   await oldClear;
   await settle();
   expect(ai.messages.value).toEqual(messages);
   await ai.undoMessage(answer.id);
-  expect(editor.content.value.blocks[0]).toMatchObject({ content: "<p>Hi</p>" });
-  expect(ai.messages.value.find((row) => row.id === answer.id)).toMatchObject({ undone: true });
+  expect(editor.content.value.blocks[0]).toMatchObject({
+    content: "<p>Hi</p>",
+  });
+  expect(ai.messages.value.find((row) => row.id === answer.id)).toMatchObject({
+    undone: true,
+  });
   await ai.send("Publish memory again");
   expect(ai.messages.value.map((row) => row.id)).toContain(answer.id);
 });
 
-describe('AI in language views', () => {
-  it('applies direct fix and bulk-alt requests in a non-default view', async () => {
-    const fixFinding = vi.fn(async (_request, on) => { await on.onOperations(greet); return { messageId: null, text: 'Done' }; });
-    const altText = vi.fn(async () => ({ alt: 'Draft' }));
-    const { ai, editor, history, scope } = await openLocal({ fixFinding, altText });
+describe("AI in language views", () => {
+  it("applies direct fix and bulk-alt requests in a non-default view", async () => {
+    const fixFinding = vi.fn(async (_request, on) => {
+      await on.onOperations(greet);
+      return { messageId: null, text: "Done" };
+    });
+    const altText = vi.fn(async () => ({ alt: "Draft" }));
+    const { ai, editor, history, scope } = await openLocal({
+      fixFinding,
+      altText,
+    });
     try {
-      editor.addBlock(createImageBlock({ id: 'image', alt: 'Original', src: 'https://example.com/image.png' }));
-      editor.addLocale('de');
-      editor.setActiveLocale('de');
-      const record = vi.spyOn(history, 'record');
-      expect(await ai.fix({ ruleId: 'a11y.vague-link-text', message: 'Fix', blockId: 't1' } as any)).toMatchObject({ operationCount: 1, text: 'Done', failed: false });
-      await ai.applyAltTexts([{ blockId: 'image', alt: 'Draft', decorative: false }]);
-      expect(editor.content.value.blocks[0]).toMatchObject({ content: '<p>Hi</p>', l10n: { de: { text: { content: { value: '<p>Hello</p>' } } } } });
-      expect(editor.content.value.blocks[2]).toMatchObject({ alt: 'Original', l10n: { de: { text: { alt: { value: 'Draft' } } } } });
+      editor.addBlock(
+        createImageBlock({
+          id: "image",
+          alt: "Original",
+          src: "https://example.com/image.png",
+        }),
+      );
+      editor.addLocale("de");
+      editor.setActiveLocale("de");
+      const record = vi.spyOn(history, "record");
+      expect(
+        await ai.fix({
+          ruleId: "a11y.vague-link-text",
+          message: "Fix",
+          blockId: "t1",
+        } as any),
+      ).toMatchObject({ operationCount: 1, text: "Done", failed: false });
+      await ai.applyAltTexts([
+        { blockId: "image", alt: "Draft", decorative: false },
+      ]);
+      expect(editor.content.value.blocks[0]).toMatchObject({
+        content: "<p>Hi</p>",
+        l10n: { de: { text: { content: { value: "<p>Hello</p>" } } } },
+      });
+      expect(editor.content.value.blocks[2]).toMatchObject({
+        alt: "Original",
+        l10n: { de: { text: { alt: { value: "Draft" } } } },
+      });
       expect(fixFinding).toHaveBeenCalledTimes(1);
       expect(altText).not.toHaveBeenCalled();
       expect(record).toHaveBeenCalledTimes(2);
       expect(ai.busy.value).toBe(false);
       expect(ai.messages.value).toHaveLength(2);
-    } finally { ai.destroy(); scope.stop(); }
+    } finally {
+      ai.destroy();
+      scope.stop();
+    }
   });
 
-  it('enables fixes and alt text in a non-default view while chat requests and edits that language', async () => {
+  it("enables fixes and alt text in a non-default view while chat requests and edits that language", async () => {
     let sent: TemplateContent | undefined;
     const { ai, editor, scope } = await openLocal({
       chat: async (request, on) => {
         sent = request.content;
         await on.onOperations(greet);
-        return { messageId: null, text: 'Done' };
+        return { messageId: null, text: "Done" };
       },
-      fixFinding: async () => ({ messageId: null, text: '' }),
-      altText: async () => ({ alt: 'Image' }),
+      fixFinding: async () => ({ messageId: null, text: "" }),
+      altText: async () => ({ alt: "Image" }),
     });
     try {
-      editor.addLocale('de');
-      editor.setActiveLocale('de');
-      editor.updateBlock('t1', { content: '<p>Hallo</p>' });
-      await ai.send('Change German');
-      expect(JSON.stringify(sent)).not.toContain('l10n');
+      editor.addLocale("de");
+      editor.setActiveLocale("de");
+      editor.updateBlock("t1", { content: "<p>Hallo</p>" });
+      await ai.send("Change German");
+      expect(JSON.stringify(sent)).not.toContain("l10n");
       expect(sent?.settings.locales).toBeUndefined();
-      expect(sent?.blocks[0]).toMatchObject({ content: '<p>Hallo</p>' });
-      expect(editor.content.value.blocks[0]).toMatchObject({ content: '<p>Hi</p>', l10n: { de: { text: { content: { value: '<p>Hello</p>' } } } } });
-      expect(ai.has('fixFinding')).toBe(true);
-      expect(ai.has('altText')).toBe(true);
-    } finally { ai.destroy(); scope.stop(); }
+      expect(sent?.blocks[0]).toMatchObject({ content: "<p>Hallo</p>" });
+      expect(editor.content.value.blocks[0]).toMatchObject({
+        content: "<p>Hi</p>",
+        l10n: { de: { text: { content: { value: "<p>Hello</p>" } } } },
+      });
+      expect(ai.has("fixFinding")).toBe(true);
+      expect(ai.has("altText")).toBe(true);
+    } finally {
+      ai.destroy();
+      scope.stop();
+    }
   });
 
-  it('ignores a fix that finishes after the active language changes', async () => {
+  it("ignores a fix that finishes after the active language changes", async () => {
     let finish!: () => void;
-    const ready = new Promise<void>((resolve) => { finish = resolve; });
+    const ready = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
     let started!: () => void;
-    const entered = new Promise<void>((resolve) => { started = resolve; });
-    const { ai, editor, scope } = await openLocal({ fixFinding: async (_request, on) => {
-      started();
-      await ready;
-      await on.onOperations(greet);
-      return { messageId: null, text: 'Done' };
-    } });
+    const entered = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const { ai, editor, scope } = await openLocal({
+      fixFinding: async (_request, on) => {
+        started();
+        await ready;
+        await on.onOperations(greet);
+        return { messageId: null, text: "Done" };
+      },
+    });
     try {
-      editor.addLocale('de');
-      const pending = ai.fix({ ruleId: 'a11y.vague-link-text', message: 'Fix', blockId: 't1' } as any);
+      editor.addLocale("de");
+      const pending = ai.fix({
+        ruleId: "a11y.vague-link-text",
+        message: "Fix",
+        blockId: "t1",
+      } as any);
       await entered;
-      editor.setActiveLocale('de');
+      editor.setActiveLocale("de");
       finish();
       await pending;
-      expect(editor.content.value.blocks[0]).toMatchObject({ content: '<p>Hi</p>' });
-    } finally { ai.destroy(); scope.stop(); }
+      expect(editor.content.value.blocks[0]).toMatchObject({
+        content: "<p>Hi</p>",
+      });
+    } finally {
+      ai.destroy();
+      scope.stop();
+    }
   });
 
-  it('abandons alt text and rewrite results when their starting language changes', async () => {
+  it("abandons alt text and rewrite results when their starting language changes", async () => {
     let finish!: () => void;
-    const ready = new Promise<void>((resolve) => { finish = resolve; });
+    const ready = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
     let entered = 0;
     const { ai, editor, scope } = await openLocal({
-      altText: async () => { entered++; await ready; return { alt: 'Draft' }; },
-      rewrite: async (_request, on) => { entered++; await ready; on.onText('Draft'); },
+      altText: async () => {
+        entered++;
+        await ready;
+        return { alt: "Draft" };
+      },
+      rewrite: async (_request, on) => {
+        entered++;
+        await ready;
+        on.onText("Draft");
+      },
     });
     try {
-      editor.content.value.blocks.push({ id: 'image', type: 'image', src: 'https://example.com/a.png', alt: 'Old' } as any);
-      editor.addLocale('de');
-      const alt = ai.draftAltText('image').catch((error) => error);
+      editor.content.value.blocks.push({
+        id: "image",
+        type: "image",
+        src: "https://example.com/a.png",
+        alt: "Old",
+      } as any);
+      editor.addLocale("de");
+      const alt = ai.draftAltText("image").catch((error) => error);
       const onText = vi.fn();
-      const rewrite = ai.rewrite({ text: 'Hi', instruction: 'shorten' } as any, onText, new AbortController().signal).catch((error) => error);
+      const rewrite = ai
+        .rewrite(
+          { text: "Hi", instruction: "shorten" } as any,
+          onText,
+          new AbortController().signal,
+        )
+        .catch((error) => error);
       await vi.waitFor(() => expect(entered).toBe(2));
-      editor.setActiveLocale('de');
+      editor.setActiveLocale("de");
       finish();
-      expect(await alt).toMatchObject({ name: 'AbortError' });
-      expect(await rewrite).toMatchObject({ name: 'AbortError' });
+      expect(await alt).toMatchObject({ name: "AbortError" });
+      expect(await rewrite).toMatchObject({ name: "AbortError" });
       expect(onText).not.toHaveBeenCalled();
-    } finally { ai.destroy(); scope.stop(); }
+    } finally {
+      ai.destroy();
+      scope.stop();
+    }
   });
 });
 
-
-it('abandons a completed rewrite response even when it emitted no text chunks', async () => {
+it("abandons a completed rewrite response even when it emitted no text chunks", async () => {
   let finish!: (value: { html: string }) => void;
-  const response = new Promise<{ html: string }>((resolve) => { finish = resolve; });
+  const response = new Promise<{ html: string }>((resolve) => {
+    finish = resolve;
+  });
   let entered!: () => void;
-  const ready = new Promise<void>((resolve) => { entered = resolve; });
-  const { ai, editor, scope } = await openLocal({ rewrite: async () => { entered(); return response; } });
+  const ready = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  const { ai, editor, scope } = await openLocal({
+    rewrite: async () => {
+      entered();
+      return response;
+    },
+  });
   try {
-    editor.addLocale('de');
-    const pending = ai.rewrite({ html: '<p>Hi</p>', preset: 'shorter', language: null, instruction: null }, () => {}, new AbortController().signal).catch((error) => error);
+    editor.addLocale("de");
+    const pending = ai
+      .rewrite(
+        {
+          html: "<p>Hi</p>",
+          preset: "shorter",
+          language: null,
+          instruction: null,
+        },
+        () => {},
+        new AbortController().signal,
+      )
+      .catch((error) => error);
     await ready;
-    editor.setActiveLocale('de');
-    finish({ html: '<p>Draft</p>' });
-    expect(await pending).toMatchObject({ name: 'AbortError' });
-  } finally { ai.destroy(); scope.stop(); }
+    editor.setActiveLocale("de");
+    finish({ html: "<p>Draft</p>" });
+    expect(await pending).toMatchObject({ name: "AbortError" });
+  } finally {
+    ai.destroy();
+    scope.stop();
+  }
 });
 
 describe("the chat's Undo of a whole-template turn under collaboration", () => {

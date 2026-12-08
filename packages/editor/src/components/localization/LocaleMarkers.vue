@@ -35,6 +35,7 @@ const layer = computed(() =>
 );
 // The chip owns this block's fields, never its children or the template's settings.
 const scopedContent = computed<TemplateContent>(() => ({
+  schemaVersion: editor!.content.value.schemaVersion,
   blocks: [
     props.block.type === "section" || props.block.type === "wrapper"
       ? { ...props.block, children: [] }

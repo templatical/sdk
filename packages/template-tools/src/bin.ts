@@ -24,6 +24,7 @@ import { runImport } from "./cli/commands/import";
 import { runCustomBlock } from "./cli/commands/custom-block";
 import { runList, runLive } from "./cli/commands/live";
 import { runStrings } from "./cli/commands/strings";
+import { runMigrate } from "./cli/commands/migrate";
 
 const USAGE = `templatical <command> [options]
 
@@ -31,6 +32,7 @@ const USAGE = `templatical <command> [options]
   schema   [--out <file>]               print the block JSON Schema
   render   <file> [--locale <tag>] [--format mjml|html] [-o <file>]  render to MJML or HTML
   edit     <file> --op '<json>' | --ops <file>  apply operations, write the result
+  migrate  <file> [--write]             bring a template to the current schemaVersion; --write stores it
   import   <file> [--format <fmt>] [--default-locale <tag>] | --list-formats  convert a design to Templatical JSON
   strings export <file> --locale <tag>  export missing and stale strings
   strings import <file> <strings.json>  apply accepted strings; exit 1 on rejections
@@ -69,6 +71,8 @@ export async function main(argv: string[]): Promise<number> {
       return await runRender(args);
     case "edit":
       return runEdit(args);
+    case "migrate":
+      return runMigrate(args);
     case "import":
       return await runImport(args);
     case "strings":

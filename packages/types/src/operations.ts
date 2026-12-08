@@ -2,6 +2,7 @@ import { elementIdIssues } from "./element-ids";
 import type { Block } from "./blocks";
 import type { CustomBlockDefinition } from "./custom-blocks";
 import { safeClone } from "./clone";
+import { CURRENT_SCHEMA_VERSION } from "./schema-version";
 import { deepEqual } from "./deep-equal";
 import {
   defaultLocaleOf,
@@ -100,12 +101,15 @@ export interface UpdateSettingsOperation {
 }
 
 /**
- * Replace `blocks` and `settings` wholesale. The engine checks only that
- * `blocks` is an array, `settings` an object, and element ids contain no "." or "/".
+ * Replace `blocks` and `settings` wholesale, and `schemaVersion` when the
+ * content has one. The engine checks only that `blocks` is an array,
+ * `settings` an object, element ids contain no "." or "/", and a
+ * `schemaVersion` is an integer from 0 to `CURRENT_SCHEMA_VERSION`.
  */
 export interface SetContentOperation {
   op: "setContent";
-  content: TemplateContent;
+  /** `schemaVersion` may be left out: the document keeps its own. */
+  content: Omit<TemplateContent, "schemaVersion"> & { schemaVersion?: number };
 }
 
 export interface AddLocaleOperation {
@@ -963,7 +967,11 @@ function addBlock(content: TemplateContent, op: Json, index: number): void {
     parent === null ? "root" : "wrapperId" in parent ? "wrapper" : "column",
   );
   assertElementIds(
-    { blocks: [block as unknown as Block], settings: content.settings },
+    {
+      schemaVersion: content.schemaVersion,
+      blocks: [block as unknown as Block],
+      settings: content.settings,
+    },
     index,
   );
 
@@ -1174,7 +1182,11 @@ function updateBlock(
     fail("invalid_operation", index, SECTION_WRAPPER_IN_WRAPPER);
   }
   assertElementIds(
-    { blocks: [next as unknown as Block], settings: content.settings },
+    {
+      schemaVersion: content.schemaVersion,
+      blocks: [next as unknown as Block],
+      settings: content.settings,
+    },
     index,
   );
   if (section && Object.hasOwn(set, "columns")) {
@@ -1678,6 +1690,20 @@ function setContent(
     );
   }
   assertElementIds(next as unknown as TemplateContent, index);
+  const schemaVersion = next.schemaVersion;
+  if (
+    schemaVersion !== undefined &&
+    (typeof schemaVersion !== "number" ||
+      !Number.isInteger(schemaVersion) ||
+      schemaVersion < 0 ||
+      schemaVersion > CURRENT_SCHEMA_VERSION)
+  ) {
+    return fail(
+      "invalid_operation",
+      index,
+      `setContent needs a schemaVersion from 0 to ${CURRENT_SCHEMA_VERSION}.`,
+    );
+  }
   const held = engine.locks.find((lock) => heldByOthers(engine, lock));
   if (held) {
     fail(
@@ -1687,6 +1713,9 @@ function setContent(
       held.blockId,
     );
   }
+  // A content without schemaVersion keeps the document's own: the engine
+  // applies operations to stored content of any version.
+  if (schemaVersion !== undefined) content.schemaVersion = schemaVersion;
   content.blocks = safeClone(next.blocks) as Block[];
   content.settings = safeClone(next.settings) as unknown as TemplateSettings;
 }

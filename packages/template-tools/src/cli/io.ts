@@ -15,6 +15,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import {
+  TemplateSchemaVersionError,
+  toCurrentTemplate,
+} from "@templatical/types";
 
 export const EXIT = {
   ok: 0,
@@ -43,6 +47,19 @@ export class MissingDependencyError extends Error {
     message: string,
   ) {
     super(message);
+  }
+}
+
+/**
+ * Stored template JSON at the current `schemaVersion`, in memory. A file a
+ * newer SDK wrote, or one with an invalid `schemaVersion`, is invalid (exit 1).
+ */
+export function currentTemplate(data: unknown, file: string): unknown {
+  try {
+    return toCurrentTemplate(data);
+  } catch (error) {
+    if (!(error instanceof TemplateSchemaVersionError)) throw error;
+    throw new InvalidTemplateError(`${file}: ${error.message}`);
   }
 }
 

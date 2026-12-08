@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToMjml } from "@templatical/renderer";
 import {
+  CURRENT_SCHEMA_VERSION,
   createButtonBlock,
   createDividerBlock,
   createImageBlock,
@@ -43,6 +44,7 @@ function buildFixtureTemplate(): TemplateContent {
   const col = (blocks: Block[]) => blocks;
 
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     blocks: [
       createSectionBlock({
         columns: "1",
@@ -381,6 +383,7 @@ function normalize(value: unknown): unknown {
 describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
   it("imports a menu rendered without an Outlook value as a menu", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: buildFixtureTemplate().settings,
       blocks: [
         createSectionBlock({
@@ -500,6 +503,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
     });
     paragraph.paragraphSpacing = 4.5;
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       blocks: [paragraph],
       settings: { ...buildFixtureTemplate().settings, width: 600 },
     };
@@ -521,6 +525,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("reads a 40% button back as 40% without a foreign tpl-button-full class", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       blocks: [
         createSectionBlock({
           columns: "1",
@@ -558,6 +563,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
     const settings = { ...buildFixtureTemplate().settings, width: 600 };
     const wrapped = (button: ReturnType<typeof createButtonBlock>) =>
       ({
+        schemaVersion: CURRENT_SCHEMA_VERSION,
         blocks: [
           createSectionBlock({
             columns: "1",
@@ -611,6 +617,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
     "imports the rendered button label as plain text: %s",
     async (text) => {
       const original: TemplateContent = {
+        schemaVersion: CURRENT_SCHEMA_VERSION,
         blocks: [
           createSectionBlock({
             columns: "1",
@@ -643,6 +650,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
     for (const stackOnMobile of [undefined, false] as const) {
       const original: TemplateContent = {
+        schemaVersion: CURRENT_SCHEMA_VERSION,
         blocks: [section(stackOnMobile)],
         settings,
       };
@@ -761,6 +769,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("reads a full-width image in a wrapper-framed hero back as full", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       blocks: [
         createSectionBlock({
           columns: "1",
@@ -824,6 +833,7 @@ function buildRtlTemplate(
   direction: Pick<TemplateSettings, "locale" | "direction">,
 ): TemplateContent {
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     blocks: [
       createSectionBlock({
         columns: "2",

@@ -4,7 +4,11 @@ import { EXIT, readTemplateFile, UsageError } from "../io";
 import { runQualityLint, validateTemplate } from "../../index";
 import { renderToMjml } from "@templatical/renderer";
 import { lintCompiledHtml } from "@templatical/quality";
-import type { TemplateContent } from "@templatical/types";
+import {
+  CURRENT_SCHEMA_VERSION,
+  readSchemaVersion,
+  type TemplateContent,
+} from "@templatical/types";
 import { requireMjml } from "../mjml";
 import { customBlockRenderOptions, readDefinitions } from "../definitions";
 
@@ -45,6 +49,17 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
     return EXIT.usage;
   }
 
+  // Stored before 1.0 (or by an older SDK): read in memory at the current
+  // version, which every SDK entry point does too. Advice, not a failure.
+  const storedVersion = readSchemaVersion(
+    (data as { schemaVersion?: unknown }).schemaVersion,
+  );
+  if (storedVersion < CURRENT_SCHEMA_VERSION) {
+    note(
+      `${file} is stored at schemaVersion ${storedVersion}; it was read as ${CURRENT_SCHEMA_VERSION}. Run \`templatical migrate ${file} --write\` to store it.`,
+    );
+  }
+
   const issues = [...quality.issues];
   let htmlBytes: number | undefined;
   if (compile) {
@@ -63,6 +78,9 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
       valid: true,
       errors: [],
       issues,
+      ...(storedVersion < CURRENT_SCHEMA_VERSION
+        ? { migratedFrom: storedVersion }
+        : {}),
       ...(htmlBytes !== undefined ? { htmlBytes } : {}),
     },
     () => {

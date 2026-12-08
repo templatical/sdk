@@ -2,7 +2,14 @@
 // that loads or saves templates or saved blocks goes through these functions,
 // so swapping their bodies for SQL or an ORM changes nothing else.
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import {
   isRenderableTemplateContent,
@@ -38,7 +45,11 @@ async function readRecord<T>(dir: string, id: string): Promise<T | null> {
   }
 }
 
-async function writeRecord(dir: string, id: string, record: unknown): Promise<void> {
+async function writeRecord(
+  dir: string,
+  id: string,
+  record: unknown,
+): Promise<void> {
   await mkdir(dir, { recursive: true });
   const file = join(dir, `${id}.json`);
   const temp = `${file}.${randomUUID()}.tmp`;
@@ -65,27 +76,49 @@ function serialize<T>(key: string, task: () => Promise<T>): Promise<T> {
 }
 
 /** A message to send back as 400, or null when the body is acceptable. */
-export function templateInputError(body: unknown, partial: boolean): string | null {
-  if (typeof body !== "object" || body === null) return "Expected a JSON object.";
+export function templateInputError(
+  body: unknown,
+  partial: boolean,
+): string | null {
+  if (typeof body !== "object" || body === null)
+    return "Expected a JSON object.";
   const { name, content } = body as Record<string, unknown>;
-  if (name !== undefined && typeof name !== "string") return "`name` must be a string.";
-  if (content === undefined ? !partial : !isRenderableTemplateContent(content)) {
+  if (name !== undefined && typeof name !== "string")
+    return "`name` must be a string.";
+  if (
+    content === undefined ? !partial : !isRenderableTemplateContent(content)
+  ) {
     return "`content` must be a template with a `blocks` array.";
   }
   return null;
 }
 
 /** A message to send back as 400, or null when the body is acceptable. */
-export function savedBlockInputError(body: unknown, partial: boolean): string | null {
-  if (typeof body !== "object" || body === null) return "Expected a JSON object.";
-  const { name, content, category } = body as Record<string, unknown>;
-  if (name === undefined ? !partial : typeof name !== "string" || name.trim() === "") {
+export function savedBlockInputError(
+  body: unknown,
+  partial: boolean,
+): string | null {
+  if (typeof body !== "object" || body === null)
+    return "Expected a JSON object.";
+  const { name, content, schemaVersion, category } = body as Record<
+    string,
+    unknown
+  >;
+  if (
+    name === undefined
+      ? !partial
+      : typeof name !== "string" || name.trim() === ""
+  ) {
     return "`name` must be a non-empty string.";
   }
   if (content === undefined ? !partial : !Array.isArray(content)) {
     return "`content` must be an array of blocks.";
   }
-  if (category !== undefined && typeof category !== "string") return "`category` must be a string.";
+  if (schemaVersion !== undefined && !Number.isInteger(schemaVersion)) {
+    return "`schemaVersion` must be an integer.";
+  }
+  if (category !== undefined && typeof category !== "string")
+    return "`category` must be a string.";
   return null;
 }
 
@@ -106,7 +139,10 @@ export function getTemplate(id: string): Promise<Template | null> {
   return readRecord<Template>(TEMPLATES_DIR, id);
 }
 
-export function updateTemplate(id: string, patch: TemplatePatch): Promise<Template | null> {
+export function updateTemplate(
+  id: string,
+  patch: TemplatePatch,
+): Promise<Template | null> {
   return serialize(`templates/${id}`, async () => {
     const current = await getTemplate(id);
     if (!current) return null;
@@ -121,7 +157,9 @@ export function updateTemplate(id: string, patch: TemplatePatch): Promise<Templa
   });
 }
 
-export async function listSavedBlocks(params: SavedBlocksListParams = {}): Promise<SavedBlock[]> {
+export async function listSavedBlocks(
+  params: SavedBlocksListParams = {},
+): Promise<SavedBlock[]> {
   let files: string[];
   try {
     files = await readdir(SAVED_BLOCKS_DIR);
@@ -132,7 +170,12 @@ export async function listSavedBlocks(params: SavedBlocksListParams = {}): Promi
   const records = await Promise.all(
     files
       .filter((file) => file.endsWith(".json"))
-      .map((file) => readRecord<SavedBlock>(SAVED_BLOCKS_DIR, file.slice(0, -".json".length))),
+      .map((file) =>
+        readRecord<SavedBlock>(
+          SAVED_BLOCKS_DIR,
+          file.slice(0, -".json".length),
+        ),
+      ),
   );
   const search = params.search?.trim().toLowerCase();
   return records
@@ -142,12 +185,15 @@ export async function listSavedBlocks(params: SavedBlocksListParams = {}): Promi
     .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
 }
 
-export async function createSavedBlock(input: SavedBlockInput): Promise<SavedBlock> {
+export async function createSavedBlock(
+  input: SavedBlockInput,
+): Promise<SavedBlock> {
   const now = new Date().toISOString();
   const block: SavedBlock = {
     id: randomUUID(),
     name: input.name.trim(),
     content: input.content,
+    schemaVersion: input.schemaVersion,
     ...(input.category && { category: input.category }),
     createdAt: now,
     updatedAt: now,
@@ -156,7 +202,10 @@ export async function createSavedBlock(input: SavedBlockInput): Promise<SavedBlo
   return block;
 }
 
-export function updateSavedBlock(id: string, patch: SavedBlockPatch): Promise<SavedBlock | null> {
+export function updateSavedBlock(
+  id: string,
+  patch: SavedBlockPatch,
+): Promise<SavedBlock | null> {
   return serialize(`saved-blocks/${id}`, async () => {
     const current = await readRecord<SavedBlock>(SAVED_BLOCKS_DIR, id);
     if (!current) return null;
@@ -164,6 +213,9 @@ export function updateSavedBlock(id: string, patch: SavedBlockPatch): Promise<Sa
       ...current,
       ...(patch.name !== undefined && { name: patch.name.trim() }),
       ...(patch.content !== undefined && { content: patch.content }),
+      ...(patch.schemaVersion !== undefined && {
+        schemaVersion: patch.schemaVersion,
+      }),
       ...(patch.category !== undefined && { category: patch.category }),
       updatedAt: new Date().toISOString(),
     };

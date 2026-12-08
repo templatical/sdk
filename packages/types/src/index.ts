@@ -295,6 +295,18 @@ export {
   defaultLocaleGaps,
 } from "./localization";
 export { createDefaultTemplateContent } from "./template";
+export type {
+  TemplateMigration,
+  TemplateSchemaVersionErrorCode,
+} from "./schema-version";
+export {
+  CURRENT_SCHEMA_VERSION,
+  TemplateSchemaVersionError,
+  migrateBlocks,
+  migrateTemplate,
+  readSchemaVersion,
+  toCurrentTemplate,
+} from "./schema-version";
 export type { ContentDirection } from "./direction";
 export {
   RTL_LANGUAGE_PRIMARY_SUBTAGS,

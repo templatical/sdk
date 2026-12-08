@@ -21,6 +21,7 @@ import {
   deepEqual,
   invertOperations,
   OperationError,
+  migrateTemplate,
   safeClone,
 } from "@templatical/types";
 import {
@@ -85,6 +86,8 @@ export interface CollaborationEditor {
   loadVersion?: Readonly<Ref<number>>;
   /** Distinguishes a replacement from create() persisting the current content. */
   contentReplaced?: Readonly<Ref<number>>;
+  /** `useEditor`'s: whether its last load of the template migrated it. */
+  takeMigratedTemplate?: (templateId: string) => boolean;
 }
 
 /** Something to tell the person at this editor. */
@@ -227,7 +230,8 @@ function guarded(entry: HistoryEntry, view: TemplateContent): HistoryEntry {
 interface PendingBatch {
   batchId: string;
   ops: Operation[];
-  origin: "edit" | "undo" | "redo" | "ai";
+  /** `migration`: the one `setContent` that stores a migrated document. */
+  origin: "edit" | "undo" | "redo" | "ai" | "migration";
   /** The stack entry this batch pushed, taken back if the backend refuses it. */
   entry: HistoryEntry | null;
   /** Chunks from the same enqueue call share refusal cleanup. */
@@ -727,7 +731,9 @@ export function useCollaboration(
 
   function refuse(session: Session, batch: PendingBatch, error: unknown): void {
     dropPending(session, batch);
-    if (dropRefusedGroup(session, batch)) {
+    // A refused migration needs no notice: `retryMigration` re-syncs, and the
+    // re-sync sends it again if the backend still stores the old shape.
+    if (dropRefusedGroup(session, batch) && batch.origin !== "migration") {
       const code = refusalCode(error) ?? "invalid_operation";
       if (batch.origin === "edit" || batch.origin === "ai") {
         const holder = refusalHolder(error);
@@ -740,7 +746,8 @@ export function useCollaboration(
       }
     }
     rebuild(session);
-    if (session === active) void catchUp();
+    if (batch.origin === "migration") retryMigration(session);
+    else if (session === active) void catchUp();
   }
 
   function settleWaiters(session: Session): void {
@@ -887,7 +894,10 @@ export function useCollaboration(
         // The backend decides this one; it will almost certainly refuse it.
         continue;
       }
-      if (dropRefusedGroup(session, batch)) {
+      if (batch.origin === "migration") {
+        dropRefusedGroup(session, batch);
+        retryMigration(session);
+      } else if (dropRefusedGroup(session, batch)) {
         notify(
           batch.origin === "edit" || batch.origin === "ai"
             ? { type: "editRefused", code }
@@ -966,7 +976,10 @@ export function useCollaboration(
     },
   ): void {
     const at = template.revision ?? session.revision;
-    session.confirmed = safeClone(template.content) as TemplateContent;
+    // A re-sync's template comes straight from the store, and may predate
+    // the current schemaVersion.
+    const { content, migrated } = migrateTemplate(template.content);
+    session.confirmed = safeClone(content);
     session.revision = at;
     session.remote = new Map(
       [...session.remote].filter(([remoteAt]) => remoteAt > at),
@@ -980,6 +993,38 @@ export function useCollaboration(
     if (session === active) revision.value = at;
     rebuild(session);
     drain(session);
+    storeMigration(session, migrated);
+  }
+
+  /**
+   * Send the content the session started from back to the backend when it was
+   * migrated on load. The batch carries no history entry, so undo never
+   * brings the old shape back, and it is built on the view like any snapshot:
+   * if another batch lands first, the backend refuses it and the re-sync that
+   * follows decides again.
+   */
+  /**
+   * A migration batch that didn't land leaves the store at the old shape, and
+   * a catch-up of plain batches never asks again. A re-sync reads the store:
+   * `adoptConfirmed` sends the migration once more if it is still needed.
+   */
+  function retryMigration(session: Session): void {
+    queueMicrotask(() => {
+      if (session === active && !session.retired) void reload(session);
+    });
+  }
+
+  function storeMigration(session: Session, migrated: boolean): void {
+    // Both are asked, so the editor's flag is spent either way.
+    const loaded = editor?.takeMigratedTemplate?.(session.templateId) ?? false;
+    if (!migrated && !loaded) return;
+    enqueue(
+      session,
+      [{ op: "setContent", content: safeClone(session.view) }],
+      "migration",
+      null,
+      session.view,
+    );
   }
 
   // --- Sessions --------------------------------------------------------------
@@ -1039,7 +1084,8 @@ export function useCollaboration(
     template: CollaborationTemplate,
     history?: Pick<Session, "undo" | "redo">,
   ): void {
-    const content = safeClone(template.content) as TemplateContent;
+    const { content: current, migrated } = migrateTemplate(template.content);
+    const content = safeClone(current);
     const session: Session = {
       templateId: template.id,
       confirmed: content,
@@ -1062,6 +1108,7 @@ export function useCollaboration(
     revision.value = session.revision;
     bumpHistory();
     join(session, false);
+    storeMigration(session, migrated);
     if (editor?.state.selectedBlockId)
       onSelection(editor.state.selectedBlockId);
     scheduleCapture();

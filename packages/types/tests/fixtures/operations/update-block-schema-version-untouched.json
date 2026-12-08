@@ -1,0 +1,40 @@
+{
+  "name": "Operations other than setContent apply to a document of any version and leave schemaVersion alone",
+  "content": {
+    "blocks": [
+      {
+        "id": "p1",
+        "type": "paragraph",
+        "content": "<p>Hi</p>"
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en"
+    }
+  },
+  "ops": [
+    {
+      "op": "updateBlock",
+      "blockId": "p1",
+      "set": {
+        "content": "<p>Hello</p>"
+      }
+    }
+  ],
+  "result": {
+    "content": {
+      "blocks": [
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "content": "<p>Hello</p>"
+        }
+      ],
+      "settings": {
+        "width": 600,
+        "locale": "en"
+      }
+    }
+  }
+}

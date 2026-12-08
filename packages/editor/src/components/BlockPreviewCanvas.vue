@@ -44,6 +44,7 @@ import {
   type Block,
   type TemplateSettings,
   type ViewportSize,
+  CURRENT_SCHEMA_VERSION,
 } from "@templatical/types";
 import { computed, inject, provide, type Component } from "vue";
 
@@ -247,7 +248,13 @@ function previewBlockStyle(block: Block): Record<string, string> {
     mergeTagSyntax,
     matchImageBoxWidth(
       block,
-      settings ? { blocks: props.blocks, settings } : undefined,
+      settings
+        ? {
+            schemaVersion: CURRENT_SCHEMA_VERSION,
+            blocks: props.blocks,
+            settings,
+          }
+        : undefined,
     ),
   );
 }
