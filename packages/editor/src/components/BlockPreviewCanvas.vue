@@ -38,6 +38,7 @@ import {
   getEmailFrameWidth,
 } from "../utils/emailFrameWidth";
 import { matchImageBoxWidth } from "../utils/imageRoom";
+import { isEmptyInEmail } from "../utils/emptyInEmail";
 import {
   SYNTAX_PRESETS,
   resolveContentDirection,
@@ -130,10 +131,15 @@ provide(
  *
  * Skipped entirely when `applyConditionFilter` is false — see the prop.
  */
+// A block the email skips for its content (an image with no src, an empty menu)
+// is dropped whole, padding and background included: this canvas is always a
+// preview, and the renderer emits nothing for it.
 const visibleBlocks = computed(() =>
-  props.applyConditionFilter
-    ? props.blocks.filter((block) => !conditionPreview?.isHidden(block.id))
-    : props.blocks,
+  props.blocks.filter(
+    (block) =>
+      !isEmptyInEmail(block) &&
+      !(props.applyConditionFilter && conditionPreview?.isHidden(block.id)),
+  ),
 );
 
 const previewSettings = computed(

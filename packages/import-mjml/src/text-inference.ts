@@ -38,6 +38,7 @@ import {
   type Converted,
 } from "./block-base";
 import { stripOutlookLineHeight } from "./outlook-line-height";
+import { CELL_MARKUP_DROPPED_NOTE, tableCellText } from "./table-cell";
 
 /**
  * Re-parse an `mj-text`'s inner markup into its own document.
@@ -199,15 +200,17 @@ function convertTable(
   const $rows = $table.children("thead, tbody, tfoot").children("tr");
   const local = readTableStyle($table.attr("style"));
 
+  let markupDropped = false;
   const rows: TableRowData[] = $rows.toArray().map((rowEl) => ({
     id: generateId(),
     cells: $inner(rowEl)
       .children()
       .toArray()
-      .map((cellEl) => ({
-        id: generateId(),
-        content: stripOutlookLineHeight($inner(cellEl).html()!),
-      })),
+      .map((cellEl) => {
+        const cell = tableCellText($inner, cellEl);
+        markupDropped ||= cell.markupDropped;
+        return { id: generateId(), content: cell.text };
+      }),
   }));
 
   const hasHeaderRow =
@@ -240,7 +243,7 @@ function convertTable(
     entry: {
       sourceTag: "mj-text",
       templaticalBlockType: "table",
-      ...tableStyleEntry(local),
+      ...tableStyleEntry(local, markupDropped),
     },
   };
 }
@@ -277,13 +280,17 @@ const CSS_LENGTH =
   /^(\+?0+(\.0+)?|\+?(\d+(\.\d+)?|\.\d+)(px|cm|mm|q|in|pt|pc|em|rem|ex|rex|ch|rch|cap|rcap|ic|ric|lh|rlh|vw|vh|vi|vb|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|cqw|cqh|cqi|cqb|cqmin|cqmax|%))$/;
 
 /** The report status for a table's own style: lossless, or what it lost. */
-function tableStyleEntry(local: { dropped: string[]; notes: string[] }) {
+function tableStyleEntry(
+  local: { dropped: string[]; notes: string[] },
+  markupDropped: boolean,
+) {
   const notes = [...local.notes];
   if (local.dropped.length > 0) {
     notes.push(
       `Table styles ${local.dropped.join(", ")} cannot be represented by a table block.`,
     );
   }
+  if (markupDropped) notes.push(CELL_MARKUP_DROPPED_NOTE);
   return notes.length > 0
     ? { status: "approximated" as const, note: notes.join(" ") }
     : { status: "converted" as const };

@@ -4,19 +4,21 @@ import type {
   ViewportSize,
 } from "@templatical/types";
 import { computed } from "vue";
-import { EDITOR_KEY, requireInject } from "../../keys";
+import { usePreviewSurface } from "../../composables/usePreviewSurface";
 
 const props = defineProps<{
   block: SpacerBlockType;
   viewport: ViewportSize;
 }>();
 
-const editor = requireInject(EDITOR_KEY, "SpacerBlock");
+// The dashed guide and height label are edit-only: the email draws only the
+// spacer's height, on every preview surface (test email, saved blocks too).
+const isPreview = usePreviewSurface();
 
 const spacerStyle = computed(() => ({
   height: `${props.block.height}px`,
   minHeight: `${props.block.height}px`,
-  ...(editor.state.previewMode ? {} : { borderColor: "var(--tpl-border)" }),
+  ...(isPreview.value ? {} : { borderColor: "var(--tpl-border)" }),
 }));
 </script>
 
@@ -30,11 +32,11 @@ const spacerStyle = computed(() => ({
         // exactly. `border-dashed` styles all four sides, so the side widths
         // are zeroed rather than left at the browser's `medium`.
         'tpl:box-border tpl:border-y tpl:border-x-0 tpl:border-dashed':
-          !editor.state.previewMode,
+          !isPreview,
       }"
     >
       <span
-        v-if="!editor.state.previewMode"
+        v-if="!isPreview"
         class="tpl:absolute tpl:rounded tpl:px-2 tpl:py-0.5 tpl:text-[10px] tpl:font-medium"
         style="
           background-color: var(--tpl-bg-hover);
