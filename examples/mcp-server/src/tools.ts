@@ -1,4 +1,4 @@
-// The MCP surface: four tools and one resource over the template store. An
+// The MCP surface: five tools and one resource over the template store. An
 // agent lists templates, reads one, changes it with a batch of operations and
 // checks or renders the result. Every change goes through the same operation
 // engine the editor runs, so the agent cannot write a shape the editor rejects.
