@@ -146,9 +146,9 @@ describe("toTableCellHtml", () => {
 
   it.each([
     [
-      "a tag after a token that holds a lone <",
+      "a lone < whose would-be tag reaches an image's handler, and the image",
       "{% if a<b %} <img onerror=x> {# #}",
-      { html: "{% if a<b %}  {# #}", flattened: true },
+      { html: "{% if a&lt;b %}  {# #}", flattened: true },
     ],
     [
       "a > after the token, which closes nothing inside it",
@@ -172,6 +172,40 @@ describe("toTableCellHtml", () => {
     ],
   ])("filters %s", (_name, input, expected) => {
     expect(toTableCellHtml(input)).toEqual(expected);
+  });
+
+  it.each([
+    [
+      "an unknown element whose > comes after the token",
+      "{# <img src=x onerror=alert(1) #}>",
+      { html: "{# &lt;img src=x onerror=alert(1) #}>", flattened: true },
+    ],
+    [
+      "a kept element with a handler whose > comes after the token",
+      "{{ a<b onclick=x }}>",
+      { html: "{{ a&lt;b onclick=x }}>", flattened: true },
+    ],
+    [
+      "a kept element with a link whose > comes after the token",
+      "{{ a<a href=x }}>",
+      { html: "{{ a&lt;a href=x }}>", flattened: true },
+    ],
+  ])("escapes %s", (_name, input, expected) => {
+    expect(toTableCellHtml(input)).toEqual(expected);
+  });
+
+  it.each([
+    ["a spaced comparison", "{{ a < b }} x>", "{{ a < b }} x>"],
+    ["a closing tag", "{{ a</b }} x>", "{{ a</b }} x>"],
+  ])("keeps %s in a token before a later >", (_name, input, expected) => {
+    expect(toTableCellHtml(input).html).toBe(expected);
+  });
+
+  it("keeps a comparison whose would-be tag is a harmless element", () => {
+    expect(toTableCellHtml("<b>{% if a<b %}Yes{% endif %}</b>")).toEqual({
+      html: "<b>{% if a<b %}Yes{% endif %}</b>",
+      flattened: false,
+    });
   });
 
   it("reads tags normally after a token opener that never closes", () => {
@@ -235,6 +269,10 @@ describe("toTableCellHtml", () => {
     [
       "unclosed tags inside one token",
       (n: number) => "{{ " + "<a".repeat(n) + " }}",
+    ],
+    [
+      "risky tags crossing a token end",
+      (n: number) => "{{ " + "<b onx ".repeat(n) + " }}>",
     ],
   ])("runs in linear time on %s", (_name, build) => {
     expectLinear((n) => {

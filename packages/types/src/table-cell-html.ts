@@ -123,6 +123,28 @@ function tokenSpans(html: string): [number, number][] {
   return spans;
 }
 
+/** Attribute names an HTML parser would act on in a tag read out of a token. */
+const RISKY_ATTRIBUTE =
+  /^(?:on|href|src|style|action|formaction|background|poster|xlink|data)/;
+
+/** Whether `lower` has a risky attribute name starting at `at`, after a separator. */
+function startsRiskyAttribute(lower: string, at: number): number {
+  const before = lower[at - 1];
+  if (
+    before !== " " &&
+    before !== "\t" &&
+    before !== "\n" &&
+    before !== "\r" &&
+    before !== "\f" &&
+    before !== "/" &&
+    before !== '"' &&
+    before !== "'"
+  ) {
+    return 0;
+  }
+  return RISKY_ATTRIBUTE.test(lower.slice(at, at + 10)) ? 1 : 0;
+}
+
 function hasStyle(attrs: string): boolean {
   return (getTagAttrValue(attrs, "style") ?? "").trim() !== "";
 }
@@ -168,6 +190,19 @@ export function toTableCellHtml(html: string): TableCellHtml {
   const nextGt = new Int32Array(html.length + 1).fill(-1);
   for (let at = html.length - 1; at >= 0; at--) {
     nextGt[at] = html[at] === ">" ? at : nextGt[at + 1];
+  }
+  /**
+   * Whether an attribute an HTML parser would keep live (an event handler, a
+   * URL, a style) starts between each position and the next `>`.
+   */
+  const riskyAttrAhead = new Uint8Array(html.length + 1);
+  for (let at = html.length - 1; at >= 0; at--) {
+    riskyAttrAhead[at] =
+      html[at] === ">"
+        ? 0
+        : startsRiskyAttribute(lower, at) || riskyAttrAhead[at + 1]
+          ? 1
+          : 0;
   }
   let token = 0;
   let i = 0;
@@ -218,7 +253,19 @@ export function toTableCellHtml(html: string): TableCellHtml {
       tokenEnd !== -1 &&
       (nextGt[nameEnd] === -1 || nextGt[nameEnd] >= tokenEnd)
     ) {
-      write("<");
+      // An HTML parser ignores token boundaries and reads a tag up to the
+      // next `>`, wherever it is. The `<` stays raw only when that tag would
+      // be harmless; otherwise it is escaped, so it opens nothing.
+      // A `<` before a non-letter opens no tag, and a closing tag carries
+      // nothing live.
+      const harmless =
+        nextGt[nameEnd] === -1 ||
+        !/^[a-z]/.test(name) ||
+        closing ||
+        ((INLINE_TAGS[name] !== undefined || BLOCK_TAGS.has(name)) &&
+          !riskyAttrAhead[nameEnd]);
+      if (!harmless) flattened = true;
+      write(harmless ? "<" : "&lt;");
       i = lt + 1;
       continue;
     }
