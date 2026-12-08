@@ -283,6 +283,12 @@ interface Session {
   undo: HistoryEntry[];
   redo: HistoryEntry[];
   waiters: { resolve: () => void; reject: (error: Error) => void }[];
+  /**
+   * The backend refused this session's migration for a reason a retry won't
+   * change (a lock). Later re-syncs leave it to the next session instead of
+   * sending the same snapshot again.
+   */
+  migrationStopped?: boolean;
 }
 
 function refusalCode(error: unknown): CollaborationConflictCode | null {
@@ -759,12 +765,14 @@ export function useCollaboration(
     // Only a stale base is worth another try: a lock or a malformed refusal
     // would refuse the same snapshot again, so the migration waits for the
     // next session to open the template.
-    if (
-      batch.origin === "migration" &&
-      refusalCode(error) === "precondition_failed"
-    )
-      retryMigration(session);
-    else if (session === active) void catchUp();
+    if (batch.origin === "migration") {
+      if (refusalCode(error) === "precondition_failed") {
+        retryMigration(session);
+        return;
+      }
+      session.migrationStopped = true;
+    }
+    if (session === active) void catchUp();
   }
 
   function settleWaiters(session: Session): void {
@@ -1044,7 +1052,7 @@ export function useCollaboration(
   function storeMigration(session: Session, migrated: boolean): void {
     // Both are asked, so the editor's flag is spent either way.
     const loaded = editor?.takeMigratedTemplate?.(session.templateId) ?? false;
-    if (!migrated && !loaded) return;
+    if ((!migrated && !loaded) || session.migrationStopped) return;
     enqueue(
       session,
       [{ op: "setContent", content: safeClone(session.view) }],

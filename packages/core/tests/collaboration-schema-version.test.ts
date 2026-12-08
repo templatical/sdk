@@ -255,4 +255,24 @@ describe("collaboration: a template migrated on load", () => {
     expect(server.content.schemaVersion).toBe(1);
     scope.stop();
   });
+
+  it("stops sending the migration for the session after a lock refusal, even when catch-up keeps re-syncing", async () => {
+    const server = v0Server();
+    const provider = server.provider("ada");
+    provider.submit = vi.fn(async () => {
+      throw new CollaborationConflict("Held", { code: "locked_by_others" });
+    });
+    provider.operationsAfter = vi.fn(async () => ({
+      revision: server.revision,
+      resync: true as const,
+    }));
+    const loadTemplate = vi.fn(async () => server.template());
+    const client = await openClient(server, "ada", { provider, loadTemplate });
+    for (let i = 0; i < 5; i++) await settle();
+
+    expect(provider.submit).toHaveBeenCalledTimes(1);
+    expect(loadTemplate.mock.calls.length).toBeLessThanOrEqual(1);
+    expect(client.notices).toEqual([]);
+    client.scope.stop();
+  });
 });
