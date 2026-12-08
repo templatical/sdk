@@ -24,6 +24,7 @@ import {
 import { FakeCollaborationServer } from "./helpers/fake-collaboration-server";
 
 const BASE = {
+  schemaVersion: 1,
   blocks: [
     { id: "t1", type: "title", content: "Hi" },
     {
@@ -98,6 +99,7 @@ async function openClient(
 describe("useCollaboration", () => {
   it("replays a wrapper move over a pending edit and keeps the wrapper child selected", async () => {
     const before = {
+      schemaVersion: 1,
       blocks: [
         {
           id: "A",
@@ -473,6 +475,7 @@ describe("useCollaboration", () => {
     it("reloads when the backend can't bridge the gap", async () => {
       const a = await openClient(server, "Ada");
       server.content = {
+        schemaVersion: 1,
         blocks: [{ id: "r1", type: "paragraph" }],
         settings: { width: 600 },
       } as unknown as TemplateContent;

@@ -20,6 +20,7 @@ import {
   isWrapper,
   resolveContentDirection,
   resolveLocale,
+  toCurrentTemplate,
 } from "@templatical/types";
 import { RenderContext, DEFAULT_SOCIAL_ICONS_BASE_URL } from "./render-context";
 import type { BlockRendererMap } from "./render-context";
@@ -183,11 +184,13 @@ export async function renderToMjml(
     );
   }
 
+  content = toCurrentTemplate(content);
+  const layout = options?.layout && toCurrentTemplate(options.layout);
   const locale = options?.locale ?? defaultLocaleOf(content);
   const localized = resolveLocale(content, locale);
-  const toRender = options?.layout
+  const toRender = layout
     ? applyLayout(
-        resolveLocale(options.layout, locale, { missing: "default" }),
+        resolveLocale(layout, locale, { missing: "default" }),
         localized,
       )
     : (assertNoSlotInContent(localized),

@@ -1,0 +1,70 @@
+---
+title: Template-Versionen
+description: Jedes Template trägt eine schemaVersion. Templatical migriert älteres gespeichertes JSON beim Einlesen, sodass vor 1.0 gespeicherte Templates unverändert weiter laden.
+---
+
+# Template-Versionen
+
+Jedes Template trägt `schemaVersion`, die Version der gespeicherten JSON-Form. Jeder Einstiegspunkt des SDK, der gespeicherte Inhalte annimmt, migriert ältere Inhalte im Speicher auf `CURRENT_SCHEMA_VERSION`, sodass vor 1.0 gespeicherte Templates ohne Änderung auf Ihrer Seite öffnen, rendern und geprüft werden. Beim nächsten Speichern liegen sie in der aktuellen Version vor.
+
+## Das Feld
+
+| Name | Typ | Wert |
+|---|---|---|
+| `TemplateContent.schemaVersion` | `number` (Pflicht) | Was das SDK schreibt: `CURRENT_SCHEMA_VERSION` (`1` in 1.0) |
+| `SavedBlock.schemaVersion` | `number` (Pflicht) | Die Version, in der der `content` eines Saved Blocks geschrieben wurde |
+
+Gespeichertes JSON ohne `schemaVersion` gilt als Version `0`: jedes Template und jeder Saved Block, die vor 1.0 geschrieben wurden. Die Version ändert sich nur, wenn ein Release ändert, was ein gespeichertes Feld bedeutet. Ein neues optionales Feld ändert sie nie.
+
+## Wo migriert wird
+
+| Einstiegspunkt | Paket |
+|---|---|
+| `init({ content, layout })`, `setContent()`, `create({ content })`, `templates.load`, Wiederherstellen aus dem Versionsverlauf | `@templatical/editor` |
+| `useEditor({ content })`, `load()`, `create({ content })` | `@templatical/core` |
+| Start und Re-Sync einer Collaboration-Sitzung | `@templatical/core` |
+| `useSavedBlocks` beim Laden der Liste | `@templatical/core` |
+| `renderToMjml(content, { layout })` | `@templatical/renderer` |
+| `lintTemplate` und jeder Linter einer Kategorie | `@templatical/quality` |
+| `validate`, `render`, `edit`, `strings` | `@templatical/template-tools` |
+| `createEditingSession({ content })` | `@templatical/ai-kit` |
+
+Ein `setContent` in einer Operation darf `schemaVersion` weglassen; das Dokument behält dann seine eigene. `applyOperations` übernimmt eine angegebene `schemaVersion` unverändert, von `0` bis `CURRENT_SCHEMA_VERSION`, ohne den Snapshot zu migrieren: Führen Sie bei einem älteren zuerst `migrateTemplate` aus. Der Editor tut das für Snapshots, die ihn aus anderen Sitzungen erreichen.
+
+## Gespeicherte Templates aktualisieren
+
+Nichts ist erforderlich. Ein Template, das nie wieder gespeichert wird, bleibt in seiner gespeicherten Version und wird bei jedem Laden migriert, was eine Kopie des Inhalts kostet.
+
+Speichern Sie die aktuelle Version selbst, wenn Ihr Backend gespeichertes JSON gegen das [Schema](/de/api/template-tools#schema-out-file-o-file) validiert, das `schemaVersion` verlangt:
+
+<<< @/snippets/migrate-template.ts
+
+Auf der Kommandozeile, Datei für Datei:
+
+```bash
+npx -y @templatical/template-tools migrate emails/welcome.json --write
+```
+
+## Collaboration
+
+Öffnet eine Collaboration-Sitzung ein Template mit älterer gespeicherter Version, sendet der Editor das migrierte Dokument als einen `setContent`-Batch ohne Undo-Schritt zurück, sodass das Backend die aktuelle Form speichert. Ein Backend, das Batches mit `applyOperations` aus `@templatical/types` anwendet, braucht keinen eigenen Migrationscode. Der Batch ist ein Snapshot wie jeder andere: Landet zuerst ein anderer Batch, lehnt das Backend ihn ab, und der folgende Re-Sync sendet ihn erneut, wenn die gespeicherte Form noch alt ist.
+
+## Inhalte aus einem neueren SDK
+
+Inhalte, deren `schemaVersion` höher als `CURRENT_SCHEMA_VERSION` ist, hat ein neueres Release geschrieben. Jede SDK-Funktion aus der Tabelle oben lehnt sie mit einem `TemplateSchemaVersionError` (einem `SdkError`) ab; die CLI meldet sie als ungültiges Template und endet mit Exit `1`:
+
+| `code` | Wann |
+|---|---|
+| `schema_version_unsupported` | `schemaVersion` ist neuer, als dieses SDK liest |
+| `schema_version_invalid` | `schemaVersion` ist keine nicht-negative Ganzzahl |
+| `invalid_template` | der Wert hat kein `blocks`-Array |
+
+Der Fehler trägt die gefundene `schemaVersion`. Ein Saved Block aus einem neueren SDK wird aus der Bibliothek weggelassen und über `onError` gemeldet; der Rest der Bibliothek lädt.
+
+## Prüfen
+
+```bash
+npx -y @templatical/template-tools validate emails/welcome.json
+```
+
+Eine Datei mit älterer Version wird gültig geprüft, und stderr nennt `templatical migrate`; `--json` ergänzt `migratedFrom`. Eine neuere oder ungültige `schemaVersion` endet mit Exit `1` und einem Strukturfehler.

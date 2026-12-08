@@ -74,6 +74,7 @@ describe("docs pages include the runnable samples", () => {
   it.each([
     ["guide/layout.md", "layout-headless.ts"],
     ["backend/collaboration.md", "collaboration-client.ts"],
+    ["api/template-versions.md", "migrate-template.ts"],
   ])("%s includes %s in English and German", (page, snippet) => {
     for (const path of [`apps/docs/${page}`, `apps/docs/de/${page}`])
       expect(read(path)).toContain(`<<< @/snippets/${snippet}`);
@@ -741,5 +742,24 @@ describe("the collaboration client sample", () => {
       .submit("tpl_123", { batchId: "b", baseRevision: 0, ops: [] })
       .catch((error: Error) => error);
     expect(failure).toMatchObject({ message: "HTTP 502", statusCode: 502 });
+  });
+});
+
+describe("the template migration sample", () => {
+  it("migrates JSON stored before 1.0 and refuses a newer version", async () => {
+    const result = await runSnippet(
+      "migrate-template.ts",
+      "content, from, migrated, refused",
+      async () => undefined,
+      {},
+    );
+    expect(result.from).toBe(0);
+    expect(result.migrated).toBe(true);
+    expect(result.content).toEqual({
+      schemaVersion: 1,
+      blocks: [{ id: "p1", type: "paragraph", content: "<p>Hi</p>" }],
+      settings: { width: 600, locale: "en" },
+    });
+    expect(result.refused).toBe("schema_version_unsupported");
   });
 });

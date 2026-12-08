@@ -1,6 +1,10 @@
 import { defineConfig, type DefaultTheme, type HeadConfig } from "vitepress";
 // @ts-expect-error — plain .mjs generator, no types
-import { copyMarkdownSources, SITE_URL, urlFor } from "../scripts/build-agent-surface.mjs";
+import {
+  copyMarkdownSources,
+  SITE_URL,
+  urlFor,
+} from "../scripts/build-agent-surface.mjs";
 // @ts-expect-error — plain .mjs helper, no types
 import { hasFullHistory } from "../scripts/git-history.mjs";
 
@@ -177,6 +181,7 @@ const enSidebar: DefaultTheme.SidebarMulti = {
         { text: "Renderer", link: "/api/renderer-typescript" },
         { text: "Template Tools", link: "/api/template-tools" },
         { text: "Operations", link: "/api/operations" },
+        { text: "Template versions", link: "/api/template-versions" },
         { text: "AI", link: "/api/ai-kit" },
         { text: "Events", link: "/api/events" },
       ],
@@ -268,7 +273,10 @@ const deSidebar: DefaultTheme.SidebarMulti = {
     {
       text: "Anleitung",
       items: [
-        { text: "Lokalisierte Templates", link: "/de/guide/localized-templates" },
+        {
+          text: "Lokalisierte Templates",
+          link: "/de/guide/localized-templates",
+        },
         { text: "Merge-Tags", link: "/de/guide/merge-tags" },
         { text: "Logik-Tags", link: "/de/guide/logic-tags" },
         {
@@ -405,6 +413,7 @@ const deSidebar: DefaultTheme.SidebarMulti = {
         { text: "Renderer", link: "/de/api/renderer-typescript" },
         { text: "Template Tools", link: "/de/api/template-tools" },
         { text: "Operationen", link: "/de/api/operations" },
+        { text: "Template-Versionen", link: "/de/api/template-versions" },
         { text: "KI", link: "/de/api/ai-kit" },
         { text: "Ereignisse", link: "/de/api/events" },
       ],

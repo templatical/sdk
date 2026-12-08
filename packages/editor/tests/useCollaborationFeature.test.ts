@@ -21,6 +21,7 @@ import {
 } from "../src/composables/useCollaborationFeature";
 
 const CONTENT = {
+  schemaVersion: 1,
   blocks: [
     { id: "t1", type: "title", content: "Hi" },
     { id: "p1", type: "paragraph", content: "Body" },

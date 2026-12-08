@@ -157,6 +157,7 @@ export function applyLayout(
   location.parent.splice(location.index, 1, ...safeClone(content.blocks));
 
   return {
+    schemaVersion: content.schemaVersion,
     blocks,
     settings: {
       ...safeClone(content.settings),

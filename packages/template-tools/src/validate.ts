@@ -30,6 +30,9 @@ import {
   type CustomBlockDefinition,
   type SettingsLocaleLayer,
   type TemplateContent,
+  CURRENT_SCHEMA_VERSION,
+  readSchemaVersion,
+  TemplateSchemaVersionError,
 } from "@templatical/types";
 import rawSchema from "../schema.json";
 
@@ -323,6 +326,18 @@ export function validateTemplate(
 
   const doc = data as Record<string, unknown>;
 
+  if (doc.schemaVersion !== undefined) {
+    try {
+      readSchemaVersion(doc.schemaVersion);
+    } catch (error) {
+      if (!(error instanceof TemplateSchemaVersionError)) throw error;
+      errors.push(
+        error.code === "schema_version_unsupported"
+          ? `schemaVersion ${String(doc.schemaVersion)} is newer than this tool reads (up to ${CURRENT_SCHEMA_VERSION}); upgrade @templatical/template-tools`
+          : "schemaVersion must be a non-negative integer",
+      );
+    }
+  }
   if (!Array.isArray(doc.blocks)) {
     errors.push("blocks must be an array");
   }

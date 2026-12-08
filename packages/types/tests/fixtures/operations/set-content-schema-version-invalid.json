@@ -1,0 +1,42 @@
+{
+  "name": "setContent refuses a schemaVersion that is not an integer",
+  "content": {
+    "blocks": [
+      {
+        "id": "p1",
+        "type": "paragraph",
+        "content": "<p>Hi</p>"
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en"
+    }
+  },
+  "ops": [
+    {
+      "op": "setContent",
+      "content": {
+        "schemaVersion": "1",
+        "blocks": [
+          {
+            "id": "p1",
+            "type": "paragraph",
+            "content": "<p>Hi</p>"
+          }
+        ],
+        "settings": {
+          "width": 600,
+          "locale": "en"
+        }
+      }
+    }
+  ],
+  "result": {
+    "error": {
+      "code": "invalid_operation",
+      "opIndex": 0,
+      "message": "setContent needs a schemaVersion from 0 to 1."
+    }
+  }
+}

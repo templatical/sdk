@@ -31,10 +31,11 @@ bun add @templatical/types
 
 ### TemplateContent
 
-Der Root-Typ, der ein E-Mail-Template repräsentiert.
+Der Root-Typ, der ein E-Mail-Template repräsentiert. `schemaVersion` ist die Version der gespeicherten Form; siehe [Template-Versionen](/de/api/template-versions).
 
 ```ts
 interface TemplateContent {
+  schemaVersion: number;
   blocks: Block[];
   settings: TemplateSettings;
 }

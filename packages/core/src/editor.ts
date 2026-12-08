@@ -31,6 +31,7 @@ import {
   assertNoSlotInContent,
   assertNoWrapperInContent,
   createDefaultTemplateContent,
+  toCurrentTemplate,
   createSetDefaultLocaleOperation as buildSetDefaultLocaleOperation,
   SdkError,
 } from "@templatical/types";
@@ -197,11 +198,18 @@ export interface UseEditorReturn {
   save: (trigger?: TemplateSaveTrigger) => Promise<Template>;
   /** Whether a template has been created or loaded. */
   hasTemplate: () => boolean;
+  /**
+   * Whether the last `load()` of `templateId` found stored content at an
+   * older `schemaVersion`, and forget it. The collaboration controller asks
+   * once per session start or same-id load, and sends the migrated content
+   * back so the backend stores the current shape.
+   */
+  takeMigratedTemplate: (templateId: string) => boolean;
 }
 
 export function useEditor(options: UseEditorOptions): UseEditorReturn {
   const seedContent =
-    options.content ??
+    (options.content && toCurrentTemplate(options.content)) ??
     createDefaultTemplateContent(
       options.defaultFontFamily,
       options.templateDefaults,
@@ -209,6 +217,10 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
   // Layout-only; authored content must not contain slot or wrapper.
   assertNoSlotInContent(seedContent);
   assertNoWrapperInContent(seedContent);
+
+  // Templates whose stored content `load()` migrated, until collaboration
+  // has sent the migrated content back.
+  const migratedTemplateIds = new Set<string>();
 
   const state = reactive<EditorState>({
     template: null,
@@ -870,7 +882,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     state.isLoading = true;
     try {
       if (input?.content !== undefined) {
-        state.content = input.content;
+        state.content = toCurrentTemplate(input.content);
         contentReplaced.value++;
       }
       // Omit `name` entirely when unset rather than sending `undefined` — a
@@ -909,12 +921,19 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     const request = ++loadingRequest;
     state.isLoading = true;
     try {
-      loaded = await provider.load(templateId);
-      assertNoSlotInContent(loaded.content);
-      assertNoWrapperInContent(loaded.content);
+      const stored = await provider.load(templateId);
+      // The template keeps holding the content the editor edits, migrated or not.
+      const content = toCurrentTemplate(stored.content);
+      loaded =
+        content === stored.content ? stored : { ...stored, content: content };
+      assertNoSlotInContent(content);
+      assertNoWrapperInContent(content);
       if (shouldApply && !shouldApply()) return loaded;
+      // Only a load that commits says whether the editor's content was migrated.
+      if (loaded !== stored) migratedTemplateIds.add(stored.id);
+      else migratedTemplateIds.delete(stored.id);
       state.template = loaded;
-      state.content = loaded.content;
+      state.content = content;
       contentReplaced.value++;
       state.isDirty = false;
       loadVersion.value++;
@@ -1027,6 +1046,8 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     load,
     save,
     hasTemplate,
+    takeMigratedTemplate: (templateId: string) =>
+      migratedTemplateIds.delete(templateId),
   };
   registerMutationGuard(editor, (method, args) => {
     if (isStructuralMutation(method))

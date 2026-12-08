@@ -165,7 +165,9 @@ it("EN and DE operation examples are identical and each intermediate template va
         expect.soft(content.settings).not.toHaveProperty("preheaderText");
         break;
       case "setContent":
+        // The example's content names no schemaVersion, so the document keeps its own.
         expect(content).toEqual({
+          schemaVersion: 1,
           blocks: [],
           settings: {
             width: 600,

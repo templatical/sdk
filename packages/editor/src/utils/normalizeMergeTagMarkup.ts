@@ -22,6 +22,8 @@ import {
   getMergeTagLabel,
   OperationError,
   resolveSyntax,
+  migrateTemplate,
+  TemplateSchemaVersionError,
   safeClone,
   scanSyntaxMatches,
 } from "@templatical/types";
@@ -416,13 +418,19 @@ export function normalizeBlockForConfig(
 }
 
 /**
- * A non-object passes through: `normalizeMergeTagMarkup` already hands back
- * whatever is not shaped like content, and `safeClone(undefined)` would throw.
+ * Content with a `blocks` array is brought to the current `schemaVersion`
+ * (`migrateTemplate`, which throws for content a newer SDK wrote). Anything
+ * else passes through: `normalizeMergeTagMarkup` already hands back whatever
+ * is not shaped like content, and `safeClone(undefined)` would throw.
  */
-function copyIncomingContent(content: TemplateContent): TemplateContent {
-  return typeof content === "object" && content !== null
-    ? safeClone(content)
-    : content;
+function copyIncomingContent(
+  content: TemplateContent,
+  migrate = true,
+): TemplateContent {
+  if (typeof content !== "object" || content === null) return content;
+  if (!migrate || !Array.isArray(content.blocks)) return safeClone(content);
+  const { content: current, migrated } = migrateTemplate(content);
+  return migrated ? current : safeClone(current);
 }
 
 /**
@@ -500,9 +508,16 @@ export function withNormalizedTemplateLoads(
     ...provider,
     async load(id: string) {
       const template = await provider.load(id);
+      // Merge tags only: the stored `schemaVersion` reaches core's `load()`
+      // and the collaboration controller as stored, so they can tell that the
+      // template was migrated and send the current shape back.
       return {
         ...template,
-        content: normalizeContentForConfig(template.content, mergeTags),
+        content: normalizeMergeTagMarkup(
+          copyIncomingContent(template.content, false),
+          mergeTags?.tags ?? [],
+          resolveSyntax(mergeTags?.syntax),
+        ),
       };
     },
   };
@@ -702,7 +717,27 @@ export function normalizeRemoteOperations(
     }
     if (op.op === "setContent") {
       added.clear();
-      const normalized = normalizeMergeTagMarkup(op.content, tags, syntax);
+      // A snapshot without a schemaVersion keeps the document's, which is
+      // current here; one that names an older version is migrated like a load.
+      // A malformed snapshot, or a version this SDK can't read, is left for
+      // the engine to refuse: its refusal is what an AI or remote caller gets.
+      if (
+        typeof op.content !== "object" ||
+        op.content === null ||
+        !Array.isArray(op.content.blocks)
+      )
+        return op;
+      let current: TemplateContent;
+      try {
+        current =
+          op.content.schemaVersion === undefined
+            ? (op.content as TemplateContent)
+            : migrateTemplate(op.content).content;
+      } catch (error) {
+        if (error instanceof TemplateSchemaVersionError) return op;
+        throw error;
+      }
+      const normalized = normalizeMergeTagMarkup(current, tags, syntax);
       if (normalized === op.content) return op;
       changed = true;
       return { ...op, content: normalized };
@@ -721,7 +756,7 @@ export function normalizeRemoteOperations(
     } else if (op.op === "setContent") {
       // Keep type lookup current without imposing engine validation on the
       // existing markup-only path. Added blocks are tracked in `added`.
-      original = op.content;
+      original = op.content as TemplateContent;
     }
     return normalized;
   });

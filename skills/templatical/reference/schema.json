@@ -6,6 +6,10 @@
     "TemplateContent": {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "description": "The stored-shape version this content was written in. The SDK writes `CURRENT_SCHEMA_VERSION`; content without it is from before 1.0 and is read as version 0. Every SDK entry point runs `migrateTemplate` on stored content, so a host keeps loading old templates unchanged."
+        },
         "blocks": {
           "type": "array",
           "items": {
@@ -17,6 +21,7 @@
         }
       },
       "required": [
+        "schemaVersion",
         "blocks",
         "settings"
       ],

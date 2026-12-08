@@ -1,0 +1,108 @@
+{
+  "name": "0 \u2192 1 on a saved block's bare blocks (no settings)",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "t1",
+        "type": "title",
+        "content": "Order <b>#1</b> &amp; more",
+        "level": 1
+      },
+      {
+        "id": "tb1",
+        "type": "table",
+        "hasHeaderRow": true,
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "a < b & c"
+              },
+              {
+                "id": "c2",
+                "content": "{{ price }}"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          [
+            {
+              "id": "p1",
+              "type": "paragraph",
+              "content": "<p>Hi</p>"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "cu1",
+        "type": "custom",
+        "customType": "unknown-to-the-sdk",
+        "fieldValues": {
+          "x": "<i>y</i>"
+        }
+      }
+    ]
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "t1",
+        "type": "title",
+        "content": "Order <b>#1</b> &amp; more",
+        "level": 1
+      },
+      {
+        "id": "tb1",
+        "type": "table",
+        "hasHeaderRow": true,
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "a < b & c"
+              },
+              {
+                "id": "c2",
+                "content": "{{ price }}"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          [
+            {
+              "id": "p1",
+              "type": "paragraph",
+              "content": "<p>Hi</p>"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "cu1",
+        "type": "custom",
+        "customType": "unknown-to-the-sdk",
+        "fieldValues": {
+          "x": "<i>y</i>"
+        }
+      }
+    ]
+  }
+}

@@ -68,6 +68,7 @@ const editor = await init({
     save: async (id, patch) => (template = { ...template, ...patch, id }),
   },
   layout: {
+  "schemaVersion": 1,
   "blocks": [
     {
       "id": "languages-layout",

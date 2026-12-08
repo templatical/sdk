@@ -106,7 +106,7 @@ describe("OSS init — instance methods", () => {
   async function mountOss(refValue: Record<string, unknown> | null) {
     const container = document.createElement("div");
     document.body.appendChild(container);
-    const content = { blocks: [{ id: "seed" }] };
+    const content = { schemaVersion: 1, blocks: [{ id: "seed" }] };
     const instance = await initFn({
       container,
       shadowDom: false,
@@ -126,7 +126,7 @@ describe("OSS init — instance methods", () => {
     expect(got).not.toBe(content); // deep-cloned
 
     // setContent before ready stores onto config (no editor ref yet).
-    const next = { blocks: [{ id: "later" }] } as never;
+    const next = { schemaVersion: 1, blocks: [{ id: "later" }] } as never;
     instance.setContent(next);
     expect(instance.getContent()).toEqual(next);
 
@@ -177,8 +177,11 @@ describe("OSS init — instance methods", () => {
 
     expect(instance.getContent()).toEqual({ blocks: [{ id: "live" }] });
 
-    instance.setContent({ blocks: [] } as never);
-    expect(fakeEditor.setContent).toHaveBeenCalledWith({ blocks: [] });
+    instance.setContent({ schemaVersion: 1, blocks: [] } as never);
+    expect(fakeEditor.setContent).toHaveBeenCalledWith({
+      schemaVersion: 1,
+      blocks: [],
+    });
 
     instance.setTheme("light" as never);
     expect(fakeEditor.setTheme).toHaveBeenCalledWith("light");
@@ -403,8 +406,12 @@ describe("OSS init — instance methods", () => {
     it("init() leaves the caller's config untouched", async () => {
       const container = document.createElement("div");
       document.body.appendChild(container);
-      const content = { blocks: [{ id: "seed" }] };
-      const layout = { blocks: [createSlotBlock()], settings: {} };
+      const content = { schemaVersion: 1, blocks: [{ id: "seed" }] };
+      const layout = {
+        schemaVersion: 1,
+        blocks: [createSlotBlock()],
+        settings: {},
+      };
       const config = { container, shadowDom: false, content, layout };
 
       await initFn(config as unknown as Parameters<typeof initFn>[0]);
@@ -419,8 +426,12 @@ describe("OSS init — instance methods", () => {
     it("init() mounts with a frozen config", async () => {
       const container = document.createElement("div");
       document.body.appendChild(container);
-      const content = { blocks: [{ id: "seed" }] };
-      const layout = { blocks: [createSlotBlock()], settings: {} };
+      const content = { schemaVersion: 1, blocks: [{ id: "seed" }] };
+      const layout = {
+        schemaVersion: 1,
+        blocks: [createSlotBlock()],
+        settings: {},
+      };
 
       await initFn(
         Object.freeze({
@@ -440,7 +451,7 @@ describe("OSS init — instance methods", () => {
     it("setContent() hands the mounted editor a copy", async () => {
       const fakeEditor = fakeEditorWith();
       const { instance } = await mountOss(fakeEditor);
-      const next = { blocks: [{ id: "next" }] } as never;
+      const next = { schemaVersion: 1, blocks: [{ id: "next" }] } as never;
 
       instance.setContent(next);
 
@@ -454,7 +465,7 @@ describe("OSS init — instance methods", () => {
         create: vi.fn(() => Promise.resolve({ id: "t1", content: {} })),
       });
       const { instance } = await mountOss(fakeEditor);
-      const content = { blocks: [{ id: "fresh" }] } as never;
+      const content = { schemaVersion: 1, blocks: [{ id: "fresh" }] } as never;
 
       await instance.create({ name: "Fresh", content });
 

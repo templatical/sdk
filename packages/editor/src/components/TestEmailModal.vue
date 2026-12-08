@@ -36,6 +36,7 @@ import {
   resolveLocale,
   hasMergeTagSamples,
   type ViewportSize,
+  CURRENT_SCHEMA_VERSION,
 } from "@templatical/types";
 import {
   EDITOR_KEY,
@@ -103,7 +104,11 @@ const previewResolution = usePreviewResolution({
   resolvePreview: resolvePreviewHook ?? undefined,
   surface: "test-email",
   getContent: () => {
-    const raw = editor?.content.value ?? { blocks: [], settings: {} as never };
+    const raw = editor?.content.value ?? {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      blocks: [],
+      settings: {} as never,
+    };
     if (!props.visible) return raw;
     const locale = editor?.activeLocale?.value ?? raw.settings.locale ?? "en";
     const localized = resolveLocale(raw, locale);

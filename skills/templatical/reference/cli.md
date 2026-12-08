@@ -10,8 +10,8 @@ starts the same way:**
 npx -y @templatical/template-tools@0.65.0 validate <file> --json
 ```
 `npx`, then `-y`, then the package name pinned to an exact version, is the
-fixed prefix — identical for `validate`, `render`, `edit`, `import`, `live`,
-`strings` and `list`; only the subcommand and its own flags change after it. Copy that
+fixed prefix — identical for `validate`, `render`, `edit`, `migrate`, `import`,
+`live`, `strings` and `list`; only the subcommand and its own flags change after it. Copy that
 prefix exactly: no reordering, no requoting, and never `@latest` in its
 place — pinning is what keeps this skill's `reference/schema.json` from ever
 disagreeing with the CLI's own block model, since a release moves both

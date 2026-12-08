@@ -1,0 +1,51 @@
+{
+  "name": "setContent writes the content's schemaVersion onto a document stored without one",
+  "content": {
+    "blocks": [
+      {
+        "id": "p1",
+        "type": "paragraph",
+        "content": "<p>Hi</p>"
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en"
+    }
+  },
+  "ops": [
+    {
+      "op": "setContent",
+      "content": {
+        "schemaVersion": 1,
+        "blocks": [
+          {
+            "id": "p1",
+            "type": "paragraph",
+            "content": "<p>Hi</p>"
+          }
+        ],
+        "settings": {
+          "width": 600,
+          "locale": "en"
+        }
+      }
+    }
+  ],
+  "result": {
+    "content": {
+      "schemaVersion": 1,
+      "blocks": [
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "content": "<p>Hi</p>"
+        }
+      ],
+      "settings": {
+        "width": 600,
+        "locale": "en"
+      }
+    }
+  }
+}

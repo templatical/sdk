@@ -14,6 +14,7 @@ import type {
 import {
   applyOperations,
   CollaborationConflict,
+  CURRENT_SCHEMA_VERSION,
   OperationError,
   safeClone,
 } from "@templatical/types";
@@ -44,8 +45,16 @@ export class FakeCollaborationServer {
   /** Every batch `submit` received, in order, as sent. */
   submitted: OperationBatch[] = [];
 
+  /**
+   * A backend built for 1.0 stores `schemaVersion`, so content given without
+   * one is stamped with the current version. A test of a store from before
+   * 1.0 assigns `content` itself after construction.
+   */
   constructor(content: TemplateContent, templateId = "tpl-1") {
-    this.content = safeClone(content);
+    this.content = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      ...safeClone(content),
+    };
     this.templateId = templateId;
   }
 

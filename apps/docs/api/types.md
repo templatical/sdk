@@ -31,10 +31,11 @@ bun add @templatical/types
 
 ### TemplateContent
 
-The root type representing an email template.
+The root type representing an email template. `schemaVersion` is the stored shape's version; see [Template versions](/api/template-versions).
 
 ```ts
 interface TemplateContent {
+  schemaVersion: number;
   blocks: Block[];
   settings: TemplateSettings;
 }

@@ -1,5 +1,9 @@
 import type { TemplateContent } from "@templatical/types";
-import { defaultLocaleOf, resolveLocale } from "@templatical/types";
+import {
+  defaultLocaleOf,
+  resolveLocale,
+  toCurrentTemplate,
+} from "@templatical/types";
 import type { LintIssue, LintOptions } from "./types";
 import { lintAccessibility } from "./accessibility";
 import { lintStructure } from "./structure";
@@ -36,6 +40,7 @@ export function lintTemplate(
   content: TemplateContent,
   options: LintOptions = {},
 ): LintIssue[] {
+  content = toCurrentTemplate(content);
   if (isLintFullyDisabled(options)) return [];
   const defaultLocale = defaultLocaleOf(content);
   const contentLocale = options.contentLocale ?? defaultLocale;

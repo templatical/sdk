@@ -5,6 +5,7 @@ import type { TemplateContent } from "@templatical/types";
 import { flagValue, type ParsedArgs } from "../args";
 import { emit, note } from "../output";
 import {
+  currentTemplate,
   EXIT,
   InvalidTemplateError,
   readTemplateFile,
@@ -45,7 +46,7 @@ export async function runRender(args: ParsedArgs): Promise<number> {
     );
   }
 
-  const content = data as TemplateContent;
+  const content = currentTemplate(data, file) as TemplateContent;
   const mjml = await renderToMjml(content, {
     locale,
     ...customBlockRenderOptions(definitions),

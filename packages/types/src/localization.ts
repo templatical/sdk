@@ -507,6 +507,7 @@ export function resolveLocale(
   }
   settings.locale = locale;
   return {
+    schemaVersion: content.schemaVersion,
     blocks: project(content.blocks),
     settings: settings as unknown as TemplateSettings,
   };
@@ -837,5 +838,9 @@ export function rebaseDefaultLocale(
   settings.locales = content.settings.locales!.map((tag) =>
     tag === locale ? previous : tag,
   );
-  return { blocks: walk(content.blocks), settings };
+  return {
+    schemaVersion: content.schemaVersion,
+    blocks: walk(content.blocks),
+    settings,
+  };
 }

@@ -1,0 +1,238 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseArgs } from "../src/cli/args";
+import { setJsonMode } from "../src/cli/output";
+import { runMigrate } from "../src/cli/commands/migrate";
+import { runValidate } from "../src/cli/commands/validate";
+import { runEdit } from "../src/cli/commands/edit";
+import {
+  currentTemplate,
+  InvalidTemplateError,
+  UsageError,
+} from "../src/cli/io";
+import { main } from "../src/bin";
+import { validateTemplate } from "../src/validate";
+
+const pad = { top: 0, right: 0, bottom: 0, left: 0 };
+const BLOCKS = [
+  {
+    id: "title_1",
+    type: "title",
+    content: "Hello",
+    level: 1,
+    textAlign: "left",
+    styles: { padding: pad },
+  },
+];
+const SETTINGS = {
+  width: 600,
+  backgroundColor: "#ffffff",
+  textColor: "#111111",
+  fontFamily: "Arial, sans-serif",
+  linkUnderline: true,
+  locale: "en",
+};
+
+let dir: string;
+let stdout: string[];
+let stderr: string[];
+
+function write(name: string, value: unknown): string {
+  const file = join(dir, name);
+  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+  return file;
+}
+
+function read(file: string): unknown {
+  return JSON.parse(readFileSync(file, "utf8"));
+}
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "tt-migrate-"));
+  stdout = [];
+  stderr = [];
+  vi.spyOn(process.stdout, "write").mockImplementation((c) => {
+    stdout.push(String(c));
+    return true;
+  });
+  vi.spyOn(process.stderr, "write").mockImplementation((c) => {
+    stderr.push(String(c));
+    return true;
+  });
+});
+
+afterEach(() => {
+  setJsonMode(false);
+  vi.restoreAllMocks();
+});
+
+describe("templatical migrate", () => {
+  it("prints a template stored without schemaVersion at the current one, and leaves the file alone", () => {
+    const file = write("t.json", { blocks: BLOCKS, settings: SETTINGS });
+    setJsonMode(true);
+
+    expect(runMigrate(parseArgs(["migrate", file]))).toBe(0);
+
+    expect(JSON.parse(stdout.join(""))).toEqual({
+      from: 0,
+      to: 1,
+      migrated: true,
+      content: { schemaVersion: 1, blocks: BLOCKS, settings: SETTINGS },
+    });
+    expect(read(file)).toEqual({ blocks: BLOCKS, settings: SETTINGS });
+  });
+
+  it("writes the migrated template with --write", () => {
+    const file = write("t.json", { blocks: BLOCKS, settings: SETTINGS });
+
+    expect(runMigrate(parseArgs(["migrate", file, "--write"]))).toBe(0);
+
+    expect(read(file)).toEqual({
+      schemaVersion: 1,
+      blocks: BLOCKS,
+      settings: SETTINGS,
+    });
+    expect(stdout.join("")).toBe(
+      `Migrated ${file} from schemaVersion 0 to 1\n`,
+    );
+  });
+
+  it("writes nothing for a template already current", () => {
+    const current = { schemaVersion: 1, blocks: BLOCKS, settings: SETTINGS };
+    const file = write("t.json", current);
+    const before = readFileSync(file, "utf8");
+    setJsonMode(true);
+
+    expect(runMigrate(parseArgs(["migrate", file, "--write"]))).toBe(0);
+
+    expect(JSON.parse(stdout.join(""))).toEqual({
+      from: 1,
+      to: 1,
+      migrated: false,
+    });
+    expect(readFileSync(file, "utf8")).toBe(before);
+  });
+
+  it("refuses a template a newer SDK wrote (exit 1 via InvalidTemplateError)", () => {
+    const file = write("t.json", {
+      schemaVersion: 2,
+      blocks: BLOCKS,
+      settings: SETTINGS,
+    });
+
+    expect(() => runMigrate(parseArgs(["migrate", file]))).toThrow(
+      new InvalidTemplateError(
+        `${file}: [Templatical] This template has schemaVersion 2, but this SDK reads up to 1. Upgrade @templatical packages to open it.`,
+      ),
+    );
+  });
+
+  it("refuses JSON that isn't template content", () => {
+    const file = write("t.json", { settings: SETTINGS });
+    expect(() => runMigrate(parseArgs(["migrate", file]))).toThrow(
+      InvalidTemplateError,
+    );
+  });
+
+  it("needs a file", () => {
+    expect(() => runMigrate(parseArgs(["migrate"]))).toThrow(UsageError);
+  });
+});
+
+describe("schemaVersion in validate and edit", () => {
+  it("validates a template stored without schemaVersion and says it was read as current", async () => {
+    const file = write("t.json", { blocks: BLOCKS, settings: SETTINGS });
+    setJsonMode(true);
+
+    expect(await runValidate(parseArgs(["validate", file]))).toBe(0);
+
+    expect(JSON.parse(stdout.join(""))).toMatchObject({
+      valid: true,
+      migratedFrom: 0,
+    });
+    expect(stderr.join("")).toContain(
+      `${file} is stored at schemaVersion 0; it was read as 1. Run \`templatical migrate ${file} --write\` to store it.`,
+    );
+  });
+
+  it("says nothing about the version of a current template", async () => {
+    const file = write("t.json", {
+      schemaVersion: 1,
+      blocks: BLOCKS,
+      settings: SETTINGS,
+    });
+    setJsonMode(true);
+
+    expect(await runValidate(parseArgs(["validate", file]))).toBe(0);
+
+    expect(JSON.parse(stdout.join(""))).not.toHaveProperty("migratedFrom");
+    expect(stderr.join("")).not.toContain("schemaVersion");
+  });
+
+  it("reports a newer or malformed schemaVersion as a structural error", () => {
+    expect(
+      validateTemplate({ schemaVersion: 2, blocks: [], settings: SETTINGS }),
+    ).toEqual({
+      valid: false,
+      errors: [
+        "schemaVersion 2 is newer than this tool reads (up to 1); upgrade @templatical/template-tools",
+      ],
+    });
+    expect(
+      validateTemplate({ schemaVersion: "1", blocks: [], settings: SETTINGS })
+        .errors,
+    ).toEqual(["schemaVersion must be a non-negative integer"]);
+  });
+
+  it("edit writes the template at the current version", () => {
+    const file = write("t.json", { blocks: BLOCKS, settings: SETTINGS });
+
+    expect(
+      runEdit(
+        parseArgs([
+          "edit",
+          file,
+          "--op",
+          '{"op":"updateBlock","blockId":"title_1","set":{"content":"Hi"}}',
+        ]),
+      ),
+    ).toBe(0);
+
+    expect(read(file)).toMatchObject({
+      schemaVersion: 1,
+      blocks: [{ id: "title_1", content: "Hi" }],
+    });
+  });
+});
+
+describe("migrate through the CLI entry point", () => {
+  it("dispatches migrate from main()", async () => {
+    const file = write("t.json", { blocks: BLOCKS, settings: SETTINGS });
+    expect(await main(["migrate", file, "--write"])).toBe(0);
+    expect(read(file)).toMatchObject({ schemaVersion: 1 });
+  });
+
+  it("says a current file needs nothing written", () => {
+    const file = write("t.json", {
+      schemaVersion: 1,
+      blocks: BLOCKS,
+      settings: SETTINGS,
+    });
+    expect(runMigrate(parseArgs(["migrate", file, "--write"]))).toBe(0);
+    expect(stdout.join("")).toBe(
+      `${file} is already at schemaVersion 1; nothing written\n`,
+    );
+  });
+
+  it("reads a newer file in memory as an invalid template", () => {
+    expect(() =>
+      currentTemplate({ schemaVersion: 4, blocks: [] }, "x.json"),
+    ).toThrow(
+      new InvalidTemplateError(
+        "x.json: [Templatical] This template has schemaVersion 4, but this SDK reads up to 1. Upgrade @templatical packages to open it.",
+      ),
+    );
+  });
+});
