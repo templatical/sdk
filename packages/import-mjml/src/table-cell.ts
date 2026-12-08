@@ -68,9 +68,13 @@ export function tableCellText(
   cell: Element,
 ): { text: string; markupDropped: boolean } {
   const $cell = $(cell).clone() as Cheerio<Element>;
+  // A token stands in as a placeholder while the text around it is
+  // normalized, so whitespace inside it (a quoted default) survives.
+  const tokenValues: string[] = [];
   for (const attribute of MERGE_TAG_ATTRIBUTES) {
     $cell.find(`[${attribute}]`).each((_, el) => {
-      $(el).text($(el).attr(attribute) ?? "");
+      tokenValues.push($(el).attr(attribute) ?? "");
+      $(el).text(`\uE000${tokenValues.length - 1}\uE001`);
     });
   }
   const tokens = MERGE_TAG_ATTRIBUTES.map((a) => `[${a}]`).join(",");
@@ -84,6 +88,9 @@ export function tableCellText(
   const text = $cell
     .text()
     .replace(/[ \t\r\n]+/g, " ")
-    .replace(/^ | $/g, "");
+    .replace(/^ | $/g, "")
+    .replace(/\uE000(\d+)\uE001/g, (match, index: string) =>
+      Number(index) < tokenValues.length ? tokenValues[Number(index)] : match,
+    );
   return { text, markupDropped };
 }

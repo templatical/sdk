@@ -687,6 +687,17 @@ describe("mj-table", () => {
     });
   });
 
+  it("keeps a merge tag's own whitespace while collapsing the text around it", () => {
+    const { result } = convert(
+      `<mj-table><tr><td>Hi   <span data-merge-tag="{{ name | default: 'A  B' }}">Name</span></td></tr></mj-table>`,
+      "mj-table",
+    );
+    const block = result.block as TableBlock;
+    expect(block.rows[0].cells[0].content).toBe(
+      "Hi {{ name | default: 'A  B' }}",
+    );
+  });
+
   it("decodes character references once, so the renderer's escape is the only one", () => {
     const { result } = convert(
       "<mj-table><tr><td>a &lt; b &amp; c</td><td>{{ price }}</td></tr></mj-table>",
