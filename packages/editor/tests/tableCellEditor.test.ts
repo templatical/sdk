@@ -201,6 +201,22 @@ describe('TableCellEditor', () => {
     ).toBeFalsy();
   });
 
+  it('gives pasted lines the formatting at the caret', async () => {
+    const { editor, writes } = await mountCell('<strong>AB</strong>');
+    editor.commands.setTextSelection(1);
+    const event = {
+      clipboardData: {
+        types: ['text/plain'],
+        getData: (type: string) => (type === 'text/plain' ? 'x\ny' : ''),
+      },
+    } as unknown as ClipboardEvent;
+    editor.view.someProp('handlePaste', (f) =>
+      f(editor.view, event, editor.state.doc.slice(0, 0)),
+    );
+    await flushPromises();
+    expect(writes.at(-1)).toBe('<strong>Ax<br>yB</strong>');
+  });
+
   it('brings pasted HTML to what a cell holds', async () => {
     const { editor } = await mountCell('A');
     expect(

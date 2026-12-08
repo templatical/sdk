@@ -57,6 +57,19 @@ function walkLocalizedChildren(block: Record<string, unknown>): void {
     if (!isRecord(layer) || !isRecord(layer.set)) continue;
     for (const [path, value] of Object.entries(layer.set)) {
       if (path !== "children" && !path.startsWith("children.")) continue;
+      // A path into a table below the children (`children.tb1.rows.r1…`)
+      // overrides one of its fields.
+      const segments = path.split(".");
+      const rows = segments.indexOf("rows");
+      if (rows > 0) {
+        migrateTableOverride(
+          layer.set,
+          path,
+          segments.slice(rows).join("."),
+          value,
+        );
+        continue;
+      }
       if (!Array.isArray(value)) {
         walkBlocks([value]);
         continue;
@@ -106,19 +119,33 @@ function migrateTable(table: Record<string, unknown>): void {
     }
     if (isRecord(layer.set)) {
       for (const [path, value] of Object.entries(layer.set)) {
-        if (CELL_CONTENT_PATH.test(path)) {
-          if (typeof value === "string") layer.set[path] = cellHtml(value);
-        } else if (path === "rows") {
-          for (const row of asArray(value)) migrateRow(row);
-        } else if (/^rows\.[^.]+$/.test(path)) {
-          migrateRow(value);
-        } else if (/^rows\.[^.]+\.cells$/.test(path)) {
-          for (const cell of asArray(value)) migrateCell(cell);
-        } else if (/^rows\.[^.]+\.cells\.[^.]+$/.test(path)) {
-          migrateCell(value);
-        }
+        migrateTableOverride(layer.set, path, path, value);
       }
     }
+  }
+}
+
+/**
+ * Convert a language override of a table field: `tablePath` is the override's
+ * path from the table (`rows`, `rows.r1.cells.c1.content`, …), `key` its key
+ * in `set`.
+ */
+function migrateTableOverride(
+  set: Record<string, unknown>,
+  key: string,
+  tablePath: string,
+  value: unknown,
+): void {
+  if (CELL_CONTENT_PATH.test(tablePath)) {
+    if (typeof value === "string") set[key] = cellHtml(value);
+  } else if (tablePath === "rows") {
+    for (const row of asArray(value)) migrateRow(row);
+  } else if (/^rows\.[^.]+$/.test(tablePath)) {
+    migrateRow(value);
+  } else if (/^rows\.[^.]+\.cells$/.test(tablePath)) {
+    for (const cell of asArray(value)) migrateCell(cell);
+  } else if (/^rows\.[^.]+\.cells\.[^.]+$/.test(tablePath)) {
+    migrateCell(value);
   }
 }
 

@@ -520,10 +520,14 @@ describe("applying a fix after the content changed", () => {
     lint.destroy();
   });
 
-  it("applies a current issue's fix without relinting", async () => {
+  it("relints for an edit made in the same task as the fix", async () => {
     const { mock, content, updateBlock, lint } = await open(() => true);
-    lint.applyFix(lint.issues.value[0]);
-    expect(mock.lintTemplate).toHaveBeenCalledTimes(1);
+    const stale = lint.issues.value[0];
+    content.value.blocks[0] = { id: "b1", type: "paragraph", content: "now" } as never;
+
+    lint.applyFix(stale);
+
+    expect(mock.lintTemplate).toHaveBeenCalledTimes(2);
     expect(updateBlock).toHaveBeenCalledExactlyOnceWith("b1", {
       snapshot: JSON.stringify(content.value.blocks),
     });

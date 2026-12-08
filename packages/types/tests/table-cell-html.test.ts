@@ -116,11 +116,32 @@ describe("toTableCellHtml", () => {
   });
 
   it.each([
-    ["a comparison without spaces", "<b>{% if a<b %}Yes{% endif %}</b>", "<b>{% if a<b %}Yes{% endif %}</b>"],
+    [
+      "a comparison without spaces",
+      "<b>{% if a<b %}Yes{% endif %}</b>",
+      "<b>{% if a<b %}Yes{% endif %}</b>",
+    ],
     ["a merge tag with a <", "x {{ a<b }} y", "x {{ a<b }} y"],
-    ["a comment token", "{# <i>note</i> #}<i>z</i>", "{# <i>note</i> #}<i>z</i>"],
+    [
+      "a comment token",
+      "{# <i>note</i> #}<i>z</i>",
+      "{# <i>note</i> #}<i>z</i>",
+    ],
   ])("keeps %s inside its token as text", (_name, input, expected) => {
-    expect(toTableCellHtml(input)).toEqual({ html: expected, flattened: false });
+    expect(toTableCellHtml(input)).toEqual({
+      html: expected,
+      flattened: false,
+    });
+  });
+
+  it("checks a tag that closes inside a token like any other", () => {
+    expect(toTableCellHtml("{# <img src=x onerror=alert(1)> #}")).toEqual({
+      html: "{#  #}",
+      flattened: true,
+    });
+    expect(
+      toTableCellHtml('{{ <a href="javascript:alert(1)">x</a> }}'),
+    ).toEqual({ html: "{{ <a>x</a> }}", flattened: true });
   });
 
   it("reads tags normally after a token opener that never closes", () => {
@@ -142,8 +163,12 @@ describe("toTableCellHtml", () => {
   });
 
   it("keeps an unstyled wrapper, an empty style and a styled span lossless", () => {
-    expect(toTableCellHtml('<p style=" ">x <b>y</b></p>').flattened).toBe(false);
-    expect(toTableCellHtml('<span style="color:red">r</span>').flattened).toBe(false);
+    expect(toTableCellHtml('<p style=" ">x <b>y</b></p>').flattened).toBe(
+      false,
+    );
+    expect(toTableCellHtml('<span style="color:red">r</span>').flattened).toBe(
+      false,
+    );
   });
 
   it("drops a stray closing tag of a dropped element", () => {
@@ -173,6 +198,10 @@ describe("toTableCellHtml", () => {
     ],
     ["unclosed token openers", (n: number) => "{{ <b>".repeat(n)],
     ["closed tokens", (n: number) => "{% a<b %}x".repeat(n)],
+    [
+      "unclosed tags inside one token",
+      (n: number) => "{{ " + "<a".repeat(n) + " }}",
+    ],
   ])("runs in linear time on %s", (_name, build) => {
     expectLinear((n) => {
       const input = build(n);

@@ -308,6 +308,26 @@ describe("TableBlock", () => {
     host.remove();
   });
 
+  it("returns focus to the cell in the right row when cell ids repeat across rows", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const wrapper = mountTable(
+      createTableBlock([
+        { id: "r1", cells: [{ id: "c1", content: "first" }] },
+        { id: "r2", cells: [{ id: "c1", content: "second" }] },
+      ]),
+      { selectBlock: vi.fn(), updateBlock: vi.fn() },
+      host,
+    );
+    await wrapper.findAll("td")[1].trigger("click");
+    await settle();
+    wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("move", 1);
+    await settle();
+    expect(document.activeElement).toBe(wrapper.findAll("td")[1].element);
+    wrapper.unmount();
+    host.remove();
+  });
+
   it("ends the edit on done, and when the edited cell is removed", async () => {
     const block = twoByTwo();
     const wrapper = mountTable(block, {

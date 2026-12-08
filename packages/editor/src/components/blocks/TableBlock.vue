@@ -133,7 +133,10 @@ function moveFrom(rowId: string, cellId: string, step: 1 | -1): void {
     const cell = [
       ...(tableRef.value?.querySelectorAll<HTMLElement>("[data-cell-id]") ??
         []),
-    ].find((element) => element.dataset.cellId === cellId);
+    ].find(
+      (element) =>
+        element.dataset.rowId === rowId && element.dataset.cellId === cellId,
+    );
     cell?.focus();
   });
 }
@@ -168,6 +171,7 @@ function writeCell(rowId: string, cellId: string, content: string): void {
             v-for="cell in headerRow.cells"
             :key="cell.id"
             :data-cell-id="cell.id"
+            :data-row-id="headerRow.id"
             header
             :content="cell.content ?? ''"
             :cell-style="headerCellStyle"
@@ -185,6 +189,7 @@ function writeCell(rowId: string, cellId: string, content: string): void {
             v-for="cell in row.cells"
             :key="cell.id"
             :data-cell-id="cell.id"
+            :data-row-id="row.id"
             :header="false"
             :content="cell.content ?? ''"
             :cell-style="cellStyle"

@@ -81,8 +81,9 @@ const TOKEN_DELIMITERS: readonly (readonly [string, string])[] = [
 ];
 
 /**
- * The `[start, end)` spans of closed tokens, in order. A `<` inside one, as in
- * `{% if a<b %}`, is text a send-time engine reads, never a tag.
+ * The `[start, end)` spans of closed tokens, in order. A `<` inside one that
+ * no `>` closes before the token ends, as in `{% if a<b %}`, is text a
+ * send-time engine reads, never a tag.
  */
 function tokenSpans(html: string): [number, number][] {
   const spans: [number, number][] = [];
@@ -160,6 +161,11 @@ export function toTableCellHtml(html: string): TableCellHtml {
   /** A `<` kept as text is last in `out`, and the next write must not open a tag with it. */
   let bareLt = false;
   const tokens = tokenSpans(html);
+  /** The index of the next `>` at or after each position, or -1. */
+  const nextGt = new Int32Array(html.length + 1).fill(-1);
+  for (let at = html.length - 1; at >= 0; at--) {
+    nextGt[at] = html[at] === ">" ? at : nextGt[at + 1];
+  }
   let token = 0;
   let i = 0;
 
@@ -183,11 +189,10 @@ export function toTableCellHtml(html: string): TableCellHtml {
   while (i < html.length) {
     const lt = html.indexOf("<", i);
     while (token < tokens.length && tokens[token][1] <= lt) token++;
-    if (lt !== -1 && token < tokens.length && tokens[token][0] < lt) {
-      write(html.slice(i, tokens[token][1]));
-      i = tokens[token][1];
-      continue;
-    }
+    const tokenEnd =
+      lt !== -1 && token < tokens.length && tokens[token][0] < lt
+        ? tokens[token][1]
+        : -1;
     const text = lt === -1 ? html.slice(i) : html.slice(i, lt);
     if (text !== "") {
       // Whitespace between block elements is source formatting, not content.
@@ -203,6 +208,17 @@ export function toTableCellHtml(html: string): TableCellHtml {
 
     const closing = html[lt + 1] === "/";
     const { name, end: nameEnd } = tagNameAt(html, lt + (closing ? 2 : 1));
+    // Inside a token, a `<` with no `>` before the token ends is text a
+    // send-time engine reads (`{% if a<b %}`). A tag that does end inside the
+    // token goes through the same checks as any other.
+    if (
+      tokenEnd !== -1 &&
+      (nextGt[nameEnd] === -1 || nextGt[nameEnd] >= tokenEnd)
+    ) {
+      write("<");
+      i = lt + 1;
+      continue;
+    }
     // A `<` that starts no tag is text, kept as written as in a paragraph:
     // a token such as `{% if a < b %}` must reach a send-time engine intact.
     if (name === "" || !/^[a-z]/.test(name)) {

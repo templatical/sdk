@@ -134,12 +134,16 @@ const {
           if (!data || data.types.includes("text/html")) return false;
           const text = data.getData("text/plain").replace(/\r\n?/g, "\n");
           if (!text.includes("\n")) return false;
-          const { schema, selection } = view.state;
+          const { schema, selection, storedMarks } = view.state;
+          // The pasted text takes the formatting at the caret, as typing does.
+          const marks = storedMarks ?? selection.$from.marks();
           const nodes = text
             .split("\n")
             .flatMap((line, index) => [
-              ...(index > 0 ? [schema.nodes.hardBreak.create()] : []),
-              ...(line ? [schema.text(line)] : []),
+              ...(index > 0
+                ? [schema.nodes.hardBreak.create(null, null, marks)]
+                : []),
+              ...(line ? [schema.text(line, marks)] : []),
             ]);
           view.dispatch(
             view.state.tr
