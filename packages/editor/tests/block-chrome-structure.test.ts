@@ -824,10 +824,23 @@ describe("preview-mode visibility gate", () => {
       ".tpl-preview-mode .tpl-block-hidden-overlay",
       ".tpl-preview-mode .tpl-condition-toggle",
       ".tpl-preview-mode .tpl-comment-indicator",
-      ".tpl-preview-mode .tpl-collab-lock",
+      ".tpl-preview-mode .tpl-block-lock",
       ".tpl-preview-mode .tpl-block-issue-badge",
     ]);
     expect(match![2].trim()).toBe("display: none;");
+    // A selector naming a class no component renders hides nothing: a
+    // collaborator's lock outline showed in every preview that way.
+    const components = [
+      read("components/blocks/BlockWrapper.vue"),
+      read("components/canvas/BlockIssueBadge.vue"),
+    ].join("\n");
+    for (const selector of selectors) {
+      const className = selector.replace(".tpl-preview-mode .", "");
+      expect(
+        new RegExp(`class="[^"]*\\b${className}\\b`).test(components),
+        className,
+      ).toBe(true);
+    }
   });
 });
 
