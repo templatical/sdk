@@ -646,6 +646,7 @@ describe("mj-table", () => {
          <tr><td>One<i>Two</i><span>Three</span><code>Four</code></td><td>x</td></tr>
          <tr><td>H<big>2</big>O</td><td>a<nobr>b</nobr><acronym>c</acronym></td></tr>
          <tr><td><output>Total</output>:</td><td>long<wbr>word <ruby>漢<rp>(</rp><rt>kan</rt><rp>)</rp></ruby></td></tr>
+         <tr><td><ruby><rb>漢</rb><rtc><rt>kan</rt></rtc></ruby>字</td><td><button>Buy</button>:</td></tr>
        </mj-table>`,
       "mj-table",
     );
@@ -658,6 +659,7 @@ describe("mj-table", () => {
       ["OneTwoThreeFour", "x"],
       ["H2O", "abc"],
       ["Total:", "longword 漢(kan)"],
+      ["漢kan字", "Buy:"],
     ]);
   });
 

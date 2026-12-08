@@ -663,6 +663,14 @@ describe("table inference", () => {
     });
   });
 
+  it("joins the text of inline ruby containers in a cell", () => {
+    const { result } = convert(
+      "<table><tr><td><ruby><rb>漢</rb><rtc><rt>kan</rt></rtc></ruby>字</td></tr></table>",
+    );
+    const block = result.block as TableBlock;
+    expect(block.rows[0].cells.map((c) => c.content)).toEqual(["漢kan字"]);
+  });
+
   it("keeps head, body and foot rows in order and ignores a caption", () => {
     const { result } = convert(
       "<table><caption>C</caption><thead><tr><th>H</th></tr></thead><tbody><tr><td>B</td></tr></tbody><tfoot><tr><td>F</td></tr></tfoot></table>",
