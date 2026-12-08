@@ -68,6 +68,18 @@ describe("isEmptyInEmail matches the renderer", () => {
       "video with a YouTube url",
       createVideoBlock({ url: "https://youtu.be/dQw4w9WgXcQ" }),
     ],
+    [
+      "video with an upper-case YouTube url",
+      createVideoBlock({ url: "HTTPS://WWW.YOUTUBE.COM/watch?v=dQw4w9WgXcQ" }),
+    ],
+    [
+      "video with an upper-case Vimeo url",
+      createVideoBlock({ url: "https://VIMEO.COM/123456789" }),
+    ],
+    [
+      "video with a look-alike YouTube host",
+      createVideoBlock({ url: "https://notyoutube.com/watch?v=dQw4w9WgXcQ" }),
+    ],
     ["video with an unparsable url", createVideoBlock({ url: "https://x.test" })],
     ["video with a merge-tag url", createVideoBlock({ url: "{{ video }}" })],
     [
@@ -105,8 +117,8 @@ describe("isEmptyInEmail matches the renderer", () => {
 
   it("covers both outcomes", () => {
     const outcomes = cases.map(([, block]) => isEmptyInEmail(block));
-    expect(outcomes.filter(Boolean)).toHaveLength(11);
-    expect(outcomes.filter((empty) => !empty)).toHaveLength(10);
+    expect(outcomes.filter(Boolean)).toHaveLength(12);
+    expect(outcomes.filter((empty) => !empty)).toHaveLength(12);
   });
 });
 

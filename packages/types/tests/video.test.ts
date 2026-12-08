@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseVideoUrl, getVideoThumbnail } from '../src/utils/videoThumbnail';
+import { parseVideoUrl, getVideoThumbnail } from '../src/video';
 
 describe('parseVideoUrl', () => {
   describe('YouTube', () => {
@@ -96,6 +96,15 @@ describe('parseVideoUrl', () => {
       expect(result.videoId).toBeNull();
     });
 
+    it('returns unknown for a null or undefined url', () => {
+      expect(parseVideoUrl(null)).toEqual({
+        platform: 'unknown',
+        videoId: null,
+        thumbnailUrl: null,
+      });
+      expect(parseVideoUrl(undefined).platform).toBe('unknown');
+    });
+
     it('returns unknown for random text', () => {
       const result = parseVideoUrl('not a url');
       expect(result.platform).toBe('unknown');
@@ -129,11 +138,66 @@ describe('getVideoThumbnail', () => {
     expect(result).toBeNull();
   });
 
+  it('returns the YouTube thumbnail for an upper-case address-bar url', () => {
+    expect(
+      getVideoThumbnail('HTTPS://WWW.YOUTUBE.COM/watch?v=dQw4w9WgXcQ'),
+    ).toBe('https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg');
+  });
+
+  it('returns null for a null url without custom thumbnail', () => {
+    expect(getVideoThumbnail(null)).toBeNull();
+  });
+
   it('prefers custom thumbnail over auto-detected', () => {
     const result = getVideoThumbnail(
       'https://youtube.com/watch?v=abc',
       'https://my-cdn.com/custom.png',
     );
     expect(result).toBe('https://my-cdn.com/custom.png');
+  });
+});
+
+describe('parseVideoUrl host validation', () => {
+  const UNKNOWN = { platform: 'unknown', videoId: null, thumbnailUrl: null };
+
+  it.each([
+    'https://notyoutube.com/watch?v=dQw4w9WgXcQ',
+    'https://youtube.com.evil.test/watch?v=dQw4w9WgXcQ',
+    'https://evil.test/youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://evil.test/?u=youtu.be/dQw4w9WgXcQ',
+    'https://notyoutu.be/dQw4w9WgXcQ',
+    'https://notvimeo.com/123456789',
+    'https://evil.test/vimeo.com/123456789',
+    'ftp://youtube.com/watch?v=dQw4w9WgXcQ',
+    'javascript:youtube.com/watch?v=dQw4w9WgXcQ',
+  ])('returns unknown for %s', (url) => {
+    expect(parseVideoUrl(url)).toEqual(UNKNOWN);
+  });
+
+  it.each([
+    ['www.youtube.com/watch?v=dQw4w9WgXcQ', 'youtube', 'dQw4w9WgXcQ'],
+    ['https://m.youtube.com/watch?v=dQw4w9WgXcQ', 'youtube', 'dQw4w9WgXcQ'],
+    ['https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=x', 'youtube', 'dQw4w9WgXcQ'],
+    ['https://www.youtube.com/watch?feature=share&v=dQw4w9WgXcQ', 'youtube', 'dQw4w9WgXcQ'],
+    ['https://youtu.be/dQw4w9WgXcQ?t=42', 'youtube', 'dQw4w9WgXcQ'],
+    ['https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', 'youtube', 'dQw4w9WgXcQ'],
+    ['https://player.vimeo.com/video/123456789', 'vimeo', '123456789'],
+    ['https://vimeo.com/123456789/abcdef0123', 'vimeo', '123456789'],
+    ['  https://vimeo.com/123456789  ', 'vimeo', '123456789'],
+  ])('reads %s', (url, platform, videoId) => {
+    const result = parseVideoUrl(url);
+    expect(result.platform).toBe(platform);
+    expect(result.videoId).toBe(videoId);
+  });
+
+  it.each([
+    'https://www.youtube.com/watch?v=short',
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQextra',
+    'https://www.youtube.com/channel/UCdQw4w9WgXcQ',
+    'https://www.youtube-nocookie.com/shorts/dQw4w9WgXcQ',
+    'https://vimeo.com/channels/staff',
+    '{{ video }}',
+  ])('returns unknown for the unsupported form %s', (url) => {
+    expect(parseVideoUrl(url)).toEqual(UNKNOWN);
   });
 });

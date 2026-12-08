@@ -5,11 +5,10 @@ import type {
   VideoBlock as VideoBlockType,
   ViewportSize,
 } from "@templatical/types";
-import { getVideoThumbnail } from "../../utils/videoThumbnail";
 import { isEmptyInEmail } from "../../utils/emptyInEmail";
 import { usePreviewSurface } from "../../composables/usePreviewSurface";
 import { useResolvedImageSrc } from "../../composables/useImageUrlResolver";
-import { containsMergeTag } from "@templatical/types";
+import { containsMergeTag, getVideoThumbnail } from "@templatical/types";
 import MergeTagPreviewText from "../MergeTagPreviewText.vue";
 import { Video } from "@lucide/vue";
 import { computed } from "vue";
