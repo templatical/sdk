@@ -45,6 +45,8 @@ import {
 } from "../../keys";
 import { isMatchImageHero, matchImageBoxWidth } from "../../utils/imageRoom";
 import { readableTextColor } from "../../utils/readableTextColor";
+import { isEmptyInEmail } from "../../utils/emptyInEmail";
+import { usePreviewSurface } from "../../composables/usePreviewSurface";
 
 const props = defineProps<{
   block: Block;
@@ -152,10 +154,16 @@ const isLocaleHidden = computed(
       props.block.l10n?.[editor.activeLocale.value]?.hidden
     ),
 );
+// A block the email skips for its content (an image with no src, a menu with no
+// items) is dropped whole on any preview surface, padding and background too:
+// the renderer emits nothing for it. Read from the surface, so a section child
+// in the test-email dialog collapses while the editor itself is editing.
+const isPreviewSurface = usePreviewSurface();
 const isHiddenInPreview = computed(
   () =>
-    props.previewMode === true &&
-    (isHiddenOnViewport.value || isLocaleHidden.value),
+    (props.previewMode === true &&
+      (isHiddenOnViewport.value || isLocaleHidden.value)) ||
+    (isPreviewSurface.value && isEmptyInEmail(display.value)),
 );
 
 const hiddenLabel = computed(() => {

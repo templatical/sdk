@@ -112,7 +112,7 @@ function onCellBlur(rowId: string, cellId: string, event: FocusEvent): void {
 </script>
 
 <template>
-  <div class="tpl:w-full">
+  <div v-if="hasRows || !readOnly" class="tpl:w-full">
     <table v-if="hasRows" :style="tableStyle" class="tpl-table-editable">
       <thead v-if="headerRow">
         <tr>
@@ -166,8 +166,9 @@ function onCellBlur(rowId: string, cellId: string, event: FocusEvent): void {
   min-width: calc(2 * var(--tpl-base-size));
 }
 
-.tpl-table-editable :deep(th[contenteditable]:empty::before),
-.tpl-table-editable :deep(td[contenteditable]:empty::before) {
+/* Editable cells only: a read-only surface shows an empty cell as the email does. */
+.tpl-table-editable :deep(th[contenteditable="true"]:empty::before),
+.tpl-table-editable :deep(td[contenteditable="true"]:empty::before) {
   content: attr(data-placeholder);
   color: var(--tpl-text-dim);
   pointer-events: none;
