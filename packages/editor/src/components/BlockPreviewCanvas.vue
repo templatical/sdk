@@ -5,15 +5,16 @@ import DividerBlock from "./blocks/DividerBlock.vue";
 import HtmlBlock from "./blocks/HtmlBlock.vue";
 import ImageBlock from "./blocks/ImageBlock.vue";
 import MenuBlock from "./blocks/MenuBlock.vue";
-import PreviewSectionBlock from "./blocks/PreviewSectionBlock.vue";
 import SocialIconsBlock from "./blocks/SocialIconsBlock.vue";
 import SpacerBlock from "./blocks/SpacerBlock.vue";
 import TableBlock from "./blocks/TableBlock.vue";
 import TitleBlock from "./blocks/TitleBlock.vue";
 import ParagraphBlock from "./blocks/ParagraphBlock.vue";
+import SectionBlock from "./blocks/SectionBlock.vue";
 import VideoBlock from "./blocks/VideoBlock.vue";
 import WrapperBlock from "./blocks/WrapperBlock.vue";
 import {
+  APPLIES_CONDITION_FILTER_KEY,
   BLOCK_REGISTRY_KEY,
   CONDITION_PREVIEW_KEY,
   EDITOR_KEY,
@@ -118,6 +119,12 @@ provide(
   SHOWS_RESOLVED_PREVIEW_KEY,
   computed(() => props.showsResolved),
 );
+// Section children filter through this key, so they follow this surface's
+// rule rather than the editor's (the test-email dialog has its own resolver).
+provide(
+  APPLIES_CONDITION_FILTER_KEY,
+  computed(() => props.applyConditionFilter),
+);
 
 /**
  * Blocks a display condition currently excludes, so a preview never shows
@@ -221,7 +228,7 @@ const emailBackground = computed(
 const stageWidth = computed(() => frameWidth.value + EMAIL_GUTTER * 2);
 
 const previewComponentMap: Record<string, Component> = {
-  section: PreviewSectionBlock,
+  section: SectionBlock,
   title: TitleBlock,
   paragraph: ParagraphBlock,
   image: ImageBlock,
@@ -283,6 +290,7 @@ function previewBlockStyle(block: Block): Record<string, string> {
          what every viewport assertion measures. -->
     <div
       data-testid="block-preview-canvas"
+      class="tpl-preview-mode"
       :lang="contentLang"
       :dir="contentDir"
       :style="{

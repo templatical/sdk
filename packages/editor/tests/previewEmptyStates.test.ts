@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { computed, h, ref } from "vue";
+import { VueDraggable } from "vue-draggable-plus";
 import { RenderContext, renderBlock } from "@templatical/renderer";
 import {
   createDefaultTemplateContent,
@@ -32,7 +33,6 @@ import SocialIconsBlock from "../src/components/blocks/SocialIconsBlock.vue";
 import SpacerBlock from "../src/components/blocks/SpacerBlock.vue";
 import BlockWrapper from "../src/components/blocks/BlockWrapper.vue";
 import BlockPreviewCanvas from "../src/components/BlockPreviewCanvas.vue";
-import PreviewSectionBlock from "../src/components/blocks/PreviewSectionBlock.vue";
 import Editor from "../src/Editor.vue";
 import { useFonts } from "../src/composables";
 import { loadTranslations } from "../src/i18n";
@@ -299,15 +299,22 @@ describe("preview surfaces drop a block the email skips, padding included", () =
   });
 });
 
-describe("PreviewSectionBlock column placeholder", () => {
+describe("section column placeholder in a preview", () => {
   function columns(children: Block[][]): HTMLElement[] {
     const section = createSectionBlock({ columns: "2", children });
-    const wrapper = mountEditor(PreviewSectionBlock, {
-      props: { block: section, viewport: "desktop" },
-      provides: { [TRANSLATIONS_KEY]: enTranslations },
+    const content = createDefaultTemplateContent();
+    content.blocks = [section];
+    const wrapper = mountEditor(BlockPreviewCanvas, {
+      props: { blocks: [section] },
+      provides: {
+        [EDITOR_KEY]: { content: ref(content), state: {} },
+        [TRANSLATIONS_KEY]: enTranslations,
+      },
     } as never);
-    const row = wrapper.element.firstElementChild as HTMLElement;
-    return Array.from(row.children) as HTMLElement[];
+    // The section's column lists; the preview canvas has none of its own.
+    return wrapper
+      .findAllComponents(VueDraggable)
+      .map((list) => list.element as HTMLElement);
   }
 
   it("gives a column left with nothing the email's 34px placeholder, and a kept block none", () => {
@@ -315,9 +322,9 @@ describe("PreviewSectionBlock column placeholder", () => {
       [createImageBlock({ src: "" })],
       [createSpacerBlock({ height: 8 })],
     ]);
-    expect(skipped!.children).toHaveLength(0);
+    expect(skipped!.querySelectorAll(".tpl-block")).toHaveLength(0);
     expect(skipped!.classList.contains("tpl:min-h-[34px]")).toBe(true);
-    expect(kept!.children).toHaveLength(1);
+    expect(kept!.querySelectorAll(".tpl-block")).toHaveLength(1);
     expect(kept!.classList.contains("tpl:min-h-[34px]")).toBe(false);
   });
 });
