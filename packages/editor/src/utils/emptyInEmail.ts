@@ -1,6 +1,5 @@
 import type { Block, SocialIcon } from "@templatical/types";
-import { isBlankRichText } from "@templatical/types";
-import { getVideoThumbnail } from "./videoThumbnail";
+import { getVideoThumbnail, isBlankRichText } from "@templatical/types";
 
 /**
  * Whether `@templatical/renderer` emits this social icon. A custom icon needs a

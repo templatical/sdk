@@ -78,6 +78,7 @@ Documentation for SDK version 0.65.1. Every page below is also available as raw 
 - [Collaboration](https://docs.templatical.com/backend/collaboration): Live co-editing over your own backend — ordered operations, presence and block locks.
 - [Comments](https://docs.templatical.com/backend/comments): A threaded review conversation on a template, stored by a provider you implement.
 - [Connect your backend](https://docs.templatical.com/backend/): Saving, version history, comments, collaboration, saved blocks, media, test emails, rendering and AI are each one config key holding methods you implement.
+- [MCP server for agents](https://docs.templatical.com/backend/mcp): Let AI agents read and change your Templatical templates over the Model Context Protocol, with a runnable MCP server example that edits through the editor's own operation engine.
 - [Media](https://docs.templatical.com/backend/media): Back the editor's image picker with your own gallery, DAM or CMS — or use the bundled browser-local store.
 - [Rendering & Export](https://docs.templatical.com/backend/render): Turn a template into MJML or sending-ready HTML — locally, on your own backend, or with a single mjml2html endpoint.
 - [Saved Blocks](https://docs.templatical.com/backend/saved-blocks): Let users save reusable groups of blocks and insert them into other templates, backed by your own storage.

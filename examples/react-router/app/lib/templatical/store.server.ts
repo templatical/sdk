@@ -47,6 +47,31 @@ async function writeRecord(dir: string, id: string, record: unknown): Promise<vo
   await rename(temp, file);
 }
 
+/** Every record in `dir`, or none before the first write creates the folder. */
+async function readAll<T>(dir: string): Promise<T[]> {
+  let files: string[];
+  try {
+    files = await readdir(dir);
+  } catch (error) {
+    if (isMissing(error)) return [];
+    throw error;
+  }
+  const records = await Promise.all(
+    files
+      .filter((file) => file.endsWith(".json"))
+      .map((file) => readRecord<T>(dir, file.slice(0, -".json".length))),
+  );
+  return records.filter((record): record is Awaited<T> => record !== null);
+}
+
+// Strictly later than `previous`, so two saves in one millisecond still
+// differ: a caller compares updatedAt to detect a change.
+function nextTimestamp(previous: string | undefined): string {
+  const last = Date.parse(previous ?? "");
+  const now = Number.isNaN(last) ? Date.now() : Math.max(Date.now(), last + 1);
+  return new Date(now).toISOString();
+}
+
 // One change at a time per record: two patches that each read the old copy
 // would otherwise both write, and the later write would drop the other's
 // change (or bring back a record deleted in between). This holds within one
@@ -106,6 +131,13 @@ export function getTemplate(id: string): Promise<Template | null> {
   return readRecord<Template>(TEMPLATES_DIR, id);
 }
 
+/** Every template's id, name and last change, the most recently changed first. */
+export async function listTemplates(): Promise<Pick<Template, "id" | "name" | "updatedAt">[]> {
+  return (await readAll<Template>(TEMPLATES_DIR))
+    .map(({ id, name, updatedAt }) => ({ id, name, updatedAt }))
+    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+}
+
 export function updateTemplate(id: string, patch: TemplatePatch): Promise<Template | null> {
   return serialize(`templates/${id}`, async () => {
     const current = await getTemplate(id);
@@ -114,7 +146,7 @@ export function updateTemplate(id: string, patch: TemplatePatch): Promise<Templa
       ...current,
       ...(patch.name !== undefined && { name: patch.name }),
       ...(patch.content !== undefined && { content: patch.content }),
-      updatedAt: new Date().toISOString(),
+      updatedAt: nextTimestamp(current.updatedAt),
     };
     await writeRecord(TEMPLATES_DIR, id, template);
     return template;
@@ -122,21 +154,8 @@ export function updateTemplate(id: string, patch: TemplatePatch): Promise<Templa
 }
 
 export async function listSavedBlocks(params: SavedBlocksListParams = {}): Promise<SavedBlock[]> {
-  let files: string[];
-  try {
-    files = await readdir(SAVED_BLOCKS_DIR);
-  } catch (error) {
-    if (isMissing(error)) return [];
-    throw error;
-  }
-  const records = await Promise.all(
-    files
-      .filter((file) => file.endsWith(".json"))
-      .map((file) => readRecord<SavedBlock>(SAVED_BLOCKS_DIR, file.slice(0, -".json".length))),
-  );
   const search = params.search?.trim().toLowerCase();
-  return records
-    .filter((block): block is SavedBlock => block !== null)
+  return (await readAll<SavedBlock>(SAVED_BLOCKS_DIR))
     .filter((block) => !params.category || block.category === params.category)
     .filter((block) => !search || block.name.toLowerCase().includes(search))
     .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
