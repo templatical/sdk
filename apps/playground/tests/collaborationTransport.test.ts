@@ -67,12 +67,12 @@ it("carries locale locks through the client, worker and server, including unlock
   await a.templates.load("tpl");
   const joinedA = await a.collaboration.join(
     "tpl",
-    { sessionId: "a" },
+    { sessionId: "a", signal: new AbortController().signal },
     handlers(),
   );
   const joinedB = await b.collaboration.join(
     "tpl",
-    { sessionId: "b" },
+    { sessionId: "b", signal: new AbortController().signal },
     observer,
   );
   expect((await a.collaboration.acquireLock!("tpl", "t1", "de")).locale).toBe(
@@ -159,8 +159,16 @@ it("joins again after the server let a silent tab's session lapse, and receives 
   });
   await a.templates.load("lapse");
   const handlersA = spyHandlers();
-  await a.collaboration.join("lapse", { sessionId: "a" }, handlersA);
-  await b.collaboration.join("lapse", { sessionId: "b" }, spyHandlers());
+  await a.collaboration.join(
+    "lapse",
+    { sessionId: "a", signal: new AbortController().signal },
+    handlersA,
+  );
+  await b.collaboration.join(
+    "lapse",
+    { sessionId: "b", signal: new AbortController().signal },
+    spyHandlers(),
+  );
 
   // Both tabs were throttled past the TTL; the worker's sweep drops them,
   // then their next heartbeats arrive.

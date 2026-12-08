@@ -28,9 +28,8 @@ async function api(url: string, options: RequestInit = {}) {
 }
 
 // Server-sent events carry the other sessions' changes, one subscription per
-// template. `cancel` ends a join still waiting for its stream to open.
-type Subscription = { events: EventSource; cancel: (() => void) | null };
-const subscriptions = new Map<string, Subscription>();
+// template.
+const subscriptions = new Map<string, EventSource>();
 
 const editor = await init({
   container: "#editor",
@@ -44,32 +43,19 @@ const editor = await init({
   collaboration: {
     join: async (templateId, session, handlers) => {
       sessionId = session.sessionId;
-      // The editor has one template open, and a template it closes gets no
-      // `leave` until its join returns. So a new join closes this template's
-      // old stream and any stream still waiting to open; a closed stream fires
-      // no event, so its join is cancelled here.
-      for (const [id, other] of subscriptions) {
-        if (id !== templateId && !other.cancel) continue;
-        other.events.close();
-        other.cancel?.();
-        subscriptions.delete(id);
-      }
+      // The editor aborts `signal` when it no longer wants this join: it
+      // closed the template, or it joins again after a reconnect.
+      const { signal } = session;
+      if (signal.aborted) throw signal.reason;
+      // A reconnect's join replaces this template's stream.
+      subscriptions.get(templateId)?.close();
       const events = new EventSource(
         `/api/templates/${templateId}/events?sessionId=${sessionId}`,
       );
-      let cancelled = false;
-      let release = () => {};
-      const subscription: Subscription = {
-        events,
-        cancel: () => {
-          cancelled = true;
-          release();
-        },
-      };
-      subscriptions.set(templateId, subscription);
+      subscriptions.set(templateId, events);
       const leave = () => {
         events.close();
-        if (subscriptions.get(templateId) === subscription)
+        if (subscriptions.get(templateId) === events)
           subscriptions.delete(templateId);
       };
       const on = (name: string, handle: (data: any) => void) =>
@@ -83,23 +69,22 @@ const editor = await init({
         handlers.onUnlock(blockId, sessionId, locale),
       );
       on("members", (members) => handlers.onMembers(members));
-      // The browser retries a dropped stream on its own; one it gives up on
-      // before `/join` returns fails the join and cancels the request.
+      // `failed` ends the join: the editor's abort, or the browser giving up
+      // on the stream (it retries a dropped one on its own).
       const failed = new AbortController();
+      signal.addEventListener("abort", () => failed.abort(signal.reason), {
+        once: true,
+      });
       events.onerror = () => {
         const closed = events.readyState === EventSource.CLOSED;
         handlers.onConnectionChange(closed ? "offline" : "reconnecting");
         if (closed) failed.abort(new Error("The event stream closed."));
       };
-      // Ask for the revision only once the stream is open, so a batch
-      // committed in between still arrives as an event.
       try {
+        // Ask for the revision only once the stream is open, so a batch
+        // committed in between still arrives as an event.
         await new Promise<void>((resolve, reject) => {
-          release = resolve;
           events.onopen = () => {
-            // Only a stream still waiting to open can be cancelled: the
-            // reconnect `connected` starts must not cancel this join.
-            subscription.cancel = null;
             resolve();
             handlers.onConnectionChange("connected");
           };
@@ -109,9 +94,6 @@ const editor = await init({
             { once: true },
           );
         });
-        subscription.cancel = null;
-        // A cancelled join belongs to a template the editor already closed.
-        if (cancelled) return { revision: 0, locks: [], members: [], leave };
         const state = await api(`/api/templates/${templateId}/join`, {
           method: "POST",
           headers: { "X-Session-Id": sessionId },

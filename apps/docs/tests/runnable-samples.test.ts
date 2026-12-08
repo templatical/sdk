@@ -207,13 +207,16 @@ describe("the collaboration client sample", () => {
     return { config, collaboration: config.collaboration, requests, load };
   }
   const ok = () => ({ status: 200, body: { revision: 4 } });
-  /** The session argument the editor passes. */
-  const session = () => ({ sessionId: "s1" });
+  /** The session argument the editor passes, with its own abort controller. */
+  const session = (abort = new AbortController()) => ({
+    sessionId: "s1",
+    signal: abort.signal,
+  });
   /** Join, then open the stream `join` waits for. */
   function joinOpen(
     collaboration: any,
     templateId: string,
-    session: { sessionId: string },
+    session: { sessionId: string; signal: AbortSignal },
     given: ReturnType<typeof handlers>,
   ) {
     const joining = collaboration.join(templateId, session, given);
@@ -265,7 +268,8 @@ describe("the collaboration client sample", () => {
       body: { revision: 4, locks: [], members: [] },
     }));
     const given = handlers();
-    const joining = collaboration.join("tpl_123", session(), given);
+    const abort = new AbortController();
+    const joining = collaboration.join("tpl_123", session(abort), given);
     const [events] = FakeEventSource.instances;
     expect(events.url).toBe("/api/templates/tpl_123/events?sessionId=s1");
     // The revision is asked for only once the stream is open.
@@ -349,6 +353,17 @@ describe("the collaboration client sample", () => {
     expect(given.onConnectionChange.mock.calls).toEqual([["offline"]]);
   });
 
+  it("rejects without opening a stream when the join is already aborted", async () => {
+    const { collaboration, requests } = await mount(() => ok());
+    const abort = new AbortController();
+    abort.abort(new Error("closed"));
+    await expect(
+      collaboration.join("tpl_123", session(abort), handlers()),
+    ).rejects.toThrow("closed");
+    expect(FakeEventSource.instances).toEqual([]);
+    expect(requests).toEqual([]);
+  });
+
   it("fails a pending /join when the browser gives up on the stream after it opened", async () => {
     let answer = () => {};
     const { collaboration, requests } = await mount(
@@ -401,15 +416,54 @@ describe("the collaboration client sample", () => {
     await expect(joining).rejects.toThrow("The event stream closed.");
   });
 
+  it("closes the stream and cancels /join when the editor aborts while it is pending", async () => {
+    const { collaboration, requests } = await mount(
+      () => new Promise(() => {}),
+    );
+    const abort = new AbortController();
+    const joining = joinOpen(
+      collaboration,
+      "tpl_123",
+      session(abort),
+      handlers(),
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(requests).toHaveLength(1);
+    abort.abort(new Error("closed"));
+    await expect(joining).rejects.toThrow("closed");
+    expect(FakeEventSource.instances[0].closed).toBe(true);
+    expect((requests[0].options.signal as AbortSignal).aborted).toBe(true);
+  });
+
+  it("closes the stream and skips the backend when the editor aborts the join", async () => {
+    const { collaboration, requests } = await mount(() => ({
+      status: 200,
+      body: { revision: 4, locks: [], members: [] },
+    }));
+    const abort = new AbortController();
+    const joining = collaboration.join("tpl_123", session(abort), handlers());
+    const [retrying] = FakeEventSource.instances;
+    retrying.onerror!();
+    abort.abort(new Error("closed"));
+    await expect(joining).rejects.toThrow("closed");
+    expect(retrying.closed).toBe(true);
+    expect(requests).toEqual([]);
+  });
+
   /** The sample's provider driven by the real controller and editor. */
-  async function openWithController(joinMembers: unknown[]) {
+  async function openWithController(
+    joinMembers: unknown[],
+    answerJoin?: (index: number) => Answer | Promise<Answer>,
+  ) {
     const content = { blocks: [], settings: { width: 600 } };
+    let joins = 0;
     const { collaboration: provider, requests } = await mount((url) =>
       url.endsWith("/join")
-        ? {
+        ? (answerJoin?.(joins++) ?? {
             status: 200,
             body: { revision: 0, locks: [], members: joinMembers },
-          }
+          })
         : { status: 200, body: {} },
     );
     const errors: Error[] = [];
@@ -453,6 +507,109 @@ describe("the collaboration client sample", () => {
     controller.destroy();
   });
 
+  it("closes a stream still retrying when the editor is destroyed, and never joins", async () => {
+    const { controller, errors, requests, settle } = await openWithController(
+      [],
+    );
+    const events = FakeEventSource.instances.at(-1)!;
+    events.onerror!();
+    controller.destroy();
+    await settle();
+    expect(events.closed).toBe(true);
+    expect(errors).toEqual([]);
+    expect(requests.some((request) => request.url.endsWith("/join"))).toBe(
+      false,
+    );
+  });
+
+  const ADA = { sessionId: "s1", name: "Ada" };
+  const joined = (members: unknown[] = [ADA]): Answer => ({
+    status: 200,
+    body: { revision: 0, locks: [], members },
+  });
+  const joinRequests = (requests: { url: string }[]) =>
+    requests.filter((request) => request.url.endsWith("/join"));
+
+  it("joins through the reconnect a stream's first open starts after a retry", async () => {
+    const { controller, requests, settle } = await openWithController([ADA]);
+    const [first] = FakeEventSource.instances;
+    first.onerror!();
+    first.readyState = 1;
+    // Its open reads as a reconnect: the editor joins again, which replaces
+    // this stream and aborts the first join.
+    first.onopen!();
+    const [, second] = FakeEventSource.instances;
+    expect(first.closed).toBe(true);
+    second.readyState = 1;
+    second.onopen!();
+    await settle();
+    const sent = joinRequests(requests);
+    expect(sent.at(-1)!.options.signal!.aborted).toBe(false);
+    expect(sent.slice(0, -1).every((r) => r.options.signal!.aborted)).toBe(
+      true,
+    );
+    expect(controller.members.value.map((member) => member.sessionId)).toEqual([
+      "s1",
+    ]);
+    expect(controller.connection.value).toBe("connected");
+    controller.destroy();
+  });
+
+  it("aborts a replaced stream's /join, so its late answer can't mark a dead stream connected", async () => {
+    // The first /join never answers on its own; a reconnect replaces it.
+    const { controller, errors, requests, settle } = await openWithController(
+      [ADA],
+      (index) => (index === 0 ? new Promise(() => {}) : joined()),
+    );
+    const [first] = FakeEventSource.instances;
+    first.readyState = 1;
+    first.onopen!();
+    await settle();
+    first.readyState = 0;
+    first.onerror!();
+    first.readyState = 1;
+    first.onopen!();
+    const [, second] = FakeEventSource.instances;
+    second.readyState = FakeEventSource.CLOSED;
+    second.onerror!();
+    await settle();
+    expect(joinRequests(requests)[0].options.signal!.aborted).toBe(true);
+    expect(controller.connection.value).toBe("offline");
+    expect(errors.map((error) => error.message)).toEqual([
+      "The event stream closed.",
+    ]);
+    controller.destroy();
+  });
+
+  it("goes offline and closes the stream when a reconnect's /join fails", async () => {
+    const { controller, errors, settle } = await openWithController(
+      [ADA],
+      (index) =>
+        index === 0
+          ? joined()
+          : { status: 500, body: { message: "The backend failed." } },
+    );
+    const [first] = FakeEventSource.instances;
+    first.readyState = 1;
+    first.onopen!();
+    await settle();
+    expect(controller.connection.value).toBe("connected");
+    first.readyState = 0;
+    first.onerror!();
+    first.readyState = 1;
+    first.onopen!();
+    const [, second] = FakeEventSource.instances;
+    second.readyState = 1;
+    second.onopen!();
+    await settle();
+    expect(second.closed).toBe(true);
+    expect(controller.connection.value).toBe("offline");
+    expect(errors.map((error) => error.message)).toEqual([
+      "The backend failed.",
+    ]);
+    controller.destroy();
+  });
+
   it("closes the stream when a successful /join body can't be decoded", async () => {
     const { collaboration } = await mount(() => ({
       status: 200,
@@ -463,66 +620,6 @@ describe("the collaboration client sample", () => {
     const joining = joinOpen(collaboration, "tpl_123", session(), handlers());
     await expect(joining).rejects.toThrow("Unexpected end of JSON input");
     expect(FakeEventSource.instances[0].closed).toBe(true);
-  });
-
-  it("cancels a join whose stream is replaced before it opens, without asking the backend", async () => {
-    const { collaboration, requests } = await mount(() => ({
-      status: 200,
-      body: { revision: 4, locks: [], members: [] },
-    }));
-    const first = collaboration.join("tpl_123", session(), handlers());
-    const second = joinOpen(collaboration, "tpl_123", session(), handlers());
-    const [replaced, current] = FakeEventSource.instances;
-    expect(replaced.closed).toBe(true);
-    expect(current.closed).toBe(false);
-    expect(await first).toMatchObject({ revision: 0, locks: [], members: [] });
-    expect(await second).toMatchObject({ revision: 4 });
-    expect(requests.map((request) => request.url)).toEqual([
-      "/api/templates/tpl_123/join",
-    ]);
-  });
-
-  it("closes a retrying stream of a template the editor left before it opened", async () => {
-    const { collaboration, requests } = await mount(() => ({
-      status: 200,
-      body: { revision: 4, locks: [], members: [] },
-    }));
-    // The editor leaves tpl_a while its stream retries: no `leave` exists
-    // yet, so the next join is the only call the sample sees.
-    const left = collaboration.join("tpl_a", session(), handlers());
-    const [retrying] = FakeEventSource.instances;
-    retrying.onerror!();
-    const next = joinOpen(collaboration, "tpl_b", session(), handlers());
-    expect(retrying.closed).toBe(true);
-    const cancelled = await left;
-    expect(cancelled).toMatchObject({ revision: 0, locks: [], members: [] });
-    expect(await next).toMatchObject({ revision: 4 });
-    expect(requests.map((request) => request.url)).toEqual([
-      "/api/templates/tpl_b/join",
-    ]);
-    cancelled.leave();
-    expect(retrying.closed).toBe(true);
-  });
-
-  it("keeps the first join when its stream's first open starts a reconnect", async () => {
-    const { controller, requests, settle } = await openWithController([
-      { sessionId: "s1", name: "Ada" },
-    ]);
-    // The stream retries before it first opens, so its open reads to the
-    // editor as a reconnect and starts a refresh join.
-    const [first] = FakeEventSource.instances;
-    first.onerror!();
-    first.readyState = 1;
-    first.onopen!();
-    expect(FakeEventSource.instances).toHaveLength(2);
-    await settle();
-    expect(
-      requests.filter((request) => request.url.endsWith("/join")),
-    ).toHaveLength(1);
-    expect(controller.members.value.map((member) => member.sessionId)).toEqual([
-      "s1",
-    ]);
-    controller.destroy();
   });
 
   it("leaves an open stream of another template to its own leave", async () => {

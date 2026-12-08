@@ -253,6 +253,9 @@ interface PendingBatch {
   base?: TemplateContent;
 }
 
+/** The abort reason of a join a newer join for the same session replaced. */
+const SUPERSEDED = new Error("[Templatical] A newer join replaced this one.");
+
 interface Session {
   templateId: string;
   confirmed: TemplateContent;
@@ -267,6 +270,13 @@ interface Session {
   gapTimer: ReturnType<typeof setTimeout> | null;
   catchingUp: Promise<void> | null;
   leave: (() => void) | null;
+  /** Every `leave` already called, so none runs twice. */
+  left: Set<() => void>;
+  /**
+   * One per `join` call still unanswered. Retiring the session aborts them,
+   * and a newer join aborts the older ones with `SUPERSEDED`.
+   */
+  joins: Set<AbortController>;
   retired: boolean;
   /** True while a reload runs: a drift found then is reported, not retried. */
   recovering: boolean;
@@ -1063,21 +1073,50 @@ export function useCollaboration(
 
   function join(session: Session, refresh: boolean): void {
     const locksAtJoin = liveLockVersion;
-    provider.join(session.templateId, { sessionId }, handlersFor(session)).then(
-      (joined) => {
-        if (session.retired || session !== active) {
-          if (!refresh) joined.leave();
-          return;
-        }
-        session.leave = joined.leave;
-        replaceLocks(joined.locks, !refresh, locksAtJoin);
-        setMembers(joined.members);
-        if (joined.members.length > 0) connection.value = "connected";
-        if (joined.revision > session.revision) void catchUp();
-        if (refresh) reconcileLock();
-      },
-      (error: unknown) => reportError(error),
-    );
+    // A newer join supersedes any still unanswered: its result is the one
+    // the session keeps, so the older ones are aborted and discarded.
+    for (const older of session.joins) older.abort(SUPERSEDED);
+    session.joins.clear();
+    const abort = new AbortController();
+    session.joins.add(abort);
+    const superseded = () => abort.signal.reason === SUPERSEDED;
+    provider
+      .join(
+        session.templateId,
+        { sessionId, signal: abort.signal },
+        handlersFor(session),
+      )
+      .then(
+        (joined) => {
+          session.joins.delete(abort);
+          // The template is closed: a late result, replaced or not, may
+          // hold a subscription of its own, so leave it unless that `leave`
+          // already ran.
+          if (session.retired || session !== active) {
+            leaveOnce(session, joined.leave);
+            return;
+          }
+          // While the template is open, the newer join's subscription
+          // replaces this one: a re-join may share it, so this result's
+          // `leave` must not run.
+          if (superseded()) return;
+          session.leave = joined.leave;
+          replaceLocks(joined.locks, !refresh, locksAtJoin);
+          setMembers(joined.members);
+          if (joined.members.length > 0) connection.value = "connected";
+          if (joined.revision > session.revision) void catchUp();
+          if (refresh) reconcileLock();
+        },
+        (error: unknown) => {
+          session.joins.delete(abort);
+          // A join the editor aborted (the template closed, or a newer join
+          // replaced it) is no error.
+          if (session.retired || superseded()) return;
+          // Without a joined session there are no live events.
+          if (session === active) connection.value = "offline";
+          reportError(error);
+        },
+      );
   }
 
   function start(
@@ -1098,6 +1137,8 @@ export function useCollaboration(
       gapTimer: null,
       catchingUp: null,
       leave: null,
+      left: new Set(),
+      joins: new Set(),
       retired: false,
       recovering: false,
       undo: history?.undo ?? [],
@@ -1117,8 +1158,9 @@ export function useCollaboration(
   function retire(session: Session): void {
     session.retired = true;
     clearGapTimer(session);
-    session.leave?.();
-    session.leave = null;
+    leaveSession(session);
+    for (const join of session.joins) join.abort();
+    session.joins.clear();
     rejectWaiters(session, new Error("[Templatical] The template was closed."));
   }
 
@@ -1420,8 +1462,21 @@ export function useCollaboration(
       held = null;
       stopRenewing();
     }
-    active?.leave?.();
-    if (active) active.leave = null;
+    if (active) leaveSession(active);
+  }
+
+  /** Call the session's `leave`, at most once. */
+  function leaveSession(session: Session): void {
+    const leave = session.leave;
+    session.leave = null;
+    if (leave) leaveOnce(session, leave);
+  }
+
+  /** Call a `leave` unless it already ran for this session. */
+  function leaveOnce(session: Session, leave: () => void): void {
+    if (session.left.has(leave)) return;
+    session.left.add(leave);
+    leave();
   }
 
   // --- History ---------------------------------------------------------------
