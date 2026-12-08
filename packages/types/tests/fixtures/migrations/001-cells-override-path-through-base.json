@@ -1,5 +1,5 @@
 {
-  "name": "0 → 1 finds a table override by walking the base, even for a child whose id is rows, and leaves a path to no child as it is",
+  "name": "0 → 1 finds a table override by walking the base, even for a child whose id is rows, converts a whole replacement of that child, and leaves a path to no child as it is",
   "step": 1,
   "before": {
     "blocks": [
@@ -31,7 +31,22 @@
                 "id": "c1",
                 "content": "1 < 2"
               },
-              "children.missing.rows.r1.cells.c1.content": "<i>gone</i>"
+              "children.missing.rows.r1.cells.c1.content": "<i>gone</i>",
+              "children.rows": {
+                "id": "rows",
+                "type": "table",
+                "rows": [
+                  {
+                    "id": "rows",
+                    "cells": [
+                      {
+                        "id": "c1",
+                        "content": "<b>Whole</b>"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           }
         }
@@ -71,7 +86,22 @@
                 "id": "c1",
                 "content": "1 &lt; 2"
               },
-              "children.missing.rows.r1.cells.c1.content": "<i>gone</i>"
+              "children.missing.rows.r1.cells.c1.content": "<i>gone</i>",
+              "children.rows": {
+                "id": "rows",
+                "type": "table",
+                "rows": [
+                  {
+                    "id": "rows",
+                    "cells": [
+                      {
+                        "id": "c1",
+                        "content": "&lt;b&gt;Whole&lt;/b&gt;"
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           }
         }

@@ -271,8 +271,9 @@ export function toTableCellHtml(html: string): TableCellHtml {
       // be harmless; otherwise it is escaped, so it opens nothing.
       // A `<` before a non-letter opens no tag, and a closing tag carries
       // nothing live.
+      // With no `>` left in the cell the tag still ends: at a closing tag
+      // added here, or at the renderer's `</td>`, so the scan runs to the end.
       const harmless =
-        nextGt[nameEnd] === -1 ||
         !/^[a-z]/.test(name) ||
         closing ||
         ((INLINE_TAGS[name] !== undefined || BLOCK_TAGS.has(name)) &&

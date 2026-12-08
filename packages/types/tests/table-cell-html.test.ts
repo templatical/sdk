@@ -186,6 +186,16 @@ describe("toTableCellHtml", () => {
       { html: "{{ a&lt;b onclick=x }}>", flattened: true },
     ],
     [
+      "a handler with no > left in the cell, which the closing tags end",
+      "<i>{{ <b }} onclick=alert(1)//",
+      { html: "<i>{{ &lt;b }} onclick=alert(1)//</i>", flattened: true },
+    ],
+    [
+      "a quoted > that ends the scan early before a handler",
+      '{{ a<b }}title="x>" onclick=alert(1)>',
+      { html: '{{ a&lt;b }}title="x>" onclick=alert(1)>', flattened: true },
+    ],
+    [
       "a tag whose quoted value hides a later handler",
       '{# <b title=" #}>text" onmouseover=alert(1)>',
       {
