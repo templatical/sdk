@@ -28,7 +28,11 @@ const INLINE_TAGS = new Set([
   "label",
   "mark",
   "nobr",
+  "output",
   "q",
+  "rp",
+  "rt",
+  "ruby",
   "s",
   "samp",
   "small",
@@ -41,6 +45,7 @@ const INLINE_TAGS = new Set([
   "tt",
   "u",
   "var",
+  "wbr",
 ]);
 
 export const CELL_MARKUP_DROPPED_NOTE =
