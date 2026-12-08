@@ -644,6 +644,7 @@ describe("mj-table", () => {
          <tr><td><pre>Code</pre>after</td><td><dl><dt>Term</dt><dd>Meaning</dd></dl></td></tr>
          <tr><td>First<center>Second</center>Third</td><td>a<custom-tag>b</custom-tag></td></tr>
          <tr><td>One<i>Two</i><span>Three</span><code>Four</code></td><td>x</td></tr>
+         <tr><td>H<big>2</big>O</td><td>a<nobr>b</nobr><acronym>c</acronym></td></tr>
        </mj-table>`,
       "mj-table",
     );
@@ -654,6 +655,7 @@ describe("mj-table", () => {
       ["Code after", "Term Meaning"],
       ["First Second Third", "a b"],
       ["OneTwoThreeFour", "x"],
+      ["H2O", "abc"],
     ]);
   });
 
