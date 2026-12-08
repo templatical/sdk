@@ -83,7 +83,10 @@ const TOKEN_DELIMITERS: readonly (readonly [string, string])[] = [
 /**
  * The `[start, end)` spans of closed tokens, in order. A `<` inside one that
  * no `>` closes before the token ends, as in `{% if a<b %}`, is text a
- * send-time engine reads, never a tag.
+ * send-time engine reads, never a tag. One that a `>` does close inside the
+ * token is read as a tag and filtered, even in `{% if a<b and c>d %}`: markup
+ * is never let through on a guess. Comparisons written with spaces (`a < b`)
+ * stay text.
  */
 function tokenSpans(html: string): [number, number][] {
   const spans: [number, number][] = [];

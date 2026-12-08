@@ -144,6 +144,36 @@ describe("toTableCellHtml", () => {
     ).toEqual({ html: "{{ <a>x</a> }}", flattened: true });
   });
 
+  it.each([
+    [
+      "a tag after a token that holds a lone <",
+      "{% if a<b %} <img onerror=x> {# #}",
+      { html: "{% if a<b %}  {# #}", flattened: true },
+    ],
+    [
+      "a > after the token, which closes nothing inside it",
+      "{{ a<b }} text > more",
+      { html: "{{ a<b }} text > more", flattened: false },
+    ],
+    [
+      "a comparison with both < and > inside a token, read as a tag",
+      "{% if a<b and c>d %}",
+      { html: "{% if a<b>d %}</b>", flattened: false },
+    ],
+    [
+      "a javascript: link inside a token, its text kept",
+      '{# <a href="javascript:x">y</a> #}',
+      { html: "{# <a>y</a> #}", flattened: true },
+    ],
+    [
+      "an image with a handler inside a token",
+      "{# <img onerror=x> #}",
+      { html: "{#  #}", flattened: true },
+    ],
+  ])("filters %s", (_name, input, expected) => {
+    expect(toTableCellHtml(input)).toEqual(expected);
+  });
+
   it("reads tags normally after a token opener that never closes", () => {
     expect(toTableCellHtml("{{ a <b>x</b>").html).toBe("{{ a <b>x</b>");
   });
