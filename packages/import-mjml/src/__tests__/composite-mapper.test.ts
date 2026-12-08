@@ -633,7 +633,7 @@ describe("mj-table", () => {
       sourceTag: "mj-table",
       templaticalBlockType: "table",
       status: "approximated",
-      note: "Table cells hold plain text; formatting, links and line breaks inside cells were dropped.",
+      note: "Table cells hold plain text; formatting, links, images and line breaks inside cells were dropped.",
     });
   });
 
@@ -661,6 +661,30 @@ describe("mj-table", () => {
       ["Total:", "longword 漢(kan)"],
       ["漢kan字", "Buy:"],
     ]);
+  });
+
+  it("keeps merge tags and boundary non-breaking spaces, and names dropped images", () => {
+    const { result } = convert(
+      `<mj-table>
+         <tr><td>Hi <span data-merge-tag="{{first_name}}">First Name</span></td><td>&nbsp;Price&nbsp;</td></tr>
+       </mj-table>`,
+      "mj-table",
+    );
+    const block = result.block as TableBlock;
+    expect(block.rows[0].cells.map((c) => c.content)).toEqual([
+      "Hi {{first_name}}",
+      "\u00a0Price\u00a0",
+    ]);
+    expect(result.entry.status).toBe("converted");
+
+    const images = convert(
+      '<mj-table><tr><td><img src="https://x.test/a.png" alt="A"></td></tr></mj-table>',
+      "mj-table",
+    ).result;
+    expect(images.entry).toMatchObject({
+      status: "approximated",
+      note: "Table cells hold plain text; formatting, links, images and line breaks inside cells were dropped.",
+    });
   });
 
   it("decodes character references once, so the renderer's escape is the only one", () => {

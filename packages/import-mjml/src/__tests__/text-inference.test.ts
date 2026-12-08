@@ -659,7 +659,7 @@ describe("table inference", () => {
       sourceTag: "mj-text",
       templaticalBlockType: "table",
       status: "approximated",
-      note: "Table cells hold plain text; formatting, links and line breaks inside cells were dropped.",
+      note: "Table cells hold plain text; formatting, links, images and line breaks inside cells were dropped.",
     });
   });
 

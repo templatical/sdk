@@ -52,28 +52,38 @@ const INLINE_TAGS = new Set([
 ]);
 
 export const CELL_MARKUP_DROPPED_NOTE =
-  "Table cells hold plain text; formatting, links and line breaks inside cells were dropped.";
+  "Table cells hold plain text; formatting, links, images and line breaks inside cells were dropped.";
+
+const MERGE_TAG_ATTRIBUTES = ["data-merge-tag", "data-logic-merge-tag"];
 
 /**
  * A table cell's plain text, decoded once. `TableCellData.content` is plain
  * text that the renderer escapes, so storing the cell's markup would print
- * its tags literally and double-escape its references. `markupDropped` is
- * true when the cell held any element, whose formatting the text loses.
+ * its tags literally and double-escape its references. A merge-tag span
+ * becomes its token, which plain text keeps. `markupDropped` is true when the
+ * cell held any other element, whose formatting the text loses.
  */
 export function tableCellText(
   $: CheerioAPI,
   cell: Element,
 ): { text: string; markupDropped: boolean } {
   const $cell = $(cell).clone() as Cheerio<Element>;
-  const markupDropped = $cell.find("*").length > 0;
+  for (const attribute of MERGE_TAG_ATTRIBUTES) {
+    $cell.find(`[${attribute}]`).each((_, el) => {
+      $(el).text($(el).attr(attribute) ?? "");
+    });
+  }
+  const tokens = MERGE_TAG_ATTRIBUTES.map((a) => `[${a}]`).join(",");
+  const markupDropped = $cell.find("*").not(tokens).length > 0;
   $cell
     .find("*")
     .filter((_, el) => !INLINE_TAGS.has(el.tagName.toLowerCase()))
     .before(" ")
     .after(" ");
+  // ASCII whitespace only: a non-breaking space is content.
   const text = $cell
     .text()
     .replace(/[ \t\r\n]+/g, " ")
-    .trim();
+    .replace(/^ | $/g, "");
   return { text, markupDropped };
 }
