@@ -32,6 +32,7 @@ import SocialIconsBlock from "../src/components/blocks/SocialIconsBlock.vue";
 import SpacerBlock from "../src/components/blocks/SpacerBlock.vue";
 import BlockWrapper from "../src/components/blocks/BlockWrapper.vue";
 import BlockPreviewCanvas from "../src/components/BlockPreviewCanvas.vue";
+import PreviewSectionBlock from "../src/components/blocks/PreviewSectionBlock.vue";
 import Editor from "../src/Editor.vue";
 import { useFonts } from "../src/composables";
 import { loadTranslations } from "../src/i18n";
@@ -283,6 +284,29 @@ describe("preview surfaces drop a block the email skips, padding included", () =
       ".tpl\\:flex > div",
     ) as HTMLElement;
     expect(column.children).toHaveLength(1);
+  });
+});
+
+describe("PreviewSectionBlock column placeholder", () => {
+  function columns(children: Block[][]): HTMLElement[] {
+    const section = createSectionBlock({ columns: "2", children });
+    const wrapper = mountEditor(PreviewSectionBlock, {
+      props: { block: section, viewport: "desktop" },
+      provides: { [TRANSLATIONS_KEY]: enTranslations },
+    } as never);
+    const row = wrapper.element.firstElementChild as HTMLElement;
+    return Array.from(row.children) as HTMLElement[];
+  }
+
+  it("gives a column left with nothing the email's 34px placeholder, and a kept block none", () => {
+    const [skipped, kept] = columns([
+      [createImageBlock({ src: "" })],
+      [createSpacerBlock({ height: 8 })],
+    ]);
+    expect(skipped!.children).toHaveLength(0);
+    expect(skipped!.classList.contains("tpl:min-h-[34px]")).toBe(true);
+    expect(kept!.children).toHaveLength(1);
+    expect(kept!.classList.contains("tpl:min-h-[34px]")).toBe(false);
   });
 });
 

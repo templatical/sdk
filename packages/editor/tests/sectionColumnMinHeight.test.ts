@@ -16,6 +16,7 @@ import {
   APPLIES_CONDITION_FILTER_KEY,
   CONDITION_PREVIEW_KEY,
   EDITOR_KEY,
+  READ_ONLY_SURFACE_KEY,
   TRANSLATIONS_KEY,
 } from "../src/keys";
 import { mountEditor } from "./helpers/mount";
@@ -213,6 +214,17 @@ describe("section column chrome in preview", () => {
     const [skipped] = columnParts(
       mountSection([[createImageBlock({ src: "" })], []], {
         [EDITOR_KEY]: previewEditor(),
+      }),
+    );
+
+    expect(skipped.list.classList.contains(PLACEHOLDER_HEIGHT)).toBe(true);
+    expect(skipped.list.classList.contains(DROP_HEIGHT)).toBe(false);
+  });
+
+  it("gives that column the placeholder height on a read-only surface while the editor is editing", () => {
+    const [skipped] = columnParts(
+      mountSection([[createImageBlock({ src: "" })], []], {
+        [READ_ONLY_SURFACE_KEY]: computed(() => true),
       }),
     );
 

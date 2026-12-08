@@ -80,6 +80,11 @@ function getBlockComponent(block: Block): Component | null {
       <div
         v-for="(_, colIndex) in columns"
         :key="colIndex"
+        :class="{
+          // The renderer's `<mj-text>&nbsp;</mj-text>` for a column with nothing
+          // to emit, as in SectionBlock's preview.
+          'tpl:min-h-[34px]': getColumnBlocks(colIndex).length === 0,
+        }"
         :style="{ width: columnWidths[colIndex] }"
       >
         <div

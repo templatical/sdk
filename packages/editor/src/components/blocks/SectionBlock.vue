@@ -21,6 +21,7 @@ import type {
 import { computed, inject, provide, ref, type Component } from "vue";
 import { VueDraggable } from "vue-draggable-plus";
 import { isEmptyInEmail } from "../../utils/emptyInEmail";
+import { usePreviewSurface } from "../../composables/usePreviewSurface";
 import {
   EDITOR_KEY,
   ANCESTOR_HIDDEN_LOCALES_KEY,
@@ -166,9 +167,12 @@ function isEmptyColumn(colIndex: number): boolean {
 // `<mj-text>&nbsp;</mj-text>` placeholder for it: 34px, mj-text's 10px top and
 // bottom padding around one 14px line. The renderer's mjml-fidelity tests pin
 // that height.
+// Read from the surface: the test-email dialog renders this component while the
+// editor itself is editing, and `BlockWrapper` drops the skipped blocks there.
+const isPreviewSurface = usePreviewSurface();
 function holdsPlaceholderHeight(colIndex: number): boolean {
   return (
-    editor.state.previewMode && getColumnBlocks(colIndex).every(isEmptyInEmail)
+    isPreviewSurface.value && getColumnBlocks(colIndex).every(isEmptyInEmail)
   );
 }
 
