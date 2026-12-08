@@ -756,7 +756,14 @@ export function useCollaboration(
       }
     }
     rebuild(session);
-    if (batch.origin === "migration") retryMigration(session);
+    // Only a stale base is worth another try: a lock or a malformed refusal
+    // would refuse the same snapshot again, so the migration waits for the
+    // next session to open the template.
+    if (
+      batch.origin === "migration" &&
+      refusalCode(error) === "precondition_failed"
+    )
+      retryMigration(session);
     else if (session === active) void catchUp();
   }
 
@@ -969,6 +976,16 @@ export function useCollaboration(
     try {
       const template = await options.loadTemplate(session.templateId);
       if (session.retired) return;
+      if (
+        template.revision !== undefined &&
+        template.revision < session.revision
+      ) {
+        // Batches arrived while the request was out; adopting this copy would
+        // take them back. A store still at the old shape is migrated from the
+        // view the session holds now.
+        storeMigration(session, migrateTemplate(template.content).migrated);
+        return;
+      }
       adoptConfirmed(session, template);
     } catch (error) {
       reportError(error);
@@ -1149,6 +1166,8 @@ export function useCollaboration(
     revision.value = session.revision;
     bumpHistory();
     join(session, false);
+    // A canvas the host handed over at the old shape takes the migrated copy.
+    if (migrated && session === active) renderView(session.view);
     storeMigration(session, migrated);
     if (editor?.state.selectedBlockId)
       onSelection(editor.state.selectedBlockId);

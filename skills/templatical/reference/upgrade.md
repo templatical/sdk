@@ -127,7 +127,7 @@ handed you:
 ```
 npx -y @templatical/template-tools@0.65.0 migrate <file> --write
 ```
-Exit `1` means a newer SDK wrote the file; report it and change nothing.
+Exit `1` means the file can't be migrated; read the message to say why, and change nothing. `schemaVersion N … reads up to M` means a newer SDK wrote it; `Invalid schemaVersion` means the field isn't a non-negative integer; a missing `blocks` array means it isn't template content.
 
 Any other structural error is not covered by this playbook. Report the template
 and its `errors[]`, and change nothing. An error-severity lint issue is a

@@ -263,6 +263,19 @@ describe("inverting setContent", () => {
     ).not.toThrow();
   });
 
+  it("restores version 0 for a document stored without one", () => {
+    const state = { blocks: [], settings } as never;
+    const forward = [
+      {
+        op: "setContent" as const,
+        content: { schemaVersion: 1, blocks: [], settings },
+      },
+    ];
+    const after = applyOperations(state, forward);
+    const restored = applyOperations(after, invertOperations(state, forward));
+    expect(restored).toEqual({ schemaVersion: 0, blocks: [], settings });
+  });
+
   it("restores the version a forward snapshot changed", () => {
     const state = { schemaVersion: 0, blocks: [], settings } as never;
     const forward = [

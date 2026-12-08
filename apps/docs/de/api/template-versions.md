@@ -29,7 +29,7 @@ Gespeichertes JSON ohne `schemaVersion` gilt als Version `0`: jedes Template und
 | `validate`, `render`, `edit`, `strings` | `@templatical/template-tools` |
 | `createEditingSession({ content })` | `@templatical/ai-kit` |
 
-Ein `setContent` in einer Operation darf `schemaVersion` weglassen; das Dokument behält dann seine eigene. Eines, das eine ältere Version nennt, wird wie ein Ladevorgang migriert.
+Ein `setContent` in einer Operation darf `schemaVersion` weglassen; das Dokument behält dann seine eigene. `applyOperations` übernimmt eine angegebene `schemaVersion` unverändert, von `0` bis `CURRENT_SCHEMA_VERSION`, ohne den Snapshot zu migrieren: Führen Sie bei einem älteren zuerst `migrateTemplate` aus. Der Editor tut das für Snapshots, die ihn aus anderen Sitzungen erreichen.
 
 ## Gespeicherte Templates aktualisieren
 

@@ -129,6 +129,12 @@ test.describe("full-stack example", () => {
     expect(listedAfter.find((block) => block.id === saved?.id)?.name).toBe(
       renamedTo,
     );
+    // A negative schemaVersion would hide the entry on the next load.
+    const negative = await page.request.patch(
+      `/api/saved-blocks/${saved?.id}`,
+      { data: { schemaVersion: -1 } },
+    );
+    expect(negative.status()).toBe(400);
 
     // Deleting sends the journey's only bodyless request, the one a
     // framework's CSRF check is likeliest to reject, so the saved block is

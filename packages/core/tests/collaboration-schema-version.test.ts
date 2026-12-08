@@ -1,10 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
+import { effectScope, reactive, ref } from "@vue/reactivity";
 import {
   CollaborationConflict,
   safeClone,
   type TemplateContent,
 } from "@templatical/types";
 import { useEditor } from "../src/editor";
+import {
+  useCollaboration,
+  type CollaborationEditor,
+} from "../src/collaboration";
 import { FakeCollaborationServer } from "./helpers/fake-collaboration-server";
 import {
   BASE,
@@ -164,5 +169,90 @@ describe("collaboration: a template migrated on load", () => {
     ]);
     expect(client.notices).toEqual([]);
     client.scope.stop();
+  });
+
+  it("stops after a refusal that isn't a stale base, instead of reloading again", async () => {
+    const server = v0Server();
+    server.failNextSubmit = new CollaborationConflict("Held", {
+      code: "locked_by_others",
+    });
+    const loadTemplate = vi.fn(async () => server.template());
+    const client = await openClient(server, "ada", { loadTemplate });
+    await settle();
+    await settle();
+
+    expect(server.submitted).toHaveLength(1);
+    expect(loadTemplate).not.toHaveBeenCalled();
+    expect(client.notices).toEqual([]);
+    client.scope.stop();
+  });
+
+  it("ignores a re-sync that answers with an older revision than the session holds", async () => {
+    const server = new FakeCollaborationServer(BASE);
+    let held: (() => void) | null = null;
+    const stale = server.template();
+    const loadTemplate = vi.fn(
+      () =>
+        new Promise<ReturnType<typeof server.template>>((resolve) => {
+          held = () => resolve(stale);
+        }),
+    );
+    const client = await openClient(server, "ada", { loadTemplate });
+    vi.spyOn(client.provider, "operationsAfter").mockResolvedValueOnce({
+      revision: 0,
+      resync: true,
+    });
+    client.handlers().onResync(1);
+    await settle();
+    server.pushAs(
+      { type: "user", id: "bob", name: "Bob", sessionId: "s-bob" },
+      [{ op: "deleteBlock", blockId: "d1" }],
+    );
+    server.deliverAll();
+    await settle();
+    expect(client.collaboration.revision.value).toBe(1);
+
+    held!();
+    await settle();
+
+    expect(client.collaboration.revision.value).toBe(1);
+    expect(client.editor.content.value.blocks.map((b) => b.id)).toEqual([
+      "t1",
+      "s1",
+    ]);
+    client.scope.stop();
+  });
+
+  it("puts the migrated content on a canvas that holds the old shape", async () => {
+    const server = v0Server();
+    const scope = effectScope();
+    const client = scope.run(() => {
+      const state = reactive({
+        template: server.template(),
+        selectedBlockId: null as string | null,
+        isLoading: false,
+      });
+      const content = ref(storedV0());
+      const editor: CollaborationEditor = {
+        state,
+        content,
+        selectBlock: () => {},
+        setContent: (value) => {
+          content.value = value;
+        },
+        markDirty: () => {},
+      };
+      const collaboration = useCollaboration({
+        provider: server.provider("ada"),
+        loadTemplate: async () => server.template(),
+      });
+      collaboration.attach(editor);
+      return { content };
+    })!;
+    await settle();
+
+    expect(client.content.value.schemaVersion).toBe(1);
+    expect(server.content.schemaVersion).toBe(1);
+    scope.stop();
   });
 });

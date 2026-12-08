@@ -360,10 +360,8 @@ function invertOne(
         op: "setContent",
         content: {
           // Only a snapshot that set the version changed it.
-          ...(op.op === "setContent" &&
-          op.content.schemaVersion !== undefined &&
-          state.schemaVersion !== undefined
-            ? { schemaVersion: state.schemaVersion }
+          ...(op.op === "setContent" && op.content.schemaVersion !== undefined
+            ? { schemaVersion: state.schemaVersion ?? 0 }
             : {}),
           blocks: safeClone(state.blocks),
           settings: safeClone(state.settings),

@@ -114,8 +114,8 @@ export function savedBlockInputError(
   if (content === undefined ? !partial : !Array.isArray(content)) {
     return "`content` must be an array of blocks.";
   }
-  if (schemaVersion !== undefined && !Number.isInteger(schemaVersion)) {
-    return "`schemaVersion` must be an integer.";
+  if (schemaVersion !== undefined && !(Number.isInteger(schemaVersion) && (schemaVersion as number) >= 0)) {
+    return "`schemaVersion` must be a non-negative integer.";
   }
   if (category !== undefined && typeof category !== "string")
     return "`category` must be a string.";

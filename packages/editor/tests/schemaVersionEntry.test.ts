@@ -111,4 +111,9 @@ describe("normalizeRemoteOperations and a setContent's schemaVersion", () => {
     expect(result).toBe(ops);
     expect(result[0]).not.toHaveProperty("content.schemaVersion");
   });
+
+  it("leaves a malformed snapshot for the engine to refuse", () => {
+    const ops = [{ op: "setContent", content: null }] as never;
+    expect(normalizeRemoteOperations(ops, current, undefined)).toBe(ops);
+  });
 });

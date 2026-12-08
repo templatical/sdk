@@ -718,6 +718,13 @@ export function normalizeRemoteOperations(
       added.clear();
       // A snapshot without a schemaVersion keeps the document's, which is
       // current here; one that names an older version is migrated like a load.
+      // A malformed snapshot is left for the engine to refuse.
+      if (
+        typeof op.content !== "object" ||
+        op.content === null ||
+        !Array.isArray(op.content.blocks)
+      )
+        return op;
       const current =
         op.content.schemaVersion === undefined
           ? (op.content as TemplateContent)
