@@ -132,6 +132,22 @@ Commit the generated `.changeset/*.md` file alongside your code changes.
 
 PRs that touch only docs, tests, or internal tooling don't need a changeset.
 
+## Public API reports
+
+Every typed entry point in a published package's `exports` has an [API Extractor](https://api-extractor.com/) report committed at `packages/<package>/etc/<name>.api.md`. CI builds the packages and runs `pnpm run api:check`, which fails with a diff when a package's public types differ from its report.
+
+When you change a public type, export or signature on purpose, build and regenerate the reports, then commit them with your change:
+
+```bash
+pnpm run build
+```
+
+```bash
+pnpm run api:update
+```
+
+Read the report diff before you commit it. An added line is a new API. A removed or changed line is a breaking change and needs a `major` changeset (on `main` before 1.0, `minor`). A new subpath export gets its report automatically: the entries come from each `package.json`.
+
 ## The `v1` branch
 
 Templatical is preparing its 1.0 release on the `v1` branch. Open a PR against `v1`, not `main`, when it:
@@ -152,6 +168,7 @@ Before opening a PR:
 - [ ] E2E still passes (`pnpm run test:e2e`) — if your change touches the editor UI
 - [ ] Docs updated (en + de if user-facing)
 - [ ] Changeset added (`pnpm exec changeset`)
+- [ ] API reports regenerated (`pnpm run api:update`) if you changed a public type or export
 - [ ] PR description explains the *why*, not just the *what*
 
 Keep PRs small and focused. One concern per PR — reviewers move faster, and you avoid having an unrelated test failure block your fix.
