@@ -9614,42 +9614,6 @@ npx skills update templatical
 
 If your agent doesn't pick the skill up afterwards, check that it is enabled in the agent's own skill list.
 
-## The previous `templatical-email` skill {#previous-skill}
-
-The skill shipped earlier as `templatical-email`. These install commands for it no longer work:
-
-```text
-/plugin marketplace add templatical/sdk
-/plugin install templatical-email@templatical
-cp -r skills/templatical-email ~/.agents/skills/
-npx claudepluginhub templatical/sdk --plugin templatical-email
-```
-
-The skill was renamed to `templatical`, and `npx skills add templatical/sdk` is its only install command.
-
-Remove the old copy first, so agents do not load it alongside `templatical`:
-
-- If you installed through Claude Code's plugin commands or `npx claudepluginhub`, run these in Claude Code:
-
-  ```text
-  /plugin uninstall templatical-email@templatical
-  /plugin marketplace remove templatical
-  ```
-
-  The repo no longer serves a marketplace, so the `templatical` marketplace entry points at nothing.
-
-- If you copied or symlinked the `templatical-email` folder into a skills directory (`~/.agents/skills/`, `~/.claude/skills/`, `~/.cursor/skills/`, `~/.gemini/skills/`, or a project's `.agents/skills/`, `.claude/skills/` or `.cursor/skills/`), delete it from each one. For `~/.agents/skills/`:
-
-  ```bash
-  rm -rf ~/.agents/skills/templatical-email
-  ```
-
-Then install the renamed skill:
-
-```bash
-npx skills add templatical/sdk
-```
-
 ## Capabilities
 
 - **Build** a template from a brief — "make a product-launch email", "design a welcome email".
@@ -15501,7 +15465,7 @@ Run a diff between the original and Templatical-generated MJML to spot structura
 | `mj-spacer` | `SpacerBlock` | `height`. |
 | `mj-social` (with `mj-social-element`) | `SocialIconsBlock` | Each `mj-social-element` → a `SocialIcon` entry. Platform comes from `name`, the `src` filename (pack suffixes such as `-round-outlined` stripped), or, only when there is no `src`, `alt`. An unrecognised icon with an image, including one whose `alt` names a network, becomes a custom icon (its own image, link and alt) in the same social block. A custom icon Templatical rendered carries `css-class="tpl-social-custom"` and stays custom even when its file is named after a network. Without an image it becomes a `website` icon and is reported approximated. |
 | `mj-navbar` (with `mj-navbar-link`) | `MenuBlock` | Each link → `MenuItemData`. The navbar's `base-url` is prefixed to each `href` as MJML does; a link with no `href` stays without one. |
-| `mj-table` | `TableBlock` | Maps `<tr>`/`<td>`/`<th>` rows and cells to Templatical's table data; a leading `<th>` row sets `hasHeaderRow`. |
+| `mj-table` | `TableBlock` | Maps `<tr>`/`<td>`/`<th>` rows and cells to Templatical's table data; a leading `<th>` row sets `hasHeaderRow`. Cells are plain text: markup inside a cell (bold, links, images, line breaks, a nested table) is reduced to its text, a merge-tag span to its token, and the block is reported `approximated`. |
 | `mj-raw` | `HtmlBlock` | Inner markup preserved verbatim. |
 | `mj-wrapper` | `SectionBlock.wrapper` | The section's outer band, **not a section of its own**. One section inside folds into its `wrapper`; several share the same band, flagged `approximated`. `background-color`, `background-url` (with its size, position and repeat), `padding` and `border-radius` carry over; a `border` is dropped and reported. `full-width="full-width"` sets `wrapper.fullWidth`, so the band runs to the window edge. |
 | `mj-hero` | `SectionBlock` with `hero` | A one-column hero section. `fluid-height` → `height: "image"`, with `background-width` / `background-height` as the image's `naturalWidth` / `naturalHeight`; `fixed-height` → that `height`; a `fixed-height` hero as tall as its image drawn across the hero's box, which is how Templatical exports **Match image**, comes back as `height: "image"`. A `fluid-height` hero without `background-width` / `background-height` still imports as `height: "image"`, with a note: until its image has a size it renders as a regular section, and the `structure.hero-not-applied` warning gives the size as the reason. A `fixed-height` hero without a `height` (MJML's default) is a regular section with the background image. `background-position` carries over; `inner-padding` and `inner-background-color` are dropped and reported. Inside an `mj-wrapper`, the hero takes the wrapper's band. |

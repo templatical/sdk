@@ -610,10 +610,106 @@ describe("mj-table", () => {
 
     expect(block.rows).toHaveLength(2);
     expect(block.rows[0].cells).toHaveLength(1);
-    expect(block.rows[0].cells[0].content).toBe(
-      "<table><tr><td>inner</td></tr></table>",
-    );
+    expect(block.rows[0].cells[0].content).toBe("inner");
     expect(block.rows[1].cells.map((c) => c.content)).toEqual(["outer"]);
+    expect(result.entry.status).toBe("approximated");
+  });
+
+  it("imports cell markup as its text, since table cells are plain text", () => {
+    const { result } = convert(
+      `<mj-table>
+         <tr><td><b>Total</b>:</td><td><a href="https://x.test">$10</a></td></tr>
+         <tr><td>Line one<br>line two</td><td><p>First</p><p>Second</p></td></tr>
+       </mj-table>`,
+      "mj-table",
+    );
+    const block = result.block as TableBlock;
+
+    expect(block.rows.map((r) => r.cells.map((c) => c.content))).toEqual([
+      ["Total:", "$10"],
+      ["Line one line two", "First Second"],
+    ]);
+    expect(result.entry).toEqual({
+      sourceTag: "mj-table",
+      templaticalBlockType: "table",
+      status: "approximated",
+      note: "Table cells hold plain text; formatting, links, images and line breaks inside cells were dropped.",
+    });
+  });
+
+  it("separates words at a rule or other block boundary and joins inline markup", () => {
+    const { result } = convert(
+      `<mj-table>
+         <tr><td>First<hr>Second</td><td><b>Total</b>:</td></tr>
+         <tr><td><pre>Code</pre>after</td><td><dl><dt>Term</dt><dd>Meaning</dd></dl></td></tr>
+         <tr><td>First<center>Second</center>Third</td><td>a<custom-tag>b</custom-tag></td></tr>
+         <tr><td>One<i>Two</i><span>Three</span><code>Four</code></td><td>x</td></tr>
+         <tr><td>H<big>2</big>O</td><td>a<nobr>b</nobr><acronym>c</acronym></td></tr>
+         <tr><td><output>Total</output>:</td><td>long<wbr>word <ruby>漢<rp>(</rp><rt>kan</rt><rp>)</rp></ruby></td></tr>
+         <tr><td><ruby><rb>漢</rb><rtc><rt>kan</rt></rtc></ruby>字</td><td><button>Buy</button>:</td></tr>
+       </mj-table>`,
+      "mj-table",
+    );
+    const block = result.block as TableBlock;
+
+    expect(block.rows.map((r) => r.cells.map((c) => c.content))).toEqual([
+      ["First Second", "Total:"],
+      ["Code after", "Term Meaning"],
+      ["First Second Third", "a b"],
+      ["OneTwoThreeFour", "x"],
+      ["H2O", "abc"],
+      ["Total:", "longword 漢(kan)"],
+      ["漢kan字", "Buy:"],
+    ]);
+  });
+
+  it("keeps merge tags and boundary non-breaking spaces, and names dropped images", () => {
+    const { result } = convert(
+      `<mj-table>
+         <tr><td>Hi <span data-merge-tag="{{first_name}}">First Name</span></td><td>&nbsp;Price&nbsp;</td></tr>
+       </mj-table>`,
+      "mj-table",
+    );
+    const block = result.block as TableBlock;
+    expect(block.rows[0].cells.map((c) => c.content)).toEqual([
+      "Hi {{first_name}}",
+      "\u00a0Price\u00a0",
+    ]);
+    expect(result.entry.status).toBe("converted");
+
+    const images = convert(
+      '<mj-table><tr><td><img src="https://x.test/a.png" alt="A"></td></tr></mj-table>',
+      "mj-table",
+    ).result;
+    expect(images.entry).toMatchObject({
+      status: "approximated",
+      note: "Table cells hold plain text; formatting, links, images and line breaks inside cells were dropped.",
+    });
+  });
+
+  it("keeps a merge tag's own whitespace while collapsing the text around it", () => {
+    const { result } = convert(
+      `<mj-table><tr><td>Hi   <span data-merge-tag="{{ name | default: 'A  B' }}">Name</span></td></tr></mj-table>`,
+      "mj-table",
+    );
+    const block = result.block as TableBlock;
+    expect(block.rows[0].cells[0].content).toBe(
+      "Hi {{ name | default: 'A  B' }}",
+    );
+  });
+
+  it("decodes character references once, so the renderer's escape is the only one", () => {
+    const { result } = convert(
+      "<mj-table><tr><td>a &lt; b &amp; c</td><td>{{ price }}</td></tr></mj-table>",
+      "mj-table",
+    );
+    const block = result.block as TableBlock;
+
+    expect(block.rows[0].cells.map((c) => c.content)).toEqual([
+      "a < b & c",
+      "{{ price }}",
+    ]);
+    expect(result.entry.status).toBe("converted");
   });
 
   it("converts an ordinary flat two-row table with no nesting", () => {
