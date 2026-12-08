@@ -49,13 +49,13 @@ When the user asks for a change:
    in one step, composing on top of whatever's currently in the working file
    rather than discarding it. After step 1 that file holds the base you chose:
    ```
-   npx -y @templatical/template-tools@0.65.0 edit .templatical/<name>.json --op '<json>' --json
+   npx -y @templatical/template-tools@0.65.1 edit .templatical/<name>.json --op '<json>' --json
    ```
    For a genuine rebuild, write the regenerated document to the draft
    `.templatical/drafts/<name>.json` and **validate the draft** — never push
    invalid content to the editor:
    ```
-   npx -y @templatical/template-tools@0.65.0 validate .templatical/drafts/<name>.json --json
+   npx -y @templatical/template-tools@0.65.1 validate .templatical/drafts/<name>.json --json
    ```
    Move the draft over `.templatical/<name>.json` only when that exits `0`
    (see [working-files.md](working-files.md)). On exit `1`, fix the draft and
@@ -63,13 +63,13 @@ When the user asks for a change:
    version.
 3. **Push the write** to the browser:
    ```
-   npx -y @templatical/template-tools@0.65.0 live reload --json
+   npx -y @templatical/template-tools@0.65.1 live reload --json
    ```
    The page updates live (over Server-Sent Events) — no refresh. A plain
    reload leaves notes in place. Pass `--consume-annotations` only when
    applying the queue, as [annotations.md](annotations.md) describes:
    ```
-   npx -y @templatical/template-tools@0.65.0 live reload --consume-annotations --json
+   npx -y @templatical/template-tools@0.65.1 live reload --consume-annotations --json
    ```
 
 ## Export
@@ -86,7 +86,7 @@ Stop the bridge when the user is done (or the session ends) so no process or por
 is orphaned:
 
 ```
-npx -y @templatical/template-tools@0.65.0 live stop --json
+npx -y @templatical/template-tools@0.65.1 live stop --json
 ```
 
 ## Notes & limits

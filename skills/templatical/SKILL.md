@@ -11,9 +11,10 @@ description: >-
   in the real editor that updates as the user prompts ("show it live",
   "preview it live", "open it in the editor"). Also covers the SDK itself
   (@templatical/editor): embedding, configuring, theming, extending,
-  troubleshooting or upgrading an integration, defining or changing a custom
-  block type (fields + Liquid template, optionally filled from the user's own
-  API), and "how do I" / "is it possible" questions about it.
+  troubleshooting or upgrading an integration, letting AI agents edit the
+  host's templates over MCP, defining or changing a custom block type (fields
+  + Liquid template, optionally filled from the user's own API), and "how do
+  I" / "is it possible" questions about it.
 user-invocable: true
 argument-hint: "[build|edit|import|validate|export|live] [integrate|scaffold|custom-block|diagnose|upgrade|docs] [target]"
 license: MIT
@@ -52,6 +53,8 @@ whichever playbook ran.
 | `diagnose` | Fix an integration that misbehaves | [reference/diagnose.md](reference/diagnose.md) |
 | `upgrade` | Move an integration to a newer release, breaking changes included | [reference/upgrade.md](reference/upgrade.md) |
 | `docs` | Answer a question from the SDK reference | [reference/docs.md](reference/docs.md) |
+
+For an MCP server that lets AI agents edit the host's templates, use `integrate` (its MCP row), or `scaffold` to write the server into their repository.
 
 For language versions of one template, consult [reference/localize.md](reference/localize.md): adding languages, writing text and overrides, locale-aware collaboration, validation and rendering. This applies to template authoring and SDK localization questions.
 

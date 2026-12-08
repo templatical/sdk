@@ -85,3 +85,5 @@ type ResolvePreview = (context: PreviewResolveContext) => Promise<TemplateConten
 ## Headless-Nutzung
 
 `useSavedBlocks`, `useVersionHistory` und `useComments` werden aus `@templatical/core` exportiert, sodass ein Provider Ihre eigene Oberfläche versorgen kann, ganz ohne eingebundenen Editor. Der Medienzustand ist an das Modal gebunden: `useMediaLibrary` lebt in `@templatical/media-library`, und die Provider-Methoden selbst sind die Headless-API. Die jeweilige Oberfläche steht im Abschnitt *Headless-Nutzung* der einzelnen Seiten.
+
+Ein KI-Agent kann dieselben Templates außerhalb des Editors über einen MCP-Server in Ihrem Backend bearbeiten: siehe [MCP-Server für Agenten](/de/backend/mcp).

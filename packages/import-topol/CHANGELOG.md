@@ -1,5 +1,11 @@
 # @templatical/import-topol
 
+## 0.65.1
+
+### Patch Changes
+
+- @templatical/types@0.65.1
+
 ## 0.65.0
 
 ### Patch Changes

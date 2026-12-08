@@ -4931,6 +4931,379 @@ type ResolvePreview = (context: PreviewResolveContext) => Promise<TemplateConten
 
 `useSavedBlocks`, `useVersionHistory` and `useComments` are exported from `@templatical/core`, so a provider can drive your own interface with no editor mounted at all. Media state is modal-scoped: `useMediaLibrary` lives in `@templatical/media-library`, and the provider methods themselves are the headless API. Each page's *Headless use* section has the surface.
 
+An AI agent can edit the same templates from outside the editor through an MCP server on your backend: see [MCP server for agents](/backend/mcp).
+
+---
+
+# MCP server for agents
+
+Source: https://docs.templatical.com/backend/mcp
+
+To let an AI agent (Claude, Cursor, Codex or any other MCP client) edit your users' email templates, add an MCP server to your backend that exposes your template store as tools. The agent changes a template with a batch of [operations](/api/operations), and your server applies the batch with `applyOperations` from `@templatical/types`, the same engine the editor runs, so the agent can't save a template the editor can't open. The SDK ships no MCP server of its own: your backend owns the templates, the users and the auth, so the server belongs there.
+
+[`examples/mcp-server`](https://github.com/templatical/sdk/tree/main/examples/mcp-server) is a complete one: a Node server on the official MCP TypeScript SDK v2 that serves `POST /mcp` over Streamable HTTP and reads and writes the same JSON template store as the [framework examples](/frameworks/nextjs). CI builds it and calls every tool against every change to the SDK.
+
+## Running the example
+
+```bash
+npx degit templatical/sdk/examples/mcp-server templatical-mcp
+cd templatical-mcp
+npm install
+npm run dev
+```
+
+It needs Node.js 22.18 or newer and listens on `http://127.0.0.1:3333/mcp`. Set `PORT` to change the port and `TEMPLATICAL_DATA_DIR` to another example's `data/` folder, so the agent edits the templates that example's editor saves. Connect Claude Code to it:
+
+```bash
+claude mcp add --transport http templatical http://127.0.0.1:3333/mcp
+```
+
+## The tools
+
+| Tool | Input | Returns |
+| --- | --- | --- |
+| `list_templates` | none | Every template's `id`, `name` and `updatedAt`, the most recently changed first. |
+| `get_template` | `templateId` | The template: `id`, `name`, `updatedAt` and `content`. |
+| `apply_operations` | `templateId`, `operations` (1–100), optional `baseUpdatedAt` | The saved template's `id` and new `updatedAt`. |
+| `validate_template` | `content` | `valid`, structural `errors` and quality `issues` from `@templatical/quality`. |
+| `render_template` | `templateId` | The stored template as `mjml`. |
+
+The resource `templatical://schema/template-content` is the JSON Schema that template content validates against, the one `@templatical/template-tools` exports as `schema`. An agent reads it before it builds a block for `addBlock`.
+
+Every tool answers with one JSON text item. A refusal sets `isError: true` and carries a `code`:
+
+| `code` | When | The agent's next step |
+| --- | --- | --- |
+| `template_missing` | No template has this id. | Call `list_templates`. |
+| `stale` | `baseUpdatedAt` differs from the stored `updatedAt`, which the answer includes. | Read the template again and rebuild the batch. |
+| `invalid_template` | The batch leaves the template with more validation errors than it had: a valid template must stay valid, and one that already fails must not gain errors. `errors` lists the result's errors. | Fix the operations. |
+| An [operation error](/api/operations) | The engine refused an operation: `precondition_failed`, `block_missing`, `anchor_missing`, `block_exists`, `lock_held`, `locked_by_others` or `invalid_operation`, with `opIndex` and, when it applies, `blockId`. | Read the template again, or fix the operation at `opIndex`. |
+
+A refused batch saves nothing.
+
+## The server code
+
+The tools, in `src/tools.ts`:
+
+```ts
+// The MCP surface: five tools and one resource over the template store. An
+// agent lists templates, reads one, changes it with a batch of operations and
+// checks or renders the result. Every change goes through the same operation
+// engine the editor runs, so the agent cannot write a shape the editor rejects.
+import { McpServer } from "@modelcontextprotocol/server";
+import { renderToMjml } from "@templatical/renderer";
+import {
+  applyOperations,
+  OperationError,
+  runQualityLint,
+  schema,
+  validateTemplate,
+} from "@templatical/template-tools";
+import type { Operation, TemplateContent } from "@templatical/types";
+import * as z from "zod";
+import { getTemplate, listTemplates, updateTemplate } from "./store.ts";
+
+type ToolResult = {
+  content: { type: "text"; text: string }[];
+  isError?: boolean;
+};
+
+const ok = (value: unknown): ToolResult => ({
+  content: [{ type: "text", text: JSON.stringify(value) }],
+});
+
+const refuse = (value: Record<string, unknown>): ToolResult => ({
+  content: [{ type: "text", text: JSON.stringify(value) }],
+  isError: true,
+});
+
+const SCHEMA_URI = "templatical://schema/template-content";
+
+// One write at a time per template in this process, so the baseUpdatedAt check
+// and the save can't interleave with another tool call. Two processes, or this
+// server beside an app that also saves, need the store to make the save
+// conditional instead (for example `UPDATE … WHERE updated_at = $base`).
+const queues = new Map<string, Promise<unknown>>();
+function serialized<T>(key: string, task: () => Promise<T>): Promise<T> {
+  const run = (queues.get(key) ?? Promise.resolve()).then(task, task);
+  const settled = run.catch(() => undefined);
+  queues.set(key, settled);
+  void settled.then(() => {
+    if (queues.get(key) === settled) queues.delete(key);
+  });
+  return run;
+}
+
+async function applyBatch(
+  templateId: string,
+  operations: Operation[],
+  baseUpdatedAt: string | undefined,
+): Promise<ToolResult> {
+  const template = await getTemplate(templateId);
+  if (!template) return refuse({ code: "template_missing", templateId });
+  if (baseUpdatedAt !== undefined && baseUpdatedAt !== template.updatedAt) {
+    return refuse({ code: "stale", updatedAt: template.updatedAt });
+  }
+
+  let next: TemplateContent;
+  try {
+    next = applyOperations(template.content, operations);
+  } catch (error) {
+    if (!(error instanceof OperationError)) throw error;
+    return refuse({
+      code: error.code,
+      opIndex: error.opIndex,
+      ...(error.blockId !== undefined && { blockId: error.blockId }),
+      message: error.message,
+    });
+  }
+
+  // A valid template must stay valid. One stored before a schema change may
+  // already fail validation; a batch may then fix it step by step, but never
+  // leave more errors than it found.
+  const before = validateTemplate(template.content).errors.length;
+  const after = validateTemplate(next).errors;
+  if (after.length > before) {
+    return refuse({ code: "invalid_template", errors: after });
+  }
+  const saved = await updateTemplate(templateId, { content: next });
+  if (!saved) return refuse({ code: "template_missing", templateId });
+  return ok({ id: saved.id, updatedAt: saved.updatedAt });
+}
+
+const templateId = z
+  .string()
+  .describe("A template id from list_templates or the editor URL (?template=<id>).");
+
+// The operation engine checks each operation's shape and answers
+// `invalid_operation` for a bad one, so the tool schema only asks for objects
+// with an `op` and leaves the vocabulary to the engine and its docs.
+const operations = z
+  .array(z.looseObject({ op: z.string() }))
+  .min(1)
+  .max(100)
+  .describe(
+    "1–100 operations, applied in order, all or nothing: addBlock, moveBlock, deleteBlock, updateBlock, updateSettings, setContent. Positions name a sibling id in `after` (null: first). Add `expect` to refuse a change when the block no longer holds the value you read. Vocabulary: https://docs.templatical.com/api/operations",
+  );
+
+const content = z
+  .looseObject({ blocks: z.array(z.unknown()), settings: z.unknown() })
+  .describe(`Template content. Its JSON Schema is the ${SCHEMA_URI} resource.`);
+
+export function createTemplaticalMcpServer(): McpServer {
+  const server = new McpServer({ name: "templatical-example", version: "1.0.0" });
+
+  server.registerResource(
+    "template-content-schema",
+    SCHEMA_URI,
+    {
+      title: "Templatical template JSON Schema",
+      description: "The JSON Schema every template's content validates against.",
+      mimeType: "application/schema+json",
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: "application/schema+json",
+          text: JSON.stringify(schema),
+        },
+      ],
+    }),
+  );
+
+  server.registerTool(
+    "list_templates",
+    {
+      title: "List email templates",
+      description: "Every template's id, name and last change, the most recently changed first.",
+      annotations: { readOnlyHint: true },
+    },
+    async () => ok(await listTemplates()),
+  );
+
+  server.registerTool(
+    "get_template",
+    {
+      title: "Read an email template",
+      description:
+        "A template's id, name, updatedAt and content. Pass updatedAt back to apply_operations as baseUpdatedAt.",
+      inputSchema: z.object({ templateId }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ templateId }) => {
+      const template = await getTemplate(templateId);
+      return template ? ok(template) : refuse({ code: "template_missing", templateId });
+    },
+  );
+
+  server.registerTool(
+    "apply_operations",
+    {
+      title: "Change an email template",
+      description:
+        "Apply a batch of operations to a template and save it. Nothing is saved when an operation is refused, when the batch leaves the template with more validation errors than it had, or when baseUpdatedAt no longer matches.",
+      inputSchema: z.object({
+        templateId,
+        operations,
+        baseUpdatedAt: z
+          .string()
+          .optional()
+          .describe(
+            "The updatedAt you read. When the template changed since, the batch is refused with `stale` and you read it again.",
+          ),
+      }),
+      annotations: { destructiveHint: true, idempotentHint: false },
+    },
+    ({ templateId, operations, baseUpdatedAt }) =>
+      serialized(templateId, () =>
+        applyBatch(templateId, operations as unknown as Operation[], baseUpdatedAt),
+      ),
+  );
+
+  server.registerTool(
+    "validate_template",
+    {
+      title: "Check an email template",
+      description:
+        "Structural errors (valid is false when there are any) and quality issues: accessibility, links, deliverability, client compatibility.",
+      inputSchema: z.object({ content }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ content }) => {
+      const { valid, errors } = validateTemplate(content);
+      // The linter assumes a structurally valid template.
+      const lint = valid ? runQualityLint(content) : { issues: [] };
+      return ok({ valid, errors, issues: lint.issues });
+    },
+  );
+
+  server.registerTool(
+    "render_template",
+    {
+      title: "Render an email template to MJML",
+      description:
+        "The template as MJML. Compile it to HTML with your own MJML library. Custom blocks render only when the template carries their rendered HTML.",
+      inputSchema: z.object({ templateId }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ templateId }) => {
+      const template = await getTemplate(templateId);
+      if (!template) return refuse({ code: "template_missing", templateId });
+      return ok({ mjml: await renderToMjml(template.content) });
+    },
+  );
+
+  return server;
+}
+```
+
+The HTTP endpoint, in `src/server.ts`. `createMcpHandler` builds a fresh server per request, so the endpoint keeps no session state and serves both the 2026-07-28 protocol revision and older stateless clients:
+
+```ts
+// An MCP endpoint at POST /mcp over Streamable HTTP. It binds 127.0.0.1 and
+// accepts only localhost Host and Origin headers, so a web page in the user's
+// browser cannot reach it. Before exposing it on a network, put your own auth
+// in front of it: every tool reads and writes every template in the store.
+import { timingSafeEqual } from "node:crypto";
+import { createServer } from "node:http";
+import {
+  localhostHostValidation,
+  localhostOriginValidation,
+  toNodeHandler,
+} from "@modelcontextprotocol/node";
+import { createMcpHandler } from "@modelcontextprotocol/server";
+import { createTemplaticalMcpServer } from "./tools.ts";
+
+const port = Number(process.env.PORT ?? 3333);
+const token = process.env.TEMPLATICAL_MCP_TOKEN;
+
+// A fresh server per request: the handler keeps no MCP session state. The
+// per-template write queue in tools.ts is module state, so it holds within this
+// process only; see store.ts for what several processes need.
+const mcp = toNodeHandler(createMcpHandler(createTemplaticalMcpServer));
+
+function hasBearer(header: string | undefined, expected: string): boolean {
+  const given = Buffer.from(header ?? "");
+  const wanted = Buffer.from(`Bearer ${expected}`);
+  return given.length === wanted.length && timingSafeEqual(given, wanted);
+}
+
+const validateHost = localhostHostValidation();
+const validateOrigin = localhostOriginValidation();
+
+createServer(async (req, res) => {
+  // The guards answer a rejected request with 403 themselves.
+  if (!validateHost(req, res) || !validateOrigin(req, res)) return;
+
+  // Split rather than `new URL()`, which throws on a target such as `//`.
+  const pathname = (req.url ?? "/").split("?")[0];
+  if (pathname !== "/mcp") {
+    res.writeHead(pathname === "/" ? 200 : 404, { "content-type": "text/plain" });
+    res.end(pathname === "/" ? "Templatical MCP server: POST /mcp\n" : "Not found\n");
+    return;
+  }
+
+  if (token && !hasBearer(req.headers.authorization, token)) {
+    res.writeHead(401, { "content-type": "text/plain", "www-authenticate": "Bearer" });
+    res.end("Unauthorized\n");
+    return;
+  }
+
+  try {
+    await mcp(req, res);
+  } catch (error) {
+    console.error(error);
+    if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain" });
+    res.end("Internal error\n");
+  }
+}).listen(port, "127.0.0.1", () => {
+  console.log(`Templatical MCP server on http://127.0.0.1:${port}/mcp`);
+});
+```
+
+`src/store.ts` is the framework examples' store, byte for byte. To use your own database, replace `getTemplate`, `listTemplates` and `updateTemplate` with your queries; the tools call nothing else. `apply_operations` runs one batch at a time per template, so its `baseUpdatedAt` check and save don't interleave within one process. When more than one process writes templates (several server instances, or this server beside the app the editor saves through), make the save itself conditional on the `updated_at` the call read (`baseUpdatedAt` when the agent sent it), for example `UPDATE … WHERE updated_at = $readUpdatedAt`, and answer `stale` when it changes no row.
+
+## Live updates with collaboration
+
+Without a [collaboration provider](/backend/collaboration), an editor that has the template open shows the agent's change only after it reloads the template, and an editor with unsaved changes overwrites the agent's change on its next save. `baseUpdatedAt` protects the editor's saves from the agent, not the agent's saves from the editor.
+
+With a collaboration provider, write the agent's change as a batch instead of saving the content. Apply it in the same serialized step as an editor's `submit` (see [Applying a batch](/backend/collaboration#applying-a-batch)), store it at the next revision and broadcast it with an agent actor:
+
+```ts
+import type { CollaborationActor } from '@templatical/types';
+
+const actor: CollaborationActor = {
+  type: 'mcp',
+  id: 'user-42', // the id of the user the agent acts for
+  name: 'Ada', // that user's name
+  sessionId: null, // no editor session made this change
+  client: 'Claude', // the agent's name, shown in the notice
+};
+```
+
+Every open editor then applies the batch at once, shows "Claude for Ada changed 3 blocks" and outlines the changed blocks for 2 seconds. Send the same `actor` when an editor catches up through `operationsAfter`. An agent holds no locks; pass the unexpired locks to `applyOperations` with `session: null`. A change to a block someone is editing is then refused with `lock_held`, and a `setContent` or `setDefaultLocale` while anyone holds a lock with `locked_by_others`.
+
+## Auth and tenancy
+
+The example binds `127.0.0.1` and rejects any request whose `Host` or `Origin` header isn't localhost, so a web page in the user's browser can't call it. `TEMPLATICAL_MCP_TOKEN` adds a shared bearer token. Neither is enough on a network: every tool reads and writes every template in the store. Before you expose the server, authenticate each request (MCP clients support OAuth), resolve the user, and scope every tool that reads or writes a stored template (`list_templates`, `get_template`, `apply_operations` and `render_template`) to the templates that user may access.
+
+## Limits
+
+- **MJML only.** `render_template` returns MJML; compile it to HTML with your own MJML library, as in [Rendering & Export](/backend/render).
+- **Custom blocks render from stored HTML.** A custom block renders from the `renderedHtml` the editor stores on it; one without it renders nothing.
+- **No media upload.** An agent can set an image's `src` to a URL; uploading a file to your media store needs a tool of your own.
+
+## Check it
+
+Run the example, then call `list_templates` from your MCP client: it answers with a JSON array. In the SDK repository, `node packages/editor/scripts/examples-verify.mjs mcp-server --build` builds the example against the local packages and runs the [smoke spec](https://github.com/templatical/sdk/blob/main/packages/editor/tests/e2e-examples/smoke.spec.ts), which applies a batch and checks the `stale`, `precondition_failed` and `invalid_template` refusals.
+
+## See also
+
+- [Operations](/api/operations): the operation vocabulary and error codes.
+- [Collaboration](/backend/collaboration): batches, revisions and the agent notice.
+- [Agent Skill](/guide/agent-skill): an agent that writes template JSON and previews it live, with no server.
+
 ---
 
 # Media
