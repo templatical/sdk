@@ -196,11 +196,24 @@ export function toTableCellHtml(html: string): TableCellHtml {
    * URL, a style) starts between each position and the next `>`.
    */
   const riskyAttrAhead = new Uint8Array(html.length + 1);
+  /**
+   * Whether a quote comes between each position and the next `>`. A quoted
+   * value can hold a `>`, so where the parser's tag ends is not the next `>`;
+   * such a tag is never left live.
+   */
+  const quoteAhead = new Uint8Array(html.length + 1);
   for (let at = html.length - 1; at >= 0; at--) {
+    const char = html[at];
     riskyAttrAhead[at] =
-      html[at] === ">"
+      char === ">"
         ? 0
         : startsRiskyAttribute(lower, at) || riskyAttrAhead[at + 1]
+          ? 1
+          : 0;
+    quoteAhead[at] =
+      char === ">"
+        ? 0
+        : char === '"' || char === "'" || quoteAhead[at + 1]
           ? 1
           : 0;
   }
@@ -263,7 +276,8 @@ export function toTableCellHtml(html: string): TableCellHtml {
         !/^[a-z]/.test(name) ||
         closing ||
         ((INLINE_TAGS[name] !== undefined || BLOCK_TAGS.has(name)) &&
-          !riskyAttrAhead[nameEnd]);
+          !riskyAttrAhead[nameEnd] &&
+          !quoteAhead[nameEnd]);
       if (!harmless) flattened = true;
       write(harmless ? "<" : "&lt;");
       i = lt + 1;

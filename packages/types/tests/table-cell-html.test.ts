@@ -186,6 +186,14 @@ describe("toTableCellHtml", () => {
       { html: "{{ a&lt;b onclick=x }}>", flattened: true },
     ],
     [
+      "a tag whose quoted value hides a later handler",
+      '{# <b title=" #}>text" onmouseover=alert(1)>',
+      {
+        html: '{# &lt;b title=" #}>text" onmouseover=alert(1)>',
+        flattened: true,
+      },
+    ],
+    [
       "a kept element with a link whose > comes after the token",
       "{{ a<a href=x }}>",
       { html: "{{ a&lt;a href=x }}>", flattened: true },
