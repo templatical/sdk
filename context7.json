@@ -21,6 +21,6 @@
     "Render a template to MJML with `await renderToMjml(content)` from `@templatical/renderer`, then compile the MJML to HTML on your server with the `mjml` package. The SDK bundles no MJML compiler, so `editor.toHtml()` needs a `render` provider.",
     "Storage features are providers passed to `init()`: `templates`, `versionHistory`, `comments`, `savedBlocks`, `media`, `testEmail`, `render`, `ai` and `collaboration`. Each stays off until its key is passed.",
     "Bundled: `@templatical/core`. `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. Optional peer: `@templatical/renderer`.",
-    "Working apps with full code: `https://docs.templatical.com/frameworks/<page>.md` for `nextjs`, `nuxt`, `sveltekit`, `react-router` (with server routes) and `react` (Vite, no backend). The apps are in the repo's `examples/` folder."
+    "Working apps with full code: `https://docs.templatical.com/frameworks/<page>.md` for `nextjs`, `nuxt`, `sveltekit`, `react-router` and `react`, in the repo's `examples/`. For agents editing templates over MCP: `backend/mcp.md`; no MCP package."
   ]
 }

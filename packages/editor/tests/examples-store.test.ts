@@ -66,6 +66,34 @@ describe("example store", () => {
     expect(deleted).toBe(true);
     expect(await store.listSavedBlocks()).toEqual([]);
   });
+
+  it("gives every save a later updatedAt, even within one millisecond", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const t = Date.parse("2026-12-06T12:00:00.000Z");
+      vi.setSystemTime(t);
+      const created = await store.createTemplate({
+        name: "Clock",
+        content: { blocks: [], settings: {} } as never,
+      });
+      const first = await store.updateTemplate(created.id, { name: "One" });
+      const second = await store.updateTemplate(created.id, { name: "Two" });
+      expect([created.updatedAt, first?.updatedAt, second?.updatedAt]).toEqual([
+        new Date(t).toISOString(),
+        new Date(t + 1).toISOString(),
+        new Date(t + 2).toISOString(),
+      ]);
+      expect(
+        (await store.listTemplates()).find(({ id }) => id === created.id),
+      ).toEqual({
+        id: created.id,
+        name: "Two",
+        updatedAt: new Date(t + 2).toISOString(),
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("example outbox", () => {
