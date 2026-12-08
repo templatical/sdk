@@ -27,12 +27,13 @@ function isHost(hostname: string, domain: string): boolean {
 
 /**
  * The http(s) URL in `raw`, or `null`. A scheme-less address such as
- * `youtube.com/watch?v=…` is read as https. `URL` lower-cases the host, so an
+ * `youtube.com/watch?v=…` or `youtube.com:443/watch?v=…` is read as https. `URL` lower-cases the host, so an
  * upper-case address-bar paste matches like any other.
  */
 function toHttpUrl(raw: string): URL | null {
   const trimmed = raw.trim();
-  const withScheme = /^[a-z][a-z\d+.-]*:/i.test(trimmed)
+  // `host:443/…` is a bare host with a port, not a `host:` scheme.
+  const withScheme = /^[a-z][a-z\d+.-]*:(?!\d+(?:[/?#]|$))/i.test(trimmed)
     ? trimmed
     : `https://${trimmed}`;
   try {
