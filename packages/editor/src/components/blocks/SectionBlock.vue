@@ -72,6 +72,11 @@ const conditionPreview = inject(CONDITION_PREVIEW_KEY, null);
 const blockRegistry = inject(BLOCK_REGISTRY_KEY, null);
 const caps = inject(CAPABILITIES_KEY, {});
 const readOnly = inject(READ_ONLY_SURFACE_KEY, null);
+// The surface decides whether this is a preview, never `editor.state.previewMode`
+// alone: the test-email dialog's `BlockPreviewCanvas` is a preview while the
+// editor behind it is in edit mode, and the editor's flag would draw block
+// chrome, the hero hint and the drop area in that dialog.
+const isPreviewSurface = usePreviewSurface();
 // Provided by the surface, never re-derived here — see the key's comment.
 const appliesConditionFilter = inject(APPLIES_CONDITION_FILTER_KEY, null);
 
@@ -101,7 +106,7 @@ const columnWidths = computed(() =>
 const columns = computed(() => {
   const count = columnWidths.value.length;
   const children = [
-    ...(editor.state.previewMode ? props.block : baseBlock.value).children,
+    ...(isPreviewSurface.value ? props.block : baseBlock.value).children,
   ];
   while (children.length < count) {
     children.push([]);
@@ -141,7 +146,7 @@ const dragSourceCol = ref<number | null>(null);
 // as on the empty canvas. A column whose blocks the condition filter hides
 // holds only the condition's raw tags there, which take no height.
 function holdsDropHeight(colIndex: number): boolean {
-  if (editor.state.previewMode) return false;
+  if (isPreviewSurface.value) return false;
   if (showsNoBlocks(colIndex)) return true;
   if (dragSourceCol.value !== colIndex) return false;
   return (
@@ -153,24 +158,22 @@ function holdsDropHeight(colIndex: number): boolean {
 // A hero waiting for its image (the Hero shortcut inserts one without) says
 // what's missing. Edit-only, like the drop hints.
 const showsHeroImageHint = computed(() => {
-  if (editor.state.previewMode) return false;
+  if (isPreviewSurface.value) return false;
   const hero = resolveHero(props.block);
   return hero !== null && !hero.applied && hero.reason === "image";
 });
 
 // Gates the dashed border and the drop hint, mirroring Canvas's `isEmptyCanvas`.
 function isEmptyColumn(colIndex: number): boolean {
-  return getColumnBlocks(colIndex).length === 0 && !editor.state.previewMode;
+  return getColumnBlocks(colIndex).length === 0 && !isPreviewSurface.value;
 }
 
 // In preview, a column with no blocks the email draws is as tall as the renderer's
 // `<mj-text>&nbsp;</mj-text>` placeholder for it: 34px, mj-text's 10px top and
 // bottom padding around one 14px line. The renderer's mjml-fidelity tests pin
 // that height.
-// Read from the surface: the test-email dialog renders this component while the
-// editor itself is editing, and `BlockWrapper` drops the skipped blocks there.
-// Checks the localized child, the one `BlockWrapper` decides on.
-const isPreviewSurface = usePreviewSurface();
+// `BlockWrapper` drops the skipped blocks on a preview surface; checks the
+// localized child, the one `BlockWrapper` decides on.
 function holdsPlaceholderHeight(colIndex: number): boolean {
   return (
     isPreviewSurface.value &&
@@ -281,7 +284,7 @@ function handleFetchData(
               :display-block="displayBlock(childBlock)"
               :is-selected="editor.state.selectedBlockId === childBlock.id"
               :viewport="viewport"
-              :preview-mode="editor.state.previewMode"
+              :preview-mode="isPreviewSurface"
               nested
               @select="handleChildSelect(childBlock.id)"
             >
