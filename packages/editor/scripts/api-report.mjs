@@ -184,7 +184,11 @@ export function run({ update = false, filter, root = packagesDir } = {}) {
   const failed = [];
   for (const path of obsoleteReports(
     root,
-    filter ? new Set(entries.map((e) => e.packageName)) : undefined,
+    // A report-name filter selects one report, so no obsolete report is in
+    // scope; a package-name filter reconciles that package's folder.
+    filter
+      ? new Set(entries.some((e) => e.packageName === filter) ? [filter] : [])
+      : undefined,
   )) {
     if (update) rmSync(path);
     else

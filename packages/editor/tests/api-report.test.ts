@@ -247,8 +247,16 @@ describe("run() against a fixture package", () => {
     writeFileSync(manifestPath, JSON.stringify(manifest));
     vi.spyOn(console, "log").mockImplementation(() => {});
     expect(run({ update: true, root })).toBe(true);
+    const orphan = join(pkg, "etc/sample.removed.api.md");
+    writeFileSync(orphan, "old report\n");
     expect(run({ update: true, root, filter: "sample.extra" })).toBe(true);
     expect(existsSync(join(pkg, "etc/sample.api.md"))).toBe(true);
+    expect(existsSync(join(pkg, "etc/sample.extra.api.md"))).toBe(true);
+    expect(existsSync(orphan)).toBe(true);
+    expect(run({ update: true, root, filter: "@templatical/sample" })).toBe(
+      true,
+    );
+    expect(existsSync(orphan)).toBe(false);
     expect(existsSync(join(pkg, "etc/sample.extra.api.md"))).toBe(true);
   });
 
