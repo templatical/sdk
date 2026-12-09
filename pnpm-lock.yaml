@@ -277,8 +277,8 @@ importers:
         specifier: ^3.10.2
         version: 3.10.2
       syncpack:
-        specifier: ^15.4.0
-        version: 15.4.0
+        specifier: ^15.5.0
+        version: 15.5.0
       tsdown:
         specifier: ^0.23.8
         version: 0.23.8(@volar/typescript@2.4.32(typescript@6.0.3))(tsx@4.23.15)(typescript@6.0.3)
@@ -4075,48 +4075,48 @@ packages:
     engines: {node: '>=16'}
     hasBin: true
 
-  syncpack-darwin-arm64@15.4.0:
-    resolution: {integrity: sha512-44uMEaTDVF9VEzaKRUfg1XAbjqdJu75t6HuEQSCAbQOMhKTOt1RAL7ivFZriRtE0sVWhI8V2i9U/+WOMj3uv1A==}
+  syncpack-darwin-arm64@15.5.0:
+    resolution: {integrity: sha512-HIOoruMM93lrCxQZaSrpGmWabdGaOzc85/FwzpRl9JgfWlYFiHFTguguJSsLijhyFW44vPOrRddO83TcS7mX8w==}
     cpu: [arm64]
     os: [darwin]
 
-  syncpack-darwin-x64@15.4.0:
-    resolution: {integrity: sha512-XAZHbKWEZEJMwD/UEeN9+TOOz/79Ctwp2mZ277a2ZhZazPj18zHrPttMEFLexBx4g9IKvmbHogZ3YAAEFCYzzQ==}
+  syncpack-darwin-x64@15.5.0:
+    resolution: {integrity: sha512-YTfvhrmuCc0jZUVadr42cQ+qez/anYcLZJ5f8g46Tgb+2tsZN9bQG3pgh5yhUeCUTb6kdt8wbckszRI2PneIKQ==}
     cpu: [x64]
     os: [darwin]
 
-  syncpack-linux-arm64-musl@15.4.0:
-    resolution: {integrity: sha512-vvCMxXp8nDdjQgeH1amQ9PgR4Hr6AiOnIPdcbVPiKqJcdlqHNJBBYow0LTO4jKFoCIQivPgICWvKzK+QBT/Bcw==}
+  syncpack-linux-arm64-musl@15.5.0:
+    resolution: {integrity: sha512-0U5FXV1zpS7l6RgozKlwrQxU3atqzUSNYvjxAsm/qqPfQGRzc1YhwMub6Uf094v4Z67meEl1LXa+6I2k1EzDxA==}
     cpu: [arm64]
     os: [linux]
 
-  syncpack-linux-arm64@15.4.0:
-    resolution: {integrity: sha512-Trb1PhdlRWQgiQ0WBzh470u51eM0Ru4K5dwtd3GQmuZmSFrKkoaVhBuN+MVn98Wml8hUWdafkraoaRJBB1pTlA==}
+  syncpack-linux-arm64@15.5.0:
+    resolution: {integrity: sha512-QTPKIkWSJDhWEMz20qVOJBEB8+sYCa5FQKEH1G+fEr3E93cSiDcD+jUM02cwfj5X6mky7EXdV/UoNyRsl6m7MA==}
     cpu: [arm64]
     os: [linux]
 
-  syncpack-linux-x64-musl@15.4.0:
-    resolution: {integrity: sha512-a7GT7af4E1RYsqhrHx1q+9rwfCZSzgadICfXIeShnCZnzx31ONKrkTWd0l5FGxmV8jZuBAjbPcKhm7oh6N03jw==}
+  syncpack-linux-x64-musl@15.5.0:
+    resolution: {integrity: sha512-Y/RfutD8asb5muHNzHzkYtZopDgU9iRplPb0fItu+7Ut+MG2JZmgGb4I1+EOQ9ckziFlMwY7DTVObACt4nzOIg==}
     cpu: [x64]
     os: [linux]
 
-  syncpack-linux-x64@15.4.0:
-    resolution: {integrity: sha512-fNeGE5CEhEB3vW5JxjyEPH/t+7yfUWpplDXd3XSq1jGBqBw0VuScMtlCulBZ+Yj+3JtXn9vvMKbHOKo2S88l8A==}
+  syncpack-linux-x64@15.5.0:
+    resolution: {integrity: sha512-mAT6tTgebjJrOiakzBJgdRNHxTNGwgyopY4BidUzZqe04RXaGEZ9ByS4eWXqIG8+n0dLWYxnebonUbXovZSnkw==}
     cpu: [x64]
     os: [linux]
 
-  syncpack-windows-arm64@15.4.0:
-    resolution: {integrity: sha512-arUdxZegEr1x2IPuNEHuikXSzpQen4wmqKovNHADhvykKYn5exvRiW83KATtq5zPrc/vjmTps+uiNBHHnWO2MA==}
+  syncpack-windows-arm64@15.5.0:
+    resolution: {integrity: sha512-HO6rhJJ47l2IoyF7QGsQxyfJciEGZ2pSRaKDp8VkwsTBF8Io+c4CkeUBTd4MaOuKee3dlWVtad4xjjZHQ6hkdw==}
     cpu: [arm64]
     os: [win32]
 
-  syncpack-windows-x64@15.4.0:
-    resolution: {integrity: sha512-Svud7FQzy+3dm9Q/pGaioNZIqgFbpwLSbEvknRd9MNEM8UvImVhuhE7JbzcZfEf/J+I7y4RBJhR0UlG3em7OZQ==}
+  syncpack-windows-x64@15.5.0:
+    resolution: {integrity: sha512-2nKy7ZSlz57YlgWCyMeQj1I7/gVRTog1np8Pc1YoRPYS7zl4JKdhdzRSXezqVpga0nY//s+5SUdVa8EwPmfcBg==}
     cpu: [x64]
     os: [win32]
 
-  syncpack@15.4.0:
-    resolution: {integrity: sha512-mEQMA4zyLe0Lkc/SgYx1XhtEaNt5Oi0ywGJZ9/5j4aGNJn7jlQWmMGhMEtpGNLezHaT5Rgz8UnYNit8G7NkXzw==}
+  syncpack@15.5.0:
+    resolution: {integrity: sha512-MY/C9igDaHaPTEgs7vwkSlNO/MwetMcGv7KaEnloxs58gMWTKEhJhtk7YQVS21CWqq/y5SSvwcSo1RDHrn1c3w==}
     engines: {node: '>=14.17.0'}
     hasBin: true
 
@@ -8069,40 +8069,40 @@ snapshots:
       picocolors: 1.1.1
       sax: 1.6.1
 
-  syncpack-darwin-arm64@15.4.0:
+  syncpack-darwin-arm64@15.5.0:
     optional: true
 
-  syncpack-darwin-x64@15.4.0:
+  syncpack-darwin-x64@15.5.0:
     optional: true
 
-  syncpack-linux-arm64-musl@15.4.0:
+  syncpack-linux-arm64-musl@15.5.0:
     optional: true
 
-  syncpack-linux-arm64@15.4.0:
+  syncpack-linux-arm64@15.5.0:
     optional: true
 
-  syncpack-linux-x64-musl@15.4.0:
+  syncpack-linux-x64-musl@15.5.0:
     optional: true
 
-  syncpack-linux-x64@15.4.0:
+  syncpack-linux-x64@15.5.0:
     optional: true
 
-  syncpack-windows-arm64@15.4.0:
+  syncpack-windows-arm64@15.5.0:
     optional: true
 
-  syncpack-windows-x64@15.4.0:
+  syncpack-windows-x64@15.5.0:
     optional: true
 
-  syncpack@15.4.0:
+  syncpack@15.5.0:
     optionalDependencies:
-      syncpack-darwin-arm64: 15.4.0
-      syncpack-darwin-x64: 15.4.0
-      syncpack-linux-arm64: 15.4.0
-      syncpack-linux-arm64-musl: 15.4.0
-      syncpack-linux-x64: 15.4.0
-      syncpack-linux-x64-musl: 15.4.0
-      syncpack-windows-arm64: 15.4.0
-      syncpack-windows-x64: 15.4.0
+      syncpack-darwin-arm64: 15.5.0
+      syncpack-darwin-x64: 15.5.0
+      syncpack-linux-arm64: 15.5.0
+      syncpack-linux-arm64-musl: 15.5.0
+      syncpack-linux-x64: 15.5.0
+      syncpack-linux-x64-musl: 15.5.0
+      syncpack-windows-arm64: 15.5.0
+      syncpack-windows-x64: 15.5.0
 
   tabbable@6.5.2: {}
 
