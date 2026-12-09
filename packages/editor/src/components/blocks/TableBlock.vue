@@ -20,6 +20,7 @@ import {
   canSplitTableCell as canSplit,
   cellColSpan,
 } from "@templatical/types";
+import { useLocaleEditable } from "../../composables/useLocaleEditable";
 
 const props = defineProps<{
   block: TableBlockType;
@@ -30,6 +31,7 @@ const { t } = useI18n();
 const editor = requireInject(EDITOR_KEY, "TableBlock");
 const fontsManager = requireInject(FONTS_MANAGER_KEY, "TableBlock");
 const readOnly = inject(READ_ONLY_SURFACE_KEY, null);
+const localeEditable = useLocaleEditable();
 const caps = inject(CAPABILITIES_KEY, {});
 
 const hasRows = computed(() => props.block.rows.length > 0);
@@ -148,8 +150,9 @@ function moveFrom(rowId: string, cellId: string, step: 1 | -1): void {
 }
 
 /**
- * Whether Merge or Split can apply to the cell: the row allows it and no
- * other session holds the table's structure (a lock for one language still
+ * Whether Merge or Split can apply to the cell: the active language is
+ * enabled for authoring, the row allows it and no other session holds the
+ * table's structure (a lock for one language still
  * lets this one edit text, but not the shared shape).
  */
 function canChangeSpan(
@@ -157,7 +160,8 @@ function canChangeSpan(
   rowId: string,
   cellId: string,
 ): boolean {
-  if (editor.isBlockLocked?.(props.block.id, true)) return false;
+  if (!localeEditable.value || editor.isBlockLocked?.(props.block.id, true))
+    return false;
   return change === "merge"
     ? canMergeNext(props.block.rows, rowId, cellId)
     : canSplit(props.block.rows, rowId, cellId);

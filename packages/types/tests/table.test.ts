@@ -13,6 +13,7 @@ import {
   tableColumnCount,
 } from "../src";
 import type { TableBlock, TableRowData as Row } from "../src";
+import { rebaseDefaultLocale } from "../src/localization";
 
 describe("cellColSpan", () => {
   it.each([
@@ -538,6 +539,46 @@ describe("a language view uses the shared spans", () => {
         { id: "b", content: "B" },
       ],
       [{ id: "c", content: "C-de", colSpan: 2 }],
+    ]);
+  });
+});
+
+describe("promoting a language keeps the shared spans", () => {
+  function promoted(colSpan?: number): TableBlock {
+    const block = spanTable(
+      [
+        {
+          id: "r",
+          cells: [{ id: "a", content: "A", ...(colSpan ? { colSpan } : {}) }],
+        },
+      ],
+      {
+        de: {
+          set: { "rows.r.cells.a": { id: "a", content: "A-de", colSpan: 2 } },
+        },
+      },
+    );
+    const content = {
+      schemaVersion: 1,
+      settings: { width: 600, locale: "en", locales: ["en", "de"] },
+      blocks: [block],
+    } as unknown as Parameters<typeof rebaseDefaultLocale>[0];
+    return rebaseDefaultLocale(content, "de").blocks[0] as TableBlock;
+  }
+
+  it("drops a span a stored override kept after the column was removed", () => {
+    const table = promoted();
+    expect(table.rows[0].cells).toEqual([{ id: "a", content: "A-de" }]);
+    expect(table.l10n?.en?.set?.["rows.r.cells.a"]).toEqual({
+      id: "a",
+      content: "A",
+    });
+  });
+
+  it("keeps a span the default row still has", () => {
+    const table = promoted(2);
+    expect(table.rows[0].cells).toEqual([
+      { id: "a", content: "A-de", colSpan: 2 },
     ]);
   });
 });

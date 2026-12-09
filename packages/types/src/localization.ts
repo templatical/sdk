@@ -729,6 +729,9 @@ export function rebaseDefaultLocale(
     for (const [path, value] of Object.entries(promoted.text ?? {}))
       if (readPath(target, path) !== undefined)
         writePath(next, path, value.value);
+    // An override stored before a later span change still carries the old span.
+    if ((target as unknown as Json).type === "table")
+      useSharedSpans(target as unknown as Json, next);
     delete layers[locale];
     const old: BlockLocaleLayer = {};
     const paths = new Set([
