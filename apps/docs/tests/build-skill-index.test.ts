@@ -219,6 +219,28 @@ describe("frontmatter the index can't publish", () => {
     },
   );
 
+  it("refuses a plain value carrying a YAML comment", () => {
+    expect(() =>
+      readFrontmatter("---\nname: x\ndescription: foo # note\n---\n"),
+    ).toThrow(
+      "SKILL.md frontmatter description isn't a plain or folded (>-) value",
+    );
+  });
+
+  it("keeps a # that isn't a comment", () => {
+    expect(
+      readFrontmatter("---\nname: x\ndescription: foo#bar\n---\n").description,
+    ).toBe("foo#bar");
+  });
+
+  it("refuses a folded block with a more-indented line", () => {
+    expect(() =>
+      readFrontmatter(
+        "---\nname: x\ndescription: >-\n  one\n    code\n  two\n---\n",
+      ),
+    ).toThrow("SKILL.md frontmatter description has unevenly indented lines");
+  });
+
   it("refuses a quoted name too", () => {
     expect(() =>
       readFrontmatter('---\nname: "x"\ndescription: d\n---\n'),

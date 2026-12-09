@@ -46,11 +46,13 @@ export function readFrontmatter(source) {
     const start = lines.findIndex((line) => line.startsWith(`${key}:`));
     if (start === -1) throw new Error(`SKILL.md frontmatter has no ${key}`);
     const inline = lines[start].slice(key.length + 1).trim();
-    // Quotes, literal (|) and other block headers, anchors, tags and flow
-    // collections all change what the value means, and this reader doesn't
-    // decode YAML. Refusing them beats publishing the syntax as the value.
+    // Quotes, literal (|) and other block headers, anchors, tags, flow
+    // collections and ` #` comments all change what the value means, and this
+    // reader doesn't decode YAML. Refusing them beats publishing the syntax as
+    // the value. A `#` with no space before it is content (`foo#bar`).
     if (
       inline === "" ||
+      /\s#/.test(inline) ||
       (/^["'|>&*!%@`[{]/.test(inline) && !/^>-?$/.test(inline))
     ) {
       throw new Error(
@@ -61,12 +63,22 @@ export function readFrontmatter(source) {
     // Folded: lines join with a space; each blank line between them is a line break.
     let value = "";
     let breaks = 0;
+    let indent = null;
     for (const line of lines.slice(start + 1)) {
       if (line.trim() === "") {
         breaks += 1;
         continue;
       }
       if (!/^\s/.test(line)) break;
+      // YAML keeps a more-indented line's indentation and line breaks; this
+      // reader only folds evenly indented lines, so it refuses the rest.
+      const lineIndent = /^\s*/.exec(line)[0];
+      indent ??= lineIndent;
+      if (lineIndent !== indent) {
+        throw new Error(
+          `SKILL.md frontmatter ${key} has unevenly indented lines; indent every line of the folded value the same`,
+        );
+      }
       const text = line.trim();
       if (value === "") value = text;
       else value += breaks > 0 ? "\n".repeat(breaks) + text : ` ${text}`;
