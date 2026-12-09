@@ -2,14 +2,7 @@
 // that loads or saves templates or saved blocks goes through these functions,
 // so swapping their bodies for SQL or an ORM changes nothing else.
 import { randomUUID } from "node:crypto";
-import {
-  mkdir,
-  readdir,
-  readFile,
-  rename,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   isRenderableTemplateContent,
@@ -45,17 +38,38 @@ async function readRecord<T>(dir: string, id: string): Promise<T | null> {
   }
 }
 
-async function writeRecord(
-  dir: string,
-  id: string,
-  record: unknown,
-): Promise<void> {
+async function writeRecord(dir: string, id: string, record: unknown): Promise<void> {
   await mkdir(dir, { recursive: true });
   const file = join(dir, `${id}.json`);
   const temp = `${file}.${randomUUID()}.tmp`;
   await writeFile(temp, JSON.stringify(record));
   // rename is atomic: a reader sees the old record or the new one, never half of one.
   await rename(temp, file);
+}
+
+/** Every record in `dir`, or none before the first write creates the folder. */
+async function readAll<T>(dir: string): Promise<T[]> {
+  let files: string[];
+  try {
+    files = await readdir(dir);
+  } catch (error) {
+    if (isMissing(error)) return [];
+    throw error;
+  }
+  const records = await Promise.all(
+    files
+      .filter((file) => file.endsWith(".json"))
+      .map((file) => readRecord<T>(dir, file.slice(0, -".json".length))),
+  );
+  return records.filter((record): record is Awaited<T> => record !== null);
+}
+
+// Strictly later than `previous`, so two saves in one millisecond still
+// differ: a caller compares updatedAt to detect a change.
+function nextTimestamp(previous: string | undefined): string {
+  const last = Date.parse(previous ?? "");
+  const now = Number.isNaN(last) ? Date.now() : Math.max(Date.now(), last + 1);
+  return new Date(now).toISOString();
 }
 
 // One change at a time per record: two patches that each read the old copy
@@ -76,49 +90,33 @@ function serialize<T>(key: string, task: () => Promise<T>): Promise<T> {
 }
 
 /** A message to send back as 400, or null when the body is acceptable. */
-export function templateInputError(
-  body: unknown,
-  partial: boolean,
-): string | null {
-  if (typeof body !== "object" || body === null)
-    return "Expected a JSON object.";
+export function templateInputError(body: unknown, partial: boolean): string | null {
+  if (typeof body !== "object" || body === null) return "Expected a JSON object.";
   const { name, content } = body as Record<string, unknown>;
-  if (name !== undefined && typeof name !== "string")
-    return "`name` must be a string.";
-  if (
-    content === undefined ? !partial : !isRenderableTemplateContent(content)
-  ) {
+  if (name !== undefined && typeof name !== "string") return "`name` must be a string.";
+  if (content === undefined ? !partial : !isRenderableTemplateContent(content)) {
     return "`content` must be a template with a `blocks` array.";
   }
   return null;
 }
 
 /** A message to send back as 400, or null when the body is acceptable. */
-export function savedBlockInputError(
-  body: unknown,
-  partial: boolean,
-): string | null {
-  if (typeof body !== "object" || body === null)
-    return "Expected a JSON object.";
-  const { name, content, schemaVersion, category } = body as Record<
-    string,
-    unknown
-  >;
-  if (
-    name === undefined
-      ? !partial
-      : typeof name !== "string" || name.trim() === ""
-  ) {
+export function savedBlockInputError(body: unknown, partial: boolean): string | null {
+  if (typeof body !== "object" || body === null) return "Expected a JSON object.";
+  const { name, content, schemaVersion, category } = body as Record<string, unknown>;
+  if (name === undefined ? !partial : typeof name !== "string" || name.trim() === "") {
     return "`name` must be a non-empty string.";
   }
   if (content === undefined ? !partial : !Array.isArray(content)) {
     return "`content` must be an array of blocks.";
   }
-  if (schemaVersion !== undefined && !(Number.isInteger(schemaVersion) && (schemaVersion as number) >= 0)) {
+  if (
+    schemaVersion !== undefined &&
+    !(Number.isInteger(schemaVersion) && (schemaVersion as number) >= 0)
+  ) {
     return "`schemaVersion` must be a non-negative integer.";
   }
-  if (category !== undefined && typeof category !== "string")
-    return "`category` must be a string.";
+  if (category !== undefined && typeof category !== "string") return "`category` must be a string.";
   return null;
 }
 
@@ -139,10 +137,14 @@ export function getTemplate(id: string): Promise<Template | null> {
   return readRecord<Template>(TEMPLATES_DIR, id);
 }
 
-export function updateTemplate(
-  id: string,
-  patch: TemplatePatch,
-): Promise<Template | null> {
+/** Every template's id, name and last change, the most recently changed first. */
+export async function listTemplates(): Promise<Pick<Template, "id" | "name" | "updatedAt">[]> {
+  return (await readAll<Template>(TEMPLATES_DIR))
+    .map(({ id, name, updatedAt }) => ({ id, name, updatedAt }))
+    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+}
+
+export function updateTemplate(id: string, patch: TemplatePatch): Promise<Template | null> {
   return serialize(`templates/${id}`, async () => {
     const current = await getTemplate(id);
     if (!current) return null;
@@ -150,44 +152,22 @@ export function updateTemplate(
       ...current,
       ...(patch.name !== undefined && { name: patch.name }),
       ...(patch.content !== undefined && { content: patch.content }),
-      updatedAt: new Date().toISOString(),
+      updatedAt: nextTimestamp(current.updatedAt),
     };
     await writeRecord(TEMPLATES_DIR, id, template);
     return template;
   });
 }
 
-export async function listSavedBlocks(
-  params: SavedBlocksListParams = {},
-): Promise<SavedBlock[]> {
-  let files: string[];
-  try {
-    files = await readdir(SAVED_BLOCKS_DIR);
-  } catch (error) {
-    if (isMissing(error)) return [];
-    throw error;
-  }
-  const records = await Promise.all(
-    files
-      .filter((file) => file.endsWith(".json"))
-      .map((file) =>
-        readRecord<SavedBlock>(
-          SAVED_BLOCKS_DIR,
-          file.slice(0, -".json".length),
-        ),
-      ),
-  );
+export async function listSavedBlocks(params: SavedBlocksListParams = {}): Promise<SavedBlock[]> {
   const search = params.search?.trim().toLowerCase();
-  return records
-    .filter((block): block is SavedBlock => block !== null)
+  return (await readAll<SavedBlock>(SAVED_BLOCKS_DIR))
     .filter((block) => !params.category || block.category === params.category)
     .filter((block) => !search || block.name.toLowerCase().includes(search))
     .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
 }
 
-export async function createSavedBlock(
-  input: SavedBlockInput,
-): Promise<SavedBlock> {
+export async function createSavedBlock(input: SavedBlockInput): Promise<SavedBlock> {
   const now = new Date().toISOString();
   const block: SavedBlock = {
     id: randomUUID(),
@@ -202,10 +182,7 @@ export async function createSavedBlock(
   return block;
 }
 
-export function updateSavedBlock(
-  id: string,
-  patch: SavedBlockPatch,
-): Promise<SavedBlock | null> {
+export function updateSavedBlock(id: string, patch: SavedBlockPatch): Promise<SavedBlock | null> {
   return serialize(`saved-blocks/${id}`, async () => {
     const current = await readRecord<SavedBlock>(SAVED_BLOCKS_DIR, id);
     if (!current) return null;

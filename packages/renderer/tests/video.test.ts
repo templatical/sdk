@@ -14,6 +14,30 @@ describe('renderVideo', () => {
     expect(result).toContain('href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"');
   });
 
+  it('extracts YouTube thumbnail from an upper-case address-bar URL', () => {
+    const block = createVideoBlock({
+      url: 'HTTPS://WWW.YOUTUBE.COM/watch?v=dQw4w9WgXcQ',
+    });
+    const result = renderBlock(block, ctx);
+    expect(result).toContain(
+      'src="https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"',
+    );
+    expect(result).toContain('href="HTTPS://WWW.YOUTUBE.COM/watch?v=dQw4w9WgXcQ"');
+  });
+
+  it('extracts Vimeo thumbnail from an upper-case URL', () => {
+    const block = createVideoBlock({ url: 'https://VIMEO.COM/123456789' });
+    const result = renderBlock(block, ctx);
+    expect(result).toContain('src="https://vumbnail.com/123456789.jpg"');
+  });
+
+  it('emits no video for a look-alike YouTube host', () => {
+    const block = createVideoBlock({
+      url: 'https://notyoutube.com/watch?v=dQw4w9WgXcQ',
+    });
+    expect(renderBlock(block, ctx)).toBe('');
+  });
+
   it('extracts YouTube thumbnail from youtu.be short URL', () => {
     const block = createVideoBlock({
       url: 'https://youtu.be/dQw4w9WgXcQ',

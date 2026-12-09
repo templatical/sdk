@@ -58,8 +58,8 @@ import WrapperBlock from "./blocks/WrapperBlock.vue";
 // don't eagerly carry the countdown block. `resolveBlockComponent` checks the registry
 // first, so a static entry here would never be reached — but its static import
 // would still pull the module into the eager graph and defeat the laziness.
-// The other fallback maps (SectionBlock, BlockPreviewCanvas,
-// PreviewSectionBlock) omit it for the same reason.
+// The other fallback maps (SectionBlock, BlockPreviewCanvas) omit it for the
+// same reason.
 const blockComponentMap: Record<string, Component> = {
   section: SectionBlock,
   title: TitleBlock,

@@ -13,6 +13,7 @@ import {
 } from "../../keys";
 import { Code } from "@lucide/vue";
 import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
+import { usePreviewSurface } from "../../composables/usePreviewSurface";
 
 const props = defineProps<{
   block: HtmlBlockType;
@@ -24,8 +25,15 @@ const { t } = useI18n();
 // Opt-in via `config.htmlBlockPreview` (default off → static placeholder).
 const previewEnabled = inject(HTML_BLOCK_PREVIEW_KEY, false);
 
-const hasContent = computed(() => props.block.content.trim().length > 0);
+// Stored content can omit content or hold a non-string. Both are empty.
+const content = computed(() =>
+  typeof props.block.content === "string" ? props.block.content : "",
+);
+const hasContent = computed(() => content.value.trim().length > 0);
 const showPreview = computed(() => previewEnabled && hasContent.value);
+
+// Blank HTML draws nothing in the email, so the "empty" box is edit-only.
+const isPreview = usePreviewSurface();
 
 /**
  * An `html` block reaches no label-resolving component, so its tokens are the
@@ -37,8 +45,8 @@ const mergeTags = inject(MERGE_TAGS_KEY, NO_MERGE_TAGS);
 const useSamples = inject(USE_MERGE_TAG_SAMPLES_KEY, null);
 const previewContent = computed(() =>
   useSamples?.value
-    ? substituteTextMergeTagSamples(props.block.content, mergeTags.value)
-    : props.block.content,
+    ? substituteTextMergeTagSamples(content.value, mergeTags.value)
+    : content.value,
 );
 
 // --- Sandboxed-iframe live preview ----------------------------------------
@@ -89,7 +97,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="tpl:w-full">
+  <div v-if="hasContent || !isPreview" class="tpl:w-full">
     <iframe
       v-if="showPreview"
       ref="iframeRef"

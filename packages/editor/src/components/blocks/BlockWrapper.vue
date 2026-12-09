@@ -5,6 +5,7 @@ import { useI18n } from "../../composables/useI18n";
 import type { Block, ViewportSize } from "@templatical/types";
 import { resolveContentDirection } from "@templatical/types";
 import {
+  ArrowUpToLine,
   Bookmark,
   Copy,
   EyeOff,
@@ -45,6 +46,8 @@ import {
 } from "../../keys";
 import { isMatchImageHero, matchImageBoxWidth } from "../../utils/imageRoom";
 import { readableTextColor } from "../../utils/readableTextColor";
+import { isEmptyInEmail } from "../../utils/emptyInEmail";
+import { usePreviewSurface } from "../../composables/usePreviewSurface";
 
 const props = defineProps<{
   block: Block;
@@ -71,6 +74,11 @@ const display = computed(() => props.displayBlock ?? props.block);
 
 const emit = defineEmits<{
   (e: "select"): void;
+  /**
+   * Asks the enclosing section to select itself. Only nested blocks offer it:
+   * a section whose children fill it has no bare area left to click.
+   */
+  (e: "select-parent"): void;
 }>();
 
 const { t, format } = useI18n();
@@ -152,10 +160,16 @@ const isLocaleHidden = computed(
       props.block.l10n?.[editor.activeLocale.value]?.hidden
     ),
 );
+// A block the email skips for its content (an image with no src, a menu with no
+// items) is dropped whole on any preview surface, padding and background too:
+// the renderer emits nothing for it. Read from the surface, so a section child
+// in the test-email dialog collapses while the editor itself is editing.
+const isPreviewSurface = usePreviewSurface();
 const isHiddenInPreview = computed(
   () =>
-    props.previewMode === true &&
-    (isHiddenOnViewport.value || isLocaleHidden.value),
+    (props.previewMode === true &&
+      (isHiddenOnViewport.value || isLocaleHidden.value)) ||
+    (isPreviewSurface.value && isEmptyInEmail(display.value)),
 );
 
 const hiddenLabel = computed(() => {
@@ -467,6 +481,7 @@ function handleConditionToggle(): void {
       <button
         v-if="blockCommentCount > 0 && !isHiddenOnViewport"
         ref="commentElement"
+        type="button"
         class="tpl-comment-indicator tpl:flex tpl:min-h-6 tpl:min-w-6 tpl:shrink-0 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:gap-0.5 tpl:rounded-full tpl:border-none tpl:px-2 tpl:py-0.5 tpl:text-[10px] tpl:font-semibold tpl:transition-colors tpl:bg-[var(--tpl-chrome-primary-light)] tpl:text-[var(--tpl-primary)]"
         :class="
           commentInBadges
@@ -524,6 +539,7 @@ function handleConditionToggle(): void {
     >
       <button
         ref="dragButtonRef"
+        type="button"
         class="tpl-block-btn tpl-block-action-btn tpl:flex tpl:size-7 tpl:cursor-grab tpl:items-center tpl:justify-center tpl:rounded-sm tpl:border-none tpl:transition-colors tpl:active:cursor-grabbing"
         :aria-label="dragAriaLabel"
         :aria-pressed="isLifted"
@@ -534,6 +550,18 @@ function handleConditionToggle(): void {
         <GripVertical :size="14" :stroke-width="1.5" />
       </button>
       <button
+        v-if="nested"
+        type="button"
+        data-testid="block-select-parent"
+        class="tpl-block-action-btn tpl-block-select-parent-btn tpl:flex tpl:size-7 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-sm tpl:border-none tpl:transition-colors"
+        :aria-label="t.blockActions.selectSection"
+        :title="t.blockActions.selectSection"
+        @click.stop="emit('select-parent')"
+      >
+        <ArrowUpToLine :size="14" :stroke-width="1.5" />
+      </button>
+      <button
+        type="button"
         class="tpl-block-action-btn tpl:flex tpl:size-7 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-sm tpl:border-none tpl:transition-colors"
         :aria-label="t.blockActions.duplicate"
         :title="t.blockActions.duplicate"
@@ -543,6 +571,7 @@ function handleConditionToggle(): void {
       </button>
       <button
         v-if="canSaveAsBlock"
+        type="button"
         class="tpl-block-action-btn tpl:flex tpl:size-7 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-sm tpl:border-none tpl:transition-colors"
         :aria-label="t.blockActions.saveAsBlock"
         :title="t.blockActions.saveAsBlock"
@@ -551,6 +580,7 @@ function handleConditionToggle(): void {
         <Bookmark :size="14" :stroke-width="1.5" />
       </button>
       <button
+        type="button"
         class="tpl-block-action-btn tpl-block-delete-btn tpl:flex tpl:size-7 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-sm tpl:border-none tpl:transition-colors"
         :aria-label="t.blockActions.delete"
         :title="t.blockActions.delete"
@@ -579,6 +609,7 @@ function handleConditionToggle(): void {
       class="tpl:absolute tpl:-left-1 tpl:top-1/2 tpl:z-[5] tpl:-translate-x-full tpl:-translate-y-1/2"
     >
       <button
+        type="button"
         data-testid="condition-toggle"
         class="tpl-condition-toggle tpl:flex tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-md tpl:p-1 tpl:transition-colors tpl:bg-[var(--tpl-chrome-bg-elevated)] tpl:text-[var(--tpl-primary)] tpl:border tpl:border-[var(--tpl-border)]"
         :aria-label="t.blockActions.conditionToggle"

@@ -18,8 +18,76 @@
     "@templatical/template-tools",
     "@templatical/types"
   ],
-  "latest": "0.65.0",
+  "latest": "0.65.2",
   "versions": [
+    {
+      "version": "0.65.2",
+      "date": "2026-12-08",
+      "changes": [
+        {
+          "hash": "0efb64f",
+          "level": "patch",
+          "title": "Treat a non-string HTML block `content` as empty on the canvas. Stored or imported JSON can hold `null` or another non-string there, and the canvas threw while drawing it. The block now shows its empty state in the editor and draws nothing in previews. The renderer already exported a `null` or missing `content` as an empty block.",
+          "body": "",
+          "packages": [
+            "@templatical/editor"
+          ]
+        },
+        {
+          "hash": "27b6e41",
+          "level": "patch",
+          "title": "The test-email dialog's preview now renders sections the way Preview mode does, with no editing chrome: no block outlines, lint badges or hero image hint, no empty-column drop area, and blocks hidden on the previewed viewport left out. This holds for top-level sections and for sections inside an `init({ layout })` band. Blocks inside a section now also follow the dialog's display-condition rule: with `resolvePreview` set, a block you hid by hand on the canvas shows in the dialog, as top-level blocks already did. A block another collaborator holds no longer shows its lock outline in any preview, including the editor's Preview mode. Before, the preview drew sections with the canvas's edit chrome whenever the editor behind the dialog was in edit mode (#1432).",
+          "body": "",
+          "packages": [
+            "@templatical/editor"
+          ]
+        },
+        {
+          "hash": "cb6c212",
+          "level": "patch",
+          "title": "A YouTube or Vimeo URL with an upper-case scheme or host, such as `HTTPS://WWW.YOUTUBE.COM/watch?v=…` pasted from the address bar, now renders in the email. The canvas already showed its thumbnail, but the renderer matched hosts case-sensitively and left the video out of the sent email. The editor and the renderer now share one parser, `parseVideoUrl` and `getVideoThumbnail` in `@templatical/types`, so the canvas, previews and email agree on which videos appear. The parser now also checks the actual host: a look-alike such as `https://notyoutube.com/watch?v=…` no longer gets a YouTube thumbnail, and a subdomain (`m.youtube.com`, `player.vimeo.com`), a `youtube-nocookie.com` embed or a `watch` link with `v` after another parameter now does.",
+          "body": "",
+          "packages": [
+            "@templatical/editor",
+            "@templatical/renderer",
+            "@templatical/types"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.65.1",
+      "date": "2026-12-08",
+      "changes": [
+        {
+          "hash": "26fefd6",
+          "level": "patch",
+          "title": "With a host `mergeTags.onRequest` or `logic.onRequest` that cancels an earlier request when a newer one starts, a click on the newer chooser no longer closes the paragraph editor and drops the chosen tag. The editor now keeps a block in edit mode until every pending merge-tag or logic-tag request has settled, instead of until the first one does.",
+          "body": "",
+          "packages": [
+            "@templatical/editor"
+          ]
+        },
+        {
+          "hash": "b46ecd9",
+          "level": "patch",
+          "title": "Import table cells as plain text. `TableCellData.content` is plain text that the renderer escapes, but `mj-table` cells and tables inside `mj-text` were imported as their inner HTML, so `<b>Total</b>` rendered with its tags visible and `a &amp; b` rendered as `a &amp;amp; b`. A cell's text is now decoded once. Line breaks, rules, block elements and nested tables become a space between their words. A table whose cells held markup is reported `approximated`, with a note that cell formatting and links were dropped.",
+          "body": "",
+          "packages": [
+            "@templatical/import-mjml"
+          ]
+        },
+        {
+          "hash": "e9558ae",
+          "level": "patch",
+          "title": "Previews no longer show a block's edit-only empty state. In preview mode, the test-email dialog and saved-block previews, a block the email leaves out for its content (an image with no source, a video with no thumbnail, empty HTML, a blank paragraph, a menu, table or social block with nothing to show) now shows nothing, padding included, as in the sent email. A section column holding only such blocks keeps the email's placeholder height. The spacer's dashed guide, the table's empty-cell hint and a custom social icon with no image also stay out of previews.",
+          "body": "",
+          "packages": [
+            "@templatical/editor"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.65.0",
       "date": "2026-12-06",

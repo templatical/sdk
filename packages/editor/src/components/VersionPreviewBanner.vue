@@ -46,6 +46,7 @@ const { t } = useI18n();
     </div>
     <div class="tpl:flex tpl:items-center tpl:gap-2">
       <button
+        type="button"
         :class="ghostBtnClass"
         style="background-color: transparent"
         data-testid="version-preview-cancel"
@@ -55,6 +56,7 @@ const { t } = useI18n();
       </button>
       <button
         v-if="canRestore"
+        type="button"
         :class="primaryBtnClass"
         data-testid="version-preview-restore"
         @click="emit('confirm')"

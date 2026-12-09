@@ -29,6 +29,7 @@ const { t } = useI18n();
   >
     {{ t.errors.editorLoadFailed }}
     <button
+      type="button"
       class="tpl:ml-1 tpl:cursor-pointer tpl:border-none tpl:bg-transparent tpl:p-0 tpl:underline tpl:text-[var(--tpl-primary)]"
       @click="emit('retry')"
     >
