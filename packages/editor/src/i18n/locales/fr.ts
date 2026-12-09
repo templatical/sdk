@@ -476,6 +476,8 @@ const fr: typeof en = {
     color: "Couleur du texte",
     textAlign: "Alignement",
     cellPlaceholder: "Saisissez du texte...",
+    mergeNext: "Fusionner avec la cellule suivante",
+    splitCell: "Scinder la cellule",
     empty: "Ajoutez un tableau",
   },
   spacer: {

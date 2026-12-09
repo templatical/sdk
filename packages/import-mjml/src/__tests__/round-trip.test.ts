@@ -278,6 +278,10 @@ function buildFixtureTemplate(): TemplateContent {
                     { id: generateId(), content: "2" },
                   ],
                 },
+                {
+                  id: generateId(),
+                  cells: [{ id: generateId(), content: "Total", colSpan: 2 }],
+                },
               ],
               hasHeaderRow: true,
             }),

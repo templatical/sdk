@@ -1,5 +1,5 @@
 import { load } from "cheerio";
-import { TABLE_CELL_FLATTENED_NOTE } from "../block-base";
+import { TABLE_CELL_FLATTENED_NOTE, TABLE_ROW_SPAN_NOTE } from "../block-base";
 import type { Cheerio, CheerioAPI } from "cheerio";
 import type { Element } from "domhandler";
 import { describe, expect, it } from "vitest";
@@ -356,6 +356,36 @@ describe("table inference", () => {
       "converted",
       "converted",
     ]);
+  });
+
+  it("keeps a column span and drops a row span with a note", () => {
+    const { results } = convert(
+      '<table><tr><td colspan="2" rowspan="3">Wide</td></tr><tr><td>A</td><td>B</td></tr></table>',
+    );
+    const table = results[0]!.block as TableBlock;
+
+    expect(table.rows.map((row) => row.cells.map((c) => c.colSpan))).toEqual([
+      [2],
+      [undefined, undefined],
+    ]);
+    expect(results[0]!.entry).toMatchObject({
+      status: "approximated",
+      note: TABLE_ROW_SPAN_NOTE,
+    });
+  });
+
+  it("reports a zero row span and ignores a row span of one", () => {
+    const zero = convert(
+      '<table><tr><td rowspan="0">Tall</td><td>A</td></tr><tr><td>B</td></tr></table>',
+    );
+    expect(zero.results[0]!.entry).toMatchObject({
+      status: "approximated",
+      note: TABLE_ROW_SPAN_NOTE,
+    });
+    const one = convert(
+      '<table><tr><td rowspan=" 1">A</td></tr><tr><td>B</td></tr></table>',
+    );
+    expect(one.results[0]!.entry.status).toBe("converted");
   });
 
   it("keeps a split table caption before its native table", () => {

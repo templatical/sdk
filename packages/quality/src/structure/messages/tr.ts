@@ -69,6 +69,12 @@ const tr: typeof en = {
     suggestion:
       "Görsel URL'si ekleyin, bir platform seçin veya simgeyi kaldırın.",
   },
+  "structure.table-row-span-mismatch": {
+    message:
+      "{row}. satır tablonun kenarından önce bitiyor: hücreleri {filled}, tablo {columns} sütuna yayılıyor.",
+    suggestion:
+      "Satırın tüm sütunları doldurması için bir hücre ekleyin veya bir hücrenin yayılımını genişletin.",
+  },
 };
 
 export default tr;

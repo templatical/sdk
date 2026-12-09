@@ -458,6 +458,8 @@ const translations: typeof en = {
     color: "文字色",
     textAlign: "配置",
     cellPlaceholder: "テキストを入力...",
+    mergeNext: "次のセルと結合",
+    splitCell: "セルを分割",
     empty: "表を追加",
   },
   paragraph: {

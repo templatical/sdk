@@ -15,6 +15,7 @@ import { heroNotApplied } from "./rules/hero-not-applied";
 import { nestedBackgroundImage } from "./rules/nested-background-image";
 import { nestedSection } from "./rules/nested-section";
 import { sectionColumnMismatch } from "./rules/section-column-mismatch";
+import { tableRowSpanMismatch } from "./rules/table-row-span-mismatch";
 import { wrapperColorOverBackgroundImage } from "./rules/wrapper-color-over-background-image";
 
 export const STRUCTURE_RULES: Rule[] = [
@@ -28,6 +29,7 @@ export const STRUCTURE_RULES: Rule[] = [
   heroNotApplied,
   columnWidthsIgnored,
   socialIconMissingImage,
+  tableRowSpanMismatch,
 ];
 
 export function lintStructure(

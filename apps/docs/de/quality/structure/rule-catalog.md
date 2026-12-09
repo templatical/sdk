@@ -36,3 +36,9 @@ Die Regeln, die `lintStructure` mitliefert. Jede Regel liegt in `packages/qualit
 | Regel | Standardschweregrad | Auto-Fix | Was geprüft wird |
 |---|---|---|---|
 | `structure.social-icon-missing-image` | error | — | Ein eigenes Social-Icon hat keine Bild-URL oder nur Leerzeichen. Der Renderer lässt es aus, der Link verschwindet also. Eine Merge-Tag-URL zählt als vorhanden. Integrierte Plattform-Icons werden nicht geprüft. |
+
+## Tabellen {#tables}
+
+| Regel | Standardschweregrad | Auto-Fix | Was geprüft wird |
+|---|---|---|---|
+| `structure.table-row-span-mismatch` | warning | — | Eine Tabellenzeile, deren Zellen, mit dem `colSpan` jeder Zelle gezählt, weniger Spalten füllen als die breiteste Zeile der Tabelle. Die Spaltenanzahl der Tabelle ist diese breiteste Zeile (`tableColumnCount`). Die Zeile wird wie gespeichert gerendert und endet vor dem rechten Rand der Tabelle. Füge eine Zelle hinzu oder verbreitere den `colSpan` einer Zelle, damit jede Zeile alle Spalten füllt. |

@@ -519,6 +519,8 @@ const es: typeof en = {
     color: "Color del texto",
     textAlign: "Alineación",
     cellPlaceholder: "Introduce el texto...",
+    mergeNext: "Combinar con la celda siguiente",
+    splitCell: "Dividir celda",
     empty: "Añadir una tabla",
   },
 

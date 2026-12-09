@@ -520,6 +520,8 @@ const ca: typeof en = {
     color: "Color del text",
     textAlign: "Alineació",
     cellPlaceholder: "Introdueix el text...",
+    mergeNext: "Combina amb la cel·la següent",
+    splitCell: "Divideix la cel·la",
     empty: "Afegeix una taula",
   },
 

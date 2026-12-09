@@ -517,6 +517,8 @@ const pl: typeof en = {
     color: "Kolor tekstu",
     textAlign: "Wyrównanie",
     cellPlaceholder: "Wpisz tekst…",
+    mergeNext: "Scal z następną komórką",
+    splitCell: "Podziel komórkę",
     empty: "Dodaj tabelę",
   },
   paragraph: {

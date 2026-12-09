@@ -16,12 +16,18 @@ const props = defineProps<{
   editing: boolean;
   /** Stores the cell's HTML. */
   write: (html: string) => void;
+  /** Columns the cell spans; 1 writes no `colspan`. */
+  colSpan: number;
+  canMergeNext: boolean;
+  canSplit: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: "activate"): void;
   (e: "done"): void;
   (e: "move", step: 1 | -1): void;
+  (e: "merge-next"): void;
+  (e: "split"): void;
 }>();
 
 const TableCellEditor = defineAsyncComponent(
@@ -55,6 +61,7 @@ function onKeydown(event: KeyboardEvent): void {
     :is="tag"
     ref="blockRef"
     :style="cellStyle"
+    :colspan="colSpan > 1 ? colSpan : undefined"
     class="tpl-table-cell"
     :class="{
       'tpl-table-cell--editing': editing,
@@ -70,8 +77,12 @@ function onKeydown(event: KeyboardEvent): void {
       :content="content"
       :toolbar-position="toolbarPosition"
       :write="write"
+      :can-merge-next="canMergeNext"
+      :can-split="canSplit"
       @done="emit('done')"
       @move="(step: 1 | -1) => emit('move', step)"
+      @merge-next="emit('merge-next')"
+      @split="emit('split')"
     />
     <!-- eslint-disable vue/no-v-html -->
     <span

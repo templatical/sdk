@@ -240,12 +240,31 @@ interface TableRowData {
 interface TableCellData {
   id: string;
   content: string;
+  colSpan?: number; // Ganzzahl 2–1000; fehlt er, gilt 1
 }
 ```
 
 Der `content` einer Zelle ist Inline-HTML: Text mit `<strong>`, `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, formatierten `<span>`s, Merge-Tag-Spans und `<br>` für einen Zeilenumbruch. Er enthält keine `<p>`, Listen oder Überschriften. Maskieren Sie `&`, `<` und `>` im Text: Eine Zelle mit `a & b` wird als `a &amp; b` gespeichert. Zellen, die vor 1.0 gespeichert wurden, enthielten reinen Text und werden beim Laden maskiert ([Template-Versionen](/de/api/template-versions#version-history)).
 
 Im Editor bearbeiten Sie eine Zelle per Klick mit den Inline-Steuerelementen der Absatz-Werkzeugleiste. Enter fügt einen Zeilenumbruch ein, Tab und Umschalt+Tab wechseln zur nächsten und vorherigen Zelle, Escape beendet die Bearbeitung.
+
+### Spaltenspannen {#column-spans}
+
+Eine Zelle mit `colSpan` erstreckt sich über so viele Spalten und wird als `colspan` an ihrem `<td>` oder `<th>` gerendert. Die überdeckten Zellen fehlen in der Zeile, wie in HTML. Die Spannen einer Zeile ergeben zusammen ihre Breite, und die breiteste Zeile ist die Spaltenanzahl der Tabelle, die `tableColumnCount(block)` aus `@templatical/types` zurückgibt. Eine schmalere Zeile wird wie gespeichert gerendert und endet vor dem rechten Rand der Tabelle; `structure.table-row-span-mismatch` meldet sie als Warnung. Ein ganzzahliger `colSpan` über 1000 gilt als 1000, jeder andere Wert, der keine Ganzzahl von mindestens 2 ist, als 1. Zellen erstrecken sich nur über Spalten, nicht über Zeilen.
+
+```json
+{
+  "id": "r3",
+  "cells": [
+    { "id": "c7", "content": "<strong>Total</strong>", "colSpan": 2 },
+    { "id": "c8", "content": "$18" }
+  ]
+}
+```
+
+Im Editor verbindet **Mit nächster Zelle verbinden** in der Zellen-Werkzeugleiste eine Zelle mit der folgenden in ihrer Zeile: Die Zelle erstreckt sich über beide, und die beiden Inhalte stehen in getrennten Zeilen. Verbinden ist nicht verfügbar, wenn sich die beiden Zellen zusammen über mehr als 1000 Spalten erstrecken würden (`MAX_TABLE_COL_SPAN`). **Zelle teilen** gibt die Spalten einer Zelle zurück: Eine Zelle mit `colSpan` N wird zu N Zellen, ihr Inhalt in der ersten, danach N − 1 leere Zellen. Entfernen Sie im Eigenschaftenbereich die letzte Spalte, wird eine Zelle, die in sie hineinreicht, schmaler. Alle Sprachen einer [lokalisierten Vorlage](/de/guide/localized-templates) teilen die Spannen: Verbinden und Teilen funktionieren in jeder Sprachansicht, die zum Bearbeiten aktiviert ist (eine als **Nicht aktiviert** markierte Version, die nicht die Standardsprache ist und in `localization.locales` fehlt, ist schreibgeschützt und lehnt beides ab), und beim Verbinden werden die Texte jeder Sprache zusammengeführt, sodass keine Übersetzung der folgenden Zelle verloren geht. Der verbundene Text ist veraltet, wenn der Text einer der beiden Zellen veraltet war. Andernfalls gilt, wenn eine der beiden Zellen noch ihren unübersetzten, nicht leeren Standardtext zeigte: Der verbundene Text ist veraltet, wenn er vom verbundenen Standardtext abweicht, und unübersetzt, wenn er ihm gleicht. Ohne Editor gibt `changeTableSpan(block, rowId, cellId, "merge", defaultLocale)` (oder `"split"`) aus `@templatical/types` den geänderten Block zurück und lässt `block` unverändert; es gibt `null` zurück, wenn die Änderung nicht möglich ist (keine folgende Zelle, eine Zelle ohne Spanne zum Teilen oder mehr als 1000 Spalten). Oder rufen Sie `editor.changeTableSpan(blockId, rowId, cellId, change)` an `useEditor` aus `@templatical/core` auf.
+
+Beim MJML-Import bleibt das `colspan` einer Zelle erhalten. Ein `rowspan` ungleich 1 geht verloren, und der Importbericht markiert die Tabelle als `approximated`.
 
 ## Video
 

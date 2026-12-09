@@ -530,6 +530,8 @@ const tr: typeof en = {
     color: "Metin rengi",
     textAlign: "Hizalama",
     cellPlaceholder: "Metin girin...",
+    mergeNext: "Sonraki hücreyle birleştir",
+    splitCell: "Hücreyi böl",
     empty: "Tablo ekle",
   },
 

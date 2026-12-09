@@ -1,6 +1,10 @@
 import { canMutate, inheritMutationGuard } from "./mutation-guard";
 import { watch, type Ref } from "@vue/reactivity";
-import type { Block, TemplateSettings } from "@templatical/types";
+import type {
+  Block,
+  TableSpanChange,
+  TemplateSettings,
+} from "@templatical/types";
 import type { UseHistoryReturn } from "./history";
 
 /**
@@ -32,6 +36,12 @@ export interface HistoryInterceptorEditor {
   setBlockHidden?: (blockId: string, hidden: boolean) => void;
   resetLocaleFields?: (blockId: string, paths?: string[]) => void;
   keepTranslations?: (blockId: string, paths: string[]) => void;
+  changeTableSpan?: (
+    blockId: string,
+    rowId: string,
+    cellId: string,
+    change: TableSpanChange,
+  ) => void;
 }
 
 /**
@@ -57,6 +67,7 @@ export function useHistoryInterceptor(
     "setBlockHidden",
     "resetLocaleFields",
     "keepTranslations",
+    "changeTableSpan",
   ] as const) {
     const original = editor[key];
     if (!original) continue;

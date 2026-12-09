@@ -518,6 +518,8 @@ const ptBR: typeof en = {
     color: "Cor do Texto",
     textAlign: "Alinhamento",
     cellPlaceholder: "Digite o texto...",
+    mergeNext: "Mesclar com a próxima célula",
+    splitCell: "Dividir célula",
     empty: "Adicionar uma tabela",
   },
 
