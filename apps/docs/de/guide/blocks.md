@@ -250,7 +250,7 @@ Im Editor bearbeiten Sie eine Zelle per Klick mit den Inline-Steuerelementen der
 
 ### Spaltenspannen {#column-spans}
 
-Eine Zelle mit `colSpan` erstreckt sich über so viele Spalten und wird als `colspan` an ihrem `<td>` oder `<th>` gerendert. Die überdeckten Zellen fehlen in der Zeile, wie in HTML, sodass die Spannen jeder Zeile zusammen die Spaltenanzahl der Tabelle ergeben: die breiteste Zeile, die `tableColumnCount(block)` aus `@templatical/types` zurückgibt. Eine Zeile, die weniger Spalten umfasst, wird wie gespeichert gerendert und endet vor dem rechten Rand der Tabelle; `structure.table-row-span-mismatch` meldet sie als Warnung. Ein ganzzahliger `colSpan` über 1000 gilt als 1000, jeder andere Wert, der keine Ganzzahl von mindestens 2 ist, als 1. Zellen erstrecken sich nur über Spalten, nicht über Zeilen.
+Eine Zelle mit `colSpan` erstreckt sich über so viele Spalten und wird als `colspan` an ihrem `<td>` oder `<th>` gerendert. Die überdeckten Zellen fehlen in der Zeile, wie in HTML. Die Spannen einer Zeile ergeben zusammen ihre Breite, und die breiteste Zeile ist die Spaltenanzahl der Tabelle, die `tableColumnCount(block)` aus `@templatical/types` zurückgibt. Eine schmalere Zeile wird wie gespeichert gerendert und endet vor dem rechten Rand der Tabelle; `structure.table-row-span-mismatch` meldet sie als Warnung. Ein ganzzahliger `colSpan` über 1000 gilt als 1000, jeder andere Wert, der keine Ganzzahl von mindestens 2 ist, als 1. Zellen erstrecken sich nur über Spalten, nicht über Zeilen.
 
 ```json
 {

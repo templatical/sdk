@@ -193,6 +193,58 @@ describe("changeTableSpan", () => {
     expect(block.rows[0].cells).toHaveLength(2);
   });
 
+  it("refuses to merge into a missing next cell", () => {
+    const rows = [
+      { id: "r", cells: [{ id: "a", content: "A" }, null] },
+    ] as unknown as Row[];
+    expect(canMergeTableCell(rows, "r", "a")).toBe(false);
+    expect(changeTableSpan(spanTable(rows), "r", "a", "merge", "en")).toBe(
+      null,
+    );
+  });
+
+  it("adds no line for a next cell that is blank but formatted, and keeps a lone merge tag", () => {
+    const rows: Row[] = [
+      {
+        id: "r",
+        cells: [
+          { id: "a", content: "A" },
+          { id: "b", content: "<strong>&nbsp;</strong> <em>&#160;</em>" },
+          {
+            id: "c",
+            content: '<span data-merge-tag="{{ x }}" data-label="X"></span>',
+          },
+        ],
+      },
+    ];
+    const once = changeTableSpan(spanTable(rows), "r", "a", "merge", "en")!;
+    expect(once.rows[0].cells[0].content).toBe("A");
+    const twice = changeTableSpan(once, "r", "a", "merge", "en")!;
+    expect(twice.rows[0].cells[0]).toEqual({
+      id: "a",
+      content: 'A<br><span data-merge-tag="{{ x }}" data-label="X"></span>',
+      colSpan: 3,
+    });
+  });
+
+  it("doesn't let a stale hash that matches the merged default mark the translation fresh", () => {
+    // German was translated from "Price<br>Total"; the default then changed to
+    // "Price", and merging with "Total" recreates the old text.
+    const block = spanTable(twoCells(), {
+      de: {
+        text: {
+          "rows.r.cells.a.content": fresh("Price<br>Total", "Preis"),
+        },
+      },
+    });
+    const next = changeTableSpan(block, "r", "a", "merge", "en")!;
+    expect(next.rows[0].cells[0].content).toBe("Price<br>Total");
+    expect(next.l10n!.de.text!["rows.r.cells.a.content"]).toEqual({
+      value: "Preis<br>Total",
+      sourceHash: sourceHash("Price"),
+    });
+  });
+
   it("keeps a merged translation stale when a joined one was", () => {
     const block = spanTable(twoCells(), {
       de: {
@@ -262,6 +314,23 @@ describe("changeTableSpan", () => {
         },
       },
     });
+  });
+
+  it("keeps a stale translation whose text equals the default when splitting", () => {
+    const rows: Row[] = [
+      { id: "r", cells: [{ id: "a", content: "New", colSpan: 2 }] },
+    ];
+    const de = {
+      text: { "rows.r.cells.a.content": fresh("Old", "New") },
+    };
+    const next = changeTableSpan(
+      spanTable(rows, { de }),
+      "r",
+      "a",
+      "split",
+      "en",
+    )!;
+    expect(next.l10n).toEqual({ de });
   });
 
   it("splits a cell into empty cells and keeps its translations", () => {

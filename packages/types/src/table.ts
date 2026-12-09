@@ -54,10 +54,11 @@ export function tableColumnCount(block: Pick<TableBlock, "rows">): number {
 }
 
 /**
- * An HTML `colspan` or `rowspan` attribute read as browsers read it: leading
- * whitespace, an optional `+`, then digits; anything else, or 0, is 1. The
- * result is capped at `MAX_TABLE_COL_SPAN`. For importers reading cell
- * markup.
+ * An HTML `colspan` attribute read as browsers read it: leading whitespace,
+ * an optional `+`, then digits; anything else, or 0, is 1. The result is
+ * capped at `MAX_TABLE_COL_SPAN`. For importers reading cell markup. A
+ * `rowspan` reads differently (0 spans the rest of the row group), so it
+ * needs its own parser.
  */
 export function parseHtmlSpan(value: string | null | undefined): number {
   const match = /^[\t\n\f\r ]*\+?(\d+)/.exec(value ?? "");
@@ -68,10 +69,12 @@ export function parseHtmlSpan(value: string | null | undefined): number {
 
 /** No visible content: an empty cell, or one holding only breaks and spaces. */
 function isBlankCell(html: string): boolean {
+  // A merge or logic tag is content even though its span holds no text.
+  if (/data-(?:logic-)?merge-tag/i.test(html)) return false;
   return (
     html
-      .replace(/<br\s*\/?>/gi, "")
-      .replace(/&nbsp;/g, "")
+      .replace(/<[^>]*>/g, "")
+      .replace(/&nbsp;|&#160;|&#xa0;/gi, "")
       .trim() === ""
   );
 }
@@ -110,10 +113,12 @@ export function canMergeTableCell(
   cellId: string,
 ): boolean {
   const found = findCell(rows, rowId, cellId);
-  if (!found || found.index === found.cells.length - 1) return false;
+  if (!found) return false;
   const { cells, index } = found;
+  const next: unknown = cells[index + 1];
+  if (typeof next !== "object" || next === null) return false;
   return (
-    cellColSpan(cells[index]) + cellColSpan(cells[index + 1]) <=
+    cellColSpan(cells[index]) + cellColSpan(next as TableCellData) <=
     MAX_TABLE_COL_SPAN
   );
 }
@@ -252,20 +257,29 @@ function relocalizeRow(
     if (cell.id === cellId && mergedId !== null) {
       const value = joinCellContents(effective(cellId), effective(mergedId));
       if (value === base) continue;
+      const stale = staleHash(cellId) ?? staleHash(mergedId);
       text[path(cellId)] = {
         value,
+        // A stale hash that happens to match the merged default would mark
+        // the translation up to date; the cell's own former default can't.
         sourceHash:
-          staleHash(cellId) ?? staleHash(mergedId) ?? sourceHash(base),
+          stale === null
+            ? sourceHash(base)
+            : stale === sourceHash(base)
+              ? sourceHash(baseOf(cellId))
+              : stale,
       };
       continue;
     }
     if (readPath(before, path(cell.id)) === undefined) continue;
     const value = effective(cell.id);
-    if (value === base) continue;
-    text[path(cell.id)] =
-      previousText[path(cell.id)]?.value === value
-        ? previousText[path(cell.id)]
-        : { value, sourceHash: sourceHash(base) };
+    const previous = previousText[path(cell.id)];
+    // A translation the change keeps stays as stored, hash included, even
+    // when its text equals the default.
+    if (previous?.value === value) text[path(cell.id)] = previous;
+    else if (value !== base) {
+      text[path(cell.id)] = { value, sourceHash: sourceHash(base) };
+    }
   }
   if (Object.keys(text).length > 0) layer.text = { ...layer.text, ...text };
 }
