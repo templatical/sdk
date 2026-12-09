@@ -11,6 +11,7 @@ import {
   createSocialIconsBlock,
   createSpacerBlock,
   createTableBlock,
+  toTableCellHtml,
   createTitleBlock,
   createVideoBlock,
   findOpenTagEnd,
@@ -637,6 +638,8 @@ function convertSocial(node: EasyEmailProNode, map: MapContext): Converted {
 
 function convertTable(node: EasyEmailProNode, map: MapContext): Converted {
   const rows: TableRowData[] = [];
+  // A cell holds inline HTML; markup it can't hold is flattened.
+  let flattened = false;
   let hasHeaderRow = false;
   let first = true;
   for (const row of collectRows(node)) {
@@ -645,10 +648,9 @@ function convertTable(node: EasyEmailProNode, map: MapContext): Converted {
     for (const cell of row.children ?? []) {
       if (!isElement(cell) || !TABLE_CELL_TYPES.has(cell.type ?? "")) continue;
       if (cell.type === "th") rowHasTh = true;
-      cells.push({
-        id: generateId(),
-        content: serialiseChildren(cell.children),
-      });
+      const html = toTableCellHtml(serialiseChildren(cell.children));
+      if (html.flattened) flattened = true;
+      cells.push({ id: generateId(), content: html.html });
     }
     if (cells.length === 0) continue;
     if (first) {
@@ -670,7 +672,14 @@ function convertTable(node: EasyEmailProNode, map: MapContext): Converted {
       ...leafStyles(node, map),
     }),
     node,
-    report("standard-table2", "table", "converted"),
+    flattened
+      ? report(
+          "standard-table2",
+          "table",
+          "approximated",
+          "Markup a table cell can't hold was flattened in one or more cells: paragraphs and list items became line breaks, and images and other elements were dropped.",
+        )
+      : report("standard-table2", "table", "converted"),
   );
 }
 

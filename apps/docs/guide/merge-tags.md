@@ -416,7 +416,7 @@ Matching follows your configured `syntax`, not the `tags` array, so an undeclare
    <a href="{{unsubscribe_url}}">unsubscribe</a></p>
 ```
 
-**Only rich text is converted** — `TitleBlock.content` and `ParagraphBlock.content`. Every other merge-tag-bearing field is rendered as text and keeps its bare tokens: button text and URLs, image `src`/`alt`, `HtmlBlock.content`, custom-block field values, `settings.preheaderText`, and table cells.
+**Only rich text is converted** — `TitleBlock.content`, `ParagraphBlock.content` and each table cell's `content`. Every other merge-tag-bearing field is rendered as text and keeps its bare tokens: button text and URLs, image `src`/`alt`, `HtmlBlock.content`, custom-block field values and `settings.preheaderText`.
 
 ::: warning `getContent()` is not a byte-for-byte round-trip
 A loaded template's bare tokens come back as tag nodes. Nothing is written to your store unless you save, and nothing is marked as an unsaved change — but expect a one-time difference if you diff or checksum stored templates.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createTableBlock } from '@templatical/types';
+import { createDefaultTemplateContent, createTableBlock } from '@templatical/types';
 import type { TableRowData } from '@templatical/types';
-import { renderBlock, RenderContext } from '../src';
+import { renderBlock, RenderContext, renderToMjml } from '../src';
 
 const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
 
@@ -162,28 +162,42 @@ describe('renderTable', () => {
   });
 
   describe('edge cases', () => {
-    it('escapes HTML special characters in cell content', () => {
+    it('keeps escaped characters in cell content escaped', () => {
       const block = createTableBlock({
-        rows: makeRows([['Price: $10 & <free>']]),
+        rows: makeRows([['Price: $10 &amp; &lt;free&gt;']]),
         hasHeaderRow: false,
       });
       const result = renderBlock(block, ctx);
-      expect(result).toContain('<table');
-      // Cells are plain text (like menu/button), so HTML special characters
-      // are entity-escaped — a cell of "<b>x</b>" must render as literal
-      // characters in the email, matching how the editor shows it on canvas.
-      expect(result).toContain('Price: $10 &amp; &lt;free&gt;');
-      expect(result).not.toContain('Price: $10 & <free>');
+      expect(result).toContain('<td style="');
+      expect(result).toContain('>Price: $10 &amp; &lt;free&gt;</td>');
     });
 
-    it('escapes HTML tags in cell content so they render as text, not markup', () => {
+    it('renders inline markup in cell content as markup', () => {
       const block = createTableBlock({
-        rows: makeRows([['<b>Weight</b>']]),
+        rows: makeRows([['<b>Weight</b><br>kg']]),
         hasHeaderRow: false,
       });
       const result = renderBlock(block, ctx);
-      expect(result).toContain('&lt;b&gt;Weight&lt;/b&gt;');
-      expect(result).not.toContain('<b>Weight</b>');
+      expect(result).toContain('><b>Weight</b><br>kg</td>');
+    });
+
+    it('expands a custom font named inside a cell to its fallback stack', async () => {
+      const template = createDefaultTemplateContent();
+      const block = createTableBlock({
+        rows: makeRows([['<span style="font-family: Montserrat">x</span>']]),
+        hasHeaderRow: false,
+      });
+      const mjml = await renderToMjml(
+        { ...template, blocks: [block] },
+        {
+          customFonts: [
+            { name: 'Montserrat', url: 'https://fonts.example.com/m.css', fallback: 'Arial, sans-serif' },
+          ],
+        },
+      );
+      expect(mjml).toContain(
+        `<span style="font-family: 'Montserrat', Arial, sans-serif">x</span>`,
+      );
     });
 
     it('renders single-cell table', () => {

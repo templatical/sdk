@@ -231,6 +231,22 @@ A data table with optional header row styling.
 | `color` | `string` | Text color |
 | `textAlign` | `'left' \| 'center' \| 'right'` | Cell text alignment |
 
+```ts
+interface TableRowData {
+  id: string;
+  cells: TableCellData[];
+}
+
+interface TableCellData {
+  id: string;
+  content: string;
+}
+```
+
+A cell's `content` is inline HTML: text with `<strong>`, `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, styled `<span>`s, merge-tag spans, and `<br>` for a line break. It holds no `<p>`, lists or headings. Escape `&`, `<` and `>` in text: a cell reading `a & b` is stored as `a &amp; b`. Cells stored before 1.0 held plain text and are escaped when they load ([Template versions](/api/template-versions#version-history)).
+
+In the editor, click a cell to edit it with the paragraph toolbar's inline controls. Enter adds a line break, Tab and Shift+Tab move to the next and previous cell, and Escape finishes.
+
 ## Video
 
 Video blocks use a linked thumbnail rather than an embedded `<video>`; see [caniemail video support](https://www.caniemail.com/features/html-video/).

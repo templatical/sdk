@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { TABLE_CELL_FLATTENED_NOTE } from "../block-base";
 import {
   elementIdIssues,
   createDefaultTemplateContent,
@@ -598,7 +599,7 @@ describe("mj-table", () => {
     });
   });
 
-  it("keeps only the outer table's own rows when a table is nested inside a cell", () => {
+  it("keeps only the outer table's own rows, flattening a table nested inside a cell", () => {
     const { result } = convert(
       `<mj-table>
          <tr><td><table><tr><td>inner</td></tr></table></td></tr>
@@ -610,10 +611,10 @@ describe("mj-table", () => {
 
     expect(block.rows).toHaveLength(2);
     expect(block.rows[0].cells).toHaveLength(1);
-    expect(block.rows[0].cells[0].content).toBe(
-      "<table><tr><td>inner</td></tr></table>",
-    );
+    expect(block.rows[0].cells[0].content).toBe("inner");
     expect(block.rows[1].cells.map((c) => c.content)).toEqual(["outer"]);
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(TABLE_CELL_FLATTENED_NOTE);
   });
 
   it("converts an ordinary flat two-row table with no nesting", () => {

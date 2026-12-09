@@ -1,0 +1,116 @@
+{
+  "name": "0 → 1 on a saved block's bare blocks (no settings), and tolerates malformed table shapes",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "tb1",
+        "type": "table",
+        "hasHeaderRow": true,
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "a & b"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tb2",
+        "type": "table",
+        "rows": "x"
+      },
+      {
+        "id": "tb3",
+        "type": "table",
+        "rows": [
+          null,
+          {
+            "id": "r1",
+            "cells": [
+              null,
+              {
+                "id": "c1",
+                "content": 7
+              },
+              {
+                "id": "c2"
+              }
+            ]
+          }
+        ],
+        "l10n": {
+          "de": null,
+          "fr": {
+            "text": {
+              "rows.r1.cells.c1.content": "bad",
+              "other": {
+                "value": "<"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "tb1",
+        "type": "table",
+        "hasHeaderRow": true,
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "a &amp; b"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tb2",
+        "type": "table",
+        "rows": "x"
+      },
+      {
+        "id": "tb3",
+        "type": "table",
+        "rows": [
+          null,
+          {
+            "id": "r1",
+            "cells": [
+              null,
+              {
+                "id": "c1",
+                "content": 7
+              },
+              {
+                "id": "c2"
+              }
+            ]
+          }
+        ],
+        "l10n": {
+          "de": null,
+          "fr": {
+            "text": {
+              "rows.r1.cells.c1.content": "bad",
+              "other": {
+                "value": "<"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

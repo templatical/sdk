@@ -44,9 +44,9 @@
   drops it on export.
 - **Rich text** (`title.content`, `paragraph.content`) is HTML — use inline tags
   (`<b>`, `<i>`, `<a href>`, `<br>`, `<ul>`). Use blocks, not HTML, for layout.
-  **Table cell `content` is the exception — plain text, no inline HTML** (tags
-  render literally); for emphasis use `hasHeaderRow`, or a 2-column `section` of
-  `paragraph` blocks for a label/value layout.
+  **Table cell `content` is inline HTML too, with no paragraphs** — `<b>`,
+  `<i>`, `<a href>`, `<br>` and merge tags, but no `<p>`, lists or headings.
+  Escape `&`, `<` and `>` in cell text (`a &amp; b`).
 - **Merge tags** for personalization default to Liquid
   `{{contact.field_name}}` (e.g. `{{contact.first_name}}`). If the brief or an
   existing template uses another dialect the SDK ships — Handlebars

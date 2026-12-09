@@ -1131,6 +1131,86 @@ describe("convertLeaf", () => {
     });
   });
 
+  it("flattens block markup in a table2 cell to line breaks and approximates", () => {
+    const block = (tagName: string, text: string): EasyEmailProNode => ({
+      type: "html-block-node",
+      data: { tagName },
+      attributes: {},
+      children: [{ text }],
+    });
+    const { blocks, entries } = map({
+      type: "standard-table2",
+      data: {},
+      attributes: {},
+      children: [
+        {
+          type: "tr",
+          data: {},
+          attributes: {},
+          children: [
+            {
+              type: "td",
+              data: {},
+              attributes: {},
+              children: [block("p", "One"), block("p", "Two")],
+            },
+            {
+              type: "td",
+              data: {},
+              attributes: {},
+              children: [{ text: "a & b" }],
+            },
+          ],
+        },
+      ],
+    });
+    const table = blocks[0] as TableBlock;
+    expect(table.rows[0].cells.map((cell) => cell.content)).toEqual([
+      "One<br>Two",
+      "a &amp; b",
+    ]);
+    expect(entries).toEqual([
+      {
+        sourceTag: "standard-table2",
+        templaticalBlockType: "table",
+        status: "approximated",
+        note: "Markup a table cell can't hold was flattened in one or more cells: paragraphs and list items became line breaks, and images and other elements were dropped.",
+      },
+    ]);
+  });
+
+  it("reports a table2 cell whose paragraph colour is dropped as approximated", () => {
+    const { blocks, entries } = map({
+      type: "standard-table2",
+      data: {},
+      attributes: {},
+      children: [
+        {
+          type: "tr",
+          data: {},
+          attributes: {},
+          children: [
+            {
+              type: "td",
+              data: {},
+              attributes: {},
+              children: [
+                {
+                  type: "html-node",
+                  data: { tagName: "p" },
+                  attributes: { style: "color:red" },
+                  children: [{ text: "Red" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect((blocks[0] as TableBlock).rows[0].cells[0].content).toBe("Red");
+    expect(entries[0].status).toBe("approximated");
+  });
+
   it("maps table2 rows and cells from the standard-table2-tr / -td shape", () => {
     const td = (text: string, bold = false): EasyEmailProNode => ({
       type: "standard-table2-td",

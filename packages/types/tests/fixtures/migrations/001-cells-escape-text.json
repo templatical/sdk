@@ -1,5 +1,5 @@
 {
-  "name": "0 \u2192 1 changes nothing but the version",
+  "name": "0 → 1 escapes the text of every table cell, and leaves other blocks alone",
   "step": 1,
   "before": {
     "blocks": [
@@ -24,23 +24,25 @@
               {
                 "id": "c2",
                 "content": "{{ price }}"
+              },
+              {
+                "id": "c3",
+                "content": "Fish > chips"
+              },
+              {
+                "id": "c4",
+                "content": "&amp; stays text"
+              },
+              {
+                "id": "c5",
+                "content": "Line one\nline two"
+              },
+              {
+                "id": "c6",
+                "content": ""
               }
             ]
           }
-        ]
-      },
-      {
-        "id": "s1",
-        "type": "section",
-        "columns": "1",
-        "children": [
-          [
-            {
-              "id": "p1",
-              "type": "paragraph",
-              "content": "<p>Hi</p>"
-            }
-          ]
         ]
       },
       {
@@ -79,28 +81,30 @@
             "cells": [
               {
                 "id": "c1",
-                "content": "a < b & c"
+                "content": "a &lt; b &amp; c"
               },
               {
                 "id": "c2",
                 "content": "{{ price }}"
+              },
+              {
+                "id": "c3",
+                "content": "Fish &gt; chips"
+              },
+              {
+                "id": "c4",
+                "content": "&amp;amp; stays text"
+              },
+              {
+                "id": "c5",
+                "content": "Line one\nline two"
+              },
+              {
+                "id": "c6",
+                "content": ""
               }
             ]
           }
-        ]
-      },
-      {
-        "id": "s1",
-        "type": "section",
-        "columns": "1",
-        "children": [
-          [
-            {
-              "id": "p1",
-              "type": "paragraph",
-              "content": "<p>Hi</p>"
-            }
-          ]
         ]
       },
       {

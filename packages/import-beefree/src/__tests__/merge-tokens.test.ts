@@ -294,7 +294,7 @@ describe("HTML entities inside Twig and Liquid tokens", () => {
     expect(block.alt).toBe('Preview {{ label|default("video") }}');
   });
 
-  it("decodes a table cell after stripping its tags", () => {
+  it("decodes a token in a table cell and keeps the cell's markup", () => {
     const block = convertModule(
       moduleOf("mailup-bee-newsletter-modules-table", {
         table: {
@@ -315,7 +315,43 @@ describe("HTML entities inside Twig and Liquid tokens", () => {
       [],
     ).block;
     if (block.type !== "table") throw new Error("expected a table");
-    expect(block.rows[0].cells[0].content).toBe("{% if n > 1 %}Many");
+    expect(block.rows[0].cells[0].content).toBe("<b>{% if n > 1 %}Many</b>");
+  });
+
+  it("keeps an unspaced less-than comparison and the text after it in a table cell", () => {
+    const block = convertModule(
+      moduleOf("mailup-bee-newsletter-modules-table", {
+        table: {
+          content: {
+            headers: [],
+            rows: [
+              { cells: [{ html: "<b>{% if a&lt;b %}Yes{% endif %}</b>" }] },
+            ],
+          },
+        },
+      }),
+      [],
+    ).block;
+    if (block.type !== "table") throw new Error("expected a table");
+    expect(block.rows[0].cells[0].content).toBe(
+      "<b>{% if a<b %}Yes{% endif %}</b>",
+    );
+  });
+
+  it("keeps a less-than comparison in a table cell's token as written", () => {
+    const block = convertModule(
+      moduleOf("mailup-bee-newsletter-modules-table", {
+        table: {
+          content: {
+            headers: [],
+            rows: [{ cells: [{ html: "<b>{% if a &lt; b %}Yes</b>" }] }],
+          },
+        },
+      }),
+      [],
+    ).block;
+    if (block.type !== "table") throw new Error("expected a table");
+    expect(block.rows[0].cells[0].content).toBe("<b>{% if a < b %}Yes</b>");
   });
 
   it("decodes a lone icon's src, alt and href", () => {

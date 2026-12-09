@@ -4,7 +4,7 @@ import type {
   Editor,
   EditorContent as EditorContentComponent,
 } from "@tiptap/vue-3";
-import type { Extension, Mark, Node } from "@tiptap/core";
+import type { EditorOptions, Extension, Mark, Node } from "@tiptap/core";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import {
   inject,
@@ -40,18 +40,29 @@ export interface MergeTagContext {
   suggestionEmptyText: string;
 }
 
-export interface UseRichTextEditorOptions {
-  blockId: () => string;
+interface UseRichTextEditorBaseOptions {
   blockContent: () => string;
   loadExtensions: (ctx: MergeTagContext) => Promise<{
     TiptapEditor: typeof Editor;
     EC: typeof EditorContentComponent;
     extensions: (Extension | Mark | Node)[];
+    /** ProseMirror props for this editor, such as its own paste handling. */
+    editorProps?: Omit<EditorOptions["editorProps"], "attributes">;
   }>;
   onDone: () => void;
   onClickOutsideSideEffect?: (target: HTMLElement) => void;
   editorName?: string;
 }
+
+/**
+ * Where the editor's HTML goes: a block's `content` through `updateBlock`, or
+ * `writeContent` for a field inside a block (a table cell writes its `rows`).
+ */
+export type UseRichTextEditorOptions = UseRichTextEditorBaseOptions &
+  (
+    | { blockId: () => string; writeContent?: never }
+    | { writeContent: (html: string) => void; blockId?: never }
+  );
 
 export interface UseRichTextEditorReturn {
   editor: ShallowRef<Editor | null>;
@@ -173,13 +184,14 @@ export function useRichTextEditor(
     isLoading.value = true;
 
     try {
-      const { TiptapEditor, EC, extensions } = await options.loadExtensions({
-        mergeTags,
-        syntax,
-        triggerChar,
-        autocompleteEnabled,
-        suggestionEmptyText,
-      });
+      const { TiptapEditor, EC, extensions, editorProps } =
+        await options.loadExtensions({
+          mergeTags,
+          syntax,
+          triggerChar,
+          autocompleteEnabled,
+          suggestionEmptyText,
+        });
 
       // Component unmounted while we awaited loadExtensions — bail out
       // before constructing the TipTap editor. Otherwise the editor escapes
@@ -201,13 +213,17 @@ export function useRichTextEditor(
         content: options.blockContent(),
         editable: isEditable.value,
         editorProps: {
+          ...editorProps,
           attributes: {
             dir: contentDirection(),
           },
         },
         onUpdate: ({ editor: e }) => {
           if (destroyed || !isEditable.value) return;
-          if (emailEditor) {
+          if (options.writeContent) {
+            lastSyncedContent = e.getHTML();
+            options.writeContent(lastSyncedContent);
+          } else if (emailEditor) {
             lastSyncedContent = e.getHTML();
             emailEditor.updateBlock(options.blockId(), {
               content: lastSyncedContent,

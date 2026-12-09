@@ -1,0 +1,122 @@
+{
+  "name": "0 → 1 finds a table override by walking the base, even for a child whose id is rows (de), converts a whole replacement of that child (fr), and leaves a path to no child as it is",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "rows",
+            "type": "table",
+            "rows": [
+              {
+                "id": "rows",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "base"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "l10n": {
+          "de": {
+            "set": {
+              "children.rows.rows.rows.cells.c1.content": "<b>Sale</b>",
+              "children.rows.rows.rows.cells.c1": {
+                "id": "c1",
+                "content": "1 < 2"
+              },
+              "children.missing.rows.r1.cells.c1.content": "<i>gone</i>"
+            }
+          },
+          "fr": {
+            "set": {
+              "children.rows": {
+                "id": "rows",
+                "type": "table",
+                "rows": [
+                  {
+                    "id": "rows",
+                    "cells": [
+                      {
+                        "id": "c1",
+                        "content": "<b>Whole</b>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "rows",
+            "type": "table",
+            "rows": [
+              {
+                "id": "rows",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "base"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "l10n": {
+          "de": {
+            "set": {
+              "children.rows.rows.rows.cells.c1.content": "&lt;b&gt;Sale&lt;/b&gt;",
+              "children.rows.rows.rows.cells.c1": {
+                "id": "c1",
+                "content": "1 &lt; 2"
+              },
+              "children.missing.rows.r1.cells.c1.content": "<i>gone</i>"
+            }
+          },
+          "fr": {
+            "set": {
+              "children.rows": {
+                "id": "rows",
+                "type": "table",
+                "rows": [
+                  {
+                    "id": "rows",
+                    "cells": [
+                      {
+                        "id": "c1",
+                        "content": "&lt;b&gt;Whole&lt;/b&gt;"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  }
+}
