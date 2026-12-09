@@ -136,23 +136,27 @@ describe("the skill archive", () => {
 });
 
 describe("readFrontmatter", () => {
-  it("joins a folded block the way YAML does", () => {
+  // Parsed with the yaml package; these pin the YAML forms SKILL.md could use.
+  it.each([
+    ["a folded block", "description: >-\n  one two\n  three", "one two three"],
+    [
+      "a folded block with a blank line",
+      "description: >-\n  one\n\n  two",
+      "one\ntwo",
+    ],
+    [
+      "a folded block with a more-indented line",
+      "description: >-\n  one\n    code\n  two",
+      "one\n  code\ntwo",
+    ],
+    ["a literal block", "description: |-\n  one\n  two", "one\ntwo"],
+    ["a quoted value", 'description: "d: quoted"', "d: quoted"],
+    ["a plain value with a comment", "description: foo # note", "foo"],
+    ["a # that is content", "description: foo#bar", "foo#bar"],
+  ])("reads %s", (_, line, expected) => {
     expect(
-      readFrontmatter(
-        "---\nname: x\ndescription: >-\n  one two\n  three\nlicense: MIT\n---\n",
-      ),
-    ).toEqual({
-      name: "x",
-      description: "one two three",
-    });
-  });
-
-  it("turns a blank line inside a folded block into a line break, as YAML does", () => {
-    expect(
-      readFrontmatter(
-        "---\nname: x\ndescription: >-\n  one\n  two\n\n  three\n\nlicense: MIT\n---\n",
-      ).description,
-    ).toBe("one two\nthree");
+      readFrontmatter(`---\nname: x\n${line}\nlicense: MIT\n---\n`).description,
+    ).toBe(expected);
   });
 
   it("reads CRLF frontmatter", () => {
@@ -166,15 +170,6 @@ describe("readFrontmatter", () => {
     });
   });
 
-  it("reads plain values", () => {
-    expect(
-      readFrontmatter("---\nname: x\ndescription: plain text\n---\n"),
-    ).toEqual({
-      name: "x",
-      description: "plain text",
-    });
-  });
-
   it("refuses a file without frontmatter or a field", () => {
     expect(() => readFrontmatter("# no frontmatter")).toThrow(
       "SKILL.md has no frontmatter",
@@ -182,6 +177,26 @@ describe("readFrontmatter", () => {
     expect(() => readFrontmatter("---\nname: x\n---\n")).toThrow(
       "SKILL.md frontmatter has no description",
     );
+    expect(() => readFrontmatter("---\n- a list\n---\n")).toThrow(
+      "SKILL.md frontmatter has no name",
+    );
+  });
+
+  it.each([
+    ["description: 42"],
+    ["description: [a, b]"],
+    ["description:"],
+    ['description: "  "'],
+  ])("refuses %s, which isn't a non-empty string", (line) => {
+    expect(() => readFrontmatter(`---\nname: x\n${line}\n---\n`)).toThrow(
+      "SKILL.md frontmatter description isn't a non-empty string",
+    );
+  });
+
+  it("refuses frontmatter that isn't valid YAML", () => {
+    expect(() =>
+      readFrontmatter("---\nname: x\ndescription: [unclosed\n---\n"),
+    ).toThrow();
   });
 });
 
@@ -194,58 +209,6 @@ describe("frontmatter the index can't publish", () => {
     writeFileSync(join(dir, "reference/a.md"), "a\n");
     return dir;
   }
-
-  it.each([
-    ['"x"'],
-    ["'x'"],
-    ["|-"],
-    ["|"],
-    [">+"],
-    ["&anchor x"],
-    ["!tag x"],
-    ["[x]"],
-    ["{ x: y }"],
-    [""],
-  ])(
-    "refuses the description %j rather than publishing YAML syntax",
-    (value) => {
-      expect(() =>
-        readFrontmatter(
-          `---\nname: x\ndescription: ${value}\n  continued\n---\n`,
-        ),
-      ).toThrow(
-        "SKILL.md frontmatter description isn't a plain or folded (>-) value",
-      );
-    },
-  );
-
-  it("refuses a plain value carrying a YAML comment", () => {
-    expect(() =>
-      readFrontmatter("---\nname: x\ndescription: foo # note\n---\n"),
-    ).toThrow(
-      "SKILL.md frontmatter description isn't a plain or folded (>-) value",
-    );
-  });
-
-  it("keeps a # that isn't a comment", () => {
-    expect(
-      readFrontmatter("---\nname: x\ndescription: foo#bar\n---\n").description,
-    ).toBe("foo#bar");
-  });
-
-  it("refuses a folded block with a more-indented line", () => {
-    expect(() =>
-      readFrontmatter(
-        "---\nname: x\ndescription: >-\n  one\n    code\n  two\n---\n",
-      ),
-    ).toThrow("SKILL.md frontmatter description has unevenly indented lines");
-  });
-
-  it("refuses a quoted name too", () => {
-    expect(() =>
-      readFrontmatter('---\nname: "x"\ndescription: d\n---\n'),
-    ).toThrow("SKILL.md frontmatter name isn't a plain or folded (>-) value");
-  });
 
   it("refuses an archive path ustar can't hold", () => {
     const dir = skillWith("name: x\ndescription: d");
