@@ -245,6 +245,7 @@ const nl: typeof en = {
     drag: "Sleep om te herschikken, of druk op de spatiebalk om met het toetsenbord te verplaatsen",
     dragLifted:
       "{block} wordt verplaatst. Gebruik de pijltjestoetsen omhoog en omlaag om te herpositioneren, spatiebalk of Enter om neer te zetten, Escape om te annuleren.",
+    selectSection: "Sectie selecteren",
     duplicate: "Blok dupliceren",
     delete: "Blok verwijderen",
     hiddenOnViewport: "Verborgen op {viewport}",
@@ -477,6 +478,8 @@ const nl: typeof en = {
     color: "Tekstkleur",
     textAlign: "Uitlijning",
     cellPlaceholder: "Voer tekst in...",
+    mergeNext: "Samenvoegen met volgende cel",
+    splitCell: "Cel splitsen",
     empty: "Voeg een tabel toe",
   },
   spacer: {

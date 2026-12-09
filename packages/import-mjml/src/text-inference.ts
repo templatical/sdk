@@ -9,6 +9,7 @@ import {
   createTableBlock,
   toTableCellHtml,
   createTitleBlock,
+  parseHtmlSpan,
   generateId,
   RICH_TEXT_SPACING,
   roundHundredths,
@@ -35,7 +36,8 @@ import {
 import {
   baseFields,
   readBlockPadding,
-  TABLE_CELL_FLATTENED_NOTE,
+  spansRows,
+  tableCellNotes,
   type ConvertContext,
   type Converted,
 } from "./block-base";
@@ -201,8 +203,10 @@ function convertTable(
   const $rows = $table.children("thead, tbody, tfoot").children("tr");
   const local = readTableStyle($table.attr("style"));
 
-  // A cell holds inline HTML; markup it can't hold is flattened.
+  // A cell holds inline HTML; markup it can't hold is flattened. A column
+  // span is kept; a row span is dropped.
   let flattened = false;
+  let rowSpanDropped = false;
   const rows: TableRowData[] = $rows.toArray().map((rowEl) => ({
     id: generateId(),
     cells: $inner(rowEl)
@@ -213,7 +217,15 @@ function convertTable(
           stripOutlookLineHeight($inner(cellEl).html()!),
         );
         if (cell.flattened) flattened = true;
-        return { id: generateId(), content: cell.html };
+        if (spansRows($inner(cellEl).attr("rowspan"))) {
+          rowSpanDropped = true;
+        }
+        const colSpan = parseHtmlSpan($inner(cellEl).attr("colspan"));
+        return {
+          id: generateId(),
+          content: cell.html,
+          ...(colSpan > 1 ? { colSpan } : {}),
+        };
       }),
   }));
 
@@ -247,7 +259,7 @@ function convertTable(
     entry: {
       sourceTag: "mj-text",
       templaticalBlockType: "table",
-      ...tableStyleEntry(local, flattened),
+      ...tableStyleEntry(local, flattened, rowSpanDropped),
     },
   };
 }
@@ -287,9 +299,9 @@ const CSS_LENGTH =
 function tableStyleEntry(
   local: { dropped: string[]; notes: string[] },
   flattened: boolean,
+  rowSpanDropped: boolean,
 ) {
-  const notes = [...local.notes];
-  if (flattened) notes.push(TABLE_CELL_FLATTENED_NOTE);
+  const notes = [...local.notes, ...tableCellNotes(flattened, rowSpanDropped)];
   if (local.dropped.length > 0) {
     notes.push(
       `Table styles ${local.dropped.join(", ")} cannot be represented by a table block.`,

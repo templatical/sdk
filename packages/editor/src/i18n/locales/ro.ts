@@ -298,6 +298,7 @@ const ro: typeof en = {
     drag: "Trageți pentru a reordona sau apăsați Space pentru a vă deplasa cu tastatura",
     dragLifted:
       "Se mută {block}. Folosiți săgețile sus și jos pentru repoziționare, Space sau Enter pentru plasare și Escape pentru anulare.",
+    selectSection: "Selectați secțiunea",
     duplicate: "Duplicați blocul",
     delete: "Ștergeți blocul",
     hiddenOnViewport: "Ascuns pe {viewport}",
@@ -551,6 +552,8 @@ const ro: typeof en = {
     color: "Culoare text",
     textAlign: "Aliniere",
     cellPlaceholder: "Introduceți textul...",
+    mergeNext: "Îmbinați cu celula următoare",
+    splitCell: "Divizați celula",
     empty: "Adăugați un tabel",
   },
 

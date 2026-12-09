@@ -6,6 +6,7 @@ import {
   createTableBlock,
   toTableCellHtml,
   generateId,
+  parseHtmlSpan,
   SOCIAL_ICON_TONES,
   SOCIAL_ICON_STYLES,
 } from "@templatical/types";
@@ -31,7 +32,8 @@ import {
 import {
   baseFields,
   navbarHref,
-  TABLE_CELL_FLATTENED_NOTE,
+  spansRows,
+  tableCellNotes,
   type ConvertContext,
   type Converted,
 } from "./block-base";
@@ -359,8 +361,10 @@ export function convertNativeTable(
     .filter((tr) => $(tr).parentsUntil($el, "table").length === 0);
   if (rowEls.length === 0) return null;
 
-  // A cell holds inline HTML; markup it can't hold is flattened.
+  // A cell holds inline HTML; markup it can't hold is flattened. A column
+  // span is kept; a row span is dropped.
   let flattened = false;
+  let rowSpanDropped = false;
   const rows: TableRowData[] = rowEls.map((rowEl) => ({
     id: generateId(),
     cells: $(rowEl)
@@ -369,7 +373,15 @@ export function convertNativeTable(
       .map((cellEl) => {
         const cell = toTableCellHtml($(cellEl).html() ?? "");
         if (cell.flattened) flattened = true;
-        return { id: generateId(), content: cell.html };
+        if (spansRows($(cellEl).attr("rowspan"))) {
+          rowSpanDropped = true;
+        }
+        const colSpan = parseHtmlSpan($(cellEl).attr("colspan"));
+        return {
+          id: generateId(),
+          content: cell.html,
+          ...(colSpan > 1 ? { colSpan } : {}),
+        };
       }),
   }));
 
@@ -388,6 +400,7 @@ export function convertNativeTable(
     ownAttr(attrs, "font-family", "mj-table", ctx.cascade),
   );
 
+  const notes = tableCellNotes(flattened, rowSpanDropped);
   const block = createTableBlock({
     rows,
     hasHeaderRow,
@@ -403,8 +416,8 @@ export function convertNativeTable(
     entry: {
       sourceTag: "mj-table",
       templaticalBlockType: "table",
-      ...(flattened
-        ? { status: "approximated" as const, note: TABLE_CELL_FLATTENED_NOTE }
+      ...(notes.length > 0
+        ? { status: "approximated" as const, note: notes.join(" ") }
         : { status: "converted" as const }),
     },
   };

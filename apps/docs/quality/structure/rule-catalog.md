@@ -1,5 +1,5 @@
 ---
-description: lintStructure rules — duplicate block IDs, nested sections, section-column mismatches, empty sections or columns, heroes that render as regular sections, ignored column widths, background images Outlook can't layer, and custom social icons without an image — with severities and fixes.
+description: lintStructure rules — duplicate block IDs, nested sections, section-column mismatches, empty sections or columns, heroes that render as regular sections, ignored column widths, background images Outlook can't layer, custom social icons without an image, and table rows that end short of the table's columns — with severities and fixes.
 ---
 
 # Structure rule catalog
@@ -40,3 +40,9 @@ The rules `lintStructure` ships. Each rule lives in `packages/quality/src/struct
 | Rule | Default severity | Auto-fix | What it checks |
 |---|---|---|---|
 | `structure.social-icon-missing-image` | error | — | A custom social icon has no image URL, or only whitespace. The renderer omits it, so the link disappears. A merge-tag URL counts as present. Built-in platform icons are not checked. |
+
+## Tables
+
+| Rule | Default severity | Auto-fix | What it checks |
+|---|---|---|---|
+| `structure.table-row-span-mismatch` | warning | — | A table row whose cells, counting each cell's `colSpan`, fill fewer columns than the table's widest row. The table's column count is that widest row (`tableColumnCount`). The row renders as written and ends before the table's right edge. Add a cell, or widen a cell's `colSpan`, so every row fills every column. |

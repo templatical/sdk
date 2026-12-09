@@ -10,6 +10,8 @@ import type {
 } from "@templatical/types";
 import { Share2 } from "@lucide/vue";
 import { computed } from "vue";
+import { usePreviewSurface } from "../../composables/usePreviewSurface";
+import { isEmittedSocialIcon } from "../../utils/emptyInEmail";
 
 const props = defineProps<{
   block: SocialIconsBlockType;
@@ -30,7 +32,16 @@ const containerStyle = computed(() => ({
         : "center",
 }));
 
-const hasIcons = computed(() => props.block.icons.length > 0);
+// A preview draws the icons the email emits: the renderer drops a custom icon
+// with no image URL, and the whole block once none are left. Editing keeps the
+// missing-image box so the icon stays reachable.
+const isPreview = usePreviewSurface();
+const shownIcons = computed(() =>
+  isPreview.value
+    ? props.block.icons.filter(isEmittedSocialIcon)
+    : props.block.icons,
+);
+const hasIcons = computed(() => shownIcons.value.length > 0);
 
 function isCustomIcon(icon: SocialIcon): icon is CustomSocialIcon {
   return icon.platform === "custom";
@@ -38,10 +49,10 @@ function isCustomIcon(icon: SocialIcon): icon is CustomSocialIcon {
 </script>
 
 <template>
-  <div class="tpl:w-full">
+  <div v-if="hasIcons || !isPreview" class="tpl:w-full">
     <div v-if="hasIcons" :style="containerStyle">
       <a
-        v-for="icon in block.icons"
+        v-for="icon in shownIcons"
         :key="icon.id"
         :href="icon.url || '#'"
         class="tpl:cursor-default"

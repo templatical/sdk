@@ -72,6 +72,12 @@ const ro: typeof en = {
     suggestion:
       "Adăugați un URL de imagine, alegeți o platformă sau eliminați pictograma.",
   },
+  "structure.table-row-span-mismatch": {
+    message:
+      "Rândul {row} se termină înainte de marginea tabelului: celulele lui acoperă {filled}, tabelul {columns}.",
+    suggestion:
+      "Adăugați o celulă sau lărgiți extinderea unei celule, astfel încât rândul să ocupe toate coloanele.",
+  },
 };
 
 export default ro;

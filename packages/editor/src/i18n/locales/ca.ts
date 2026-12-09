@@ -265,6 +265,7 @@ const ca: typeof en = {
     drag: "Arrossega per reordenar, o prem Espai per moure amb el teclat",
     dragLifted:
       "Movent {block}. Utilitza les fletxes amunt i avall per reposicionar, Espai o Retorn per deixar anar, Esc per cancel·lar.",
+    selectSection: "Selecciona la secció",
     duplicate: "Duplica el bloc",
     delete: "Elimina el bloc",
     hiddenOnViewport: "Ocult a {viewport}",
@@ -519,6 +520,8 @@ const ca: typeof en = {
     color: "Color del text",
     textAlign: "Alineació",
     cellPlaceholder: "Introdueix el text...",
+    mergeNext: "Combina amb la cel·la següent",
+    splitCell: "Divideix la cel·la",
     empty: "Afegeix una taula",
   },
 

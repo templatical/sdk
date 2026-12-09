@@ -101,6 +101,7 @@ function removeMenuItem(itemId: string): void {
               "
           /></FieldRow>
           <button
+            type="button"
             :class="removeItemBtnClass"
             :title="t.menu.removeItem"
             @click="removeMenuItem(item.id)"
@@ -151,7 +152,7 @@ function removeMenuItem(itemId: string): void {
           /></FieldRow>
         </div>
       </div>
-      <button :class="addItemBtnClass" @click="addMenuItem">
+      <button type="button" :class="addItemBtnClass" @click="addMenuItem">
         <Plus :size="14" :stroke-width="2" />
         {{ t.menu.addItem }}
       </button>

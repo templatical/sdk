@@ -424,6 +424,10 @@ function setHighlight(color: string): void {
                 {{ t.logicTag.insertShort }}
               </button>
             </template>
+            <template v-if="$slots.actions">
+              <ToolbarSeparator />
+              <slot name="actions" />
+            </template>
             <template v-if="canRewriteWithAi">
               <ToolbarSeparator />
               <AiRewriteMenu :editor="editor" />

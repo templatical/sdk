@@ -15,6 +15,8 @@ import {
   type BlockLocaleLayer,
   type CustomBlockDefinition,
   type LocalizedText,
+  type TableCellData,
+  cellColSpan,
 } from "@templatical/types";
 
 type Json = Record<string, unknown>;
@@ -242,7 +244,25 @@ export function reconcileStructure(
   const target = base as unknown as Json;
   const view = next as unknown as Json;
   if (base.type === "menu") reconcileList(target, view, "items");
-  if (base.type === "table") reconcileList(target, view, "rows", "cells");
+  if (base.type === "table") {
+    reconcileList(target, view, "rows", "cells");
+    // Spans are shared structure: a language view's span edit changes the
+    // default row too, or the rows stop adding up to one column count.
+    for (const row of (target.rows as Json[] | undefined) ?? []) {
+      const viewRow = (view.rows as Json[]).find((item) => item.id === row.id);
+      for (const cell of (row.cells as Json[] | undefined) ?? []) {
+        const viewCell = (viewRow?.cells as Json[] | undefined)?.find(
+          (item) => item.id === cell.id,
+        );
+        if (!viewCell) continue;
+        const span = cellColSpan(viewCell as unknown as TableCellData);
+        if (span === cellColSpan(cell as unknown as TableCellData)) continue;
+        changed = true;
+        if (span > 1) cell.colSpan = span;
+        else delete cell.colSpan;
+      }
+    }
+  }
   if (base.type === "social") reconcileList(target, view, "icons");
   if (base.type === "section" && next.type === "section") {
     const ids = (columns: Block[][]) =>

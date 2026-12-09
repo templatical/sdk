@@ -103,4 +103,38 @@ test.describe("rich-text table cells", () => {
 
     await expect(cell.locator("strong")).toHaveText("Weight & size");
   });
+
+  test("merges a cell with the next one and splits it again", async ({
+    page,
+  }) => {
+    const table = page.locator('[data-block-id="rich-table"]');
+    const cells = table.locator("td");
+    await cells.first().click();
+    await expect(
+      cells.first().locator('[contenteditable="true"]'),
+    ).toBeVisible();
+
+    const split = page.getByTestId("table-cell-split");
+    await expect(split).toBeDisabled();
+    await page.getByTestId("table-cell-merge-next").click();
+
+    await expect(cells).toHaveCount(1);
+    await expect(cells.first()).toHaveAttribute("colspan", "2");
+    await expect(
+      cells.first().locator('[contenteditable="true"]'),
+    ).toBeVisible();
+    await expect(page.getByTestId("table-cell-merge-next")).toBeDisabled();
+    // The open editor holds the merged content, so typing keeps both texts.
+    await expect(cells.first()).toContainText("1 < 2");
+    await page.keyboard.type("!");
+    await expect(cells.first()).toContainText("Weight & size");
+    await expect(cells.first()).toContainText("not bold</b>!");
+
+    await split.click();
+    await expect(cells).toHaveCount(2);
+    await expect(cells.first()).not.toHaveAttribute("colspan", /.*/);
+    await page.keyboard.press("Escape");
+    await expect(cells.nth(0)).toHaveText("Weight & size1 < 2 <b>not bold</b>!");
+    await expect(cells.nth(1)).toHaveText("");
+  });
 });

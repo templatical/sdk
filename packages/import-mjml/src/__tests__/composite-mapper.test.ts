@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { TABLE_CELL_FLATTENED_NOTE } from "../block-base";
+import { TABLE_CELL_FLATTENED_NOTE, TABLE_ROW_SPAN_NOTE } from "../block-base";
 import {
   elementIdIssues,
   createDefaultTemplateContent,
@@ -615,6 +615,54 @@ describe("mj-table", () => {
     expect(block.rows[1].cells.map((c) => c.content)).toEqual(["outer"]);
     expect(result.entry.status).toBe("approximated");
     expect(result.entry.note).toBe(TABLE_CELL_FLATTENED_NOTE);
+  });
+
+  it("keeps a cell's column span and reports nothing lost", () => {
+    const { result } = convert(
+      `<mj-table>
+         <tr><th colspan=" +2">Plan</th><th colspan="1">Price</th></tr>
+         <tr><td>Basic</td><td>Monthly</td><td colspan="0">9</td></tr>
+       </mj-table>`,
+      "mj-table",
+    );
+    const block = result.block as TableBlock;
+
+    expect(block.rows.map((r) => r.cells.map((c) => c.colSpan))).toEqual([
+      [2, undefined],
+      [undefined, undefined, undefined],
+    ]);
+    expect(block.rows[0].cells[1]).not.toHaveProperty("colSpan");
+    expect(result.entry.status).toBe("converted");
+  });
+
+  it("drops a row span with a note, and lists it after flattened markup", () => {
+    const { result } = convert(
+      `<mj-table>
+         <tr><td rowspan="2">Tall</td><td><p>a</p><p>b</p></td></tr>
+         <tr><td>B</td></tr>
+       </mj-table>`,
+      "mj-table",
+    );
+
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      `${TABLE_CELL_FLATTENED_NOTE} ${TABLE_ROW_SPAN_NOTE}`,
+    );
+  });
+
+  it("reports a zero row span, which spans the rest of the rows", () => {
+    const { result } = convert(
+      `<mj-table>
+         <tr><td rowspan="0">Tall</td><td rowspan="1">A</td></tr>
+         <tr><td>B</td></tr>
+       </mj-table>`,
+      "mj-table",
+    );
+
+    expect(result.entry).toMatchObject({
+      status: "approximated",
+      note: TABLE_ROW_SPAN_NOTE,
+    });
   });
 
   it("converts an ordinary flat two-row table with no nesting", () => {

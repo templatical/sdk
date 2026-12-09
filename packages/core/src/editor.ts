@@ -11,12 +11,15 @@ import type {
   TemplateSaveTrigger,
   TemplateSettings,
   TemplatesProvider,
+  TableBlock,
+  TableSpanChange,
   UiTheme,
   ViewportSize,
 } from "@templatical/types";
 import {
   applyOperationsInPlace,
   blockIdsOf,
+  changeTableSpan as buildTableSpanChange,
   defaultLocaleOf,
   deepEqual,
   isLocaleTag,
@@ -138,6 +141,17 @@ export interface UseEditorReturn {
   setBlockHidden: (blockId: string, hidden: boolean) => void;
   resetLocaleFields: (blockId: string, paths?: string[]) => void;
   keepTranslations: (blockId: string, paths: string[]) => void;
+  /**
+   * Merge a table cell with the next one in its row, or split it, in every
+   * language at once: the span is shared, and each language keeps its own
+   * text. Does nothing when the change can't apply.
+   */
+  changeTableSpan: (
+    blockId: string,
+    rowId: string,
+    cellId: string,
+    change: TableSpanChange,
+  ) => void;
   setCustomBlockDefinitions: (defs: readonly CustomBlockDefinition[]) => void;
   /** Captures registered custom text paths for deterministic default-language replay. Pure. */
   createSetDefaultLocaleOperation: (
@@ -423,6 +437,44 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   function keepTranslations(blockId: string, paths: string[]): void {
     editLayer("keepTranslations", [blockId, paths]);
+  }
+
+  /** The table with the span change applied, or `null` when it can't apply. */
+  function prepareTableSpan(args: unknown[]): {
+    block: Block;
+    next: TableBlock;
+  } | null {
+    const [blockId, rowId, cellId, change] = args as [
+      string,
+      string,
+      string,
+      TableSpanChange,
+    ];
+    if (!canEditLocale() || isBlockLocked(blockId, true)) return null;
+    const block = findBlockById(state.content.blocks, blockId);
+    if (block?.type !== "table") return null;
+    const next = buildTableSpanChange(
+      block,
+      rowId,
+      cellId,
+      change,
+      defaultLocaleOf(state.content),
+    );
+    return next ? { block, next } : null;
+  }
+
+  function changeTableSpan(
+    blockId: string,
+    rowId: string,
+    cellId: string,
+    change: TableSpanChange,
+  ): void {
+    const prepared = prepareTableSpan([blockId, rowId, cellId, change]);
+    if (!prepared) return;
+    delete prepared.block.l10n;
+    Object.assign(prepared.block, prepared.next);
+    if (activeLocale.value) options.onStructureChange?.();
+    touch();
   }
 
   const loadVersion = ref(0);
@@ -1037,6 +1089,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     setBlockHidden,
     resetLocaleFields,
     keepTranslations,
+    changeTableSpan,
     setCustomBlockDefinitions,
     createSetDefaultLocaleOperation,
     isBlockLocked,
@@ -1077,6 +1130,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       method === "keepTranslations"
     )
       return prepareLayerEdit(method, args) !== null;
+    if (method === "changeTableSpan") return prepareTableSpan(args) !== null;
     return true;
   });
   return editor;

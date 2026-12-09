@@ -264,6 +264,7 @@ const ptBR: typeof en = {
     drag: "Arraste para reordenar, ou pressione Espaço para mover com o teclado",
     dragLifted:
       "Movendo {block}. Use as setas para cima e para baixo para reposicionar, Espaço ou Enter para soltar, Escape para cancelar.",
+    selectSection: "Selecionar seção",
     duplicate: "Duplicar bloco",
     delete: "Excluir bloco",
     hiddenOnViewport: "Oculto em {viewport}",
@@ -517,6 +518,8 @@ const ptBR: typeof en = {
     color: "Cor do Texto",
     textAlign: "Alinhamento",
     cellPlaceholder: "Digite o texto...",
+    mergeNext: "Mesclar com a próxima célula",
+    splitCell: "Dividir célula",
     empty: "Adicionar uma tabela",
   },
 

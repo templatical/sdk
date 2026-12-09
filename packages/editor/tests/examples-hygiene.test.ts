@@ -25,7 +25,11 @@ const BUILD_OUTPUT: Record<string, string> = {
   "react-router": "build/",
   "react-vite": "dist/",
   "countdown-image": "dist/",
+  "mcp-server": "dist/",
 };
+
+// Examples with no editor to mount: a server an email or an agent calls.
+const NO_EDITOR = new Set(["countdown-image", "mcp-server"]);
 
 // The component that mounts the editor in each example. Each one must
 // unmount an editor whose init() resolves after its cleanup has already run:
@@ -54,7 +58,7 @@ const lockfilesAmong = (files: string[]) =>
 describe("examples/", () => {
   it("names a build output for every example and a component for editor examples", () => {
     expect(examples).toEqual(Object.keys(BUILD_OUTPUT).sort());
-    expect(examples.filter((name) => name !== "countdown-image")).toEqual(
+    expect(examples.filter((name) => !NO_EDITOR.has(name))).toEqual(
       Object.keys(EDITOR_COMPONENTS).sort(),
     );
   });

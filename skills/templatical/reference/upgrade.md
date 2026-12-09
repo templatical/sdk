@@ -125,7 +125,7 @@ reports it on stderr, not as an error. When the host validates stored JSON
 against the schema, which requires the field, migrate the files the user
 handed you:
 ```
-npx -y @templatical/template-tools@0.65.0 migrate <file> --write
+npx -y @templatical/template-tools@0.65.2 migrate <file> --write
 ```
 Exit `1` means the file can't be migrated; read the message to say why, and change nothing. `schemaVersion N … reads up to M` means a newer SDK wrote it; `Invalid schemaVersion` means the field isn't a non-negative integer; a missing `blocks` array means it isn't template content.
 
@@ -141,7 +141,7 @@ finding about the content, not the upgrade: report it with its `suggestion`, as
    incomplete.
 2. **A stored template through the target's validator:**
    ```
-   npx -y @templatical/template-tools@0.65.0 validate <file> --json
+   npx -y @templatical/template-tools@0.65.2 validate <file> --json
    ```
    Use a template the app actually stores: an export from their database, a
    fixture or seed file, or `editor.getContent()` saved to a file. Act on the

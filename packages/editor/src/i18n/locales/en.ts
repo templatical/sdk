@@ -269,6 +269,7 @@ export default {
     drag: "Drag to reorder, or press Space to move with keyboard",
     dragLifted:
       "Moving {block}. Use up and down arrow keys to reposition, Space or Enter to drop, Escape to cancel.",
+    selectSection: "Select section",
     duplicate: "Duplicate block",
     delete: "Delete block",
     hiddenOnViewport: "Hidden on {viewport}",
@@ -522,6 +523,8 @@ export default {
     color: "Text Color",
     textAlign: "Alignment",
     cellPlaceholder: "Enter text...",
+    mergeNext: "Merge with next cell",
+    splitCell: "Split cell",
     empty: "Add a table",
   },
 

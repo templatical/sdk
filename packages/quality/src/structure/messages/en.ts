@@ -66,6 +66,12 @@ const en = {
     message: "Icon {iconIndex} is a custom icon with no image.",
     suggestion: "Add an image URL, or choose a platform or remove the icon.",
   },
+  "structure.table-row-span-mismatch": {
+    message:
+      "Row {row} ends before the table's edge: its cells span {filled}, the table {columns}.",
+    suggestion:
+      "Add a cell or widen a cell's span so the row fills every column.",
+  },
 };
 
 export default en;

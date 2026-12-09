@@ -113,6 +113,7 @@ onClickOutside(dropdownRef, () => {
   >
     <!-- Step to an older version -->
     <button
+      type="button"
       class="tpl:flex tpl:size-7 tpl:shrink-0 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-[var(--tpl-radius-sm)] tpl:border-none tpl:bg-transparent tpl:transition-colors tpl:hover:bg-[var(--tpl-bg-hover)] tpl:disabled:cursor-not-allowed tpl:disabled:opacity-30 tpl:disabled:hover:bg-transparent tpl:text-[var(--tpl-text-muted)]"
       data-testid="version-history-older"
       :disabled="!canGoOlder"
@@ -125,6 +126,7 @@ onClickOutside(dropdownRef, () => {
 
     <!-- History dropdown toggle -->
     <button
+      type="button"
       class="tpl:flex tpl:h-7 tpl:shrink-0 tpl:cursor-pointer tpl:items-center tpl:gap-0.5 tpl:rounded-[var(--tpl-radius-sm)] tpl:border-none tpl:bg-transparent tpl:px-1.5 tpl:transition-colors tpl:hover:bg-[var(--tpl-bg-hover)] tpl:text-[var(--tpl-text-muted)]"
       data-testid="version-history-toggle"
       :aria-expanded="isOpen"
@@ -178,6 +180,7 @@ onClickOutside(dropdownRef, () => {
           <button
             v-for="version in versions"
             :key="version.id"
+            type="button"
             class="tpl:flex tpl:w-full tpl:cursor-pointer tpl:items-center tpl:border-l-2 tpl:px-3 tpl:py-2.5 tpl:text-left tpl:transition-all tpl:hover:border-l-[var(--tpl-primary)] tpl:hover:bg-[var(--tpl-bg-hover)]"
             :class="
               version.id === previewingId
@@ -229,6 +232,7 @@ onClickOutside(dropdownRef, () => {
 
     <!-- Step to a newer version -->
     <button
+      type="button"
       class="tpl:flex tpl:size-7 tpl:shrink-0 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-[var(--tpl-radius-sm)] tpl:border-none tpl:bg-transparent tpl:transition-colors tpl:hover:bg-[var(--tpl-bg-hover)] tpl:disabled:cursor-not-allowed tpl:disabled:opacity-30 tpl:disabled:hover:bg-transparent tpl:text-[var(--tpl-text-muted)]"
       data-testid="version-history-newer"
       :disabled="!canGoNewer"

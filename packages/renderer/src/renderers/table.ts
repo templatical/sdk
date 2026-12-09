@@ -14,7 +14,7 @@ import { decodeStyleReferences, resolveInlineFontFamilies } from "../rich-text";
 import { toPaddingString } from "../padding";
 import { bgAttr } from "../utils";
 import { isHiddenOnAll, getCssClassAttr } from "../visibility";
-import { PARAGRAPH_LINE_HEIGHT } from "@templatical/types";
+import { cellColSpan, PARAGRAPH_LINE_HEIGHT } from "@templatical/types";
 import { outlookLineHeightPx } from "../outlook-line-height";
 
 /**
@@ -137,8 +137,10 @@ function renderCell(
   );
 
   const tag = isHeader ? "th" : "td";
+  const span = cellColSpan(cell);
+  const colspanAttr = span > 1 ? ` colspan="${span}"` : "";
 
-  return `<${tag} style="${styleAttr}">${content}</${tag}>`;
+  return `<${tag}${colspanAttr} style="${styleAttr}">${content}</${tag}>`;
 }
 
 function renderFontFamilyAttr(

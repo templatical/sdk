@@ -244,6 +244,7 @@ const fr: typeof en = {
     drag: "Faites glisser pour réorganiser, ou appuyez sur Espace pour déplacer au clavier",
     dragLifted:
       "Déplacement de {block}. Utilisez les flèches haut et bas pour repositionner, Espace ou Entrée pour déposer, Échap pour annuler.",
+    selectSection: "Sélectionner la section",
     duplicate: "Dupliquer le bloc",
     delete: "Supprimer le bloc",
     hiddenOnViewport: "Masqué sur {viewport}",
@@ -475,6 +476,8 @@ const fr: typeof en = {
     color: "Couleur du texte",
     textAlign: "Alignement",
     cellPlaceholder: "Saisissez du texte...",
+    mergeNext: "Fusionner avec la cellule suivante",
+    splitCell: "Scinder la cellule",
     empty: "Ajoutez un tableau",
   },
   spacer: {

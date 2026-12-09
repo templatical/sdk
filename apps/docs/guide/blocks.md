@@ -240,12 +240,31 @@ interface TableRowData {
 interface TableCellData {
   id: string;
   content: string;
+  colSpan?: number; // integer 2–1000; absent means 1
 }
 ```
 
 A cell's `content` is inline HTML: text with `<strong>`, `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, styled `<span>`s, merge-tag spans, and `<br>` for a line break. It holds no `<p>`, lists or headings. Escape `&`, `<` and `>` in text: a cell reading `a & b` is stored as `a &amp; b`. Cells stored before 1.0 held plain text and are escaped when they load ([Template versions](/api/template-versions#version-history)).
 
 In the editor, click a cell to edit it with the paragraph toolbar's inline controls. Enter adds a line break, Tab and Shift+Tab move to the next and previous cell, and Escape finishes.
+
+### Column spans
+
+A cell with `colSpan` spans that many columns and renders as `colspan` on its `<td>` or `<th>`. The cells it covers are left out of the row, as in HTML. A row's spans add up to its width, and the widest row is the table's column count, which `tableColumnCount(block)` from `@templatical/types` returns. A narrower row renders as written and ends before the table's right edge; `structure.table-row-span-mismatch` reports it as a warning. An integer `colSpan` above 1000 is read as 1000, and any other value that isn't an integer of at least 2 is read as 1. Cells span columns only: there is no row span.
+
+```json
+{
+  "id": "r3",
+  "cells": [
+    { "id": "c7", "content": "<strong>Total</strong>", "colSpan": 2 },
+    { "id": "c8", "content": "$18" }
+  ]
+}
+```
+
+In the editor, the cell toolbar's **Merge with next cell** joins a cell with the one after it in its row: the cell spans both, and the two contents go on separate lines. Merge is unavailable when the two cells together would span more than 1000 columns (`MAX_TABLE_COL_SPAN`). **Split cell** gives back the columns a cell spans: a cell with `colSpan` N becomes N cells, its content in the first and N − 1 empty cells after it. Removing the last column from the properties panel narrows a cell that spans into it. Spans are shared by every language of a [localized template](/guide/localized-templates): Merge and Split work from any language view that is enabled for authoring (a non-default version marked **Not enabled**, absent from `localization.locales`, is read-only and refuses them), and merging joins each language's own text, so no translation of the next cell is lost. The merged text is out of date when either cell's was out of date. Otherwise, when either cell still showed its untranslated, non-blank default, the merged text is out of date if it differs from the merged default and untranslated if it equals it. Headless, `changeTableSpan(block, rowId, cellId, "merge", defaultLocale)` (or `"split"`) from `@templatical/types` returns the changed block and leaves `block` as it was; it returns `null` when the change can't apply (no next cell, a cell with no span to split, or past 1000 columns). Or call `editor.changeTableSpan(blockId, rowId, cellId, change)` on `@templatical/core`'s `useEditor`.
+
+Importing MJML keeps a cell's `colspan`. A `rowspan` other than 1 is dropped and the import report marks the table `approximated`.
 
 ## Video
 

@@ -34,7 +34,7 @@ const CI_PORTS: Record<string, number> = {
 };
 
 describe("ports CI binds", () => {
-  it("covers the playground, the consumer smoke and all six examples", () => {
+  it("covers the playground, the consumer smoke and every example", () => {
     expect(Object.keys(CI_PORTS)).toEqual([
       "playground e2e",
       "consumer smoke",
@@ -44,6 +44,7 @@ describe("ports CI binds", () => {
       "examples (react-router)",
       "examples (react-vite)",
       "examples (countdown-image)",
+      "examples (mcp-server)",
     ]);
   });
 
@@ -73,7 +74,7 @@ describe("examples-verify.mjs run as a script", () => {
     );
     expect([result.status, result.stderr.trim()]).toEqual([
       2,
-      "usage: examples-verify.mjs <nextjs|nuxt|sveltekit|react-router|react-vite|countdown-image> [--build] [--keep]",
+      "usage: examples-verify.mjs <nextjs|nuxt|sveltekit|react-router|react-vite|countdown-image|mcp-server> [--build] [--keep]",
     ]);
   });
 });

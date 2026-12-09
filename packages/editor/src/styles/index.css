@@ -794,7 +794,7 @@
 .tpl-preview-mode .tpl-block-hidden-overlay,
 .tpl-preview-mode .tpl-condition-toggle,
 .tpl-preview-mode .tpl-comment-indicator,
-.tpl-preview-mode .tpl-collab-lock,
+.tpl-preview-mode .tpl-block-lock,
 .tpl-preview-mode .tpl-block-issue-badge {
     display: none;
 }
@@ -919,6 +919,12 @@
 
 .tpl-text-toolbar-btn:hover {
     background-color: var(--tpl-bg-active);
+}
+
+.tpl-text-toolbar-btn:disabled {
+    cursor: default;
+    opacity: 0.3;
+    background-color: transparent;
 }
 
 .tpl-text-toolbar-btn--active {

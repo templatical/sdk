@@ -8,19 +8,37 @@ import RichTextEditorContent from "./RichTextEditorContent.vue";
 import { withLinkColor } from "../../utils/linkColorExtension";
 import { inlineFontFallbackExtension } from "../../utils/inlineFontFallbackExtension";
 import { toTableCellHtml } from "@templatical/types";
+import { useI18n } from "../../composables/useI18n";
+import { TableCellsMerge, TableCellsSplit } from "@lucide/vue";
+import { nextTick } from "vue";
 
 const props = defineProps<{
   content: string;
   toolbarPosition: { top: number; left: number };
   /** Stores the cell's HTML; the table writes it into its own `rows`. */
   write: (html: string) => void;
+  /** The row has a cell after this one to merge with. */
+  canMergeNext: boolean;
+  /** The cell spans more than one column. */
+  canSplit: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: "done"): void;
   /** Tab (1) or Shift+Tab (-1): edit the neighbouring cell. */
   (e: "move", step: 1 | -1): void;
+  (e: "merge-next"): void;
+  (e: "split"): void;
 }>();
+
+const { t } = useI18n();
+
+/** The table changes the cell's span; the caret stays in the cell. */
+function cellAction(action: "merge-next" | "split"): void {
+  if (action === "merge-next") emit("merge-next");
+  else emit("split");
+  void nextTick(() => editor.value?.commands.focus("end"));
+}
 
 const popoverRoot = usePopoverRoot();
 const fontsManager = requireInject(FONTS_MANAGER_KEY, "TableCellEditor");
@@ -225,7 +243,32 @@ const {
       @open-link-dialog="openLinkDialog"
       @add-merge-tag="handleAddMergeTag"
       @add-logic-tag="handleAddLogicTag"
-    />
+    >
+      <template #actions>
+        <button
+          type="button"
+          class="tpl-text-toolbar-btn"
+          data-testid="table-cell-merge-next"
+          :aria-label="t.table.mergeNext"
+          :title="t.table.mergeNext"
+          :disabled="!canMergeNext"
+          @click="cellAction('merge-next')"
+        >
+          <TableCellsMerge :size="16" :stroke-width="2" />
+        </button>
+        <button
+          type="button"
+          class="tpl-text-toolbar-btn"
+          data-testid="table-cell-split"
+          :aria-label="t.table.splitCell"
+          :title="t.table.splitCell"
+          :disabled="!canSplit"
+          @click="cellAction('split')"
+        >
+          <TableCellsSplit :size="16" :stroke-width="2" />
+        </button>
+      </template>
+    </ParagraphToolbar>
 
     <RichTextEditorContent
       :editor="editor"

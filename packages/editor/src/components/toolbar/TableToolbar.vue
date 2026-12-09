@@ -11,12 +11,13 @@ import {
   labelClass,
   DEFAULT_TABLE_ROW_BG,
 } from "../../constants/styleConstants";
-import type {
-  TableBlock,
-  TableCellData,
-  TableRowData,
-} from "@templatical/types";
-import { generateId } from "@templatical/types";
+import type { TableBlock } from "@templatical/types";
+import { tableColumnCount as tableColumns } from "@templatical/types";
+import {
+  appendColumn,
+  appendRow,
+  removeLastColumn,
+} from "../../utils/tableSpans";
 import { AlignCenter, AlignLeft, AlignRight, Minus, Plus } from "@lucide/vue";
 import { computed } from "vue";
 import { fontSelectValue } from "../../utils/withCurrentFont";
@@ -32,25 +33,16 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-const tableColumnCount = computed(() => {
-  return props.block.rows.length > 0 ? props.block.rows[0].cells.length : 0;
-});
+const tableColumnCount = computed(() =>
+  tableColumns({ rows: props.block.rows }),
+);
 
 function updateField(field: string, value: unknown): void {
   emit("update", { [field]: value } as Partial<TableBlock>);
 }
 
 function addTableRow(): void {
-  const columnCount =
-    props.block.rows.length > 0 ? props.block.rows[0].cells.length : 3;
-  const newRow: TableRowData = {
-    id: generateId(),
-    cells: Array.from({ length: columnCount }, (): TableCellData => ({
-      id: generateId(),
-      content: "",
-    })),
-  };
-  emit("update", { rows: [...props.block.rows, newRow] });
+  emit("update", { rows: appendRow(props.block.rows) });
 }
 
 function removeTableRow(rowId: string): void {
@@ -60,19 +52,11 @@ function removeTableRow(rowId: string): void {
 }
 
 function addTableColumn(): void {
-  const updatedRows = props.block.rows.map((row) => ({
-    ...row,
-    cells: [...row.cells, { id: generateId(), content: "" } as TableCellData],
-  }));
-  emit("update", { rows: updatedRows });
+  emit("update", { rows: appendColumn(props.block.rows) });
 }
 
-function removeTableColumn(colIndex: number): void {
-  const updatedRows = props.block.rows.map((row) => ({
-    ...row,
-    cells: row.cells.filter((_, i) => i !== colIndex),
-  }));
-  emit("update", { rows: updatedRows });
+function removeTableColumn(): void {
+  emit("update", { rows: removeLastColumn(props.block.rows) });
 }
 </script>
 
@@ -88,6 +72,7 @@ function removeTableColumn(colIndex: number): void {
           class="tpl:flex tpl:items-center tpl:rounded-md tpl:border tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg)]"
         >
           <button
+            type="button"
             class="tpl:flex tpl:items-center tpl:justify-center tpl:px-1.5 tpl:py-1 tpl:text-[var(--tpl-text-muted)] tpl:transition-colors tpl:hover:text-[var(--tpl-primary)] tpl:disabled:opacity-30"
             :disabled="block.rows.length <= 1"
             @click="removeTableRow(block.rows[block.rows.length - 1].id)"
@@ -99,6 +84,7 @@ function removeTableColumn(colIndex: number): void {
             >{{ block.rows.length }}</span
           >
           <button
+            type="button"
             class="tpl:flex tpl:items-center tpl:justify-center tpl:px-1.5 tpl:py-1 tpl:text-[var(--tpl-text-muted)] tpl:transition-colors tpl:hover:text-[var(--tpl-primary)]"
             @click="addTableRow"
           >
@@ -114,9 +100,10 @@ function removeTableColumn(colIndex: number): void {
           class="tpl:flex tpl:items-center tpl:rounded-md tpl:border tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg)]"
         >
           <button
+            type="button"
             class="tpl:flex tpl:items-center tpl:justify-center tpl:px-1.5 tpl:py-1 tpl:text-[var(--tpl-text-muted)] tpl:transition-colors tpl:hover:text-[var(--tpl-primary)] tpl:disabled:opacity-30"
             :disabled="tableColumnCount <= 1"
-            @click="removeTableColumn(tableColumnCount - 1)"
+            @click="removeTableColumn"
           >
             <Minus :size="12" :stroke-width="2" />
           </button>
@@ -125,6 +112,7 @@ function removeTableColumn(colIndex: number): void {
             >{{ tableColumnCount }}</span
           >
           <button
+            type="button"
             class="tpl:flex tpl:items-center tpl:justify-center tpl:px-1.5 tpl:py-1 tpl:text-[var(--tpl-text-muted)] tpl:transition-colors tpl:hover:text-[var(--tpl-primary)]"
             @click="addTableColumn"
           >

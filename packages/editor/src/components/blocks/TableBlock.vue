@@ -2,6 +2,7 @@
 import { useI18n } from "../../composables/useI18n";
 import type {
   TableBlock as TableBlockType,
+  TableSpanChange,
   ViewportSize,
 } from "@templatical/types";
 import { Table } from "@lucide/vue";
@@ -14,6 +15,12 @@ import {
   requireInject,
 } from "../../keys";
 import TableCell from "./TableCell.vue";
+import {
+  canMergeTableCell as canMergeNext,
+  canSplitTableCell as canSplit,
+  cellColSpan,
+} from "@templatical/types";
+import { useLocaleEditable } from "../../composables/useLocaleEditable";
 
 const props = defineProps<{
   block: TableBlockType;
@@ -24,6 +31,7 @@ const { t } = useI18n();
 const editor = requireInject(EDITOR_KEY, "TableBlock");
 const fontsManager = requireInject(FONTS_MANAGER_KEY, "TableBlock");
 const readOnly = inject(READ_ONLY_SURFACE_KEY, null);
+const localeEditable = useLocaleEditable();
 const caps = inject(CAPABILITIES_KEY, {});
 
 const hasRows = computed(() => props.block.rows.length > 0);
@@ -141,6 +149,33 @@ function moveFrom(rowId: string, cellId: string, step: 1 | -1): void {
   });
 }
 
+/**
+ * Whether Merge or Split can apply to the cell: the active language is
+ * enabled for authoring, the row allows it and no other session holds the
+ * table's structure (a lock for one language still
+ * lets this one edit text, but not the shared shape).
+ */
+function canChangeSpan(
+  change: TableSpanChange,
+  rowId: string,
+  cellId: string,
+): boolean {
+  if (!localeEditable.value || editor.isBlockLocked?.(props.block.id, true))
+    return false;
+  return change === "merge"
+    ? canMergeNext(props.block.rows, rowId, cellId)
+    : canSplit(props.block.rows, rowId, cellId);
+}
+
+/**
+ * Merge with the next cell or split, in every language at once: core keeps
+ * each language's text. The cell keeps its id, so its edit stays open.
+ */
+function changeSpan(rowId: string, cellId: string, change: TableSpanChange) {
+  if (readOnly?.value) return;
+  editor.changeTableSpan?.(props.block.id, rowId, cellId, change);
+}
+
 function writeCell(rowId: string, cellId: string, content: string): void {
   if (readOnly?.value) return;
   const updatedRows = props.block.rows.map((row) => {
@@ -158,7 +193,7 @@ function writeCell(rowId: string, cellId: string, content: string): void {
 </script>
 
 <template>
-  <div class="tpl:w-full">
+  <div v-if="hasRows || !readOnly" class="tpl:w-full">
     <table
       v-if="hasRows"
       ref="tableRef"
@@ -177,9 +212,14 @@ function writeCell(rowId: string, cellId: string, content: string): void {
             :cell-style="headerCellStyle"
             :editing="isEditing(headerRow.id, cell.id)"
             :write="(html: string) => writeCell(headerRow!.id, cell.id, html)"
+            :col-span="cellColSpan(cell)"
+            :can-merge-next="canChangeSpan('merge', headerRow.id, cell.id)"
+            :can-split="canChangeSpan('split', headerRow.id, cell.id)"
             @activate="activateCell(headerRow!.id, cell.id)"
             @done="editingCell = null"
             @move="(step: 1 | -1) => moveFrom(headerRow!.id, cell.id, step)"
+            @merge-next="changeSpan(headerRow!.id, cell.id, 'merge')"
+            @split="changeSpan(headerRow!.id, cell.id, 'split')"
           />
         </tr>
       </thead>
@@ -195,9 +235,14 @@ function writeCell(rowId: string, cellId: string, content: string): void {
             :cell-style="cellStyle"
             :editing="isEditing(row.id, cell.id)"
             :write="(html: string) => writeCell(row.id, cell.id, html)"
+            :col-span="cellColSpan(cell)"
+            :can-merge-next="canChangeSpan('merge', row.id, cell.id)"
+            :can-split="canChangeSpan('split', row.id, cell.id)"
             @activate="activateCell(row.id, cell.id)"
             @done="editingCell = null"
             @move="(step: 1 | -1) => moveFrom(row.id, cell.id, step)"
+            @merge-next="changeSpan(row.id, cell.id, 'merge')"
+            @split="changeSpan(row.id, cell.id, 'split')"
           />
         </tr>
       </tbody>

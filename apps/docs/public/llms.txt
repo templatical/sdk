@@ -2,7 +2,7 @@
 
 > Embeddable drag-and-drop email editor SDK: JSON templates in, MJML out, your own backend behind every storage feature. Open source, MIT-licensed.
 
-Documentation for SDK version 0.65.0. Every page below is also available as raw markdown: append `.md` to its URL, or `index.md` when the URL ends in `/`.
+Documentation for SDK version 0.65.2. Every page below is also available as raw markdown: append `.md` to its URL, or `index.md` when the URL ends in `/`.
 
 ## Overview
 
@@ -79,6 +79,7 @@ Documentation for SDK version 0.65.0. Every page below is also available as raw 
 - [Collaboration](https://docs.templatical.com/backend/collaboration): Live co-editing over your own backend — ordered operations, presence and block locks.
 - [Comments](https://docs.templatical.com/backend/comments): A threaded review conversation on a template, stored by a provider you implement.
 - [Connect your backend](https://docs.templatical.com/backend/): Saving, version history, comments, collaboration, saved blocks, media, test emails, rendering and AI are each one config key holding methods you implement.
+- [MCP server for agents](https://docs.templatical.com/backend/mcp): Let AI agents read and change your Templatical templates over the Model Context Protocol, with a runnable MCP server example that edits through the editor's own operation engine.
 - [Media](https://docs.templatical.com/backend/media): Back the editor's image picker with your own gallery, DAM or CMS — or use the bundled browser-local store.
 - [Rendering & Export](https://docs.templatical.com/backend/render): Turn a template into MJML or sending-ready HTML — locally, on your own backend, or with a single mjml2html endpoint.
 - [Saved Blocks](https://docs.templatical.com/backend/saved-blocks): Let users save reusable groups of blocks and insert them into other templates, backed by your own storage.
@@ -103,4 +104,4 @@ Documentation for SDK version 0.65.0. Every page below is also available as raw 
 - [Options](https://docs.templatical.com/quality/options): Reference for LintOptions — disabled, locale, contentLocale, accessibility, structure, links, deliverability, compatibility, and localization fields accepted by lintTemplate and editor lint config.
 - [Severity & fixes](https://docs.templatical.com/quality/severity-and-fixes): The four-level severity model (error, warning, info, off) shared by every linter, and how auto-fix LintPatch objects apply as undoable edits.
 - [Structure linter](https://docs.templatical.com/quality/structure/): lintStructure catches template JSON that can't safely render — duplicate block IDs, section-column mismatches, nested sections, empty sections or columns, heroes that render as regular sections, ignored column widths, background images Outlook can't layer, and custom social icons without an image.
-- [Structure rule catalog](https://docs.templatical.com/quality/structure/rule-catalog): lintStructure rules — duplicate block IDs, nested sections, section-column mismatches, empty sections or columns, heroes that render as regular sections, ignored column widths, background images Outlook can't layer, and custom social icons without an image — with severities and fixes.
+- [Structure rule catalog](https://docs.templatical.com/quality/structure/rule-catalog): lintStructure rules — duplicate block IDs, nested sections, section-column mismatches, empty sections or columns, heroes that render as regular sections, ignored column widths, background images Outlook can't layer, custom social icons without an image, and table rows that end short of the table's columns — with severities and fixes.

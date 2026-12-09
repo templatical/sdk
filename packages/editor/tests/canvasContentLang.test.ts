@@ -97,15 +97,9 @@ describe("the canvas declares the template's writing direction", () => {
     expect(template("components/blocks/SectionBlock.vue")).not.toContain(
       "flex-row-reverse",
     );
-    expect(template("components/blocks/PreviewSectionBlock.vue")).not.toContain(
-      "flex-row-reverse",
-    );
   });
 
-  it.each([
-    "components/blocks/SectionBlock.vue",
-    "components/blocks/PreviewSectionBlock.vue",
-  ])(
+  it.each(["components/blocks/SectionBlock.vue"])(
     "inherits writing direction from the canvas, never re-derives it: %s",
     (file) => {
       const source = readFileSync(join(SRC, file), "utf8");

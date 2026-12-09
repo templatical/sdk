@@ -651,6 +651,19 @@ export interface TableCellData {
    * headings. Escape `&`, `<` and `>` in text (`a &amp; b`).
    */
   content: string;
+  /**
+   * How many columns the cell spans, as HTML `colspan`. Absent means 1. The
+   * cells it covers are absent from the row. A row's spans add up to its
+   * width; the widest row is the table's column count (`tableColumnCount`),
+   * and a narrower row ends before the table's right edge. An integer above 1000 is
+   * read as 1000; any other value that is not an integer of at least 2 is read
+   * as 1.
+   *
+   * @asType integer
+   * @minimum 2
+   * @maximum 1000
+   */
+  colSpan?: number;
 }
 
 export interface TableRowData {

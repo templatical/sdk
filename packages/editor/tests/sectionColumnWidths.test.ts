@@ -2,6 +2,10 @@
 import "./dom-stubs";
 import { describe, expect, it } from "vitest";
 import { useEditor } from "@templatical/core";
+// Keep SectionBlock ahead of the renderer import. With `dom-stubs` loaded
+// first, the reverse order resolves `@templatical/renderer` to Vite's
+// missing-optional-peer stub in this file and the suite fails to load.
+import SectionBlock from "../src/components/blocks/SectionBlock.vue";
 import { getWidthPercentages } from "@templatical/renderer";
 import {
   createDefaultTemplateContent,
@@ -12,12 +16,10 @@ import {
 import { EDITOR_KEY, TRANSLATIONS_KEY } from "../src/keys";
 import enTranslations from "../src/i18n/locales/en";
 import { mountEditor } from "./helpers/mount";
-import PreviewSectionBlock from "../src/components/blocks/PreviewSectionBlock.vue";
-import SectionBlock from "../src/components/blocks/SectionBlock.vue";
 
 /**
- * The canvas and the saved-block preview use exactly the renderer's
- * percentages, from `sectionColumnPercents`: a preset row, or the scaled
+ * The canvas uses exactly the renderer's percentages (preview surfaces render
+ * the same SectionBlock), from `sectionColumnPercents`: a preset row, or the scaled
  * `columnWidths` when the section sets one.
  */
 
@@ -46,7 +48,7 @@ function readWidths(element: Element): string[] {
 }
 
 describe("section canvas column widths", () => {
-  it.each(LAYOUTS)("%s matches on the canvas and in the preview", (layout) => {
+  it.each(LAYOUTS)("%s matches the renderer on the canvas", (layout) => {
     const block = createSectionBlock({
       columns: layout,
       children: Array.from({ length: getColumnCount(layout) }, () => []),
@@ -60,16 +62,12 @@ describe("section canvas column widths", () => {
         [TRANSLATIONS_KEY]: enTranslations,
       },
     });
-    const preview = mountEditor(PreviewSectionBlock, {
-      props: { block, viewport: "desktop" },
-    });
     const expected = canvasWidths(layout);
 
     expect(readWidths(canvas.element)).toEqual(expected);
-    expect(readWidths(preview.element)).toEqual(expected);
   });
 
-  it("draws columnWidths [25, 25, 50] on the canvas and in the preview", () => {
+  it("draws columnWidths [25, 25, 50] on the canvas", () => {
     const block = createSectionBlock({
       columns: "3",
       columnWidths: [25, 25, 50],
@@ -84,11 +82,6 @@ describe("section canvas column widths", () => {
         [TRANSLATIONS_KEY]: enTranslations,
       },
     });
-    const preview = mountEditor(PreviewSectionBlock, {
-      props: { block, viewport: "desktop" },
-    });
-
     expect(readWidths(canvas.element)).toEqual(["25%", "25%", "50%"]);
-    expect(readWidths(preview.element)).toEqual(["25%", "25%", "50%"]);
   });
 });

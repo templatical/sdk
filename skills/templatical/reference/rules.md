@@ -47,6 +47,9 @@
   **Table cell `content` is inline HTML too, with no paragraphs** — `<b>`,
   `<i>`, `<a href>`, `<br>` and merge tags, but no `<p>`, lists or headings.
   Escape `&`, `<` and `>` in cell text (`a &amp; b`).
+  A cell spans columns with `colSpan` (integer 2–1000). Leave out the cells it
+  covers, so every row's spans add up to the same column count; a short row
+  is `structure.table-row-span-mismatch`. There is no row span.
 - **Merge tags** for personalization default to Liquid
   `{{contact.field_name}}` (e.g. `{{contact.first_name}}`). If the brief or an
   existing template uses another dialect the SDK ships — Handlebars

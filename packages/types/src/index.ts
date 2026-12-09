@@ -65,6 +65,8 @@ export {
   uniformBorder,
 } from "./blocks";
 export { parsePercentWidth, roundHundredths } from "./percent-width";
+export type { VideoUrlInfo } from "./video";
+export { getVideoThumbnail, parseVideoUrl } from "./video";
 export type { CountdownProvider } from "./countdown";
 export {
   COUNTDOWN_ALT_LOCALES,
@@ -434,6 +436,17 @@ export {
 } from "./html-scan";
 export { fillEmptyParagraphs, isBlankRichText } from "./rich-text";
 export { toTableCellHtml } from "./table-cell-html";
+export {
+  cellColSpan,
+  rowSpanTotal,
+  tableColumnCount,
+  MAX_TABLE_COL_SPAN,
+  parseHtmlSpan,
+  canMergeTableCell,
+  canSplitTableCell,
+  changeTableSpan,
+} from "./table";
+export type { TableSpanChange } from "./table";
 export type { TableCellHtml } from "./table-cell-html";
 export type { FontFamily } from "./fonts";
 export {

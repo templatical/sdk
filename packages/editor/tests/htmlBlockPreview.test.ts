@@ -14,11 +14,15 @@ import {
 import HtmlBlock from "../src/components/blocks/HtmlBlock.vue";
 
 function mountHtmlBlock(opts: {
-  content: string;
+  // Stored or imported JSON can hold a non-string here.
+  content: unknown;
   preview: boolean;
   useSamples?: boolean;
 }) {
-  const block = createHtmlBlock({ content: opts.content });
+  const block = {
+    ...createHtmlBlock(),
+    content: opts.content as string,
+  };
   return mount(HtmlBlock, {
     props: { block, viewport: "desktop" as const },
     global: {
@@ -109,4 +113,15 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     expect(disconnect).toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
+
+  it.each([null, undefined, 42])(
+    "treats non-string content (%s) as empty instead of throwing",
+    (content) => {
+      for (const preview of [false, true]) {
+        const wrapper = mountHtmlBlock({ content, preview, useSamples: true });
+        expect(wrapper.find("iframe").exists()).toBe(false);
+        expect(wrapper.text()).toBe(enTranslations.html.empty);
+      }
+    },
+  );
 });

@@ -264,6 +264,7 @@ const da: typeof en = {
     drag: "Træk for at flytte, eller tryk på mellemrum for at flytte med tastaturet",
     dragLifted:
       "Flytter {block}. Brug pil op og pil ned til at flytte, mellemrum eller Enter for at slippe og Escape for at annullere.",
+    selectSection: "Vælg sektion",
     duplicate: "Duplikér blok",
     delete: "Slet blok",
     hiddenOnViewport: "Skjult på {viewport}",
@@ -518,6 +519,8 @@ const da: typeof en = {
     color: "Tekstfarve",
     textAlign: "Justering",
     cellPlaceholder: "Skriv tekst...",
+    mergeNext: "Flet med næste celle",
+    splitCell: "Opdel celle",
     empty: "Tilføj en tabel",
   },
 
