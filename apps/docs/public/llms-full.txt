@@ -2223,6 +2223,7 @@ Add `--json` for machine-readable result output on stdout when a command produce
 | `schema [--out <file>]` | Print the block JSON Schema |
 | `render <file> [--format mjml\|html] [-o <file>]` | Render to MJML, or to sending-ready HTML |
 | `edit <file> --op '<json>'` \| `--ops <file>` | Apply one operation, or a batch, and write the result |
+| `migrate <file> [--write]` | Bring a template to the current `schemaVersion` |
 | `import <file> [--format <fmt>]` \| `--list-formats` | Convert a design from another tool into Templatical JSON |
 | `strings export <file> --locale <tag>` | Export language strings as JSON |
 | `strings import <file> <strings.json>` | Apply accepted translations and report rejections |
@@ -2241,7 +2242,7 @@ Add `--json` for machine-readable result output on stdout when a command produce
 npx -y @templatical/template-tools validate emails/welcome.json
 ```
 
-Structural validation against the generated JSON Schema, followed by `lintTemplate` over accessibility, structure, links, deliverability, compatibility and localization. `--locale de` selects the version to lint (the default is `settings.locale`); it does not select message language. `--html` also compiles the selected version to check HTML size and needs `mjml`. Missing/stale translations are warnings; `localization.merge-tags-differ` is a warning that still causes exit `1`, even with `valid: true`. An unknown locale exits `1`, writing `unknown_locale` to stderr without a result document (also with `--json`); an empty or missing `--locale` value is misuse (exit `2`). Pass `--definitions <file>` for custom `text` and `textarea` translations; the same definitions feed validation, quality lint and `--html` rendering. See [Localized templates](/guide/localized-templates#check-your-work). `--json` prints `{ valid, errors, issues }`, plus `htmlBytes` with `--html`; each issue is `{ blockId, ruleId, severity, message, suggestion, reference }`, optionally with `excerpt`, `clients` and `fix` (`{ description, removesBlock? }`, which the CLI doesn't apply). `blockId` is `null` for a template-level issue. Select localization findings by `ruleId`, for example by piping `validate template.json --locale de --json` into `jq '.issues[] | select(.ruleId | startswith("localization."))'`.
+Structural validation against the generated JSON Schema, followed by `lintTemplate` over accessibility, structure, links, deliverability, compatibility and localization. `--locale de` selects the version to lint (the default is `settings.locale`); it does not select message language. `--html` also compiles the selected version to check HTML size and needs `mjml`. Missing/stale translations are warnings; `localization.merge-tags-differ` is a warning that still causes exit `1`, even with `valid: true`. An unknown locale exits `1`, writing `unknown_locale` to stderr without a result document (also with `--json`); an empty or missing `--locale` value is misuse (exit `2`). Pass `--definitions <file>` for custom `text` and `textarea` translations; the same definitions feed validation, quality lint and `--html` rendering. See [Localized templates](/guide/localized-templates#check-your-work). A template stored at an older `schemaVersion` (or without one) is validated as migrated, and stderr names `templatical migrate`; a newer or malformed `schemaVersion` is a structural error. `--json` prints `{ valid, errors, issues }`, plus `htmlBytes` with `--html` and `migratedFrom` (the stored version) when the file is older; each issue is `{ blockId, ruleId, severity, message, suggestion, reference }`, optionally with `excerpt`, `clients` and `fix` (`{ description, removesBlock? }`, which the CLI doesn't apply). `blockId` is `null` for a template-level issue. Select localization findings by `ruleId`, for example by piping `validate template.json --locale de --json` into `jq '.issues[] | select(.ruleId | startswith("localization."))'`.
 
 ### `schema [--out <file> | -o <file>]`
 
@@ -2310,6 +2311,14 @@ One operation via `--op '<json>'`, or a batch via `--ops <file>` pointing at a J
 A batch is applied in order and all or nothing: the first operation that is refused stops the whole batch, nothing is written, and the error names the operation, its code and the reason (`Operation 2 (updateBlock) was refused: block_missing — …`). When the engine names a block, such as the first block hidden in a language that can't become the default, the message ends with `Block: "<id>".` unless the reason already contains that id in double quotes. A refusal exits `2`, with the message on stderr in both modes and nothing on stdout, also with `--json`. Even once every operation in a batch succeeds, the result is re-validated structurally before anything is written — a sequence that produces an invalid document is refused and the file is left untouched. On success, `edit` overwrites `<file>` in place; there's no `--out`.
 
 Pass `--definitions definitions.json` when promoting a language with custom `text` or `textarea` fields. `edit` captures their paths in `setDefaultLocale.customTextFields`, so the former default retains current copies of untranslated custom fields. Existing metadata is retained, and each operation uses the preceding operations' result. The result is validated with those definitions before writing.
+
+### `migrate <file> [--write]`
+
+```bash
+npx -y @templatical/template-tools migrate emails/welcome.json --write
+```
+
+Brings stored template JSON to the current [`schemaVersion`](/api/template-versions). Without `--write` it prints the migrated template and leaves the file alone; with `--write` it overwrites `<file>` only when a step ran. `--json` prints `{ from, to, migrated }`, plus `content` without `--write` and `file` when one was written. Exit `0` when the template is current or migrated; exit `1` when the file has no `blocks` array or a newer SDK wrote it. `edit` also writes the current version, so a file it touches is migrated as a side effect.
 
 ### `import <file> [--format <fmt>] [--default-locale <tag>] [--out <name>]` or `import --list-formats`
 
@@ -2498,6 +2507,107 @@ It never imports `@templatical/core`, the editor or the media library. `edit` ru
 
 ---
 
+# Template versions
+
+Source: https://docs.templatical.com/api/template-versions
+
+Every template carries `schemaVersion`, the version of the stored JSON shape. Each SDK entry point that accepts stored content migrates older content to `CURRENT_SCHEMA_VERSION` in memory, so templates saved before 1.0 open, render and lint with no change on your side. They are stored at the current version the next time they are saved.
+
+## The field
+
+| Name | Type | Value |
+|---|---|---|
+| `TemplateContent.schemaVersion` | `number` (required) | What the SDK writes: `CURRENT_SCHEMA_VERSION` (`1` in 1.0) |
+| `SavedBlock.schemaVersion` | `number` (required) | The version a saved block's `content` was written in |
+
+Stored JSON without `schemaVersion` is read as version `0`: every template and saved block written before 1.0. The version changes only when a release changes what a stored field means. A new optional field never changes it.
+
+## Version history {#version-history}
+
+| Version | Stored change | Migration |
+|---|---|---|
+| `0` | Every template and saved block written before 1.0, which carries no `schemaVersion` | — |
+| `1` | A table cell's `content` is inline HTML instead of plain text | Escapes `&`, `<` and `>` in each cell, in the base rows, in translated cell text, in tables a language's replacement `children` holds and in a language's overrides of their rows and cells, so the cell renders the text it showed. A merge-tag or logic-tag span stays a tag when its `data-merge-tag` or `data-logic-merge-tag` attribute has a value and a `</span>` closes it; an unclosed one is escaped like other text. A translation that matched its cell keeps matching it. |
+
+## Where migration runs
+
+| Entry point | Package |
+|---|---|
+| `init({ content, layout })`, `setContent()`, `create({ content })`, `templates.load`, version-history restore | `@templatical/editor` |
+| `useEditor({ content })`, `load()`, `create({ content })` | `@templatical/core` |
+| Collaboration session start and re-sync | `@templatical/core` |
+| `useSavedBlocks` when the list loads | `@templatical/core` |
+| `renderToMjml(content, { layout })` | `@templatical/renderer` |
+| `lintTemplate` and each per-category linter | `@templatical/quality` |
+| `validate`, `render`, `edit`, `strings` | `@templatical/template-tools` |
+| `createEditingSession({ content })` | `@templatical/ai-kit` |
+
+An operation's `setContent` may leave `schemaVersion` out; the document keeps its own. `applyOperations` copies an explicit `schemaVersion` as given, from `0` to `CURRENT_SCHEMA_VERSION`, without migrating the snapshot: run `migrateTemplate` on it first when it is older. The editor does that for snapshots that reach it from other sessions.
+
+## Upgrading stored templates
+
+Nothing is required. A template that is never saved again stays at its stored version and is migrated on every load, which costs one copy of the content.
+
+Store the current version yourself when your backend validates stored JSON against the [schema](/api/template-tools#schema-out-file-o-file), which requires `schemaVersion`:
+
+```ts
+import {
+  CURRENT_SCHEMA_VERSION,
+  migrateTemplate,
+  TemplateSchemaVersionError,
+} from "@templatical/types";
+
+// JSON your store wrote before 1.0: no schemaVersion.
+const stored: unknown = JSON.parse(
+  '{"blocks":[{"id":"p1","type":"paragraph","content":"<p>Hi</p>"}],"settings":{"width":600,"locale":"en"}}',
+);
+
+const { content, from, migrated } = migrateTemplate(stored);
+// Write `content` back when your backend validates stored JSON.
+console.log(from, migrated, content.schemaVersion); // 0 true 1
+
+let refused = "";
+try {
+  migrateTemplate({ ...content, schemaVersion: CURRENT_SCHEMA_VERSION + 1 });
+} catch (error) {
+  if (!(error instanceof TemplateSchemaVersionError)) throw error;
+  refused = error.code;
+}
+console.log(refused); // "schema_version_unsupported": a newer SDK wrote it.
+```
+
+From the command line, one file at a time:
+
+```bash
+npx -y @templatical/template-tools migrate emails/welcome.json --write
+```
+
+## Collaboration
+
+When a collaboration session opens a template stored at an older version, the editor sends the migrated document back as one `setContent` batch with no undo step, so the backend stores the current shape. A backend that applies batches with `applyOperations` from `@templatical/types` needs no migration code of its own. The batch is a snapshot like any other: if another batch lands first, the backend refuses it, and the re-sync that follows sends it again when the stored shape is still old.
+
+## Content from a newer SDK
+
+Content whose `schemaVersion` is higher than `CURRENT_SCHEMA_VERSION` was written by a newer release. Every SDK function in the table above refuses it with a `TemplateSchemaVersionError` (an `SdkError`); the CLI reports it as an invalid template and exits `1`:
+
+| `code` | When |
+|---|---|
+| `schema_version_unsupported` | `schemaVersion` is newer than this SDK reads |
+| `schema_version_invalid` | `schemaVersion` is not a non-negative integer |
+| `invalid_template` | the value has no `blocks` array |
+
+The error carries the `schemaVersion` it found. A saved block from a newer SDK is left out of the library and reported through `onError`; the rest of the library loads.
+
+## Check it
+
+```bash
+npx -y @templatical/template-tools validate emails/welcome.json
+```
+
+A file stored at an older version validates, and stderr names `templatical migrate`; `--json` adds `migratedFrom`. A newer or malformed `schemaVersion` exits `1` with a structural error.
+
+---
+
 # Types Reference
 
 Source: https://docs.templatical.com/api/types
@@ -2528,10 +2638,11 @@ bun add @templatical/types
 
 ### TemplateContent
 
-The root type representing an email template.
+The root type representing an email template. `schemaVersion` is the stored shape's version; see [Template versions](/api/template-versions).
 
 ```ts
 interface TemplateContent {
+  schemaVersion: number;
   blocks: Block[];
   settings: TemplateSettings;
 }
@@ -4123,9 +4234,8 @@ async function api(url: string, options: RequestInit = {}) {
 }
 
 // Server-sent events carry the other sessions' changes, one subscription per
-// template. `cancel` ends a join still waiting for its stream to open.
-type Subscription = { events: EventSource; cancel: (() => void) | null };
-const subscriptions = new Map<string, Subscription>();
+// template.
+const subscriptions = new Map<string, EventSource>();
 
 const editor = await init({
   container: "#editor",
@@ -4139,32 +4249,19 @@ const editor = await init({
   collaboration: {
     join: async (templateId, session, handlers) => {
       sessionId = session.sessionId;
-      // The editor has one template open, and a template it closes gets no
-      // `leave` until its join returns. So a new join closes this template's
-      // old stream and any stream still waiting to open; a closed stream fires
-      // no event, so its join is cancelled here.
-      for (const [id, other] of subscriptions) {
-        if (id !== templateId && !other.cancel) continue;
-        other.events.close();
-        other.cancel?.();
-        subscriptions.delete(id);
-      }
+      // The editor aborts `signal` when it no longer wants this join: it
+      // closed the template, or it joins again after a reconnect.
+      const { signal } = session;
+      if (signal.aborted) throw signal.reason;
+      // A reconnect's join replaces this template's stream.
+      subscriptions.get(templateId)?.close();
       const events = new EventSource(
         `/api/templates/${templateId}/events?sessionId=${sessionId}`,
       );
-      let cancelled = false;
-      let release = () => {};
-      const subscription: Subscription = {
-        events,
-        cancel: () => {
-          cancelled = true;
-          release();
-        },
-      };
-      subscriptions.set(templateId, subscription);
+      subscriptions.set(templateId, events);
       const leave = () => {
         events.close();
-        if (subscriptions.get(templateId) === subscription)
+        if (subscriptions.get(templateId) === events)
           subscriptions.delete(templateId);
       };
       const on = (name: string, handle: (data: any) => void) =>
@@ -4178,23 +4275,22 @@ const editor = await init({
         handlers.onUnlock(blockId, sessionId, locale),
       );
       on("members", (members) => handlers.onMembers(members));
-      // The browser retries a dropped stream on its own; one it gives up on
-      // before `/join` returns fails the join and cancels the request.
+      // `failed` ends the join: the editor's abort, or the browser giving up
+      // on the stream (it retries a dropped one on its own).
       const failed = new AbortController();
+      signal.addEventListener("abort", () => failed.abort(signal.reason), {
+        once: true,
+      });
       events.onerror = () => {
         const closed = events.readyState === EventSource.CLOSED;
         handlers.onConnectionChange(closed ? "offline" : "reconnecting");
         if (closed) failed.abort(new Error("The event stream closed."));
       };
-      // Ask for the revision only once the stream is open, so a batch
-      // committed in between still arrives as an event.
       try {
+        // Ask for the revision only once the stream is open, so a batch
+        // committed in between still arrives as an event.
         await new Promise<void>((resolve, reject) => {
-          release = resolve;
           events.onopen = () => {
-            // Only a stream still waiting to open can be cancelled: the
-            // reconnect `connected` starts must not cancel this join.
-            subscription.cancel = null;
             resolve();
             handlers.onConnectionChange("connected");
           };
@@ -4204,9 +4300,6 @@ const editor = await init({
             { once: true },
           );
         });
-        subscription.cancel = null;
-        // A cancelled join belongs to a template the editor already closed.
-        if (cancelled) return { revision: 0, locks: [], members: [], leave };
         const state = await api(`/api/templates/${templateId}/join`, {
           method: "POST",
           headers: { "X-Session-Id": sessionId },
@@ -4253,7 +4346,7 @@ const editor = await init({
 await editor.load("tpl_123");
 ```
 
-This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first and waits for the stream to open, then asks the backend for the revision, the unexpired locks and the members. A stream the browser gives up on before `/join` returns fails the join. A join that starts while an earlier one still waits for its stream, because the editor switched templates, closes that stream and cancels its join without asking the backend. Destroying the editor while the stream is still connecting leaves it retrying until it opens or the page goes away, because the editor calls `leave()` only on a join that has returned. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `releaseLock` uses `fetch` with `keepalive`, so the request survives a closing page.
+This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first and waits for the stream to open, then asks the backend for the revision, the unexpired locks and the members. A stream the browser gives up on before `/join` returns fails the join, a failed join closes its stream, and an aborted `signal` closes the stream and cancels the request. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `releaseLock` uses `fetch` with `keepalive`, so the request survives a closing page.
 
 `api` is the sample's fetch helper: a refused request rejects with the HTTP status as `statusCode` and the response's `code`, `holder` and `holders` (see [Refusals](#refusals)), because a missing status counts as a network failure and is retried.
 
@@ -4390,6 +4483,25 @@ export interface CollaborationJoin {
   leave(): void;
 }
 
+export interface CollaborationJoinSession {
+  /** This editor's session id, a UUID the editor makes. */
+  sessionId: string;
+  /**
+   * Aborted when the editor no longer wants this `join`'s result: it closed
+   * the template (another template is loaded, or the editor is destroyed),
+   * or it called `join` again for the same template (a reconnect) first.
+   * Stop subscribing, skip any remaining request and reject; the editor
+   * ignores the rejection. An abort can still arrive just after `join`
+   * resolves. Once the template is closed, the editor calls a late
+   * result's `leave()` as well, each `leave` at most once, so an abort and
+   * `leave()` must be safe together. While the template is open, a result
+   * the newer `join` replaced is discarded without `leave()`, since the
+   * newer call replaces its subscription. Once the editor has taken a
+   * result, `leave()` alone ends the subscription.
+   */
+  signal: AbortSignal;
+}
+
 export type OperationsAfterResult =
   | { revision: number; batches: RevisionedBatch[] }
   | { revision: number; resync: true };
@@ -4397,7 +4509,7 @@ export type OperationsAfterResult =
 export interface CollaborationProvider {
   join(
     templateId: string,
-    session: { sessionId: string },
+    session: CollaborationJoinSession,
     handlers: CollaborationHandlers,
   ): Promise<CollaborationJoin>;
   submit(
@@ -4452,9 +4564,11 @@ The declarations give every field, optional value and nullability. `OperationBat
 
 ### `join`
 
-Called when a template is loaded, with this editor's session id (a UUID the editor makes). Subscribe to the template's events, then answer with its current revision, the unexpired locks and everyone with it open, this session included. Call the handlers for everything that happens afterwards; `leave()` stops them.
+Called when a template is loaded, with this editor's session id (a UUID the editor makes) and a `signal: AbortSignal`. Subscribe to the template's events, then answer with its current revision, the unexpired locks and everyone with it open, this session included. Call the handlers for everything that happens afterwards; `leave()` stops them.
 
-A rejected `join` reaches `onError`, and the editor doesn't retry it.
+The editor aborts `signal` when it no longer wants `join`'s result: it closed the template (it loads another, or is destroyed), or it called `join` again for the same template after a reconnect. Stop subscribing, skip any remaining request and reject; the editor ignores that rejection. An abort can still arrive just after `join` resolves. Once the template is closed, the editor calls a late result's `leave()` as well, each `leave` at most once, so make an abort and `leave()` safe together. While the template is open, a result a newer `join` replaced is discarded without `leave()`, because the newer call replaces its subscription. Once the editor has taken a result, it only calls `leave()`.
+
+Any other rejection sets the connection `offline` and reaches `onError`; the editor doesn't retry it.
 
 `join` is called again for the same template after a reconnect: answer with fresh state without subscribing twice. Call `onConnectionChange` when your realtime connection drops and comes back; the editor re-joins and catches up on `connected`.
 
@@ -4999,7 +5113,13 @@ import {
   schema,
   validateTemplate,
 } from "@templatical/template-tools";
-import type { Operation, TemplateContent } from "@templatical/types";
+import {
+  migrateTemplate,
+  TemplateSchemaVersionError,
+  type Operation,
+  type Template,
+  type TemplateContent,
+} from "@templatical/types";
 import * as z from "zod";
 import { getTemplate, listTemplates, updateTemplate } from "./store.ts";
 
@@ -5034,13 +5154,40 @@ function serialized<T>(key: string, task: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/**
+ * A stored template with its content at the schema version this SDK reads. A
+ * template stored by an older SDK is migrated in memory and saved at the
+ * current version by the next apply_operations; one stored by a newer SDK is
+ * refused with its error code (`schema_version_unsupported`).
+ */
+async function readTemplate(
+  templateId: string,
+): Promise<{ template: Template } | { refused: ToolResult }> {
+  const template = await getTemplate(templateId);
+  if (!template) return { refused: refuse({ code: "template_missing", templateId }) };
+  try {
+    return { template: { ...template, content: migrateTemplate(template.content).content } };
+  } catch (error) {
+    if (!(error instanceof TemplateSchemaVersionError)) throw error;
+    return {
+      refused: refuse({
+        code: error.code,
+        templateId,
+        ...(error.schemaVersion !== undefined && { schemaVersion: error.schemaVersion }),
+        message: error.message,
+      }),
+    };
+  }
+}
+
 async function applyBatch(
   templateId: string,
   operations: Operation[],
   baseUpdatedAt: string | undefined,
 ): Promise<ToolResult> {
-  const template = await getTemplate(templateId);
-  if (!template) return refuse({ code: "template_missing", templateId });
+  const read = await readTemplate(templateId);
+  if ("refused" in read) return read.refused;
+  const { template } = read;
   if (baseUpdatedAt !== undefined && baseUpdatedAt !== template.updatedAt) {
     return refuse({ code: "stale", updatedAt: template.updatedAt });
   }
@@ -5132,8 +5279,8 @@ export function createTemplaticalMcpServer(): McpServer {
       annotations: { readOnlyHint: true },
     },
     async ({ templateId }) => {
-      const template = await getTemplate(templateId);
-      return template ? ok(template) : refuse({ code: "template_missing", templateId });
+      const read = await readTemplate(templateId);
+      return "refused" in read ? read.refused : ok(read.template);
     },
   );
 
@@ -5188,9 +5335,9 @@ export function createTemplaticalMcpServer(): McpServer {
       annotations: { readOnlyHint: true },
     },
     async ({ templateId }) => {
-      const template = await getTemplate(templateId);
-      if (!template) return refuse({ code: "template_missing", templateId });
-      return ok({ mjml: await renderToMjml(template.content) });
+      const read = await readTemplate(templateId);
+      if ("refused" in read) return read.refused;
+      return ok({ mjml: await renderToMjml(read.template.content) });
     },
   );
 
@@ -10364,6 +10511,22 @@ A data table with optional header row styling.
 | `color` | `string` | Text color |
 | `textAlign` | `'left' \| 'center' \| 'right'` | Cell text alignment |
 
+```ts
+interface TableRowData {
+  id: string;
+  cells: TableCellData[];
+}
+
+interface TableCellData {
+  id: string;
+  content: string;
+}
+```
+
+A cell's `content` is inline HTML: text with `<strong>`, `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, styled `<span>`s, merge-tag spans, and `<br>` for a line break. It holds no `<p>`, lists or headings. Escape `&`, `<` and `>` in text: a cell reading `a & b` is stored as `a &amp; b`. Cells stored before 1.0 held plain text and are escaped when they load ([Template versions](/api/template-versions#version-history)).
+
+In the editor, click a cell to edit it with the paragraph toolbar's inline controls. Enter adds a line break, Tab and Shift+Tab move to the next and previous cell, and Escape finishes.
+
 ## Video
 
 Video blocks use a linked thumbnail rather than an embedded `<video>`; see [caniemail video support](https://www.caniemail.com/features/html-video/).
@@ -14439,7 +14602,7 @@ Matching follows your configured `syntax`, not the `tags` array, so an undeclare
    <a href="{{unsubscribe_url}}">unsubscribe</a></p>
 ```
 
-**Only rich text is converted** — `TitleBlock.content` and `ParagraphBlock.content`. Every other merge-tag-bearing field is rendered as text and keeps its bare tokens: button text and URLs, image `src`/`alt`, `HtmlBlock.content`, custom-block field values, `settings.preheaderText`, and table cells.
+**Only rich text is converted** — `TitleBlock.content`, `ParagraphBlock.content` and each table cell's `content`. Every other merge-tag-bearing field is rendered as text and keeps its bare tokens: button text and URLs, image `src`/`alt`, `HtmlBlock.content`, custom-block field values and `settings.preheaderText`.
 
 ::: warning `getContent()` is not a byte-for-byte round-trip
 A loaded template's bare tokens come back as tag nodes. Nothing is written to your store unless you save, and nothing is marked as an unsaved change — but expect a one-time difference if you diff or checksum stored templates.
@@ -14621,7 +14784,7 @@ The function returns an `ImportResult` with:
 | Status          | Meaning                                                                                                                                                                                                                                                                                                                                  |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `converted`     | Mapped to a Templatical block with no loss of fidelity.                                                                                                                                                                                                                                                                                  |
-| `approximated`  | A lossy mapping. The `note`, when set, names the exact change, such as a clamp, a button letter-spacing that is not carried, or an image percentage width stored as px. Table-cell HTML reduced to plain text is reported here and named in `report.warnings`.                                                       |
+| `approximated`  | A lossy mapping. The `note`, when set, names the exact change, such as a clamp, a button letter-spacing that is not carried, or an image percentage width stored as px. Table-cell markup a cell can't hold, flattened to line breaks or dropped, is reported here and named in `report.warnings`.                                                       |
 | `html-fallback` | No block equivalent — an unknown module type (forms included), an [Icons](#icons) module with icons other than one icon with no text, a non-empty image and positive px file width and height, or an [addon](#addons) with no payload the importer reads. Output is an `HtmlBlock`; see [Block Mapping](#block-mapping) for its content. |
 | `skipped`       | No output, and `templaticalBlockType` is `null`: an empty module, an Icons module with no icons, a spacer that is 0px tall, or a [divider that draws no line](#undrawn-dividers) and takes no space.                                                                                                                                     |
 
@@ -14668,7 +14831,7 @@ Beefree block types map to Templatical equivalents:
 | Html           | `html`                                                                | Converted. Non-blank content is wrapped as `<div style="font-family:<body font>;font-size:16px;line-height:normal;word-break:normal;text-align:center" align="center">…</div>`. `font-family` is the page body font (`canonicalFontStack` of `page.body.content.style["font-family"]`, the value stored as `settings.fontFamily` before the Arial fallback), with its quotes escaped for the double-quoted attribute, and is omitted when the body sets no font. `font-size` is `16px`, `line-height` is `normal` and `word-break` is `normal`: Beefree applies none of size, line height or word breaking, so the browser defaults apply, and `mj-text` overrides all three. Empty or whitespace-only content is copied unwrapped |
 | Menu           | `menu`                                                                | Approximated ([Menu](#menu))                                                                                                     |
 | Video          | `video`                                                               | Converted (approximated for `embedded` and `custom` mode or a width under 100%; [Video](#video))                                 |
-| Table          | `table`                                                               | Converted (approximated when cell HTML is reduced to plain text, the header row is styled differently, or the borders differ by side or are not solid; [Table](#table)) |
+| Table          | `table`                                                               | Converted (approximated when cell markup is flattened, the header row is styled differently, or the borders differ by side or are not solid; [Table](#table)) |
 
 Unknown module types — forms included — are converted to HTML blocks as a fallback, reported `html-fallback`. The block's content is the module's `descriptor.text.html`, `descriptor.html.html` or `descriptor.heading.text`, the first one set. With none of them, it is a `<!-- Unsupported Beefree module: <type> -->` comment and renders nothing.
 
@@ -14809,7 +14972,7 @@ A menu is always `approximated`: its items' top and bottom padding, the mobile h
 
 ### Table {#table}
 
-A Table module's rows are `table.content.headers` followed by `table.content.rows`. Each cell's `html` is reduced to plain text, with one space where a paragraph or line break ended; when that drops markup, the table is `approximated` and `report.warnings` says so. Cell padding keeps the 8px default, since Beefree has no cell padding setting.
+A Table module's rows are `table.content.headers` followed by `table.content.rows`. Each cell's `html` becomes the cell's inline HTML: bold, italic, underline, strike, links, styled spans and line breaks are kept, and merge-tag chips and token references are read as in a paragraph. One paragraph around the cell is unwrapped. More than one paragraph, or list items, become line breaks, and images and other elements are dropped; when that happens, the table is `approximated` and `report.warnings` says so. Cell padding keeps the 8px default, since Beefree has no cell padding setting.
 
 - **Header row** -- The first entry of `headers` becomes row 0 with `hasHeaderRow: true`, and `table.computedStyle.headersBackgroundColor` becomes `headerBackgroundColor`. Templatical draws the header row bold in the body's color, size and alignment. A stated `headersFontWeight` under 600, or a `headersColor`, `headersFontSize` or `headersTextAlign` that differs from the body, makes the table `approximated` with a `note` naming them, such as `Header row font weight 400, color #505659 not kept; Templatical draws the header bold in the body's color, size and alignment.` Further header rows import as body rows, `approximated`. An empty `headers` gives `hasHeaderRow: false`.
 - **Borders** -- `table.style` `border-top`, `border-right`, `border-bottom` and `border-left` become one `borderWidth` and `borderColor` for every cell edge. Four equal sides keep their width and color. Sides that differ, a side Beefree leaves out included, take the widest drawn side, `approximated`. With no drawn side (0 wide, `none`, `hidden` or transparent), `borderWidth` is 0. With no border key at all, the 1px `#e0e0e0` default applies. A `dashed` or `dotted` border is drawn solid, `approximated`.
@@ -14862,7 +15025,7 @@ Global template settings are converted where possible:
 - **Colours** -- hex and `rgb()` import as 6-digit hex. An `rgb()` or `rgba()` with an alpha between 0 and 1 is kept as `rgba(r, g, b, a)`, with the alpha as a number (`50%` becomes `0.5`), so two spellings of one colour match. An alpha of 0 is unset, like `transparent`, so the module's default applies, except a button fill, which imports as `transparent`. A text or label colour with an alpha of 0 makes the item `approximated`, since its text now shows. Other notations, such as `hsl()` or a colour name, are kept as written.
 - **Links** -- `page.body.content.computedStyle.linkColor` maps to `settings.linkColor`. `settings.linkUnderline` is `true`: Beefree sets underlines per link, in each link's markup.
 - **Font family** -- The default font family carries over to `settings.fontFamily`. The whole stack carries over, so its fallbacks survive; a stack that is exactly a built-in font's own (`Arial, sans-serif`) is stored as the bare name. A module whose `font-family` is `inherit`, `initial`, `unset` or `revert` sets no font of its own and takes `settings.fontFamily`. A heading keeps that family, plus its color and alignment (from the heading style, then the heading tag, then the module). The title block has no font size, weight, line height or letter spacing fields, so a heading's `font-size`, `font-weight`, `line-height` and `letter-spacing` are written on the text and override the level's size, the bold weight and the 1.3 line-height. The level is the nearest of h1–h4 (36, 28, 22 and 18px) to that font size — the module style, or the font-size on the heading tag when the style omits it — and a tie stays on the source level, so the line box follows the size. A chosen size more than 1px away is reported approximated (`h4 chosen for 16px (source h1); line box differs`). A percentage line-height becomes a unitless ratio. `letter-spacing` of `0` or `normal` is omitted. A `font-size` on the heading tag is kept when the style omits it.
-- **Merge tags** -- HTML character references inside <code v-pre>{{ }}</code>, `{% %}` and `{# #}` are decoded on every copied string: rich text, headings, button labels, links and image addresses, alt text, HTML and the preheader. `&#39;` becomes `'`, `&quot;` a quote, `&gt;` `>`, `&amp;` `&`, and `&nbsp;` a plain space (Twig does not read a non-breaking space as whitespace). A double quote inside a token in an HTML attribute stays encoded as `&quot;`. The same references outside a token stay encoded in rich text, except a doubled `&amp;nbsp;` (and `&amp;#160;` / `&amp;#xa0;`), which is written back as the single reference. A button label and a table cell are plain text, so references there are decoded as well: the renderer escapes the label, and an encoded `&nbsp;` would show as the letters `&amp;nbsp;`. A token with no closer is left as written. A `<code data-bee-type="mergetag">` wrapper around a merge tag in text, a heading, a list or a button label is removed and the token inside is kept; a `<code data-bee-type="speciallink">` link chip is removed and its inner HTML, link included, is kept as written, as Beefree's own export does; any other `<code>` stays. A chip that holds only whitespace keeps each non-breaking space (U+00A0, or a reference that decodes to it: `&nbsp;`, `&#160;`, `&#xa0;`, any case) as `&nbsp;`, and writes each run of other whitespace as one plain space, in source order. A chip of plain whitespace only becomes one plain space. The chip sits outside any <code v-pre>{{ }}</code> or `{% %}` token. A chip that holds one token keeps a leading non-breaking space and a space after the token. Its plain leading space separates the token from the text before it, so it is kept, unless that text already ends in whitespace (a space, U+00A0, or `&nbsp;`, `&#160;` or `&#xa0;` in any case, including Beefree's doubled `&amp;nbsp;`) or the chip starts a block: no visible text comes between it and the start of the string, a `<br>`, or the opening or closing tag of a block element such as `<p>`, `<div>`, `<li>` or `<td>`. Inline tags such as `<span>` or `<strong>` and HTML comments between the text and the chip don't count, an image before the chip counts as text, a `<` that opens no tag is text, and in two chips in a row the second keeps the space after the first chip's token. A `<code>` without `data-bee-type` that only highlights one token always drops its plain leading space, as Beefree's own export does; it keeps a leading non-breaking space and the space after the token, and the `<code>` stays.
+- **Merge tags** -- HTML character references inside <code v-pre>{{ }}</code>, `{% %}` and `{# #}` are decoded on every copied string: rich text, headings, button labels, links and image addresses, alt text, HTML and the preheader. `&#39;` becomes `'`, `&quot;` a quote, `&gt;` `>`, `&amp;` `&`, and `&nbsp;` a plain space (Twig does not read a non-breaking space as whitespace). A double quote inside a token in an HTML attribute stays encoded as `&quot;`. The same references outside a token stay encoded in rich text, except a doubled `&amp;nbsp;` (and `&amp;#160;` / `&amp;#xa0;`), which is written back as the single reference. A button label is plain text, so references there are decoded as well: the renderer escapes the label, and an encoded `&nbsp;` would show as the letters `&amp;nbsp;`. A table cell is inline HTML and keeps its references, as rich text does. A token with no closer is left as written. A `<code data-bee-type="mergetag">` wrapper around a merge tag in text, a heading, a list or a button label is removed and the token inside is kept; a `<code data-bee-type="speciallink">` link chip is removed and its inner HTML, link included, is kept as written, as Beefree's own export does; any other `<code>` stays. A chip that holds only whitespace keeps each non-breaking space (U+00A0, or a reference that decodes to it: `&nbsp;`, `&#160;`, `&#xa0;`, any case) as `&nbsp;`, and writes each run of other whitespace as one plain space, in source order. A chip of plain whitespace only becomes one plain space. The chip sits outside any <code v-pre>{{ }}</code> or `{% %}` token. A chip that holds one token keeps a leading non-breaking space and a space after the token. Its plain leading space separates the token from the text before it, so it is kept, unless that text already ends in whitespace (a space, U+00A0, or `&nbsp;`, `&#160;` or `&#xa0;` in any case, including Beefree's doubled `&amp;nbsp;`) or the chip starts a block: no visible text comes between it and the start of the string, a `<br>`, or the opening or closing tag of a block element such as `<p>`, `<div>`, `<li>` or `<td>`. Inline tags such as `<span>` or `<strong>` and HTML comments between the text and the chip don't count, an image before the chip counts as text, a `<` that opens no tag is text, and in two chips in a row the second keeps the space after the first chip's token. A `<code>` without `data-bee-type` that only highlights one token always drops its plain leading space, as Beefree's own export does; it keeps a leading non-breaking space and the space after the token, and the `<code>` stays.
 
 ## Known Limitations
 
@@ -15296,7 +15459,7 @@ There is no round-trip oracle. Templatical does not render Easy Email Pro JSON, 
 | `standard-spacer` | `SpacerBlock` | Height from `height` px. |
 | `standard-navbar` + `standard-navbar-link` | `MenuBlock` | Link text from children; `href` → `url`; `target === "_blank"` → `openInNewTab`. |
 | `standard-social` + `standard-social-element` | `SocialIconsBlock` | Platform inferred from the `href` hostname, matched on whole domain labels (`notfacebook.example` is not Facebook), then the `src` path. An unrecognised icon with an image becomes a custom icon (its own image, link and alt) in the same social block. A recognised platform with a custom `src` stays that platform, and the entry is `approximated`. Without an image, an unrecognised icon becomes a `website` icon and is reported approximated. |
-| `standard-table2` / `standard-table2-tr` / `standard-table2-td` | `TableBlock` | Converted. Plain `tr` / `td` rows are read too. |
+| `standard-table2` / `standard-table2-tr` / `standard-table2-td` | `TableBlock` | Converted. Plain `tr` / `td` rows are read too. Each cell keeps its inline markup; block elements become line breaks and other elements are dropped, reported `approximated`. |
 | `raw` | `HtmlBlock` | `data.content` as is. Converted. |
 | `line-break` | `<br>` | Inside the parent rich-text. No entry. |
 | `html-block-node` | HTML fragment | Inside the parent rich-text. No entry. |
@@ -15855,7 +16018,7 @@ Run a diff between the original and Templatical-generated MJML to spot structura
 | `mj-spacer` | `SpacerBlock` | `height`. |
 | `mj-social` (with `mj-social-element`) | `SocialIconsBlock` | Each `mj-social-element` → a `SocialIcon` entry. Platform comes from `name`, the `src` filename (pack suffixes such as `-round-outlined` stripped), or, only when there is no `src`, `alt`. An unrecognised icon with an image, including one whose `alt` names a network, becomes a custom icon (its own image, link and alt) in the same social block. A custom icon Templatical rendered carries `css-class="tpl-social-custom"` and stays custom even when its file is named after a network. Without an image it becomes a `website` icon and is reported approximated. |
 | `mj-navbar` (with `mj-navbar-link`) | `MenuBlock` | Each link → `MenuItemData`. The navbar's `base-url` is prefixed to each `href` as MJML does; a link with no `href` stays without one. |
-| `mj-table` | `TableBlock` | Maps `<tr>`/`<td>`/`<th>` rows and cells to Templatical's table data; a leading `<th>` row sets `hasHeaderRow`. Cells are plain text: markup inside a cell (bold, links, images, line breaks, a nested table) is reduced to its text, a merge-tag span to its token, and the block is reported `approximated`. |
+| `mj-table` | `TableBlock` | Maps `<tr>`/`<td>`/`<th>` rows and cells to Templatical's table data; a leading `<th>` row sets `hasHeaderRow`. Each cell keeps its inline markup; paragraphs, lists and a nested table become line breaks and other elements are dropped, reported `approximated`. |
 | `mj-raw` | `HtmlBlock` | Inner markup preserved verbatim. |
 | `mj-wrapper` | `SectionBlock.wrapper` | The section's outer band, **not a section of its own**. One section inside folds into its `wrapper`; several share the same band, flagged `approximated`. `background-color`, `background-url` (with its size, position and repeat), `padding` and `border-radius` carry over; a `border` is dropped and reported. `full-width="full-width"` sets `wrapper.fullWidth`, so the band runs to the window edge. |
 | `mj-hero` | `SectionBlock` with `hero` | A one-column hero section. `fluid-height` → `height: "image"`, with `background-width` / `background-height` as the image's `naturalWidth` / `naturalHeight`; `fixed-height` → that `height`; a `fixed-height` hero as tall as its image drawn across the hero's box, which is how Templatical exports **Match image**, comes back as `height: "image"`. A `fluid-height` hero without `background-width` / `background-height` still imports as `height: "image"`, with a note: until its image has a size it renders as a regular section, and the `structure.hero-not-applied` warning gives the size as the reason. A `fixed-height` hero without a `height` (MJML's default) is a regular section with the background image. `background-position` carries over; `inner-padding` and `inner-background-color` are dropped and reported. Inside an `mj-wrapper`, the hero takes the wrapper's band. |

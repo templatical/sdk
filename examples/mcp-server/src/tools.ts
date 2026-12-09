@@ -11,7 +11,13 @@ import {
   schema,
   validateTemplate,
 } from "@templatical/template-tools";
-import type { Operation, TemplateContent } from "@templatical/types";
+import {
+  migrateTemplate,
+  TemplateSchemaVersionError,
+  type Operation,
+  type Template,
+  type TemplateContent,
+} from "@templatical/types";
 import * as z from "zod";
 import { getTemplate, listTemplates, updateTemplate } from "./store.ts";
 
@@ -46,13 +52,40 @@ function serialized<T>(key: string, task: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/**
+ * A stored template with its content at the schema version this SDK reads. A
+ * template stored by an older SDK is migrated in memory and saved at the
+ * current version by the next apply_operations; one stored by a newer SDK is
+ * refused with its error code (`schema_version_unsupported`).
+ */
+async function readTemplate(
+  templateId: string,
+): Promise<{ template: Template } | { refused: ToolResult }> {
+  const template = await getTemplate(templateId);
+  if (!template) return { refused: refuse({ code: "template_missing", templateId }) };
+  try {
+    return { template: { ...template, content: migrateTemplate(template.content).content } };
+  } catch (error) {
+    if (!(error instanceof TemplateSchemaVersionError)) throw error;
+    return {
+      refused: refuse({
+        code: error.code,
+        templateId,
+        ...(error.schemaVersion !== undefined && { schemaVersion: error.schemaVersion }),
+        message: error.message,
+      }),
+    };
+  }
+}
+
 async function applyBatch(
   templateId: string,
   operations: Operation[],
   baseUpdatedAt: string | undefined,
 ): Promise<ToolResult> {
-  const template = await getTemplate(templateId);
-  if (!template) return refuse({ code: "template_missing", templateId });
+  const read = await readTemplate(templateId);
+  if ("refused" in read) return read.refused;
+  const { template } = read;
   if (baseUpdatedAt !== undefined && baseUpdatedAt !== template.updatedAt) {
     return refuse({ code: "stale", updatedAt: template.updatedAt });
   }
@@ -144,8 +177,8 @@ export function createTemplaticalMcpServer(): McpServer {
       annotations: { readOnlyHint: true },
     },
     async ({ templateId }) => {
-      const template = await getTemplate(templateId);
-      return template ? ok(template) : refuse({ code: "template_missing", templateId });
+      const read = await readTemplate(templateId);
+      return "refused" in read ? read.refused : ok(read.template);
     },
   );
 
@@ -200,9 +233,9 @@ export function createTemplaticalMcpServer(): McpServer {
       annotations: { readOnlyHint: true },
     },
     async ({ templateId }) => {
-      const template = await getTemplate(templateId);
-      if (!template) return refuse({ code: "template_missing", templateId });
-      return ok({ mjml: await renderToMjml(template.content) });
+      const read = await readTemplate(templateId);
+      if ("refused" in read) return read.refused;
+      return ok({ mjml: await renderToMjml(read.template.content) });
     },
   );
 

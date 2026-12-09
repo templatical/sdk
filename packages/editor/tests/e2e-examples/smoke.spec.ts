@@ -15,7 +15,9 @@ import {
   type Page,
 } from "@playwright/test";
 import {
+  CURRENT_SCHEMA_VERSION,
   createDefaultTemplateContent,
+  createTableBlock,
   createTitleBlock,
 } from "@templatical/types";
 import { segments } from "../../../../examples/countdown-image/src/segments.ts";
@@ -828,12 +830,17 @@ async function mcpTool(
 
 /** Write a template with one title block into the store, as the editor saves it. */
 function seedTemplate(): { id: string; updatedAt: string } {
-  const id = randomUUID();
-  const updatedAt = new Date(Date.now() - 60_000).toISOString();
   const content = createDefaultTemplateContent();
   content.blocks = [
     { ...createTitleBlock({ content: "<p>Hello</p>" }), id: "title-1" },
   ];
+  return seedContent(content);
+}
+
+/** Write a template record with this content into the store as is. */
+function seedContent(content: object): { id: string; updatedAt: string } {
+  const id = randomUUID();
+  const updatedAt = new Date(Date.now() - 60_000).toISOString();
   const dir = join(DATA_DIR, "templates");
   mkdirSync(dir, { recursive: true });
   writeFileSync(
@@ -993,6 +1000,95 @@ test.describe("MCP server example", () => {
       isError: true,
       body: { code: "template_missing", templateId: "nope" },
     });
+  });
+
+  test("migrates a template stored before schemaVersion and refuses one from a newer SDK", async ({
+    request,
+  }) => {
+    // Stored by a 0.x SDK: no schemaVersion, and a table cell holding plain
+    // text, which the 1.0 schema stores as inline HTML.
+    const { schemaVersion: _, ...current } = createDefaultTemplateContent();
+    const old = seedContent({
+      ...current,
+      blocks: [
+        { ...createTitleBlock({ content: "<p>Hello</p>" }), id: "title-1" },
+        {
+          ...createTableBlock({
+            rows: [{ id: "r1", cells: [{ id: "c1", content: "R&D" }] }],
+            hasHeaderRow: false,
+          }),
+          id: "table-1",
+        },
+      ],
+    });
+    const file = join(DATA_DIR, "templates", `${old.id}.json`);
+    const cell = (content: { blocks: { rows?: unknown }[] }) =>
+      (content.blocks[1].rows as { cells: { content: string }[] }[])[0].cells[0]
+        .content;
+
+    const read = await mcpTool(request, "get_template", { templateId: old.id });
+    expect(read.isError).toBe(false);
+    const content = read.body.content as {
+      schemaVersion: number;
+      blocks: { rows?: unknown }[];
+    };
+    expect(content.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(cell(content)).toBe("R&amp;D");
+    expect(read.body.updatedAt).toBe(old.updatedAt);
+    // Reading migrates in memory only.
+    expect(JSON.parse(readFileSync(file, "utf8")).content).not.toHaveProperty(
+      "schemaVersion",
+    );
+
+    const rendered = await mcpTool(request, "render_template", {
+      templateId: old.id,
+    });
+    expect(rendered.isError).toBe(false);
+    expect(rendered.body.mjml).toContain("R&amp;D");
+
+    const applied = await mcpTool(request, "apply_operations", {
+      templateId: old.id,
+      baseUpdatedAt: old.updatedAt,
+      operations: [
+        {
+          op: "updateBlock",
+          blockId: "title-1",
+          set: { content: "<p>Hello Ada</p>" },
+        },
+      ],
+    });
+    expect(applied.isError).toBe(false);
+    const saved = JSON.parse(readFileSync(file, "utf8"));
+    expect(saved.content.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(cell(saved.content)).toBe("R&amp;D");
+    expect(saved.content.blocks[0].content).toBe("<p>Hello Ada</p>");
+
+    const newer = seedContent({
+      ...createDefaultTemplateContent(),
+      schemaVersion: CURRENT_SCHEMA_VERSION + 1,
+    });
+    const newerFile = join(DATA_DIR, "templates", `${newer.id}.json`);
+    const before = readFileSync(newerFile, "utf8");
+    for (const [tool, args] of [
+      ["get_template", {}],
+      ["render_template", {}],
+      [
+        "apply_operations",
+        { operations: [{ op: "updateSettings", set: { width: 640 } }] },
+      ],
+    ] as const) {
+      const refused = await mcpTool(request, tool, {
+        templateId: newer.id,
+        ...args,
+      });
+      expect(refused.isError).toBe(true);
+      expect(refused.body).toMatchObject({
+        code: "schema_version_unsupported",
+        templateId: newer.id,
+        schemaVersion: CURRENT_SCHEMA_VERSION + 1,
+      });
+    }
+    expect(readFileSync(newerFile, "utf8")).toBe(before);
   });
 
   test("lets one of two concurrent batches from the same read win", async ({
