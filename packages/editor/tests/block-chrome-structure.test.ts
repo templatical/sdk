@@ -610,6 +610,29 @@ describe("saved blocks: section children are not savable", () => {
     );
   });
 
+  // #1397: a section whose children fill it has no bare area to click, so
+  // its children carry the way back to it. Only nested blocks have a parent.
+  it("BlockWrapper offers Select section only on nested blocks", () => {
+    const button = blockWrapper.slice(
+      blockWrapper.indexOf('data-testid="block-select-parent"') - 200,
+      blockWrapper.indexOf('data-testid="block-select-parent"'),
+    );
+    expect(button).toMatch(/<button\s+v-if="nested"\s+type="button"\s*$/);
+    expect(blockWrapper).toContain(
+      ':aria-label="t.blockActions.selectSection"',
+    );
+  });
+
+  it("SectionBlock selects itself when a child asks", () => {
+    const childWrapper = sectionBlock.slice(
+      sectionBlock.indexOf("<BlockWrapper"),
+      sectionBlock.indexOf("</BlockWrapper>"),
+    );
+    expect(childWrapper).toContain(
+      '@select-parent="handleSelectSection(childBlock.id)"',
+    );
+  });
+
   it("Canvas does NOT mark top-level blocks as nested", () => {
     const canvasSrc = read("components/Canvas.vue");
     const topWrapper = canvasSrc.slice(
@@ -786,11 +809,27 @@ describe("preview-mode visibility gate", () => {
     expect(blockWrapper).toMatch(/v-if="!isHiddenInPreview"/);
   });
 
-  it("SectionBlock forwards previewMode to child BlockWrappers", () => {
-    // Section children only receive previewMode through this binding —
-    // SectionBlock reads it off the injected editor state. Drop it and
-    // nested blocks hidden on a viewport would still show in preview.
-    expect(sectionBlock).toMatch(/:preview-mode="editor\.state\.previewMode"/);
+  it("SectionBlock forwards the surface's preview flag to child BlockWrappers", () => {
+    // Section children only receive previewMode through this binding. Drop it
+    // and nested blocks hidden on a viewport would still show in preview.
+    expect(sectionBlock).toMatch(/:preview-mode="isPreviewSurface"/);
+    // The surface decides (`READ_ONLY_SURFACE_KEY`): the test-email dialog is a
+    // preview while the editor is in edit mode (#1432). The editor's flag is
+    // only `usePreviewSurface`'s fallback for a surface that provides none.
+    expect(sectionBlock).toMatch(
+      /const\s+isPreviewSurface\s*=\s*usePreviewSurface\(\)/,
+    );
+    // Comments may name the editor's flag; code never reads it directly.
+    const code = sectionBlock.replace(/\/\/.*$/gm, "");
+    expect(code).not.toMatch(/editor\.state\.previewMode/);
+  });
+
+  it("BlockPreviewCanvas puts its blocks under the preview-mode class", () => {
+    // The `.tpl-preview-mode` rules hide outlines, action bars and lint badges
+    // that stay mounted in preview, so a preview surface needs the class too.
+    expect(read("components/BlockPreviewCanvas.vue")).toMatch(
+      /data-testid="block-preview-canvas"\s+class="tpl-preview-mode"/,
+    );
   });
 
   it("hides the lint issue badge with the rest of the block chrome", () => {
@@ -808,10 +847,23 @@ describe("preview-mode visibility gate", () => {
       ".tpl-preview-mode .tpl-block-hidden-overlay",
       ".tpl-preview-mode .tpl-condition-toggle",
       ".tpl-preview-mode .tpl-comment-indicator",
-      ".tpl-preview-mode .tpl-collab-lock",
+      ".tpl-preview-mode .tpl-block-lock",
       ".tpl-preview-mode .tpl-block-issue-badge",
     ]);
     expect(match![2].trim()).toBe("display: none;");
+    // A selector naming a class no component renders hides nothing: a
+    // collaborator's lock outline showed in every preview that way.
+    const components = [
+      read("components/blocks/BlockWrapper.vue"),
+      read("components/canvas/BlockIssueBadge.vue"),
+    ].join("\n");
+    for (const selector of selectors) {
+      const className = selector.replace(".tpl-preview-mode .", "");
+      expect(
+        new RegExp(`class="[^"]*\\b${className}\\b`).test(components),
+        className,
+      ).toBe(true);
+    }
   });
 });
 
@@ -885,7 +937,14 @@ describe("a resolver owns the display-condition filter", () => {
     // wrong one.
     expect(previewCanvas).toMatch(/applyConditionFilter\?:\s*boolean/);
     expect(previewCanvas).toMatch(/applyConditionFilter:\s*true/);
-    expect(previewCanvas).not.toMatch(/APPLIES_CONDITION_FILTER_KEY/);
+    expect(previewCanvas).not.toMatch(
+      /inject\(\s*APPLIES_CONDITION_FILTER_KEY/,
+    );
+    // …and hands the prop down, so section children follow the dialog's rule
+    // rather than the editor's.
+    expect(previewCanvas).toMatch(
+      /provide\(\s*APPLIES_CONDITION_FILTER_KEY,\s*computed\(\(\)\s*=>\s*props\.applyConditionFilter\)/,
+    );
     expect(testEmailModal).toMatch(
       /:apply-condition-filter="!previewResolution\.isConfigured"/,
     );
@@ -909,7 +968,6 @@ describe("countdown resolves only through the block registry", () => {
     "components/Canvas.vue",
     "components/blocks/SectionBlock.vue",
     "components/BlockPreviewCanvas.vue",
-    "components/blocks/PreviewSectionBlock.vue",
   ];
 
   it.each(FALLBACK_MAP_SURFACES)(
@@ -947,9 +1005,6 @@ describe("layout wrapper preview band", () => {
       /wrapper:\s*WrapperBlock/,
     );
     expect(read("components/blocks/SectionBlock.vue")).not.toMatch(
-      /wrapper:\s*WrapperBlock/,
-    );
-    expect(read("components/blocks/PreviewSectionBlock.vue")).not.toMatch(
       /wrapper:\s*WrapperBlock/,
     );
   });

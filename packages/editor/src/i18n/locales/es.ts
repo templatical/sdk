@@ -265,6 +265,7 @@ const es: typeof en = {
     drag: "Arrastra para reordenar o pulsa Espacio para mover con el teclado",
     dragLifted:
       "Moviendo {block}. Usa las flechas arriba y abajo para reposicionar, Espacio o Intro para soltar, Esc para cancelar.",
+    selectSection: "Seleccionar sección",
     duplicate: "Duplicar bloque",
     delete: "Eliminar bloque",
     hiddenOnViewport: "Oculto en {viewport}",

@@ -10,7 +10,14 @@ Working integrations of the Templatical editor, each checked in CI against every
 | [`react-router`](./react-router) | React Router 8, framework mode | resource routes + JSON files | [StackBlitz](https://stackblitz.com/github/templatical/sdk/tree/main/examples/react-router) | [React Router](https://docs.templatical.com/frameworks/react-router) |
 | [`react-vite`](./react-vite) | Vite + React 19 | none: localStorage | [StackBlitz](https://stackblitz.com/github/templatical/sdk/tree/main/examples/react-vite) | [React](https://docs.templatical.com/frameworks/react) |
 
-The full-stack examples share `store.ts`, `render.ts`, `outbox.ts` and `providers.ts` byte for byte and differ only in their framework glue. A test in the SDK repo checks that the copies match.
+Two examples are servers with no editor:
+
+| Example | Stack | Does | Docs |
+|---|---|---|---|
+| [`countdown-image`](./countdown-image) | Node | Draws a countdown block as an animated GIF | [Countdown](https://docs.templatical.com/guide/countdown) |
+| [`mcp-server`](./mcp-server) | Node, MCP TypeScript SDK v2 | Lets an AI agent read and change templates over MCP | [MCP server](https://docs.templatical.com/backend/mcp) |
+
+The full-stack examples share `store.ts`, `render.ts`, `outbox.ts` and `providers.ts` byte for byte and differ only in their framework glue. `mcp-server` carries the same `store.ts`, so it reads and writes their templates. A test in the SDK repo checks that the copies match.
 
 ## Versions
 

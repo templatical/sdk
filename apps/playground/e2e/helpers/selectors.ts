@@ -177,6 +177,8 @@ export const SELECTORS = {
    * before this lands. `selectBlock` / `selectBlockByType` wait on it.
    */
   blockToolbar: '[data-testid="block-toolbar"]',
+  /** A nested block's "Select section" action (#1397). */
+  blockSelectParent: '[data-testid="block-select-parent"]',
   paragraphSpacing: '[data-testid="paragraph-spacing"]',
   videoWidthMode: '[data-testid="video-width-mode"]',
   videoWidthInput: '[data-testid="video-width-input"]',

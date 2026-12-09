@@ -158,7 +158,7 @@ function writeCell(rowId: string, cellId: string, content: string): void {
 </script>
 
 <template>
-  <div class="tpl:w-full">
+  <div v-if="hasRows || !readOnly" class="tpl:w-full">
     <table
       v-if="hasRows"
       ref="tableRef"

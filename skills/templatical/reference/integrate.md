@@ -16,6 +16,8 @@ For `translation`, Translate availability, provider errors or tag masking, follo
 
 For brand names changing during Translate, use `localization.doNotTranslate` from [providers.md](providers.md) and the [localize.md](localize.md) round trip; pass the same list to both strings helpers. Fetch `backend/translation` for matching and limits, then check that the provider sees a placeholder and the saved field keeps the term.
 
+For letting AI agents (Claude, Cursor, Codex, any MCP client) read and change the host's templates from outside the editor, use the MCP row in the capability map and fetch `backend/mcp` through [docs.md](docs.md). It is a server on the host's backend, not an `init()` key: tools over the host's template store that apply each change with `applyOperations` from `@templatical/types`. Start from `examples/mcp-server`. Without `collaboration`, an open editor shows the agent's change only after a reload and its next save can overwrite it; with `collaboration`, the backend stores the change as a batch with `actor.type: "mcp"` and `client` set, and every open editor shows it live.
+
 **Read first:** [failure-modes.md](failure-modes.md) — before editing any of
 their files
 **Then:** [scaffold.md](scaffold.md) for the procedure to follow when writing
@@ -41,7 +43,8 @@ npm install @templatical/editor
 
 ## Host capability map
 
-Every `init()` option, by the host need it answers. When integrating, decide
+Every `init()` option, by the host need it answers, plus the one backend
+route with no option (agents over MCP). When integrating, decide
 every row explicitly before writing the mount: **use**, **not needed** or
 **later**. Report the decisions to the user: each **use** and **later** row
 with a one-line reason, and the **not needed** options together on one line.
@@ -89,6 +92,7 @@ not only before wiring it; the storage providers' shared rules are in
 | White-label: no Templatical footer | `branding` | `false` hides "Powered by Templatical"; the licence does not require it. | `api/editor` |
 | Editor interface language | `locale` | The chrome's language and the default text of new Title, Paragraph and Button blocks. It also seeds a blank template's `settings.locale` unless `templateDefaults.locale` is set; loaded content keeps its own. Language versions are `localization`. | `guide/i18n` |
 | Review comments on a template | `comments`, `user` | `comments` needs `user` (`{ id, name }`) and a loaded template; an optional `subscribe` adds realtime. `user` also leaves this user's own sessions out of the collaborator bar. | `backend/comments` |
+| AI agents read and change templates from outside the editor | none: an MCP server on the host's backend | Tools over the host's template store; each change is a batch applied with `applyOperations`, refused with `stale` or an operation error code, and refused with `invalid_template` when it leaves more validation errors than the template had. The example serializes batches per template in one process; with several writers, the save must be conditional in the database. Start from `examples/mcp-server`. Live in open editors only with `collaboration` (the batch carries `actor.type: "mcp"`); without it they show the change after a reload. Auth and per-user scoping are the host's. | `backend/mcp` |
 | Real-time co-editing over the host's backend | `collaboration`, `onRemoteChange` | Needs `templates`, whose `load` returns the `revision`; edits travel as operations through `submit`. `onRemoteChange` tells the host about another session's batches. | `backend/collaboration` |
 | AI assistant, rewrite, alt text, Fix with AI | `ai` | Over the host's own model and backend; `createHttpAiProvider` from `@templatical/ai-kit/client` speaks the documented wire. Needs a loaded template; Fix with AI and Write alt text also need `lint` on. | `backend/ai` |
 | Quality checks in the Issues panel | `lint` | Needs the optional `@templatical/quality`, installed by default. A category set to `false` is off; `disabled: true` removes the Issues tab and badges. | `quality/options` |
@@ -201,12 +205,15 @@ docs page as raw markdown, which inlines every file the page shows.
 | `sveltekit` | SvelteKit 3, `+server.ts` routes | https://github.com/templatical/sdk/tree/main/examples/sveltekit | https://docs.templatical.com/frameworks/sveltekit.md |
 | `react-router` | React Router 8 framework mode, resource routes | https://github.com/templatical/sdk/tree/main/examples/react-router | https://docs.templatical.com/frameworks/react-router.md |
 | `react-vite` | Vite + React, no backend (`localStorage`) | https://github.com/templatical/sdk/tree/main/examples/react-vite | https://docs.templatical.com/frameworks/react.md |
+| `mcp-server` | Node MCP server (no editor) that lets agents edit the full-stack examples' templates | https://github.com/templatical/sdk/tree/main/examples/mcp-server | https://docs.templatical.com/backend/mcp.md |
 
 The full-stack examples share these files byte for byte (React Router names the server-side ones `*.server.ts`):
 - `store.ts`, the storage to replace
 - `render.ts`, which turns a template into MJML and HTML
 - `outbox.ts`, holding `deliver()`, the email sender to replace
 - `providers.ts`, the editor's `fetch`-based providers
+
+`mcp-server` carries the same `store.ts`, so pointing its `TEMPLATICAL_DATA_DIR` at a full-stack example's `data/` lets an agent edit the templates that example's editor saves.
 
 Only the framework glue differs. When a consumer's repository uses one of these frameworks, follow that example's file layout. The provider contracts are in [providers.md](providers.md).
 

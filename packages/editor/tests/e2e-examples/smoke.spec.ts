@@ -1,6 +1,23 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { request as httpRequest } from "node:http";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from "@playwright/test";
+import {
+  createDefaultTemplateContent,
+  createTitleBlock,
+} from "@templatical/types";
 import { segments } from "../../../../examples/countdown-image/src/segments.ts";
 
 const KIND = process.env.EXAMPLE_KIND;
@@ -72,7 +89,7 @@ test("runs against a known example kind", () => {
   // Each describe below skips unless its kind matches, so a wrong
   // EXAMPLE_KIND would otherwise pass with nothing run. The same holds for
   // EXAMPLE and the one test that runs against a single example.
-  expect(["fullstack", "minimal", "image-endpoint"]).toContain(KIND);
+  expect(["fullstack", "minimal", "image-endpoint", "mcp"]).toContain(KIND);
   expect(EXAMPLE).not.toBe("");
 });
 
@@ -766,5 +783,330 @@ test.describe("image endpoint example", () => {
     query.set("labelDays", "x".repeat(33));
     const long = await request.get(`/countdown.gif?${query}`);
     expect(long.status()).toBe(400);
+  });
+});
+
+/** One JSON-RPC call to the MCP endpoint, as a 2025-era stateless client. */
+async function mcpCall(
+  request: APIRequestContext,
+  method: string,
+  params: Record<string, unknown> = {},
+): Promise<Record<string, unknown>> {
+  const response = await request.post("/mcp", {
+    headers: {
+      accept: "application/json, text/event-stream",
+      "mcp-protocol-version": "2025-06-18",
+    },
+    data: { jsonrpc: "2.0", id: randomUUID(), method, params },
+  });
+  expect(response.status()).toBe(200);
+  const text = await response.text();
+  // The server may answer as a one-event SSE stream or as plain JSON.
+  const data = text.split("\n").find((line) => line.startsWith("data: "));
+  return JSON.parse(data ? data.slice("data: ".length) : text);
+}
+
+/** A tool's parsed JSON answer and whether the server flagged it an error. */
+async function mcpTool(
+  request: APIRequestContext,
+  name: string,
+  args: Record<string, unknown>,
+): Promise<{ isError: boolean; body: Record<string, unknown> }> {
+  const message = await mcpCall(request, "tools/call", {
+    name,
+    arguments: args,
+  });
+  const result = message.result as {
+    isError?: boolean;
+    content: { type: string; text: string }[];
+  };
+  return {
+    isError: result.isError === true,
+    body: JSON.parse(result.content[0].text),
+  };
+}
+
+/** Write a template with one title block into the store, as the editor saves it. */
+function seedTemplate(): { id: string; updatedAt: string } {
+  const id = randomUUID();
+  const updatedAt = new Date(Date.now() - 60_000).toISOString();
+  const content = createDefaultTemplateContent();
+  content.blocks = [
+    { ...createTitleBlock({ content: "<p>Hello</p>" }), id: "title-1" },
+  ];
+  const dir = join(DATA_DIR, "templates");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    join(dir, `${id}.json`),
+    JSON.stringify({
+      id,
+      name: `MCP smoke ${id}`,
+      content,
+      createdAt: updatedAt,
+      updatedAt,
+    }),
+  );
+  return { id, updatedAt };
+}
+
+test.describe("MCP server example", () => {
+  test.skip(KIND !== "mcp", "runs against the MCP server example only");
+
+  test("lists the five tools and the schema resource", async ({ request }) => {
+    const tools = (await mcpCall(request, "tools/list")).result as {
+      tools: { name: string }[];
+    };
+    expect(tools.tools.map((tool) => tool.name)).toEqual([
+      "list_templates",
+      "get_template",
+      "apply_operations",
+      "validate_template",
+      "render_template",
+    ]);
+    const apply = (
+      tools.tools as { name: string; annotations?: Record<string, boolean> }[]
+    ).find((tool) => tool.name === "apply_operations");
+    expect(apply?.annotations?.destructiveHint).toBe(true);
+    const resources = (await mcpCall(request, "resources/list")).result as {
+      resources: { uri: string }[];
+    };
+    expect(resources.resources.map((resource) => resource.uri)).toEqual([
+      "templatical://schema/template-content",
+    ]);
+  });
+
+  test("applies a batch, then refuses a stale, a failed and an invalid one", async ({
+    request,
+  }) => {
+    const seeded = seedTemplate();
+
+    const listed = await mcpTool(request, "list_templates", {});
+    expect(listed.body).toContainEqual({
+      id: seeded.id,
+      name: `MCP smoke ${seeded.id}`,
+      updatedAt: seeded.updatedAt,
+    });
+
+    const read = await mcpTool(request, "get_template", {
+      templateId: seeded.id,
+    });
+    expect(read.isError).toBe(false);
+    expect(read.body.updatedAt).toBe(seeded.updatedAt);
+
+    const applied = await mcpTool(request, "apply_operations", {
+      templateId: seeded.id,
+      baseUpdatedAt: seeded.updatedAt,
+      operations: [
+        {
+          op: "updateBlock",
+          blockId: "title-1",
+          set: { content: "<p>Hello Ada</p>" },
+          expect: { content: "<p>Hello</p>" },
+        },
+      ],
+    });
+    expect(applied.isError).toBe(false);
+    expect(applied.body.id).toBe(seeded.id);
+    expect(applied.body.updatedAt).not.toBe(seeded.updatedAt);
+
+    const stored = JSON.parse(
+      readFileSync(join(DATA_DIR, "templates", `${seeded.id}.json`), "utf8"),
+    );
+    expect(stored.content.blocks[0].content).toBe("<p>Hello Ada</p>");
+    expect(stored.updatedAt).toBe(applied.body.updatedAt);
+
+    const stale = await mcpTool(request, "apply_operations", {
+      templateId: seeded.id,
+      baseUpdatedAt: seeded.updatedAt,
+      operations: [{ op: "deleteBlock", blockId: "title-1" }],
+    });
+    expect(stale).toEqual({
+      isError: true,
+      body: { code: "stale", updatedAt: applied.body.updatedAt },
+    });
+
+    const failed = await mcpTool(request, "apply_operations", {
+      templateId: seeded.id,
+      operations: [
+        {
+          op: "updateBlock",
+          blockId: "title-1",
+          set: { content: "<p>Bye</p>" },
+          expect: { content: "<p>Hello</p>" },
+        },
+      ],
+    });
+    expect(failed.isError).toBe(true);
+    expect(failed.body).toMatchObject({
+      code: "precondition_failed",
+      opIndex: 0,
+      blockId: "title-1",
+    });
+
+    const invalid = await mcpTool(request, "apply_operations", {
+      templateId: seeded.id,
+      operations: [
+        { op: "updateBlock", blockId: "title-1", set: { level: 9 } },
+      ],
+    });
+    expect(invalid.isError).toBe(true);
+    expect(invalid.body.code).toBe("invalid_template");
+
+    // None of the refused batches reached the store.
+    const after = JSON.parse(
+      readFileSync(join(DATA_DIR, "templates", `${seeded.id}.json`), "utf8"),
+    );
+    expect(after.content.blocks).toEqual(stored.content.blocks);
+    expect(after.updatedAt).toBe(applied.body.updatedAt);
+  });
+
+  test("validates content and renders a stored template to MJML", async ({
+    request,
+  }) => {
+    const seeded = seedTemplate();
+    const read = await mcpTool(request, "get_template", {
+      templateId: seeded.id,
+    });
+
+    const validated = await mcpTool(request, "validate_template", {
+      content: read.body.content,
+    });
+    expect(validated.body.valid).toBe(true);
+    expect(validated.body.errors).toEqual([]);
+
+    const broken = await mcpTool(request, "validate_template", {
+      content: { blocks: [{ id: "x", type: "nope" }], settings: {} },
+    });
+    expect(broken.body.valid).toBe(false);
+    expect((broken.body.errors as string[]).length).toBeGreaterThan(0);
+
+    const rendered = await mcpTool(request, "render_template", {
+      templateId: seeded.id,
+    });
+    expect(rendered.body.mjml).toContain("<mjml");
+    expect(rendered.body.mjml).toContain("Hello");
+
+    const missing = await mcpTool(request, "get_template", {
+      templateId: "nope",
+    });
+    expect(missing).toEqual({
+      isError: true,
+      body: { code: "template_missing", templateId: "nope" },
+    });
+  });
+
+  test("lets one of two concurrent batches from the same read win", async ({
+    request,
+  }) => {
+    const seeded = seedTemplate();
+    const batch = (content: string) =>
+      mcpTool(request, "apply_operations", {
+        templateId: seeded.id,
+        baseUpdatedAt: seeded.updatedAt,
+        operations: [
+          { op: "updateBlock", blockId: "title-1", set: { content } },
+        ],
+      });
+    const results = await Promise.all([
+      batch("<p>First</p>"),
+      batch("<p>Second</p>"),
+    ]);
+    expect(results.map((result) => result.isError).sort()).toEqual([
+      false,
+      true,
+    ]);
+    const winner = results.find((result) => !result.isError);
+    const loser = results.find((result) => result.isError);
+    expect(loser?.body).toEqual({
+      code: "stale",
+      updatedAt: winner?.body.updatedAt,
+    });
+  });
+
+  test("gives every save a later updatedAt, even within one millisecond", async ({
+    request,
+  }) => {
+    const seeded = seedTemplate();
+    const stamps: string[] = [];
+    for (const content of ["<p>A</p>", "<p>B</p>", "<p>C</p>", "<p>D</p>"]) {
+      const saved = await mcpTool(request, "apply_operations", {
+        templateId: seeded.id,
+        operations: [
+          { op: "updateBlock", blockId: "title-1", set: { content } },
+        ],
+      });
+      expect(saved.isError).toBe(false);
+      stamps.push(saved.body.updatedAt as string);
+    }
+    const times = [seeded.updatedAt, ...stamps].map((stamp) =>
+      Date.parse(stamp),
+    );
+    for (let i = 1; i < times.length; i++) {
+      expect(times[i]).toBeGreaterThan(times[i - 1]);
+    }
+  });
+
+  test("allows a batch that only moves an existing error to another index", async ({
+    request,
+  }) => {
+    const seeded = seedTemplate();
+    const file = join(DATA_DIR, "templates", `${seeded.id}.json`);
+    const stored = JSON.parse(readFileSync(file, "utf8"));
+    // A block an older schema allowed: it fails validation today.
+    stored.content.blocks.push({ id: "legacy-1", type: "legacy" });
+    writeFileSync(file, JSON.stringify(stored));
+
+    const deleted = await mcpTool(request, "apply_operations", {
+      templateId: seeded.id,
+      operations: [{ op: "deleteBlock", blockId: "title-1" }],
+    });
+    expect(deleted.isError).toBe(false);
+
+    const broken = await mcpTool(request, "apply_operations", {
+      templateId: seeded.id,
+      operations: [
+        {
+          op: "addBlock",
+          block: { id: "bad-1", type: "title" },
+          parent: null,
+          after: null,
+        },
+      ],
+    });
+    expect(broken.isError).toBe(true);
+    expect(broken.body.code).toBe("invalid_template");
+  });
+
+  test("answers a malformed request target and keeps serving", async ({
+    request,
+  }) => {
+    const { hostname, port } = new URL(process.env.EXAMPLE_URL ?? "");
+    const status = await new Promise<number>((resolve, reject) => {
+      const req = httpRequest(
+        { host: hostname, port, path: "//", method: "GET" },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        },
+      );
+      req.on("error", reject);
+      req.end();
+    });
+    expect(status).toBe(404);
+    const tools = (await mcpCall(request, "tools/list")).result as {
+      tools: unknown[];
+    };
+    expect(tools.tools).toHaveLength(5);
+  });
+
+  test("rejects a request from a web page", async ({ request }) => {
+    const response = await request.post("/mcp", {
+      headers: {
+        origin: "https://attacker.example",
+        accept: "application/json, text/event-stream",
+      },
+      data: { jsonrpc: "2.0", id: 1, method: "tools/list" },
+    });
+    expect(response.status()).toBe(403);
   });
 });

@@ -67,6 +67,12 @@ export const EXAMPLES = {
     host: "127.0.0.1",
     startArgs: () => [],
   },
+  "mcp-server": {
+    port: 21747,
+    kind: "mcp",
+    host: "127.0.0.1",
+    startArgs: () => [],
+  },
 };
 
 const TELEMETRY_OFF = {

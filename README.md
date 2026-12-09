@@ -47,8 +47,6 @@ Describe the email you want and your AI coding agent builds it — then preview 
 
 The [`templatical` Agent Skill](./skills/templatical) is an [Agent Skills](https://agentskills.io) folder — Claude Code, Codex CLI, Cursor, Gemini CLI, GitHub Copilot and others all read `SKILL.md`. The email it exports sends through any provider — Amazon SES, Postmark, Resend, Mailchimp, anything.
 
-Installed the earlier `templatical-email` skill? Remove it before installing this one: [The previous `templatical-email` skill](https://docs.templatical.com/guide/agent-skill#previous-skill).
-
 One command and you're done:
 
 ```bash

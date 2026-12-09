@@ -18,8 +18,11 @@ import type {
   SectionBlock as SectionBlockType,
   ViewportSize,
 } from "@templatical/types";
-import { computed, inject, provide, ref, type Component } from "vue";
+import { computed, inject, nextTick, provide, ref, type Component } from "vue";
 import { VueDraggable } from "vue-draggable-plus";
+import { isEmptyInEmail } from "../../utils/emptyInEmail";
+import { usePreviewSurface } from "../../composables/usePreviewSurface";
+import { scrollBlockElementIntoView } from "../../composables/useScrollToBlock";
 import {
   EDITOR_KEY,
   ANCESTOR_HIDDEN_LOCALES_KEY,
@@ -27,6 +30,7 @@ import {
   CONDITION_PREVIEW_KEY,
   BLOCK_REGISTRY_KEY,
   CAPABILITIES_KEY,
+  KEYBOARD_REORDER_KEY,
   READ_ONLY_SURFACE_KEY,
   requireInject,
 } from "../../keys";
@@ -69,7 +73,13 @@ provide(
 const conditionPreview = inject(CONDITION_PREVIEW_KEY, null);
 const blockRegistry = inject(BLOCK_REGISTRY_KEY, null);
 const caps = inject(CAPABILITIES_KEY, {});
+const keyboardReorder = inject(KEYBOARD_REORDER_KEY, null);
 const readOnly = inject(READ_ONLY_SURFACE_KEY, null);
+// The surface decides whether this is a preview, never `editor.state.previewMode`
+// alone: the test-email dialog's `BlockPreviewCanvas` is a preview while the
+// editor behind it is in edit mode, and the editor's flag would draw block
+// chrome, the hero hint and the drop area in that dialog.
+const isPreviewSurface = usePreviewSurface();
 // Provided by the surface, never re-derived here — see the key's comment.
 const appliesConditionFilter = inject(APPLIES_CONDITION_FILTER_KEY, null);
 
@@ -92,6 +102,38 @@ function handleChildSelect(childBlockId: string): void {
   editor.selectBlock(childBlockId);
 }
 
+const sectionRoot = ref<HTMLElement | null>(null);
+
+/**
+ * Selects this section from one of its children's action bars. A section
+ * whose children fill it has no bare area to click, so without this its
+ * settings, duplicate, delete, move and save are unreachable. Refused on a
+ * preview or read-only surface, and while another collaborator holds the
+ * section's lock, the same terms as a canvas click.
+ */
+async function handleSelectSection(childId: string): Promise<void> {
+  if (isPreviewSurface.value) return;
+  if (caps.collaboration?.lockOf(props.block.id) != null) return;
+  // Selecting the section unmounts the child's grip, which would leave its
+  // keyboard move running with no control to finish it. Cancel only once the
+  // section accepts: a refused selection keeps the move and its announcement.
+  if (keyboardReorder?.liftedBlockId.value === childId) {
+    keyboardReorder.cancel();
+  }
+  editor.selectBlock(props.block.id);
+  // The section's own wrapper, found from this component rather than by id:
+  // light-DOM editors on one page share `document` and can share block ids.
+  const wrapper = sectionRoot.value?.closest<HTMLElement>(".tpl-block");
+  if (!wrapper) return;
+  // The child's bar unmounts with its selection, which drops focus to the
+  // page; hand it to the section's own bar so keyboard users keep their place.
+  await nextTick();
+  scrollBlockElementIntoView(wrapper);
+  wrapper
+    .querySelector<HTMLElement>(":scope > .tpl-block-actions .tpl-block-btn")
+    ?.focus();
+}
+
 const columnWidths = computed(() =>
   sectionColumnPercents(props.block).map((percent) => `${percent}%`),
 );
@@ -99,7 +141,7 @@ const columnWidths = computed(() =>
 const columns = computed(() => {
   const count = columnWidths.value.length;
   const children = [
-    ...(editor.state.previewMode ? props.block : baseBlock.value).children,
+    ...(isPreviewSurface.value ? props.block : baseBlock.value).children,
   ];
   while (children.length < count) {
     children.push([]);
@@ -139,7 +181,7 @@ const dragSourceCol = ref<number | null>(null);
 // as on the empty canvas. A column whose blocks the condition filter hides
 // holds only the condition's raw tags there, which take no height.
 function holdsDropHeight(colIndex: number): boolean {
-  if (editor.state.previewMode) return false;
+  if (isPreviewSurface.value) return false;
   if (showsNoBlocks(colIndex)) return true;
   if (dragSourceCol.value !== colIndex) return false;
   return (
@@ -151,22 +193,29 @@ function holdsDropHeight(colIndex: number): boolean {
 // A hero waiting for its image (the Hero shortcut inserts one without) says
 // what's missing. Edit-only, like the drop hints.
 const showsHeroImageHint = computed(() => {
-  if (editor.state.previewMode) return false;
+  if (isPreviewSurface.value) return false;
   const hero = resolveHero(props.block);
   return hero !== null && !hero.applied && hero.reason === "image";
 });
 
 // Gates the dashed border and the drop hint, mirroring Canvas's `isEmptyCanvas`.
 function isEmptyColumn(colIndex: number): boolean {
-  return getColumnBlocks(colIndex).length === 0 && !editor.state.previewMode;
+  return getColumnBlocks(colIndex).length === 0 && !isPreviewSurface.value;
 }
 
-// In preview, a column with no blocks is as tall as the renderer's
+// In preview, a column with no blocks the email draws is as tall as the renderer's
 // `<mj-text>&nbsp;</mj-text>` placeholder for it: 34px, mj-text's 10px top and
 // bottom padding around one 14px line. The renderer's mjml-fidelity tests pin
 // that height.
+// `BlockWrapper` drops the skipped blocks on a preview surface; checks the
+// localized child, the one `BlockWrapper` decides on.
 function holdsPlaceholderHeight(colIndex: number): boolean {
-  return getColumnBlocks(colIndex).length === 0 && editor.state.previewMode;
+  return (
+    isPreviewSurface.value &&
+    getColumnBlocks(colIndex).every((child) =>
+      isEmptyInEmail(displayBlock(child)),
+    )
+  );
 }
 
 function setColumnBlocks(colIndex: number, blocks: Block[]): void {
@@ -197,7 +246,7 @@ function handleFetchData(
 </script>
 
 <template>
-  <div class="tpl:relative tpl:w-full">
+  <div ref="sectionRoot" class="tpl:relative tpl:w-full">
     <!-- In the section's top padding, above the content, so it covers none of it. -->
     <div
       v-if="showsHeroImageHint"
@@ -270,9 +319,10 @@ function handleFetchData(
               :display-block="displayBlock(childBlock)"
               :is-selected="editor.state.selectedBlockId === childBlock.id"
               :viewport="viewport"
-              :preview-mode="editor.state.previewMode"
+              :preview-mode="isPreviewSurface"
               nested
               @select="handleChildSelect(childBlock.id)"
+              @select-parent="handleSelectSection(childBlock.id)"
             >
               <component
                 :is="getBlockComponent(childBlock)"

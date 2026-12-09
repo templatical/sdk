@@ -58,7 +58,7 @@ function onKeydown(event: KeyboardEvent): void {
     class="tpl-table-cell"
     :class="{
       'tpl-table-cell--editing': editing,
-      'tpl-table-cell--empty': isEmpty && !editing,
+      'tpl-table-cell--empty': isEmpty && !editing && !readOnly,
     }"
     :tabindex="readOnly || editing ? undefined : 0"
     :aria-label="isEmpty ? t.table.cellPlaceholder : undefined"

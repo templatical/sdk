@@ -512,6 +512,34 @@ describe("selected block actions", () => {
     }
   });
 
+  it("keeps a nested block's toolbar inside the pane with Select section added", async () => {
+    // A nested block never shows the bookmark, so Select section makes its
+    // bar the same four buttons wide as a top-level bar with saved blocks.
+    const pane = makePane();
+    layout(pane, 656, { actionsWidth: 128 });
+    const wrapper = mountEditor(BlockWrapper, {
+      attachTo: pane,
+      props: { block: createImageBlock(), isSelected: true, nested: true },
+      provides: { [CAPABILITIES_KEY]: capabilities({ savedBlocks: true }) },
+    });
+    try {
+      await settle();
+      const toolbar = wrapper.get(".tpl-block-actions");
+      expect(
+        toolbar.findAll("button").map((b) => b.attributes("aria-label")),
+      ).toEqual([
+        "blockActions.drag",
+        "blockActions.selectSection",
+        "blockActions.duplicate",
+        "blockActions.delete",
+      ]);
+      expect((toolbar.element as HTMLElement).style.left).toBe("496px");
+    } finally {
+      wrapper.unmount();
+      pane.remove();
+    }
+  });
+
   it("follows the block's height when only the vertical position changes", async () => {
     // A block that grows while selected (typing) keeps the same horizontal
     // spot; the bar still re-centres.

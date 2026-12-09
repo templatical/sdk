@@ -284,6 +284,7 @@ const pl: typeof en = {
     drag: "Przeciągnij, aby zmienić kolejność, lub naciśnij spację, aby przenieść blok klawiaturą",
     dragLifted:
       "Przenoszenie bloku {block}. Użyj strzałek w górę i w dół, aby zmienić położenie. Naciśnij spację lub Enter, aby upuścić, albo Esc, aby anulować.",
+    selectSection: "Zaznacz sekcję",
     duplicate: "Duplikuj blok",
     delete: "Usuń blok",
     hiddenOnViewport: "Ukryte w widoku {viewport}",

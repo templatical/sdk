@@ -415,6 +415,7 @@ function handleKeydown(event: KeyboardEvent): void {
           {{ t.savedBlocks.browse }}
         </h3>
         <button
+          type="button"
           :aria-label="t.savedBlocks.close"
           class="tpl:cursor-pointer tpl:rounded-md tpl:border-none tpl:bg-transparent tpl:p-1 tpl:transition-colors tpl:text-[var(--tpl-text-dim)]"
           @click="handleClose"
@@ -659,6 +660,7 @@ function handleKeydown(event: KeyboardEvent): void {
                       :ref="
                         (el) => (confirmButton = el as HTMLButtonElement | null)
                       "
+                      type="button"
                       :aria-label="t.savedBlocks.deleteConfirm"
                       class="tpl:ml-auto tpl:shrink-0 tpl:cursor-pointer tpl:whitespace-nowrap tpl:rounded-md tpl:border tpl:px-2 tpl:py-0.5 tpl:text-[10px] tpl:font-medium tpl:transition-colors tpl:border-[var(--tpl-danger)] tpl:text-[var(--tpl-danger)]"
                       style="background-color: transparent"
@@ -673,6 +675,7 @@ function handleKeydown(event: KeyboardEvent): void {
                     <template v-else>
                       <button
                         v-if="savedBlocks.canUpdateBlock(item)"
+                        type="button"
                         class="tpl-saved-block-rename-btn tpl:ml-auto tpl:cursor-pointer tpl:rounded-md tpl:border-none tpl:bg-transparent tpl:p-0.5 tpl:transition-colors tpl:text-[var(--tpl-text-dim)]"
                         :aria-label="t.savedBlocks.rename"
                         :title="t.savedBlocks.rename"
@@ -682,6 +685,7 @@ function handleKeydown(event: KeyboardEvent): void {
                       </button>
                       <button
                         v-if="savedBlocks.canDeleteBlock(item)"
+                        type="button"
                         class="tpl-saved-block-delete-btn tpl:cursor-pointer tpl:rounded-md tpl:border-none tpl:bg-transparent tpl:p-0.5 tpl:transition-colors tpl:text-[var(--tpl-text-dim)]"
                         :class="{
                           'tpl:ml-auto': !savedBlocks.canUpdateBlock(item),
