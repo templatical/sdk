@@ -37,6 +37,7 @@ import { SavedBlockPatch } from '@templatical/types';
 import { SavedBlocksListParams } from '@templatical/types';
 import { SavedBlocksProvider } from '@templatical/types';
 import { SetDefaultLocaleOperation } from '@templatical/types';
+import { TableSpanChange } from '@templatical/types';
 import { Template } from '@templatical/types';
 import { TemplateContent } from '@templatical/types';
 import { TemplateDefaults } from '@templatical/types';
@@ -167,6 +168,8 @@ interface HistoryInterceptorEditor {
     addBlock: (block: Block, targetSectionId?: string, columnIndex?: number, index?: number) => void;
     // (undocumented)
     addLocale?: (locale: string) => void;
+    // (undocumented)
+    changeTableSpan?: (blockId: string, rowId: string, cellId: string, change: TableSpanChange) => void;
     // (undocumented)
     contentReplaced?: Readonly<Ref<number>>;
     // (undocumented)
@@ -442,6 +445,7 @@ export interface UseEditorReturn {
     addBlock: (block: Block, targetSectionId?: string, columnIndex?: number, index?: number) => void;
     // (undocumented)
     addLocale: (locale: string) => void;
+    changeTableSpan: (blockId: string, rowId: string, cellId: string, change: TableSpanChange) => void;
     // (undocumented)
     content: Ref<TemplateContent>;
     contentReplaced: Readonly<Ref<number>>;

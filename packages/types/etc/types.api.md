@@ -556,7 +556,19 @@ export interface ButtonBlock extends BaseBlock {
 export function buttonLineHeight(block: Pick<ButtonBlock, "lineHeight">): number;
 
 // @public
+export function canMergeTableCell(rows: readonly TableRowData[], rowId: string, cellId: string): boolean;
+
+// @public
 export function canonicalFontStack(value: unknown): string;
+
+// @public
+export function canSplitTableCell(rows: readonly TableRowData[], rowId: string, cellId: string): boolean;
+
+// @public
+export function cellColSpan(cell: Pick<TableCellData, "colSpan">): number;
+
+// @public
+export function changeTableSpan(block: TableBlock, rowId: string, cellId: string, change: TableSpanChange, defaultLocale: string): TableBlock | null;
 
 // @public (undocumented)
 export function cloneBlock(block: Block): Block;
@@ -1269,6 +1281,9 @@ export function getSyntaxTriggerChar(syntax: SyntaxPreset): string | null;
 export function getTagAttrValue(attrs: string, name: string): string | null;
 
 // @public
+export function getVideoThumbnail(url: string | null | undefined, customThumbnail?: string | null): string | null;
+
+// @public
 export function hasMergeTagSamples(mergeTags: MergeTag[]): boolean;
 
 // @public (undocumented)
@@ -1542,6 +1557,9 @@ export function maskTags(text: string, syntax: SyntaxPreset, format: Format, opt
     text: string;
     tokens: string[];
 };
+
+// @public
+export const MAX_TABLE_COL_SPAN = 1000;
 
 // @public
 export interface MediaAsset {
@@ -1873,7 +1891,13 @@ export interface ParagraphBlock extends BaseBlock {
 export function parseFontFamilies(value: unknown): FontFamily[];
 
 // @public
+export function parseHtmlSpan(value: string | null | undefined): number;
+
+// @public
 export function parsePercentWidth(value: unknown): number | null;
+
+// @public
+export function parseVideoUrl(url: string | null | undefined): VideoUrlInfo;
 
 // @public
 export type PercentWidth = `${number}%`;
@@ -2027,6 +2051,9 @@ export const RICH_TEXT_SPACING: {
 
 // @public
 export function roundHundredths(value: number): number;
+
+// @public
+export function rowSpanTotal(cells: readonly unknown[]): number;
 
 // @public
 export const RTL_LANGUAGE_PRIMARY_SUBTAGS: readonly string[];
@@ -2373,6 +2400,7 @@ export interface TableBlock extends BaseBlock {
 
 // @public (undocumented)
 export interface TableCellData {
+    colSpan?: number;
     content: string;
     // (undocumented)
     id: string;
@@ -2384,6 +2412,9 @@ export interface TableCellHtml {
     html: string;
 }
 
+// @public
+export function tableColumnCount(block: Pick<TableBlock, "rows">): number;
+
 // @public (undocumented)
 export interface TableRowData {
     // (undocumented)
@@ -2391,6 +2422,9 @@ export interface TableRowData {
     // (undocumented)
     id: string;
 }
+
+// @public
+export type TableSpanChange = "merge" | "split";
 
 // @public
 export interface Template {
@@ -2802,6 +2836,16 @@ export interface VideoBlock extends BaseBlock {
     url: string;
     // (undocumented)
     width: number | "full";
+}
+
+// @public
+export interface VideoUrlInfo {
+    // (undocumented)
+    platform: "youtube" | "vimeo" | "unknown";
+    // (undocumented)
+    thumbnailUrl: string | null;
+    // (undocumented)
+    videoId: string | null;
 }
 
 // @public (undocumented)

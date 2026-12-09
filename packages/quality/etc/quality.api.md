@@ -301,6 +301,10 @@ const en_5: {
         message: string;
         suggestion: string;
     };
+    "structure.table-row-span-mismatch": {
+        message: string;
+        suggestion: string;
+    };
 };
 
 // @public (undocumented)

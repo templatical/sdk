@@ -1768,6 +1768,7 @@ interface TableBlock extends BaseBlock {
 
 // @public (undocumented)
 interface TableCellData {
+    colSpan?: number;
     content: string;
     // (undocumented)
     id: string;
