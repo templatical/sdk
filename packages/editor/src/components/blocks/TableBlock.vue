@@ -148,6 +148,22 @@ function moveFrom(rowId: string, cellId: string, step: 1 | -1): void {
 }
 
 /**
+ * Whether Merge or Split can apply to the cell: the row allows it and no
+ * other session holds the table's structure (a lock for one language still
+ * lets this one edit text, but not the shared shape).
+ */
+function canChangeSpan(
+  change: TableSpanChange,
+  rowId: string,
+  cellId: string,
+): boolean {
+  if (editor.isBlockLocked?.(props.block.id, true)) return false;
+  return change === "merge"
+    ? canMergeNext(props.block.rows, rowId, cellId)
+    : canSplit(props.block.rows, rowId, cellId);
+}
+
+/**
  * Merge with the next cell or split, in every language at once: core keeps
  * each language's text. The cell keeps its id, so its edit stays open.
  */
@@ -193,8 +209,8 @@ function writeCell(rowId: string, cellId: string, content: string): void {
             :editing="isEditing(headerRow.id, cell.id)"
             :write="(html: string) => writeCell(headerRow!.id, cell.id, html)"
             :col-span="cellColSpan(cell)"
-            :can-merge-next="canMergeNext(block.rows, headerRow.id, cell.id)"
-            :can-split="canSplit(block.rows, headerRow.id, cell.id)"
+            :can-merge-next="canChangeSpan('merge', headerRow.id, cell.id)"
+            :can-split="canChangeSpan('split', headerRow.id, cell.id)"
             @activate="activateCell(headerRow!.id, cell.id)"
             @done="editingCell = null"
             @move="(step: 1 | -1) => moveFrom(headerRow!.id, cell.id, step)"
@@ -216,8 +232,8 @@ function writeCell(rowId: string, cellId: string, content: string): void {
             :editing="isEditing(row.id, cell.id)"
             :write="(html: string) => writeCell(row.id, cell.id, html)"
             :col-span="cellColSpan(cell)"
-            :can-merge-next="canMergeNext(block.rows, row.id, cell.id)"
-            :can-split="canSplit(block.rows, row.id, cell.id)"
+            :can-merge-next="canChangeSpan('merge', row.id, cell.id)"
+            :can-split="canChangeSpan('split', row.id, cell.id)"
             @activate="activateCell(row.id, cell.id)"
             @done="editingCell = null"
             @move="(step: 1 | -1) => moveFrom(row.id, cell.id, step)"

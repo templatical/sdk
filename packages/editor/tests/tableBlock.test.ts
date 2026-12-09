@@ -611,6 +611,24 @@ describe("TableBlock", () => {
       wrapper.unmount();
     });
 
+    it("disables merge and split while another session holds the table's structure", async () => {
+      const isBlockLocked = vi.fn(
+        (_id: string, structure?: boolean) => structure === true,
+      );
+      const wrapper = mountTable(spanning(), {
+        selectBlock: vi.fn(),
+        updateBlock: vi.fn(),
+        isBlockLocked,
+      });
+      await wrapper.findAll("td")[0].trigger("click");
+      await settle();
+      const cellEditor = wrapper.findComponent({ name: "TableCellEditor" });
+      expect(cellEditor.props("canMergeNext")).toBe(false);
+      expect(cellEditor.props("canSplit")).toBe(false);
+      expect(isBlockLocked).toHaveBeenCalledWith("table-1", true);
+      wrapper.unmount();
+    });
+
     it("changes no span while the surface is read-only", async () => {
       const readOnly = ref(false);
       const editor = {

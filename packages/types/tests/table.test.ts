@@ -5,6 +5,7 @@ import {
   cellColSpan,
   changeTableSpan,
   isStructuralLocalePath,
+  localizeBlock,
   sourceHash,
   MAX_TABLE_COL_SPAN,
   parseHtmlSpan,
@@ -316,6 +317,60 @@ describe("changeTableSpan", () => {
     });
   });
 
+  it("keeps a merge stale when the next default cell is blank and its translation was stale", () => {
+    const rows: Row[] = [
+      {
+        id: "r",
+        cells: [
+          { id: "a", content: "Price" },
+          { id: "b", content: "" },
+        ],
+      },
+    ];
+    // b was translated from "Price" and then cleared in the default.
+    const block = spanTable(rows, {
+      de: {
+        text: {
+          "rows.r.cells.a.content": fresh("Price", "Preis"),
+          "rows.r.cells.b.content": fresh("Price", "Summe"),
+        },
+      },
+    });
+    const next = changeTableSpan(block, "r", "a", "merge", "en")!;
+    const entry = next.l10n!.de.text!["rows.r.cells.a.content"];
+    expect(entry.value).toBe("Preis<br>Summe");
+    expect(entry.sourceHash).not.toBe(sourceHash("Price"));
+    expect(entry.sourceHash).toBe(sourceHash(""));
+  });
+
+  it("uses a former default's hash when the stored stale hash matches the merged default", () => {
+    const rows: Row[] = [
+      {
+        id: "r",
+        cells: [
+          { id: "a", content: "X" },
+          { id: "b", content: "X" },
+        ],
+      },
+    ];
+    const merged = "X<br>X";
+    const block = spanTable(rows, {
+      de: {
+        text: {
+          "rows.r.cells.a.content": {
+            value: "x-de",
+            sourceHash: sourceHash(merged),
+          },
+        },
+      },
+    });
+    const next = changeTableSpan(block, "r", "a", "merge", "en")!;
+    expect(next.l10n!.de.text!["rows.r.cells.a.content"]).toEqual({
+      value: "x-de<br>X",
+      sourceHash: sourceHash("X"),
+    });
+  });
+
   it("keeps a stale translation whose text equals the default when splitting", () => {
     const rows: Row[] = [
       { id: "r", cells: [{ id: "a", content: "New", colSpan: 2 }] },
@@ -448,6 +503,85 @@ describe("changeTableSpan", () => {
     expect(
       changeTableSpan(spanTable(twoCells()), "r", "a", "split", "en"),
     ).toBe(null);
+  });
+});
+
+describe("a language view uses the shared spans", () => {
+  it("ignores a span a stored whole-cell or whole-row override carries", () => {
+    const block = spanTable(
+      [
+        {
+          id: "r",
+          cells: [
+            { id: "a", content: "A" },
+            { id: "b", content: "B" },
+          ],
+        },
+        { id: "r2", cells: [{ id: "c", content: "C", colSpan: 2 }] },
+      ],
+      {
+        de: {
+          set: {
+            "rows.r.cells.a": { id: "a", content: "A-de", colSpan: 2 },
+            "rows.r2": {
+              id: "r2",
+              cells: [{ id: "c", content: "C-de" }],
+            },
+          },
+        },
+      },
+    );
+    const de = localizeBlock(block, "de", "en") as TableBlock;
+    expect(de.rows.map((row) => row.cells)).toEqual([
+      [
+        { id: "a", content: "A-de" },
+        { id: "b", content: "B" },
+      ],
+      [{ id: "c", content: "C-de", colSpan: 2 }],
+    ]);
+  });
+});
+
+describe("a language view of a malformed table", () => {
+  it("leaves rows and cells it can't match as they are", () => {
+    const rowsNotArray = { ...spanTable([]), rows: "x" } as never;
+    expect(
+      (localizeBlock(rowsNotArray, "de", "en") as unknown as { rows: unknown })
+        .rows,
+    ).toBe("x");
+    const rowsOverridden = spanTable([], { de: { set: { rows: "y" } } });
+    expect(
+      (
+        localizeBlock(rowsOverridden, "de", "en") as unknown as {
+          rows: unknown;
+        }
+      ).rows,
+    ).toBe("y");
+    const block = spanTable(
+      [
+        null,
+        { id: "r1", cells: "x" },
+        { id: "r2", cells: [null, { id: "a", content: "A", colSpan: 2 }] },
+        { id: "r3" },
+      ] as unknown as Row[],
+      {
+        de: {
+          set: {
+            "rows.r2.cells.a": { id: "a", content: "A-de" },
+            "rows.r3": { id: "r3", cells: [{ id: "n", content: "N" }] },
+          },
+        },
+      },
+    );
+    const de = localizeBlock(block, "de", "en") as unknown as {
+      rows: unknown[];
+    };
+    expect(de.rows).toEqual([
+      null,
+      { id: "r1", cells: "x" },
+      { id: "r2", cells: [null, { id: "a", content: "A-de", colSpan: 2 }] },
+      { id: "r3", cells: [{ id: "n", content: "N" }] },
+    ]);
   });
 });
 

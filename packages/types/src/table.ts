@@ -257,17 +257,25 @@ function relocalizeRow(
     if (cell.id === cellId && mergedId !== null) {
       const value = joinCellContents(effective(cellId), effective(mergedId));
       if (value === base) continue;
-      const stale = staleHash(cellId) ?? staleHash(mergedId);
+      const merged = sourceHash(base);
+      const stale = [staleHash(cellId), staleHash(mergedId)].filter(
+        (hash): hash is string => hash !== null,
+      );
       text[path(cellId)] = {
         value,
-        // A stale hash that happens to match the merged default would mark
-        // the translation up to date; the cell's own former default can't.
+        // A stale translation stays stale: its hash must not equal the
+        // merged default's. A stored stale hash can, and so can one cell's
+        // former default, but never both former defaults: they are joined
+        // into the merged default, and a stale hash differs from its own
+        // cell's default even when that default is empty.
         sourceHash:
-          stale === null
-            ? sourceHash(base)
-            : stale === sourceHash(base)
-              ? sourceHash(baseOf(cellId))
-              : stale,
+          stale.length === 0
+            ? merged
+            : [
+                ...stale,
+                sourceHash(baseOf(cellId)),
+                sourceHash(baseOf(mergedId)),
+              ].find((hash) => hash !== merged)!,
       };
       continue;
     }

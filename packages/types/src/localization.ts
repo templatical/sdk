@@ -421,6 +421,7 @@ function applyBlockLocaleLayer(
     writePath(view, path, value);
   for (const [path, text] of Object.entries(layer.text ?? {}))
     if (readPath(block, path) !== undefined) writePath(view, path, text.value);
+  if (block.type === "table") useSharedSpans(json, view);
   // Cached HTML belongs to the default fields; a localized custom block
   // needs its resolver to render those fields again. Its stylesheet is shared.
   if (
@@ -430,6 +431,31 @@ function applyBlockLocaleLayer(
   )
     delete view.renderedHtml;
   return view as unknown as Block;
+}
+
+/**
+ * Give each cell of a table's language view the default row's span. Spans are
+ * shared structure, and a whole-cell or whole-row override stored before a
+ * later span change still carries the earlier span.
+ */
+function useSharedSpans(block: Json, view: Json): void {
+  if (!Array.isArray(block.rows) || !Array.isArray(view.rows)) return;
+  for (const row of view.rows) {
+    if (!isRecord(row) || !Array.isArray(row.cells)) continue;
+    const baseRow = block.rows.find(
+      (entry: unknown) => isRecord(entry) && entry.id === row.id,
+    ) as Json | undefined;
+    const baseCells = Array.isArray(baseRow?.cells) ? baseRow.cells : [];
+    for (const cell of row.cells) {
+      if (!isRecord(cell)) continue;
+      const base = baseCells.find(
+        (entry: unknown) => isRecord(entry) && entry.id === cell.id,
+      ) as Json | undefined;
+      if (!base) continue;
+      if (Object.hasOwn(base, "colSpan")) cell.colSpan = base.colSpan;
+      else delete cell.colSpan;
+    }
+  }
 }
 
 function localizeBlockOwnFields(
