@@ -653,6 +653,20 @@ describe("crawler surface", () => {
     expect(robots).toContain("Sitemap: https://docs.templatical.com/sitemap.xml");
     expect(robots).toContain("Allow: /");
   });
+
+  it("declares every content use as allowed, inside the catch-all group", () => {
+    // A Content-Signal line applies to the User-agent group it sits in, so it
+    // must follow `User-agent: *` before any other group starts.
+    const robots = readFileSync(join(DOCS, "public/robots.txt"), "utf8");
+    const directives = robots
+      .split("\n")
+      .filter((line) => line.trim() !== "" && !line.startsWith("#"));
+    expect(directives.slice(0, 2)).toEqual([
+      "User-agent: *",
+      "Content-Signal: search=yes, ai-input=yes, ai-train=yes",
+    ]);
+    expect(directives.filter((line) => line.startsWith("User-agent:"))).toEqual(["User-agent: *"]);
+  });
 });
 
 describe("the raw-markdown rule the index states", () => {
