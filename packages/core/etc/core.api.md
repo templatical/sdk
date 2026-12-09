@@ -275,6 +275,7 @@ export function useCollaboration(options: UseCollaborationOptions): UseCollabora
 export interface UseCollaborationOptions {
     loadTemplate: (templateId: string) => Promise<Template>;
     maxUndo?: number;
+    normalizeMigrated?: (content: TemplateContent) => TemplateContent;
     normalizeRemoteOperations?: (ops: readonly Operation[], content: TemplateContent) => Operation[];
     // (undocumented)
     onError?: (error: Error) => void;
@@ -422,6 +423,7 @@ export interface UseEditorOptions {
     lockedBlocks?: Readonly<Ref<ReadonlyMap<string, unknown>>>;
     lockLocale?: Readonly<Ref<string | null>>;
     lockSessionId?: string;
+    normalizeMigrated?: (content: TemplateContent) => TemplateContent;
     onError?: (error: Error) => void;
     // (undocumented)
     onLocaleChange?: (locale: string) => void;

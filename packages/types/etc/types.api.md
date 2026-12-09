@@ -2373,10 +2373,15 @@ export interface TableBlock extends BaseBlock {
 
 // @public (undocumented)
 export interface TableCellData {
-    // (undocumented)
     content: string;
     // (undocumented)
     id: string;
+}
+
+// @public (undocumented)
+export interface TableCellHtml {
+    flattened: boolean;
+    html: string;
 }
 
 // @public (undocumented)
@@ -2614,6 +2619,9 @@ export function toBorderRadiusCss(radius: BorderRadiusValue | undefined): string
 
 // @public
 export function toCurrentTemplate<T>(content: T): T;
+
+// @public
+export function toTableCellHtml(html: string): TableCellHtml;
 
 // @public
 export const TRANSLATABLE_FIELDS: Readonly<Record<string, readonly string[]>>;
