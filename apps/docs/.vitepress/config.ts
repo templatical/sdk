@@ -1,6 +1,7 @@
 import { defineConfig, type DefaultTheme, type HeadConfig } from "vitepress";
 // @ts-expect-error — plain .mjs generator, no types
 import { copyMarkdownSources, SITE_URL, urlFor } from "../scripts/build-agent-surface.mjs";
+import { writeSkillIndex } from "../scripts/build-skill-index.mjs";
 // @ts-expect-error — plain .mjs helper, no types
 import { hasFullHistory } from "../scripts/git-history.mjs";
 
@@ -467,6 +468,8 @@ export default defineConfig({
   // against the installed types (`buildEnd?: (siteConfig: SiteConfig) => …`).
   buildEnd: ({ outDir }) => {
     copyMarkdownSources(outDir);
+    // The Agent Skill at /.well-known/agent-skills/ (build-skill-index.mjs).
+    writeSkillIndex(outDir);
   },
   // robots.txt advertises the raw-markdown convention to crawlers. This is the
   // same signal in-band, for an agent that lands on a rendered page directly
