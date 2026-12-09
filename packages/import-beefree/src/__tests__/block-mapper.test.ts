@@ -5215,25 +5215,29 @@ describe("convertModule", () => {
       expect(block.fontFamily).toBe("'Open Sans', sans-serif");
     });
 
-    it("strips HTML in cell content to plain text and flags it as approximated", () => {
+    it("keeps inline formatting and links in cell content as a clean conversion", () => {
       const warnings: string[] = [];
       const { block, entry } = convertModule(
         table({
-          rows: [row("<b>Weight</b>", '<a href="https://example.com">Buy</a>')],
+          rows: [
+            row(
+              "<p><b>Weight</b></p>",
+              '<a href="https://example.com" onclick="x()">Buy</a>',
+            ),
+          ],
         }),
         warnings,
       );
 
       if (block.type !== "table") throw new Error("expected a table");
-      // Tags removed; the cell keeps only its text (the link URL is lost).
-      expect(contents(block)).toEqual([["Weight", "Buy"]]);
-      expect(entry.status).toBe("approximated");
-      expect(warnings).toEqual([
-        "HTML inside one or more table cells was reduced to plain text; any cell formatting or links were dropped.",
+      expect(contents(block)).toEqual([
+        ["<b>Weight</b>", '<a href="https://example.com">Buy</a>'],
       ]);
+      expect(entry.status).toBe("converted");
+      expect(warnings).toEqual([]);
     });
 
-    it("keeps a space between a cell's paragraphs and line breaks", () => {
+    it("turns a cell's paragraphs into line breaks and flags the flattening", () => {
       const warnings: string[] = [];
       const { block, entry } = convertModule(
         table({
@@ -5251,11 +5255,19 @@ describe("convertModule", () => {
 
       if (block.type !== "table") throw new Error("expected a table");
       expect(contents(block)).toEqual([
-        ["First Second", "First Second Third", "One Two", "Boldface"],
+        [
+          "First<br>Second",
+          "First<br>Second<br>Third",
+          "One<br>Two",
+          "<b>Bold</b>face",
+        ],
       ]);
       expect(entry.status).toBe("approximated");
+      expect(entry.note).toBe(
+        "Markup a table cell can't hold was flattened: paragraphs and list items became line breaks, and other elements were dropped.",
+      );
       expect(warnings).toEqual([
-        "HTML inside one or more table cells was reduced to plain text; any cell formatting or links were dropped.",
+        "Markup a table cell can't hold was flattened in one or more cells: paragraphs and list items became line breaks, and images and other elements were dropped.",
       ]);
     });
 
@@ -5263,7 +5275,7 @@ describe("convertModule", () => {
       const cell = (n: number) => table({ rows: [row("<p a".repeat(n))] });
       const { block } = convertModule(cell(50_000), []);
       if (block.type !== "table") throw new Error("expected a table");
-      expect(contents(block)).toEqual([[""]]);
+      expect(contents(block)).toEqual([["&lt;p a".repeat(50_000)]]);
       expectLinear((n) => {
         const mod = cell(n);
         return () => convertModule(mod, []);

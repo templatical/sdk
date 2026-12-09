@@ -8,9 +8,9 @@ import {
   escapeAttr,
   escapeCssValue,
   escapeFontFamily,
-  escapeHtml,
   convertMergeTagsToValues,
 } from "../escape";
+import { decodeStyleReferences, resolveInlineFontFamilies } from "../rich-text";
 import { toPaddingString } from "../padding";
 import { bgAttr } from "../utils";
 import { isHiddenOnAll, getCssClassAttr } from "../visibility";
@@ -40,7 +40,7 @@ export function renderTable(block: TableBlock, context: RenderContext): string {
   const colorAttr = block.color ? `\n  color="${escapeAttr(block.color)}"` : "";
   const align = escapeAttr(block.textAlign);
 
-  const tableHtml = renderTableElement(block);
+  const tableHtml = renderTableElement(block, context);
 
   return `<mj-text
   font-size="${escapeAttr(String(fontSize))}px"${colorAttr}
@@ -50,7 +50,7 @@ export function renderTable(block: TableBlock, context: RenderContext): string {
 >${tableHtml}</mj-text>`;
 }
 
-function renderTableElement(block: TableBlock): string {
+function renderTableElement(block: TableBlock, context: RenderContext): string {
   const borderColor = escapeCssValue(block.borderColor);
   const borderWidth = block.borderWidth;
 
@@ -61,7 +61,14 @@ function renderTableElement(block: TableBlock): string {
   for (let index = 0; index < block.rows.length; index++) {
     const row = block.rows[index];
     const isHeader = block.hasHeaderRow && index === 0;
-    rowsHtml += renderRow(row, block, isHeader, borderColor, borderWidth);
+    rowsHtml += renderRow(
+      row,
+      block,
+      isHeader,
+      borderColor,
+      borderWidth,
+      context,
+    );
   }
 
   return `<table style="${tableStyle}">${rowsHtml}</table>`;
@@ -73,11 +80,19 @@ function renderRow(
   isHeader: boolean,
   borderColor: string,
   borderWidth: number,
+  context: RenderContext,
 ): string {
   let cellsHtml = "";
 
   for (const cell of row.cells) {
-    cellsHtml += renderCell(cell, block, isHeader, borderColor, borderWidth);
+    cellsHtml += renderCell(
+      cell,
+      block,
+      isHeader,
+      borderColor,
+      borderWidth,
+      context,
+    );
   }
 
   return `<tr>${cellsHtml}</tr>`;
@@ -89,6 +104,7 @@ function renderCell(
   isHeader: boolean,
   borderColor: string,
   borderWidth: number,
+  context: RenderContext,
 ): string {
   const cellPadding = block.cellPadding;
 
@@ -111,12 +127,14 @@ function renderCell(
   if (alt !== null) styles.push(`mso-line-height-alt:${alt}`);
 
   const styleAttr = styles.join("; ");
-  // Cells are a plain-text field (the editor stores innerText; TableCellData
-  // carries no rich-text hint), so escape the content like menu/button. Merge
-  // tags are resolved first: convertMergeTagsToValues matches a literal
-  // `<span`, so escaping has to run after it — escaping first would turn the
-  // span into `&lt;span` and the `{{value}}` placeholder would never resolve.
-  const content = escapeHtml(convertMergeTagsToValues(cell.content ?? ""));
+  // A cell holds inline HTML, written like a paragraph's. Style attributes
+  // lose their `;`-ending references before MJML's inliner reads them (#1075).
+  const content = decodeStyleReferences(
+    resolveInlineFontFamilies(
+      convertMergeTagsToValues(cell.content ?? ""),
+      (family) => context.resolveFontFamily(family),
+    ),
+  );
 
   const tag = isHeader ? "th" : "td";
 

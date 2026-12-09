@@ -1,5 +1,6 @@
-import { isParagraph, isTitle } from "@templatical/types";
+import { isParagraph, isTable, isTitle } from "@templatical/types";
 import type { Block } from "@templatical/types";
+import { richTextFragments } from "../../rich-text-html";
 import type { LintPatchContext, Rule, RuleMeta } from "../../types";
 import {
   attrRawValue,
@@ -16,11 +17,6 @@ export const meta: RuleMeta = {
   severity: "warning",
 };
 
-function getHtml(block: Block): string | null {
-  if (isParagraph(block) || isTitle(block)) return block.content;
-  return null;
-}
-
 function hasSafeRel(rel: string | null): boolean {
   if (rel === null) return false;
   const tokens = rel.toLowerCase().split(/[ \t\n\f\r]+/);
@@ -30,9 +26,9 @@ function hasSafeRel(rel: string | null): boolean {
 export const linkTargetBlankNoRel: Rule = {
   meta,
   block(block) {
-    const html = getHtml(block);
-    if (html === null) return null;
-    const anchors = extractAnchors(html);
+    const fragments = richTextFragments(block);
+    if (fragments === null) return null;
+    const anchors = fragments.flatMap((html) => extractAnchors(html));
     const offender = anchors.find(
       (a) => a.target === "_blank" && !hasSafeRel(a.rel),
     );
@@ -43,6 +39,27 @@ export const linkTargetBlankNoRel: Rule = {
       fix: {
         description: 'Add rel="noopener"',
         apply: (ctx: Omit<LintPatchContext, "removeBlock">) => {
+          if (isTable(block)) {
+            // Rows and cells that are not the shape the type says stay as
+            // they are, as detection skipped them.
+            const rows = block.rows.map((row) =>
+              Array.isArray(row?.cells)
+                ? {
+                    ...row,
+                    cells: row.cells.map((cell) =>
+                      typeof cell?.content === "string"
+                        ? {
+                            ...cell,
+                            content: addNoopenerToTargetBlank(cell.content),
+                          }
+                        : cell,
+                    ),
+                  }
+                : row,
+            );
+            ctx.updateBlock(block.id, { rows } as Partial<Block>);
+            return;
+          }
           if (!isParagraph(block) && !isTitle(block)) return;
           const updated = addNoopenerToTargetBlank(block.content ?? "");
           ctx.updateBlock(block.id, { content: updated } as Partial<Block>);

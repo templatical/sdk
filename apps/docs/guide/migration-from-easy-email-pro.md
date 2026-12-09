@@ -185,7 +185,7 @@ There is no round-trip oracle. Templatical does not render Easy Email Pro JSON, 
 | `standard-spacer` | `SpacerBlock` | Height from `height` px. |
 | `standard-navbar` + `standard-navbar-link` | `MenuBlock` | Link text from children; `href` → `url`; `target === "_blank"` → `openInNewTab`. |
 | `standard-social` + `standard-social-element` | `SocialIconsBlock` | Platform inferred from the `href` hostname, matched on whole domain labels (`notfacebook.example` is not Facebook), then the `src` path. An unrecognised icon with an image becomes a custom icon (its own image, link and alt) in the same social block. A recognised platform with a custom `src` stays that platform, and the entry is `approximated`. Without an image, an unrecognised icon becomes a `website` icon and is reported approximated. |
-| `standard-table2` / `standard-table2-tr` / `standard-table2-td` | `TableBlock` | Converted. Plain `tr` / `td` rows are read too. |
+| `standard-table2` / `standard-table2-tr` / `standard-table2-td` | `TableBlock` | Converted. Plain `tr` / `td` rows are read too. Each cell keeps its inline markup; block elements become line breaks and other elements are dropped, reported `approximated`. |
 | `raw` | `HtmlBlock` | `data.content` as is. Converted. |
 | `line-break` | `<br>` | Inside the parent rich-text. No entry. |
 | `html-block-node` | HTML fragment | Inside the parent rich-text. No entry. |

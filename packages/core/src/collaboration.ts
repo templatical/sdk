@@ -160,6 +160,14 @@ export interface UseCollaborationOptions {
   ) => Operation[];
   onNotice?: (notice: CollaborationNotice) => void;
   onError?: (error: Error) => void;
+  /**
+   * Rewrite loaded content that was just migrated to the current
+   * `schemaVersion`, after the migration. Not called for content that was
+   * already current. The editor normalizes merge tags here in fields whose
+   * meaning a migration changed, such as table cells before 1.0, which can't
+   * be read as markup until they are migrated.
+   */
+  normalizeMigrated?: (content: TemplateContent) => TemplateContent;
 }
 
 export interface UseCollaborationReturn {
@@ -1014,7 +1022,11 @@ export function useCollaboration(
     // A re-sync's template comes straight from the store, and may predate
     // the current schemaVersion.
     const { content, migrated } = migrateTemplate(template.content);
-    session.confirmed = safeClone(content);
+    session.confirmed = safeClone(
+      migrated && options.normalizeMigrated
+        ? options.normalizeMigrated(content)
+        : content,
+    );
     session.revision = at;
     session.remote = new Map(
       [...session.remote].filter(([remoteAt]) => remoteAt > at),

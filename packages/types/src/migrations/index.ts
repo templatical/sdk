@@ -1,4 +1,4 @@
-import { step001 } from "./001-initial";
+import { step001 } from "./001-table-cells-html";
 import type { MigrationStep } from "./step";
 
 /** Every step, in order. `steps[i].from === i` and `steps[i].to === i + 1`. */

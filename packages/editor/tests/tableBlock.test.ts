@@ -1,6 +1,7 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { shallowRef, ref, computed } from "vue";
+import { shallowRef, ref, computed, defineComponent, h, nextTick } from "vue";
+import { flushPromises } from "@vue/test-utils";
 import { mount } from "@vue/test-utils";
 import {
   EDITOR_KEY,
@@ -16,10 +17,27 @@ import {
   DISPLAY_CONDITIONS_KEY,
   ALLOW_CUSTOM_CONDITIONS_KEY,
   CAPABILITIES_KEY,
+  READ_ONLY_SURFACE_KEY,
 } from "../src/keys";
 import { SYNTAX_PRESETS } from "@templatical/types";
 import { makeStubTranslations } from "./helpers/translations";
 import TableBlock from "../src/components/blocks/TableBlock.vue";
+import TableCell from "../src/components/blocks/TableCell.vue";
+
+// The cell editor is TipTap behind a lazy chunk; the table only decides which
+// cell has it and where its writes go, so a stand-in records both.
+// `__esModule` lets defineAsyncComponent unwrap `default` from the mock.
+vi.mock("../src/components/blocks/TableCellEditor.vue", () => ({
+  __esModule: true,
+  default: defineComponent({
+    name: "TableCellEditor",
+    props: ["content", "toolbarPosition", "write"],
+    emits: ["done", "move"],
+    setup(props) {
+      return () => h("div", { class: "cell-editor-stub" }, props.content);
+    },
+  }),
+}));
 
 function createTableBlock(rows: Array<{ id: string; cells: Array<{ id: string; content: string }> }>) {
   return {
@@ -70,110 +88,416 @@ function mountTable(block: any, editor: any, attachTo: Element = document.body) 
 }
 
 describe("TableBlock", () => {
-  it("does not overwrite an actively-focused cell when the prop content updates", async () => {
-    const block = createTableBlock([
-      { id: "r1", cells: [{ id: "c1", content: "initial" }] },
+  function twoByTwo() {
+    return createTableBlock([
+      {
+        id: "r1",
+        cells: [
+          { id: "c1", content: "<strong>Weight</strong>" },
+          { id: "c2", content: "a &amp; b" },
+        ],
+      },
+      {
+        id: "r2",
+        cells: [
+          { id: "c3", content: "" },
+          { id: "c4", content: "last" },
+        ],
+      },
     ]);
-    const editor = {
+  }
+
+  async function settle(): Promise<void> {
+    await flushPromises();
+    await nextTick();
+  }
+
+  it("renders each cell's inline HTML", () => {
+    const wrapper = mountTable(twoByTwo(), {
       selectBlock: vi.fn(),
       updateBlock: vi.fn(),
-    };
-
-    const wrapper = mountTable(block, editor);
-    const cell = wrapper.find('td[contenteditable="true"]');
-    expect(cell.exists()).toBe(true);
-    expect(cell.text()).toBe("initial");
-
-    // Simulate user focusing the cell and typing — DOM is now the source
-    // of truth for the cell's text.
-    const cellEl = cell.element as HTMLElement;
-    cellEl.focus();
-    cellEl.textContent = "user typed text";
-
-    // Sanity: the focused cell holds the user's in-progress text.
-    expect(document.activeElement).toBe(cellEl);
-    expect(cellEl.textContent).toBe("user typed text");
-
-    // External update lands while the user is still focused (collab event,
-    // peer edit, undo replay, autosave round-trip). The block prop content
-    // changes from "initial" to "external update".
-    await wrapper.setProps({
-      block: createTableBlock([
-        { id: "r1", cells: [{ id: "c1", content: "external update" }] },
-      ]),
-      viewport: "desktop",
     });
-
-    // Bug: with `v-text="cell.content"` Vue overwrites the focused cell's
-    // text, destroying the user's keystrokes. The fix should leave the
-    // focused cell untouched.
-    expect(document.activeElement).toBe(cellEl);
-    expect(cellEl.textContent).toBe("user typed text");
+    const cells = wrapper.findAll("td");
+    expect(cells).toHaveLength(4);
+    expect(cells[0].find("strong").text()).toBe("Weight");
+    expect(cells[1].text()).toBe("a & b");
+    expect(cells[2].classes()).toContain("tpl-table-cell--empty");
+    // The placeholder's `attr()` reads the span the pseudo-element is on.
+    expect(cells[2].get("span").attributes("data-placeholder")).toBe(
+      "table.cellPlaceholder",
+    );
+    expect(cells[3].classes()).not.toContain("tpl-table-cell--empty");
+    wrapper.unmount();
   });
 
-  it("does not overwrite an actively-focused cell when mounted in a shadow root", async () => {
-    // The editor mounts in an open shadow root by default. Inside a shadow
-    // root, document.activeElement resolves to the HOST, never the inner <td>,
-    // so an `ownerDocument.activeElement === el` guard never fires and the
-    // directive clobbers the user's in-progress keystrokes. The guard must use
-    // el.getRootNode().activeElement, which returns the focused cell.
-    const block = createTableBlock([
-      { id: "r1", cells: [{ id: "c1", content: "initial" }] },
-    ]);
-    const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+  it("strips script and event handlers from stored cell HTML", () => {
+    const wrapper = mountTable(
+      createTableBlock([
+        {
+          id: "r1",
+          cells: [
+            {
+              id: "c1",
+              content: '<img src="x" onerror="alert(1)"><script>alert(2)</script>ok',
+            },
+          ],
+        },
+      ]),
+      { selectBlock: vi.fn(), updateBlock: vi.fn() },
+    );
+    const html = wrapper.get("td").html();
+    expect(html).not.toContain("onerror");
+    expect(html).not.toContain("<script");
+    expect(wrapper.get("td").text()).toBe("ok");
+    wrapper.unmount();
+  });
 
+  it("shows a merge tag in a cell by its label", () => {
+    const wrapper = mount(TableBlock as any, {
+      props: {
+        block: createTableBlock([
+          {
+            id: "r1",
+            cells: [
+              {
+                id: "c1",
+                content:
+                  'Hi <span data-merge-tag="{{ first_name }}">{{ first_name }}</span>',
+              },
+            ],
+          },
+        ]),
+        viewport: "desktop",
+      },
+      global: {
+        provide: {
+          ...tableProvides({ selectBlock: vi.fn(), updateBlock: vi.fn() }),
+          [MERGE_TAGS_KEY as symbol]: shallowRef([
+            { label: "First name", value: "{{ first_name }}" },
+          ]),
+        },
+      },
+    });
+    expect(wrapper.get("td").text()).toBe("Hi First name");
+    wrapper.unmount();
+  });
+
+  it("re-renders a cell that is not being edited when its content changes", async () => {
+    const wrapper = mountTable(twoByTwo(), {
+      selectBlock: vi.fn(),
+      updateBlock: vi.fn(),
+    });
+    const next = twoByTwo();
+    next.rows[0].cells[1].content = "<em>changed</em>";
+    await wrapper.setProps({ block: next, viewport: "desktop" });
+    expect(wrapper.findAll("td")[1].find("em").text()).toBe("changed");
+    wrapper.unmount();
+  });
+
+  it("selects the table and edits the clicked cell, one at a time", async () => {
+    const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+    const wrapper = mountTable(twoByTwo(), editor);
+
+    await wrapper.findAll("td")[1].trigger("click");
+    await settle();
+    expect(editor.selectBlock).toHaveBeenCalledWith("table-1");
+    let editors = wrapper.findAllComponents({ name: "TableCellEditor" });
+    expect(editors).toHaveLength(1);
+    expect(editors[0].props("content")).toBe("a &amp; b");
+
+    await wrapper.findAll("td")[3].trigger("click");
+    await settle();
+    editors = wrapper.findAllComponents({ name: "TableCellEditor" });
+    expect(editors).toHaveLength(1);
+    expect(editors[0].props("content")).toBe("last");
+    wrapper.unmount();
+  });
+
+  it("starts editing a focused cell on Enter", async () => {
+    const wrapper = mountTable(twoByTwo(), {
+      selectBlock: vi.fn(),
+      updateBlock: vi.fn(),
+    });
+    const cell = wrapper.findAll("td")[0];
+    expect(cell.attributes("tabindex")).toBe("0");
+    await cell.trigger("keydown", { key: "Enter" });
+    await settle();
+    expect(
+      wrapper.findComponent({ name: "TableCellEditor" }).props("content"),
+    ).toBe("<strong>Weight</strong>");
+    expect(wrapper.findAll("td")[0].attributes("tabindex")).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it("writes only the edited cell into rows", async () => {
+    const block = twoByTwo();
+    const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+    const wrapper = mountTable(block, editor);
+    await wrapper.findAll("td")[2].trigger("click");
+    await settle();
+
+    const write = wrapper
+      .findComponent({ name: "TableCellEditor" })
+      .props("write") as (html: string) => void;
+    write("1 &lt; 2<br>3");
+
+    expect(editor.updateBlock).toHaveBeenCalledExactlyOnceWith("table-1", {
+      rows: [
+        block.rows[0],
+        {
+          id: "r2",
+          cells: [
+            { id: "c3", content: "1 &lt; 2<br>3" },
+            { id: "c4", content: "last" },
+          ],
+        },
+      ],
+    });
+    wrapper.unmount();
+  });
+
+  it("moves the editor to the next and previous cell, row by row, and stops at the ends", async () => {
+    const wrapper = mountTable(twoByTwo(), {
+      selectBlock: vi.fn(),
+      updateBlock: vi.fn(),
+    });
+    const editing = () =>
+      wrapper.findComponent({ name: "TableCellEditor" }).exists()
+        ? wrapper.findComponent({ name: "TableCellEditor" }).props("content")
+        : null;
+
+    await wrapper.findAll("td")[1].trigger("click");
+    await settle();
+    wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("move", 1);
+    await settle();
+    expect(editing()).toBe("");
+
+    wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("move", -1);
+    await settle();
+    expect(editing()).toBe("a &amp; b");
+
+    await wrapper.findAll("td")[3].trigger("click");
+    await settle();
+    wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("move", 1);
+    await settle();
+    expect(editing()).toBe(null);
+    wrapper.unmount();
+  });
+
+  it.each([
+    ["Tab from the last cell", 3, 1],
+    ["Shift+Tab from the first cell", 0, -1],
+  ] as const)("returns focus to the cell on %s", async (_name, index, step) => {
     const host = document.createElement("div");
     document.body.appendChild(host);
-    const shadow = host.attachShadow({ mode: "open" });
-    const mountPoint = document.createElement("div");
-    shadow.appendChild(mountPoint);
+    const wrapper = mountTable(
+      twoByTwo(),
+      { selectBlock: vi.fn(), updateBlock: vi.fn() },
+      host,
+    );
+    await wrapper.findAll("td")[index].trigger("click");
+    await settle();
+    wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("move", step);
+    await settle();
 
-    const wrapper = mountTable(block, editor, mountPoint);
-    const cellEl = wrapper.find('td[contenteditable="true"]')
-      .element as HTMLElement;
-
-    cellEl.focus();
-    cellEl.textContent = "user typed text";
-
-    // Inside the shadow root, the root node tracks the focused cell while the
-    // document only sees the host — exactly why ownerDocument.activeElement
-    // is wrong here.
-    expect((cellEl.getRootNode() as ShadowRoot).activeElement).toBe(cellEl);
-
-    await wrapper.setProps({
-      block: createTableBlock([
-        { id: "r1", cells: [{ id: "c1", content: "external update" }] },
-      ]),
-      viewport: "desktop",
-    });
-
-    expect(cellEl.textContent).toBe("user typed text");
-
+    expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+      false,
+    );
+    expect(document.activeElement).toBe(wrapper.findAll("td")[index].element);
     wrapper.unmount();
     host.remove();
   });
 
-  it("renders external content updates into cells that are NOT focused", async () => {
-    const block = createTableBlock([
-      { id: "r1", cells: [{ id: "c1", content: "initial" }] },
-    ]);
-    const editor = {
+  it("returns focus to the cell in the right row when cell ids repeat across rows", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const wrapper = mountTable(
+      createTableBlock([
+        { id: "r1", cells: [{ id: "c1", content: "first" }] },
+        { id: "r2", cells: [{ id: "c1", content: "second" }] },
+      ]),
+      { selectBlock: vi.fn(), updateBlock: vi.fn() },
+      host,
+    );
+    await wrapper.findAll("td")[1].trigger("click");
+    await settle();
+    wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("move", 1);
+    await settle();
+    expect(document.activeElement).toBe(wrapper.findAll("td")[1].element);
+    wrapper.unmount();
+    host.remove();
+  });
+
+  it("ends the edit on done, and when the edited cell is removed", async () => {
+    const block = twoByTwo();
+    const wrapper = mountTable(block, {
       selectBlock: vi.fn(),
       updateBlock: vi.fn(),
-    };
+    });
+    await wrapper.findAll("td")[0].trigger("click");
+    await settle();
+    wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("done");
+    await settle();
+    expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+      false,
+    );
 
+    await wrapper.findAll("td")[3].trigger("click");
+    await settle();
+    const without = twoByTwo();
+    without.rows[1].cells = without.rows[1].cells.slice(0, 1);
+    await wrapper.setProps({ block: without, viewport: "desktop" });
+    await settle();
+    expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+      false,
+    );
+    wrapper.unmount();
+  });
+
+  it("lets a cell click reach the block wrapper, so a link in it never navigates", async () => {
+    const outer = vi.fn();
+    const host = document.createElement("div");
+    host.addEventListener("click", outer);
+    document.body.appendChild(host);
+    const wrapper = mountTable(twoByTwo(), {
+      selectBlock: vi.fn(),
+      updateBlock: vi.fn(),
+    }, host);
+    await wrapper.findAll("td")[0].trigger("click");
+    expect(outer).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+    host.remove();
+  });
+
+  it("opens no cell editor during a saved-blocks pick session", async () => {
+    const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+    const wrapper = mount(TableBlock as any, {
+      props: { block: twoByTwo(), viewport: "desktop" },
+      global: {
+        provide: {
+          ...tableProvides(editor),
+          [CAPABILITIES_KEY as symbol]: {
+            savedBlocks: { isPicking: computed(() => true) },
+          },
+        },
+      },
+    });
+    await wrapper.findAll("td")[0].trigger("click");
+    await settle();
+    expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+      false,
+    );
+    expect(editor.selectBlock).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it("edits, writes, moves from and finishes a header cell", async () => {
+    const block = twoByTwo();
+    block.hasHeaderRow = true;
+    const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
     const wrapper = mountTable(block, editor);
-    const cell = wrapper.find('td[contenteditable="true"]');
-    expect((cell.element as HTMLElement).textContent).toBe("initial");
+    await wrapper.findAll("th")[0].trigger("click");
+    await settle();
+    const cellEditor = wrapper.findComponent({ name: "TableCellEditor" });
+    expect(cellEditor.props("content")).toBe("<strong>Weight</strong>");
 
-    // No focus — purely external update.
-    await wrapper.setProps({
-      block: createTableBlock([
-        { id: "r1", cells: [{ id: "c1", content: "external update" }] },
-      ]),
-      viewport: "desktop",
+    (cellEditor.props("write") as (html: string) => void)("<em>W</em>");
+    expect(editor.updateBlock).toHaveBeenCalledExactlyOnceWith("table-1", {
+      rows: [
+        {
+          id: "r1",
+          cells: [
+            { id: "c1", content: "<em>W</em>" },
+            { id: "c2", content: "a &amp; b" },
+          ],
+        },
+        block.rows[1],
+      ],
     });
 
-    expect((cell.element as HTMLElement).textContent).toBe("external update");
+    cellEditor.vm.$emit("move", 1);
+    await settle();
+    expect(
+      wrapper.findComponent({ name: "TableCellEditor" }).props("content"),
+    ).toBe("a &amp; b");
+    wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("done");
+    await settle();
+    expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+      false,
+    );
+    wrapper.unmount();
+  });
+
+  it("ends the edit when the surface turns read-only, and ignores a late write", async () => {
+    const readOnly = ref(false);
+    const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+    const wrapper = mount(TableBlock as any, {
+      props: { block: twoByTwo(), viewport: "desktop" },
+      global: {
+        provide: {
+          ...tableProvides(editor),
+          [READ_ONLY_SURFACE_KEY as symbol]: readOnly,
+        },
+      },
+    });
+    await wrapper.findAll("td")[0].trigger("click");
+    await settle();
+    const write = wrapper
+      .findComponent({ name: "TableCellEditor" })
+      .props("write") as (html: string) => void;
+
+    readOnly.value = true;
+    await settle();
+
+    expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+      false,
+    );
+    write("late");
+    expect(editor.updateBlock).not.toHaveBeenCalled();
+
+    readOnly.value = false;
+    await settle();
+    await wrapper.findAll("td")[1].trigger("click");
+    await settle();
+    expect(
+      wrapper.findComponent({ name: "TableCellEditor" }).props("content"),
+    ).toBe("a &amp; b");
+    wrapper.unmount();
+  });
+
+  it("treats a cell with no content as empty, and ignores keys other than Enter", async () => {
+    const block = createTableBlock([
+      { id: "h", cells: [{ id: "h1" } as any] },
+      { id: "r1", cells: [{ id: "c1" } as any] },
+    ]);
+    block.hasHeaderRow = true;
+    const wrapper = mountTable(block, {
+      selectBlock: vi.fn(),
+      updateBlock: vi.fn(),
+    });
+    expect(wrapper.get("th").classes()).toContain("tpl-table-cell--empty");
+    const cell = wrapper.get("td");
+    expect(cell.classes()).toContain("tpl-table-cell--empty");
+    await cell.trigger("keydown", { key: "a" });
+    await settle();
+    expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+      false,
+    );
+    wrapper.unmount();
+  });
+
+  it("renders header cells as th with the header style", () => {
+    const block = twoByTwo();
+    block.hasHeaderRow = true;
+    block.headerBackgroundColor = "#eeeeee";
+    const wrapper = mountTable(block, {
+      selectBlock: vi.fn(),
+      updateBlock: vi.fn(),
+    });
+    const headers = wrapper.findAll("th");
+    expect(headers).toHaveLength(2);
+    expect(headers[0].attributes("style")).toContain("font-weight: bold");
+    expect(wrapper.findAllComponents(TableCell)[0].props("header")).toBe(true);
+    wrapper.unmount();
   });
 });

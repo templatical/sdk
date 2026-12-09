@@ -4,6 +4,7 @@ import {
   createMenuBlock,
   createSocialIconsBlock,
   createTableBlock,
+  toTableCellHtml,
   generateId,
   SOCIAL_ICON_TONES,
   SOCIAL_ICON_STYLES,
@@ -30,6 +31,7 @@ import {
 import {
   baseFields,
   navbarHref,
+  TABLE_CELL_FLATTENED_NOTE,
   type ConvertContext,
   type Converted,
 } from "./block-base";
@@ -357,12 +359,18 @@ export function convertNativeTable(
     .filter((tr) => $(tr).parentsUntil($el, "table").length === 0);
   if (rowEls.length === 0) return null;
 
+  // A cell holds inline HTML; markup it can't hold is flattened.
+  let flattened = false;
   const rows: TableRowData[] = rowEls.map((rowEl) => ({
     id: generateId(),
     cells: $(rowEl)
       .children()
       .toArray()
-      .map((cellEl) => ({ id: generateId(), content: $(cellEl).html() ?? "" })),
+      .map((cellEl) => {
+        const cell = toTableCellHtml($(cellEl).html() ?? "");
+        if (cell.flattened) flattened = true;
+        return { id: generateId(), content: cell.html };
+      }),
   }));
 
   const hasHeaderRow = $(rowEls[0])
@@ -395,7 +403,9 @@ export function convertNativeTable(
     entry: {
       sourceTag: "mj-table",
       templaticalBlockType: "table",
-      status: "converted",
+      ...(flattened
+        ? { status: "approximated" as const, note: TABLE_CELL_FLATTENED_NOTE }
+        : { status: "converted" as const }),
     },
   };
 }

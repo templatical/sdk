@@ -7,6 +7,9 @@ import type {
   Operation,
   SectionBlock,
   SyntaxPreset,
+  TableBlock,
+  TableCellData,
+  TableRowData,
   TemplateContent,
   TemplatesProvider,
   WrapperBlock,
@@ -24,6 +27,7 @@ import {
   resolveSyntax,
   migrateTemplate,
   TemplateSchemaVersionError,
+  CURRENT_SCHEMA_VERSION,
   safeClone,
   scanSyntaxMatches,
 } from "@templatical/types";
@@ -234,6 +238,9 @@ export function normalizeMergeTagsInHtml(
   return doc.body.innerHTML;
 }
 
+/** A table cell's translatable path: `rows.<rowId>.cells.<cellId>.content`. */
+const TABLE_CELL_PATH = /^rows\.[^.]+\.cells\.[^.]+\.content$/;
+
 /** Normalize localized rich content without changing source hashes or caller-owned objects. */
 function normalizeLocaleText<T extends LocalizedText | null>(
   blockType: string | undefined,
@@ -241,6 +248,20 @@ function normalizeLocaleText<T extends LocalizedText | null>(
   mergeTags: MergeTag[],
   syntax: SyntaxPreset,
 ): Record<string, T> | undefined {
+  if (blockType === "table") {
+    if (!text) return text;
+    let result = text;
+    for (const [path, entry] of Object.entries(text)) {
+      if (!TABLE_CELL_PATH.test(path) || typeof entry?.value !== "string") {
+        continue;
+      }
+      const value = normalizeMergeTagsInHtml(entry.value, mergeTags, syntax);
+      if (value !== entry.value) {
+        result = { ...result, [path]: { ...entry, value } };
+      }
+    }
+    return result;
+  }
   if (
     (blockType !== "title" &&
       blockType !== "paragraph" &&
@@ -256,26 +277,25 @@ function normalizeLocaleText<T extends LocalizedText | null>(
 }
 
 /**
- * Localized layers normalize only content on titles, paragraphs and HTML
- * blocks. Among base fields, only title and paragraph rich text is normalized. Every other merge-tag-bearing field —
+ * Localized layers normalize content on titles, paragraphs and HTML blocks, and
+ * cell content on tables. Among base fields, title and paragraph rich text and
+ * table cells are normalized. Every other merge-tag-bearing field —
  * `ButtonBlock.text`/`url`, `ImageBlock.alt`, `HtmlBlock.content`, custom-block
  * `fieldValues`, `settings.preheaderText` — is a plain string rendered as text,
  * so a span written into one would be displayed literally on the canvas and
  * emitted into a `url=` attribute by the renderer.
  *
- * `TableCellData.content` is span-bearing to the renderer but is deliberately
- * excluded: `TableBlock.vue` hydrates a cell with `textContent` and writes
- * `innerText` back on blur, so the first focus-and-leave on a normalized cell
- * would persist the literal markup into stored content as text. The
- * editor/renderer asymmetry there is a separate, pre-existing gap.
+ * Table cells hold inline HTML, like a paragraph, so each cell's content is
+ * normalized too, in the base rows and in translated cell text.
  */
 function normalizeBlock(
   block: Block,
   mergeTags: MergeTag[],
   syntax: SyntaxPreset,
+  tableCells = true,
 ): Block {
   const l10n = block.l10n;
-  if (l10n) {
+  if (l10n && (block.type !== "table" || tableCells)) {
     let changed = false;
     const next = Object.fromEntries(
       Object.entries(l10n).map(([locale, layer]) => {
@@ -299,7 +319,7 @@ function normalizeBlock(
       if (!Array.isArray(column)) return column;
       let columnChanged = false;
       const next = column.map((child) => {
-        const normalized = normalizeBlock(child, mergeTags, syntax);
+        const normalized = normalizeBlock(child, mergeTags, syntax, tableCells);
         if (normalized !== child) columnChanged = true;
         return normalized;
       });
@@ -314,11 +334,15 @@ function normalizeBlock(
     if (!Array.isArray(block.children)) return block;
     let changed = false;
     const children = block.children.map((child) => {
-      const normalized = normalizeBlock(child, mergeTags, syntax);
+      const normalized = normalizeBlock(child, mergeTags, syntax, tableCells);
       if (normalized !== child) changed = true;
       return normalized;
     });
     return changed ? ({ ...block, children } as WrapperBlock) : block;
+  }
+
+  if (block.type === "table") {
+    return tableCells ? normalizeTable(block, mergeTags, syntax) : block;
   }
 
   if (block.type !== "title" && block.type !== "paragraph") return block;
@@ -350,6 +374,76 @@ function normalizeBlock(
   return { ...block, content, ...(restamped ? { l10n: restamped } : {}) };
 }
 
+/** Every cell's inline HTML, as in a paragraph. */
+function normalizeRows(
+  rows: unknown,
+  mergeTags: MergeTag[],
+  syntax: SyntaxPreset,
+  hashes?: Map<string, [string, string]>,
+): unknown {
+  if (!Array.isArray(rows)) return rows;
+  let changed = false;
+  const next = rows.map((row) => {
+    if (!row || typeof row !== "object" || !Array.isArray(row.cells)) {
+      return row;
+    }
+    let rowChanged = false;
+    const cells = (row.cells as unknown[]).map((cell) => {
+      if (
+        !cell ||
+        typeof cell !== "object" ||
+        typeof (cell as TableCellData).content !== "string"
+      ) {
+        return cell;
+      }
+      const before = (cell as TableCellData).content;
+      const content = normalizeMergeTagsInHtml(before, mergeTags, syntax);
+      if (content === before) return cell;
+      hashes?.set(
+        `rows.${row.id}.cells.${(cell as TableCellData).id}.content`,
+        [sourceHash(before), sourceHash(content)],
+      );
+      rowChanged = true;
+      return { ...cell, content };
+    });
+    if (!rowChanged) return row;
+    changed = true;
+    return { ...row, cells };
+  });
+  return changed ? next : rows;
+}
+
+function normalizeTable(
+  block: TableBlock,
+  mergeTags: MergeTag[],
+  syntax: SyntaxPreset,
+): Block {
+  const hashes = new Map<string, [string, string]>();
+  const rows = normalizeRows(block.rows, mergeTags, syntax, hashes);
+  if (rows === block.rows) return block;
+  // A translation that matched its cell's text keeps matching it.
+  const l10n =
+    block.l10n &&
+    Object.fromEntries(
+      Object.entries(block.l10n).map(([locale, layer]) => {
+        if (!layer?.text) return [locale, layer];
+        let text = layer.text;
+        for (const [path, [before, after]] of hashes) {
+          const entry = text[path];
+          if (entry?.sourceHash === before) {
+            text = { ...text, [path]: { ...entry, sourceHash: after } };
+          }
+        }
+        return [locale, text === layer.text ? layer : { ...layer, text }];
+      }),
+    );
+  return {
+    ...block,
+    rows: rows as TableRowData[],
+    ...(l10n ? { l10n } : {}),
+  };
+}
+
 /**
  * Normalize every rich-text field in a template. Returns the input reference
  * unchanged when nothing matched, so a template with no bare tokens costs no
@@ -366,12 +460,18 @@ export function normalizeMergeTagMarkup(
   content: TemplateContent,
   mergeTags: MergeTag[],
   syntax: SyntaxPreset,
+  options: { tableCells?: boolean } = {},
 ): TemplateContent {
   if (!content || !Array.isArray(content.blocks)) return content;
 
   let changed = false;
   const blocks = content.blocks.map((block) => {
-    const normalized = normalizeBlock(block, mergeTags, syntax);
+    const normalized = normalizeBlock(
+      block,
+      mergeTags,
+      syntax,
+      options.tableCells ?? true,
+    );
     if (normalized !== block) changed = true;
     return normalized;
   });
@@ -500,6 +600,18 @@ export function withNormalizedContentWrites<T extends ContentWritingEditor>(
   };
 }
 
+/** Whether stored content's table cells are already inline HTML. */
+function storesCurrentCells(content: unknown): boolean {
+  if (!content || typeof content !== "object") return false;
+  const version = (content as { schemaVersion?: unknown }).schemaVersion;
+  return (
+    typeof version === "number" &&
+    Number.isInteger(version) &&
+    version >= 1 &&
+    version <= CURRENT_SCHEMA_VERSION
+  );
+}
+
 export function withNormalizedTemplateLoads(
   provider: TemplatesProvider,
   mergeTags: MergeTagsConfig | undefined,
@@ -510,13 +622,17 @@ export function withNormalizedTemplateLoads(
       const template = await provider.load(id);
       // Merge tags only: the stored `schemaVersion` reaches core's `load()`
       // and the collaboration controller as stored, so they can tell that the
-      // template was migrated and send the current shape back.
+      // template was migrated and send the current shape back. Cells stored
+      // before 1.0 are plain text that migration escapes after this, so they
+      // are left alone here: parsing them as HTML first would re-encode their
+      // `&` and `<`, which migration would then escape a second time.
       return {
         ...template,
         content: normalizeMergeTagMarkup(
           copyIncomingContent(template.content, false),
           mergeTags?.tags ?? [],
           resolveSyntax(mergeTags?.syntax),
+          { tableCells: storesCurrentCells(template.content) },
         ),
       };
     },
@@ -697,6 +813,24 @@ export function normalizeRemoteOperations(
     if (op.op === "updateBlock") {
       const type =
         added.get(op.blockId) ?? blockTypeOf(original?.blocks, op.blockId);
+      if (type === "table") {
+        const normalizeRowsField = (
+          fields: Record<string, unknown> | undefined,
+        ) => {
+          if (!fields || !("rows" in fields)) return fields;
+          const rows = normalizeRows(fields.rows, tags, syntax);
+          return rows === fields.rows ? fields : { ...fields, rows };
+        };
+        const set = normalizeRowsField(op.set);
+        const expect = normalizeRowsField(op.expect);
+        if (set === op.set && expect === op.expect) return op;
+        changed = true;
+        return {
+          ...op,
+          ...(set ? { set } : {}),
+          ...(expect ? { expect } : {}),
+        };
+      }
       if (type !== "title" && type !== "paragraph") return op;
       const normalizeField = (fields: Record<string, unknown> | undefined) => {
         if (typeof fields?.content !== "string") return fields;

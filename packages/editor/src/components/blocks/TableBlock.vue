@@ -5,36 +5,15 @@ import type {
   ViewportSize,
 } from "@templatical/types";
 import { Table } from "@lucide/vue";
-import { computed, inject, type Directive } from "vue";
+import { computed, inject, nextTick, ref, watch } from "vue";
 import {
+  CAPABILITIES_KEY,
   EDITOR_KEY,
   FONTS_MANAGER_KEY,
   READ_ONLY_SURFACE_KEY,
   requireInject,
 } from "../../keys";
-
-// Hydrate a contenteditable cell's text imperatively. v-text would re-apply
-// on every prop update and overwrite the user's keystrokes mid-edit when
-// external content lands (collab event, undo replay, autosave round-trip),
-// so we skip the update while the cell is focused — DOM is the source of
-// truth during edit, and the prop syncs back via @blur.
-const vCellContent: Directive<HTMLElement, string> = {
-  mounted(el, binding) {
-    el.textContent = binding.value ?? "";
-  },
-  updated(el, binding) {
-    if (binding.value === binding.oldValue) return;
-    // Resolve the focused element from the cell's own root. In the default
-    // shadow-DOM mount, `el.ownerDocument.activeElement` returns the shadow
-    // host (never the inner <td>), so that guard never fires and the
-    // directive overwrites the user's in-progress keystrokes. `getRootNode()`
-    // returns the ShadowRoot in shadow mode and the Document in light mode —
-    // both expose `activeElement` pointing at the truly-focused cell.
-    const root = el.getRootNode() as Document | ShadowRoot;
-    if (root.activeElement === el) return;
-    el.textContent = binding.value ?? "";
-  },
-};
+import TableCell from "./TableCell.vue";
 
 const props = defineProps<{
   block: TableBlockType;
@@ -45,6 +24,7 @@ const { t } = useI18n();
 const editor = requireInject(EDITOR_KEY, "TableBlock");
 const fontsManager = requireInject(FONTS_MANAGER_KEY, "TableBlock");
 const readOnly = inject(READ_ONLY_SURFACE_KEY, null);
+const caps = inject(CAPABILITIES_KEY, {});
 
 const hasRows = computed(() => props.block.rows.length > 0);
 
@@ -87,16 +67,82 @@ const dataRows = computed(() =>
   props.block.hasHeaderRow ? props.block.rows.slice(1) : props.block.rows,
 );
 
-function onCellClick(): void {
-  if (readOnly?.value) return;
-  editor.selectBlock(props.block.id);
+/** The cell being edited: one TipTap editor per table at a time. */
+const editingCell = ref<{ rowId: string; cellId: string } | null>(null);
+
+// Read-only, or the cell's removal, ends the edit. A click elsewhere ends it
+// through the cell editor's click-outside handling.
+watch(
+  () => readOnly?.value,
+  (locked) => {
+    if (locked) editingCell.value = null;
+  },
+);
+watch(
+  () => props.block.rows,
+  (rows) => {
+    const current = editingCell.value;
+    if (
+      current &&
+      !rows.some(
+        (row) =>
+          row.id === current.rowId &&
+          row.cells.some((cell) => cell.id === current.cellId),
+      )
+    ) {
+      editingCell.value = null;
+    }
+  },
+);
+
+function isEditing(rowId: string, cellId: string): boolean {
+  return (
+    editingCell.value?.rowId === rowId && editingCell.value?.cellId === cellId
+  );
 }
 
-function onCellBlur(rowId: string, cellId: string, event: FocusEvent): void {
-  if (readOnly?.value) return;
-  const target = event.target as HTMLElement;
-  const content = target.innerText.trim();
+/**
+ * A click on a cell selects the table and edits that cell. The click still
+ * reaches BlockWrapper, which keeps a link in the cell from navigating and
+ * picks the table during a saved-blocks pick session, when no cell opens.
+ */
+function activateCell(rowId: string, cellId: string): void {
+  if (readOnly?.value || caps.savedBlocks?.isPicking.value) return;
+  editor.selectBlock(props.block.id);
+  editingCell.value = { rowId, cellId };
+}
 
+const tableRef = ref<HTMLElement | null>(null);
+
+/**
+ * Tab / Shift+Tab: the next or previous cell, row by row. Past either end the
+ * edit finishes and focus goes back to the cell, since the cell editor took
+ * the key and the browser moves focus nowhere.
+ */
+function moveFrom(rowId: string, cellId: string, step: 1 | -1): void {
+  const order = props.block.rows.flatMap((row) =>
+    row.cells.map((cell) => ({ rowId: row.id, cellId: cell.id })),
+  );
+  const index = order.findIndex(
+    (entry) => entry.rowId === rowId && entry.cellId === cellId,
+  );
+  const next = order[index + step];
+  editingCell.value = next ?? null;
+  if (next) return;
+  void nextTick(() => {
+    const cell = [
+      ...(tableRef.value?.querySelectorAll<HTMLElement>("[data-cell-id]") ??
+        []),
+    ].find(
+      (element) =>
+        element.dataset.rowId === rowId && element.dataset.cellId === cellId,
+    );
+    cell?.focus();
+  });
+}
+
+function writeCell(rowId: string, cellId: string, content: string): void {
+  if (readOnly?.value) return;
   const updatedRows = props.block.rows.map((row) => {
     if (row.id !== rowId) return row;
     return {
@@ -113,36 +159,45 @@ function onCellBlur(rowId: string, cellId: string, event: FocusEvent): void {
 
 <template>
   <div class="tpl:w-full">
-    <table v-if="hasRows" :style="tableStyle" class="tpl-table-editable">
+    <table
+      v-if="hasRows"
+      ref="tableRef"
+      :style="tableStyle"
+      class="tpl-table-editable"
+    >
       <thead v-if="headerRow">
         <tr>
-          <th
+          <TableCell
             v-for="cell in headerRow.cells"
             :key="cell.id"
-            :style="headerCellStyle"
-            :aria-label="t.table.cellPlaceholder"
-            :contenteditable="readOnly ? 'false' : 'true'"
-            :data-placeholder="t.table.cellPlaceholder"
-            @blur="onCellBlur(headerRow!.id, cell.id, $event)"
-            @keydown.enter.prevent="($event.target as HTMLElement).blur()"
-            @click.stop="onCellClick"
-            v-cell-content="cell.content"
+            :data-cell-id="cell.id"
+            :data-row-id="headerRow.id"
+            header
+            :content="cell.content ?? ''"
+            :cell-style="headerCellStyle"
+            :editing="isEditing(headerRow.id, cell.id)"
+            :write="(html: string) => writeCell(headerRow!.id, cell.id, html)"
+            @activate="activateCell(headerRow!.id, cell.id)"
+            @done="editingCell = null"
+            @move="(step: 1 | -1) => moveFrom(headerRow!.id, cell.id, step)"
           />
         </tr>
       </thead>
       <tbody>
         <tr v-for="row in dataRows" :key="row.id">
-          <td
+          <TableCell
             v-for="cell in row.cells"
             :key="cell.id"
-            :style="cellStyle"
-            :aria-label="t.table.cellPlaceholder"
-            :contenteditable="readOnly ? 'false' : 'true'"
-            :data-placeholder="t.table.cellPlaceholder"
-            @blur="onCellBlur(row.id, cell.id, $event)"
-            @keydown.enter.prevent="($event.target as HTMLElement).blur()"
-            @click.stop="onCellClick"
-            v-cell-content="cell.content"
+            :data-cell-id="cell.id"
+            :data-row-id="row.id"
+            :header="false"
+            :content="cell.content ?? ''"
+            :cell-style="cellStyle"
+            :editing="isEditing(row.id, cell.id)"
+            :write="(html: string) => writeCell(row.id, cell.id, html)"
+            @activate="activateCell(row.id, cell.id)"
+            @done="editingCell = null"
+            @move="(step: 1 | -1) => moveFrom(row.id, cell.id, step)"
           />
         </tr>
       </tbody>
@@ -156,27 +211,3 @@ function onCellBlur(rowId: string, cellId: string, event: FocusEvent): void {
     </div>
   </div>
 </template>
-
-<style scoped>
-.tpl-table-editable :deep(th[contenteditable]),
-.tpl-table-editable :deep(td[contenteditable]) {
-  outline: none;
-  cursor: text;
-  /* base-size-relative (issue #209) — not `rem`, which couples to host html font-size */
-  min-width: calc(2 * var(--tpl-base-size));
-}
-
-.tpl-table-editable :deep(th[contenteditable]:empty::before),
-.tpl-table-editable :deep(td[contenteditable]:empty::before) {
-  content: attr(data-placeholder);
-  color: var(--tpl-text-dim);
-  pointer-events: none;
-}
-
-.tpl-table-editable :deep(th[contenteditable]:focus),
-.tpl-table-editable :deep(td[contenteditable]:focus) {
-  outline: 2px solid var(--tpl-primary);
-  outline-offset: -2px;
-  border-radius: 1px;
-}
-</style>

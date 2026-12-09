@@ -433,6 +433,8 @@ export {
   getTagAttrValue,
 } from "./html-scan";
 export { fillEmptyParagraphs, isBlankRichText } from "./rich-text";
+export { toTableCellHtml } from "./table-cell-html";
+export type { TableCellHtml } from "./table-cell-html";
 export type { FontFamily } from "./fonts";
 export {
   BUILT_IN_FONT_STACKS,

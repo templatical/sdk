@@ -449,3 +449,88 @@ it("refuses removal through a legacy fix in a language view", async () => {
   expect(content.value.blocks.map((block) => block.id)).toEqual(["b1"]);
   lint.destroy();
 });
+
+describe("applying a fix after the content changed", () => {
+  function fixIssue(content: TemplateContent) {
+    // Like a real fix: it writes back a field as it was when linted.
+    const snapshot = JSON.stringify(content.blocks);
+    return {
+      blockId: "b1",
+      ruleId: "a11y.link-target-blank-no-rel",
+      severity: "warning" as const,
+      message: "m",
+      suggestion: "s",
+      reference: "",
+      fix: {
+        description: "fix",
+        apply: (ctx: { updateBlock: (id: string, patch: object) => void }) =>
+          ctx.updateBlock("b1", { snapshot }),
+      },
+    };
+  }
+
+  async function open(stillFlagged: () => boolean) {
+    const mock = await setupQualityMock();
+    mock.lintTemplate.mockImplementation((content: TemplateContent) =>
+      stillFlagged() ? [fixIssue(content)] : [],
+    );
+    const useTemplateLint = await loadComposable();
+    const content = ref(createContent());
+    const updateBlock = vi.fn();
+    const lint = useTemplateLint({
+      content,
+      options: {},
+      updateBlock,
+      updateSettings: vi.fn(),
+      removeBlock: vi.fn(),
+      debounce: 10_000,
+    });
+    mock.resolveImport();
+    await vi.waitFor(() => expect(lint.ready.value).toBe(true));
+    return { mock, content, updateBlock, lint };
+  }
+
+  it("relints and applies the fix to the current content, not the linted one", async () => {
+    const { mock, content, updateBlock, lint } = await open(() => true);
+    const stale = lint.issues.value[0];
+    content.value.blocks[0] = { id: "b1", type: "paragraph", content: "edited" } as never;
+    await nextTick();
+
+    lint.applyFix(stale);
+
+    expect(mock.lintTemplate).toHaveBeenCalledTimes(2);
+    expect(updateBlock).toHaveBeenCalledExactlyOnceWith("b1", {
+      snapshot: JSON.stringify(content.value.blocks),
+    });
+    lint.destroy();
+  });
+
+  it("applies nothing when the issue is gone after the edit", async () => {
+    let flagged = true;
+    const { content, updateBlock, lint } = await open(() => flagged);
+    const stale = lint.issues.value[0];
+    flagged = false;
+    content.value.blocks[0] = { id: "b1", type: "paragraph", content: "x" } as never;
+    await nextTick();
+
+    lint.applyFix(stale);
+
+    expect(updateBlock).not.toHaveBeenCalled();
+    expect(lint.issues.value).toEqual([]);
+    lint.destroy();
+  });
+
+  it("relints for an edit made in the same task as the fix", async () => {
+    const { mock, content, updateBlock, lint } = await open(() => true);
+    const stale = lint.issues.value[0];
+    content.value.blocks[0] = { id: "b1", type: "paragraph", content: "now" } as never;
+
+    lint.applyFix(stale);
+
+    expect(mock.lintTemplate).toHaveBeenCalledTimes(2);
+    expect(updateBlock).toHaveBeenCalledExactlyOnceWith("b1", {
+      snapshot: JSON.stringify(content.value.blocks),
+    });
+    lint.destroy();
+  });
+});

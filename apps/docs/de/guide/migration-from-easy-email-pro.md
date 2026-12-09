@@ -185,7 +185,7 @@ Es gibt kein Round-Trip-Orakel. Templatical rendert kein Easy-Email-Pro-JSON, un
 | `standard-spacer` | `SpacerBlock` | Höhe aus `height` in px. |
 | `standard-navbar` + `standard-navbar-link` | `MenuBlock` | Linktext aus den Kindern; `href` → `url`; `target === "_blank"` → `openInNewTab`. |
 | `standard-social` + `standard-social-element` | `SocialIconsBlock` | Plattform aus dem `href`-Hostnamen, abgeglichen an ganzen Domain-Labels (`notfacebook.example` ist nicht Facebook), dann aus dem `src`-Pfad. Ein unerkanntes Icon mit Bild wird ein benutzerdefiniertes Icon (eigenes Bild, Link und Alt-Text) im selben Social-Block. Eine erkannte Plattform mit eigenem `src` bleibt diese Plattform, und der Eintrag ist `approximated`. Ohne Bild wird ein unerkanntes Icon ein `website`-Icon und als `approximated` gemeldet. |
-| `standard-table2` / `standard-table2-tr` / `standard-table2-td` | `TableBlock` | Converted. Einfache `tr`- / `td`-Zeilen werden ebenfalls gelesen. |
+| `standard-table2` / `standard-table2-tr` / `standard-table2-td` | `TableBlock` | Converted. Einfache `tr`- / `td`-Zeilen werden ebenfalls gelesen. Jede Zelle behält ihr Inline-Markup; Blockelemente werden zu Zeilenumbrüchen, andere Elemente werden verworfen und als `approximated` gemeldet. |
 | `raw` | `HtmlBlock` | `data.content` unverändert. Converted. |
 | `line-break` | `<br>` | Innerhalb des Eltern-Rich-Texts. Kein Eintrag. |
 | `html-block-node` | HTML-Fragment | Innerhalb des Eltern-Rich-Texts. Kein Eintrag. |

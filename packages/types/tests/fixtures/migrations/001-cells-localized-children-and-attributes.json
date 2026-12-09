@@ -1,0 +1,218 @@
+{
+  "name": "0 → 1 converts tables in a language's replacement children, and keeps a span only when an attribute names a tag",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          [
+            {
+              "id": "tb1",
+              "type": "table",
+              "rows": [
+                {
+                  "id": "r1",
+                  "cells": [
+                    {
+                      "id": "c1",
+                      "content": "base"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        ],
+        "l10n": {
+          "de": {
+            "set": {
+              "children": [
+                [
+                  {
+                    "id": "tb2",
+                    "type": "table",
+                    "rows": [
+                      {
+                        "id": "r1",
+                        "cells": [
+                          {
+                            "id": "c1",
+                            "content": "<b>Sale</b>"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [],
+        "l10n": {
+          "de": {
+            "set": {
+              "children": [
+                {
+                  "id": "tb3",
+                  "type": "table",
+                  "rows": [
+                    {
+                      "id": "r1",
+                      "cells": [
+                        {
+                          "id": "c1",
+                          "content": "a & b"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "tb4",
+        "type": "table",
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "<span title=foo/data-merge-tag=x><a href=\"https://example.invalid\">Pay</a></span>"
+              },
+              {
+                "id": "c2",
+                "content": "<span data-merge-tag>bool</span>"
+              },
+              {
+                "id": "c3",
+                "content": "<span data-merge-tag = \"{{ y }}\">Y</span>"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          [
+            {
+              "id": "tb1",
+              "type": "table",
+              "rows": [
+                {
+                  "id": "r1",
+                  "cells": [
+                    {
+                      "id": "c1",
+                      "content": "base"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        ],
+        "l10n": {
+          "de": {
+            "set": {
+              "children": [
+                [
+                  {
+                    "id": "tb2",
+                    "type": "table",
+                    "rows": [
+                      {
+                        "id": "r1",
+                        "cells": [
+                          {
+                            "id": "c1",
+                            "content": "&lt;b&gt;Sale&lt;/b&gt;"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [],
+        "l10n": {
+          "de": {
+            "set": {
+              "children": [
+                {
+                  "id": "tb3",
+                  "type": "table",
+                  "rows": [
+                    {
+                      "id": "r1",
+                      "cells": [
+                        {
+                          "id": "c1",
+                          "content": "a &amp; b"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "tb4",
+        "type": "table",
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "&lt;span title=foo/data-merge-tag=x&gt;&lt;a href=\"https://example.invalid\"&gt;Pay&lt;/a&gt;&lt;/span&gt;"
+              },
+              {
+                "id": "c2",
+                "content": "&lt;span data-merge-tag&gt;bool&lt;/span&gt;"
+              },
+              {
+                "id": "c3",
+                "content": "<span data-merge-tag = \"{{ y }}\">Y</span>"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  }
+}

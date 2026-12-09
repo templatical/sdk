@@ -86,6 +86,8 @@ export interface ClientOptions extends Partial<
   load?: boolean;
   /** Passed to `useEditor`. */
   onLocaleChange?: (locale: string) => void;
+  /** Passed to both `useCollaboration` and `useEditor`, as the editor does. */
+  normalizeMigrated?: (content: TemplateContent) => TemplateContent;
 }
 
 /**
@@ -111,8 +113,10 @@ export async function openClient(
       onNotice: (notice) => notices.push(notice),
       onRemoteChange: extra.onRemoteChange ?? ((change) => remote.push(change)),
       onError: (error) => errors.push(error),
+      normalizeMigrated: extra.normalizeMigrated,
     });
     const editor = useEditor({
+      normalizeMigrated: extra.normalizeMigrated,
       content: safeClone(BASE),
       templates: extra.templates ?? server.templatesProvider(),
       lockedBlocks: collaboration.locks,

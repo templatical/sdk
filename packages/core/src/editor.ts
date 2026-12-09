@@ -113,6 +113,14 @@ export interface UseEditorOptions {
    * re-thrown to the caller.
    */
   onError?: (error: Error) => void;
+  /**
+   * Rewrite loaded content that was just migrated to the current
+   * `schemaVersion`, after the migration. Not called for content that was
+   * already current. The editor normalizes merge tags here in fields whose
+   * meaning a migration changed, such as table cells before 1.0, which can't
+   * be read as markup until they are migrated.
+   */
+  normalizeMigrated?: (content: TemplateContent) => TemplateContent;
 }
 
 export interface UseEditorReturn {
@@ -923,7 +931,11 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     try {
       const stored = await provider.load(templateId);
       // The template keeps holding the content the editor edits, migrated or not.
-      const content = toCurrentTemplate(stored.content);
+      const current = toCurrentTemplate(stored.content);
+      const content =
+        current !== stored.content && options.normalizeMigrated
+          ? options.normalizeMigrated(current)
+          : current;
       loaded =
         content === stored.content ? stored : { ...stored, content: content };
       assertNoSlotInContent(content);
