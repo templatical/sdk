@@ -1,0 +1,273 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { collectEntries, reportName, run } from "../scripts/api-report.mjs";
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../..");
+const packagesDir = join(repoRoot, "packages");
+
+interface Manifest {
+  name: string;
+  private?: boolean;
+  files?: string[];
+  exports?: Record<string, unknown>;
+}
+
+function manifestOf(dir: string): Manifest {
+  return JSON.parse(
+    readFileSync(join(packagesDir, dir, "package.json"), "utf8"),
+  );
+}
+
+const packageDirs = readdirSync(packagesDir).filter((dir) =>
+  existsSync(join(packagesDir, dir, "package.json")),
+);
+
+describe("reportName", () => {
+  it("names the root entry after the unscoped package", () => {
+    expect(reportName("@templatical/types", ".")).toBe("types");
+  });
+
+  it("appends the subpath with slashes as dashes", () => {
+    expect(reportName("@templatical/ai-kit", "./adapters/openai")).toBe(
+      "ai-kit.adapters-openai",
+    );
+    expect(reportName("@templatical/template-tools", "./live")).toBe(
+      "template-tools.live",
+    );
+  });
+});
+
+describe("the committed reports match the packages' exports", () => {
+  const entries = collectEntries();
+
+  it("covers every typed export of every published package", () => {
+    const expected = packageDirs.flatMap((dir) => {
+      const manifest = manifestOf(dir);
+      if (manifest.private) return [];
+      return Object.entries(manifest.exports ?? {})
+        .filter(
+          ([, target]) =>
+            typeof target === "object" &&
+            target !== null &&
+            typeof (target as { types?: unknown }).types === "string",
+        )
+        .map(([subpath]) => `${manifest.name} ${subpath}`);
+    });
+    expect(entries.map((e) => `${e.packageName} ${e.subpath}`).sort()).toEqual(
+      expected.sort(),
+    );
+  });
+
+  it("gives each entry its own report name", () => {
+    const names = entries.map((e) => e.reportName);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("has a committed report for every entry and no report without one", () => {
+    const expected = entries
+      .map(
+        (e) =>
+          `${e.packageDir.slice(packagesDir.length + 1)}/etc/${e.reportName}.api.md`,
+      )
+      .sort();
+    const committed = packageDirs
+      .flatMap((dir) => {
+        const etc = join(packagesDir, dir, "etc");
+        if (!existsSync(etc)) return [];
+        return readdirSync(etc)
+          .filter((file) => file.endsWith(".api.md"))
+          .map((file) => `${dir}/etc/${file}`);
+      })
+      .sort();
+    expect(committed).toEqual(expected);
+  });
+
+  it("keeps the reports out of the published tarballs", () => {
+    for (const dir of packageDirs) {
+      const manifest = manifestOf(dir);
+      if (manifest.private) continue;
+      expect(
+        manifest.files,
+        `${manifest.name} must declare "files"`,
+      ).toBeInstanceOf(Array);
+      expect(manifest.files).not.toContain("etc");
+    }
+  });
+});
+
+describe("CI runs the check", () => {
+  it("defines api:check and api:update", () => {
+    const scripts = JSON.parse(
+      readFileSync(join(repoRoot, "package.json"), "utf8"),
+    ).scripts as Record<string, string>;
+    expect(scripts["api:check"]).toBe(
+      "node packages/editor/scripts/api-report.mjs",
+    );
+    expect(scripts["api:update"]).toBe(
+      "node packages/editor/scripts/api-report.mjs --update",
+    );
+  });
+
+  it("runs api:check in the build job, after the build", () => {
+    const ci = readFileSync(join(repoRoot, ".github/workflows/ci.yml"), "utf8");
+    const build = ci.indexOf("run: pnpm run build\n");
+    const check = ci.indexOf("run: pnpm run api:check\n");
+    expect(build).toBeGreaterThan(-1);
+    expect(check).toBeGreaterThan(build);
+    const nextJob = ci.slice(build).search(/\n {2}[a-z][\w-]*:\n/);
+    expect(check - build).toBeLessThan(nextJob);
+  });
+});
+
+describe("run() against a fixture package", () => {
+  let root: string | undefined;
+
+  afterEach(() => {
+    if (root) rmSync(root, { recursive: true, force: true });
+    root = undefined;
+    vi.restoreAllMocks();
+  });
+
+  function fixture(dts: string): string {
+    root = mkdtempSync(join(tmpdir(), "tpl-api-report-"));
+    const pkg = join(root, "sample");
+    mkdirSync(join(pkg, "dist"), { recursive: true });
+    writeFileSync(
+      join(pkg, "package.json"),
+      JSON.stringify({
+        name: "@templatical/sample",
+        version: "1.0.0",
+        files: ["dist"],
+        exports: {
+          ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
+        },
+      }),
+    );
+    writeFileSync(join(pkg, "dist/index.d.ts"), dts);
+    return pkg;
+  }
+
+  const ORIGINAL =
+    "export interface SampleOptions {\n  locale?: string;\n}\nexport declare function sample(options?: SampleOptions): string;\n";
+
+  it("writes a report on update, then passes the check", () => {
+    const pkg = fixture(ORIGINAL);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(run({ update: true, root })).toBe(true);
+    const report = readFileSync(join(pkg, "etc/sample.api.md"), "utf8");
+    expect(report).toContain(
+      "export function sample(options?: SampleOptions): string;",
+    );
+    expect(report).toContain("locale?: string;");
+    expect(run({ root })).toBe(true);
+  });
+
+  it("fails the check with a diff when a signature changes", () => {
+    const pkg = fixture(ORIGINAL);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(run({ update: true, root })).toBe(true);
+    writeFileSync(
+      join(pkg, "dist/index.d.ts"),
+      ORIGINAL.replace("locale?:", "locale:"),
+    );
+    const errors: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args) => {
+      errors.push(args.join(" "));
+    });
+    expect(run({ root })).toBe(false);
+    const output = errors.join("\n");
+    expect(output).toContain("-    locale?: string;");
+    expect(output).toContain("+    locale: string;");
+    expect(output).toContain("The public API changed in: sample.");
+    expect(output).toContain("pnpm run api:update");
+  });
+
+  it("fails when a member of an unexported base changes", () => {
+    const base =
+      // An explicit export list keeps `Base` private: without one, every
+      // top-level declaration in a .d.ts module is exported.
+      "interface Base {\n  getContent(): string;\n}\ninterface Editor extends Base {\n  id: string;\n}\nexport { Editor };\n";
+    const pkg = fixture(base);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(run({ update: true, root })).toBe(true);
+    expect(readFileSync(join(pkg, "etc/sample.api.md"), "utf8")).toContain(
+      "getContent(): string;",
+    );
+    writeFileSync(
+      join(pkg, "dist/index.d.ts"),
+      base.replace("getContent(): string", "getContent(): number"),
+    );
+    const errors: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args) => {
+      errors.push(args.join(" "));
+    });
+    expect(run({ root })).toBe(false);
+    expect(errors.join("\n")).toContain("+    getContent(): number;");
+  });
+
+  it("fails on a report no export produces, and update removes it", () => {
+    const pkg = fixture(ORIGINAL);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(run({ update: true, root })).toBe(true);
+    const orphan = join(pkg, "etc/sample.removed.api.md");
+    writeFileSync(orphan, "old report\n");
+    const errors: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args) => {
+      errors.push(args.join(" "));
+    });
+    expect(run({ root })).toBe(false);
+    expect(errors.join("\n")).toContain(
+      "sample.removed.api.md belongs to no export any more",
+    );
+    expect(run({ update: true, root })).toBe(true);
+    expect(existsSync(orphan)).toBe(false);
+    expect(existsSync(join(pkg, "etc/sample.api.md"))).toBe(true);
+    expect(run({ root })).toBe(true);
+  });
+
+  it("keeps a package's other reports when filtering by one report", () => {
+    const pkg = fixture(ORIGINAL);
+    const manifestPath = join(pkg, "package.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    manifest.exports["./extra"] = {
+      types: "./dist/index.d.ts",
+      import: "./dist/index.js",
+    };
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(run({ update: true, root })).toBe(true);
+    const orphan = join(pkg, "etc/sample.removed.api.md");
+    writeFileSync(orphan, "old report\n");
+    expect(run({ update: true, root, filter: "sample.extra" })).toBe(true);
+    expect(existsSync(join(pkg, "etc/sample.api.md"))).toBe(true);
+    expect(existsSync(join(pkg, "etc/sample.extra.api.md"))).toBe(true);
+    expect(existsSync(orphan)).toBe(true);
+    expect(run({ update: true, root, filter: "@templatical/sample" })).toBe(
+      true,
+    );
+    expect(existsSync(orphan)).toBe(false);
+    expect(existsSync(join(pkg, "etc/sample.extra.api.md"))).toBe(true);
+  });
+
+  it("fails when an entry's declarations were never built", () => {
+    const pkg = fixture(ORIGINAL);
+    rmSync(join(pkg, "dist/index.d.ts"));
+    const errors: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args) => {
+      errors.push(args.join(" "));
+    });
+    expect(run({ root })).toBe(false);
+    expect(errors.join("\n")).toContain("run `pnpm run build` first");
+  });
+});
