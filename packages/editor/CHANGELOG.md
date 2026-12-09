@@ -1,5 +1,14 @@
 # @templatical/editor
 
+## 0.65.3
+
+### Patch Changes
+
+- ab8c75b: Editor buttons no longer submit a surrounding form. With `shadowDom: false` inside a host `<form>`, clicking chrome such as a block's Duplicate, Delete or drag handle, the spacing controls or the comment actions submitted that form, because those `<button>`s had no `type` and defaulted to `submit`. Every editor button now declares `type="button"`. The default shadow DOM mount was not affected.
+- 7a7b62c: A block inside a section column shows a **Select section** button in its action bar, after the grip. It selects the enclosing section and moves focus to the section's grip, so a section whose children fill it (common after an HTML import) can still be edited, duplicated, deleted, moved or saved as a block. Escape still deselects. The label is `blockActions.selectSection` in every editor locale.
+- @templatical/quality@0.65.3
+  - @templatical/renderer@0.65.3
+
 ## 0.65.2
 
 ### Patch Changes
