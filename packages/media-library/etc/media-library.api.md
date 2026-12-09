@@ -22,6 +22,130 @@ import { PublicProps } from 'vue';
 import { Ref } from 'vue';
 
 // @public (undocumented)
+const __VLS_export: DefineComponent<__VLS_Props, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {} & {
+    select: (item: MediaAsset) => any;
+    close: () => any;
+}, string, PublicProps, Readonly<__VLS_Props> & Readonly<{
+    onSelect?: ((item: MediaAsset) => any) | undefined;
+    onClose?: (() => any) | undefined;
+}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>;
+
+// @public (undocumented)
+type __VLS_Props = {
+    visible: boolean;
+    provider: MediaProvider_2;
+    accept?: MediaCategory[];
+    popoverTarget?: HTMLElement | null;
+    locale?: string;
+    uiTheme?: string;
+    templateId?: string;
+    onError?: (error: Error) => void;
+};
+
+// @public (undocumented)
+const en: {
+    mediaLibrary: {
+        title: string;
+        searchPlaceholder: string;
+        allFiles: string;
+        filterAll: string;
+        filterImages: string;
+        filterDocuments: string;
+        filterVideos: string;
+        filterAudio: string;
+        newFolder: string;
+        folderName: string;
+        noFiles: string;
+        noSearchResults: string;
+        dropOrClick: string;
+        acceptedAnyType: string;
+        acceptedFormatsMaxSize: string;
+        uploadRejected: string;
+        uploading: string;
+        uploadingProgress: string;
+        selectImage: string;
+        selectFile: string;
+        deleteSelected: string;
+        copyUrl: string;
+        copied: string;
+        browseMedia: string;
+        renameFolder: string;
+        addSubfolder: string;
+        subfolderName: string;
+        sortNewest: string;
+        sortOldest: string;
+        sortNameAsc: string;
+        sortNameDesc: string;
+        sortSizeAsc: string;
+        sortSizeDesc: string;
+        moveSelected: string;
+        moveToRoot: string;
+        currentFolder: string;
+        confirmDelete: string;
+        renameFile: string;
+        editFile: string;
+        fileName: string;
+        altText: string;
+        altTextPlaceholder: string;
+        saveChanges: string;
+        cancel: string;
+        frequentlyUsed: string;
+        deleteWarningTitle: string;
+        deleteWarningMessage: string;
+        deleteWarningUsageNote: string;
+        deleteAnyway: string;
+        usedInTemplates: {
+            one: string;
+            other: string;
+        };
+        viewGrid: string;
+        viewList: string;
+        showFolders: string;
+        hideFolders: string;
+        importFromUrl: string;
+        importUrlPlaceholder: string;
+        import: string;
+        importing: string;
+        importError: string;
+        replaceFile: string;
+        replaceWarningTitle: string;
+        replaceWarningMessage: string;
+        replaceWarningUsageNote: {
+            one: string;
+            other: string;
+        };
+        replaceSelectFile: string;
+        replace: string;
+        replacing: string;
+        replaceError: string;
+        saving: string;
+        editSaveError: string;
+        editCropError: string;
+        cropAspectRatio: string;
+        cropFree: string;
+        cropSquare: string;
+        cropLandscape43: string;
+        cropLandscape169: string;
+        cropOriginal: string;
+        cropMaxWidth: string;
+        cropMaxHeight: string;
+        cropOutputSize: string;
+        cropPixels: string;
+        cropOptional: string;
+        close: string;
+        searchAriaLabel: string;
+        filterAriaLabel: string;
+        filesListAriaLabel: string;
+        loading: string;
+        expandFolder: string;
+        collapseFolder: string;
+        deleteFolder: string;
+        deleteFolderConfirm: string;
+        storageTooltip: string;
+    };
+};
+
+// @public (undocumented)
 export function init(config: MediaLibraryConfig): Promise<MediaLibraryInstance>;
 
 export { MediaAsset }
@@ -63,9 +187,17 @@ export interface MediaLibraryInstance {
 // @public (undocumented)
 export const MediaLibraryModal: typeof __VLS_export;
 
+// @public
+type MediaLimits = Pick<MediaOptions, "maxFileSize" | "mimeTypes"> & {
+    accept?: MediaCategory[];
+};
+
 export { MediaRequestContext }
 
 export { MediaResult }
+
+// @public (undocumented)
+type MediaTranslations = typeof en;
 
 export { MediaUsageInfo }
 
@@ -77,6 +209,12 @@ export function unmount(): void;
 
 // @public
 export function useI18n(translationsOverride?: MediaTranslations): UseI18nReturn;
+
+// @public (undocumented)
+interface UseI18nReturn {
+    format: (template: string, values: Record<string, string | number>) => string;
+    t: MediaTranslations;
+}
 
 // @public (undocumented)
 export function useMediaCategories(
@@ -182,6 +320,16 @@ export interface UseMediaLibraryOptions {
 
 // @public (undocumented)
 export function useMediaPicker(): UseMediaPickerReturn;
+
+// @public (undocumented)
+interface UseMediaPickerReturn {
+    // (undocumented)
+    isPluggableMediaEnabled: ComputedRef<boolean>;
+    // (undocumented)
+    isRequesting: Ref<boolean>;
+    // (undocumented)
+    requestMedia: (context?: MediaRequestContext) => Promise<MediaResult | null>;
+}
 
 // (No @packageDocumentation comment for this package)
 

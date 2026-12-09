@@ -8,7 +8,91 @@ import { LanguageModel } from 'ai';
 import { streamText } from 'ai';
 
 // @public
+interface AiModelAdapter {
+    // (undocumented)
+    stream(input: {
+        system: string;
+        messages: AiModelMessage[];
+        tools: AiToolDefinition[];
+        signal?: AbortSignal;
+    }): AsyncIterable<AiModelPart>;
+}
+
+// @public
+type AiModelAttachment = {
+    kind: "image" | "pdf";
+    mediaType: string;
+    data: Blob;
+} | {
+    kind: "image-url";
+    url: string;
+};
+
+// @public (undocumented)
+type AiModelMessage = {
+    role: "user";
+    content: string;
+    attachments?: AiModelAttachment[];
+} | {
+    role: "assistant";
+    content: string;
+    toolCalls?: AiModelToolCall[];
+    state?: unknown;
+} | {
+    role: "tool";
+    toolCallId: string;
+    name: string;
+    content: string;
+};
+
+// @public (undocumented)
+type AiModelPart = {
+    type: "text";
+    text: string;
+} | ({
+    type: "tool-call";
+} & AiModelToolCall) |
+/** Opaque to the kit: the adapter's own record of the step (e.g. thinking), JSON-safe. */
+    {
+    type: "state";
+    state: unknown;
+} | ({
+    type: "usage";
+} & AiUsage);
+
+// @public (undocumented)
+interface AiModelToolCall {
+    // (undocumented)
+    id: string;
+    input: string | Record<string, unknown>;
+    // (undocumented)
+    name: string;
+}
+
+// @public
+interface AiToolDefinition {
+    // (undocumented)
+    description: string;
+    // (undocumented)
+    inputSchema: Record<string, unknown>;
+    // (undocumented)
+    name: string;
+}
+
+// @public (undocumented)
+interface AiUsage {
+    cacheReadInputTokens?: number;
+    cacheWriteInputTokens?: number;
+    inputTokens: number;
+    // (undocumented)
+    outputTokens: number;
+}
+
+// @public
 export function createVercelAdapter(options: VercelAdapterOptions): AiModelAdapter;
+
+// @public (undocumented)
+type StreamTextParams = Parameters<typeof streamText>[0];
 
 // @public (undocumented)
 export interface VercelAdapterOptions {

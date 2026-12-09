@@ -112,6 +112,225 @@ export interface DeliverabilityThresholds {
 // @public (undocumented)
 export type Dictionary = typeof en_3;
 
+// @public (undocumented)
+const en: {
+    "localization.untranslated": {
+        message: string;
+        suggestion: string;
+    };
+    "localization.stale": {
+        message: string;
+        suggestion: string;
+    };
+    "localization.merge-tags-differ": {
+        message: string;
+        suggestion: string;
+    };
+};
+
+// @public (undocumented)
+const en_2: {
+    "deliverability.link-text-domain-mismatch": {
+        message: string;
+        suggestion: string;
+    };
+    "deliverability.url-shortener": {
+        message: string;
+        suggestion: string;
+    };
+    "deliverability.ip-address-url": {
+        message: string;
+        suggestion: string;
+    };
+    "deliverability.low-text": {
+        message: PluralString;
+        suggestion: string;
+    };
+};
+
+// @public
+const en_3: {
+    vagueLinkText: string[];
+    vagueButtonLabels: string[];
+    linkedImageActionHints: string[];
+};
+
+// @public (undocumented)
+const en_4: {
+    "a11y.img-missing-alt": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.img-alt-is-filename": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.img-alt-too-long": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.img-decorative-needs-empty-alt": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.img-linked-no-context": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.heading-empty": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.heading-skip-level": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.heading-multiple-h1": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.link-empty": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.link-vague-text": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.link-href-empty": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.link-target-blank-no-rel": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.link-nested-anchor": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.text-all-caps": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.text-justified": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.text-low-contrast": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.text-too-small": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.button-vague-label": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.button-touch-target": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.button-low-contrast": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.missing-preheader": {
+        message: string;
+        suggestion: string;
+    };
+    "a11y.social-icon-missing-alt": {
+        message: string;
+        suggestion: string;
+    };
+};
+
+// @public (undocumented)
+const en_5: {
+    "structure.duplicate-block-id": {
+        message: PluralString;
+        suggestion: string;
+    };
+    "structure.section-column-mismatch": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.nested-section": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.empty-section": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.empty-column": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.wrapper-color-over-background-image": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.nested-background-image": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.hero-not-applied.columns": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.hero-not-applied.image": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.hero-not-applied.size": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.column-widths-ignored.count": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.column-widths-ignored.value": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.social-icon-missing-image": {
+        message: string;
+        suggestion: string;
+    };
+};
+
+// @public (undocumented)
+const en_6: {
+    "link.javascript-protocol": {
+        message: string;
+        suggestion: string;
+    };
+    "link.unsupported-protocol": {
+        message: string;
+        suggestion: string;
+    };
+    "link.malformed-mailto": {
+        message: string;
+        suggestion: string;
+    };
+    "link.malformed-tel": {
+        message: string;
+        suggestion: string;
+    };
+    "link.localhost-or-staging": {
+        message: string;
+        suggestion: string;
+    };
+    "link.relative-url": {
+        message: string;
+        suggestion: string;
+    };
+};
+
 // @public
 export function extractAnchors(html: string): AnchorInfo[];
 
@@ -171,6 +390,16 @@ export function getStructureMessages(locale: string): StructureMessageMap;
 
 // @public
 export function hasNestedAnchors(html: string): boolean;
+
+// @public (undocumented)
+interface HtmlFragmentOptions {
+    // (undocumented)
+    compatibility?: false | CompatibilityLintOptions;
+    // (undocumented)
+    locale?: string;
+    // (undocumented)
+    stylesheet?: string;
+}
 
 // @public
 export function isLintFullyDisabled(options: LintOptions | undefined): boolean;
@@ -350,6 +579,16 @@ export interface ResolvedOptions {
     severity: (ruleId: string) => Severity;
     // (undocumented)
     thresholds: LintThresholds;
+}
+
+// @public (undocumented)
+interface Rgb {
+    // (undocumented)
+    b: number;
+    // (undocumented)
+    g: number;
+    // (undocumented)
+    r: number;
 }
 
 // @public (undocumented)

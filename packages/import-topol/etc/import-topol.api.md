@@ -51,6 +51,55 @@ export interface ImportResult {
     report: ImportReport;
 }
 
+// @public
+type TopolAttrValue = string | number | boolean | null | undefined;
+
+// @public (undocumented)
+interface TopolDesign extends TopolNode {
+    // (undocumented)
+    fonts?: unknown;
+    // (undocumented)
+    langs?: TopolLanguage[];
+    // (undocumented)
+    style?: unknown;
+    // (undocumented)
+    tagName: string;
+}
+
+// @public (undocumented)
+interface TopolLanguage {
+    // (undocumented)
+    key: string;
+    // (undocumented)
+    primary?: boolean;
+    // (undocumented)
+    translations?: Record<string, TopolTranslation>;
+}
+
+// @public
+interface TopolNode {
+    // (undocumented)
+    [key: string]: unknown;
+    // (undocumented)
+    attributes?: Record<string, TopolAttrValue | Record<string, TopolAttrValue>>;
+    // (undocumented)
+    children?: TopolNode[];
+    // (undocumented)
+    content?: string;
+    // (undocumented)
+    tagName: string;
+    // (undocumented)
+    uid?: string;
+}
+
+// @public
+interface TopolTranslation {
+    // (undocumented)
+    attributes?: Record<string, TopolAttrValue>;
+    // (undocumented)
+    content?: string;
+}
+
 // (No @packageDocumentation comment for this package)
 
 ```

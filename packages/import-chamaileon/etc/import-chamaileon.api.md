@@ -7,6 +7,62 @@
 import { TemplateContent } from '@templatical/types';
 
 // @public
+interface ChamaileonDocument {
+    // (undocumented)
+    [key: string]: unknown;
+    // (undocumented)
+    body?: ChamaileonNode;
+    // (undocumented)
+    components?: unknown[];
+    // (undocumented)
+    fontFiles?: Record<string, string>;
+    // (undocumented)
+    previewText?: string;
+    // (undocumented)
+    subjectLine?: string;
+    // (undocumented)
+    title?: string;
+    // (undocumented)
+    variables?: ChamaileonVariable[];
+}
+
+// @public
+interface ChamaileonNode {
+    // (undocumented)
+    [key: string]: unknown;
+    // (undocumented)
+    attrs?: Record<string, unknown>;
+    // (undocumented)
+    children?: ChamaileonNode[];
+    // (undocumented)
+    customData?: unknown;
+    // (undocumented)
+    eid?: string;
+    // (undocumented)
+    placeholder?: ChamaileonNode[];
+    // (undocumented)
+    style?: Record<string, unknown>;
+    // (undocumented)
+    type?: string;
+    // (undocumented)
+    version?: string;
+}
+
+// @public
+interface ChamaileonVariable {
+    // (undocumented)
+    default?: unknown;
+    // (undocumented)
+    name?: string;
+    // (undocumented)
+    reference?: string;
+    // (undocumented)
+    type?: string;
+    // (undocumented)
+    value?: unknown;
+}
+
+// @public
 export type ConversionStatus = "converted" | "approximated" | "html-fallback" | "skipped";
 
 // @public (undocumented)

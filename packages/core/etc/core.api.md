@@ -115,6 +115,16 @@ export interface CollaborationRemoteResync {
 export type CollaborationTemplate = DeepReadonly<Pick<Template, "id" | "revision" | "content">>;
 
 // @public
+interface ConditionPreviewEditor {
+    // (undocumented)
+    selectBlock: (blockId: string | null) => void;
+    // (undocumented)
+    state: {
+        readonly selectedBlockId: string | null;
+    };
+}
+
+// @public
 export function createLocalStorageMediaProvider(options?: LocalStorageMediaProviderOptions): MediaProvider_2;
 
 // @public
@@ -147,6 +157,36 @@ export interface EditorState {
     uiTheme: UiTheme;
     // (undocumented)
     viewport: ViewportSize;
+}
+
+// @public
+interface HistoryInterceptorEditor {
+    // (undocumented)
+    activeLocale?: Ref<string | null>;
+    // (undocumented)
+    addBlock: (block: Block, targetSectionId?: string, columnIndex?: number, index?: number) => void;
+    // (undocumented)
+    addLocale?: (locale: string) => void;
+    // (undocumented)
+    contentReplaced?: Readonly<Ref<number>>;
+    // (undocumented)
+    isBlockLocked: (blockId: string) => boolean;
+    // (undocumented)
+    keepTranslations?: (blockId: string, paths: string[]) => void;
+    // (undocumented)
+    moveBlock: (blockId: string, newIndex: number, targetSectionId?: string, columnIndex?: number) => void;
+    // (undocumented)
+    removeBlock: (blockId: string) => void;
+    // (undocumented)
+    removeLocale?: (locale: string) => void;
+    // (undocumented)
+    resetLocaleFields?: (blockId: string, paths?: string[]) => void;
+    // (undocumented)
+    setBlockHidden?: (blockId: string, hidden: boolean) => void;
+    // (undocumented)
+    updateBlock: (blockId: string, updates: Partial<Block>) => void;
+    // (undocumented)
+    updateSettings: (updates: Partial<TemplateSettings>) => void;
 }
 
 export { invertOperations }

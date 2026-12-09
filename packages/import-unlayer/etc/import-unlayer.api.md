@@ -53,6 +53,19 @@ export interface ImportResult {
     report: ImportReport;
 }
 
+// @public
+interface UnlayerBackgroundImage {
+    center?: boolean;
+    cover?: boolean;
+    customPosition?: [string, string];
+    fullWidth?: boolean;
+    position?: string;
+    repeat?: string | boolean;
+    size?: string;
+    // (undocumented)
+    url?: string;
+}
+
 // @public (undocumented)
 export interface UnlayerBody {
     // (undocumented)
@@ -68,6 +81,50 @@ export interface UnlayerBody {
 }
 
 // @public (undocumented)
+interface UnlayerBodyValues {
+    // (undocumented)
+    [key: string]: unknown;
+    // (undocumented)
+    backgroundColor?: string;
+    // (undocumented)
+    backgroundImage?: UnlayerBackgroundImage;
+    // (undocumented)
+    contentAlignment?: string;
+    // (undocumented)
+    contentWidth?: string;
+    // (undocumented)
+    fontFamily?: UnlayerFontFamily | string;
+    // (undocumented)
+    linkStyle?: UnlayerLinkStyle;
+    // (undocumented)
+    preheaderText?: string;
+    // (undocumented)
+    textColor?: string;
+}
+
+// @public (undocumented)
+interface UnlayerBorder {
+    // (undocumented)
+    borderTopColor?: string;
+    // (undocumented)
+    borderTopStyle?: string;
+    // (undocumented)
+    borderTopWidth?: string;
+}
+
+// @public (undocumented)
+interface UnlayerButtonColors {
+    // (undocumented)
+    backgroundColor?: string;
+    // (undocumented)
+    color?: string;
+    // (undocumented)
+    hoverBackgroundColor?: string;
+    // (undocumented)
+    hoverColor?: string;
+}
+
+// @public (undocumented)
 export interface UnlayerColumn {
     // (undocumented)
     contents: UnlayerContent[];
@@ -75,6 +132,20 @@ export interface UnlayerColumn {
     id?: string;
     // (undocumented)
     values: UnlayerColumnValues;
+}
+
+// @public (undocumented)
+interface UnlayerColumnValues {
+    // (undocumented)
+    [key: string]: unknown;
+    // (undocumented)
+    backgroundColor?: string;
+    // (undocumented)
+    border?: Record<string, string>;
+    // (undocumented)
+    _meta?: Record<string, unknown>;
+    // (undocumented)
+    padding?: string;
 }
 
 // @public (undocumented)
@@ -151,6 +222,71 @@ export interface UnlayerContentValues {
 }
 
 // @public (undocumented)
+interface UnlayerFontFamily {
+    // (undocumented)
+    label?: string;
+    // (undocumented)
+    value?: string;
+}
+
+// @public
+interface UnlayerImageSrc {
+    // (undocumented)
+    autoWidth?: boolean;
+    // (undocumented)
+    height?: number;
+    // (undocumented)
+    maxWidth?: string;
+    // (undocumented)
+    url?: string;
+    // (undocumented)
+    width?: number;
+}
+
+// @public (undocumented)
+interface UnlayerLinkAction {
+    // (undocumented)
+    name?: string;
+    // (undocumented)
+    values?: {
+        href?: string;
+        target?: string;
+    };
+}
+
+// @public
+interface UnlayerLinkStyle {
+    // (undocumented)
+    body?: boolean;
+    // (undocumented)
+    inherit?: boolean;
+    // (undocumented)
+    linkColor?: string;
+    // (undocumented)
+    linkHoverColor?: string;
+    // (undocumented)
+    linkHoverUnderline?: boolean;
+    // (undocumented)
+    linkUnderline?: boolean;
+}
+
+// @public (undocumented)
+interface UnlayerMenu {
+    // (undocumented)
+    items: UnlayerMenuItem[];
+}
+
+// @public (undocumented)
+interface UnlayerMenuItem {
+    // (undocumented)
+    key?: string;
+    // (undocumented)
+    link?: UnlayerLinkAction;
+    // (undocumented)
+    text: string;
+}
+
+// @public (undocumented)
 export interface UnlayerRow {
     // (undocumented)
     cells: number[];
@@ -160,6 +296,52 @@ export interface UnlayerRow {
     id?: string;
     // (undocumented)
     values: UnlayerRowValues;
+}
+
+// @public (undocumented)
+interface UnlayerRowValues {
+    // (undocumented)
+    [key: string]: unknown;
+    // (undocumented)
+    backgroundColor?: string;
+    // (undocumented)
+    backgroundImage?: UnlayerBackgroundImage;
+    // (undocumented)
+    columnsBackgroundColor?: string;
+    // (undocumented)
+    hideDesktop?: boolean;
+    // (undocumented)
+    hideMobile?: boolean;
+    // (undocumented)
+    _meta?: Record<string, unknown>;
+    // (undocumented)
+    noStackMobile?: boolean;
+    // (undocumented)
+    padding?: string;
+}
+
+// @public (undocumented)
+interface UnlayerSocialIcon {
+    // (undocumented)
+    name?: string;
+    // (undocumented)
+    type?: string;
+    // (undocumented)
+    url?: string;
+}
+
+// @public (undocumented)
+interface UnlayerSocialIcons {
+    // (undocumented)
+    editor?: {
+        data?: {
+            showTitle?: boolean;
+        };
+    };
+    // (undocumented)
+    icons?: UnlayerSocialIcon[];
+    // (undocumented)
+    iconType?: string;
 }
 
 // @public

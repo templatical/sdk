@@ -11,7 +11,13 @@
 //
 // Needs every package built first (`pnpm run build`): reports are made from the
 // emitted `dist/**/*.d.ts`, which is what consumers compile against.
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -74,6 +80,10 @@ function extractorConfigFor(entry) {
     },
     apiReport: {
       enabled: true,
+      // A public signature can reference a declaration the entry doesn't export
+      // (an `extends` base, a parameter type). Without this the report names it
+      // and leaves its members out, so a change to them would pass the check.
+      includeForgottenExports: true,
       reportFileName: `${entry.reportName}.api.md`,
       reportFolder: join(entry.packageDir, "etc"),
       reportTempFolder: join(entry.packageDir, "node_modules/.api-report"),
@@ -133,6 +143,35 @@ function printDiff(entry) {
   console.error(diff.stdout);
 }
 
+/**
+ * Committed reports no entry produces any more (an export removed or renamed).
+ * `packageNames` limits the search to those packages' `etc/` folders.
+ */
+export function obsoleteReports(root = packagesDir, packageNames) {
+  const expected = new Set(
+    collectEntries(root).map((e) =>
+      join(e.packageDir, "etc", `${e.reportName}.api.md`),
+    ),
+  );
+  const obsolete = [];
+  for (const dir of readdirSync(root).sort()) {
+    const manifestPath = join(root, dir, "package.json");
+    if (!existsSync(manifestPath)) continue;
+    if (packageNames) {
+      const name = JSON.parse(readFileSync(manifestPath, "utf8")).name;
+      if (!packageNames.has(name)) continue;
+    }
+    const etc = join(root, dir, "etc");
+    if (!existsSync(etc)) continue;
+    for (const file of readdirSync(etc).sort()) {
+      if (!file.endsWith(".api.md")) continue;
+      const path = join(etc, file);
+      if (!expected.has(path)) obsolete.push(path);
+    }
+  }
+  return obsolete;
+}
+
 export function run({ update = false, filter, root = packagesDir } = {}) {
   const entries = collectEntries(root).filter(
     (entry) =>
@@ -143,6 +182,16 @@ export function run({ update = false, filter, root = packagesDir } = {}) {
 
   const stale = [];
   const failed = [];
+  for (const path of obsoleteReports(
+    root,
+    filter ? new Set(entries.map((e) => e.packageName)) : undefined,
+  )) {
+    if (update) rmSync(path);
+    else
+      failed.push(
+        `${relative(repoRoot, path)} belongs to no export any more (run \`pnpm run api:update\` to remove it)`,
+      );
+  }
   for (const entry of entries) {
     const dts = join(entry.packageDir, entry.typesPath);
     if (!existsSync(dts)) {

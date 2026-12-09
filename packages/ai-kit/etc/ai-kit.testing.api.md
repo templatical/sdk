@@ -35,6 +35,12 @@ export const AI_EVAL_TEMPLATES: Readonly<Record<EvalTemplate, TemplateContent>>;
 // @public
 export const AI_RECORDINGS: AiMockScript;
 
+// @public
+interface AiAppliedEvent extends AiAppliedBatch {
+    // (undocumented)
+    type: "applied";
+}
+
 // @public (undocumented)
 export interface AiConformanceCheck {
     // (undocumented)
@@ -64,6 +70,35 @@ export interface AiConformanceReport {
     checks: AiConformanceCheck[];
     // (undocumented)
     ok: boolean;
+}
+
+// @public
+type AiDoneEvent = {
+    type: "done";
+} & ({
+    messageId: string | null;
+    html?: never;
+    alt?: never;
+} | {
+    html: string;
+    messageId?: never;
+    alt?: never;
+} | {
+    alt: string;
+    messageId?: never;
+    html?: never;
+});
+
+// @public
+interface AiErrorEvent {
+    // (undocumented)
+    [detail: string]: unknown;
+    // (undocumented)
+    code: string;
+    // (undocumented)
+    message: string;
+    // (undocumented)
+    type: "error";
 }
 
 // @public (undocumented)
@@ -219,6 +254,76 @@ export interface AiMockScript {
 }
 
 // @public
+interface AiModelAdapter {
+    // (undocumented)
+    stream(input: {
+        system: string;
+        messages: AiModelMessage[];
+        tools: AiToolDefinition[];
+        signal?: AbortSignal;
+    }): AsyncIterable<AiModelPart>;
+}
+
+// @public
+type AiModelAttachment = {
+    kind: "image" | "pdf";
+    mediaType: string;
+    data: Blob;
+} | {
+    kind: "image-url";
+    url: string;
+};
+
+// @public (undocumented)
+type AiModelMessage = {
+    role: "user";
+    content: string;
+    attachments?: AiModelAttachment[];
+} | {
+    role: "assistant";
+    content: string;
+    toolCalls?: AiModelToolCall[];
+    state?: unknown;
+} | {
+    role: "tool";
+    toolCallId: string;
+    name: string;
+    content: string;
+};
+
+// @public (undocumented)
+type AiModelPart = {
+    type: "text";
+    text: string;
+} | ({
+    type: "tool-call";
+} & AiModelToolCall) |
+/** Opaque to the kit: the adapter's own record of the step (e.g. thinking), JSON-safe. */
+    {
+    type: "state";
+    state: unknown;
+} | ({
+    type: "usage";
+} & AiUsage);
+
+// @public (undocumented)
+interface AiModelToolCall {
+    // (undocumented)
+    id: string;
+    input: string | Record<string, unknown>;
+    // (undocumented)
+    name: string;
+}
+
+// @public
+interface AiOperationsEvent {
+    // (undocumented)
+    ops: Operation[];
+    // (undocumented)
+    type: "operations";
+}
+
+// @public
 export type AiRecordedEvent = AiWireEvent | {
     delayMs: number;
 };
@@ -232,6 +337,33 @@ export interface AiRecordedTurn {
 
 // @public
 export type AiRecording<R> = AiRecordedEvent[] | ((request: R) => AiRecordedEvent[]);
+
+// @public
+interface AiTextEvent {
+    // (undocumented)
+    text: string;
+    // (undocumented)
+    type: "text";
+}
+
+// @public
+interface AiToolDefinition {
+    // (undocumented)
+    description: string;
+    // (undocumented)
+    inputSchema: Record<string, unknown>;
+    // (undocumented)
+    name: string;
+}
+
+// @public (undocumented)
+interface AiUsage {
+    cacheReadInputTokens?: number;
+    cacheWriteInputTokens?: number;
+    inputTokens: number;
+    // (undocumented)
+    outputTokens: number;
+}
 
 // @public (undocumented)
 export interface AiWireConformanceOptions {
@@ -250,6 +382,9 @@ export interface AiWireConformanceOptions {
     // (undocumented)
     timeoutMs?: number;
 }
+
+// @public (undocumented)
+type AiWireEvent = AiTextEvent | AiOperationsEvent | AiAppliedEvent | AiDoneEvent | AiErrorEvent;
 
 // @public
 export function checkEvalCase(testCase: Exclude<AiEvalCase, {
@@ -273,10 +408,27 @@ export function evalAltTextWith(model: AiModelAdapter, options?: {
     imageUrl?: (file: string) => string;
 }): (input: AiEvalAltTextInput) => Promise<string>;
 
+// @public (undocumented)
+type EvalTemplate = "welcome" | "promo" | "injection" | "empty" | "domain-mismatch" | "low-text";
+
+// @public (undocumented)
+interface EvalTurnCase {
+    // (undocumented)
+    checks: AiEvalCheck[];
+    // (undocumented)
+    name: string;
+    removed?: string[];
+    // (undocumented)
+    template: EvalTemplate;
+}
+
 // @public
 export function evalTurnWith(model: AiModelAdapter, options?: {
     maxSteps?: number;
 }): (input: AiEvalTurnInput) => Promise<AiEvalTurnOutput>;
+
+// @public (undocumented)
+type HttpAiFeatures = Partial<Record<AiFeatureName | "conversation", boolean>>;
 
 // @public
 export function runAiEvalSet(options: {

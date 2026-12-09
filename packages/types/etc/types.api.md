@@ -397,6 +397,9 @@ export interface BlockDefaults {
     video?: BlockDefaultsFor<VideoBlock>;
 }
 
+// @public (undocumented)
+type BlockDefaultsFor<T> = Partial<Omit<T, "id" | "type">>;
+
 // @public
 export function blockIdsOf(block: unknown): string[];
 
@@ -669,6 +672,9 @@ export type ColumnLayout = "1" | "2" | "3" | "4" | "2-1" | "1-2" | "3-1" | "1-3"
 
 // @public
 export function columnWidthsIssue(section: ColumnWidthsSection): "count" | "value" | null;
+
+// @public (undocumented)
+type ColumnWidthsSection = Pick<SectionBlock, "columns" | "columnWidths">;
 
 // @public
 interface Comment_2 {
@@ -1232,6 +1238,9 @@ export interface FontsConfig {
     defaultFont?: string;
 }
 
+// @public (undocumented)
+type Format = "html" | "text";
+
 // @public
 export function formatFontFamilies(families: readonly FontFamily[]): string;
 
@@ -1431,6 +1440,9 @@ export function isVideo(block: Block): block is VideoBlock;
 
 // @public (undocumented)
 export function isWrapper(block: Block): block is WrapperBlock;
+
+// @public (undocumented)
+type Json = Record<string, unknown>;
 
 // @public
 export function layoutWrapsSlot(layout: TemplateContent): boolean;

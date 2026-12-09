@@ -15,6 +15,60 @@ import { TranslationProvider } from '@templatical/types';
 export const AI_TEMPLATE_CHANGED_MESSAGE = "The template changed while the AI was working.";
 
 // @public
+interface AiAppliedEvent extends AiAppliedBatch {
+    // (undocumented)
+    type: "applied";
+}
+
+// @public
+type AiDoneEvent = {
+    type: "done";
+} & ({
+    messageId: string | null;
+    html?: never;
+    alt?: never;
+} | {
+    html: string;
+    messageId?: never;
+    alt?: never;
+} | {
+    alt: string;
+    messageId?: never;
+    html?: never;
+});
+
+// @public
+interface AiErrorEvent {
+    // (undocumented)
+    [detail: string]: unknown;
+    // (undocumented)
+    code: string;
+    // (undocumented)
+    message: string;
+    // (undocumented)
+    type: "error";
+}
+
+// @public
+interface AiOperationsEvent {
+    // (undocumented)
+    ops: Operation[];
+    // (undocumented)
+    type: "operations";
+}
+
+// @public
+interface AiTextEvent {
+    // (undocumented)
+    text: string;
+    // (undocumented)
+    type: "text";
+}
+
+// @public (undocumented)
+type AiWireEvent = AiTextEvent | AiOperationsEvent | AiAppliedEvent | AiDoneEvent | AiErrorEvent;
+
+// @public
 export function createHttpAiProvider(options: HttpAiProviderOptions): AiProvider;
 
 // @public

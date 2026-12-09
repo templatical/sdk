@@ -92,6 +92,26 @@ export function runQualityLint(data: unknown, options?: LintOptions): QualityLin
 export const schema: SchemaDocument;
 
 // @public (undocumented)
+interface SchemaDefinition {
+    // (undocumented)
+    [key: string]: unknown;
+    // (undocumented)
+    properties?: {
+        type?: {
+            const?: unknown;
+        };
+    } & Record<string, unknown>;
+}
+
+// @public (undocumented)
+interface SchemaDocument {
+    // (undocumented)
+    [key: string]: unknown;
+    // (undocumented)
+    definitions: Record<string, SchemaDefinition>;
+}
+
+// @public (undocumented)
 export const SPECIMEN_STATES: readonly SpecimenState[];
 
 // @public (undocumented)

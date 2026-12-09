@@ -7,6 +7,339 @@
 import { CustomFont } from '@templatical/types';
 import { TemplateContent } from '@templatical/types';
 
+// @public (undocumented)
+interface BeeFreeeBody {
+    // (undocumented)
+    container?: {
+        style?: Record<string, string>;
+    };
+    // (undocumented)
+    content?: {
+        style?: Record<string, string>;
+        computedStyle?: Record<string, string>;
+    };
+    // (undocumented)
+    language?: {
+        label?: string;
+        value: string;
+    };
+    // (undocumented)
+    type?: string;
+    // (undocumented)
+    webFonts?: BeeFreeeWebFont[];
+}
+
+// @public (undocumented)
+interface BeeFreeeButtonContent {
+    // (undocumented)
+    href?: string;
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    style?: Record<string, string>;
+    // (undocumented)
+    translations?: BeeFreeTranslations;
+}
+
+// @public (undocumented)
+interface BeeFreeeColumn {
+    // (undocumented)
+    "grid-columns"?: number;
+    // (undocumented)
+    modules: BeeFreeeModule[];
+    // (undocumented)
+    style?: Record<string, string>;
+    // (undocumented)
+    uuid?: string;
+}
+
+// @public (undocumented)
+interface BeeFreeeeDividerContent {
+    // (undocumented)
+    style?: Record<string, string>;
+}
+
+// @public (undocumented)
+interface BeeFreeeHeadingContent {
+    // (undocumented)
+    style?: Record<string, string>;
+    // (undocumented)
+    text?: string;
+    // (undocumented)
+    title?: string;
+    // (undocumented)
+    translations?: BeeFreeTranslations;
+}
+
+// @public (undocumented)
+interface BeeFreeeHtmlContent {
+    // (undocumented)
+    html: string;
+}
+
+// @public
+interface BeeFreeeIconItem {
+    // (undocumented)
+    alt?: string;
+    // (undocumented)
+    height?: string;
+    // (undocumented)
+    href?: string;
+    image?: string;
+    // (undocumented)
+    target?: string;
+    // (undocumented)
+    text?: string;
+    // (undocumented)
+    textPosition?: string;
+    // (undocumented)
+    title?: string;
+    width?: string;
+}
+
+// @public (undocumented)
+interface BeeFreeeIconsContent {
+    // (undocumented)
+    icons: BeeFreeeIconItem[];
+}
+
+// @public (undocumented)
+interface BeeFreeeImageContent {
+    // (undocumented)
+    alt?: string;
+    dynamicSrc?: string;
+    // (undocumented)
+    height?: string;
+    // (undocumented)
+    href?: string;
+    // (undocumented)
+    prefix?: string;
+    // (undocumented)
+    src: string;
+    // (undocumented)
+    style?: Record<string, string>;
+    // (undocumented)
+    translations?: BeeFreeTranslations;
+    url?: string;
+    // (undocumented)
+    width?: string;
+}
+
+// @public (undocumented)
+interface BeeFreeeMenuItem {
+    // (undocumented)
+    link?: {
+        href?: string;
+        target?: string;
+        title?: string;
+    };
+    // (undocumented)
+    text: string;
+}
+
+// @public
+interface BeeFreeeMenuItemsList {
+    // (undocumented)
+    items: BeeFreeeMenuItem[];
+    // (undocumented)
+    translations?: BeeFreeTranslations;
+}
+
+// @public (undocumented)
+interface BeeFreeeModule {
+    // (undocumented)
+    descriptor: BeeFreeeModuleDescriptor;
+    // (undocumented)
+    locked?: boolean;
+    // (undocumented)
+    translations?: BeeFreeTranslations;
+    // (undocumented)
+    type: string;
+    // (undocumented)
+    uuid?: string;
+}
+
+// @public (undocumented)
+interface BeeFreeeModuleDescriptor {
+    // (undocumented)
+    button?: BeeFreeeButtonContent;
+    computedStyle?: Record<string, unknown>;
+    // (undocumented)
+    divider?: BeeFreeeeDividerContent;
+    // (undocumented)
+    heading?: BeeFreeeHeadingContent;
+    // (undocumented)
+    html?: BeeFreeeHtmlContent;
+    iconsList?: BeeFreeeSocialContent | BeeFreeeIconsContent;
+    // (undocumented)
+    image?: BeeFreeeImageContent;
+    // (undocumented)
+    list?: BeeFreeeTextContent;
+    menuItemsList?: BeeFreeeMenuItemsList;
+    // (undocumented)
+    paragraph?: BeeFreeeTextContent;
+    // (undocumented)
+    spacer?: BeeFreeeSpacerContent;
+    // (undocumented)
+    style?: Record<string, string>;
+    // (undocumented)
+    table?: BeeFreeeTableContent;
+    // (undocumented)
+    text?: BeeFreeeTextContent;
+    // (undocumented)
+    video?: BeeFreeeVideoContent;
+}
+
+// @public (undocumented)
+interface BeeFreeePage {
+    // (undocumented)
+    body?: BeeFreeeBody;
+    // (undocumented)
+    description?: string;
+    // (undocumented)
+    language?: {
+        label?: string;
+        value: string;
+    };
+    // (undocumented)
+    rows: BeeFreeeRow[];
+    // (undocumented)
+    title?: string;
+}
+
+// @public (undocumented)
+interface BeeFreeeRow {
+    // (undocumented)
+    columns: BeeFreeeColumn[];
+    // (undocumented)
+    container?: {
+        style?: Record<string, string>;
+    };
+    // (undocumented)
+    content?: {
+        style?: Record<string, string>;
+        computedStyle?: Record<string, string | boolean>;
+    };
+    // (undocumented)
+    empty?: boolean;
+    // (undocumented)
+    locked?: boolean;
+    // (undocumented)
+    synced?: boolean;
+    // (undocumented)
+    type?: string;
+    // (undocumented)
+    uuid?: string;
+}
+
+// @public (undocumented)
+interface BeeFreeeSocialContent {
+    // (undocumented)
+    icons: BeeFreeeSocialIcon[];
+}
+
+// @public (undocumented)
+interface BeeFreeeSocialIcon {
+    // (undocumented)
+    id?: string;
+    // (undocumented)
+    image?: {
+        title?: string;
+        src?: string;
+        href?: string;
+        prefix?: string;
+        alt?: string;
+        target?: string;
+        width?: string | number;
+        height?: string | number;
+    };
+    // (undocumented)
+    name?: string;
+    // (undocumented)
+    text?: string;
+    // (undocumented)
+    type?: string;
+}
+
+// @public (undocumented)
+interface BeeFreeeSpacerContent {
+    // (undocumented)
+    style?: Record<string, string>;
+}
+
+// @public (undocumented)
+interface BeeFreeeTableCell {
+    // (undocumented)
+    html?: string;
+}
+
+// @public
+interface BeeFreeeTableContent {
+    computedStyle?: Record<string, string>;
+    // (undocumented)
+    content?: {
+        headers?: BeeFreeeTableRow[];
+        rows?: BeeFreeeTableRow[];
+    };
+    style?: Record<string, string>;
+}
+
+// @public (undocumented)
+interface BeeFreeeTableRow {
+    // (undocumented)
+    cells: BeeFreeeTableCell[];
+}
+
+// @public (undocumented)
+interface BeeFreeeTextContent {
+    // (undocumented)
+    computedStyle?: Record<string, string>;
+    // (undocumented)
+    html: string;
+    // (undocumented)
+    style?: Record<string, string>;
+    // (undocumented)
+    translations?: BeeFreeTranslations;
+}
+
+// @public
+interface BeeFreeeVideoContent {
+    // (undocumented)
+    controls?: boolean;
+    // (undocumented)
+    iconColor1?: string;
+    // (undocumented)
+    iconColor2?: string;
+    // (undocumented)
+    iconSize?: number;
+    iconSrc?: string;
+    // (undocumented)
+    iconType?: number;
+    // (undocumented)
+    loop?: boolean;
+    mode?: "thumbnail" | "embedded" | "custom";
+    // (undocumented)
+    src: string;
+    // (undocumented)
+    thumbAlt?: string;
+    // (undocumented)
+    thumbRatio?: string;
+    // (undocumented)
+    thumbSrc?: string;
+    // (undocumented)
+    translations?: BeeFreeTranslations;
+}
+
+// @public (undocumented)
+interface BeeFreeeWebFont {
+    // (undocumented)
+    fontFamily?: string;
+    // (undocumented)
+    name: string;
+    // (undocumented)
+    url?: string;
+}
+
 // @public
 export interface BeeFreeTemplate {
     // (undocumented)
@@ -26,6 +359,9 @@ export interface BeeFreeTemplate {
     // (undocumented)
     page: BeeFreeePage;
 }
+
+// @public (undocumented)
+type BeeFreeTranslations = Record<string, Record<string, unknown>>;
 
 // @public
 export type ConversionStatus = "converted" | "approximated" | "html-fallback" | "skipped";

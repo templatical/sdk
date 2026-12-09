@@ -193,6 +193,65 @@ describe("run() against a fixture package", () => {
     expect(output).toContain("pnpm run api:update");
   });
 
+  it("fails when a member of an unexported base changes", () => {
+    const base =
+      // An explicit export list keeps `Base` private: without one, every
+      // top-level declaration in a .d.ts module is exported.
+      "interface Base {\n  getContent(): string;\n}\ninterface Editor extends Base {\n  id: string;\n}\nexport { Editor };\n";
+    const pkg = fixture(base);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(run({ update: true, root })).toBe(true);
+    expect(readFileSync(join(pkg, "etc/sample.api.md"), "utf8")).toContain(
+      "getContent(): string;",
+    );
+    writeFileSync(
+      join(pkg, "dist/index.d.ts"),
+      base.replace("getContent(): string", "getContent(): number"),
+    );
+    const errors: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args) => {
+      errors.push(args.join(" "));
+    });
+    expect(run({ root })).toBe(false);
+    expect(errors.join("\n")).toContain("+    getContent(): number;");
+  });
+
+  it("fails on a report no export produces, and update removes it", () => {
+    const pkg = fixture(ORIGINAL);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(run({ update: true, root })).toBe(true);
+    const orphan = join(pkg, "etc/sample.removed.api.md");
+    writeFileSync(orphan, "old report\n");
+    const errors: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args) => {
+      errors.push(args.join(" "));
+    });
+    expect(run({ root })).toBe(false);
+    expect(errors.join("\n")).toContain(
+      "sample.removed.api.md belongs to no export any more",
+    );
+    expect(run({ update: true, root })).toBe(true);
+    expect(existsSync(orphan)).toBe(false);
+    expect(existsSync(join(pkg, "etc/sample.api.md"))).toBe(true);
+    expect(run({ root })).toBe(true);
+  });
+
+  it("keeps a package's other reports when filtering by one report", () => {
+    const pkg = fixture(ORIGINAL);
+    const manifestPath = join(pkg, "package.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    manifest.exports["./extra"] = {
+      types: "./dist/index.d.ts",
+      import: "./dist/index.js",
+    };
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(run({ update: true, root })).toBe(true);
+    expect(run({ update: true, root, filter: "sample.extra" })).toBe(true);
+    expect(existsSync(join(pkg, "etc/sample.api.md"))).toBe(true);
+    expect(existsSync(join(pkg, "etc/sample.extra.api.md"))).toBe(true);
+  });
+
   it("fails when an entry's declarations were never built", () => {
     const pkg = fixture(ORIGINAL);
     rmSync(join(pkg, "dist/index.d.ts"));

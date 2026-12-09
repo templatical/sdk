@@ -18,6 +18,44 @@ import { ThrottledError } from '@templatical/types';
 import { TranslationRequest } from '@templatical/types';
 import { TranslationResult } from '@templatical/types';
 
+// @public (undocumented)
+type AiAltTextBody = Omit<AiAltTextRequest, "templateId" | "sessionId">;
+
+// @public
+interface AiAppliedEvent extends AiAppliedBatch {
+    // (undocumented)
+    type: "applied";
+}
+
+// @public
+type AiDoneEvent = {
+    type: "done";
+} & ({
+    messageId: string | null;
+    html?: never;
+    alt?: never;
+} | {
+    html: string;
+    messageId?: never;
+    alt?: never;
+} | {
+    alt: string;
+    messageId?: never;
+    html?: never;
+});
+
+// @public
+interface AiErrorEvent {
+    // (undocumented)
+    [detail: string]: unknown;
+    // (undocumented)
+    code: string;
+    // (undocumented)
+    message: string;
+    // (undocumented)
+    type: "error";
+}
+
 // @public
 export function aiErrorEvent(error: unknown): AiErrorEvent;
 
@@ -40,6 +78,38 @@ export interface AiEventStreamOptions {
     pingMs?: number;
     // (undocumented)
     signal?: AbortSignal;
+}
+
+// @public (undocumented)
+interface AiFixFindingBody {
+    // (undocumented)
+    content: TemplateContent;
+    // (undocumented)
+    finding: AiFixFinding;
+    // (undocumented)
+    locale?: string | null;
+    // (undocumented)
+    mergeTags: AiMergeTags;
+    // (undocumented)
+    revision: number | null;
+}
+
+// @public (undocumented)
+interface AiGenerateBody {
+    // (undocumented)
+    attachments: AiChatAttachment[];
+    // (undocumented)
+    content: TemplateContent;
+    // (undocumented)
+    locale?: string | null;
+    // (undocumented)
+    mergeTags: AiMergeTags;
+    // (undocumented)
+    message: string;
+    // (undocumented)
+    revision: number | null;
+    // (undocumented)
+    selectedBlockId: string | null;
 }
 
 // @public
@@ -108,6 +178,38 @@ export interface AiModelToolCall {
 }
 
 // @public
+interface AiOperationsEvent {
+    // (undocumented)
+    ops: Operation[];
+    // (undocumented)
+    type: "operations";
+}
+
+// @public (undocumented)
+interface AiRewriteBody {
+    // (undocumented)
+    html: string;
+    // (undocumented)
+    instruction: string | null;
+    // (undocumented)
+    language: string | null;
+    // (undocumented)
+    locale?: string | null;
+    // (undocumented)
+    mergeTags: AiMergeTags;
+    // (undocumented)
+    preset: AiRewritePreset | null;
+}
+
+// @public
+interface AiTextEvent {
+    // (undocumented)
+    text: string;
+    // (undocumented)
+    type: "text";
+}
+
+// @public
 export interface AiToolDefinition {
     // (undocumented)
     description: string;
@@ -125,6 +227,9 @@ export interface AiUsage {
     // (undocumented)
     outputTokens: number;
 }
+
+// @public (undocumented)
+type AiWireEvent = AiTextEvent | AiOperationsEvent | AiAppliedEvent | AiDoneEvent | AiErrorEvent;
 
 // @public (undocumented)
 export type AiWireRequest = Base & ({
@@ -159,6 +264,13 @@ export type AiWireRequest = Base & ({
 
 // @public
 export const applyOperationsTool: AiToolDefinition;
+
+// @public (undocumented)
+interface Base {
+    sessionId: string | null;
+    // (undocumented)
+    template: string;
+}
 
 // @public
 export function buildAltTextRepairRequest(built: {

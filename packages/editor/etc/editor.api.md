@@ -5,6 +5,34 @@
 ```ts
 
 // @public
+interface AccessibilityLintOptions {
+    // (undocumented)
+    rules?: RuleOverrides;
+    // (undocumented)
+    thresholds?: Partial<LintThresholds>;
+}
+
+// @public
+interface AddBlockOperation {
+    // (undocumented)
+    after: string | null;
+    block: Block;
+    // (undocumented)
+    op: "addBlock";
+    // (undocumented)
+    parent: BlockParent;
+}
+
+// @public (undocumented)
+interface AddLocaleOperation {
+    // (undocumented)
+    locale: string;
+    // (undocumented)
+    op: "addLocale";
+    position?: number;
+}
+
+// @public
 export const AI_ALT_TEXT_RULES: readonly ["a11y.img-missing-alt", "a11y.img-alt-is-filename", "a11y.img-alt-too-long", "a11y.img-linked-no-context"];
 
 // @public
@@ -109,12 +137,27 @@ export interface AiFixRequest extends AiRequestBase {
 }
 
 // @public
+interface AiMergeTag {
+    // (undocumented)
+    description?: string;
+    // (undocumented)
+    group?: string;
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    value: string;
+}
+
+// @public
 export interface AiMergeTags {
     // (undocumented)
     syntax: AiMergeTagSyntax;
     // (undocumented)
     tags: AiMergeTag[];
 }
+
+// @public
+type AiMergeTagSyntax = SyntaxPresetName | "custom";
 
 // @public
 export interface AiMessageBatch {
@@ -125,6 +168,9 @@ export interface AiMessageBatch {
     // (undocumented)
     revision: number | null;
 }
+
+// @public (undocumented)
+type AiMessageKind = "chat" | "fix";
 
 // @public
 export type AiOperationsResult = {
@@ -197,6 +243,14 @@ export interface AiRequestBase {
 }
 
 // @public (undocumented)
+interface AiRewriteHandlers {
+    onText(text: string): void;
+}
+
+// @public (undocumented)
+type AiRewritePreset = "shorten" | "expand" | "friendlier" | "formal" | "fixGrammar" | "translate";
+
+// @public (undocumented)
 export interface AiRewriteRequest extends AiRequestBase {
     html: string;
     instruction: string | null;
@@ -223,6 +277,49 @@ export interface AiTurnResult {
 
 // @public
 export function applyLayout(layout: TemplateContent, content: TemplateContent): TemplateContent;
+
+// @public
+interface BackgroundImage {
+    naturalHeight?: number;
+    naturalWidth?: number;
+    // (undocumented)
+    position: {
+        x: BackgroundPositionX;
+        y: BackgroundPositionY;
+    };
+    repeat: boolean;
+    // (undocumented)
+    size: BackgroundSize;
+    // (undocumented)
+    url: string;
+}
+
+// @public (undocumented)
+type BackgroundPositionX = "left" | "center" | "right";
+
+// @public (undocumented)
+type BackgroundPositionY = "top" | "center" | "bottom";
+
+// @public
+type BackgroundSize = "cover" | "contain" | "auto";
+
+// @public (undocumented)
+interface BaseBlock {
+    // (undocumented)
+    displayCondition?: DisplayCondition;
+    // (undocumented)
+    id: string;
+    l10n?: Record<string, BlockLocaleLayer>;
+    // (undocumented)
+    styles: BlockStyles;
+    // (undocumented)
+    type: string;
+    // (undocumented)
+    visibility?: BlockVisibility;
+}
+
+// @public (undocumented)
+type Block = SectionBlock | TitleBlock | ParagraphBlock | ImageBlock | ButtonBlock | DividerBlock | VideoBlock | SocialIconsBlock | SpacerBlock | HtmlBlock | MenuBlock | TableBlock | CountdownBlock | CustomBlock | SlotBlock | WrapperBlock;
 
 // @public (undocumented)
 export interface BlockDefaults {
@@ -252,6 +349,16 @@ export interface BlockDefaults {
     title?: BlockDefaultsFor<TitleBlock>;
     // (undocumented)
     video?: BlockDefaultsFor<VideoBlock>;
+}
+
+// @public (undocumented)
+type BlockDefaultsFor<T> = Partial<Omit<T, "id" | "type">>;
+
+// @public
+interface BlockLocaleLayer {
+    hidden?: true;
+    set?: Record<string, unknown>;
+    text?: Record<string, LocalizedText>;
 }
 
 // @public
@@ -284,6 +391,93 @@ export type BlockParent = null | {
 } | {
     wrapperId: string;
 };
+
+// @public (undocumented)
+interface BlockStyles {
+    // (undocumented)
+    backgroundColor?: string;
+    // (undocumented)
+    padding: SpacingValue;
+}
+
+// @public (undocumented)
+interface BlockVisibility {
+    // (undocumented)
+    desktop: boolean;
+    // (undocumented)
+    mobile: boolean;
+}
+
+// @public (undocumented)
+type BorderCorner = "topLeft" | "topRight" | "bottomRight" | "bottomLeft";
+
+// @public
+type BorderRadiusValue = number | CornerRadius;
+
+// @public
+interface BorderSideValue {
+    // (undocumented)
+    color: string;
+    // (undocumented)
+    style: BorderStyle;
+    width: number;
+}
+
+// @public (undocumented)
+type BorderStyle = "solid" | "dashed" | "dotted";
+
+// @public
+interface BorderValue {
+    // (undocumented)
+    bottom: BorderSideValue;
+    // (undocumented)
+    left: BorderSideValue;
+    // (undocumented)
+    right: BorderSideValue;
+    // (undocumented)
+    top: BorderSideValue;
+}
+
+// @public
+interface BuiltInSocialIcon {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    platform: BuiltInSocialPlatform;
+    // (undocumented)
+    url: string;
+}
+
+// @public
+type BuiltInSocialPlatform = Exclude<SocialPlatform, "custom">;
+
+// @public (undocumented)
+interface ButtonBlock extends BaseBlock {
+    align: "left" | "center" | "right";
+    // (undocumented)
+    backgroundColor: string;
+    border?: BorderValue;
+    borderRadius: BorderRadiusValue;
+    // (undocumented)
+    buttonPadding: SpacingValue;
+    // (undocumented)
+    fontFamily?: string;
+    // (undocumented)
+    fontSize: number;
+    fontWeight?: "regular" | "medium" | "bold";
+    lineHeight?: number;
+    // (undocumented)
+    openInNewTab?: boolean;
+    // (undocumented)
+    text: string;
+    // (undocumented)
+    textColor: string;
+    // (undocumented)
+    type: "button";
+    // (undocumented)
+    url: string;
+    width?: number | "full" | PercentWidth;
+}
 
 // @public
 export interface CollaborationActor {
@@ -372,11 +566,69 @@ export interface ColorsConfig {
     presets?: string[];
 }
 
+// @public (undocumented)
+type ColumnLayout = "1" | "2" | "3" | "4" | "2-1" | "1-2" | "3-1" | "1-3" | "1-2-1";
+
+// @public
+interface Comment_2 {
+    // (undocumented)
+    author: CommentAuthor;
+    blockId?: string | null;
+    // (undocumented)
+    body: string;
+    createdAt: string;
+    id: string;
+    locale?: string | null;
+    parentId?: string | null;
+    replies?: Comment_2[];
+    resolvedAt?: string | null;
+    resolvedBy?: CommentAuthor | null;
+    updatedAt?: string;
+}
+
+// @public
+interface CommentAuthor {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    name: string;
+}
+
+// @public
+type CommentChange = {
+    type: "created";
+    comment: Comment_2;
+} | {
+    type: "updated";
+    comment: Comment_2;
+} | {
+    type: "deleted";
+    commentId: string;
+    parentId?: string | null;
+};
+
 // @public
 export interface CommentEventMeta {
     // (undocumented)
     origin: "local" | "remote";
 }
+
+// @public
+interface CommentInput {
+    blockId?: string;
+    // (undocumented)
+    body: string;
+    locale?: string;
+    parentId?: string;
+}
+
+// @public
+type CommentPatch = Partial<{
+    body: string;
+}>;
+
+// @public
+interface CommentsListParams {}
 
 // @public
 export interface CommentsOptions {
@@ -389,6 +641,86 @@ export interface CommentsOptions {
     onUnresolved?: (comment: Comment_2, meta: CommentEventMeta) => void;
     // (undocumented)
     onUpdated?: (comment: Comment_2, meta: CommentEventMeta) => void;
+}
+
+// @public
+interface CommentsProvider extends CommentsOptions {
+    create: false | ((templateId: string, input: CommentInput) => Promise<Comment_2>);
+    delete: false | ((templateId: string, commentId: string) => Promise<void>);
+    list(templateId: string, params?: CommentsListParams): Promise<Comment_2[]>;
+    setResolved: false | ((templateId: string, commentId: string, resolved: boolean) => Promise<Comment_2>);
+    subscribe?: (templateId: string, onChange: (change: CommentChange) => void) => () => void;
+    update: false | ((templateId: string, commentId: string, patch: CommentPatch) => Promise<Comment_2>);
+}
+
+// @public (undocumented)
+interface CompatibilityLintOptions {
+    // (undocumented)
+    rules?: RuleOverrides;
+    // (undocumented)
+    thresholds?: Partial<CompatibilityThresholds>;
+}
+
+// @public (undocumented)
+interface CompatibilityThresholds {
+    // (undocumented)
+    maxHtmlBytes: number;
+}
+
+// @public
+type ContentDirection = "ltr" | "rtl";
+
+// @public
+type CornerRadius = Record<BorderCorner, number>;
+
+// @public
+interface CountdownBlock extends BaseBlock {
+    // (undocumented)
+    backgroundColor: string;
+    // (undocumented)
+    digitColor: string;
+    // (undocumented)
+    digitFontSize: number;
+    // (undocumented)
+    expiredImageUrl: string;
+    // (undocumented)
+    expiredMessage: string;
+    // (undocumented)
+    fontFamily?: string;
+    // (undocumented)
+    hideOnExpiry: boolean;
+    // (undocumented)
+    labelColor: string;
+    // (undocumented)
+    labelDays: string;
+    // (undocumented)
+    labelFontSize: number;
+    // (undocumented)
+    labelHours: string;
+    // (undocumented)
+    labelMinutes: string;
+    // (undocumented)
+    labelSeconds: string;
+    // (undocumented)
+    separator: ":" | "-" | " ";
+    // (undocumented)
+    showDays: boolean;
+    // (undocumented)
+    showHours: boolean;
+    // (undocumented)
+    showMinutes: boolean;
+    // (undocumented)
+    showSeconds: boolean;
+    targetDate: string;
+    timezone: string;
+    // (undocumented)
+    type: "countdown";
+}
+
+// @public
+interface CountdownProvider {
+    // (undocumented)
+    imageUrl(block: CountdownBlock): string;
 }
 
 // @public (undocumented)
@@ -408,6 +740,37 @@ export function createSlotBlock(): SlotBlock;
 
 // @public
 export function createWrapperBlock(partial?: Partial<WrapperBlock>): WrapperBlock;
+
+// @public (undocumented)
+interface CustomBlock extends BaseBlock {
+    // (undocumented)
+    customType: string;
+    // (undocumented)
+    dataSourceFetched?: boolean;
+    // (undocumented)
+    fieldValues: Record<string, unknown>;
+    // (undocumented)
+    renderedHtml?: string;
+    renderedStylesheet?: string;
+    // (undocumented)
+    type: "custom";
+}
+
+// @public (undocumented)
+interface CustomBlockBooleanField extends CustomBlockFieldBase {
+    // (undocumented)
+    default?: boolean;
+    // (undocumented)
+    type: "boolean";
+}
+
+// @public
+interface CustomBlockColorField extends CustomBlockFieldBase, Pick<ColorsConfig, "presets" | "allowCustom"> {
+    // (undocumented)
+    default?: string;
+    // (undocumented)
+    type: "color";
+}
 
 // @public (undocumented)
 export interface CustomBlockDefinition {
@@ -430,6 +793,85 @@ export interface CustomBlockDefinition {
 }
 
 // @public (undocumented)
+type CustomBlockField = CustomBlockTextField | CustomBlockTextareaField | CustomBlockImageField | CustomBlockColorField | CustomBlockNumberField | CustomBlockSelectField | CustomBlockBooleanField | CustomBlockRepeatableField;
+
+// @public (undocumented)
+interface CustomBlockFieldBase {
+    // (undocumented)
+    key: string;
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    placeholder?: string;
+    // (undocumented)
+    readOnly?: boolean;
+    // (undocumented)
+    required?: boolean;
+}
+
+// @public (undocumented)
+interface CustomBlockImageField extends CustomBlockFieldBase {
+    // (undocumented)
+    default?: string;
+    // (undocumented)
+    type: "image";
+}
+
+// @public (undocumented)
+interface CustomBlockNumberField extends CustomBlockFieldBase {
+    // (undocumented)
+    default?: number;
+    // (undocumented)
+    max?: number;
+    // (undocumented)
+    min?: number;
+    // (undocumented)
+    step?: number;
+    // (undocumented)
+    type: "number";
+}
+
+// @public (undocumented)
+interface CustomBlockRepeatableField extends CustomBlockFieldBase {
+    // (undocumented)
+    default?: Record<string, unknown>[];
+    // (undocumented)
+    fields: Exclude<CustomBlockField, CustomBlockRepeatableField>[];
+    // (undocumented)
+    maxItems?: number;
+    // (undocumented)
+    minItems?: number;
+    // (undocumented)
+    type: "repeatable";
+}
+
+// @public (undocumented)
+interface CustomBlockSelectField extends CustomBlockFieldBase {
+    // (undocumented)
+    default?: string;
+    // (undocumented)
+    options: SelectOption[];
+    // (undocumented)
+    type: "select";
+}
+
+// @public (undocumented)
+interface CustomBlockTextareaField extends CustomBlockFieldBase {
+    // (undocumented)
+    default?: string;
+    // (undocumented)
+    type: "textarea";
+}
+
+// @public (undocumented)
+interface CustomBlockTextField extends CustomBlockFieldBase {
+    // (undocumented)
+    default?: string;
+    // (undocumented)
+    type: "text";
+}
+
+// @public (undocumented)
 export interface CustomFont {
     // (undocumented)
     fallback?: string;
@@ -437,6 +879,74 @@ export interface CustomFont {
     name: string;
     // (undocumented)
     url: string;
+}
+
+// @public
+interface CustomSocialIcon {
+    alt?: string;
+    // (undocumented)
+    id: string;
+    imageUrl: string;
+    // (undocumented)
+    platform: "custom";
+    // (undocumented)
+    url: string;
+}
+
+// @public (undocumented)
+interface DataSourceConfig {
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    onFetch: (context: DataSourceFetchContext) => Promise<Record<string, unknown> | null>;
+}
+
+// @public (undocumented)
+interface DataSourceFetchContext {
+    // (undocumented)
+    blockId: string;
+    // (undocumented)
+    fieldValues: Record<string, unknown>;
+}
+
+// @public
+interface DeleteBlockOperation {
+    // (undocumented)
+    blockId: string;
+    expect?: {
+        block: Block;
+    };
+    // (undocumented)
+    op: "deleteBlock";
+}
+
+// @public (undocumented)
+interface DeliverabilityLintOptions {
+    // (undocumented)
+    rules?: RuleOverrides;
+    shortenerHosts?: string[];
+    // (undocumented)
+    thresholds?: Partial<DeliverabilityThresholds>;
+}
+
+// @public (undocumented)
+interface DeliverabilityThresholds {
+    minTextLength: number;
+}
+
+// @public
+interface DisplayCondition {
+    // (undocumented)
+    after: string;
+    // (undocumented)
+    before: string;
+    data?: unknown;
+    // (undocumented)
+    description?: string;
+    // (undocumented)
+    group?: string;
+    // (undocumented)
+    label: string;
 }
 
 // @public
@@ -450,6 +960,28 @@ export interface DisplayConditionsConfig {
     allowCustom?: boolean;
     conditions?: DisplayCondition[];
     onRequest?: (context: DisplayConditionRequestContext) => Promise<DisplayCondition | null>;
+}
+
+// @public (undocumented)
+interface DividerBlock extends BaseBlock {
+    // (undocumented)
+    color: string;
+    // (undocumented)
+    lineStyle: "solid" | "dashed" | "dotted";
+    // (undocumented)
+    thickness: number;
+    // (undocumented)
+    type: "divider";
+    width: number | "full" | DividerPercentWidth;
+}
+
+// @public
+type DividerPercentWidth = PercentWidth;
+
+// @public
+interface EditorUser {
+    id: string;
+    name: string;
 }
 
 // @public (undocumented)
@@ -487,10 +1019,53 @@ export interface HeaderOptions {
     viewportToggle?: boolean;
 }
 
+// @public (undocumented)
+type HeadingLevel = 1 | 2 | 3 | 4;
+
+// @public
+type HeroVerticalAlign = "top" | "middle" | "bottom";
+
+// @public (undocumented)
+interface HtmlBlock extends BaseBlock {
+    // (undocumented)
+    content: string;
+    // (undocumented)
+    type: "html";
+}
+
 // @public
 export type HtmlBlockPreviewConfig = boolean | {
     enabled: boolean;
 };
+
+// @public (undocumented)
+interface ImageBlock extends BaseBlock {
+    // (undocumented)
+    align: "left" | "center" | "right";
+    // (undocumented)
+    alt: string;
+    border?: BorderValue;
+    borderRadius?: BorderRadiusValue;
+    // (undocumented)
+    decorative?: boolean;
+    fluidOnMobile?: boolean;
+    height?: number;
+    // (undocumented)
+    linkOpenInNewTab?: boolean;
+    // (undocumented)
+    linkUrl?: string;
+    // (undocumented)
+    naturalHeight?: number;
+    naturalWidth?: number;
+    // (undocumented)
+    placeholderUrl?: string;
+    // (undocumented)
+    src: string;
+    // (undocumented)
+    type: "image";
+    // (undocumented)
+    width: number | "full";
+}
 
 // @public (undocumented)
 export function init(config: TemplaticalEditorConfig): Promise<TemplaticalEditor>;
@@ -506,6 +1081,62 @@ export function isWrapper(block: Block): block is WrapperBlock;
 
 // @public
 export function layoutWrapsSlot(layout: TemplateContent): boolean;
+
+// @public
+interface LinksLintOptions {
+    nonProductionHosts?: string[];
+    // (undocumented)
+    rules?: RuleOverrides;
+}
+
+// @public (undocumented)
+interface LintOptions {
+    accessibility?: false | AccessibilityLintOptions;
+    compatibility?: false | CompatibilityLintOptions;
+    contentLocale?: string;
+    customBlocks?: CustomBlockDefinition[];
+    deliverability?: false | DeliverabilityLintOptions;
+    disabled?: boolean;
+    links?: false | LinksLintOptions;
+    locale?: string;
+    localization?: false | LocalizationLintOptions;
+    mergeTagSyntax?: SyntaxPresetName | SyntaxPreset;
+    structure?: false | StructureLintOptions;
+}
+
+// @public (undocumented)
+interface LintThresholds {
+    // (undocumented)
+    allCapsMinLength: number;
+    // (undocumented)
+    altMaxLength: number;
+    // (undocumented)
+    minFontSize: number;
+    // (undocumented)
+    minTouchTargetPx: number;
+}
+
+// @public (undocumented)
+interface LocaleLayerExpect {
+    // (undocumented)
+    hidden?: boolean;
+    set?: Record<string, unknown>;
+    // (undocumented)
+    text?: Record<string, LocalizedText | null>;
+}
+
+// @public (undocumented)
+interface LocalizationLintOptions {
+    // (undocumented)
+    rules?: RuleOverrides;
+}
+
+// @public
+interface LocalizedText {
+    sourceHash: string;
+    // (undocumented)
+    value: string;
+}
 
 // @public (undocumented)
 export interface LocalStorageMediaProviderOptions {
@@ -572,6 +1203,83 @@ export interface MediaAsset {
 }
 
 // @public
+interface MediaAssetPatch {
+    // (undocumented)
+    alt?: string;
+    // (undocumented)
+    filename?: string;
+}
+
+// @public
+type MediaCategory = "images" | "documents" | "videos" | "audio";
+
+// @public
+interface MediaCreateInput {
+    // (undocumented)
+    alt?: string;
+    // (undocumented)
+    file: File;
+    // (undocumented)
+    filename?: string;
+    // (undocumented)
+    folderId?: string | null;
+    // (undocumented)
+    templateId?: string;
+}
+
+// @public
+interface MediaFolder {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    name: string;
+    parentId?: string | null;
+}
+
+// @public
+interface MediaFolderInput {
+    // (undocumented)
+    name: string;
+    // (undocumented)
+    parentId?: string | null;
+}
+
+// @public
+interface MediaFoldersProvider {
+    // (undocumented)
+    create: false | ((input: MediaFolderInput) => Promise<MediaFolder>);
+    // (undocumented)
+    delete: false | ((id: string) => Promise<void>);
+    list(): Promise<MediaFolder[]>;
+    move: false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
+    // (undocumented)
+    update: false | ((id: string, patch: {
+        name: string;
+    }) => Promise<MediaFolder>);
+}
+
+// @public
+interface MediaListPage {
+    // (undocumented)
+    items: MediaAsset[];
+    // (undocumented)
+    nextCursor?: string;
+}
+
+// @public
+interface MediaListParams {
+    // (undocumented)
+    category?: MediaCategory;
+    // (undocumented)
+    cursor?: string;
+    // (undocumented)
+    folderId?: string | null;
+    // (undocumented)
+    search?: string;
+    templateId?: string;
+}
+
+// @public
 export interface MediaOptions {
     maxFileSize?: number;
     // (undocumented)
@@ -604,6 +1312,92 @@ export interface MediaRequestContext {
 }
 
 // @public (undocumented)
+interface MediaResult {
+    // (undocumented)
+    alt?: string;
+    // (undocumented)
+    height?: number;
+    // (undocumented)
+    url: string;
+    width?: number;
+}
+
+// @public
+interface MediaStorageInfo {
+    // (undocumented)
+    limitBytes: number;
+    // (undocumented)
+    usedBytes: number;
+}
+
+// @public
+interface MediaUsageInfo {
+    // (undocumented)
+    templateCount: number;
+    // (undocumented)
+    templateNames: string[];
+}
+
+// @public (undocumented)
+interface MenuBlock extends BaseBlock {
+    color?: string;
+    // (undocumented)
+    fontFamily?: string;
+    // (undocumented)
+    fontSize: number;
+    // (undocumented)
+    items: MenuItemData[];
+    // (undocumented)
+    linkColor?: string;
+    // (undocumented)
+    separator: string;
+    // (undocumented)
+    separatorColor: string;
+    // (undocumented)
+    spacing: number;
+    // (undocumented)
+    textAlign: "left" | "center" | "right";
+    // (undocumented)
+    type: "menu";
+}
+
+// @public (undocumented)
+interface MenuItemData {
+    // (undocumented)
+    bold: boolean;
+    // (undocumented)
+    color?: string;
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    openInNewTab: boolean;
+    // (undocumented)
+    text: string;
+    // (undocumented)
+    underline: boolean;
+    // (undocumented)
+    url: string;
+}
+
+// @public (undocumented)
+interface MergeTag {
+    description?: string;
+    group?: string;
+    // (undocumented)
+    label: string;
+    sample?: string;
+    // (undocumented)
+    value: string;
+}
+
+// @public
+interface MergeTagRequestContext {
+    current?: MergeTag;
+    // (undocumented)
+    reason: "insert" | "edit";
+}
+
+// @public (undocumented)
 export interface MergeTagsConfig {
     autocomplete?: boolean;
     onRequest?: (context?: MergeTagRequestContext) => Promise<MergeTag | null>;
@@ -612,6 +1406,22 @@ export interface MergeTagsConfig {
     syntax?: SyntaxPresetName | SyntaxPreset;
     // (undocumented)
     tags?: MergeTag[];
+}
+
+// @public
+interface MoveBlockOperation {
+    // (undocumented)
+    after: string | null;
+    // (undocumented)
+    blockId: string;
+    expect?: {
+        parent: BlockParent;
+        after: string | null;
+    };
+    // (undocumented)
+    op: "moveBlock";
+    // (undocumented)
+    parent: BlockParent;
 }
 
 // @public
@@ -629,6 +1439,9 @@ export interface OperationBatch {
 }
 
 // @public
+type OperationErrorCode = "block_exists" | "block_missing" | "anchor_missing" | "precondition_failed" | "lock_held" | "locked_by_others" | "invalid_operation";
+
+// @public
 export type OperationsAfterResult = {
     revision: number;
     batches: RevisionedBatch[];
@@ -636,6 +1449,18 @@ export type OperationsAfterResult = {
     revision: number;
     resync: true;
 };
+
+// @public (undocumented)
+interface ParagraphBlock extends BaseBlock {
+    // (undocumented)
+    content: string;
+    paragraphSpacing?: number;
+    // (undocumented)
+    type: "paragraph";
+}
+
+// @public
+type PercentWidth = `${number}%`;
 
 // @public
 export interface PreviewResolveContext {
@@ -650,6 +1475,18 @@ export type PreviewResolveTrigger = "open" | "refresh" | "recipient" | "locale";
 
 // @public
 export type PreviewSurface = "preview" | "test-email";
+
+// @public (undocumented)
+interface RemoveLocaleOperation {
+    expect?: {
+        blocks: Record<string, BlockLocaleLayer>;
+        settings?: SettingsLocaleLayer;
+    };
+    // (undocumented)
+    locale: string;
+    // (undocumented)
+    op: "removeLocale";
+}
 
 // @public
 export interface RenderPayload {
@@ -688,6 +1525,9 @@ export interface RevisionedBatch {
 }
 
 // @public
+type RuleOverrides = Record<string, Severity>;
+
+// @public
 export interface SavedBlock {
     // (undocumented)
     canDelete?: boolean;
@@ -704,9 +1544,28 @@ export interface SavedBlock {
 }
 
 // @public
+interface SavedBlockInput {
+    // (undocumented)
+    category?: string;
+    // (undocumented)
+    content: Block[];
+    // (undocumented)
+    name: string;
+    schemaVersion: number;
+}
+
+// @public
 export interface SavedBlockInsertMeta {
     blockIds: string[];
 }
+
+// @public
+type SavedBlockPatch = Partial<{
+    name: string;
+    content: Block[];
+    schemaVersion: number;
+    category: string;
+}>;
 
 // @public
 export interface SavedBlocksListParams {
@@ -733,6 +1592,195 @@ export interface SavedBlocksProvider extends SavedBlocksOptions {
 
 // @public
 export type SdkErrorCode = "limit_reached" | "feature_unavailable" | "not_found" | "content_too_large" | "rate_limited" | "ai_turn_running" | "ai_output_invalid" | "ai_provider_error" | "unknown_locale" | (string & {});
+
+// @public (undocumented)
+interface SectionBlock extends BaseBlock {
+    backgroundImage?: BackgroundImage;
+    border?: BorderValue;
+    borderRadius?: BorderRadiusValue;
+    // (undocumented)
+    children: Block[][];
+    // (undocumented)
+    columns: ColumnLayout;
+    columnWidths?: number[];
+    hero?: SectionHero;
+    stackOnMobile?: boolean;
+    // (undocumented)
+    type: "section";
+    wrapper?: SectionWrapper;
+}
+
+// @public
+interface SectionHero {
+    height: "image" | number;
+    // (undocumented)
+    verticalAlign: HeroVerticalAlign;
+}
+
+// @public
+interface SectionWrapper {
+    // (undocumented)
+    backgroundColor?: string;
+    backgroundImage?: BackgroundImage;
+    borderRadius?: BorderRadiusValue;
+    fullWidth?: boolean;
+    // (undocumented)
+    padding?: SpacingValue;
+}
+
+// @public (undocumented)
+interface SelectOption {
+    // (undocumented)
+    label: string;
+    // (undocumented)
+    value: string;
+}
+
+// @public
+interface SetContentOperation {
+    content: Omit<TemplateContent, "schemaVersion"> & {
+        schemaVersion?: number;
+    };
+    // (undocumented)
+    op: "setContent";
+}
+
+// @public (undocumented)
+interface SetDefaultLocaleOperation {
+    customTextFields?: Record<string, string[]>;
+    locale: string;
+    // (undocumented)
+    op: "setDefaultLocale";
+}
+
+// @public
+interface SettingsLocaleLayer {
+    // (undocumented)
+    set?: Record<string, unknown>;
+    // (undocumented)
+    text?: Record<string, LocalizedText>;
+}
+
+// @public (undocumented)
+type Severity = "error" | "warning" | "info" | "off";
+
+// @public
+interface SlotBlock extends BaseBlock {
+    // (undocumented)
+    type: "slot";
+}
+
+// @public
+type SocialIcon = BuiltInSocialIcon | CustomSocialIcon;
+
+// @public (undocumented)
+interface SocialIconsBlock extends BaseBlock {
+    // (undocumented)
+    align: "left" | "center" | "right";
+    // (undocumented)
+    icons: SocialIcon[];
+    // (undocumented)
+    iconSize: SocialIconSize;
+    // (undocumented)
+    iconStyle: SocialIconStyle;
+    iconTone?: SocialIconTone;
+    // (undocumented)
+    spacing: number;
+    // (undocumented)
+    type: "social";
+}
+
+// @public (undocumented)
+type SocialIconSize = "small" | "medium" | "large";
+
+// @public
+type SocialIconStyle = "solid" | "outlined" | "rounded" | "square" | "circle" | "plain";
+
+// @public
+type SocialIconTone = "brand" | "dark" | "light";
+
+// @public (undocumented)
+type SocialPlatform = "facebook" | "twitter" | "instagram" | "linkedin" | "xing" | "youtube" | "tiktok" | "pinterest" | "email" | "whatsapp" | "telegram" | "discord" | "snapchat" | "reddit" | "github" | "dribbble" | "behance" | "website" | "custom";
+
+// @public (undocumented)
+interface SpacerBlock extends BaseBlock {
+    // (undocumented)
+    height: number;
+    // (undocumented)
+    type: "spacer";
+}
+
+// @public (undocumented)
+interface SpacingValue {
+    // (undocumented)
+    bottom: number;
+    // (undocumented)
+    left: number;
+    // (undocumented)
+    right: number;
+    // (undocumented)
+    top: number;
+}
+
+// @public
+interface StructureLintOptions {
+    // (undocumented)
+    rules?: RuleOverrides;
+}
+
+// @public (undocumented)
+interface SyntaxPreset {
+    closer?: string;
+    // (undocumented)
+    logic: RegExp;
+    opener?: string;
+    // (undocumented)
+    value: RegExp;
+}
+
+// @public (undocumented)
+type SyntaxPresetName = "liquid" | "handlebars" | "mailchimp" | "ampscript";
+
+// @public (undocumented)
+interface TableBlock extends BaseBlock {
+    // (undocumented)
+    borderColor: string;
+    // (undocumented)
+    borderWidth: number;
+    // (undocumented)
+    cellPadding: number;
+    color?: string;
+    // (undocumented)
+    fontFamily?: string;
+    // (undocumented)
+    fontSize: number;
+    // (undocumented)
+    hasHeaderRow: boolean;
+    // (undocumented)
+    headerBackgroundColor?: string;
+    // (undocumented)
+    rows: TableRowData[];
+    // (undocumented)
+    textAlign: "left" | "center" | "right";
+    // (undocumented)
+    type: "table";
+}
+
+// @public (undocumented)
+interface TableCellData {
+    // (undocumented)
+    content: string;
+    // (undocumented)
+    id: string;
+}
+
+// @public (undocumented)
+interface TableRowData {
+    // (undocumented)
+    cells: TableCellData[];
+    // (undocumented)
+    id: string;
+}
 
 // @public
 export interface Template {
@@ -769,6 +1817,25 @@ export type TemplatePatch = Partial<{
 export type TemplateSaveTrigger = "manual" | "autosave" | "rename" | "restore" | "api";
 
 // @public (undocumented)
+interface TemplateSettings {
+    // (undocumented)
+    backgroundColor: string;
+    direction?: ContentDirection;
+    // (undocumented)
+    fontFamily: string;
+    l10n?: Record<string, SettingsLocaleLayer>;
+    linkColor?: string;
+    linkUnderline: boolean;
+    locale: string;
+    locales?: string[];
+    // (undocumented)
+    preheaderText?: string;
+    textColor: string;
+    // (undocumented)
+    width: number;
+}
+
+// @public (undocumented)
 export interface TemplateSettingsConfig {
     fields?: boolean | Array<Exclude<keyof TemplateSettings, "locales" | "l10n">>;
 }
@@ -795,6 +1862,20 @@ export interface TemplatesProvider extends TemplatesOptions {
     save: false | ((id: string, patch: TemplatePatch) => Promise<Template>);
 }
 
+// @public
+interface TemplateVersion {
+    // (undocumented)
+    author?: {
+        id?: string;
+        name?: string;
+    };
+    content?: TemplateContent;
+    createdAt: string;
+    id: string;
+    isAutomatic?: boolean;
+    label?: string;
+}
+
 // @public (undocumented)
 export interface TemplaticalEditor extends TemplaticalEditorBase {
     create(input?: {
@@ -806,6 +1887,30 @@ export interface TemplaticalEditor extends TemplaticalEditorBase {
     load(templateId: string): Promise<Template>;
     renderCustomBlock(block: CustomBlock): Promise<string>;
     save(): Promise<Template>;
+}
+
+// @public (undocumented)
+interface TemplaticalEditorBase {
+    // (undocumented)
+    getContent(): TemplateContent;
+    // (undocumented)
+    getLocale(): string;
+    insertBlock(block: Block): string | null;
+    refreshPreview(): void;
+    // (undocumented)
+    setContent(content: TemplateContent): void;
+    // (undocumented)
+    setLocale(locale: string): void;
+    setMergeTags(tags: MergeTag[]): void;
+    // (undocumented)
+    setTheme(theme: UiTheme): void;
+    toHtml(options?: {
+        locale?: string;
+    }): Promise<string>;
+    toMjml(options?: {
+        locale?: string;
+    }): Promise<string>;
+    unmount(): void;
 }
 
 // @public (undocumented)
@@ -949,13 +2054,136 @@ export interface ThemeOverrides {
 }
 
 // @public (undocumented)
+interface TitleBlock extends BaseBlock {
+    color?: string;
+    // (undocumented)
+    content: string;
+    // (undocumented)
+    fontFamily?: string;
+    // (undocumented)
+    level: HeadingLevel;
+    // (undocumented)
+    textAlign: "left" | "center" | "right";
+    // (undocumented)
+    type: "title";
+}
+
+// @public (undocumented)
+interface TranslationField {
+    // (undocumented)
+    format: "html" | "text";
+    id: string;
+    text: string;
+}
+
+// @public
+interface TranslationProvider {
+    // (undocumented)
+    translate(request: TranslationRequest, signal: AbortSignal): Promise<TranslationResult>;
+}
+
+// @public (undocumented)
+interface TranslationRequest {
+    fields: TranslationField[];
+    // (undocumented)
+    sourceLocale: string;
+    // (undocumented)
+    targetLocale: string;
+    // (undocumented)
+    templateId: string | null;
+}
+
+// @public (undocumented)
+interface TranslationResult {
+    // (undocumented)
+    fields: {
+        id: string;
+        text: string;
+    }[];
+}
+
+// @public (undocumented)
 export type UiTheme = "light" | "dark" | "auto";
 
 // @public
 export function unmount(): void;
 
+// @public (undocumented)
+interface UpdateBlockLocaleOperation {
+    // (undocumented)
+    blockId: string;
+    // (undocumented)
+    expect?: LocaleLayerExpect;
+    // (undocumented)
+    hidden?: boolean;
+    // (undocumented)
+    locale: string;
+    // (undocumented)
+    op: "updateBlockLocale";
+    // (undocumented)
+    set?: Record<string, unknown>;
+    // (undocumented)
+    text?: Record<string, LocalizedText>;
+    // (undocumented)
+    unset?: string[];
+}
+
+// @public
+interface UpdateBlockOperation {
+    // (undocumented)
+    blockId: string;
+    expect?: Record<string, unknown>;
+    expectNoPrune?: boolean;
+    // (undocumented)
+    op: "updateBlock";
+    // (undocumented)
+    set?: Record<string, unknown>;
+    // (undocumented)
+    unset?: string[];
+}
+
+// @public (undocumented)
+interface UpdateSettingsLocaleOperation {
+    // (undocumented)
+    expect?: Omit<LocaleLayerExpect, "hidden">;
+    // (undocumented)
+    locale: string;
+    // (undocumented)
+    op: "updateSettingsLocale";
+    // (undocumented)
+    set?: Record<string, unknown>;
+    // (undocumented)
+    text?: Record<string, LocalizedText>;
+    // (undocumented)
+    unset?: string[];
+}
+
+// @public
+interface UpdateSettingsOperation {
+    expect?: Record<string, unknown>;
+    expectNoPrune?: boolean;
+    // (undocumented)
+    op: "updateSettings";
+    // (undocumented)
+    set?: Partial<TemplateSettings>;
+    // (undocumented)
+    unset?: string[];
+}
+
 // @public
 export function validateLayout(layout: TemplateContent): void;
+
+// @public
+interface VersionHistoryListParams {
+    cursor?: string;
+    limit?: number;
+}
+
+// @public
+interface VersionHistoryListResult {
+    nextCursor?: string;
+    versions: TemplateVersion[];
+}
 
 // @public
 export interface VersionHistoryOptions {
@@ -963,8 +2191,50 @@ export interface VersionHistoryOptions {
     onRestored?: (template: Template) => void;
 }
 
+// @public
+interface VersionHistoryProvider extends VersionHistoryOptions {
+    create: false | ((templateId: string, content: TemplateContent, meta?: {
+        label?: string;
+    }) => Promise<TemplateVersion>);
+    get(templateId: string, versionId: string): Promise<TemplateContent>;
+    list(templateId: string, params?: VersionHistoryListParams): Promise<VersionHistoryListResult>;
+    restore: false | ((templateId: string, versionId: string) => Promise<Template>);
+}
+
+// @public (undocumented)
+interface VideoBlock extends BaseBlock {
+    // (undocumented)
+    align: "left" | "center" | "right";
+    // (undocumented)
+    alt: string;
+    height?: number;
+    // (undocumented)
+    openInNewTab?: boolean;
+    // (undocumented)
+    placeholderUrl?: string;
+    // (undocumented)
+    thumbnailUrl: string;
+    // (undocumented)
+    type: "video";
+    // (undocumented)
+    url: string;
+    // (undocumented)
+    width: number | "full";
+}
+
 // @public (undocumented)
 export type ViewportSize = "desktop" | "mobile";
+
+// @public
+interface WrapperBlock extends BaseBlock {
+    backgroundImage?: BackgroundImage;
+    borderRadius?: number;
+    // (undocumented)
+    children: Block[];
+    fullWidth?: boolean;
+    // (undocumented)
+    type: "wrapper";
+}
 
 // (No @packageDocumentation comment for this package)
 
