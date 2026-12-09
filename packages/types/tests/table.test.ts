@@ -316,6 +316,28 @@ describe("changeTableSpan", () => {
     });
   });
 
+  it("marks a merge out of date when every candidate hash equals the merged default's", () => {
+    // "8XkcqQ" and "" share the FNV-1a hash 811c9dc5.
+    expect(sourceHash("8XkcqQ")).toBe(sourceHash(""));
+    const block = spanTable(
+      [
+        {
+          id: "r",
+          cells: [
+            { id: "a", content: "8XkcqQ" },
+            { id: "b", content: "" },
+          ],
+        },
+      ],
+      { de: { text: { "rows.r.cells.b.content": fresh("", "Hallo") } } },
+    );
+    expect(
+      changeTableSpan(block, "r", "a", "merge", "en")!.l10n!.de.text,
+    ).toEqual({
+      "rows.r.cells.a.content": { value: "8XkcqQ<br>Hallo", sourceHash: "" },
+    });
+  });
+
   it("leaves a merge of two untranslated cells untranslated", () => {
     const block = spanTable(twoCells(), { de: { text: {} } });
     const next = changeTableSpan(block, "r", "a", "merge", "en")!;

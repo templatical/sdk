@@ -282,17 +282,17 @@ function relocalizeRow(
         // A stale translation stays stale, and so does one that joins a cell
         // still showing its untranslated default: its hash must not equal
         // the merged default's. A stored stale hash can, and so can one
-        // cell's former default, but never both former defaults: they are
-        // joined into the merged default, and a stale or untranslated
-        // cell's default differs from the other's when that one is blank.
+        // cell's former default. Two different former defaults can share a
+        // 32-bit hash, so every candidate can equal it; "" then marks the
+        // entry out of date, since `sourceHash` is always 8 characters.
         sourceHash:
           stale.length === 0 && !incomplete
             ? merged
-            : [
+            : ([
                 ...stale,
                 sourceHash(baseOf(cellId)),
                 sourceHash(baseOf(mergedId)),
-              ].find((hash) => hash !== merged)!,
+              ].find((hash) => hash !== merged) ?? ""),
       };
       continue;
     }
