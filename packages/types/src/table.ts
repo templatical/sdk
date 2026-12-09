@@ -261,12 +261,22 @@ function relocalizeRow(
     const base = cell.content ?? "";
     if (cell.id === cellId && mergedId !== null) {
       const value = joinCellContents(effective(cellId), effective(mergedId));
-      if (value === base) continue;
       const merged = sourceHash(base);
       const stale = [staleHash(cellId), staleHash(mergedId)].filter(
         (hash): hash is string => hash !== null,
       );
       const incomplete = untranslated(cellId) || untranslated(mergedId);
+      // Text equal to the default still needs an entry when it joins an
+      // out-of-date translation, or only confirmed ones: without it the cell
+      // reads as untranslated. Joining an untranslated cell leaves it so.
+      if (
+        value === base &&
+        stale.length === 0 &&
+        (incomplete ||
+          (!previousText[path(cellId)] && !previousText[path(mergedId)]))
+      ) {
+        continue;
+      }
       text[path(cellId)] = {
         value,
         // A stale translation stays stale, and so does one that joins a cell

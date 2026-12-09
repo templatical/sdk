@@ -214,6 +214,115 @@ describe("changeTableSpan", () => {
     });
   });
 
+  it("keeps a confirmed translation equal to its default across successive merges", () => {
+    const rows = (): Row[] => [
+      {
+        id: "r",
+        cells: [
+          { id: "a", content: "SKU" },
+          { id: "b", content: "ID" },
+          { id: "c", content: "Price" },
+        ],
+      },
+    ];
+    const layer = {
+      de: {
+        text: {
+          "rows.r.cells.a.content": fresh("SKU", "SKU"),
+          "rows.r.cells.b.content": fresh("ID", "ID"),
+          "rows.r.cells.c.content": fresh("Price", "Preis"),
+        },
+      },
+    };
+    const expected = {
+      "rows.r.cells.a.content": fresh(
+        "SKU<br>ID<br>Price",
+        "SKU<br>ID<br>Preis",
+      ),
+    };
+    const input = spanTable(rows(), layer);
+    const snapshot = structuredClone(input);
+    const firstTwo = changeTableSpan(input, "r", "a", "merge", "en")!;
+    expect(input).toEqual(snapshot);
+    expect(firstTwo.l10n!.de.text).toEqual({
+      "rows.r.cells.a.content": fresh("SKU<br>ID", "SKU<br>ID"),
+      "rows.r.cells.c.content": fresh("Price", "Preis"),
+    });
+    expect(
+      changeTableSpan(firstTwo, "r", "a", "merge", "en")!.l10n!.de.text,
+    ).toEqual(expected);
+    const lastTwo = changeTableSpan(
+      spanTable(rows(), layer),
+      "r",
+      "b",
+      "merge",
+      "en",
+    )!;
+    expect(
+      changeTableSpan(lastTwo, "r", "a", "merge", "en")!.l10n!.de.text,
+    ).toEqual(expected);
+  });
+
+  it("keeps a stale translation stale when the merged text equals the default", () => {
+    const block = spanTable(
+      [
+        {
+          id: "r",
+          cells: [
+            { id: "a", content: "Hello" },
+            { id: "b", content: "" },
+          ],
+        },
+      ],
+      {
+        de: {
+          text: {
+            "rows.r.cells.a.content": {
+              value: "Hello",
+              sourceHash: sourceHash("Hi"),
+            },
+          },
+        },
+      },
+    );
+    expect(
+      changeTableSpan(block, "r", "a", "merge", "en")!.l10n!.de.text,
+    ).toEqual({
+      "rows.r.cells.a.content": {
+        value: "Hello",
+        sourceHash: sourceHash("Hi"),
+      },
+    });
+  });
+
+  it("keeps a stale translation stale when it joins an untranslated cell equal to the default", () => {
+    const block = spanTable(twoCells(), {
+      de: {
+        text: {
+          "rows.r.cells.a.content": {
+            value: "Price",
+            sourceHash: sourceHash("Cost"),
+          },
+        },
+      },
+    });
+    expect(
+      changeTableSpan(block, "r", "a", "merge", "en")!.l10n!.de.text,
+    ).toEqual({
+      "rows.r.cells.a.content": {
+        value: "Price<br>Total",
+        sourceHash: sourceHash("Cost"),
+      },
+    });
+  });
+
+  it("leaves a merge of two untranslated cells untranslated", () => {
+    const block = spanTable(twoCells(), { de: { text: {} } });
+    const next = changeTableSpan(block, "r", "a", "merge", "en")!;
+    expect(next.rows[0].cells[0].content).toBe("Price<br>Total");
+    expect(next.l10n?.de?.text?.["rows.r.cells.a.content"]).toBe(undefined);
+  });
+
   it("keeps a merge fresh when the untranslated side's default is blank or overridden", () => {
     const block = spanTable(
       [
