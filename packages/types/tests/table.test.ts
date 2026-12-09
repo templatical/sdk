@@ -187,12 +187,72 @@ describe("changeTableSpan", () => {
       },
       fr: {
         text: {
-          "rows.r.cells.a.content": fresh("Price<br>Total", "Price<br>Somme"),
+          // "Price" was never translated, so the merged text is out of date.
+          "rows.r.cells.a.content": {
+            value: "Price<br>Somme",
+            sourceHash: sourceHash("Price"),
+          },
         },
       },
       es: { hidden: true },
     });
     expect(block.rows[0].cells).toHaveLength(2);
+  });
+
+  it("keeps a merge fresh when a joined translation equals its default", () => {
+    const block = spanTable(twoCells(), {
+      de: {
+        text: {
+          "rows.r.cells.a.content": fresh("Price", "Preis"),
+          "rows.r.cells.b.content": fresh("Total", "Total"),
+        },
+      },
+    });
+    const next = changeTableSpan(block, "r", "a", "merge", "en")!;
+    expect(next.l10n!.de.text).toEqual({
+      "rows.r.cells.a.content": fresh("Price<br>Total", "Preis<br>Total"),
+    });
+  });
+
+  it("keeps a merge fresh when the untranslated side's default is blank or overridden", () => {
+    const block = spanTable(
+      [
+        {
+          id: "r",
+          cells: [
+            { id: "a", content: "Price" },
+            { id: "b", content: "<b></b>" },
+          ],
+        },
+        {
+          id: "r2",
+          cells: [
+            { id: "c", content: "Price" },
+            { id: "d", content: "Total" },
+          ],
+        },
+      ],
+      {
+        de: {
+          text: {
+            "rows.r.cells.a.content": fresh("Price", "Preis"),
+            "rows.r2.cells.c.content": fresh("Price", "Preis"),
+          },
+          set: { "rows.r2.cells.d": { id: "d", content: "Summe" } },
+        },
+      },
+    );
+    const merged = changeTableSpan(
+      changeTableSpan(block, "r", "a", "merge", "en")!,
+      "r2",
+      "c",
+      "merge",
+      "en",
+    )!;
+    expect(merged.l10n!.de.text).toEqual({
+      "rows.r.cells.a.content": fresh("Price", "Preis"),
+      "rows.r2.cells.c.content": fresh("Price<br>Total", "Preis<br>Summe"),
+    });
   });
 
   it("refuses to merge into a missing next cell", () => {
@@ -311,7 +371,11 @@ describe("changeTableSpan", () => {
     expect(next.l10n).toEqual({
       de: {
         text: {
-          "rows.r.cells.a.content": fresh("A<br>B", "A-de<br>B"),
+          // The override keeps "B" as the default, so it is untranslated.
+          "rows.r.cells.a.content": {
+            value: "A-de<br>B",
+            sourceHash: sourceHash("A"),
+          },
           "rows.r.cells.c.content": fresh("C", "C-de"),
         },
       },

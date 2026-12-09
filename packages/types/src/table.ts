@@ -243,6 +243,11 @@ function relocalizeRow(
       ? entry.sourceHash
       : null;
   };
+  /** Whether the cell shows its own non-blank default, untranslated. */
+  const untranslated = (id: string) =>
+    !previousText[path(id)] &&
+    !isBlankCell(baseOf(id)) &&
+    effective(id) === baseOf(id);
   for (const kind of ["text", "set"] as const) {
     for (const key of Object.keys(layer[kind] ?? {})) {
       if (key === prefix || key.startsWith(`${prefix}.`)) {
@@ -261,15 +266,17 @@ function relocalizeRow(
       const stale = [staleHash(cellId), staleHash(mergedId)].filter(
         (hash): hash is string => hash !== null,
       );
+      const incomplete = untranslated(cellId) || untranslated(mergedId);
       text[path(cellId)] = {
         value,
-        // A stale translation stays stale: its hash must not equal the
-        // merged default's. A stored stale hash can, and so can one cell's
-        // former default, but never both former defaults: they are joined
-        // into the merged default, and a stale hash differs from its own
-        // cell's default even when that default is empty.
+        // A stale translation stays stale, and so does one that joins a cell
+        // still showing its untranslated default: its hash must not equal
+        // the merged default's. A stored stale hash can, and so can one
+        // cell's former default, but never both former defaults: they are
+        // joined into the merged default, and a stale or untranslated
+        // cell's default differs from the other's when that one is blank.
         sourceHash:
-          stale.length === 0
+          stale.length === 0 && !incomplete
             ? merged
             : [
                 ...stale,
