@@ -88,6 +88,7 @@ function removeTableColumn(colIndex: number): void {
           class="tpl:flex tpl:items-center tpl:rounded-md tpl:border tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg)]"
         >
           <button
+            type="button"
             class="tpl:flex tpl:items-center tpl:justify-center tpl:px-1.5 tpl:py-1 tpl:text-[var(--tpl-text-muted)] tpl:transition-colors tpl:hover:text-[var(--tpl-primary)] tpl:disabled:opacity-30"
             :disabled="block.rows.length <= 1"
             @click="removeTableRow(block.rows[block.rows.length - 1].id)"
@@ -99,6 +100,7 @@ function removeTableColumn(colIndex: number): void {
             >{{ block.rows.length }}</span
           >
           <button
+            type="button"
             class="tpl:flex tpl:items-center tpl:justify-center tpl:px-1.5 tpl:py-1 tpl:text-[var(--tpl-text-muted)] tpl:transition-colors tpl:hover:text-[var(--tpl-primary)]"
             @click="addTableRow"
           >
@@ -114,6 +116,7 @@ function removeTableColumn(colIndex: number): void {
           class="tpl:flex tpl:items-center tpl:rounded-md tpl:border tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg)]"
         >
           <button
+            type="button"
             class="tpl:flex tpl:items-center tpl:justify-center tpl:px-1.5 tpl:py-1 tpl:text-[var(--tpl-text-muted)] tpl:transition-colors tpl:hover:text-[var(--tpl-primary)] tpl:disabled:opacity-30"
             :disabled="tableColumnCount <= 1"
             @click="removeTableColumn(tableColumnCount - 1)"
@@ -125,6 +128,7 @@ function removeTableColumn(colIndex: number): void {
             >{{ tableColumnCount }}</span
           >
           <button
+            type="button"
             class="tpl:flex tpl:items-center tpl:justify-center tpl:px-1.5 tpl:py-1 tpl:text-[var(--tpl-text-muted)] tpl:transition-colors tpl:hover:text-[var(--tpl-primary)]"
             @click="addTableColumn"
           >

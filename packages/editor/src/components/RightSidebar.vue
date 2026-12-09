@@ -115,6 +115,7 @@ watch(lintAvailable, (available) => {
     >
       <button
         id="tpl-tab-content"
+        type="button"
         role="tab"
         :aria-selected="activeTab === 'content'"
         aria-controls="tpl-tabpanel-content"
@@ -131,6 +132,7 @@ watch(lintAvailable, (available) => {
       <button
         v-if="settingsEnabled"
         id="tpl-tab-settings"
+        type="button"
         role="tab"
         :aria-selected="activeTab === 'settings'"
         aria-controls="tpl-tabpanel-settings"
@@ -147,6 +149,7 @@ watch(lintAvailable, (available) => {
       <button
         v-if="lintAvailable"
         id="tpl-tab-issues"
+        type="button"
         role="tab"
         :aria-selected="activeTab === 'issues'"
         aria-controls="tpl-tabpanel-issues"
