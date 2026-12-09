@@ -240,12 +240,31 @@ interface TableRowData {
 interface TableCellData {
   id: string;
   content: string;
+  colSpan?: number; // Ganzzahl 2–1000; fehlt er, gilt 1
 }
 ```
 
 Der `content` einer Zelle ist Inline-HTML: Text mit `<strong>`, `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, formatierten `<span>`s, Merge-Tag-Spans und `<br>` für einen Zeilenumbruch. Er enthält keine `<p>`, Listen oder Überschriften. Maskieren Sie `&`, `<` und `>` im Text: Eine Zelle mit `a & b` wird als `a &amp; b` gespeichert. Zellen, die vor 1.0 gespeichert wurden, enthielten reinen Text und werden beim Laden maskiert ([Template-Versionen](/de/api/template-versions#version-history)).
 
 Im Editor bearbeiten Sie eine Zelle per Klick mit den Inline-Steuerelementen der Absatz-Werkzeugleiste. Enter fügt einen Zeilenumbruch ein, Tab und Umschalt+Tab wechseln zur nächsten und vorherigen Zelle, Escape beendet die Bearbeitung.
+
+### Spaltenspannen {#column-spans}
+
+Eine Zelle mit `colSpan` erstreckt sich über so viele Spalten und wird als `colspan` an ihrem `<td>` oder `<th>` gerendert. Die überdeckten Zellen fehlen in der Zeile, wie in HTML, sodass die Spannen jeder Zeile zusammen die Spaltenanzahl der Tabelle ergeben: die breiteste Zeile, die `tableColumnCount(block)` aus `@templatical/types` zurückgibt. Eine Zeile, die weniger Spalten umfasst, wird wie gespeichert gerendert und endet vor dem rechten Rand der Tabelle; `structure.table-row-span-mismatch` meldet sie als Warnung. Ein `colSpan`, der keine Ganzzahl von 2 bis 1000 ist, gilt als 1. Zellen erstrecken sich nur über Spalten, nicht über Zeilen.
+
+```json
+{
+  "id": "r3",
+  "cells": [
+    { "id": "c7", "content": "<strong>Total</strong>", "colSpan": 2 },
+    { "id": "c8", "content": "$18" }
+  ]
+}
+```
+
+Im Editor verbindet **Mit nächster Zelle verbinden** in der Zellen-Werkzeugleiste eine Zelle mit der folgenden in ihrer Zeile: Die Zelle erstreckt sich über beide, und die beiden Inhalte stehen in getrennten Zeilen. **Zelle teilen** gibt die Spalten einer Zelle zurück: Eine Zelle mit `colSpan` N wird zu N Zellen, ihr Inhalt in der ersten, danach N − 1 leere Zellen. Entfernen Sie im Eigenschaftenbereich die letzte Spalte, wird eine Zelle, die in sie hineinreicht, schmaler.
+
+Beim MJML-Import bleibt das `colspan` einer Zelle erhalten. Ein `rowspan` geht verloren, und der Importbericht markiert die Tabelle als `approximated`.
 
 ## Video
 

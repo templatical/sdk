@@ -31,15 +31,15 @@ vi.mock("../src/components/blocks/TableCellEditor.vue", () => ({
   __esModule: true,
   default: defineComponent({
     name: "TableCellEditor",
-    props: ["content", "toolbarPosition", "write"],
-    emits: ["done", "move"],
+    props: ["content", "toolbarPosition", "write", "canMergeNext", "canSplit"],
+    emits: ["done", "move", "merge-next", "split"],
     setup(props) {
       return () => h("div", { class: "cell-editor-stub" }, props.content);
     },
   }),
 }));
 
-function createTableBlock(rows: Array<{ id: string; cells: Array<{ id: string; content: string }> }>) {
+function createTableBlock(rows: Array<{ id: string; cells: Array<{ id: string; content: string; colSpan?: number }> }>) {
   return {
     id: "table-1",
     type: "table" as const,
@@ -499,5 +499,151 @@ describe("TableBlock", () => {
     expect(headers[0].attributes("style")).toContain("font-weight: bold");
     expect(wrapper.findAllComponents(TableCell)[0].props("header")).toBe(true);
     wrapper.unmount();
+  });
+
+  describe("column spans", () => {
+    function spanning() {
+      return createTableBlock([
+        {
+          id: "r1",
+          cells: [
+            { id: "a", content: "A", colSpan: 2 },
+            { id: "b", content: "B" },
+          ],
+        },
+        {
+          id: "r2",
+          cells: [
+            { id: "c", content: "C" },
+            { id: "d", content: "" },
+            { id: "e", content: "E" },
+          ],
+        },
+      ]);
+    }
+
+    it("renders colspan on a spanning cell only", () => {
+      const wrapper = mountTable(spanning(), {
+        selectBlock: vi.fn(),
+        updateBlock: vi.fn(),
+      });
+      const cells = wrapper.findAll("td");
+      expect(cells.map((cell) => cell.attributes("colspan"))).toEqual([
+        "2",
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ]);
+      wrapper.unmount();
+    });
+
+    it("tells the cell editor whether it can merge or split", async () => {
+      const wrapper = mountTable(spanning(), {
+        selectBlock: vi.fn(),
+        updateBlock: vi.fn(),
+      });
+      await wrapper.findAll("td")[0].trigger("click");
+      await settle();
+      let cellEditor = wrapper.findComponent({ name: "TableCellEditor" });
+      expect(cellEditor.props("canMergeNext")).toBe(true);
+      expect(cellEditor.props("canSplit")).toBe(true);
+
+      await wrapper.findAll("td")[4].trigger("click");
+      await settle();
+      cellEditor = wrapper.findComponent({ name: "TableCellEditor" });
+      expect(cellEditor.props("canMergeNext")).toBe(false);
+      expect(cellEditor.props("canSplit")).toBe(false);
+      wrapper.unmount();
+    });
+
+    it("merges with the next cell and keeps the edit on the merged cell", async () => {
+      const block = spanning();
+      const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+      const wrapper = mountTable(block, editor);
+      await wrapper.findAll("td")[2].trigger("click");
+      await settle();
+      wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("merge-next");
+
+      expect(editor.updateBlock).toHaveBeenCalledExactlyOnceWith("table-1", {
+        rows: [
+          block.rows[0],
+          {
+            id: "r2",
+            cells: [
+              { id: "c", content: "C", colSpan: 2 },
+              { id: "e", content: "E" },
+            ],
+          },
+        ],
+      });
+      expect(
+        wrapper.findComponent({ name: "TableCellEditor" }).props("content"),
+      ).toBe("C");
+      wrapper.unmount();
+    });
+
+    it("splits a spanning header cell", async () => {
+      const block = spanning();
+      block.hasHeaderRow = true;
+      const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+      const wrapper = mountTable(block, editor);
+      await wrapper.findAll("th")[0].trigger("click");
+      await settle();
+      wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("split");
+
+      const [, patch] = editor.updateBlock.mock.calls[0];
+      expect(
+        patch.rows[0].cells.map((cell: any) => [cell.content, cell.colSpan]),
+      ).toEqual([
+        ["A", undefined],
+        ["", undefined],
+        ["B", undefined],
+      ]);
+      expect(patch.rows[1]).toBe(block.rows[1]);
+      wrapper.unmount();
+    });
+
+    it("merges a header cell and splits a body cell through their own events", async () => {
+      const block = spanning();
+      block.hasHeaderRow = true;
+      const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+      const wrapper = mountTable(block, editor);
+      await wrapper.findAll("th")[0].trigger("click");
+      await settle();
+      wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("merge-next");
+      expect(editor.updateBlock.mock.calls[0][1].rows[0].cells).toEqual([
+        { id: "a", content: "A<br>B", colSpan: 3 },
+      ]);
+
+      await wrapper.findAll("td")[0].trigger("click");
+      await settle();
+      wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("split");
+      expect(editor.updateBlock).toHaveBeenCalledTimes(1);
+      wrapper.unmount();
+    });
+
+    it("changes no span while the surface is read-only", async () => {
+      const readOnly = ref(false);
+      const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+      const wrapper = mount(TableBlock as any, {
+        props: { block: spanning(), viewport: "desktop" },
+        global: {
+          provide: {
+            ...tableProvides(editor),
+            [READ_ONLY_SURFACE_KEY as symbol]: readOnly,
+          },
+        },
+      });
+      await wrapper.findAll("td")[0].trigger("click");
+      await settle();
+      const cell = wrapper.findAllComponents(TableCell)[0];
+      readOnly.value = true;
+      await settle();
+      cell.vm.$emit("merge-next");
+      cell.vm.$emit("split");
+      expect(editor.updateBlock).not.toHaveBeenCalled();
+      wrapper.unmount();
+    });
   });
 });

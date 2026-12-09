@@ -516,6 +516,8 @@ const de: typeof en = {
     color: "Textfarbe",
     textAlign: "Ausrichtung",
     cellPlaceholder: "Text eingeben...",
+    mergeNext: "Mit nächster Zelle verbinden",
+    splitCell: "Zelle teilen",
     empty: "Tabelle hinzufügen",
   },
 

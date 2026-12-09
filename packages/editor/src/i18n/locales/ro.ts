@@ -551,6 +551,8 @@ const ro: typeof en = {
     color: "Culoare text",
     textAlign: "Aliniere",
     cellPlaceholder: "Introduceți textul...",
+    mergeNext: "Îmbinați cu celula următoare",
+    splitCell: "Divizați celula",
     empty: "Adăugați un tabel",
   },
 

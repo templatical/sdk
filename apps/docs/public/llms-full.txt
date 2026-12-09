@@ -10133,12 +10133,31 @@ interface TableRowData {
 interface TableCellData {
   id: string;
   content: string;
+  colSpan?: number; // integer 2–1000; absent means 1
 }
 ```
 
 A cell's `content` is inline HTML: text with `<strong>`, `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, styled `<span>`s, merge-tag spans, and `<br>` for a line break. It holds no `<p>`, lists or headings. Escape `&`, `<` and `>` in text: a cell reading `a & b` is stored as `a &amp; b`. Cells stored before 1.0 held plain text and are escaped when they load ([Template versions](/api/template-versions#version-history)).
 
 In the editor, click a cell to edit it with the paragraph toolbar's inline controls. Enter adds a line break, Tab and Shift+Tab move to the next and previous cell, and Escape finishes.
+
+### Column spans
+
+A cell with `colSpan` spans that many columns and renders as `colspan` on its `<td>` or `<th>`. The cells it covers are left out of the row, as in HTML, so every row's spans add up to the table's column count: the widest row, which `tableColumnCount(block)` from `@templatical/types` returns. A row that spans fewer columns renders as written and ends before the table's right edge; `structure.table-row-span-mismatch` reports it as a warning. A `colSpan` that isn't an integer from 2 to 1000 is read as 1. Cells span columns only: there is no row span.
+
+```json
+{
+  "id": "r3",
+  "cells": [
+    { "id": "c7", "content": "<strong>Total</strong>", "colSpan": 2 },
+    { "id": "c8", "content": "$18" }
+  ]
+}
+```
+
+In the editor, the cell toolbar's **Merge with next cell** joins a cell with the one after it in its row: the cell spans both, and the two contents go on separate lines. **Split cell** gives back the columns a cell spans: a cell with `colSpan` N becomes N cells, its content in the first and N − 1 empty cells after it. Removing the last column from the properties panel narrows a cell that spans into it.
+
+Importing MJML keeps a cell's `colspan`. A `rowspan` is dropped and the import report marks the table `approximated`.
 
 ## Video
 
@@ -19539,6 +19558,12 @@ The rules `lintStructure` ships. Each rule lives in `packages/quality/src/struct
 | Rule | Default severity | Auto-fix | What it checks |
 |---|---|---|---|
 | `structure.social-icon-missing-image` | error | — | A custom social icon has no image URL, or only whitespace. The renderer omits it, so the link disappears. A merge-tag URL counts as present. Built-in platform icons are not checked. |
+
+## Tables
+
+| Rule | Default severity | Auto-fix | What it checks |
+|---|---|---|---|
+| `structure.table-row-span-mismatch` | warning | — | A table row whose cells, counting each cell's `colSpan`, fill fewer columns than the table's widest row. The table's column count is that widest row (`tableColumnCount`). The row renders as written and ends before the table's right edge. Add a cell, or widen a cell's `colSpan`, so every row fills every column. |
 
 ---
 

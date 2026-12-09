@@ -477,6 +477,8 @@ const nl: typeof en = {
     color: "Tekstkleur",
     textAlign: "Uitlijning",
     cellPlaceholder: "Voer tekst in...",
+    mergeNext: "Samenvoegen met volgende cel",
+    splitCell: "Cel splitsen",
     empty: "Voeg een tabel toe",
   },
   spacer: {

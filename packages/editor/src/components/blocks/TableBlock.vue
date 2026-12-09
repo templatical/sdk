@@ -14,6 +14,13 @@ import {
   requireInject,
 } from "../../keys";
 import TableCell from "./TableCell.vue";
+import { cellColSpan } from "@templatical/types";
+import {
+  canMergeNext,
+  canSplit,
+  mergeWithNext,
+  splitCell,
+} from "../../utils/tableSpans";
 
 const props = defineProps<{
   block: TableBlockType;
@@ -141,6 +148,16 @@ function moveFrom(rowId: string, cellId: string, step: 1 | -1): void {
   });
 }
 
+/** Merge right or split: the cell keeps its id, so its edit stays open. */
+function changeSpan(rowId: string, cellId: string, kind: "merge" | "split") {
+  if (readOnly?.value) return;
+  const rows =
+    kind === "merge"
+      ? mergeWithNext(props.block.rows, rowId, cellId)
+      : splitCell(props.block.rows, rowId, cellId);
+  if (rows) editor.updateBlock(props.block.id, { rows });
+}
+
 function writeCell(rowId: string, cellId: string, content: string): void {
   if (readOnly?.value) return;
   const updatedRows = props.block.rows.map((row) => {
@@ -177,9 +194,14 @@ function writeCell(rowId: string, cellId: string, content: string): void {
             :cell-style="headerCellStyle"
             :editing="isEditing(headerRow.id, cell.id)"
             :write="(html: string) => writeCell(headerRow!.id, cell.id, html)"
+            :col-span="cellColSpan(cell)"
+            :can-merge-next="canMergeNext(block.rows, headerRow.id, cell.id)"
+            :can-split="canSplit(block.rows, headerRow.id, cell.id)"
             @activate="activateCell(headerRow!.id, cell.id)"
             @done="editingCell = null"
             @move="(step: 1 | -1) => moveFrom(headerRow!.id, cell.id, step)"
+            @merge-next="changeSpan(headerRow!.id, cell.id, 'merge')"
+            @split="changeSpan(headerRow!.id, cell.id, 'split')"
           />
         </tr>
       </thead>
@@ -195,9 +217,14 @@ function writeCell(rowId: string, cellId: string, content: string): void {
             :cell-style="cellStyle"
             :editing="isEditing(row.id, cell.id)"
             :write="(html: string) => writeCell(row.id, cell.id, html)"
+            :col-span="cellColSpan(cell)"
+            :can-merge-next="canMergeNext(block.rows, row.id, cell.id)"
+            :can-split="canSplit(block.rows, row.id, cell.id)"
             @activate="activateCell(row.id, cell.id)"
             @done="editingCell = null"
             @move="(step: 1 | -1) => moveFrom(row.id, cell.id, step)"
+            @merge-next="changeSpan(row.id, cell.id, 'merge')"
+            @split="changeSpan(row.id, cell.id, 'split')"
           />
         </tr>
       </tbody>

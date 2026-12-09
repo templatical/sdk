@@ -921,6 +921,12 @@
     background-color: var(--tpl-bg-active);
 }
 
+.tpl-text-toolbar-btn:disabled {
+    cursor: default;
+    opacity: 0.3;
+    background-color: transparent;
+}
+
 .tpl-text-toolbar-btn--active {
     background-color: var(--tpl-primary) !important;
     color: var(--tpl-bg) !important;

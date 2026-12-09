@@ -522,6 +522,8 @@ export default {
     color: "Text Color",
     textAlign: "Alignment",
     cellPlaceholder: "Enter text...",
+    mergeNext: "Merge with next cell",
+    splitCell: "Split cell",
     empty: "Add a table",
   },
 

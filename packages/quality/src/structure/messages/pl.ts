@@ -69,6 +69,12 @@ const pl: typeof en = {
     message: "Ikona {iconIndex} jest niestandardowa i nie ma obrazu.",
     suggestion: "Dodaj adres URL obrazu, wybierz platformę albo usuń ikonę.",
   },
+  "structure.table-row-span-mismatch": {
+    message:
+      "Wiersz {row} kończy się przed krawędzią tabeli: jego komórki obejmują {filled}, tabela {columns}.",
+    suggestion:
+      "Dodaj komórkę lub poszerz zakres komórki, aby wiersz wypełniał wszystkie kolumny.",
+  },
 };
 
 export default pl;

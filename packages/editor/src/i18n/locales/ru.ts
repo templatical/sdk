@@ -513,6 +513,8 @@ const ru: typeof en = {
     color: "Цвет текста",
     textAlign: "Выравнивание",
     cellPlaceholder: "Введите текст…",
+    mergeNext: "Объединить со следующей ячейкой",
+    splitCell: "Разделить ячейку",
     empty: "Добавить таблицу",
   },
   paragraph: {

@@ -1471,6 +1471,12 @@
         "content": {
           "type": "string",
           "description": "The cell's inline HTML, as the editor writes it: text with `<strong>`, `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, styled `<span>`s, merge-tag spans and `<br>` for a line break. No `<p>`, lists or headings. Escape `&`, `<` and `>` in text (`a &amp; b`)."
+        },
+        "colSpan": {
+          "type": "integer",
+          "description": "How many columns the cell spans, as HTML `colspan`. Absent means 1. The cells it covers are absent from the row, so every row's spans add up to the table's column count (`tableColumnCount`). A value that is not an integer from 2 to 1000 is read as 1.",
+          "minimum": 2,
+          "maximum": 1000
         }
       },
       "required": [

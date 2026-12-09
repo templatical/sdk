@@ -72,6 +72,12 @@ const de: typeof en = {
     suggestion:
       "Füge eine Bild-URL hinzu, wähle eine Plattform oder entferne das Symbol.",
   },
+  "structure.table-row-span-mismatch": {
+    message:
+      "Zeile {row} endet vor dem Rand der Tabelle: ihre Zellen umfassen {filled}, die Tabelle {columns}.",
+    suggestion:
+      "Füge eine Zelle hinzu oder verbreitere die Spanne einer Zelle, damit die Zeile alle Spalten füllt.",
+  },
 };
 
 export default de;

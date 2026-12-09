@@ -252,6 +252,12 @@
       "prompt": "pricing email for our design tool: a comparison table of the Free, Pro and Team plans with a price row, a features row where each cell lists two features on separate lines, and the plan names in bold linking to each plan's page.",
       "expected_output": "A table block whose header row holds the plan names as <a href> links wrapped in <b> or <strong>, a price row, and a features row whose cells separate the two features with <br>, all inline HTML with no <p>, lists or headings in a cell and & escaped as &amp;. hasHeaderRow true, borders and padding set. Valid JSON that templatical validate accepts.",
       "files": []
+    },
+    {
+      "id": 43,
+      "prompt": "order summary email: a table with item, quantity and price columns, two item rows, and a final row where \"Total\" spans the item and quantity columns and the total sits under price.",
+      "expected_output": "A table block with three-column rows for the header and items, and a last row of two cells: \"Total\" with colSpan 2 and the total amount, so every row spans three columns. No placeholder cells for the spanned column, no rowSpan, no structure.table-row-span-mismatch warning. Valid JSON that templatical validate accepts.",
+      "files": []
     }
   ]
 }
