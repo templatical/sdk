@@ -106,7 +106,17 @@ export function digestOf(bytes) {
   return `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 }
 
-/** The discovery index for one archived skill, its archive at `<name>.tar.gz` beside it. */
+/**
+ * The archive's file name carries the start of its digest. The edge caches
+ * .tar.gz files for hours while index.json is served fresh, so a fixed name
+ * could pair a new index with a cached old archive and fail the client's
+ * digest check; a new archive gets a new URL instead.
+ */
+export function archiveNameOf(name, archive) {
+  return `${name}-${digestOf(archive).slice("sha256:".length, "sha256:".length + 12)}.tar.gz`;
+}
+
+/** The discovery index for one archived skill, its archive beside it. */
 export function renderIndex({ name, description }, archive) {
   return {
     $schema: SCHEMA,
@@ -115,7 +125,7 @@ export function renderIndex({ name, description }, archive) {
         name,
         type: "archive",
         description,
-        url: `${name}.tar.gz`,
+        url: archiveNameOf(name, archive),
         digest: digestOf(archive),
       },
     ],
@@ -142,7 +152,7 @@ export function writeSkillIndex(outDir, skillDir = SKILL_DIR) {
   const index = renderIndex(frontmatter, archive);
   const dir = join(outDir, dirname(INDEX_PATH));
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, `${frontmatter.name}.tar.gz`), archive);
+  writeFileSync(join(dir, index.skills[0].url), archive);
   writeFileSync(
     join(outDir, INDEX_PATH),
     `${JSON.stringify(index, null, 2)}\n`,

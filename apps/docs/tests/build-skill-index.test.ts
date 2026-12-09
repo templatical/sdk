@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -14,6 +15,7 @@ import {
   INDEX_PATH,
   SCHEMA,
   SKILL_DIR,
+  archiveNameOf,
   digestOf,
   packSkill,
   readFrontmatter,
@@ -25,7 +27,7 @@ const out = mkdtempSync(join(tmpdir(), "skill-index-"));
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
 const index = writeSkillIndex(out);
-const archiveFile = join(out, ".well-known/agent-skills/templatical.tar.gz");
+const archiveFile = join(out, ".well-known/agent-skills", index.skills[0].url);
 const archive = readFileSync(archiveFile);
 
 /** Paths and contents from a ustar stream, read independently of the writer. */
@@ -64,7 +66,9 @@ describe("the Agent Skills discovery index", () => {
       "url",
     ]);
     expect(skill.type).toBe("archive");
-    expect(skill.url).toBe("templatical.tar.gz");
+    // Named after its own digest, so a cached archive is never a stale one.
+    expect(skill.url).toMatch(/^templatical-[0-9a-f]{12}\.tar\.gz$/);
+    expect(skill.url).toBe(`templatical-${skill.digest.slice(7, 19)}.tar.gz`);
   });
 
   it("names and describes the skill exactly as SKILL.md does", () => {
@@ -85,6 +89,18 @@ describe("the Agent Skills discovery index", () => {
   it("carries the digest of the archive bytes it serves", () => {
     expect(index.skills[0].digest).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(index.skills[0].digest).toBe(digestOf(archive));
+  });
+
+  it("writes only the archive the index names", () => {
+    expect(readdirSync(join(out, ".well-known/agent-skills")).sort()).toEqual(
+      [index.skills[0].url, "index.json"].sort(),
+    );
+  });
+
+  it("gives a changed archive a new name", () => {
+    expect(archiveNameOf("templatical", Buffer.from("a"))).not.toBe(
+      archiveNameOf("templatical", Buffer.from("b")),
+    );
   });
 
   it("packs the same bytes on every build", () => {
