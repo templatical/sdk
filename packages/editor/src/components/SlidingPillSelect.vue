@@ -56,6 +56,7 @@ const pillOffset = computed(
     <button
       v-for="option in options"
       :key="option.value"
+      type="button"
       role="radio"
       :aria-checked="modelValue === option.value"
       :aria-label="option.label"

@@ -208,6 +208,7 @@ const displayPlaceholderUrl = useResolvedImageSrc(() =>
     >
       <button
         v-if="canBrowse"
+        type="button"
         :aria-label="t.image.browseMedia"
         class="tpl:flex tpl:items-center tpl:gap-1.5 tpl:rounded-md tpl:border tpl:px-3 tpl:py-2 tpl:text-xs tpl:font-medium tpl:transition-all tpl:cursor-pointer tpl:border-[var(--tpl-border)] tpl:text-[var(--tpl-primary)] tpl:bg-[var(--tpl-bg)]"
         @click.stop="openMediaBrowser"

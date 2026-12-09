@@ -138,6 +138,7 @@ function removeSocialIcon(iconId: string): void {
             </select></FieldRow
           >
           <button
+            type="button"
             :class="removeItemBtnClass"
             :title="t.social.removeIcon"
             @click="removeSocialIcon(icon.id)"
@@ -166,7 +167,7 @@ function removeSocialIcon(iconId: string): void {
           {{ t.social.customIconHint }}
         </p>
       </div>
-      <button :class="addItemBtnClass" @click="addSocialIcon">
+      <button type="button" :class="addItemBtnClass" @click="addSocialIcon">
         <Plus :size="14" :stroke-width="2" />
         {{ t.social.addIcon }}
       </button>

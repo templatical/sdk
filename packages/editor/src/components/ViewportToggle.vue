@@ -51,6 +51,7 @@ const pillOffset = computed(() => {
     <button
       v-for="vp in viewports"
       :key="vp.value"
+      type="button"
       role="radio"
       :aria-checked="viewport === vp.value"
       :aria-label="vp.label"

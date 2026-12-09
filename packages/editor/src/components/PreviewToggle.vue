@@ -15,6 +15,7 @@ const { t } = useI18n();
 
 <template>
   <button
+    type="button"
     class="tpl-preview-toggle tpl:relative tpl:flex tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-[var(--tpl-radius-sm)] tpl:border-none tpl:p-2 tpl:transition-all"
     :style="{
       color: previewMode ? 'var(--tpl-primary)' : 'var(--tpl-text-muted)',

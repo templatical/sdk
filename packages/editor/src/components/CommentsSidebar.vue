@@ -487,6 +487,7 @@ defineExpose({ filterByBlock, focusNewComment });
                 <!-- Resolve toggle -->
                 <button
                   v-if="comments.canResolve.value"
+                  type="button"
                   data-testid="comment-resolve"
                   class="tpl-comment-action tpl:rounded tpl:p-1 tpl:transition-colors"
                   :title="
@@ -510,6 +511,7 @@ defineExpose({ filterByBlock, focusNewComment });
                 <!-- Edit (own only) -->
                 <button
                   v-if="canEdit(thread)"
+                  type="button"
                   data-testid="comment-edit"
                   class="tpl-comment-action tpl:rounded tpl:p-1 tpl:transition-colors"
                   :title="t.comments.edit"
@@ -520,6 +522,7 @@ defineExpose({ filterByBlock, focusNewComment });
                 <!-- Delete (own only) -->
                 <button
                   v-if="canDelete(thread)"
+                  type="button"
                   data-testid="comment-delete"
                   class="tpl-comment-action tpl-comment-delete tpl:rounded tpl:p-1 tpl:transition-colors"
                   :title="t.comments.delete"
@@ -556,6 +559,7 @@ defineExpose({ filterByBlock, focusNewComment });
             </span>
             <button
               v-else-if="thread.blockId"
+              type="button"
               class="tpl:mt-1 tpl:inline-flex tpl:items-center tpl:gap-1 tpl:rounded tpl:px-1.5 tpl:py-0.5 tpl:text-[10px] tpl:font-medium tpl:transition-colors tpl:bg-[var(--tpl-bg-hover)] tpl:text-[var(--tpl-text-muted)]"
               @click="editor.selectBlock(thread.blockId ?? '')"
             >
@@ -572,6 +576,7 @@ defineExpose({ filterByBlock, focusNewComment });
               />
               <div class="tpl:mt-1.5 tpl:flex tpl:gap-1.5">
                 <button
+                  type="button"
                   class="tpl:rounded-md tpl:px-2.5 tpl:py-1 tpl:text-xs tpl:font-medium tpl:transition-colors tpl:bg-[var(--tpl-primary)] tpl:text-[var(--tpl-on-primary)]"
                   :disabled="!editBody.trim() || comments.isSubmitting.value"
                   @click="handleEdit(thread.id)"
@@ -579,6 +584,7 @@ defineExpose({ filterByBlock, focusNewComment });
                   {{ t.comments.save }}
                 </button>
                 <button
+                  type="button"
                   class="tpl:rounded-md tpl:px-2.5 tpl:py-1 tpl:text-xs tpl:font-medium tpl:transition-colors tpl:text-[var(--tpl-text-muted)]"
                   @click="cancelEdit()"
                 >
@@ -602,6 +608,7 @@ defineExpose({ filterByBlock, focusNewComment });
                 {{ t.comments.deleteConfirm }}
               </span>
               <button
+                type="button"
                 class="tpl:rounded tpl:px-2 tpl:py-0.5 tpl:text-xs tpl:font-medium tpl:bg-[var(--tpl-danger)] tpl:text-[var(--tpl-bg)]"
                 data-testid="comment-delete-confirm"
                 @click="handleDelete(thread.id)"
@@ -609,6 +616,7 @@ defineExpose({ filterByBlock, focusNewComment });
                 {{ t.comments.delete }}
               </button>
               <button
+                type="button"
                 class="tpl:text-xs tpl:font-medium tpl:text-[var(--tpl-text-muted)]"
                 @click="cancelDelete()"
               >
@@ -623,6 +631,7 @@ defineExpose({ filterByBlock, focusNewComment });
             >
               <button
                 v-if="comments.canCreate.value"
+                type="button"
                 data-testid="comment-reply"
                 class="tpl-comment-action tpl:rounded tpl:p-1 tpl:transition-colors"
                 :title="t.comments.reply"
@@ -636,6 +645,7 @@ defineExpose({ filterByBlock, focusNewComment });
               </button>
               <button
                 v-if="(thread.replies?.length ?? 0) > 0"
+                type="button"
                 class="tpl:flex tpl:items-center tpl:gap-0.5 tpl:text-xs tpl:font-medium tpl:transition-colors tpl:text-[var(--tpl-text-muted)]"
                 @click="toggleThread(thread.id)"
               >
@@ -709,6 +719,7 @@ defineExpose({ filterByBlock, focusNewComment });
                   <div class="tpl:flex tpl:items-center tpl:gap-0.5">
                     <button
                       v-if="canEdit(reply)"
+                      type="button"
                       class="tpl-comment-action tpl:rounded tpl:p-1 tpl:transition-colors"
                       :title="t.comments.edit"
                       @click="startEdit(reply)"
@@ -717,6 +728,7 @@ defineExpose({ filterByBlock, focusNewComment });
                     </button>
                     <button
                       v-if="canDelete(reply)"
+                      type="button"
                       class="tpl-comment-action tpl-comment-delete tpl:rounded tpl:p-1 tpl:transition-colors"
                       :title="t.comments.delete"
                       @click="confirmDelete(reply.id)"
@@ -736,6 +748,7 @@ defineExpose({ filterByBlock, focusNewComment });
                   />
                   <div class="tpl:mt-1.5 tpl:flex tpl:gap-1.5">
                     <button
+                      type="button"
                       class="tpl:rounded-md tpl:px-2.5 tpl:py-1 tpl:text-xs tpl:font-medium tpl:bg-[var(--tpl-primary)] tpl:text-[var(--tpl-on-primary)]"
                       :disabled="
                         !editBody.trim() || comments.isSubmitting.value
@@ -745,6 +758,7 @@ defineExpose({ filterByBlock, focusNewComment });
                       {{ t.comments.save }}
                     </button>
                     <button
+                      type="button"
                       class="tpl:rounded-md tpl:px-2.5 tpl:py-1 tpl:text-xs tpl:font-medium tpl:text-[var(--tpl-text-muted)]"
                       @click="cancelEdit()"
                     >
@@ -768,6 +782,7 @@ defineExpose({ filterByBlock, focusNewComment });
                     {{ t.comments.deleteConfirm }}
                   </span>
                   <button
+                    type="button"
                     class="tpl:rounded tpl:px-2 tpl:py-0.5 tpl:text-xs tpl:font-medium tpl:bg-[var(--tpl-danger)] tpl:text-[var(--tpl-bg)]"
                     data-testid="comment-delete-confirm"
                     @click="handleDelete(reply.id)"
@@ -775,6 +790,7 @@ defineExpose({ filterByBlock, focusNewComment });
                     {{ t.comments.delete }}
                   </button>
                   <button
+                    type="button"
                     class="tpl:text-xs tpl:font-medium tpl:text-[var(--tpl-text-muted)]"
                     @click="cancelDelete()"
                   >
@@ -810,6 +826,7 @@ defineExpose({ filterByBlock, focusNewComment });
                   @keydown="handleReplyKeydown($event, thread.id)"
                 />
                 <button
+                  type="button"
                   class="tpl-comments-send-btn tpl:flex tpl:shrink-0 tpl:items-center tpl:justify-center tpl:rounded-md tpl:p-1.5 tpl:transition-all tpl:disabled:opacity-40 tpl:text-[var(--tpl-primary)]"
                   :disabled="!replyBody.trim() || comments.isSubmitting.value"
                   @click="handleReply(thread.id)"
@@ -817,6 +834,7 @@ defineExpose({ filterByBlock, focusNewComment });
                   <Send :size="14" :stroke-width="2" />
                 </button>
                 <button
+                  type="button"
                   class="tpl-comments-send-btn tpl:flex tpl:shrink-0 tpl:items-center tpl:justify-center tpl:rounded-md tpl:p-1.5 tpl:transition-all tpl:text-[var(--tpl-text-muted)]"
                   @click="cancelReply()"
                 >
@@ -850,6 +868,7 @@ defineExpose({ filterByBlock, focusNewComment });
           @keydown="handleNewCommentKeydown"
         />
         <button
+          type="button"
           class="tpl-comments-send-btn tpl:flex tpl:shrink-0 tpl:items-center tpl:justify-center tpl:rounded-md tpl:p-1.5 tpl:transition-all tpl:disabled:opacity-40 tpl:text-[var(--tpl-primary)]"
           data-testid="comments-send"
           :disabled="!newCommentBody.trim() || comments.isSubmitting.value"

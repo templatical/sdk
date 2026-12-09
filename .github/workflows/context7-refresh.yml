@@ -1,0 +1,62 @@
+name: Context7 refresh
+
+# Context7 re-indexes a small library on its own only after 45 days, and only
+# when someone queries it, so agents reading templatical/sdk there would get
+# docs weeks behind main. This asks Context7 to re-index whenever the folders
+# context7.json indexes change on main.
+#
+# The paths below must cover every entry in context7.json's `folders`, and
+# `libraryName` must match its `url`: packages/editor/tests/context7-refresh.test.ts
+# checks both. The key is a read-only Context7 API key in the
+# CONTEXT7_API_KEY repo secret.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/docs/**"
+      - "examples/**"
+      - "context7.json"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: context7-refresh
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask Context7 to re-index
+        env:
+          CONTEXT7_API_KEY: ${{ secrets.CONTEXT7_API_KEY }}
+        run: |
+          if [ -z "$CONTEXT7_API_KEY" ]; then
+            echo "::notice::CONTEXT7_API_KEY is not set; skipping the Context7 refresh."
+            exit 0
+          fi
+          status=$(curl -sS -o response.json -w '%{http_code}' --max-time 60 \
+            -X POST https://context7.com/api/v1/refresh \
+            -H "Authorization: Bearer $CONTEXT7_API_KEY" \
+            -H 'Content-Type: application/json' \
+            -d '{"libraryName":"/templatical/sdk"}') || status=000
+          body=$(cat response.json 2>/dev/null || true)
+          echo "Context7 answered HTTP $status: $body"
+          case "$status" in
+            2??)
+              ;;
+            # A busy or failing Context7 shouldn't turn main red; the next
+            # push, or a manual run, asks again.
+            429|5??|000)
+              echo "::warning::Context7 refresh not started (HTTP $status). Re-run this workflow later."
+              ;;
+            # 401 is a revoked or wrong key, 404 a renamed library: both need
+            # someone to act, so the run fails.
+            *)
+              echo "::error::Context7 refresh failed (HTTP $status): $body"
+              exit 1
+              ;;
+          esac
