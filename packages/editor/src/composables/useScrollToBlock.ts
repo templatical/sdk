@@ -27,12 +27,24 @@ export function useScrollToBlock(
     void nextTick(() => {
       const target = root.querySelector(`[data-block-id="${blockId}"]`);
       if (!target) return;
-      target.scrollIntoView({
-        block: "nearest",
-        behavior: behavior ?? (prefersReducedMotion() ? "auto" : "smooth"),
-      });
+      scrollBlockElementIntoView(target, behavior);
     });
   };
+}
+
+/**
+ * Brings an already-resolved block element into view. For callers that hold
+ * the element itself: a lookup by id can find another editor's block, since
+ * light-DOM editors on one page share `document` and can share block ids.
+ */
+export function scrollBlockElementIntoView(
+  target: Element,
+  behavior?: ScrollBehavior,
+): void {
+  target.scrollIntoView({
+    block: "nearest",
+    behavior: behavior ?? (prefersReducedMotion() ? "auto" : "smooth"),
+  });
 }
 
 function prefersReducedMotion(): boolean {

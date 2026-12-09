@@ -610,6 +610,29 @@ describe("saved blocks: section children are not savable", () => {
     );
   });
 
+  // #1397: a section whose children fill it has no bare area to click, so
+  // its children carry the way back to it. Only nested blocks have a parent.
+  it("BlockWrapper offers Select section only on nested blocks", () => {
+    const button = blockWrapper.slice(
+      blockWrapper.indexOf('data-testid="block-select-parent"') - 200,
+      blockWrapper.indexOf('data-testid="block-select-parent"'),
+    );
+    expect(button).toMatch(/<button\s+v-if="nested"\s+type="button"\s*$/);
+    expect(blockWrapper).toContain(
+      ':aria-label="t.blockActions.selectSection"',
+    );
+  });
+
+  it("SectionBlock selects itself when a child asks", () => {
+    const childWrapper = sectionBlock.slice(
+      sectionBlock.indexOf("<BlockWrapper"),
+      sectionBlock.indexOf("</BlockWrapper>"),
+    );
+    expect(childWrapper).toContain(
+      '@select-parent="handleSelectSection(childBlock.id)"',
+    );
+  });
+
   it("Canvas does NOT mark top-level blocks as nested", () => {
     const canvasSrc = read("components/Canvas.vue");
     const topWrapper = canvasSrc.slice(
@@ -914,7 +937,9 @@ describe("a resolver owns the display-condition filter", () => {
     // wrong one.
     expect(previewCanvas).toMatch(/applyConditionFilter\?:\s*boolean/);
     expect(previewCanvas).toMatch(/applyConditionFilter:\s*true/);
-    expect(previewCanvas).not.toMatch(/inject\(\s*APPLIES_CONDITION_FILTER_KEY/);
+    expect(previewCanvas).not.toMatch(
+      /inject\(\s*APPLIES_CONDITION_FILTER_KEY/,
+    );
     // …and hands the prop down, so section children follow the dialog's rule
     // rather than the editor's.
     expect(previewCanvas).toMatch(
