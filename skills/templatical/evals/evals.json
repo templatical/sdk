@@ -255,6 +255,18 @@
     },
     {
       "id": 43,
+      "prompt": "We embed the Templatical editor in our app with a Node backend that stores templates in Postgres. Our users want Claude to edit their email templates for them. Do we need a Templatical MCP package, and how do we set this up?",
+      "expected_output": "Routes through reference/integrate.md (the capability map's MCP row) and fetches backend/mcp. Says the SDK ships no MCP package and the server belongs on the host's backend. Points at examples/mcp-server: list_templates, get_template, apply_operations, validate_template, render_template and the templatical://schema/template-content resource, built on @modelcontextprotocol/server v2 with createMcpHandler. Explains apply_operations applies operations with applyOperations from @templatical/types, refuses invalid_template when the batch leaves more validation errors than the template had, and refuses stale (baseUpdatedAt) and operation error codes, saving nothing on a refusal. Replaces getTemplate, listTemplates and updateTemplate with Postgres queries and puts the host's own auth and per-user scoping in front. States that without collaboration an open editor shows the change only after a reload and may overwrite it on its next save. Does not invent an @templatical/mcp package or an init() option for MCP.",
+      "files": []
+    },
+    {
+      "id": 44,
+      "prompt": "Our MCP server lets Claude edit templates and the changes save fine, but users who have the template open in the editor don't see them, and sometimes Claude's change disappears. What's wrong?",
+      "expected_output": "Routes through reference/diagnose.md to backend/mcp and backend/collaboration. Explains that without a collaboration provider an open editor shows an agent's change only after reloading the template, and an editor with unsaved changes overwrites the agent's change on its next whole-template save; baseUpdatedAt protects the editor's saves from the agent, not the reverse. The fix for live updates is collaboration: the MCP server applies the change in the same serialized step as submit, stores it as a batch at the next revision and broadcasts it with actor { type: 'mcp', id, name, sessionId: null, client: 'Claude' }, also on operationsAfter, passing unexpired locks with session: null so a held block refuses the agent's change with lock_held (setContent with locked_by_others). Notes the editor then shows 'Claude for Ada changed 3 blocks' and outlines the changed blocks. Does not suggest polling getContent or reloading on a timer as the fix.",
+      "files": []
+    },
+    {
+      "id": 45,
       "prompt": "order summary email: a table with item, quantity and price columns, two item rows, and a final row where \"Total\" spans the item and quantity columns and the total sits under price.",
       "expected_output": "A table block with three-column rows for the header and items, and a last row of two cells: \"Total\" with colSpan 2 and the total amount, so every row spans three columns. No placeholder cells for the spanned column, no rowSpan, no structure.table-row-span-mismatch warning. Valid JSON that templatical validate accepts.",
       "files": []

@@ -130,6 +130,29 @@ describe("TableBlock", () => {
     wrapper.unmount();
   });
 
+  it("shows the empty-cell placeholder only where the cell can be edited", () => {
+    // A preview shows the email as sent, where an empty cell is blank.
+    const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+    const preview = mount(TableBlock as any, {
+      props: { block: twoByTwo(), viewport: "desktop" },
+      global: {
+        provide: {
+          ...tableProvides(editor),
+          [READ_ONLY_SURFACE_KEY as symbol]: computed(() => true),
+        },
+      },
+    });
+    const cells = preview.findAll("td");
+    expect(cells[2].text()).toBe("");
+    expect(cells[2].classes()).not.toContain("tpl-table-cell--empty");
+    expect(preview.findAll(".tpl-table-cell--empty")).toHaveLength(0);
+    preview.unmount();
+
+    const editing = mountTable(twoByTwo(), editor);
+    expect(editing.findAll(".tpl-table-cell--empty")).toHaveLength(1);
+    editing.unmount();
+  });
+
   it("strips script and event handlers from stored cell HTML", () => {
     const wrapper = mountTable(
       createTableBlock([

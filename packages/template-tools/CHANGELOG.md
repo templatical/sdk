@@ -1,5 +1,39 @@
 # @templatical/template-tools
 
+## 0.65.2
+
+### Patch Changes
+
+- Updated dependencies [cb6c212]
+  - @templatical/types@0.65.2
+  - @templatical/renderer@0.65.2
+  - @templatical/import-beefree@0.65.2
+  - @templatical/import-chamaileon@0.65.2
+  - @templatical/import-easy-email-pro@0.65.2
+  - @templatical/import-html@0.65.2
+  - @templatical/import-mjml@0.65.2
+  - @templatical/import-stripo@0.65.2
+  - @templatical/import-topol@0.65.2
+  - @templatical/import-unlayer@0.65.2
+  - @templatical/quality@0.65.2
+
+## 0.65.1
+
+### Patch Changes
+
+- Updated dependencies [b46ecd9]
+  - @templatical/import-mjml@0.65.1
+  - @templatical/import-beefree@0.65.1
+  - @templatical/import-chamaileon@0.65.1
+  - @templatical/import-easy-email-pro@0.65.1
+  - @templatical/import-html@0.65.1
+  - @templatical/import-stripo@0.65.1
+  - @templatical/import-topol@0.65.1
+  - @templatical/import-unlayer@0.65.1
+  - @templatical/quality@0.65.1
+  - @templatical/renderer@0.65.1
+  - @templatical/types@0.65.1
+
 ## 0.65.0
 
 ### Minor Changes

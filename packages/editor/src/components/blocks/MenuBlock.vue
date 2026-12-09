@@ -8,6 +8,7 @@ import { Navigation } from "@lucide/vue";
 import { computed } from "vue";
 import MergeTagPreviewText from "../MergeTagPreviewText.vue";
 import { FONTS_MANAGER_KEY, requireInject } from "../../keys";
+import { usePreviewSurface } from "../../composables/usePreviewSurface";
 
 const props = defineProps<{
   block: MenuBlockType;
@@ -36,6 +37,9 @@ const containerStyle = computed(() => ({
 
 const hasItems = computed(() => props.block.items.length > 0);
 
+// The email has no menu without items; the "add links" prompt is edit-only.
+const isPreview = usePreviewSurface();
+
 // Unset (all three undefined) = inherit the canvas text color (the document
 // `textColor`); the inline style omits an undefined color so it cascades.
 function getLinkColor(itemColor?: string): string | undefined {
@@ -44,7 +48,7 @@ function getLinkColor(itemColor?: string): string | undefined {
 </script>
 
 <template>
-  <div class="tpl:w-full">
+  <div v-if="hasItems || !isPreview" class="tpl:w-full">
     <div v-if="hasItems" :style="containerStyle">
       <template v-for="(item, index) in block.items" :key="item.id">
         <a

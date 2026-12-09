@@ -225,6 +225,7 @@ const translations: typeof en = {
     drag: "ドラッグで並べ替え、またはスペースキーでキーボード操作を開始",
     dragLifted:
       "{block} を移動中。上下キーで位置を変更し、スペースキーまたは Enter キーで確定、Esc キーでキャンセルします。",
+    selectSection: "セクションを選択",
     duplicate: "ブロックを複製",
     delete: "ブロックを削除",
     hiddenOnViewport: "{viewport} では非表示",

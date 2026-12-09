@@ -5,9 +5,10 @@ import type {
   VideoBlock as VideoBlockType,
   ViewportSize,
 } from "@templatical/types";
-import { getVideoThumbnail } from "../../utils/videoThumbnail";
+import { isEmptyInEmail } from "../../utils/emptyInEmail";
+import { usePreviewSurface } from "../../composables/usePreviewSurface";
 import { useResolvedImageSrc } from "../../composables/useImageUrlResolver";
-import { containsMergeTag } from "@templatical/types";
+import { containsMergeTag, getVideoThumbnail } from "@templatical/types";
 import MergeTagPreviewText from "../MergeTagPreviewText.vue";
 import { Video } from "@lucide/vue";
 import { computed } from "vue";
@@ -42,6 +43,13 @@ const effectiveThumbnail = computed(() => {
   if (props.block.thumbnailUrl) return displayThumbnailUrl.value ?? null;
   return getVideoThumbnail(props.block.url);
 });
+
+// The email draws a video only from a thumbnail, so a preview drops one without:
+// the empty state, and a merge-tag URL with no thumbnail, which the email skips.
+const isPreview = usePreviewSurface();
+const collapsed = computed(
+  () => isPreview.value && isEmptyInEmail(props.block),
+);
 
 const containerStyle = computed(() => ({
   textAlign: props.block.align,
@@ -79,7 +87,7 @@ const mergeTagValue = computed(() =>
 </script>
 
 <template>
-  <div class="tpl:w-full" :style="containerStyle">
+  <div v-if="!collapsed" class="tpl:w-full" :style="containerStyle">
     <!-- Placeholder with preview image provided -->
     <div
       v-if="hasMergeTagUrl && block.placeholderUrl"

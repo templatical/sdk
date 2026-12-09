@@ -31,6 +31,8 @@ Drag-and-Drop ist zeigeremuliert (`force-fallback`), daher lässt sich ein Palet
 
 Der Griff am Anfang der Aktionsleiste eines ausgewählten Blocks ist eine Tastatur-Sortiersteuerung. Canvas-Blöcke selbst sind nicht fokussierbar; die Aktionsleiste erscheint, sobald ein Block ausgewählt ist — per Klick oder per Paletten-Insert, der den neuen Block auswählt.
 
+Ein Block in einer Abschnittsspalte hat nach dem Griff die Schaltfläche **Abschnitt auswählen**. Sie wählt den umgebenden Abschnitt aus und setzt den Fokus auf dessen Griff. So erreichen Sie einen Abschnitt, den seine Kinder vollständig ausfüllen und in dem jeder Klick auf einem Kind landet.
+
 | Taste (Griff fokussiert) | Aktion |
 |---|---|
 | `Space` / `Enter` | Block anheben. Erneut drücken legt ihn ab |

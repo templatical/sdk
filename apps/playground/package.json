@@ -12,7 +12,7 @@
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
     "@lezer/javascript": "^1.5.7",
-    "@lucide/vue": "^1.87.0",
+    "@lucide/vue": "^1.88.0",
     "@templatical/ai-kit": "workspace:*",
     "@templatical/editor": "workspace:*",
     "@templatical/import-beefree": "workspace:*",
@@ -42,7 +42,7 @@
     "typescript": "^6.0.3",
     "vite": "^8.4.1",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.3.14"
+    "vue-tsc": "^3.4.0"
   },
   "private": true,
   "scripts": {

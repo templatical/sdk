@@ -161,6 +161,7 @@ async function openMediaBrowser(): Promise<void> {
     />
     <button
       v-if="canBrowseMedia"
+      type="button"
       class="tpl:mt-2 tpl:flex tpl:w-full tpl:items-center tpl:justify-center tpl:gap-1.5 tpl:rounded-md tpl:border tpl:px-3 tpl:py-2 tpl:text-xs tpl:font-medium tpl:transition-all"
       style="
         border-color: var(--tpl-border);

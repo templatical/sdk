@@ -100,6 +100,7 @@ const inputClass =
       <!-- Top -->
       <div class="tpl:flex tpl:items-center">
         <button
+          type="button"
           :aria-label="t.spacingControl.decreaseTop"
           :class="[stepperBtnClass, 'tpl:rounded-l-[var(--tpl-radius-sm)]']"
           @click="updateValue('top', -1)"
@@ -120,6 +121,7 @@ const inputClass =
           "
         />
         <button
+          type="button"
           :aria-label="t.spacingControl.increaseTop"
           :class="[stepperBtnClass, 'tpl:rounded-r-[var(--tpl-radius-sm)]']"
           @click="updateValue('top', 1)"
@@ -133,6 +135,7 @@ const inputClass =
         <!-- Left -->
         <div class="tpl:flex tpl:items-center">
           <button
+            type="button"
             :aria-label="t.spacingControl.decreaseLeft"
             :class="[stepperBtnClass, 'tpl:rounded-l-[var(--tpl-radius-sm)]']"
             @click="updateValue('left', -1)"
@@ -153,6 +156,7 @@ const inputClass =
             "
           />
           <button
+            type="button"
             :aria-label="t.spacingControl.increaseLeft"
             :class="[stepperBtnClass, 'tpl:rounded-r-[var(--tpl-radius-sm)]']"
             @click="updateValue('left', 1)"
@@ -163,6 +167,7 @@ const inputClass =
 
         <!-- Lock button -->
         <button
+          type="button"
           class="tpl:flex tpl:h-8 tpl:w-8 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-[var(--tpl-radius-sm)] tpl:border tpl:transition-all tpl:duration-[120ms] tpl:ease-[cubic-bezier(0.16,1,0.3,1)]"
           :class="
             locked
@@ -182,6 +187,7 @@ const inputClass =
         <!-- Right -->
         <div class="tpl:flex tpl:items-center">
           <button
+            type="button"
             :aria-label="t.spacingControl.decreaseRight"
             :class="[stepperBtnClass, 'tpl:rounded-l-[var(--tpl-radius-sm)]']"
             @click="updateValue('right', -1)"
@@ -202,6 +208,7 @@ const inputClass =
             "
           />
           <button
+            type="button"
             :aria-label="t.spacingControl.increaseRight"
             :class="[stepperBtnClass, 'tpl:rounded-r-[var(--tpl-radius-sm)]']"
             @click="updateValue('right', 1)"
@@ -214,6 +221,7 @@ const inputClass =
       <!-- Bottom -->
       <div class="tpl:flex tpl:items-center">
         <button
+          type="button"
           :aria-label="t.spacingControl.decreaseBottom"
           :class="[stepperBtnClass, 'tpl:rounded-l-[var(--tpl-radius-sm)]']"
           @click="updateValue('bottom', -1)"
@@ -234,6 +242,7 @@ const inputClass =
           "
         />
         <button
+          type="button"
           :aria-label="t.spacingControl.increaseBottom"
           :class="[stepperBtnClass, 'tpl:rounded-r-[var(--tpl-radius-sm)]']"
           @click="updateValue('bottom', 1)"

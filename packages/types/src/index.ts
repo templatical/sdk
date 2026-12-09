@@ -65,6 +65,8 @@ export {
   uniformBorder,
 } from "./blocks";
 export { parsePercentWidth, roundHundredths } from "./percent-width";
+export type { VideoUrlInfo } from "./video";
+export { getVideoThumbnail, parseVideoUrl } from "./video";
 export type { CountdownProvider } from "./countdown";
 export {
   COUNTDOWN_ALT_LOCALES,

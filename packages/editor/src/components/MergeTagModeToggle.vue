@@ -77,6 +77,7 @@ const pillOffset = computed(() => {
     <button
       v-for="mode in modes"
       :key="String(mode.value)"
+      type="button"
       role="radio"
       :aria-checked="sampleMode === mode.value"
       :aria-label="mode.label"
