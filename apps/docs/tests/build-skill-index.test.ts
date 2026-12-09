@@ -195,15 +195,43 @@ describe("frontmatter the index can't publish", () => {
     return dir;
   }
 
-  it("refuses a quoted value rather than publishing its quotes", () => {
+  it.each([
+    ['"x"'],
+    ["'x'"],
+    ["|-"],
+    ["|"],
+    [">+"],
+    ["&anchor x"],
+    ["!tag x"],
+    ["[x]"],
+    ["{ x: y }"],
+    [""],
+  ])(
+    "refuses the description %j rather than publishing YAML syntax",
+    (value) => {
+      expect(() =>
+        readFrontmatter(
+          `---\nname: x\ndescription: ${value}\n  continued\n---\n`,
+        ),
+      ).toThrow(
+        "SKILL.md frontmatter description isn't a plain or folded (>-) value",
+      );
+    },
+  );
+
+  it("refuses a quoted name too", () => {
     expect(() =>
       readFrontmatter('---\nname: "x"\ndescription: d\n---\n'),
-    ).toThrow(
-      "SKILL.md frontmatter name is quoted; write it as a plain or folded value",
+    ).toThrow("SKILL.md frontmatter name isn't a plain or folded (>-) value");
+  });
+
+  it("refuses an archive path ustar can't hold", () => {
+    const dir = skillWith("name: x\ndescription: d");
+    const long = `reference/${"a".repeat(95)}.md`;
+    writeFileSync(join(dir, long), "a\n");
+    expect(() => packSkill(skillFiles(dir), dir)).toThrow(
+      `archive path over 100 bytes: ${long}`,
     );
-    expect(() =>
-      readFrontmatter("---\nname: x\ndescription: 'd'\n---\n"),
-    ).toThrow("SKILL.md frontmatter description is quoted");
   });
 
   it.each(["Templatical", "-x", "x-", "a--b", "a_b", "a".repeat(65)])(

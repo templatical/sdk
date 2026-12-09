@@ -34,7 +34,7 @@ const INCLUDED = ["SKILL.md", "README.md", "reference"];
 /**
  * `name` and `description` from SKILL.md's frontmatter: plain values, and `>` /
  * `>-` folded blocks without more-indented lines. Not a YAML parser, so it
- * refuses quoted values instead of guessing at them.
+ * refuses any other scalar form instead of guessing at it.
  */
 export function readFrontmatter(source) {
   const block = /^---\n([\s\S]*?)\n---/.exec(
@@ -46,10 +46,15 @@ export function readFrontmatter(source) {
     const start = lines.findIndex((line) => line.startsWith(`${key}:`));
     if (start === -1) throw new Error(`SKILL.md frontmatter has no ${key}`);
     const inline = lines[start].slice(key.length + 1).trim();
-    if (/^["']/.test(inline)) {
-      // A quoted scalar's quotes aren't part of its value; this reader doesn't decode YAML.
+    // Quotes, literal (|) and other block headers, anchors, tags and flow
+    // collections all change what the value means, and this reader doesn't
+    // decode YAML. Refusing them beats publishing the syntax as the value.
+    if (
+      inline === "" ||
+      (/^["'|>&*!%@`[{]/.test(inline) && !/^>-?$/.test(inline))
+    ) {
       throw new Error(
-        `SKILL.md frontmatter ${key} is quoted; write it as a plain or folded value`,
+        `SKILL.md frontmatter ${key} isn't a plain or folded (>-) value`,
       );
     }
     if (!/^>-?$/.test(inline)) return inline;
