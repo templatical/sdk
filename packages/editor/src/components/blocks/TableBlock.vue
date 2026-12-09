@@ -2,6 +2,7 @@
 import { useI18n } from "../../composables/useI18n";
 import type {
   TableBlock as TableBlockType,
+  TableSpanChange,
   ViewportSize,
 } from "@templatical/types";
 import { Table } from "@lucide/vue";
@@ -14,13 +15,11 @@ import {
   requireInject,
 } from "../../keys";
 import TableCell from "./TableCell.vue";
-import { cellColSpan } from "@templatical/types";
 import {
-  canMergeNext,
-  canSplit,
-  mergeWithNext,
-  splitCell,
-} from "../../utils/tableSpans";
+  canMergeTableCell as canMergeNext,
+  canSplitTableCell as canSplit,
+  cellColSpan,
+} from "@templatical/types";
 
 const props = defineProps<{
   block: TableBlockType;
@@ -148,14 +147,13 @@ function moveFrom(rowId: string, cellId: string, step: 1 | -1): void {
   });
 }
 
-/** Merge right or split: the cell keeps its id, so its edit stays open. */
-function changeSpan(rowId: string, cellId: string, kind: "merge" | "split") {
+/**
+ * Merge with the next cell or split, in every language at once: core keeps
+ * each language's text. The cell keeps its id, so its edit stays open.
+ */
+function changeSpan(rowId: string, cellId: string, change: TableSpanChange) {
   if (readOnly?.value) return;
-  const rows =
-    kind === "merge"
-      ? mergeWithNext(props.block.rows, rowId, cellId)
-      : splitCell(props.block.rows, rowId, cellId);
-  if (rows) editor.updateBlock(props.block.id, { rows });
+  editor.changeTableSpan?.(props.block.id, rowId, cellId, change);
 }
 
 function writeCell(rowId: string, cellId: string, content: string): void {

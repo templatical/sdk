@@ -440,7 +440,11 @@ export {
   tableColumnCount,
   MAX_TABLE_COL_SPAN,
   parseHtmlSpan,
+  canMergeTableCell,
+  canSplitTableCell,
+  changeTableSpan,
 } from "./table";
+export type { TableSpanChange } from "./table";
 export type { TableCellHtml } from "./table-cell-html";
 export type { FontFamily } from "./fonts";
 export {

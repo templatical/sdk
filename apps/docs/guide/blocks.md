@@ -250,7 +250,7 @@ In the editor, click a cell to edit it with the paragraph toolbar's inline contr
 
 ### Column spans
 
-A cell with `colSpan` spans that many columns and renders as `colspan` on its `<td>` or `<th>`. The cells it covers are left out of the row, as in HTML, so every row's spans add up to the table's column count: the widest row, which `tableColumnCount(block)` from `@templatical/types` returns. A row that spans fewer columns renders as written and ends before the table's right edge; `structure.table-row-span-mismatch` reports it as a warning. A `colSpan` above 1000 is read as 1000, and any other value that isn't an integer of at least 2 is read as 1. Cells span columns only: there is no row span.
+A cell with `colSpan` spans that many columns and renders as `colspan` on its `<td>` or `<th>`. The cells it covers are left out of the row, as in HTML, so every row's spans add up to the table's column count: the widest row, which `tableColumnCount(block)` from `@templatical/types` returns. A row that spans fewer columns renders as written and ends before the table's right edge; `structure.table-row-span-mismatch` reports it as a warning. An integer `colSpan` above 1000 is read as 1000, and any other value that isn't an integer of at least 2 is read as 1. Cells span columns only: there is no row span.
 
 ```json
 {
@@ -262,7 +262,7 @@ A cell with `colSpan` spans that many columns and renders as `colspan` on its `<
 }
 ```
 
-In the editor, the cell toolbar's **Merge with next cell** joins a cell with the one after it in its row: the cell spans both, and the two contents go on separate lines. **Split cell** gives back the columns a cell spans: a cell with `colSpan` N becomes N cells, its content in the first and N − 1 empty cells after it. Removing the last column from the properties panel narrows a cell that spans into it.
+In the editor, the cell toolbar's **Merge with next cell** joins a cell with the one after it in its row: the cell spans both, and the two contents go on separate lines. **Split cell** gives back the columns a cell spans: a cell with `colSpan` N becomes N cells, its content in the first and N − 1 empty cells after it. Removing the last column from the properties panel narrows a cell that spans into it. Spans are shared by every language of a [localized template](/guide/localized-templates): Merge and Split work from any language view, and merging joins each language's own text, so no translation of the next cell is lost. Headless, call `changeTableSpan(block, rowId, cellId, "merge" | "split", defaultLocale)` from `@templatical/types`, or `editor.changeTableSpan(blockId, rowId, cellId, change)` on `@templatical/core`'s `useEditor`.
 
 Importing MJML keeps a cell's `colspan`. A `rowspan` is dropped and the import report marks the table `approximated`.
 

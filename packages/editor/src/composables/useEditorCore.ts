@@ -41,6 +41,7 @@ import type {
   SyntaxPreset,
   TemplateContent,
   TemplateDefaults,
+  TableSpanChange,
   TemplateSettings,
   TemplateSettingsConfig,
   ThemeOverrides,
@@ -225,6 +226,12 @@ export interface BaseEditorReturn {
   setBlockHidden?: (blockId: string, hidden: boolean) => void;
   resetLocaleFields?: (blockId: string, paths?: string[]) => void;
   keepTranslations?: (blockId: string, paths: string[]) => void;
+  changeTableSpan?: (
+    blockId: string,
+    rowId: string,
+    cellId: string,
+    change: TableSpanChange,
+  ) => void;
   selectedBlock: Ref<Block | null>;
   setContent: (content: TemplateContent, markDirty?: boolean) => void;
   selectBlock: (blockId: string | null) => void;

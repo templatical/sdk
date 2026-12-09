@@ -1,5 +1,6 @@
 ---
 "@templatical/types": minor
+"@templatical/core": minor
 "@templatical/renderer": minor
 "@templatical/editor": minor
 "@templatical/quality": minor
@@ -9,6 +10,8 @@
 ---
 
 Table cells can span columns. `TableCellData.colSpan` (an integer from 2 to 1000; absent means 1) renders as `colspan` on the cell's `<td>` or `<th>`, and the cells it covers are left out of the row, as in HTML. `@templatical/types` adds `cellColSpan(cell)`, `rowSpanTotal(cells)`, `tableColumnCount(block)` (the widest row, counting spans), `parseHtmlSpan(value)` and `MAX_TABLE_COL_SPAN`.
+
+`changeTableSpan(block, rowId, cellId, change, defaultLocale)`, `canMergeTableCell` and `canSplitTableCell` merge or split a cell in every language at once: a cell's `colSpan` is shared structure that a language layer can't override, and merging joins each language's own text. `@templatical/core`'s `useEditor` adds `changeTableSpan(blockId, rowId, cellId, change)`, one undo step, which works from any language view.
 
 In the editor, the cell toolbar has **Merge with next cell** and **Split cell**, and the properties panel's column count and its add and remove buttons count spans: removing the last column narrows a cell that spans into it.
 

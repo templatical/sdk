@@ -557,75 +557,44 @@ describe("TableBlock", () => {
       wrapper.unmount();
     });
 
-    it("merges with the next cell and keeps the edit on the merged cell", async () => {
+    it("asks core to merge or split the edited cell, keeping the edit open", async () => {
       const block = spanning();
-      const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+      block.hasHeaderRow = true;
+      const editor = {
+        selectBlock: vi.fn(),
+        updateBlock: vi.fn(),
+        changeTableSpan: vi.fn(),
+      };
       const wrapper = mountTable(block, editor);
-      await wrapper.findAll("td")[2].trigger("click");
+      await wrapper.findAll("th")[0].trigger("click");
       await settle();
       wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("merge-next");
+      wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("split");
+      await wrapper.findAll("td")[0].trigger("click");
+      await settle();
+      wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("merge-next");
+      wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("split");
 
-      expect(editor.updateBlock).toHaveBeenCalledExactlyOnceWith("table-1", {
-        rows: [
-          block.rows[0],
-          {
-            id: "r2",
-            cells: [
-              { id: "c", content: "C", colSpan: 2 },
-              { id: "e", content: "E" },
-            ],
-          },
-        ],
-      });
+      expect(editor.changeTableSpan.mock.calls).toEqual([
+        ["table-1", "r1", "a", "merge"],
+        ["table-1", "r1", "a", "split"],
+        ["table-1", "r2", "c", "merge"],
+        ["table-1", "r2", "c", "split"],
+      ]);
+      expect(editor.updateBlock).not.toHaveBeenCalled();
       expect(
         wrapper.findComponent({ name: "TableCellEditor" }).props("content"),
       ).toBe("C");
       wrapper.unmount();
     });
 
-    it("splits a spanning header cell", async () => {
-      const block = spanning();
-      block.hasHeaderRow = true;
-      const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
-      const wrapper = mountTable(block, editor);
-      await wrapper.findAll("th")[0].trigger("click");
-      await settle();
-      wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("split");
-
-      const [, patch] = editor.updateBlock.mock.calls[0];
-      expect(
-        patch.rows[0].cells.map((cell: any) => [cell.content, cell.colSpan]),
-      ).toEqual([
-        ["A", undefined],
-        ["", undefined],
-        ["B", undefined],
-      ]);
-      expect(patch.rows[1]).toBe(block.rows[1]);
-      wrapper.unmount();
-    });
-
-    it("merges a header cell and splits a body cell through their own events", async () => {
-      const block = spanning();
-      block.hasHeaderRow = true;
-      const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
-      const wrapper = mountTable(block, editor);
-      await wrapper.findAll("th")[0].trigger("click");
-      await settle();
-      wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("merge-next");
-      expect(editor.updateBlock.mock.calls[0][1].rows[0].cells).toEqual([
-        { id: "a", content: "A<br>B", colSpan: 3 },
-      ]);
-
-      await wrapper.findAll("td")[0].trigger("click");
-      await settle();
-      wrapper.findComponent({ name: "TableCellEditor" }).vm.$emit("split");
-      expect(editor.updateBlock).toHaveBeenCalledTimes(1);
-      wrapper.unmount();
-    });
-
     it("changes no span while the surface is read-only", async () => {
       const readOnly = ref(false);
-      const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+      const editor = {
+        selectBlock: vi.fn(),
+        updateBlock: vi.fn(),
+        changeTableSpan: vi.fn(),
+      };
       const wrapper = mount(TableBlock as any, {
         props: { block: spanning(), viewport: "desktop" },
         global: {
@@ -642,7 +611,7 @@ describe("TableBlock", () => {
       await settle();
       cell.vm.$emit("merge-next");
       cell.vm.$emit("split");
-      expect(editor.updateBlock).not.toHaveBeenCalled();
+      expect(editor.changeTableSpan).not.toHaveBeenCalled();
       wrapper.unmount();
     });
   });

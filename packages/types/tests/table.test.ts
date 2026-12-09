@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  canMergeTableCell,
+  canSplitTableCell,
   cellColSpan,
+  changeTableSpan,
+  isStructuralLocalePath,
+  sourceHash,
   MAX_TABLE_COL_SPAN,
   parseHtmlSpan,
   rowSpanTotal,
   tableColumnCount,
 } from "../src";
-import type { TableBlock } from "../src";
+import type { TableBlock, TableRowData as Row } from "../src";
 
 describe("cellColSpan", () => {
   it.each([
@@ -84,5 +89,372 @@ describe("parseHtmlSpan", () => {
     ["99999", 1000],
   ])("reads %j as %s", (value, expected) => {
     expect(parseHtmlSpan(value as string | null | undefined)).toBe(expected);
+  });
+});
+
+function spanTable(rows: Row[], l10n?: TableBlock["l10n"]): TableBlock {
+  return {
+    id: "tb",
+    type: "table",
+    rows,
+    hasHeaderRow: false,
+    borderColor: "#ccc",
+    borderWidth: 1,
+    cellPadding: 8,
+    fontSize: 14,
+    textAlign: "left",
+    styles: { padding: { top: 0, right: 0, bottom: 0, left: 0 } },
+    ...(l10n ? { l10n } : {}),
+  } as TableBlock;
+}
+
+const fresh = (base: string, value: string) => ({
+  value,
+  sourceHash: sourceHash(base),
+});
+
+describe("canMergeTableCell / canSplitTableCell", () => {
+  const rows: Row[] = [
+    {
+      id: "r",
+      cells: [
+        { id: "a", content: "", colSpan: 2 },
+        { id: "b", content: "" },
+      ],
+    },
+  ];
+
+  it("merges only before another cell and splits only a spanning cell", () => {
+    expect(canMergeTableCell(rows, "r", "a")).toBe(true);
+    expect(canMergeTableCell(rows, "r", "b")).toBe(false);
+    expect(canMergeTableCell(rows, "x", "a")).toBe(false);
+    expect(canMergeTableCell(rows, "r", "x")).toBe(false);
+    expect(canSplitTableCell(rows, "r", "a")).toBe(true);
+    expect(canSplitTableCell(rows, "r", "b")).toBe(false);
+    expect(canSplitTableCell(rows, "x", "a")).toBe(false);
+  });
+
+  it("refuses a merge past 1000 columns and a row with no cell array", () => {
+    const wide: Row[] = [
+      {
+        id: "r",
+        cells: [
+          { id: "a", content: "", colSpan: 999 },
+          { id: "b", content: "", colSpan: 2 },
+        ],
+      },
+      { id: "broken" } as never,
+    ];
+    expect(canMergeTableCell(wide, "r", "a")).toBe(false);
+    expect(canMergeTableCell(wide, "broken", "a")).toBe(false);
+  });
+});
+
+describe("changeTableSpan", () => {
+  const twoCells = (): Row[] => [
+    {
+      id: "r",
+      cells: [
+        { id: "a", content: "Price" },
+        { id: "b", content: "Total" },
+      ],
+    },
+  ];
+
+  it("merges both cells' text in every language", () => {
+    const block = spanTable(twoCells(), {
+      de: {
+        text: {
+          "rows.r.cells.a.content": fresh("Price", "Preis"),
+          "rows.r.cells.b.content": fresh("Total", "Summe"),
+        },
+      },
+      fr: { text: { "rows.r.cells.b.content": fresh("Total", "Somme") } },
+      es: { hidden: true },
+    });
+    const next = changeTableSpan(block, "r", "a", "merge", "en")!;
+
+    expect(next.rows).toEqual([
+      { id: "r", cells: [{ id: "a", content: "Price<br>Total", colSpan: 2 }] },
+    ]);
+    expect(next.l10n).toEqual({
+      de: {
+        text: {
+          "rows.r.cells.a.content": fresh("Price<br>Total", "Preis<br>Summe"),
+        },
+      },
+      fr: {
+        text: {
+          "rows.r.cells.a.content": fresh("Price<br>Total", "Price<br>Somme"),
+        },
+      },
+      es: { hidden: true },
+    });
+    expect(block.rows[0].cells).toHaveLength(2);
+  });
+
+  it("keeps a merged translation stale when a joined one was", () => {
+    const block = spanTable(twoCells(), {
+      de: {
+        text: {
+          "rows.r.cells.a.content": fresh("Price", "Preis"),
+          "rows.r.cells.b.content": { value: "Summe", sourceHash: "00000000" },
+        },
+      },
+    });
+    const next = changeTableSpan(block, "r", "a", "merge", "en")!;
+    expect(next.l10n!.de.text!["rows.r.cells.a.content"]).toEqual({
+      value: "Preis<br>Summe",
+      sourceHash: "00000000",
+    });
+  });
+
+  it("drops a translation that the merge makes equal to the base", () => {
+    const rows: Row[] = [
+      {
+        id: "r",
+        cells: [
+          { id: "a", content: "X" },
+          { id: "b", content: "" },
+        ],
+      },
+    ];
+    const block = spanTable(rows, {
+      de: { text: { "rows.r.cells.b.content": fresh("", " ") } },
+    });
+    expect(changeTableSpan(block, "r", "a", "merge", "en")!.l10n).toBe(
+      undefined,
+    );
+  });
+
+  it("rewrites a whole-row override as text entries on the new cells", () => {
+    const rows: Row[] = [
+      {
+        id: "r",
+        cells: [
+          { id: "a", content: "A" },
+          { id: "b", content: "B" },
+          { id: "c", content: "C" },
+        ],
+      },
+    ];
+    const block = spanTable(rows, {
+      de: {
+        set: {
+          "rows.r": {
+            id: "r",
+            cells: [
+              { id: "a", content: "A-de" },
+              { id: "b", content: "B" },
+              { id: "c", content: "C-de" },
+            ],
+          },
+          "rows.r.cells.c.content": "C-de",
+        },
+      },
+    });
+    const next = changeTableSpan(block, "r", "a", "merge", "en")!;
+    expect(next.l10n).toEqual({
+      de: {
+        text: {
+          "rows.r.cells.a.content": fresh("A<br>B", "A-de<br>B"),
+          "rows.r.cells.c.content": fresh("C", "C-de"),
+        },
+      },
+    });
+  });
+
+  it("splits a cell into empty cells and keeps its translations", () => {
+    const rows: Row[] = [
+      {
+        id: "r",
+        cells: [
+          { id: "a", content: "Total", colSpan: 3 },
+          { id: "b", content: "9" },
+        ],
+      },
+    ];
+    const de = { text: { "rows.r.cells.a.content": fresh("Total", "Summe") } };
+    const next = changeTableSpan(
+      spanTable(rows, { de }),
+      "r",
+      "a",
+      "split",
+      "en",
+    )!;
+    expect(
+      next.rows[0].cells.map((cell) => [cell.content, cell.colSpan]),
+    ).toEqual([
+      ["Total", undefined],
+      ["", undefined],
+      ["", undefined],
+      ["9", undefined],
+    ]);
+    expect(next.rows[0].cells[0]).not.toHaveProperty("colSpan");
+    expect(new Set(next.rows[0].cells.map((cell) => cell.id)).size).toBe(4);
+    expect(next.l10n).toEqual({ de });
+  });
+
+  it("drops a translation of a cell stored without content, as pruning does", () => {
+    const rows = [
+      { id: "r", cells: [{ id: "a" }, { id: "b", content: "B" }] },
+    ] as unknown as Row[];
+    const next = changeTableSpan(
+      spanTable(rows, {
+        de: {
+          text: {
+            "rows.r.cells.a.content": fresh("", "A-de"),
+            "rows.r.cells.b.content": fresh("B", "B-de"),
+          },
+        },
+      }),
+      "r",
+      "a",
+      "merge",
+      "en",
+    )!;
+    expect(next.rows[0].cells).toEqual([{ id: "a", content: "B", colSpan: 2 }]);
+    expect(next.l10n).toEqual({
+      de: { text: { "rows.r.cells.a.content": fresh("B", "B-de") } },
+    });
+  });
+
+  it("reads missing contents as empty and returns null when it can't apply", () => {
+    const rows = [
+      { id: "r", cells: [{ id: "a" }, { id: "b", content: "B" }] },
+      { id: "r2", cells: [{ id: "x", content: "X" }] },
+    ] as unknown as Row[];
+    const de = {
+      text: {
+        "rows.r.cells.b.content": fresh("B", "B-de"),
+        "rows.r2.cells.x.content": fresh("X", "X-de"),
+      },
+    };
+    const merged = changeTableSpan(
+      spanTable(rows, { de }),
+      "r",
+      "a",
+      "merge",
+      "en",
+    )!;
+    expect(merged.rows[0].cells).toEqual([
+      { id: "a", content: "B", colSpan: 2 },
+    ]);
+    expect(merged.l10n!.de.text).toEqual({
+      "rows.r2.cells.x.content": fresh("X", "X-de"),
+      "rows.r.cells.a.content": fresh("B", "B-de"),
+    });
+    const noContentAfter = [
+      {
+        id: "r",
+        cells: [
+          { id: "a", colSpan: 2 },
+          { id: "b", content: "" },
+        ],
+      },
+    ] as unknown as Row[];
+    const split = changeTableSpan(
+      spanTable(noContentAfter, {
+        de: { text: { "rows.r.cells.b.content": fresh("", "B-de") } },
+      }),
+      "r",
+      "a",
+      "split",
+      "en",
+    )!;
+    expect(split.rows[0].cells[0]).toEqual({ id: "a" });
+    expect(split.l10n!.de.text).toEqual({
+      "rows.r.cells.b.content": fresh("", "B-de"),
+    });
+    const reversed = [
+      { id: "r", cells: [{ id: "b", content: "B" }, { id: "a" }] },
+    ] as unknown as Row[];
+    expect(
+      changeTableSpan(spanTable(reversed), "r", "b", "merge", "en")!.rows[0]
+        .cells,
+    ).toEqual([{ id: "b", content: "B", colSpan: 2 }]);
+    expect(
+      changeTableSpan(spanTable(twoCells()), "r", "b", "merge", "en"),
+    ).toBe(null);
+    expect(
+      changeTableSpan(spanTable(twoCells()), "r", "a", "split", "en"),
+    ).toBe(null);
+  });
+});
+
+describe("colSpan is table structure in a language layer", () => {
+  const block = spanTable([
+    {
+      id: "r",
+      cells: [
+        { id: "a", content: "A", colSpan: 2 },
+        { id: "b", content: "B" },
+      ],
+    },
+  ]);
+
+  it("refuses a colSpan override and a cell or row override with another span", () => {
+    expect(isStructuralLocalePath(block, "rows.r.cells.a.colSpan", 3)).toBe(
+      true,
+    );
+    expect(
+      isStructuralLocalePath(block, "rows.r.cells.a", {
+        id: "a",
+        content: "x",
+        colSpan: 3,
+      }),
+    ).toBe(true);
+    expect(
+      isStructuralLocalePath(block, "rows.r", {
+        id: "r",
+        cells: [
+          { id: "a", content: "x" },
+          { id: "b", content: "y", colSpan: 2 },
+        ],
+      }),
+    ).toBe(true);
+  });
+
+  it("allows content overrides that keep the span", () => {
+    expect(isStructuralLocalePath(block, "rows.r.cells.a.content", "x")).toBe(
+      false,
+    );
+    expect(
+      isStructuralLocalePath(block, "rows.r.cells.a", {
+        id: "a",
+        content: "x",
+        colSpan: 2,
+      }),
+    ).toBe(false);
+    expect(
+      isStructuralLocalePath(block, "rows.r", {
+        id: "r",
+        cells: [
+          { id: "a", content: "x", colSpan: 2 },
+          { id: "b", content: "y", colSpan: 1.5 },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      isStructuralLocalePath(block, "rows.r", { id: "r", cells: "x" }),
+    ).toBe(true);
+    expect(
+      isStructuralLocalePath(block, "rows.r", {
+        id: "r",
+        cells: [null, { id: "b", content: "y" }],
+      }),
+    ).toBe(true);
+    const menu = {
+      id: "m",
+      type: "menu",
+      items: [{ id: "i", text: "Home", url: "/" }],
+    } as never;
+    expect(
+      isStructuralLocalePath(menu, "items.i", {
+        id: "i",
+        text: "Start",
+        url: "/",
+      }),
+    ).toBe(false);
   });
 });

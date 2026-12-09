@@ -225,18 +225,33 @@ export function isStructuralLocalePath(
     return true;
   const depth = elementPath.split(".").length;
   if (segments[depth] === "id") return true;
+  // A cell's span is the table's shape: every language shares it.
+  if (block.type === "table" && depth === 4 && segments[4] === "colSpan")
+    return true;
   if (segments.length !== depth) return false;
   const before = readPath(block, elementPath);
   if (!isRecord(before) || !isRecord(value) || before.id !== value.id)
     return true;
+  if (block.type === "table" && depth === 4)
+    return storedSpan(before) !== storedSpan(value);
   if (block.type === "table" && depth === 2) {
-    const ids = (cells: unknown) =>
+    const shape = (cells: unknown) =>
       Array.isArray(cells)
-        ? cells.map((cell) => (isRecord(cell) ? cell.id : undefined))
+        ? cells.map((cell) =>
+            isRecord(cell) ? [cell.id, storedSpan(cell)] : undefined,
+          )
         : null;
-    return !deepEqual(ids(before.cells), ids(value.cells));
+    return !deepEqual(shape(before.cells), shape(value.cells));
   }
   return false;
+}
+
+/** A stored cell's `colSpan`, read as `cellColSpan` reads it (table.ts). */
+function storedSpan(cell: Json): number {
+  const span = cell.colSpan;
+  return typeof span === "number" && Number.isInteger(span) && span >= 2
+    ? Math.min(span, 1000)
+    : 1;
 }
 
 /** Remove unresolved settings layer paths and empty localization members. Pure. */

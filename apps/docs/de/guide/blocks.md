@@ -250,7 +250,7 @@ Im Editor bearbeiten Sie eine Zelle per Klick mit den Inline-Steuerelementen der
 
 ### Spaltenspannen {#column-spans}
 
-Eine Zelle mit `colSpan` erstreckt sich über so viele Spalten und wird als `colspan` an ihrem `<td>` oder `<th>` gerendert. Die überdeckten Zellen fehlen in der Zeile, wie in HTML, sodass die Spannen jeder Zeile zusammen die Spaltenanzahl der Tabelle ergeben: die breiteste Zeile, die `tableColumnCount(block)` aus `@templatical/types` zurückgibt. Eine Zeile, die weniger Spalten umfasst, wird wie gespeichert gerendert und endet vor dem rechten Rand der Tabelle; `structure.table-row-span-mismatch` meldet sie als Warnung. Ein `colSpan` über 1000 gilt als 1000, jeder andere Wert, der keine Ganzzahl von mindestens 2 ist, als 1. Zellen erstrecken sich nur über Spalten, nicht über Zeilen.
+Eine Zelle mit `colSpan` erstreckt sich über so viele Spalten und wird als `colspan` an ihrem `<td>` oder `<th>` gerendert. Die überdeckten Zellen fehlen in der Zeile, wie in HTML, sodass die Spannen jeder Zeile zusammen die Spaltenanzahl der Tabelle ergeben: die breiteste Zeile, die `tableColumnCount(block)` aus `@templatical/types` zurückgibt. Eine Zeile, die weniger Spalten umfasst, wird wie gespeichert gerendert und endet vor dem rechten Rand der Tabelle; `structure.table-row-span-mismatch` meldet sie als Warnung. Ein ganzzahliger `colSpan` über 1000 gilt als 1000, jeder andere Wert, der keine Ganzzahl von mindestens 2 ist, als 1. Zellen erstrecken sich nur über Spalten, nicht über Zeilen.
 
 ```json
 {
@@ -262,7 +262,7 @@ Eine Zelle mit `colSpan` erstreckt sich über so viele Spalten und wird als `col
 }
 ```
 
-Im Editor verbindet **Mit nächster Zelle verbinden** in der Zellen-Werkzeugleiste eine Zelle mit der folgenden in ihrer Zeile: Die Zelle erstreckt sich über beide, und die beiden Inhalte stehen in getrennten Zeilen. **Zelle teilen** gibt die Spalten einer Zelle zurück: Eine Zelle mit `colSpan` N wird zu N Zellen, ihr Inhalt in der ersten, danach N − 1 leere Zellen. Entfernen Sie im Eigenschaftenbereich die letzte Spalte, wird eine Zelle, die in sie hineinreicht, schmaler.
+Im Editor verbindet **Mit nächster Zelle verbinden** in der Zellen-Werkzeugleiste eine Zelle mit der folgenden in ihrer Zeile: Die Zelle erstreckt sich über beide, und die beiden Inhalte stehen in getrennten Zeilen. **Zelle teilen** gibt die Spalten einer Zelle zurück: Eine Zelle mit `colSpan` N wird zu N Zellen, ihr Inhalt in der ersten, danach N − 1 leere Zellen. Entfernen Sie im Eigenschaftenbereich die letzte Spalte, wird eine Zelle, die in sie hineinreicht, schmaler. Alle Sprachen einer [lokalisierten Vorlage](/de/guide/localized-templates) teilen die Spannen: Verbinden und Teilen funktionieren in jeder Sprachansicht, und beim Verbinden werden die Texte jeder Sprache zusammengeführt, sodass keine Übersetzung der folgenden Zelle verloren geht. Ohne Editor rufen Sie `changeTableSpan(block, rowId, cellId, "merge" | "split", defaultLocale)` aus `@templatical/types` auf oder `editor.changeTableSpan(blockId, rowId, cellId, change)` an `useEditor` aus `@templatical/core`.
 
 Beim MJML-Import bleibt das `colspan` einer Zelle erhalten. Ein `rowspan` geht verloren, und der Importbericht markiert die Tabelle als `approximated`.
 

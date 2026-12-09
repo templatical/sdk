@@ -10143,7 +10143,7 @@ In the editor, click a cell to edit it with the paragraph toolbar's inline contr
 
 ### Column spans
 
-A cell with `colSpan` spans that many columns and renders as `colspan` on its `<td>` or `<th>`. The cells it covers are left out of the row, as in HTML, so every row's spans add up to the table's column count: the widest row, which `tableColumnCount(block)` from `@templatical/types` returns. A row that spans fewer columns renders as written and ends before the table's right edge; `structure.table-row-span-mismatch` reports it as a warning. A `colSpan` above 1000 is read as 1000, and any other value that isn't an integer of at least 2 is read as 1. Cells span columns only: there is no row span.
+A cell with `colSpan` spans that many columns and renders as `colspan` on its `<td>` or `<th>`. The cells it covers are left out of the row, as in HTML, so every row's spans add up to the table's column count: the widest row, which `tableColumnCount(block)` from `@templatical/types` returns. A row that spans fewer columns renders as written and ends before the table's right edge; `structure.table-row-span-mismatch` reports it as a warning. An integer `colSpan` above 1000 is read as 1000, and any other value that isn't an integer of at least 2 is read as 1. Cells span columns only: there is no row span.
 
 ```json
 {
@@ -10155,7 +10155,7 @@ A cell with `colSpan` spans that many columns and renders as `colspan` on its `<
 }
 ```
 
-In the editor, the cell toolbar's **Merge with next cell** joins a cell with the one after it in its row: the cell spans both, and the two contents go on separate lines. **Split cell** gives back the columns a cell spans: a cell with `colSpan` N becomes N cells, its content in the first and N − 1 empty cells after it. Removing the last column from the properties panel narrows a cell that spans into it.
+In the editor, the cell toolbar's **Merge with next cell** joins a cell with the one after it in its row: the cell spans both, and the two contents go on separate lines. **Split cell** gives back the columns a cell spans: a cell with `colSpan` N becomes N cells, its content in the first and N − 1 empty cells after it. Removing the last column from the properties panel narrows a cell that spans into it. Spans are shared by every language of a [localized template](/guide/localized-templates): Merge and Split work from any language view, and merging joins each language's own text, so no translation of the next cell is lost. Headless, call `changeTableSpan(block, rowId, cellId, "merge" | "split", defaultLocale)` from `@templatical/types`, or `editor.changeTableSpan(blockId, rowId, cellId, change)` on `@templatical/core`'s `useEditor`.
 
 Importing MJML keeps a cell's `colspan`. A `rowspan` is dropped and the import report marks the table `approximated`.
 
@@ -13477,7 +13477,7 @@ Language tags must match `^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$`: 2–3 ASCII lett
 
 A field path joins property names with `.`; at an array, the next segment is the element's `id`, never its index: `items.nav-shop.text`, `icons.gh.alt`, `rows.row-one.cells.cell-one.content`, `fieldValues.heading`, `styles.padding`. A field id is `<blockId>/<path>` or `settings/<path>`. Menu item, social icon, table row and table cell ids must not contain `.` or `/`: `validateTemplate` reports them, and operations refuse one with `invalid_operation` in what they write: `addBlock` in its new block, `updateBlock` in the block it updates and the blocks nested in it, such as a section's children (including ids those blocks already held), and `setContent` anywhere in the new content. An update to a block outside that subtree isn't affected. Rename such ids so that each new id stays unique within its list (for example `.` and `/` to `-`, or another name when that id is taken) before loading a template saved with them, together with the language paths that name them (`items.a/b.text` becomes `items.a-b.text`).
 
-`text` holds human-readable fields only: the `TRANSLATABLE_FIELDS` of each block type (content, alt text, button text, countdown labels, menu item text, custom social icon alt, table cell content), the preheader, and custom `text` and `textarea` fields. Everything else, such as URLs, image sources, sizes and colors, is a `set` override. A path is in at most one of `text` and `set`. `set` can't replace section `columns` or whole built-in lists (`items`, `rows`, `rows.<id>.cells`, `icons`); override their element leaves instead. Empty layers and members are omitted, never stored as `{}` or `[]`. [Types](/api/types#localization) has the declarations and path rules.
+`text` holds human-readable fields only: the `TRANSLATABLE_FIELDS` of each block type (content, alt text, button text, countdown labels, menu item text, custom social icon alt, table cell content), the preheader, and custom `text` and `textarea` fields. Everything else, such as URLs, image sources, sizes and colors, is a `set` override. A path is in at most one of `text` and `set`. `set` can't replace section `columns`, whole built-in lists (`items`, `rows`, `rows.<id>.cells`, `icons`) or a table cell's `colSpan`, which every language shares; override their element leaves instead. Empty layers and members are omitted, never stored as `{}` or `[]`. [Types](/api/types#localization) has the declarations and path rules.
 
 ## Layouts
 
