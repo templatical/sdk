@@ -30,6 +30,7 @@ import {
   CONDITION_PREVIEW_KEY,
   BLOCK_REGISTRY_KEY,
   CAPABILITIES_KEY,
+  KEYBOARD_REORDER_KEY,
   READ_ONLY_SURFACE_KEY,
   requireInject,
 } from "../../keys";
@@ -72,6 +73,7 @@ provide(
 const conditionPreview = inject(CONDITION_PREVIEW_KEY, null);
 const blockRegistry = inject(BLOCK_REGISTRY_KEY, null);
 const caps = inject(CAPABILITIES_KEY, {});
+const keyboardReorder = inject(KEYBOARD_REORDER_KEY, null);
 const readOnly = inject(READ_ONLY_SURFACE_KEY, null);
 // The surface decides whether this is a preview, never `editor.state.previewMode`
 // alone: the test-email dialog's `BlockPreviewCanvas` is a preview while the
@@ -109,9 +111,15 @@ const sectionRoot = ref<HTMLElement | null>(null);
  * preview or read-only surface, and while another collaborator holds the
  * section's lock, the same terms as a canvas click.
  */
-async function handleSelectSection(): Promise<void> {
+async function handleSelectSection(childId: string): Promise<void> {
   if (isPreviewSurface.value) return;
   if (caps.collaboration?.lockOf(props.block.id) != null) return;
+  // Selecting the section unmounts the child's grip, which would leave its
+  // keyboard move running with no control to finish it. Cancel only once the
+  // section accepts: a refused selection keeps the move and its announcement.
+  if (keyboardReorder?.liftedBlockId.value === childId) {
+    keyboardReorder.cancel();
+  }
   editor.selectBlock(props.block.id);
   // The section's own wrapper, found from this component rather than by id:
   // light-DOM editors on one page share `document` and can share block ids.
@@ -314,7 +322,7 @@ function handleFetchData(
               :preview-mode="isPreviewSurface"
               nested
               @select="handleChildSelect(childBlock.id)"
-              @select-parent="handleSelectSection"
+              @select-parent="handleSelectSection(childBlock.id)"
             >
               <component
                 :is="getBlockComponent(childBlock)"

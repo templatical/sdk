@@ -37,6 +37,16 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+function keyboardReorder(liftedBlockId: string | null) {
+  return {
+    liftedBlockId: ref(liftedBlockId),
+    lift: vi.fn(),
+    drop: vi.fn(),
+    cancel: vi.fn(),
+    move: vi.fn(),
+  };
+}
+
 describe("BlockWrapper select-section button", () => {
   function mountWrapper(
     nested: boolean,
@@ -53,45 +63,12 @@ describe("BlockWrapper select-section button", () => {
     } as never);
   }
 
-  function keyboardReorder(liftedBlockId: string | null) {
-    return {
-      liftedBlockId: ref(liftedBlockId),
-      lift: vi.fn(),
-      drop: vi.fn(),
-      cancel: vi.fn(),
-      move: vi.fn(),
-    };
-  }
-
   // Without it the button submits a host <form> around a light-DOM editor,
   // even when the section then refuses the selection.
   it("is a plain button, never a form submit", () => {
     expect(mountWrapper(true).find(SELECT_PARENT).attributes("type")).toBe(
       "button",
     );
-  });
-
-  it("cancels this block's keyboard move before the section takes selection", async () => {
-    const reorder = keyboardReorder(null);
-    const wrapper = mountWrapper(true, { [KEYBOARD_REORDER_KEY]: reorder });
-    const blockId = wrapper.props("block").id as string;
-    reorder.liftedBlockId.value = blockId;
-    await nextTick();
-
-    await wrapper.find(SELECT_PARENT).trigger("click");
-
-    expect(reorder.cancel).toHaveBeenCalledTimes(1);
-    expect(wrapper.emitted("select-parent")).toHaveLength(1);
-  });
-
-  it("leaves another block's keyboard move alone", async () => {
-    const reorder = keyboardReorder("some-other-block");
-    const wrapper = mountWrapper(true, { [KEYBOARD_REORDER_KEY]: reorder });
-
-    await wrapper.find(SELECT_PARENT).trigger("click");
-
-    expect(reorder.cancel).not.toHaveBeenCalled();
-    expect(wrapper.emitted("select-parent")).toHaveLength(1);
   });
 
   it("renders on a selected nested block, labelled for assistive tech", () => {
@@ -138,6 +115,8 @@ function mountSectionTree(
   opts: {
     lockedBy?: string | null;
     readOnly?: Ref<boolean>;
+    /** Which block a keyboard move has lifted, if any. */
+    reorder?: ReturnType<typeof keyboardReorder>;
     /** Reuse another tree's section, ids included, as a second editor would. */
     sameAs?: SectionBlockType;
   } = {},
@@ -180,6 +159,7 @@ function mountSectionTree(
       [EDITOR_KEY]: editor,
       // Absent unless a test sets it, so preview falls back to the editor's flag.
       ...(opts.readOnly ? { [READ_ONLY_SURFACE_KEY]: opts.readOnly } : {}),
+      ...(opts.reorder ? { [KEYBOARD_REORDER_KEY]: opts.reorder } : {}),
       [CAPABILITIES_KEY]: {
         collaboration: {
           agentHighlightOf: () => null,
@@ -247,6 +227,49 @@ describe("SectionBlock selects itself from a child's bar", () => {
     await wrapper.find(SELECT_PARENT).trigger("click");
     await flushPromises();
 
+    expect(editor.state.selectedBlockId).toBe(paragraph.id);
+  });
+
+  // Selecting the section unmounts the child's grip, so the child's move ends.
+  it("cancels the child's keyboard move once the section takes selection", async () => {
+    const reorder = keyboardReorder(null);
+    const { wrapper, editor, section, paragraph } = mountSectionTree({
+      reorder,
+    });
+    reorder.liftedBlockId.value = paragraph.id;
+
+    await wrapper.find(SELECT_PARENT).trigger("click");
+    await flushPromises();
+
+    expect(reorder.cancel).toHaveBeenCalledTimes(1);
+    expect(editor.state.selectedBlockId).toBe(section.id);
+  });
+
+  it("leaves another block's keyboard move alone", async () => {
+    const reorder = keyboardReorder("some-other-block");
+    const { wrapper, editor, section } = mountSectionTree({ reorder });
+
+    await wrapper.find(SELECT_PARENT).trigger("click");
+    await flushPromises();
+
+    expect(reorder.cancel).not.toHaveBeenCalled();
+    expect(editor.state.selectedBlockId).toBe(section.id);
+  });
+
+  // A refused selection keeps the child's grip, so its move and the move's
+  // announcement must stay as they are.
+  it("keeps the child's keyboard move when a lock refuses the selection", async () => {
+    const reorder = keyboardReorder(null);
+    const { wrapper, editor, paragraph } = mountSectionTree({
+      lockedBy: "Ada",
+      reorder,
+    });
+    reorder.liftedBlockId.value = paragraph.id;
+
+    await wrapper.find(SELECT_PARENT).trigger("click");
+    await flushPromises();
+
+    expect(reorder.cancel).not.toHaveBeenCalled();
     expect(editor.state.selectedBlockId).toBe(paragraph.id);
   });
 

@@ -435,13 +435,6 @@ function handleClick(event: MouseEvent): void {
   emit("select");
 }
 
-function handleSelectParent(): void {
-  // Selecting the section unmounts this block's grip, which would leave a
-  // keyboard move running with no control left to finish or cancel it.
-  if (isLifted.value) keyboardReorder?.cancel();
-  emit("select-parent");
-}
-
 function handleDelete(): void {
   blockActions?.deleteBlock(props.block.id);
 }
@@ -563,7 +556,7 @@ function handleConditionToggle(): void {
         class="tpl-block-action-btn tpl-block-select-parent-btn tpl:flex tpl:size-7 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-sm tpl:border-none tpl:transition-colors"
         :aria-label="t.blockActions.selectSection"
         :title="t.blockActions.selectSection"
-        @click.stop="handleSelectParent"
+        @click.stop="emit('select-parent')"
       >
         <ArrowUpToLine :size="14" :stroke-width="1.5" />
       </button>
