@@ -654,8 +654,9 @@ export interface TableCellData {
   /**
    * How many columns the cell spans, as HTML `colspan`. Absent means 1. The
    * cells it covers are absent from the row, so every row's spans add up to
-   * the table's column count (`tableColumnCount`). A value that is not an
-   * integer from 2 to 1000 is read as 1.
+   * the table's column count (`tableColumnCount`). An integer above 1000 is
+   * read as 1000; any other value that is not an integer of at least 2 is read
+   * as 1.
    *
    * @asType integer
    * @minimum 2

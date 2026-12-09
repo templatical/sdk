@@ -250,7 +250,7 @@ In the editor, click a cell to edit it with the paragraph toolbar's inline contr
 
 ### Column spans
 
-A cell with `colSpan` spans that many columns and renders as `colspan` on its `<td>` or `<th>`. The cells it covers are left out of the row, as in HTML, so every row's spans add up to the table's column count: the widest row, which `tableColumnCount(block)` from `@templatical/types` returns. A row that spans fewer columns renders as written and ends before the table's right edge; `structure.table-row-span-mismatch` reports it as a warning. A `colSpan` that isn't an integer from 2 to 1000 is read as 1. Cells span columns only: there is no row span.
+A cell with `colSpan` spans that many columns and renders as `colspan` on its `<td>` or `<th>`. The cells it covers are left out of the row, as in HTML, so every row's spans add up to the table's column count: the widest row, which `tableColumnCount(block)` from `@templatical/types` returns. A row that spans fewer columns renders as written and ends before the table's right edge; `structure.table-row-span-mismatch` reports it as a warning. A `colSpan` above 1000 is read as 1000, and any other value that isn't an integer of at least 2 is read as 1. Cells span columns only: there is no row span.
 
 ```json
 {
