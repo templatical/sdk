@@ -161,6 +161,29 @@ describe("a lazily loaded dialog (TestEmailPanel)", () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it("returns focus to the opener when the dialog that replaced the frame closes", async () => {
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    opener.focus();
+    const { root, isModalOpen } = setup();
+    isModalOpen.value = true;
+    await nextTick();
+    vi.advanceTimersByTime(LOADING_SHELL_DELAY_MS);
+    await flushPromises();
+    expect(document.activeElement).toBe(root.querySelector(shellSelector));
+
+    await chunks.testEmail.finish();
+    await flushPromises();
+    expect(root.querySelector(shellSelector)).toBe(null);
+    expect(root.querySelector('[data-testid="test-email-dialog"]')).not.toBe(
+      null,
+    );
+
+    isModalOpen.value = false;
+    await flushPromises();
+    expect(document.activeElement).toBe(opener);
+  });
+
   it("keeps canvas shortcut keys from reaching the document, but lets Escape close", async () => {
     const shortcut = vi.fn();
     document.addEventListener("keydown", shortcut);
