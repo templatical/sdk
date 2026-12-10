@@ -123,7 +123,7 @@ describe("SavedBlocksPanels while its dialogs download", () => {
     await passDelay();
 
     const frame = root.querySelector<HTMLElement>(shellSelector)!;
-    expect(frame.classList.contains("tpl:max-w-2xl")).toBe(true);
+    expect(frame.classList.contains("tpl:w-2xl")).toBe(true);
     root
       .querySelector(".tpl-modal-settled")!
       .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
@@ -211,7 +211,7 @@ describe("VersionHistoryPanels while the restore dialog downloads", () => {
     await passDelay();
 
     const frame = root.querySelector<HTMLElement>(shellSelector)!;
-    expect(frame.classList.contains("tpl:max-w-md")).toBe(true);
+    expect(frame.classList.contains("tpl:w-md")).toBe(true);
     expect(
       frame.querySelectorAll('[role="status"] > [aria-hidden="true"]').length,
     ).toBe(2);

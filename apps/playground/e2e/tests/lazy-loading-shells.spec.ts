@@ -108,9 +108,17 @@ test.describe("loading placeholders on a slow network", () => {
 
     await page.locator(SELECTORS.testEmailTrigger).click();
     await expect(frame).toBeVisible();
+    const width = (el: Element) => el.getBoundingClientRect().width;
+    // The frame is sized like the dialog, not collapsed to its padding.
+    await expect.poll(() => frame.evaluate(width)).toBeGreaterThan(600);
+    const frameWidth = await frame.evaluate(width);
     modal.release();
-    await expect(root.getByRole("dialog", { name: /test/i })).toBeVisible();
+    const dialog = root.getByRole("dialog", { name: /test/i });
+    await expect(dialog).toBeVisible();
     await expect(frame).toHaveCount(0);
+    await expect
+      .poll(async () => Math.abs((await dialog.evaluate(width)) - frameWidth))
+      .toBeLessThan(2);
   });
 
   test("a paragraph keeps its text while its editor downloads", async ({

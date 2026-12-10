@@ -8,7 +8,7 @@
  * provides `MODAL_SETTLED_KEY` once this shell has shown, and `TplModal`
  * then marks its backdrop `tpl-modal-settled`.
  */
-import { ref, watch } from "vue";
+import { nextTick, ref, watch } from "vue";
 import { useI18n } from "../../composables/useI18n";
 import TplModal from "../TplModal.vue";
 import LoadingRows from "./LoadingRows.vue";
@@ -16,7 +16,11 @@ import LoadingRows from "./LoadingRows.vue";
 withDefaults(
   defineProps<{
     visible: boolean;
-    /** The real dialog's width classes, e.g. `tpl:w-full tpl:max-w-md`. */
+    /**
+     * The real dialog's size as a definite width capped by the room, e.g.
+     * `tpl:w-md tpl:max-w-full`. `TplModal`'s wrapper is shrink-to-fit and the
+     * frame has no content to size it, so `w-full` would collapse it.
+     */
     sizeClass: string;
     rows?: number;
   }>(),
@@ -27,11 +31,25 @@ const emit = defineEmits<{ (e: "close"): void }>();
 
 // The frame has no control to focus, so `TplModal`'s focus trap focuses
 // nothing and Escape (handled on the backdrop) would never reach it. The
-// panel takes focus itself; the trap still restores it on close.
-// With nothing tabbable inside, the trap lets Tab through, so the frame
-// keeps Tab and Shift+Tab itself or focus leaves the modal.
+// panel takes focus itself, after the trap's post-flush activation has
+// recorded the opener; focusing earlier makes the trap restore focus to this
+// frame instead of the button that opened it.
 const panel = ref<HTMLElement | null>(null);
-watch(panel, (el) => el?.focus({ preventScroll: true }));
+watch(panel, (el) => {
+  if (el) void nextTick(() => el.focus({ preventScroll: true }));
+});
+
+/**
+ * Escape bubbles to the backdrop, which closes. Tab stays here: with nothing
+ * tabbable inside, the trap lets it through and focus would leave the modal.
+ * Every other key stops here, or the editor's document shortcuts would act on
+ * the canvas behind the modal (Delete removing the selected block).
+ */
+function handleKeydown(event: KeyboardEvent): void {
+  if (event.key === "Escape") return;
+  if (event.key === "Tab") event.preventDefault();
+  event.stopPropagation();
+}
 
 const { t } = useI18n();
 </script>
@@ -45,7 +63,7 @@ const { t } = useI18n();
       ref="panel"
       data-testid="dialog-loading"
       tabindex="-1"
-      @keydown.tab.prevent
+      @keydown="handleKeydown"
       class="tpl-scale-in tpl:flex tpl:max-h-[90%] tpl:flex-col tpl:rounded-[var(--tpl-radius-lg)] tpl:outline-none"
       :class="sizeClass"
       style="

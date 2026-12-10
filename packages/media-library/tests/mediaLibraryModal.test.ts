@@ -166,6 +166,7 @@ describe("MediaLibraryModal source contract", () => {
       "onError",
       "popoverTarget",
       "provider",
+      "skipEntrance",
       "templateId",
       "uiTheme",
       "visible",
@@ -695,5 +696,32 @@ describe("MediaLibraryModal ready event", () => {
     expect(
       document.querySelector('[data-testid="media-library-modal"]'),
     ).not.toBe(null);
+  });
+});
+
+describe("MediaLibraryModal skipEntrance", () => {
+  async function panelFor(skipEntrance?: boolean): Promise<Element> {
+    const wrapper = mount(MediaLibraryModal, {
+      props: { visible: true, provider: fakeProvider(), skipEntrance },
+      attachTo: document.body,
+    });
+    wrappers.push(wrapper);
+    await flushPromises();
+    await vi.dynamicImportSettled();
+    await flushPromises();
+    const panels = document.querySelectorAll(
+      '[data-testid="media-library-dialog"]',
+    );
+    return panels[panels.length - 1]!;
+  }
+
+  it("plays the panel's scale-in by default", async () => {
+    expect((await panelFor()).classList.contains("tpl-scale-in")).toBe(true);
+  });
+
+  it("skips the scale-in when the host already showed a loading frame", async () => {
+    expect((await panelFor(true)).classList.contains("tpl-scale-in")).toBe(
+      false,
+    );
   });
 });

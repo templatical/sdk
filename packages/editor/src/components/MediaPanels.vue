@@ -19,9 +19,12 @@
  * (same Vue instance as the rest of the editor). Standalone `init()` /
  * `MediaLibraryModal` in a host Vue app still live on that package.
  */
-import { computed, ref, watch } from "vue";
+import { onScopeDispose, ref, watch } from "vue";
 import type { MediaAsset, MediaProvider } from "@templatical/types";
-import { useLazyDialog } from "../composables/useLazySurface";
+import {
+  LOADING_SHELL_DELAY_MS,
+  useLazyDialog,
+} from "../composables/useLazySurface";
 import type { UseMediaFeatureReturn } from "../composables/useMediaFeature";
 import { mediaLibraryModalChunk } from "../lazyChunks";
 import DialogLoading from "./loading/DialogLoading.vue";
@@ -42,22 +45,35 @@ const dialog = useLazyDialog(
 
 /** The modal has its strings and renders; reset on every close. */
 const modalReady = ref(false);
+/**
+ * The frame showed for this open. The delay runs against `ready`, not the
+ * chunk: a chunk prefetched on hover still leaves the locale download, and the
+ * modal renders nothing until it lands. Once shown, the frame stays until the
+ * modal renders, then fades out as the modal appears without its scale-in.
+ */
+const shellShown = ref(false);
+let shellTimer: ReturnType<typeof setTimeout> | null = null;
+function clearShellTimer(): void {
+  if (shellTimer !== null) clearTimeout(shellTimer);
+  shellTimer = null;
+}
 watch(
   () => props.feature.isModalOpen.value,
   (open) => {
-    if (!open) modalReady.value = false;
+    clearShellTimer();
+    if (open) {
+      shellTimer = setTimeout(() => {
+        shellTimer = null;
+        if (!modalReady.value) shellShown.value = true;
+      }, LOADING_SHELL_DELAY_MS);
+    } else {
+      modalReady.value = false;
+      shellShown.value = false;
+    }
   },
+  { immediate: true },
 );
-
-// Once the shell has shown, it stays until the modal renders, then fades out
-// as the modal fades in.
-const shellVisible = computed(
-  () =>
-    dialog.showShell.value ||
-    (props.feature.isModalOpen.value &&
-      dialog.settled.value &&
-      !modalReady.value),
-);
+onScopeDispose(clearShellTimer);
 
 function handleSelect(asset: MediaAsset): void {
   props.feature.select(asset);
@@ -66,8 +82,8 @@ function handleSelect(asset: MediaAsset): void {
 
 <template>
   <DialogLoading
-    v-if="feature.isModalOpen.value && dialog.settled.value"
-    :visible="shellVisible"
+    v-if="feature.isModalOpen.value && shellShown"
+    :visible="!modalReady"
     size-class="tpl:w-[900px] tpl:h-[650px] tpl:max-w-full"
     @close="feature.close()"
   />
@@ -81,6 +97,7 @@ function handleSelect(asset: MediaAsset): void {
     :ui-theme="uiTheme"
     :template-id="feature.templateId.value"
     :on-error="feature.onError"
+    :skip-entrance="shellShown"
     @select="handleSelect"
     @close="feature.close()"
     @ready="modalReady = true"

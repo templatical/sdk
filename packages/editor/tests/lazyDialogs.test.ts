@@ -41,7 +41,7 @@ vi.mock("../src/lazyChunks", async () => {
   chunks.media = fakeChunk(
     defineComponent({
       name: "MediaLibraryModalStub",
-      props: { visible: Boolean },
+      props: { visible: Boolean, skipEntrance: Boolean },
       emits: ["close", "ready", "select"],
       setup: () => () => h("div", { "data-testid": "media-library-modal" }),
     }),
@@ -112,12 +112,12 @@ describe("a lazily loaded dialog (TestEmailPanel)", () => {
     expect(root.querySelector(shellSelector)).toBe(null);
 
     vi.advanceTimersByTime(1);
-    await nextTick();
+    await flushPromises();
     const frame = root.querySelector<HTMLElement>(shellSelector)!;
     expect(frame.getAttribute("role")).toBe("dialog");
     // It takes focus itself, so Escape on the backdrop reaches it.
     expect(document.activeElement).toBe(frame);
-    expect(frame.classList.contains("tpl:max-w-3xl")).toBe(true);
+    expect(frame.classList.contains("tpl:w-3xl")).toBe(true);
     expect(
       frame.querySelector('[role="status"]')!.getAttribute("aria-label"),
     ).toBe("loading.status");
@@ -143,6 +143,48 @@ describe("a lazily loaded dialog (TestEmailPanel)", () => {
       expect(tab.defaultPrevented).toBe(true);
     }
     expect(document.activeElement).toBe(frame);
+  });
+
+  it("returns focus to the opener when the frame closes", async () => {
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    opener.focus();
+    const { root, isModalOpen } = setup();
+    isModalOpen.value = true;
+    await nextTick();
+    vi.advanceTimersByTime(LOADING_SHELL_DELAY_MS);
+    await flushPromises();
+    expect(document.activeElement).toBe(root.querySelector(shellSelector));
+
+    isModalOpen.value = false;
+    await flushPromises();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("keeps canvas shortcut keys from reaching the document, but lets Escape close", async () => {
+    const shortcut = vi.fn();
+    document.addEventListener("keydown", shortcut);
+    const { root, isModalOpen, close } = setup();
+    isModalOpen.value = true;
+    await nextTick();
+    vi.advanceTimersByTime(LOADING_SHELL_DELAY_MS);
+    await flushPromises();
+    const frame = root.querySelector<HTMLElement>(shellSelector)!;
+
+    for (const key of ["Delete", "Backspace", "z"]) {
+      frame.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    }
+    expect(shortcut).toHaveBeenCalledTimes(0);
+    expect(close).toHaveBeenCalledTimes(0);
+
+    // Vue drops a bubbling event at a listener attached in the same
+    // millisecond it was first handled; fake timers freeze `Date.now()`.
+    vi.advanceTimersByTime(1);
+    frame.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    expect(close).toHaveBeenCalledTimes(1);
+    document.removeEventListener("keydown", shortcut);
   });
 
   it("closes from the loading frame on Escape", async () => {
@@ -241,11 +283,25 @@ describe("the media library's loading frame (MediaPanels)", () => {
     );
     expect(shellVisible(root)).toBe(true);
 
-    wrapper!.findComponent({ name: "MediaLibraryModalStub" }).vm.$emit("ready");
+    const modal = wrapper!.findComponent({ name: "MediaLibraryModalStub" });
+    expect(modal.props("skipEntrance")).toBe(true);
+    modal.vm.$emit("ready");
     await nextTick();
     vi.advanceTimersByTime(500);
     await flushPromises();
     expect(shellVisible(root)).toBe(false);
+  });
+
+  it("shows the frame for a prefetched chunk while the modal's strings load", async () => {
+    await chunks.media.finish();
+    const { root, isModalOpen } = setup();
+    isModalOpen.value = true;
+    await flushPromises();
+    expect(shellVisible(root)).toBe(false);
+
+    vi.advanceTimersByTime(LOADING_SHELL_DELAY_MS);
+    await flushPromises();
+    expect(shellVisible(root)).toBe(true);
   });
 
   it("shows no frame when the modal arrives inside the delay", async () => {
@@ -253,9 +309,13 @@ describe("the media library's loading frame (MediaPanels)", () => {
     isModalOpen.value = true;
     await nextTick();
     await chunks.media.finish();
+    await flushPromises();
+    const modal = wrapper!.findComponent({ name: "MediaLibraryModalStub" });
+    modal.vm.$emit("ready");
     vi.advanceTimersByTime(LOADING_SHELL_DELAY_MS * 2);
     await flushPromises();
     expect(shellVisible(root)).toBe(false);
+    expect(modal.props("skipEntrance")).toBe(false);
   });
 });
 

@@ -51,7 +51,7 @@ function handleSend(recipient: string): void {
   <DialogLoading
     v-else-if="showShell"
     visible
-    size-class="tpl:w-full tpl:max-w-3xl"
+    size-class="tpl:w-3xl tpl:max-w-full"
     @close="feature.close()"
   />
 </template>

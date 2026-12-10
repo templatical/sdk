@@ -96,7 +96,7 @@ async function handleDiscardAndRestore(): Promise<void> {
   <DialogLoading
     v-else-if="restoreDialog.showShell.value"
     visible
-    size-class="tpl:w-full tpl:max-w-md"
+    size-class="tpl:w-md tpl:max-w-full"
     :rows="2"
     @close="feature.cancelRestoreConfirm()"
   />

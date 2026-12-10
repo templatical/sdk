@@ -80,7 +80,7 @@ function handleInsert(
   <DialogLoading
     v-else-if="saveDialog.showShell.value"
     visible
-    size-class="tpl:w-full tpl:max-w-2xl"
+    size-class="tpl:w-2xl tpl:max-w-full"
     @close="feature.closeSaveDialog()"
   />
 
