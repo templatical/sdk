@@ -1093,6 +1093,11 @@ const tr: typeof en = {
     reorderAnnouncements: "Blokları yeniden sıralama duyuruları",
   },
 
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Yükleniyor...",
+  },
+
   // Editor loading and error messages
   errors: {
     editorLoading: "Düzenleyici yükleniyor...",

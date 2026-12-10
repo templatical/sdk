@@ -1078,6 +1078,11 @@ export default {
     reorderAnnouncements: "Block reorder announcements",
   },
 
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Loading...",
+  },
+
   // Editor loading and error messages
   errors: {
     editorLoading: "Loading editor...",

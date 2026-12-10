@@ -5,7 +5,7 @@ import {
   substituteHtmlMergeTagSamples,
   unwrapHtmlResolvedMergeTags,
 } from "@templatical/types";
-import { useElementBounding } from "@vueuse/core";
+import { useElementBounding, useEventListener } from "@vueuse/core";
 import { computed, inject, ref, watch, type ComputedRef, type Ref } from "vue";
 import {
   MERGE_TAGS_KEY,
@@ -17,9 +17,18 @@ import {
 import { useMergeTag } from "./useMergeTag";
 import { usePopoverPosition } from "./usePopoverPosition";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
+import type { LazyChunk } from "../utils/lazyChunk";
 
 export interface UseEditableTextBlockReturn {
   isEditing: Ref<boolean>;
+  /**
+   * Render the rich-text editor: editing, and its chunk is in memory. Until
+   * then the block keeps showing its text, so entering edit mode never blanks
+   * it.
+   */
+  showEditor: ComputedRef<boolean>;
+  /** Editing was asked for and the editor chunk is still downloading. */
+  isLoadingEditor: ComputedRef<boolean>;
   blockRef: Ref<HTMLElement | null>;
   toolbarPosition: ComputedRef<{ top: number; left: number }>;
   resolvedContent: ComputedRef<string>;
@@ -29,6 +38,7 @@ export interface UseEditableTextBlockReturn {
 
 export function useEditableTextBlock(
   blockContent: () => string,
+  editorChunk: LazyChunk,
 ): UseEditableTextBlockReturn {
   const mergeTags = inject(MERGE_TAGS_KEY, NO_MERGE_TAGS);
   // Defaults to `false`, so any surface that doesn't opt in — the editing
@@ -97,6 +107,39 @@ export function useEditableTextBlock(
     toLocal({ top: boundingTop.value - 8, left: boundingLeft.value }),
   );
 
+  const showEditor = computed(
+    () => isEditing.value && editorChunk.loaded.value,
+  );
+  const isLoadingEditor = computed(
+    () => isEditing.value && !editorChunk.loaded.value,
+  );
+  watch(isEditing, (editing) => {
+    if (editing) editorChunk.prefetch();
+  });
+
+  // While the editor downloads, nothing on screen owns the block's edit state:
+  // the editor's own click-outside and Escape handling are not mounted yet. A
+  // press outside the block, or Escape, cancels the pending edit so the editor
+  // does not open later on a block the user has moved on from. `composedPath`
+  // sees into the editor's shadow root, where `event.target` is retargeted.
+  useEventListener(
+    () => (isLoadingEditor.value ? document : null),
+    "pointerdown",
+    (event: PointerEvent) => {
+      const block = blockRef.value;
+      if (block && event.composedPath().includes(block)) return;
+      isEditing.value = false;
+    },
+    { capture: true },
+  );
+  useEventListener(
+    () => (isLoadingEditor.value ? document : null),
+    "keydown",
+    (event: KeyboardEvent) => {
+      if (event.key === "Escape") isEditing.value = false;
+    },
+  );
+
   function handleDoubleClick(): void {
     if (readOnly?.value) return;
     isEditing.value = true;
@@ -108,6 +151,8 @@ export function useEditableTextBlock(
 
   return {
     isEditing,
+    showEditor,
+    isLoadingEditor,
     blockRef,
     toolbarPosition,
     resolvedContent,

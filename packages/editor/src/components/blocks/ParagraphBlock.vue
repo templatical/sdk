@@ -4,8 +4,8 @@ import type {
   ParagraphBlock as ParagraphBlockType,
   ViewportSize,
 } from "@templatical/types";
-import { defineAsyncComponent } from "vue";
 import { FONTS_MANAGER_KEY, requireInject } from "../../keys";
+import { paragraphEditorChunk } from "../../lazyChunks";
 import { vInlineFontFallbacks } from "../../utils/inlineFontFallbacks";
 
 const props = defineProps<{
@@ -14,28 +14,30 @@ const props = defineProps<{
 }>();
 const fontsManager = requireInject(FONTS_MANAGER_KEY, "ParagraphBlock");
 
-const ParagraphEditor = defineAsyncComponent(
-  () => import("./ParagraphEditor.vue"),
-);
+// Shared with the selection prefetch in `BlockWrapper`; see `lazyChunks.ts`.
+const ParagraphEditor = paragraphEditorChunk.component;
 
 const {
-  isEditing,
+  showEditor,
+  isLoadingEditor,
   blockRef,
   toolbarPosition,
   resolvedContent,
   handleDoubleClick,
   handleEditorDone,
-} = useEditableTextBlock(() => props.block.content);
+} = useEditableTextBlock(() => props.block.content, paragraphEditorChunk);
 </script>
 
 <template>
   <div
     ref="blockRef"
     class="tpl:min-h-[1em] tpl:w-full"
+    :class="{ 'tpl:cursor-progress': isLoadingEditor }"
+    :aria-busy="isLoadingEditor || undefined"
     @dblclick="handleDoubleClick"
   >
     <ParagraphEditor
-      v-if="isEditing"
+      v-if="showEditor"
       :block="block"
       :toolbar-position="toolbarPosition"
       @done="handleEditorDone"

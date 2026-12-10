@@ -1128,6 +1128,11 @@ const ro: typeof en = {
     reorderAnnouncements: "Anunțuri pentru reordonarea blocurilor",
   },
 
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Se încarcă...",
+  },
+
   // Editor loading and error messages
   errors: {
     editorLoading: "Se încarcă editorul...",

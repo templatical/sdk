@@ -1083,6 +1083,11 @@ const ca: typeof en = {
     reorderAnnouncements: "Avisos de reordenació de blocs",
   },
 
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Carregant...",
+  },
+
   // Editor loading and error messages
   errors: {
     editorLoading: "Carregant l'editor...",

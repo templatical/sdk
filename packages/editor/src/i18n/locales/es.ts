@@ -1079,6 +1079,11 @@ const es: typeof en = {
     reorderAnnouncements: "Anuncios de reordenación de bloques",
   },
 
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Cargando...",
+  },
+
   // Editor loading and error messages
   errors: {
     editorLoading: "Cargando el editor...",

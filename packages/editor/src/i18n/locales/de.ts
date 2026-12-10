@@ -1081,6 +1081,11 @@ const de: typeof en = {
     reorderAnnouncements: "Block-Neuanordnungsmeldungen",
   },
 
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Wird geladen...",
+  },
+
   // Editor loading and error messages
   errors: {
     editorLoading: "Editor wird geladen...",

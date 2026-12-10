@@ -1069,6 +1069,11 @@ const da: typeof en = {
     reorderAnnouncements: "Meddelelser om flytning af blokke",
   },
 
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Henter...",
+  },
+
   // Editor loading and error messages
   errors: {
     editorLoading: "Indlæser editor...",

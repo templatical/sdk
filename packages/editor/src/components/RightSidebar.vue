@@ -5,24 +5,35 @@
  * `defineAsyncComponent` fetches on first render, so a static import here
  * would pull ColorPicker, MergeTagInput, and every per-type toolbar into
  * the eager graph for every session. IssuesPanel in this file is the same
- * contract. Guarded by `tests/rightSidebarLazy.test.ts` and the
+ * contract. Each shows skeleton rows if its chunk takes longer than
+ * `LOADING_SHELL_DELAY_MS`, so an open tab is never blank. Guarded by `tests/rightSidebarLazy.test.ts` and the
  * properties-panel cases in `cdn-chunk-granularity.test.ts` /
  * `bundle-topology.test.ts`.
  */
 import { useI18n } from "../composables/useI18n";
+import { LOADING_SHELL_DELAY_MS } from "../composables/useLazySurface";
+import LoadingRows from "./loading/LoadingRows.vue";
 import { TEMPLATE_LINT_KEY, TEMPLATE_SETTINGS_FIELDS_KEY } from "../keys";
 import { ALL_TEMPLATE_SETTINGS_FIELDS } from "../utils/templateSettingsFields";
 import type { Block, TemplateSettings } from "@templatical/types";
 import { ListChecks, LayoutTemplate, PanelTop, Settings } from "@lucide/vue";
 import { computed, defineAsyncComponent, inject, watch } from "vue";
 
-const Toolbar = defineAsyncComponent(() => import("./Toolbar.vue"));
-const TemplateSettingsPanel = defineAsyncComponent(
-  () => import("./TemplateSettings.vue"),
-);
-const IssuesPanel = defineAsyncComponent(
-  () => import("./sidebar/IssuesPanel.vue"),
-);
+const Toolbar = defineAsyncComponent({
+  loader: () => import("./Toolbar.vue"),
+  loadingComponent: LoadingRows,
+  delay: LOADING_SHELL_DELAY_MS,
+});
+const TemplateSettingsPanel = defineAsyncComponent({
+  loader: () => import("./TemplateSettings.vue"),
+  loadingComponent: LoadingRows,
+  delay: LOADING_SHELL_DELAY_MS,
+});
+const IssuesPanel = defineAsyncComponent({
+  loader: () => import("./sidebar/IssuesPanel.vue"),
+  loadingComponent: LoadingRows,
+  delay: LOADING_SHELL_DELAY_MS,
+});
 
 const props = defineProps<{
   selectedBlock: Block | null;

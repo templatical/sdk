@@ -1005,6 +1005,11 @@ const fr: typeof en = {
     rightSidebar: "Propriétés du bloc et paramètres du modèle",
     reorderAnnouncements: "Annonces de réorganisation des blocs",
   },
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Chargement...",
+  },
+
   errors: {
     editorLoading: "Chargement de l'éditeur...",
     editorLoadFailed: "Échec du chargement de l'éditeur.",

@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from "vue";
+import { LOADING_SHELL_DELAY_MS } from "../composables/useLazySurface";
+import LoadingRows from "./loading/LoadingRows.vue";
 import ButtonToolbar from "./toolbar/ButtonToolbar.vue";
 import CommonBlockSettings from "./toolbar/CommonBlockSettings.vue";
-const CountdownToolbar = defineAsyncComponent(
-  () => import("./toolbar/CountdownToolbar.vue"),
-);
+const CountdownToolbar = defineAsyncComponent({
+  loader: () => import("./toolbar/CountdownToolbar.vue"),
+  loadingComponent: LoadingRows,
+  delay: LOADING_SHELL_DELAY_MS,
+});
 import CustomBlockToolbar from "./toolbar/CustomBlockToolbar.vue";
 import DividerToolbar from "./toolbar/DividerToolbar.vue";
 import HtmlToolbar from "./toolbar/HtmlToolbar.vue";

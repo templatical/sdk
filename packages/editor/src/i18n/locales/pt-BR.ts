@@ -1075,6 +1075,11 @@ const ptBR: typeof en = {
     reorderAnnouncements: "Anúncios de reordenação de blocos",
   },
 
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Carregando...",
+  },
+
   // Editor loading and error messages
   errors: {
     editorLoading: "Carregando editor...",

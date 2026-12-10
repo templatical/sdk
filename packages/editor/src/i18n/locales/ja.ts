@@ -984,6 +984,11 @@ const translations: typeof en = {
     rightSidebar: "ブロックのプロパティとテンプレートの設定",
     reorderAnnouncements: "ブロックの並べ替えに関する通知",
   },
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "読み込み中...",
+  },
+
   errors: {
     editorLoading: "エディターを読み込み中...",
     editorLoadFailed: "エディターを読み込めませんでした。",

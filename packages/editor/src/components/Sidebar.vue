@@ -13,6 +13,7 @@ import { resolvePaletteBlocks } from "../utils/resolvePaletteBlocks";
 import { insertBlockAtSelection } from "../utils/insertBlockAtSelection";
 import { useScrollToBlock } from "../composables/useScrollToBlock";
 import { logger } from "../utils/logger";
+import { savedBlocksBrowserChunk } from "../lazyChunks";
 import {
   CUSTOM_BLOCK_DEFINITIONS_KEY,
   PALETTE_BLOCKS_KEY,
@@ -333,6 +334,8 @@ function handlePaletteKeydown(event: KeyboardEvent, item: BlockTypeItem): void {
         :style="{
           justifyContent: isExpanded ? 'flex-start' : 'center',
         }"
+        @pointerenter="savedBlocksBrowserChunk.prefetch()"
+        @focus="savedBlocksBrowserChunk.prefetch()"
         @click="caps.savedBlocks?.openBrowser()"
       >
         <Package :size="20" :stroke-width="1.5" class="tpl:shrink-0" />

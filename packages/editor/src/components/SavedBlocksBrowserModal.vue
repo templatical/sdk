@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { primaryBtnClass } from "../constants/styleConstants";
 import TplModal from "./TplModal.vue";
+import LoadingRows from "./loading/LoadingRows.vue";
+import { LOADING_SHELL_DELAY_MS } from "../composables/useLazySurface";
 import { useI18n } from "../composables";
 import { blockTypeIcons } from "../utils/blockTypeIcons";
 import { formatAbsoluteDateTime } from "../utils/formatAbsoluteDateTime";
@@ -31,9 +33,11 @@ const emit = defineEmits<{
   (e: "insert", saved: SavedBlock, insertIndex: number | undefined): void;
 }>();
 
-const BlockPreviewCanvas = defineAsyncComponent(
-  () => import("./BlockPreviewCanvas.vue"),
-);
+const BlockPreviewCanvas = defineAsyncComponent({
+  loader: () => import("./BlockPreviewCanvas.vue"),
+  loadingComponent: LoadingRows,
+  delay: LOADING_SHELL_DELAY_MS,
+});
 
 const { t, format } = useI18n();
 const savedBlocks = requireInject(SAVED_BLOCKS_KEY, "SavedBlocksBrowserModal");
