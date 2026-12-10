@@ -22,6 +22,6 @@
     "@types/mjml": "~5.4.2",
     "@types/node": "^26.6.11",
     "typescript": "^6.0.3",
-    "vue-tsc": "^3.4.0"
+    "vue-tsc": "^3.4.1"
   }
 }
