@@ -19,8 +19,9 @@
  * (same Vue instance as the rest of the editor). Standalone `init()` /
  * `MediaLibraryModal` in a host Vue app still live on that package.
  */
-import { onScopeDispose, ref, watch } from "vue";
+import { nextTick, onScopeDispose, ref, watch } from "vue";
 import type { MediaAsset, MediaProvider } from "@templatical/types";
+import { useEditorRoot } from "../composables/useEditorRoot";
 import {
   LOADING_SHELL_DELAY_MS,
   useLazyDialog,
@@ -57,16 +58,38 @@ function clearShellTimer(): void {
   if (shellTimer !== null) clearTimeout(shellTimer);
   shellTimer = null;
 }
+/**
+ * The element that opened Browse. When the frame hands over to the modal, the
+ * modal's focus trap can activate while the frame still holds focus and record
+ * the frame as its restore target; the frame is gone by close, so focus would
+ * drop to the page. Close puts it back here when that happened.
+ */
+const editorRoot = useEditorRoot();
+let opener: HTMLElement | null = null;
+function restoreOpener(): void {
+  const el = opener;
+  opener = null;
+  void nextTick(() => {
+    const active = editorRoot.activeElement as HTMLElement | null;
+    // A shadow root reports null once focus leaves it; a document, `<body>`.
+    const lost = !active || active.tagName === "BODY" || !active.isConnected;
+    if (el?.isConnected && lost) el.focus({ preventScroll: true });
+  });
+}
+
 watch(
   () => props.feature.isModalOpen.value,
   (open) => {
     clearShellTimer();
     if (open) {
+      opener = editorRoot.activeElement as HTMLElement | null;
       shellTimer = setTimeout(() => {
         shellTimer = null;
         if (!modalReady.value) shellShown.value = true;
       }, LOADING_SHELL_DELAY_MS);
     } else {
+      if (shellShown.value) restoreOpener();
+      else opener = null;
       modalReady.value = false;
       shellShown.value = false;
     }

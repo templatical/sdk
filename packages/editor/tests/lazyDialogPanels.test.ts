@@ -125,7 +125,7 @@ describe("SavedBlocksPanels while its dialogs download", () => {
     const frame = root.querySelector<HTMLElement>(shellSelector)!;
     expect(frame.classList.contains("tpl:w-2xl")).toBe(true);
     root
-      .querySelector(".tpl-modal-settled")!
+      .querySelector(".tpl")!
       .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(feature.closeSaveDialog).toHaveBeenCalledTimes(1);
     await flushPromises();
@@ -152,7 +152,7 @@ describe("SavedBlocksPanels while its dialogs download", () => {
     expect(frame.classList.contains("tpl:w-[1000px]")).toBe(true);
     expect(frame.classList.contains("tpl:h-[480px]")).toBe(true);
     root
-      .querySelector(".tpl-modal-settled")!
+      .querySelector(".tpl")!
       .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(feature.closeBrowser).toHaveBeenCalledTimes(1);
 
@@ -216,7 +216,7 @@ describe("VersionHistoryPanels while the restore dialog downloads", () => {
       frame.querySelectorAll('[role="status"] > [aria-hidden="true"]').length,
     ).toBe(2);
     root
-      .querySelector(".tpl-modal-settled")!
+      .querySelector(".tpl")!
       .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(feature.cancelRestoreConfirm).toHaveBeenCalledTimes(1);
     await flushPromises();

@@ -208,6 +208,10 @@ describe("a lazily loaded dialog (TestEmailPanel)", () => {
     await nextTick();
     vi.advanceTimersByTime(LOADING_SHELL_DELAY_MS);
     await nextTick();
+    // The frame plays its own scale-in: only its replacement skips it.
+    expect(
+      root.querySelector(shellSelector)!.closest(".tpl-modal-settled"),
+    ).toBe(null);
 
     await chunks.testEmail.finish();
     await flushPromises();
@@ -290,6 +294,27 @@ describe("the media library's loading frame (MediaPanels)", () => {
     vi.advanceTimersByTime(500);
     await flushPromises();
     expect(shellVisible(root)).toBe(false);
+  });
+
+  it("returns focus to the opener when the modal that replaced the frame closes", async () => {
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    opener.focus();
+    const { isModalOpen } = setup();
+    isModalOpen.value = true;
+    await nextTick();
+    vi.advanceTimersByTime(LOADING_SHELL_DELAY_MS);
+    await flushPromises();
+    await chunks.media.finish();
+    await flushPromises();
+    wrapper!.findComponent({ name: "MediaLibraryModalStub" }).vm.$emit("ready");
+    await flushPromises();
+    // The modal's trap recorded the frame, which is gone by close.
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    isModalOpen.value = false;
+    await flushPromises();
+    expect(document.activeElement).toBe(opener);
   });
 
   it("shows the frame for a prefetched chunk while the modal's strings load", async () => {

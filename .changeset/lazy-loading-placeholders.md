@@ -11,4 +11,4 @@ Lazily loaded editor surfaces show a loading placeholder instead of a blank stat
 - A title or paragraph keeps showing its text while the rich-text editor downloads, instead of going blank on double-click. A press outside the block or Escape cancels the pending edit.
 - Hovering or focusing the button that opens a surface starts its download early: the AI and Comments header buttons, Test email, the saved-blocks rail entry and every media Browse button. Selecting a title or paragraph starts the rich-text editor's download. A version preview starts the restore dialog's, and a pick session the save dialog's.
 
-`MediaLibraryModal` emits a new `ready` event once its locale's strings have loaded and it renders. Its new `skipEntrance` prop skips the panel's scale-in, for a host that showed its own loading frame first.
+`MediaLibraryModal` emits a new `ready` event once its locale's strings have loaded; from then on it renders whenever `visible` is true. Its new `skipEntrance` prop skips the panel's scale-in, for a host that showed its own loading frame first.

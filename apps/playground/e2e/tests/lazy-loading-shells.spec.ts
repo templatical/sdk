@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../fixtures/editor.fixture";
-import { SELECTORS } from "../helpers/selectors";
+import { SELECTORS, blockByType } from "../helpers/selectors";
 
 /**
  * Lazily loaded surfaces are never blank while their chunk downloads. Each
@@ -116,9 +116,45 @@ test.describe("loading placeholders on a slow network", () => {
     const dialog = root.getByRole("dialog", { name: /test/i });
     await expect(dialog).toBeVisible();
     await expect(frame).toHaveCount(0);
+    // The dialog sizes to its content under the same cap, so it lands close
+    // to the frame's width rather than on it.
     await expect
       .poll(async () => Math.abs((await dialog.evaluate(width)) - frameWidth))
-      .toBeLessThan(2);
+      .toBeLessThan(frameWidth * 0.05);
+  });
+
+  test("the media library replaces its frame, and closing it returns focus to Browse", async ({
+    page,
+    scenePage,
+    editorPage,
+  }) => {
+    const modalModule = await holdModule(
+      page,
+      "**/media-library/src/components/MediaLibraryModal.vue*",
+    );
+    await scenePage.goto("media");
+    await editorPage.waitForReady();
+    await editorPage.dismissOverlays();
+    const root = page.locator(SELECTORS.editorContainer);
+    await editorPage.clickPaletteItem("image");
+    const browse = page
+      .locator(blockByType("image"))
+      .first()
+      .locator(SELECTORS.imageBrowseMedia);
+
+    await browse.click();
+    const frame = root.locator('[data-testid="dialog-loading"]');
+    await expect(frame).toBeVisible();
+    await expect.poll(() => modalModule.held()).toBeGreaterThan(0);
+
+    modalModule.release();
+    const modal = page.locator(SELECTORS.mediaLibraryModal);
+    await expect(modal).toBeVisible();
+    await expect(frame).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
+    await expect(modal).toBeHidden();
+    await expect(browse).toBeFocused();
   });
 
   test("a paragraph keeps its text while its editor downloads", async ({

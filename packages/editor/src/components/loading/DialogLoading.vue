@@ -8,7 +8,8 @@
  * provides `MODAL_SETTLED_KEY` once this shell has shown, and `TplModal`
  * then marks its backdrop `tpl-modal-settled`.
  */
-import { nextTick, ref, watch } from "vue";
+import { computed, nextTick, provide, ref, watch } from "vue";
+import { MODAL_SETTLED_KEY } from "../../keys";
 import { useI18n } from "../../composables/useI18n";
 import TplModal from "../TplModal.vue";
 import LoadingRows from "./LoadingRows.vue";
@@ -28,6 +29,13 @@ withDefaults(
 );
 
 const emit = defineEmits<{ (e: "close"): void }>();
+
+// The wrapper's settled signal is for the dialog that replaces this frame.
+// The frame itself always plays its scale-in, so it shadows the signal.
+provide(
+  MODAL_SETTLED_KEY,
+  computed(() => false),
+);
 
 // The frame has no control to focus, so `TplModal`'s focus trap focuses
 // nothing and Escape (handled on the backdrop) would never reach it. The

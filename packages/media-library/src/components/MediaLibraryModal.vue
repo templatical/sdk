@@ -65,9 +65,10 @@ const emit = defineEmits<{
   (e: "close"): void;
   (e: "select", item: MediaAsset): void;
   /**
-   * The locale's strings have landed and the modal renders. A host that shows
-   * its own placeholder while the modal downloads (the editor does) hides it
-   * on this event; the modal renders nothing before it.
+   * The locale's strings have landed, so the modal renders whenever `visible`
+   * is true; it renders nothing before this. A host that shows its own
+   * placeholder while the modal downloads (the editor does) hides it on this
+   * event. It also fires while `visible` is false.
    */
   (e: "ready"): void;
 }>();
