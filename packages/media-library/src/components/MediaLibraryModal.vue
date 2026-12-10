@@ -59,6 +59,12 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: "close"): void;
   (e: "select", item: MediaAsset): void;
+  /**
+   * The locale's strings have landed and the modal renders. A host that shows
+   * its own placeholder while the modal downloads (the editor does) hides it
+   * on this event; the modal renders nothing before it.
+   */
+  (e: "ready"): void;
 }>();
 
 const translations = ref<MediaTranslations | null>(null);
@@ -66,6 +72,7 @@ watch(
   () => props.locale,
   async (locale) => {
     translations.value = await loadMediaTranslations(locale ?? "en");
+    emit("ready");
   },
   { immediate: true },
 );

@@ -24,6 +24,7 @@ import TitleBlock from '../src/components/blocks/TitleBlock.vue';
 import TableBlock from '../src/components/blocks/TableBlock.vue';
 import BlockPreviewCanvas from '../src/components/BlockPreviewCanvas.vue';
 import { EDITOR_KEY, READ_ONLY_SURFACE_KEY } from '../src/keys';
+import { flushPromises } from '@vue/test-utils';
 import { mountEditor } from './helpers/mount';
 
 vi.mock('../src/components/blocks/ParagraphEditor.vue', () => ({ __esModule: true, name: 'ParagraphEditor', default: { name: 'ParagraphEditor', template: '<div class="paragraph-editor" />' } }));
@@ -330,6 +331,9 @@ describe('read-only block surfaces', () => {
       } as never);
 
       await wrapper.trigger('dblclick');
+      // The text stays until the editor chunk lands, then the editor replaces it.
+      await vi.dynamicImportSettled();
+      await flushPromises();
       expect(wrapper.find('.tpl-text-content').exists()).toBe(false);
     });
   }

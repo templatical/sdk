@@ -13,7 +13,11 @@ import type { VideoBlock } from "@templatical/types";
 import { containsMergeTag, SYNTAX_PRESETS } from "@templatical/types";
 import { Image } from "@lucide/vue";
 import { computed, inject, ref } from "vue";
-import { ON_REQUEST_MEDIA_KEY, MERGE_TAG_SYNTAX_KEY } from "../../keys";
+import {
+  ON_REQUEST_MEDIA_KEY,
+  MERGE_TAG_SYNTAX_KEY,
+  PREFETCH_MEDIA_KEY,
+} from "../../keys";
 import { useAliveFlag } from "../../composables/useAliveFlag";
 import { useTimeoutFn } from "@vueuse/core";
 
@@ -27,6 +31,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const onRequestMedia = inject(ON_REQUEST_MEDIA_KEY, null);
+const prefetchMedia = inject(PREFETCH_MEDIA_KEY, null);
 const mergeTagSyntax = inject(MERGE_TAG_SYNTAX_KEY, SYNTAX_PRESETS.liquid);
 const aliveFlag = useAliveFlag();
 
@@ -168,6 +173,8 @@ async function openMediaBrowser(): Promise<void> {
         color: var(--tpl-primary);
         background-color: var(--tpl-bg);
       "
+      @pointerenter="prefetchMedia?.()"
+      @focus="prefetchMedia?.()"
       @click="openMediaBrowser"
     >
       <Image :size="14" :stroke-width="1.5" />

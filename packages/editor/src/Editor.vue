@@ -539,6 +539,7 @@ const core = useEditorCore({
     onRequestMedia: mediaFeature?.requestMedia ?? null,
     // Distinct from Browse: a read-only provider still opens the library.
     canDropMedia: mediaFeature?.canDrop ?? null,
+    prefetchMedia: mediaFeature?.prefetch ?? null,
     resolvePreview: props.config.resolvePreview,
     resolveImageUrl: props.config.resolveImageUrl,
     lint: resolveLintOptions(props.config),

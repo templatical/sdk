@@ -1064,6 +1064,11 @@ const pl: typeof en = {
     rightSidebar: "Właściwości bloku i ustawienia szablonu",
     reorderAnnouncements: "Komunikaty o zmianie kolejności bloków",
   },
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Wczytywanie…",
+  },
+
   errors: {
     editorLoading: "Wczytywanie edytora…",
     editorLoadFailed: "Nie udało się wczytać edytora.",

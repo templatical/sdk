@@ -758,6 +758,12 @@
     animation: tpl-scale-in 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* A dialog replacing its loading shell arrives in place: the shell already
+   scaled in (`MODAL_SETTLED_KEY`). */
+.tpl-modal-settled .tpl-scale-in {
+    animation: none;
+}
+
 .tpl-shimmer {
     animation: tpl-shimmer 1.5s infinite linear;
     background: linear-gradient(

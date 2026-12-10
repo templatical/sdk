@@ -8,6 +8,7 @@ import type {
 } from "@templatical/types";
 import type { OnRequestMedia } from "../index";
 import { toNaturalSize } from "../utils/imageNaturalSize";
+import { mediaLibraryModalChunk } from "../lazyChunks";
 
 export interface UseMediaFeatureOptions {
   /** Storage backend. Absent with a callback-only config (a host widget). */
@@ -32,6 +33,12 @@ export interface UseMediaFeatureReturn {
    * image fields URL-only.
    */
   requestMedia: OnRequestMedia | null;
+  /**
+   * Starts downloading the built-in library for a Browse button's hover or
+   * focus. Null when Browse never opens it: no provider, or a host
+   * `onRequestMedia` that wins over it.
+   */
+  prefetch: (() => void) | null;
   /**
    * What `useEditorCore` provides as `CAN_DROP_MEDIA_KEY`. True when a
    * host callback is set (it receives `files`) or when `provider.create`
@@ -181,6 +188,10 @@ export function useMediaFeature(
 
   return {
     requestMedia,
+    prefetch:
+      provider && !onRequestMedia
+        ? () => mediaLibraryModalChunk.prefetch()
+        : null,
     canDrop,
     isModalOpen,
     accept,

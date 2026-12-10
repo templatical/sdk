@@ -9,29 +9,32 @@ import {
   TITLE_FONT_WEIGHT,
   TITLE_LINE_HEIGHT,
 } from "@templatical/types";
-import { computed, defineAsyncComponent } from "vue";
+import { computed } from "vue";
 import { unwrapParagraph } from "../../utils/unwrapParagraph";
 import { sanitizeHtml } from "../../utils/sanitizeHtml";
 import { vInlineFontFallbacks } from "../../utils/inlineFontFallbacks";
 import { FONTS_MANAGER_KEY, requireInject } from "../../keys";
+import { titleEditorChunk } from "../../lazyChunks";
 
 const props = defineProps<{
   block: TitleBlockType;
   viewport: ViewportSize;
 }>();
 
-const TitleEditor = defineAsyncComponent(() => import("./TitleEditor.vue"));
+// Shared with the selection prefetch in `BlockWrapper`; see `lazyChunks.ts`.
+const TitleEditor = titleEditorChunk.component;
 
 const fontsManager = requireInject(FONTS_MANAGER_KEY, "TitleBlock");
 
 const {
-  isEditing,
+  showEditor,
+  isLoadingEditor,
   blockRef,
   toolbarPosition,
   resolvedContent,
   handleDoubleClick,
   handleEditorDone,
-} = useEditableTextBlock(() => props.block.content);
+} = useEditableTextBlock(() => props.block.content, titleEditorChunk);
 
 const titleStyle = computed(() => {
   const fontSize = HEADING_LEVEL_FONT_SIZE[props.block.level];
@@ -89,11 +92,13 @@ const headingHtml = computed(() => {
   <div
     ref="blockRef"
     class="tpl:min-h-[1em] tpl:w-full"
+    :class="{ 'tpl:cursor-progress': isLoadingEditor }"
+    :aria-busy="isLoadingEditor || undefined"
     :style="titleStyle"
     @dblclick="handleDoubleClick"
   >
     <TitleEditor
-      v-if="isEditing"
+      v-if="showEditor"
       :block="block"
       :toolbar-position="toolbarPosition"
       @done="handleEditorDone"

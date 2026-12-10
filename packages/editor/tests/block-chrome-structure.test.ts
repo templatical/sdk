@@ -457,18 +457,21 @@ describe("saved blocks: pick session stays lazily loaded", () => {
   });
 
   it("every saved-blocks surface is async and gated on its own state", () => {
-    for (const name of [
-      "SavedBlocksPickBar",
-      "SaveBlockDialog",
-      "SavedBlocksBrowserModal",
-    ]) {
-      expect(panels).toContain(`import("./${name}.vue")`);
+    // The pick bar imports here; the two dialogs through the shared chunk
+    // registry, which their triggers prefetch from.
+    const chunks = read("lazyChunks.ts");
+    expect(panels).toContain('import("./SavedBlocksPickBar.vue")');
+    for (const name of ["SaveBlockDialog", "SavedBlocksBrowserModal"]) {
+      expect(chunks).toContain(`import("./components/${name}.vue")`);
+      expect(panels).not.toMatch(new RegExp(`import ${name}\\b`));
     }
     // Rendered only while a session runs / a dialog is open, so the chunk fetch
-    // is deferred to first actual use rather than to mount.
+    // is deferred to first actual use (or a prefetch) rather than to mount.
     expect(panels).toContain('v-if="feature.isPicking.value"');
-    expect(panels).toContain('v-if="feature.isSaveDialogOpen.value"');
-    expect(panels).toContain('v-if="feature.isBrowserOpen.value"');
+    expect(panels).toContain("() => props.feature.isSaveDialogOpen.value");
+    expect(panels).toContain("() => props.feature.isBrowserOpen.value");
+    expect(panels).toContain('v-if="saveDialog.showDialog.value"');
+    expect(panels).toContain('v-if="browser.showDialog.value"');
   });
 
   /* The save dialog's preview rows pull in the block preview components, which

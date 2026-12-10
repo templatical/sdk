@@ -23,13 +23,18 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const dropZoneRef = ref<HTMLElement>();
-const { canBrowse, isUploading, showOverlay, openMediaBrowser } =
-  useMediaDropField({
-    target: dropZoneRef,
-    value: () => props.modelValue,
-    blocked: () => !!props.readOnly,
-    apply: (result) => emit("update:modelValue", result.url),
-  });
+const {
+  canBrowse,
+  isUploading,
+  showOverlay,
+  openMediaBrowser,
+  prefetchMediaBrowser,
+} = useMediaDropField({
+  target: dropZoneRef,
+  value: () => props.modelValue,
+  blocked: () => !!props.readOnly,
+  apply: (result) => emit("update:modelValue", result.url),
+});
 </script>
 
 <template>
@@ -71,6 +76,8 @@ const { canBrowse, isUploading, showOverlay, openMediaBrowser } =
         v-if="canBrowse && !readOnly"
         type="button"
         class="tpl:mt-2 tpl:flex tpl:w-full tpl:items-center tpl:justify-center tpl:gap-1.5 tpl:rounded-md tpl:border tpl:px-3 tpl:py-2 tpl:text-xs tpl:font-medium tpl:transition-all tpl:border-[var(--tpl-border)] tpl:text-[var(--tpl-primary)] tpl:bg-[var(--tpl-bg)]"
+        @pointerenter="prefetchMediaBrowser"
+        @focus="prefetchMediaBrowser"
         @click="openMediaBrowser()"
       >
         <Image :size="14" :stroke-width="1.5" />

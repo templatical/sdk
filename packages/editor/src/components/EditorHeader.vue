@@ -35,6 +35,7 @@ import TemplateSaveStatus from "./TemplateSaveStatus.vue";
 // the rest of the header. The AI panels stay lazy in `Editor.vue`, so an editor
 // without an `ai` provider downloads only this button.
 import AiHeaderMenu from "./ai/AiHeaderMenu.vue";
+import { commentsSidebarChunk, testEmailModalChunk } from "../lazyChunks";
 
 // Lazy: an editor with no `versionHistory` provider never downloads the control.
 const VersionHistoryMenu = defineAsyncComponent(
@@ -334,6 +335,8 @@ onBeforeUnmount(() => {
                 }
               : undefined
           "
+          @pointerenter="commentsSidebarChunk.prefetch()"
+          @focus="commentsSidebarChunk.prefetch()"
           @click="comments.toggle()"
         >
           <MessageCircle :size="16" :stroke-width="2" />
@@ -363,6 +366,8 @@ onBeforeUnmount(() => {
           :title="core.t.testEmail.title"
           :disabled="testEmail.isSending.value"
           :class="secondaryBtnCompactClass"
+          @pointerenter="testEmailModalChunk.prefetch()"
+          @focus="testEmailModalChunk.prefetch()"
           @click="testEmail.open()"
         >
           <Send

@@ -26,14 +26,14 @@ describe("RightSidebar lazy-loads the properties panels", () => {
 
   it("loads Toolbar through defineAsyncComponent, not a static import", () => {
     expect(src).toMatch(
-      /defineAsyncComponent\(\s*\(\)\s*=>\s*import\(\s*["']\.\/Toolbar\.vue["']\s*\)/,
+      /defineAsyncComponent\(\{\s*loader:\s*\(\)\s*=>\s*import\(\s*["']\.\/Toolbar\.vue["']\s*\)/,
     );
     expect(src).not.toMatch(/import Toolbar from ["']\.\/Toolbar\.vue["']/);
   });
 
   it("loads TemplateSettings through defineAsyncComponent, not a static import", () => {
     expect(src).toMatch(
-      /defineAsyncComponent\(\s*\(\)\s*=>\s*import\(\s*["']\.\/TemplateSettings\.vue["']\s*\)/,
+      /defineAsyncComponent\(\{\s*loader:\s*\(\)\s*=>\s*import\(\s*["']\.\/TemplateSettings\.vue["']\s*\)/,
     );
     expect(src).not.toMatch(
       /import TemplateSettingsPanel from ["']\.\/TemplateSettings\.vue["']/,
@@ -45,6 +45,37 @@ describe("RightSidebar lazy-loads the properties panels", () => {
     // mount — every session, empty selection included.
     expect(src).toMatch(/<Toolbar\b[^>]*v-if="selectedBlock"/);
     expect(src).toMatch(/v-if="activeTab === 'settings' && settingsEnabled"/);
+  });
+});
+
+describe("lazy properties panels show skeleton rows while they download", () => {
+  const read = (...rel: string[]) =>
+    readFileSync(join(import.meta.dirname, "..", "src", ...rel), "utf8");
+
+  // Each `defineAsyncComponent({ loader, loadingComponent, delay })` call,
+  // keyed by the file it imports.
+  function loaders(source: string): Map<string, string> {
+    const out = new Map<string, string>();
+    for (const m of source.matchAll(
+      /defineAsyncComponent\(\{([\s\S]*?)\}\)/g,
+    )) {
+      const file = m[1].match(/import\(\s*["']([^"']+)["']/)?.[1];
+      if (file) out.set(file, m[1]);
+    }
+    return out;
+  }
+
+  it.each([
+    ["components/RightSidebar.vue", "./Toolbar.vue"],
+    ["components/RightSidebar.vue", "./TemplateSettings.vue"],
+    ["components/RightSidebar.vue", "./sidebar/IssuesPanel.vue"],
+    ["components/Toolbar.vue", "./toolbar/CountdownToolbar.vue"],
+    ["components/SavedBlocksBrowserModal.vue", "./BlockPreviewCanvas.vue"],
+  ])("%s loads %s with LoadingRows after the shared delay", (file, target) => {
+    const options = loaders(read(...file.split("/"))).get(target);
+    expect(options).toBeDefined();
+    expect(options).toMatch(/loadingComponent:\s*LoadingRows/);
+    expect(options).toMatch(/delay:\s*LOADING_SHELL_DELAY_MS/);
   });
 });
 

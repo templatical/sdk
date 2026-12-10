@@ -1061,6 +1061,11 @@ const ru: typeof en = {
     rightSidebar: "Свойства блока и настройки шаблона",
     reorderAnnouncements: "Уведомления об изменении порядка блоков",
   },
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Загрузка…",
+  },
+
   errors: {
     editorLoading: "Загрузка редактора…",
     editorLoadFailed: "Не удалось загрузить редактор.",

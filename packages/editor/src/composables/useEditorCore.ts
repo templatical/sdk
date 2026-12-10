@@ -103,6 +103,7 @@ import {
   LOGIC_TAG_REQUESTING_KEY,
   ON_REQUEST_LOGIC_TAG_KEY,
   ON_REQUEST_MEDIA_KEY,
+  PREFETCH_MEDIA_KEY,
   CAN_DROP_MEDIA_KEY,
   IMAGE_URL_RESOLVER_KEY,
   DISPLAY_CONDITIONS_KEY,
@@ -277,6 +278,7 @@ export interface UseEditorCoreOptions {
     displayConditions?: DisplayConditionsConfig;
     onRequestMedia?: OnRequestMedia | null;
     canDropMedia?: ComputedRef<boolean> | null;
+    prefetchMedia?: (() => void) | null;
     resolvePreview?: ResolvePreview;
     resolveImageUrl?: ResolveImageUrl | null;
     lint?: LintOptions;
@@ -871,6 +873,7 @@ export function useEditorCore(
 
   provide(ON_REQUEST_MEDIA_KEY, config.onRequestMedia ?? null);
   provide(CAN_DROP_MEDIA_KEY, config.canDropMedia ?? null);
+  provide(PREFETCH_MEDIA_KEY, config.prefetchMedia ?? null);
 
   // Display-only image src resolver (#415). Created once per editor so the
   // per-src cache spans all image-displaying blocks of the instance.

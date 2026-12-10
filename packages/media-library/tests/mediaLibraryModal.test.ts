@@ -673,3 +673,27 @@ describe("standalone shell mutation flags", () => {
     expect(source).not.toMatch(/const canReplace = true/);
   });
 });
+
+describe("MediaLibraryModal ready event", () => {
+  it("emits ready once the locale's strings land and the modal renders", async () => {
+    const wrapper = mount(MediaLibraryModal, {
+      props: { visible: true, provider: fakeProvider(), locale: "de" },
+      attachTo: document.body,
+    });
+    wrappers.push(wrapper);
+    // Nothing renders, and nothing is announced, before the strings load.
+    expect(wrapper.emitted("ready")).toBeUndefined();
+    expect(document.querySelector('[data-testid="media-library-modal"]')).toBe(
+      null,
+    );
+
+    await flushPromises();
+    await vi.dynamicImportSettled();
+    await flushPromises();
+
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+    expect(
+      document.querySelector('[data-testid="media-library-modal"]'),
+    ).not.toBe(null);
+  });
+});

@@ -1007,6 +1007,11 @@ const nl: typeof en = {
     rightSidebar: "Blokeigenschappen en sjablooninstellingen",
     reorderAnnouncements: "Aankondigingen van blokherschikking",
   },
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Laden...",
+  },
+
   errors: {
     editorLoading: "Editor laden...",
     editorLoadFailed: "Editor laden mislukt.",
