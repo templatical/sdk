@@ -14,7 +14,7 @@
     "@vue/test-utils": "^2.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2",
     "vue": "^3.5.47",
     "vue-tsc": "^3.4.1"
