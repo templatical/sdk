@@ -1,5 +1,11 @@
 # @templatical/import-easy-email-pro
 
+## 0.66.0
+
+### Patch Changes
+
+- @templatical/types@0.66.0
+
 ## 0.65.3
 
 ### Patch Changes
