@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/node": "^2.1.2",
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.5.0",
     "@templatical/renderer": "^0.66.0",
     "@templatical/template-tools": "^0.66.0",
     "@templatical/types": "^0.66.0",
