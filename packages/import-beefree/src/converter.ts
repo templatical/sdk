@@ -1017,17 +1017,25 @@ export function convertBeeFreeTemplate(
   const bodyFontFamily =
     canonicalFontStack(template.page.body?.content?.style?.["font-family"]) ||
     undefined;
+  const meta = template.page.head?.meta ?? template.head?.meta;
   const declared =
     template.page.body?.language?.value ??
     template.page.language?.value ??
-    template.language?.value;
+    template.language?.value ??
+    (typeof meta?.lang === "string" && meta.lang.trim()
+      ? meta.lang
+      : undefined);
   settings.locale =
     (declared ? localeTag(declared, warnings) : null) ??
     defaultLocaleOption(options.defaultLocale, warnings) ??
     "en";
-  const meta = template.head?.meta;
   if (typeof meta?.preheader === "string")
     settings.preheaderText = decodeEntitiesInTokens(meta.preheader);
+  for (const key of ["subject", "title", "description"] as const) {
+    const value = meta?.[key];
+    if (typeof value === "string" && value.trim())
+      warn(warnings, `Dropped metadata "${key}": the host owns this field.`);
+  }
   for (const [code, values] of Object.entries(meta?.translations ?? {})) {
     const locale = localeTag(code, warnings);
     if (!locale) continue;

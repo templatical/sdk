@@ -4761,3 +4761,256 @@ describe("real menu, table and video exports", () => {
     expect(report.warnings).toEqual([]);
   });
 });
+
+describe("head metadata under page.head", () => {
+  const heading = {
+    type: "mailup-bee-newsletter-modules-heading",
+    descriptor: { heading: { text: "Hello", title: "h1" } },
+  };
+  const page = (head?: BeeFreeTemplate["head"]) =>
+    ({
+      page: {
+        rows: [{ columns: [{ "grid-columns": 12, modules: [heading] }] }],
+        ...(head ? { head } : {}),
+      },
+    }) as BeeFreeTemplate;
+
+  it("reads the preheader from page.head.meta, where Beefree saves it", () => {
+    const { content, report } = convertBeeFreeTemplate(
+      page({ meta: { preheader: "Free shipping until Friday" } }),
+    );
+    expect(content.settings.preheaderText).toBe("Free shipping until Friday");
+    expect(report.warnings).toEqual([]);
+  });
+
+  it("reads translated preheaders from page.head.meta", () => {
+    const { content } = convertBeeFreeTemplate(
+      page({
+        meta: {
+          preheader: "News",
+          translations: { "es-ES": { preheader: "Noticias" } },
+        },
+      }),
+    );
+    expect(content.settings.locales).toEqual(["es-ES"]);
+    expect(content.settings.l10n?.["es-ES"].text?.preheaderText?.value).toBe(
+      "Noticias",
+    );
+  });
+
+  it("prefers page.head over a top-level head", () => {
+    const template = page({ meta: { preheader: "From page" } });
+    template.head = { meta: { preheader: "From root" } };
+    expect(
+      convertBeeFreeTemplate(template).content.settings.preheaderText,
+    ).toBe("From page");
+  });
+
+  it("still reads a top-level head when page.head is absent", () => {
+    const template = page();
+    template.head = { meta: { preheader: "From root" } };
+    expect(
+      convertBeeFreeTemplate(template).content.settings.preheaderText,
+    ).toBe("From root");
+  });
+
+  it("uses head.meta.lang when no other language is declared", () => {
+    const { content } = convertBeeFreeTemplate(page({ meta: { lang: "de" } }), {
+      defaultLocale: "fr",
+    });
+    expect(content.settings.locale).toBe("de");
+  });
+
+  it("prefers page.language over head.meta.lang", () => {
+    const template = page({ meta: { lang: "de" } });
+    template.page.language = { value: "it-IT" };
+    expect(convertBeeFreeTemplate(template).content.settings.locale).toBe(
+      "it-IT",
+    );
+  });
+
+  it("reports subject, title and description it does not import", () => {
+    const { content, report } = convertBeeFreeTemplate(
+      page({
+        meta: {
+          subject: "Sale",
+          title: "Sale page",
+          description: "",
+          preheader: "Hi",
+        },
+      }),
+    );
+    expect(content.settings.preheaderText).toBe("Hi");
+    expect(report.warnings).toEqual([
+      'Dropped metadata "subject": the host owns this field.',
+      'Dropped metadata "title": the host owns this field.',
+    ]);
+  });
+});
+
+describe("module mobileStyle", () => {
+  const convertWith = (descriptor: Record<string, unknown>) =>
+    convertBeeFreeTemplate({
+      page: {
+        body: { content: { style: { width: "600px" } } },
+        rows: [
+          {
+            columns: [
+              {
+                "grid-columns": 12,
+                modules: [
+                  {
+                    type: "mailup-bee-newsletter-modules-heading",
+                    descriptor: {
+                      heading: { text: "Hello", title: "h1" },
+                      ...descriptor,
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    } as BeeFreeTemplate);
+
+  it("reports the overrides it drops and marks the module approximated", () => {
+    const { report } = convertWith({
+      style: { "padding-left": "50px" },
+      mobileStyle: {
+        "padding-top": "20px",
+        "padding-left": "15px",
+        "font-size": "18px",
+        "text-align": "",
+      },
+    });
+    expect(report.entries[0].status).toBe("approximated");
+    expect(report.entries[0].note).toBe(
+      "Mobile styles dropped (padding-top: 20px, padding-left: 15px, font-size: 18px): Templatical has no per-device styles, so phones use the desktop values.",
+    );
+  });
+
+  it("leaves out overrides equal to the desktop style or the payload style", () => {
+    const { report } = convertWith({
+      style: { "padding-left": "0px", "padding-top": "10px" },
+      heading: { text: "Hello", title: "h1", style: { "font-size": "26PX" } },
+      mobileStyle: {
+        "padding-left": "0px",
+        "padding-top": "20px",
+        "font-size": "26px",
+      },
+    });
+    expect(report.entries[0].note).toBe(
+      "Mobile styles dropped (padding-top: 20px): Templatical has no per-device styles, so phones use the desktop values.",
+    );
+  });
+
+  it("compares padding with the module style, never the payload's", () => {
+    const { report } = convertWith({
+      style: { "padding-left": "50px" },
+      heading: {
+        text: "Hello",
+        title: "h1",
+        style: { "padding-left": "15px" },
+      },
+      mobileStyle: { "padding-left": "15px" },
+    });
+    expect(report.entries[0].status).toBe("approximated");
+    expect(report.entries[0].note).toBe(
+      "Mobile styles dropped (padding-left: 15px): Templatical has no per-device styles, so phones use the desktop values.",
+    );
+  });
+
+  it("compares a divider's width with the divider style", () => {
+    const divider = (mobileWidth: string) =>
+      convertBeeFreeTemplate({
+        page: {
+          body: { content: { style: { width: "600px" } } },
+          rows: [
+            {
+              columns: [
+                {
+                  "grid-columns": 12,
+                  modules: [
+                    {
+                      type: "mailup-bee-newsletter-modules-divider",
+                      descriptor: {
+                        divider: {
+                          style: {
+                            width: "50%",
+                            "border-top": "1px solid #000000",
+                          },
+                        },
+                        mobileStyle: { width: mobileWidth },
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      } as BeeFreeTemplate).report.entries[0];
+    expect(divider("50%").note ?? "").not.toContain("Mobile styles");
+    expect(divider("100%").note).toContain(
+      "Mobile styles dropped (width: 100%)",
+    );
+  });
+
+  it("stays converted when every override equals the desktop style", () => {
+    const { report } = convertWith({
+      style: { "padding-left": "0px" },
+      mobileStyle: { "padding-left": "0px" },
+    });
+    expect(report.entries[0].status).toBe("converted");
+    expect(report.entries[0].note).toBeUndefined();
+  });
+
+  it.each([
+    ["absent", {}],
+    ["empty", { mobileStyle: {} }],
+    ["blank values", { mobileStyle: { "padding-top": " ", "font-size": "" } }],
+    ["not an object", { mobileStyle: "20px" }],
+  ])("stays converted when mobileStyle is %s", (_label, descriptor) => {
+    const { report } = convertWith(descriptor);
+    expect(report.entries[0].status).toBe("converted");
+    expect(report.entries[0].note).toBeUndefined();
+  });
+
+  it("appends to an existing note", () => {
+    const { report } = convertWith({
+      heading: { text: "Hello", title: "h1", style: { color: "transparent" } },
+      mobileStyle: { "padding-top": "20px" },
+    });
+    expect(report.entries[0].status).toBe("approximated");
+    expect(report.entries[0].note).toMatch(
+      /draws nothing and is dropped; .* Mobile styles dropped \(padding-top: 20px\)/,
+    );
+  });
+
+  it("keeps an HTML fallback's status and still names the dropped styles", () => {
+    const { report } = convertBeeFreeTemplate({
+      page: {
+        rows: [
+          {
+            columns: [
+              {
+                "grid-columns": 12,
+                modules: [
+                  {
+                    type: "mailup-bee-newsletter-modules-unknown",
+                    descriptor: { mobileStyle: { "padding-top": "20px" } },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    } as BeeFreeTemplate);
+    expect(report.entries[0].status).toBe("html-fallback");
+    expect(report.entries[0].note).toContain(
+      "Mobile styles dropped (padding-top: 20px)",
+    );
+  });
+});

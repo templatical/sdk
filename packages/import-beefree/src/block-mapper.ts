@@ -4494,5 +4494,56 @@ export function convertModule(
     // A blank paragraph always records a note before translations are read.
     result.entry.note = `${result.entry.note} ${dropped}`;
   }
+  const mobile = mobileStyleDeclarations(
+    descriptor.mobileStyle,
+    descriptor.style,
+    [
+      ...payloads.map(([, payload]) => payload),
+      descriptor.divider,
+      descriptor.spacer,
+    ].map(
+      (payload) =>
+        (payload as { style?: Record<string, unknown> } | undefined)?.style,
+    ),
+  );
+  if (mobile.length > 0 && result.entry.status !== "skipped") {
+    if (result.entry.status === "converted")
+      result.entry.status = "approximated";
+    const note = `Mobile styles dropped (${mobile.join(", ")}): Templatical has no per-device styles, so phones use the desktop values.`;
+    result.entry.note = result.entry.note
+      ? `${result.entry.note} ${note}`
+      : note;
+  }
   return result;
+}
+
+/**
+ * `key: value` for every mobileStyle entry that sets something the desktop
+ * styles don't already set to the same value: an equal override loses nothing.
+ * Padding is the module's own box, so it is compared with the module style
+ * only; a payload's padding is a different box (a button's inner padding).
+ */
+function mobileStyleDeclarations(
+  mobileStyle: unknown,
+  moduleStyle: Record<string, unknown> | undefined,
+  payloadStyles: (Record<string, unknown> | undefined)[],
+): string[] {
+  if (!mobileStyle || typeof mobileStyle !== "object") return [];
+  const normalize = (value: unknown) =>
+    typeof value === "string"
+      ? value.trim().toLowerCase()
+      : typeof value === "number" && Number.isFinite(value)
+        ? String(value)
+        : "";
+  return Object.entries(mobileStyle).flatMap(([key, value]) => {
+    const mobile = normalize(value);
+    if (!mobile) return [];
+    const desktopStyles = key.startsWith("padding")
+      ? [moduleStyle]
+      : [moduleStyle, ...payloadStyles];
+    const sameOnDesktop = desktopStyles.some(
+      (style) => style && normalize(style[key]) === mobile,
+    );
+    return sameOnDesktop ? [] : [`${key}: ${String(value).trim()}`];
+  });
 }
