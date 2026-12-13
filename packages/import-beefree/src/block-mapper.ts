@@ -4497,13 +4497,17 @@ export function convertModule(
   const mobile = mobileStyleDeclarations(
     descriptor.mobileStyle,
     descriptor.style,
-    [
-      ...payloads.map(([, payload]) => payload),
-      descriptor.divider,
-      descriptor.spacer,
-    ].map(
-      (payload) =>
-        (payload as { style?: Record<string, unknown> } | undefined)?.style,
+    Object.entries(descriptor).flatMap(([key, payload]) =>
+      key !== "style" &&
+      key !== "mobileStyle" &&
+      key !== "computedStyle" &&
+      payload &&
+      typeof payload === "object" &&
+      "style" in payload &&
+      payload.style &&
+      typeof payload.style === "object"
+        ? [payload.style as Record<string, unknown>]
+        : [],
     ),
   );
   if (mobile.length > 0 && result.entry.status !== "skipped") {
@@ -4518,15 +4522,17 @@ export function convertModule(
 }
 
 /**
- * `key: value` for every mobileStyle entry that sets something the desktop
- * styles don't already set to the same value: an equal override loses nothing.
+ * `key: value` for every mobileStyle entry that a phone would draw
+ * differently. An entry is left out only when every desktop style that sets
+ * the key sets it to the same value: modules differ in whether the module or
+ * the payload style wins, so a conflict between them always counts as lost.
  * Padding is the module's own box, so it is compared with the module style
  * only; a payload's padding is a different box (a button's inner padding).
  */
 function mobileStyleDeclarations(
   mobileStyle: unknown,
   moduleStyle: Record<string, unknown> | undefined,
-  payloadStyles: (Record<string, unknown> | undefined)[],
+  payloadStyles: Record<string, unknown>[],
 ): string[] {
   if (!mobileStyle || typeof mobileStyle !== "object") return [];
   const normalize = (value: unknown) =>
@@ -4538,12 +4544,14 @@ function mobileStyleDeclarations(
   return Object.entries(mobileStyle).flatMap(([key, value]) => {
     const mobile = normalize(value);
     if (!mobile) return [];
-    const desktopStyles = key.startsWith("padding")
+    const sources = key.startsWith("padding")
       ? [moduleStyle]
       : [moduleStyle, ...payloadStyles];
-    const sameOnDesktop = desktopStyles.some(
-      (style) => style && normalize(style[key]) === mobile,
-    );
+    const desktop = sources
+      .map((style) => normalize(style?.[key]))
+      .filter((set) => set !== "");
+    const sameOnDesktop =
+      desktop.length > 0 && desktop.every((set) => set === mobile);
     return sameOnDesktop ? [] : [`${key}: ${String(value).trim()}`];
   });
 }

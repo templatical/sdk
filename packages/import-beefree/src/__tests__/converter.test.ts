@@ -4957,6 +4957,85 @@ describe("module mobileStyle", () => {
     );
   });
 
+  it("reports an override when the module and payload styles disagree", () => {
+    const button = (payloadAlign: string) =>
+      convertBeeFreeTemplate({
+        page: {
+          body: { content: { style: { width: "600px" } } },
+          rows: [
+            {
+              columns: [
+                {
+                  "grid-columns": 12,
+                  modules: [
+                    {
+                      type: "mailup-bee-newsletter-modules-button",
+                      descriptor: {
+                        style: { "text-align": "left" },
+                        button: {
+                          label: "Shop",
+                          href: "https://example.com",
+                          style: { "text-align": payloadAlign },
+                        },
+                        mobileStyle: { "text-align": "center" },
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      } as BeeFreeTemplate).report.entries[0];
+    expect(button("center").note).toContain(
+      "Mobile styles dropped (text-align: center)",
+    );
+    expect(button("left").note).toContain(
+      "Mobile styles dropped (text-align: center)",
+    );
+  });
+
+  it("compares a table's font size with the table style", () => {
+    const table = (mobileSize: string) =>
+      convertBeeFreeTemplate({
+        page: {
+          body: { content: { style: { width: "600px" } } },
+          rows: [
+            {
+              columns: [
+                {
+                  "grid-columns": 12,
+                  modules: [
+                    {
+                      type: "mailup-bee-newsletter-modules-table",
+                      descriptor: {
+                        table: {
+                          content: { headers: [], rows: [] },
+                          style: { "font-size": "20px" },
+                        },
+                        mobileStyle: { "font-size": mobileSize },
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      } as unknown as BeeFreeTemplate).report.entries[0];
+    expect(table("20px").note ?? "").not.toContain("Mobile styles");
+    expect(table("14px").note).toContain(
+      "Mobile styles dropped (font-size: 14px)",
+    );
+  });
+
+  it("names numeric overrides", () => {
+    const { report } = convertWith({ mobileStyle: { "font-size": 18 } });
+    expect(report.entries[0].note).toBe(
+      "Mobile styles dropped (font-size: 18): Templatical has no per-device styles, so phones use the desktop values.",
+    );
+  });
+
   it("stays converted when every override equals the desktop style", () => {
     const { report } = convertWith({
       style: { "padding-left": "0px" },
