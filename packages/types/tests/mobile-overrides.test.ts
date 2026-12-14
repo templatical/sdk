@@ -324,10 +324,7 @@ describe("routeMobileUpdate", () => {
     delete title.styles;
     expect(
       routeMobileUpdate(title as Block, { styles: { padding: PAD2 } } as Partial<Block>),
-    ).toEqual({
-      styles: { padding: undefined },
-      mobile: { padding: PAD2 },
-    });
+    ).toEqual({ mobile: { padding: PAD2 } });
     const bare = { ...createTitleBlock(), styles: {} } as unknown as Block;
     expect(
       routeMobileUpdate(bare, { styles: { padding: PAD2 } } as Partial<Block>),

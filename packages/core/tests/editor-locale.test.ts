@@ -1463,6 +1463,25 @@ describe("mobile overrides in a language view", () => {
   });
 });
 
+describe("mobile viewport routing with a cleared language styles", () => {
+  it("keeps the language's cleared styles and shares the mobile padding", () => {
+    const { editor } = german();
+    editor.updateBlock("t1", { styles: undefined } as Partial<Block>);
+    expect(
+      (editor.content.value.blocks[0] as Block).l10n?.de?.set?.styles,
+    ).toBeNull();
+    editor.setViewport("mobile");
+    editor.updateBlock("t1", {
+      styles: { padding: { top: 1, right: 2, bottom: 3, left: 4 } },
+    } as Partial<Block>);
+    const block = editor.content.value.blocks[0] as Block;
+    expect(block.l10n?.de?.set?.styles).toBeNull();
+    expect(block.mobile).toEqual({
+      padding: { top: 1, right: 2, bottom: 3, left: 4 },
+    });
+  });
+});
+
 describe("mobile viewport routing", () => {
   it("writes a changed alignment to mobile and keeps the desktop value", () => {
     const { editor, history } = setup();

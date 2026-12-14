@@ -192,6 +192,15 @@ export function routeMobileUpdate(
     // absent: keep it absent rather than cloning `undefined`.
     writeField(result, path, cloneValue(readField(base, path)));
   }
+  // A language layer can clear `styles`: an update that only carried the
+  // routed padding then leaves `styles` out, so the cleared parent stays clear.
+  if (
+    (base.styles === undefined || base.styles === null) &&
+    typeof result.styles === "object" &&
+    result.styles !== null &&
+    Object.values(result.styles as Json).every((value) => value === undefined)
+  )
+    delete result.styles;
   if (touched) result.mobile = Object.keys(mobile).length ? mobile : undefined;
   return result as Partial<Block>;
 }
