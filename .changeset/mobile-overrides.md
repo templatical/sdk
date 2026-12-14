@@ -1,5 +1,6 @@
 ---
 "@templatical/types": minor
+"@templatical/ai-kit": minor
 "@templatical/core": minor
 "@templatical/renderer": minor
 "@templatical/quality": minor

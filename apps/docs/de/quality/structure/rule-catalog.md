@@ -28,7 +28,7 @@ Die Regeln, die `lintStructure` mitliefert. Jede Regel liegt in `packages/qualit
 
 | Regel | Standardschweregrad | Auto-Fix | Was geprüft wird |
 |---|---|---|---|
-| `structure.mobile-override-ignored` | warning | — | `mobile` eines Blocks ([Mobile Einstellungen](/de/guide/styling#mobile-overrides)) setzt ein Feld, das Smartphones nie anzeigen. `type`: der Blocktyp nimmt das Feld nicht an (siehe `MOBILE_OVERRIDE_FIELDS`). `value`: der Wert ist unbrauchbar (eine Schriftgröße nicht über 0, eine Ausrichtung außer `left`, `center` oder `right`, ein Innenabstand ohne alle vier Seiten). `hero`: der Innenabstand einer Hero-Sektion, der seinen Desktop-Wert behält, weil er die Größe des Heros bestimmt. Die Meldung nennt die Felder. Ein auf Mobilgeräten ausgeblendeter Block wird nicht gemeldet. |
+| `structure.mobile-override-ignored` | warning | — | `mobile` eines Blocks ([Mobile Einstellungen](/de/guide/styling#mobile-overrides)) setzt ein Feld, das Smartphones nie anzeigen. `type`: der Blocktyp nimmt das Feld nicht an (siehe `MOBILE_OVERRIDE_FIELDS`). `value`: der Wert ist unbrauchbar (eine Schriftgröße nicht über 0, eine Ausrichtung außer `left`, `center` oder `right`, ein Innenabstand ohne alle vier Seiten). `hero`: der Innenabstand einer Hero-Sektion, der seinen Desktop-Wert behält, weil er die Größe des Heros bestimmt. Eine Warnung pro Block nennt die Felder mit dem ersten gefundenen Grund; der Rest erscheint, sobald diese behoben sind. Ein auf Mobilgeräten ausgeblendeter Block wird nicht gemeldet. |
 
 ## E-Mail-Client-Kompatibilität
 
