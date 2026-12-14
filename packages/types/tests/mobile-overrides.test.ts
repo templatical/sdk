@@ -319,6 +319,43 @@ describe("routeMobileUpdate", () => {
     });
   });
 
+  it("routes padding when a language layer cleared the styles", () => {
+    const title = { ...createTitleBlock() } as Block & Record<string, unknown>;
+    delete title.styles;
+    expect(
+      routeMobileUpdate(title as Block, { styles: { padding: PAD2 } } as Partial<Block>),
+    ).toEqual({
+      styles: { padding: undefined },
+      mobile: { padding: PAD2 },
+    });
+    const bare = { ...createTitleBlock(), styles: {} } as unknown as Block;
+    expect(
+      routeMobileUpdate(bare, { styles: { padding: PAD2 } } as Partial<Block>),
+    ).toEqual({
+      styles: { padding: undefined },
+      mobile: { padding: PAD2 },
+    });
+  });
+
+  it("keeps desktop padding when an update turns a hero on with the projected value", () => {
+    const configured = withMobile(
+      { ...hero(), columns: "2", children: [[], []] } as Block,
+      { padding: PAD },
+    );
+    const view = applyMobileOverrides(configured);
+    expect(
+      routeMobileUpdate(configured, {
+        columns: "1",
+        children: [[]],
+        styles: view.styles,
+      } as Partial<Block>),
+    ).toEqual({
+      columns: "1",
+      children: [[]],
+      styles: configured.styles,
+    });
+  });
+
   it("leaves a hero's padding on the desktop field", () => {
     const section = hero();
     expect(

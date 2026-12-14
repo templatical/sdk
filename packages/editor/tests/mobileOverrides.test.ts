@@ -6,6 +6,7 @@ import {
   createDefaultTemplateContent,
   createImageBlock,
   createParagraphBlock,
+  createSectionBlock,
   createTitleBlock,
   type Block,
   type TemplateContent,
@@ -211,6 +212,34 @@ describe("mobile viewport editing", () => {
       .trigger("click");
     await settle();
     expect(stored(editor, "para").mobile).toBeUndefined();
+  });
+
+  it("hides the hint for a hero section and shows it for a plain one", async () => {
+    const { wrapper, editor } = await open((base) => {
+      base.blocks = [
+        {
+          ...createSectionBlock({ id: "hero", columns: "1", children: [[]] }),
+          backgroundImage: {
+            url: "https://example.com/hero.jpg",
+            naturalWidth: 1200,
+            naturalHeight: 600,
+          },
+          hero: { height: "image", verticalAlign: "middle" },
+        } as Block,
+        createSectionBlock({ id: "plain", columns: "1", children: [[]] }),
+      ];
+    });
+    editor.setViewport("mobile");
+    editor.selectBlock("hero");
+    await settle();
+    expect(wrapper.find('[data-testid="mobile-editing-hint"]').exists()).toBe(
+      false,
+    );
+    editor.selectBlock("plain");
+    await settle();
+    expect(wrapper.find('[data-testid="mobile-editing-hint"]').exists()).toBe(
+      true,
+    );
   });
 
   it("offers no extra fields for a block whose controls carry every value", async () => {

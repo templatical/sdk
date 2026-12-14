@@ -4594,8 +4594,9 @@ function applyMobileStyle(
       keyof SpacingValue,
       number,
     ][]) {
+      // An unreadable desktop side (`Infinity`) leaves no extra to carry.
       const extra = block.styles.padding[side] - modulePadding[side];
-      padding[side] = Math.max(0, value + extra);
+      padding[side] = Math.max(0, value + (Number.isFinite(extra) ? extra : 0));
     }
     mobile.padding = padding;
   }

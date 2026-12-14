@@ -116,7 +116,8 @@ function cloneValue(value: unknown): unknown {
 
 function readField(block: Json, path: string): unknown {
   if (path !== "styles.padding") return block[path];
-  return (block.styles as Json).padding;
+  // A language layer can clear `styles`, so the parent may be absent too.
+  return (block.styles as Json | undefined)?.padding;
 }
 
 function writeField(target: Json, path: string, value: unknown): void {
@@ -170,9 +171,17 @@ export function routeMobileUpdate(
   const hero = isSection(after) && resolveHero(after)?.applied === true;
   for (const field of mobileOverrideFields(block.type)) {
     const path = mobileDesktopField(block.type, field);
-    if (!path || (hero && field === "padding")) continue;
+    if (!path) continue;
     const key = path.split(".")[0];
     if (!Object.hasOwn(updates, key)) continue;
+    if (hero && field === "padding") {
+      // A hero edits its desktop padding, but an update that only carries the
+      // projected mobile padding (one that turns the hero on) keeps the
+      // block's own value.
+      if (deepEqual(readField(next, path), readField(view, path)))
+        writeField(result, path, cloneValue(readField(base, path)));
+      continue;
+    }
     const value = readField(next, path);
     if (!deepEqual(value, readField(view, path))) {
       touched = true;

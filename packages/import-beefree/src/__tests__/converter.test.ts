@@ -5077,6 +5077,56 @@ describe("module mobileStyle", () => {
     expect(icon.mobile?.padding?.left).toBe(25);
   });
 
+  it("ignores an unreadable desktop side when carrying the extra", () => {
+    const huge = `${"9".repeat(400)}px`;
+    const result = convertWith({
+      style: { "padding-top": huge },
+      mobileStyle: { "padding-top": "20px", "padding-left": "5px" },
+    });
+    const padding = firstBlock(result).mobile?.padding;
+    expect(padding?.top).toBe(20);
+    expect(padding?.left).toBe(5);
+  });
+
+  it("adds the column's inset to mobile padding too", () => {
+    const result = convertBeeFreeTemplate({
+      page: {
+        body: { content: { style: { width: "600px" } } },
+        rows: [
+          {
+            columns: [
+              {
+                "grid-columns": 6,
+                style: { "padding-left": "20px" },
+                modules: [
+                  {
+                    type: "mailup-bee-newsletter-modules-heading",
+                    descriptor: {
+                      heading: { text: "Hello", title: "h1" },
+                      style: { "padding-top": "10px" },
+                      mobileStyle: { "padding-top": "5px" },
+                    },
+                  },
+                ],
+              },
+              { "grid-columns": 6, modules: [] },
+            ],
+          },
+        ],
+      },
+    } as unknown as BeeFreeTemplate);
+    const heading = (
+      result.content.blocks[0] as Block & {
+        children: Block[][];
+      }
+    ).children[0][0];
+    expect(heading.styles.padding.left).toBe(heading.mobile?.padding?.left);
+    expect(heading.mobile?.padding?.left).toBeGreaterThanOrEqual(20);
+    expect(heading.mobile?.padding?.top).toBe(
+      heading.styles.padding.top - 10 + 5,
+    );
+  });
+
   it("drops a negative padding or a zero font size", () => {
     const result = convertWith({
       mobileStyle: { "padding-top": "-4px", "font-size": "0px" },

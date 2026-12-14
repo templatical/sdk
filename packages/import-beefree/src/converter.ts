@@ -733,17 +733,20 @@ function warnIfColumnBoxDropped(
 /**
  * Column padding has no per-column box. Left and right sit on every module,
  * top on the first and bottom on the last, so the stack keeps the column's
- * inset.
+ * inset. A block's mobile padding replaces all four sides on phones, so it
+ * takes the same inset.
  */
 function foldColumnPadding(blocks: Block[], padding: SpacingValue): void {
   if (blocks.length === 0 || !hasPadding(padding)) return;
   const last = blocks.length - 1;
   blocks.forEach((block, index) => {
-    const own = block.styles.padding;
-    own.left += padding.left;
-    own.right += padding.right;
-    if (index === 0) own.top += padding.top;
-    if (index === last) own.bottom += padding.bottom;
+    for (const own of [block.styles.padding, block.mobile?.padding]) {
+      if (!own) continue;
+      own.left += padding.left;
+      own.right += padding.right;
+      if (index === 0) own.top += padding.top;
+      if (index === last) own.bottom += padding.bottom;
+    }
   });
 }
 

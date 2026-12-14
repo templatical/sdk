@@ -50,8 +50,8 @@ Every block has these, so the per-block lists below leave them out:
 - `mobile` (_optional_) — phone-only values, applied at 480px and below:
   `{ padding?: { top, right, bottom, left }, fontSize?: px, textAlign?: "left" | "center" | "right" }`,
   where `textAlign` is one of `left`, `center` or `right`. `padding` works on
-  every block but `spacer` (a section shown as a hero keeps its desktop
-  padding); `fontSize` on `title`, `paragraph`, `button`,
+  every block but `spacer`, `wrapper` and `slot` (a section shown as a hero
+  keeps its desktop padding); `fontSize` on `title`, `paragraph`, `button`,
   `menu` and `table`; `textAlign` on those and on `image`, `social` and
   `video`. Leave it out when phones should look like desktop.
 

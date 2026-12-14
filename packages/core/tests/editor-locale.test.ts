@@ -1591,11 +1591,112 @@ describe("mobile overrides and locks in other languages", () => {
     );
   });
 
+  it("refuses an explicit mobile update from the default language", () => {
+    const content = createDefaultTemplateContent();
+    content.settings.locale = "en";
+    content.settings.locales = ["fr"];
+    content.blocks = [createTitleBlock({ id: "t1", content: "<p>Hello</p>" })];
+    const editor = useEditor({
+      content,
+      lockedBlocks: ref(
+        new Map([
+          [
+            "t1:fr",
+            {
+              blockId: "t1",
+              locale: "fr",
+              holder: { sessionId: "peer", type: "user", id: "u2", name: "Bo", color: "#000" },
+              expiresAt: "",
+            },
+          ],
+        ]),
+      ),
+      lockSessionId: "me",
+      lockLocale: ref("en"),
+    });
+    editor.updateBlock("t1", { mobile: { fontSize: 12 } });
+    expect((editor.content.value.blocks[0] as Block).mobile).toBeUndefined();
+  });
+
+  it("keeps an existing redo entry when it refuses the shared change", () => {
+    const editor = lockedInFrench();
+    const history = useHistory({
+      content: editor.content,
+      setContent: editor.setContent,
+    });
+    useHistoryInterceptor(editor, history);
+    editor.updateBlock("t1", { color: "#ff0000" } as Partial<Block>);
+    history.undo();
+    expect(history.canRedo.value).toBe(true);
+    editor.setViewport("mobile");
+    editor.updateBlock("t1", { mobile: { fontSize: 12 } });
+    editor.updateBlock("t1", { textAlign: "center" } as Partial<Block>);
+    expect(history.canRedo.value).toBe(true);
+    history.redo();
+    expect(
+      (editor.content.value.blocks[0] as Block).l10n?.de?.set,
+    ).toEqual({ color: "#ff0000" });
+  });
+
   it("still allows this language's own edits", () => {
     const editor = lockedInFrench();
     editor.updateBlock("t1", { color: "#ff0000" } as Partial<Block>);
     expect(
       (editor.content.value.blocks[0] as Block).l10n?.de?.set,
     ).toEqual({ color: "#ff0000" });
+  });
+});
+
+describe("mobile routing around a hero", () => {
+  const PAD9 = { top: 9, right: 9, bottom: 9, left: 9 };
+  function heroEditor() {
+    const content = createDefaultTemplateContent();
+    content.blocks = [
+      {
+        ...createSectionBlock({ id: "s1", columns: "1", children: [[]] }),
+        styles: { padding: { top: 20, right: 20, bottom: 20, left: 20 } },
+        backgroundImage: {
+          url: "https://example.com/hero.jpg",
+          naturalWidth: 1200,
+          naturalHeight: 600,
+        },
+        hero: { height: "image", verticalAlign: "middle" },
+      } as Block,
+    ];
+    const editor = useEditor({ content });
+    editor.setViewport("mobile");
+    return editor;
+  }
+  const section = (editor: ReturnType<typeof heroEditor>) =>
+    editor.content.value.blocks[0] as Block & { hero?: unknown };
+
+  it("ends the same whether hero goes off with the padding or before it", () => {
+    const combined = heroEditor();
+    combined.updateBlock("s1", {
+      hero: undefined,
+      styles: { padding: PAD9 },
+    } as Partial<Block>);
+
+    const sequential = heroEditor();
+    sequential.updateBlock("s1", { hero: undefined } as Partial<Block>);
+    sequential.updateBlock("s1", { styles: { padding: PAD9 } } as Partial<Block>);
+
+    for (const editor of [combined, sequential]) {
+      expect(section(editor).hero).toBeUndefined();
+      expect(section(editor).styles.padding).toEqual({
+        top: 20,
+        right: 20,
+        bottom: 20,
+        left: 20,
+      });
+      expect(section(editor).mobile).toEqual({ padding: PAD9 });
+    }
+  });
+
+  it("edits a hero that stays a hero on its desktop padding", () => {
+    const editor = heroEditor();
+    editor.updateBlock("s1", { styles: { padding: PAD9 } } as Partial<Block>);
+    expect(section(editor).styles.padding).toEqual(PAD9);
+    expect(section(editor).mobile).toBeUndefined();
   });
 });
