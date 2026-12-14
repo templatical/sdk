@@ -4494,5 +4494,64 @@ export function convertModule(
     // A blank paragraph always records a note before translations are read.
     result.entry.note = `${result.entry.note} ${dropped}`;
   }
+  const mobile = mobileStyleDeclarations(
+    descriptor.mobileStyle,
+    descriptor.style,
+    Object.entries(descriptor).flatMap(([key, payload]) =>
+      key !== "style" &&
+      key !== "mobileStyle" &&
+      key !== "computedStyle" &&
+      payload &&
+      typeof payload === "object" &&
+      "style" in payload &&
+      payload.style &&
+      typeof payload.style === "object"
+        ? [payload.style as Record<string, unknown>]
+        : [],
+    ),
+  );
+  if (mobile.length > 0 && result.entry.status !== "skipped") {
+    if (result.entry.status === "converted")
+      result.entry.status = "approximated";
+    const note = `Mobile styles dropped (${mobile.join(", ")}): Templatical has no per-device styles, so phones use the desktop values.`;
+    result.entry.note = result.entry.note
+      ? `${result.entry.note} ${note}`
+      : note;
+  }
   return result;
+}
+
+/**
+ * `key: value` for every mobileStyle entry that a phone would draw
+ * differently. An entry is left out only when every desktop style that sets
+ * the key sets it to the same value: modules differ in whether the module or
+ * the payload style wins, so a conflict between them always counts as lost.
+ * Padding is the module's own box, so it is compared with the module style
+ * only; a payload's padding is a different box (a button's inner padding).
+ */
+function mobileStyleDeclarations(
+  mobileStyle: unknown,
+  moduleStyle: Record<string, unknown> | undefined,
+  payloadStyles: Record<string, unknown>[],
+): string[] {
+  if (!mobileStyle || typeof mobileStyle !== "object") return [];
+  const normalize = (value: unknown) =>
+    typeof value === "string"
+      ? value.trim().toLowerCase()
+      : typeof value === "number" && Number.isFinite(value)
+        ? String(value)
+        : "";
+  return Object.entries(mobileStyle).flatMap(([key, value]) => {
+    const mobile = normalize(value);
+    if (!mobile) return [];
+    const sources = key.startsWith("padding")
+      ? [moduleStyle]
+      : [moduleStyle, ...payloadStyles];
+    const desktop = sources
+      .map((style) => normalize(style?.[key]))
+      .filter((set) => set !== "");
+    const sameOnDesktop =
+      desktop.length > 0 && desktop.every((set) => set === mobile);
+    return sameOnDesktop ? [] : [`${key}: ${String(value).trim()}`];
+  });
 }
