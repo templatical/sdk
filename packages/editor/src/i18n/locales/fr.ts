@@ -162,7 +162,7 @@ const fr: typeof en = {
   },
   mobileOverrides: {
     editingHint:
-      "Vue mobile : les modifications de la marge intérieure, de la taille de police et de l’alignement ne s’appliquent qu’aux téléphones.",
+      "Vue mobile : la marge intérieure, la taille de police et l’alignement définis dans ce panneau ne s’appliquent qu’aux téléphones.",
     resetToDesktop: "Utiliser la valeur ordinateur",
     fontSize: "Taille de police sur téléphone",
     textAlign: "Alignement sur téléphone",

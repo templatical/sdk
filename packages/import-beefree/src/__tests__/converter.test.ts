@@ -5021,6 +5021,62 @@ describe("module mobileStyle", () => {
     ).toEqual({ fontSize: 18 });
   });
 
+  it("keeps fractional lengths", () => {
+    const result = convertWith({
+      style: { "padding-top": "10px" },
+      mobileStyle: { "font-size": "18.4px", "padding-top": "0.4px" },
+    });
+    expect(result.report.entries[0].status).toBe("converted");
+    expect(firstBlock(result).mobile).toEqual({
+      fontSize: 18.4,
+      padding: { ...firstBlock(result).styles.padding, top: 0.4 },
+    });
+  });
+
+  it("keeps the social row's strut on top of a mobile bottom padding", () => {
+    const social = firstBlock(
+      one("mailup-bee-newsletter-modules-social", {
+        computedStyle: { iconsDefaultWidth: "32px" },
+        iconsList: {
+          icons: [
+            { name: "facebook", image: { href: "https://facebook.com/x" } },
+          ],
+        },
+        style: { "padding-bottom": "10px" },
+        mobileStyle: { "padding-bottom": "20px" },
+      }),
+    );
+    expect(social.styles.padding.bottom).toBe(14);
+    expect(social.mobile?.padding?.bottom).toBe(24);
+  });
+
+  it("keeps a lone icon's spacing on top of a mobile padding", () => {
+    const icon = firstBlock(
+      one("mailup-bee-newsletter-modules-icons", {
+        computedStyle: {
+          iconHeight: "40px",
+          iconSpacing: { "padding-left": "5px" },
+        },
+        iconsList: {
+          icons: [
+            {
+              image: "https://example.com/icon.png",
+              alt: "Icon",
+              text: "",
+              width: "40px",
+              height: "40px",
+            },
+          ],
+        },
+        style: { "padding-left": "10px" },
+        mobileStyle: { "padding-left": "20px" },
+      }),
+    );
+    expect(icon.type).toBe("image");
+    expect(icon.styles.padding.left).toBe(15);
+    expect(icon.mobile?.padding?.left).toBe(25);
+  });
+
   it("drops a negative padding or a zero font size", () => {
     const result = convertWith({
       mobileStyle: { "padding-top": "-4px", "font-size": "0px" },

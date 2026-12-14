@@ -20,25 +20,31 @@ export function renderedMobileOverrides(block: Block): MobileOverrides {
   return resolveMobileOverrides(block).applied;
 }
 
-/** FNV-1a over the id, so the class is short, CSS-safe and the same on every render. */
-function hashId(id: string): string {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < id.length; index++) {
-    hash ^= id.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
+/**
+ * The id written so a class can carry it: letters, digits and `-` stay, and
+ * every other character (including `_`) becomes `_<hex code point>_`. Distinct
+ * ids give distinct classes, and a UUID id stays readable.
+ */
+function encodeId(id: string): string {
+  let out = "";
+  for (const char of id) {
+    out += /[A-Za-z0-9-]/.test(char)
+      ? char
+      : `_${char.codePointAt(0)!.toString(16)}_`;
   }
-  return (hash >>> 0).toString(36);
+  return out;
 }
 
 /**
  * The class that carries this block's mobile rules, or `""` when it renders
  * none. Derived from the block id, so blocks sharing an id (already a
- * `structure.duplicate-block-id` warning) share their rules.
+ * `structure.duplicate-block-id` warning) share their rules and distinct ids
+ * never do.
  */
 export function mobileClass(block: Block): string {
   if (typeof block.id !== "string") return "";
   return Object.keys(renderedMobileOverrides(block)).length > 0
-    ? `tpl-m-${hashId(block.id)}`
+    ? `tpl-m-${encodeId(block.id)}`
     : "";
 }
 

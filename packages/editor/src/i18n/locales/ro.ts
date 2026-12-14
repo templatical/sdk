@@ -197,7 +197,7 @@ const ro: typeof en = {
   },
   mobileOverrides: {
     editingHint:
-      "Vizualizare mobilă: modificările de spațiere, dimensiune a fontului și aliniere se aplică doar pe telefoane.",
+      "Vizualizare mobilă: spațierea, dimensiunea fontului și alinierea setate în acest panou se aplică doar pe telefoane.",
     resetToDesktop: "Folosiți valoarea de pe desktop",
     fontSize: "Dimensiunea fontului pe telefoane",
     textAlign: "Alinierea pe telefoane",

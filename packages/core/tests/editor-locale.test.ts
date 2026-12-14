@@ -1543,6 +1543,20 @@ describe("mobile overrides and locks in other languages", () => {
     expect((editor.content.value.blocks[0] as Block).mobile).toBeUndefined();
   });
 
+  it("leaves history untouched when it refuses the shared change", () => {
+    const editor = lockedInFrench();
+    const history = useHistory({
+      content: editor.content,
+      setContent: editor.setContent,
+    });
+    useHistoryInterceptor(editor, history);
+    editor.setViewport("mobile");
+    editor.updateBlock("t1", { textAlign: "center" } as Partial<Block>);
+    editor.updateBlock("t1", { mobile: { fontSize: 12 } });
+    expect(history.canUndo.value).toBe(false);
+    expect((editor.content.value.blocks[0] as Block).mobile).toBeUndefined();
+  });
+
   it("refuses it from the default language with a lock-scoped language too", () => {
     const content = createDefaultTemplateContent();
     content.settings.locale = "en";

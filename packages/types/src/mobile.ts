@@ -109,6 +109,11 @@ export function mobileDesktopField(
 
 type Json = Record<string, unknown>;
 
+/** `safeClone` throws on `undefined`; an absent value stays absent. */
+function cloneValue(value: unknown): unknown {
+  return value === undefined ? undefined : safeClone(value);
+}
+
 function readField(block: Json, path: string): unknown {
   if (path !== "styles.padding") return block[path];
   return (block.styles as Json).padding;
@@ -134,7 +139,7 @@ export function applyMobileOverrides<T extends Block>(block: T): T {
     const path = mobileDesktopField(block.type, field as keyof MobileOverrides);
     if (!path) continue;
     view ??= { ...(block as unknown as Json) };
-    writeField(view, path, safeClone(value));
+    writeField(view, path, cloneValue(value));
   }
   return (view as unknown as T | null) ?? block;
 }
@@ -159,8 +164,10 @@ export function routeMobileUpdate(
   const mobile: Json =
     typeof start === "object" && start !== null ? { ...(start as Json) } : {};
   let touched = explicit;
-  // A hero's padding sizes the hero box and has no mobile value to edit.
-  const hero = isSection(block) && resolveHero(block)?.applied === true;
+  // A hero's padding sizes the hero box and has no mobile value to edit. Read
+  // from the section as the update leaves it, which may switch hero off.
+  const after = next as unknown as Block;
+  const hero = isSection(after) && resolveHero(after)?.applied === true;
   for (const field of mobileOverrideFields(block.type)) {
     const path = mobileDesktopField(block.type, field);
     if (!path || (hero && field === "padding")) continue;
@@ -170,9 +177,11 @@ export function routeMobileUpdate(
     if (!deepEqual(value, readField(view, path))) {
       touched = true;
       if (deepEqual(value, readField(base, path))) delete mobile[field];
-      else mobile[field] = safeClone(value);
+      else mobile[field] = cloneValue(value);
     }
-    writeField(result, path, safeClone(readField(base, path)));
+    // A language layer can clear the field, so the block's own value may be
+    // absent: keep it absent rather than cloning `undefined`.
+    writeField(result, path, cloneValue(readField(base, path)));
   }
   if (touched) result.mobile = Object.keys(mobile).length ? mobile : undefined;
   return result as Partial<Block>;

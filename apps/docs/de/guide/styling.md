@@ -127,7 +127,7 @@ Welcher Blocktyp welches Feld annimmt, steht in `MOBILE_OVERRIDE_FIELDS` aus `@t
 
 ### Prüfen
 
-Rendern Sie das Template mit `renderToMjml`, kompilieren Sie es und öffnen Sie das HTML in einem 375px breiten Browserfenster: Jeder Block mit `mobile` trägt eine `tpl-m-*`-Klasse, und seine Werte gelten unter 480px, darüber nicht. `template-tools validate` meldet ignorierte Einstellungen als `structure.mobile-override-ignored`.
+Rendern Sie das Template mit `renderToMjml`, kompilieren Sie es und öffnen Sie das HTML in einem 375px breiten Browserfenster: Jeder Block mit mindestens einer Einstellung, die greift (siehe oben, was ignoriert wird), trägt eine `tpl-m-*`-Klasse, und seine Werte gelten bis 480px, darüber nicht. `template-tools validate` meldet ignorierte Einstellungen als `structure.mobile-override-ignored`.
 
 ## Einstellungen auf Template-Ebene
 

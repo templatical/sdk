@@ -148,7 +148,7 @@ const translations: typeof en = {
   },
   mobileOverrides: {
     editingHint:
-      "モバイル表示: 余白、フォントサイズ、配置の変更はスマートフォンにのみ適用されます。",
+      "モバイル表示: このパネルで設定した余白、フォントサイズ、配置はスマートフォンにのみ適用されます。",
     resetToDesktop: "デスクトップの値を使用",
     fontSize: "スマートフォンでのフォントサイズ",
     textAlign: "スマートフォンでの配置",

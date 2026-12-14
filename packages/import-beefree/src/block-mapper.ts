@@ -4513,7 +4513,11 @@ export function convertModule(
     ),
   );
   // Skipped modules never reach here: the converter checks them first.
-  const dropped = applyMobileStyle(result.block, mobile);
+  const dropped = applyMobileStyle(
+    result.block,
+    mobile,
+    makeStyles(descriptor).padding,
+  );
   if (dropped.length > 0) {
     if (result.entry.status === "converted")
       result.entry.status = "approximated";
@@ -4536,7 +4540,7 @@ export function convertModule(
 /** A px length or bare number that is 0 or more, else `undefined`. */
 function mobileLength(value: string): number | undefined {
   const match = /^(\d+(?:\.\d+)?)(?:px)?$/i.exec(value.trim());
-  const length = match ? Math.round(parseFloat(match[1])) : Number.NaN;
+  const length = match ? parseFloat(match[1]) : Number.NaN;
   return Number.isFinite(length) ? length : undefined;
 }
 
@@ -4545,10 +4549,15 @@ function mobileLength(value: string): number | undefined {
  * sides (the missing ones keep the block's own padding), font size and
  * alignment, where the block type takes them (`mobileOverrideFields`). Returns
  * the declarations it could not carry, as `key: value`.
+ *
+ * `modulePadding` is the module's own desktop padding. A block can pad more
+ * than that (an icon's spacing, the social row's strut), so each mobile side
+ * keeps the block's extra on top of the module's mobile value.
  */
 function applyMobileStyle(
   block: Block,
   declarations: [string, string][],
+  modulePadding: SpacingValue,
 ): string[] {
   const fields = mobileOverrideFields(block.type);
   const mobile: MobileOverrides = { ...(block.mobile ?? {}) };
@@ -4580,7 +4589,15 @@ function applyMobileStyle(
     }
   }
   if (Object.keys(sides).length > 0) {
-    mobile.padding = { ...block.styles.padding, ...sides };
+    const padding = { ...block.styles.padding };
+    for (const [side, value] of Object.entries(sides) as [
+      keyof SpacingValue,
+      number,
+    ][]) {
+      const extra = block.styles.padding[side] - modulePadding[side];
+      padding[side] = Math.max(0, value + extra);
+    }
+    mobile.padding = padding;
   }
   if (Object.keys(mobile).length > 0) block.mobile = mobile;
   return dropped;

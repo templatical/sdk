@@ -99,7 +99,7 @@ describe("mobile viewport editing", () => {
     await settle();
 
     expect(wrapper.find('[data-testid="mobile-editing-hint"]').text()).toBe(
-      "Mobile view: changes to padding, font size and alignment apply to phones only.",
+      "Mobile view: padding, font size and alignment set in this panel apply to phones only.",
     );
     const row = wrapper.get('[data-locale-path="textAlign"]');
     expect(row.find('[data-testid="field-mobile-pill"]').exists()).toBe(false);

@@ -166,7 +166,7 @@ const ptBR: typeof en = {
   },
   mobileOverrides: {
     editingHint:
-      "Visualização mobile: alterações de espaçamento interno, tamanho da fonte e alinhamento valem só para celulares.",
+      "Visualização mobile: o espaçamento interno, o tamanho da fonte e o alinhamento definidos neste painel valem só para celulares.",
     resetToDesktop: "Usar o valor do desktop",
     fontSize: "Tamanho da fonte no celular",
     textAlign: "Alinhamento no celular",

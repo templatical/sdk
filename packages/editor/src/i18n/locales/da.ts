@@ -164,7 +164,7 @@ const da: typeof en = {
   },
   mobileOverrides: {
     editingHint:
-      "Mobilvisning: ændringer af indvendig margen, skriftstørrelse og justering gælder kun på telefoner.",
+      "Mobilvisning: indvendig margen, skriftstørrelse og justering, du angiver i dette panel, gælder kun på telefoner.",
     resetToDesktop: "Brug desktopværdien",
     fontSize: "Skriftstørrelse på telefoner",
     textAlign: "Justering på telefoner",

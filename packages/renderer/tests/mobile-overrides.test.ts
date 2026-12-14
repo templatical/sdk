@@ -51,11 +51,24 @@ describe("mobile overrides: class", () => {
     const block = withMobile(createTitleBlock({ id: "hero-title" }), {
       fontSize: 24,
     });
-    expect(mobileClass(block)).toMatch(/^tpl-m-[0-9a-z]+$/);
+    expect(mobileClass(block)).toBe("tpl-m-hero-title");
     expect(mobileClass(block)).toBe(mobileClass({ ...block }));
     expect(
       mobileClass(withMobile(createTitleBlock({ id: "other" }), { fontSize: 24 })),
     ).not.toBe(mobileClass(block));
+  });
+
+  it("keeps distinct ids in distinct classes", () => {
+    const a = withMobile(createTitleBlock({ id: "b5f2f" }), { fontSize: 14 });
+    const b = withMobile(createTitleBlock({ id: "b60bf1" }), { fontSize: 24 });
+    expect(mobileClass(a)).toBe("tpl-m-b5f2f");
+    expect(mobileClass(b)).toBe("tpl-m-b60bf1");
+    expect(
+      mobileClass(withMobile(createTitleBlock({ id: "a_b" }), { fontSize: 1 })),
+    ).toBe("tpl-m-a_5f_b");
+    expect(
+      mobileClass(withMobile(createTitleBlock({ id: "a b" }), { fontSize: 1 })),
+    ).toBe("tpl-m-a_20_b");
   });
 
   it("gives no class to a block without a renderable override", () => {

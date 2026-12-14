@@ -163,7 +163,7 @@ const nl: typeof en = {
   },
   mobileOverrides: {
     editingHint:
-      "Mobiele weergave: wijzigingen in opvulling, lettergrootte en uitlijning gelden alleen op telefoons.",
+      "Mobiele weergave: opvulling, lettergrootte en uitlijning die je in dit paneel instelt, gelden alleen op telefoons.",
     resetToDesktop: "Desktopwaarde gebruiken",
     fontSize: "Lettergrootte op telefoons",
     textAlign: "Uitlijning op telefoons",

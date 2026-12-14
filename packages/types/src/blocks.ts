@@ -211,7 +211,7 @@ export interface MobileOverrides {
   /**
    * Font size in px. Title, paragraph, button, menu and table. Applies to
    * every run of text in the block, including text sized inline.
-   * @minimum 1
+   * @exclusiveMinimum 0
    */
   fontSize?: number;
   /**

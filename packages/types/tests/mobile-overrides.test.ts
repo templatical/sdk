@@ -90,6 +90,7 @@ describe("resolveMobileOverrides", () => {
 
   it.each([
     ["fontSize", 0],
+    ["fontSize", -0.5],
     ["fontSize", -1],
     ["fontSize", Number.POSITIVE_INFINITY],
     ["fontSize", "18"],
@@ -101,6 +102,13 @@ describe("resolveMobileOverrides", () => {
     expect(
       resolveMobileOverrides(withMobile(createTitleBlock(), { [field]: value })),
     ).toEqual({ applied: {}, ignored: [{ field, reason: "value" }] });
+  });
+
+  it("applies a fractional font size above 0", () => {
+    expect(
+      resolveMobileOverrides(withMobile(createTitleBlock(), { fontSize: 0.5 }))
+        .applied,
+    ).toEqual({ fontSize: 0.5 });
   });
 
   it("skips a field set to undefined", () => {
@@ -285,6 +293,29 @@ describe("routeMobileUpdate", () => {
     });
     expect(routeMobileUpdate(title, { mobile: undefined })).toEqual({
       mobile: undefined,
+    });
+  });
+
+  it("keeps an absent desktop field absent", () => {
+    const title = { ...createTitleBlock() } as Block & Record<string, unknown>;
+    delete title.textAlign;
+    expect(routeMobileUpdate(title, { textAlign: "center" } as Partial<Block>)).toEqual({
+      textAlign: undefined,
+      mobile: { textAlign: "center" },
+    });
+  });
+
+  it("routes padding when the same update turns the hero off", () => {
+    const section = hero();
+    expect(
+      routeMobileUpdate(section, {
+        hero: undefined,
+        styles: { ...section.styles, padding: PAD2 },
+      } as Partial<Block>),
+    ).toEqual({
+      hero: undefined,
+      styles: section.styles,
+      mobile: { padding: PAD2 },
     });
   });
 

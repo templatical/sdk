@@ -17719,7 +17719,7 @@ Which block types take which field is `MOBILE_OVERRIDE_FIELDS` in `@templatical/
 
 ### Check it
 
-Render the template with `renderToMjml`, compile it, and open the HTML in a browser window 375px wide: each block with `mobile` carries a `tpl-m-*` class, and its values apply below 480px and not above. `template-tools validate` reports ignored overrides as `structure.mobile-override-ignored`.
+Render the template with `renderToMjml`, compile it, and open the HTML in a browser window 375px wide: each block with at least one override that applies (see what is ignored above) carries a `tpl-m-*` class, and its values apply at 480px and below and not above. `template-tools validate` reports ignored overrides as `structure.mobile-override-ignored`.
 
 ## Template-level settings
 

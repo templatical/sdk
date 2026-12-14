@@ -551,10 +551,33 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     }
   }
 
-  function canUpdateBlock(blockId: string, updates: Partial<Block>): boolean {
+  /**
+   * The update `updateBlock` applies: in the mobile viewport the panel edits
+   * the block as a phone shows it, so a change to a field a mobile value
+   * replaces goes to `mobile`.
+   */
+  function routedUpdates(
+    block: Block,
+    requested: Partial<Block>,
+  ): Partial<Block> {
+    if (state.viewport !== "mobile") return requested;
+    const locale = activeLocale.value;
+    return routeMobileUpdate(
+      locale
+        ? localizeBlock(block, locale, defaultLocaleOf(state.content))
+        : block,
+      requested,
+    );
+  }
+
+  function canUpdateBlock(blockId: string, requested: Partial<Block>): boolean {
     if (!canEditLocale()) return false;
     const block = findBlockById(state.content.blocks, blockId);
     if (!block) return false;
+    const updates = routedUpdates(block, requested);
+    // `mobile` is shared by every language, so a lock in any language holds it.
+    // Checked here so a refused edit never reaches history.
+    if ("mobile" in updates && isBlockLocked(blockId, true)) return false;
     if ("l10n" in updates)
       throw new SdkError(
         "l10n is immutable in updateBlock.",
@@ -607,24 +630,9 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     const block = findBlockById(state.content.blocks, blockId);
     if (!block) return;
     const locale = activeLocale.value;
-    // In the mobile viewport the panel edits the block as a phone shows it, so
-    // a change to a field a mobile value replaces goes to `mobile`.
-    const updates =
-      state.viewport === "mobile"
-        ? routeMobileUpdate(
-            locale
-              ? localizeBlock(block, locale, defaultLocaleOf(state.content))
-              : block,
-            requested,
-          )
-        : requested;
+    const updates = routedUpdates(block, requested);
     if (!locale) {
-      if (
-        isBlockLocked(
-          blockId,
-          "children" in updates || "columns" in updates || "mobile" in updates,
-        )
-      )
+      if (isBlockLocked(blockId, "children" in updates || "columns" in updates))
         return;
       const pruned = pruneLocaleOrphans({ ...block, ...updates } as Block);
       delete block.l10n;
@@ -636,8 +644,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       const structural = reconcileStructure(base, next, (id) =>
         findBlockById(state.content.blocks, id),
       );
-      // `mobile` is shared by every language, so a lock in any language holds it.
-      if (isBlockLocked(blockId, structural || "mobile" in updates)) return;
+      if (isBlockLocked(blockId, structural)) return;
       if (structural) options.onStructureChange?.();
       const pruned = pruneLocaleOrphans(base);
       delete block.l10n;

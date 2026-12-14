@@ -11,6 +11,7 @@
 Breaking changes:
 
 - While the editor's viewport is `"mobile"` (`setViewport("mobile")`), core `updateBlock` now writes a change to padding, a block's own font size or alignment to `block.mobile` instead of the desktop field. To change the desktop value, call `setViewport("desktop")` before `updateBlock`, or apply an `updateBlock` operation with `applyOperations`, which never routes.
+- An `updateBlockLocale` operation whose `set` writes `mobile` or a path under it now fails with `invalid_operation`, and `template-tools validate` reports such a layer: `mobile` is shared by every language. Write it with an `updateBlock` operation (`set: { mobile: { … } }`) instead.
 
 Add mobile overrides: `block.mobile` (`MobileOverrides`) replaces a block's padding, font size or alignment on screens up to `MOBILE_BREAKPOINT_PX` (480px). `MOBILE_OVERRIDE_FIELDS` lists which block types take which field; `resolveMobileOverrides`, `applyMobileOverrides`, `routeMobileUpdate` and `mobileDesktopField` are exported from `@templatical/types`. A font size covers every run of text in the block, inline-sized text included. `mobile` is shared by every language: a language layer cannot override it (operations engine and `template-tools validate`).
 

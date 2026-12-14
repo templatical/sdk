@@ -41,7 +41,12 @@ import type {
   TitleBlock,
   VideoBlock,
 } from "@templatical/types";
-import { isCustomBlock, mobileOverrideFields } from "@templatical/types";
+import {
+  isCustomBlock,
+  isSection,
+  mobileOverrideFields,
+  resolveHero,
+} from "@templatical/types";
 import { Code, Copy, Trash2 } from "@lucide/vue";
 import { computed, inject } from "vue";
 import { blockTypeIcons } from "../utils/blockTypeIcons";
@@ -74,12 +79,16 @@ const blockType = computed(() => props.block.type);
 
 const editor = inject(EDITOR_KEY, null);
 // In the mobile viewport, padding, font size and alignment edits go to the
-// block's `mobile` values (core routes them), so the panel says so.
-const editsMobile = computed(
-  () =>
-    editor?.state?.viewport === "mobile" &&
-    mobileOverrideFields(props.block.type).length > 0,
-);
+// block's `mobile` values (core routes them), so the panel says so. A hero's
+// padding stays on the desktop value, so a hero section has nothing routed.
+const editsMobile = computed(() => {
+  if (editor?.state?.viewport !== "mobile") return false;
+  const hero =
+    isSection(props.block) && resolveHero(props.block)?.applied === true;
+  return mobileOverrideFields(props.block.type).some(
+    (field) => !(hero && field === "padding"),
+  );
+});
 
 const isCustom = computed(() => isCustomBlock(props.block));
 
