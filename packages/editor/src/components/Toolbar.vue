@@ -4,6 +4,7 @@ import { LOADING_SHELL_DELAY_MS } from "../composables/useLazySurface";
 import LoadingRows from "./loading/LoadingRows.vue";
 import ButtonToolbar from "./toolbar/ButtonToolbar.vue";
 import CommonBlockSettings from "./toolbar/CommonBlockSettings.vue";
+import MobileOnlyFields from "./toolbar/MobileOnlyFields.vue";
 const CountdownToolbar = defineAsyncComponent({
   loader: () => import("./toolbar/CountdownToolbar.vue"),
   loadingComponent: LoadingRows,
@@ -40,13 +41,14 @@ import type {
   TitleBlock,
   VideoBlock,
 } from "@templatical/types";
-import { isCustomBlock } from "@templatical/types";
+import { isCustomBlock, mobileOverrideFields } from "@templatical/types";
 import { Code, Copy, Trash2 } from "@lucide/vue";
 import { computed, inject } from "vue";
 import { blockTypeIcons } from "../utils/blockTypeIcons";
 import { getBlockTypeLabel } from "../utils/blockTypeLabels";
 import { withCurrentFont } from "../utils/withCurrentFont";
 import {
+  EDITOR_KEY,
   FONTS_MANAGER_KEY,
   CUSTOM_BLOCK_DEFINITIONS_KEY,
   requireInject,
@@ -69,6 +71,15 @@ const fontsManager = requireInject(FONTS_MANAGER_KEY, "Toolbar");
 const customBlockDefinitions = inject(CUSTOM_BLOCK_DEFINITIONS_KEY, []);
 
 const blockType = computed(() => props.block.type);
+
+const editor = inject(EDITOR_KEY, null);
+// In the mobile viewport, padding, font size and alignment edits go to the
+// block's `mobile` values (core routes them), so the panel says so.
+const editsMobile = computed(
+  () =>
+    editor?.state?.viewport === "mobile" &&
+    mobileOverrideFields(props.block.type).length > 0,
+);
 
 const isCustom = computed(() => isCustomBlock(props.block));
 
@@ -153,6 +164,13 @@ function handleUpdate(updates: Partial<Block>): void {
       </div>
 
       <div class="tpl:flex-1 tpl:overflow-y-auto tpl:p-4">
+        <p
+          v-if="editsMobile"
+          data-testid="mobile-editing-hint"
+          class="tpl:mb-3.5 tpl:rounded-md tpl:bg-[var(--tpl-bg-hover)] tpl:px-3 tpl:py-2 tpl:text-xs tpl:text-[var(--tpl-text-muted)]"
+        >
+          {{ t.mobileOverrides.editingHint }}
+        </p>
         <template v-if="isCustom">
           <CustomBlockToolbar
             :block="block as CustomBlock"
@@ -245,6 +263,12 @@ function handleUpdate(updates: Partial<Block>): void {
           v-else-if="blockType === 'countdown'"
           :block="block as CountdownBlock"
           :font-families="fontFamilies"
+          @update="handleUpdate"
+        />
+
+        <MobileOnlyFields
+          v-if="editsMobile"
+          :block="block"
           @update="handleUpdate"
         />
 

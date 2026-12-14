@@ -165,6 +165,14 @@ const es: typeof en = {
     desktop: "Escritorio",
     mobile: "Móvil",
   },
+  mobileOverrides: {
+    editingHint:
+      "Vista móvil: los cambios de relleno, tamaño de fuente y alineación solo se aplican en teléfonos.",
+    resetToDesktop: "Usar el valor de escritorio",
+    fontSize: "Tamaño de fuente en teléfonos",
+    textAlign: "Alineación en teléfonos",
+    sameAsDesktop: "Igual que en escritorio",
+  },
 
   // Dark mode preview
   darkMode: {

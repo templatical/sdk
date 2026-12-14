@@ -47,6 +47,12 @@ Every block has these, so the per-block lists below leave them out:
 - `displayCondition` (_optional_) — editor-managed conditional wrapper. Never
   emit it; the editor writes it when a user adds a display condition. `data` is
   opaque host state that round-trips.
+- `mobile` (_optional_) — phone-only values, applied below 480px:
+  `{ padding?: { top, right, bottom, left }, fontSize?: px, textAlign?: "left" | "center" | "right" }`,
+  where `textAlign` is one of `left`, `center` or `right`. `padding` works on
+  every block but `spacer`; `fontSize` on `title`, `paragraph`, `button`,
+  `menu` and `table`; `textAlign` on those and on `image`, `social` and
+  `video`. Leave it out when phones should look like desktop.
 
 Do **not** add fields beyond those listed per type — the schema rejects unknown
 properties.

@@ -21,6 +21,7 @@ import {
   deepEqual,
   isLocaleTag,
   localizeBlock,
+  routeMobileUpdate,
   readPath,
   pruneLocaleOrphans,
   withImpliedLocaleDefaults,
@@ -39,6 +40,7 @@ import {
   deriveLayer,
   deriveSettingsLayer,
   reconcileStructure,
+  applySharedFields,
   redundantImpliedOverrides,
   resetLocalizedFields,
 } from "./localized-edit";
@@ -600,13 +602,29 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     );
   }
 
-  function updateBlock(blockId: string, updates: Partial<Block>): void {
-    if (!canUpdateBlock(blockId, updates)) return;
+  function updateBlock(blockId: string, requested: Partial<Block>): void {
+    if (!canUpdateBlock(blockId, requested)) return;
     const block = findBlockById(state.content.blocks, blockId);
     if (!block) return;
     const locale = activeLocale.value;
+    // In the mobile viewport the panel edits the block as a phone shows it, so
+    // a change to a field a mobile value replaces goes to `mobile`.
+    const updates =
+      state.viewport === "mobile"
+        ? routeMobileUpdate(
+            locale
+              ? localizeBlock(block, locale, defaultLocaleOf(state.content))
+              : block,
+            requested,
+          )
+        : requested;
     if (!locale) {
-      if (isBlockLocked(blockId, "children" in updates || "columns" in updates))
+      if (
+        isBlockLocked(
+          blockId,
+          "children" in updates || "columns" in updates || "mobile" in updates,
+        )
+      )
         return;
       const pruned = pruneLocaleOrphans({ ...block, ...updates } as Block);
       delete block.l10n;
@@ -618,11 +636,14 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       const structural = reconcileStructure(base, next, (id) =>
         findBlockById(state.content.blocks, id),
       );
-      if (isBlockLocked(blockId, structural)) return;
+      // `mobile` is shared by every language, so a lock in any language holds it.
+      if (isBlockLocked(blockId, structural || "mobile" in updates)) return;
       if (structural) options.onStructureChange?.();
       const pruned = pruneLocaleOrphans(base);
       delete block.l10n;
       Object.assign(block, pruned);
+      // After the merge: Object.assign never removes a key the view cleared.
+      applySharedFields(block, next);
       const previous = block.l10n?.[locale];
       const resolvedBase = withImpliedLocaleDefaults(block);
       const resolvedNext = withImpliedLocaleDefaults(next, block);

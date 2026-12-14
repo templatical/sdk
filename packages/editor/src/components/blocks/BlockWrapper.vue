@@ -25,6 +25,7 @@ import {
 } from "vue";
 import { useEventListener, useResizeObserver } from "@vueuse/core";
 import { useResolvedBackgroundUrl } from "../../composables/useImageUrlResolver";
+import { mobileTextPresentation } from "../../utils/mobileTextPresentation";
 import {
   backgroundImageHostClass,
   fullWidthFrameStyle,
@@ -397,6 +398,9 @@ watch(
 );
 const layout = inject(LAYOUT_KEY, undefined);
 
+const mobileText = computed(() =>
+  mobileTextPresentation(display.value, props.viewport),
+);
 const contentStyle = computed(() =>
   getBlockWrapperStyle(display.value, {
     backgroundImageUrl: sectionBackgroundUrl.value,
@@ -668,8 +672,8 @@ function handleConditionToggle(): void {
     <div
       v-else
       class="tpl-block-content tpl-email-surface"
-      :style="contentStyle"
-      :class="backgroundImageHostClass(contentStyle)"
+      :style="[contentStyle, mobileText.style]"
+      :class="[backgroundImageHostClass(contentStyle), mobileText.classes]"
     >
       <slot />
     </div>

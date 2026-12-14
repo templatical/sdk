@@ -162,6 +162,14 @@ const da: typeof en = {
     desktop: "Computer",
     mobile: "Mobil",
   },
+  mobileOverrides: {
+    editingHint:
+      "Mobilvisning: ændringer af indvendig margen, skriftstørrelse og justering gælder kun på telefoner.",
+    resetToDesktop: "Brug desktopværdien",
+    fontSize: "Skriftstørrelse på telefoner",
+    textAlign: "Justering på telefoner",
+    sameAsDesktop: "Samme som desktop",
+  },
 
   // Dark mode preview
   darkMode: {

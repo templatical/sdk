@@ -1,5 +1,5 @@
 ---
-description: lintStructure rules — duplicate block IDs, nested sections, section-column mismatches, empty sections or columns, heroes that render as regular sections, ignored column widths, background images Outlook can't layer, and custom social icons without an image — with severities and fixes.
+description: lintStructure rules — duplicate block IDs, nested sections, section-column mismatches, empty sections or columns, heroes that render as regular sections, ignored column widths, mobile overrides phones never see, background images Outlook can't layer, and custom social icons without an image — with severities and fixes.
 ---
 
 # Structure rule catalog
@@ -27,6 +27,12 @@ The rules `lintStructure` ships. Each rule lives in `packages/quality/src/struct
 | `structure.empty-column` | warning | — | A multi-column section has at least one column with no blocks. Renders awkwardly (uneven gaps, collapsed columns on mobile) and almost always means the author intended fewer columns. No auto-fix because the right answer (merge into a sibling vs. drop the section vs. change the `columns` layout) depends on intent. |
 | `structure.hero-not-applied` | warning | — | A section has `hero` set but renders as a regular section: it has more than one column, no background image, or `height: "image"` without the image's size (a merge-tag URL, or an image added outside the editor). The message names which. Switch to one column, add the image, set a fixed height, or give the image its `naturalWidth` and `naturalHeight`. |
 | `structure.column-widths-ignored` | warning | — | A section's `columnWidths` is ignored and the layout's split renders. `count`: the list length differs from the column count. `value`: a share is not a finite number above 0. The message names which. Give one positive number per column, or remove the widths. |
+
+## Mobile overrides {#mobile-overrides}
+
+| Rule | Default severity | Auto-fix | What it checks |
+|---|---|---|---|
+| `structure.mobile-override-ignored` | warning | — | A block's [`mobile`](/guide/styling#mobile-overrides) sets a field phones never see. `type`: the block type doesn't take it (see `MOBILE_OVERRIDE_FIELDS`). `value`: the value is unusable (a font size not above 0, an alignment other than `left`, `center` or `right`, a padding without all four sides). `hero`: a hero section's padding, which keeps its desktop value because it sizes the hero. The message names the fields. A block hidden on mobile is not reported. |
 
 ## Email client compatibility
 

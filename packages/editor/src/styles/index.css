@@ -288,6 +288,18 @@
     color: var(--tpl-text);
 }
 
+/* A block's mobile font size and alignment in the mobile viewport, matching
+   the renderer's `.tpl-m-* *` rules: every descendant, so text sized or
+   aligned inline follows too. `!important` beats those inline styles, as it
+   does in the email. Turned on by `mobileTextPresentation`. */
+.tpl-mobile-font-size * {
+    font-size: var(--tpl-mobile-font-size) !important;
+}
+
+.tpl-mobile-text-align * {
+    text-align: var(--tpl-mobile-text-align) !important;
+}
+
 /* SDK Base Styles */
 .tpl {
     @apply tpl:flex tpl:h-full tpl:flex-col tpl:font-sans tpl:text-sm tpl:leading-normal tpl:antialiased;

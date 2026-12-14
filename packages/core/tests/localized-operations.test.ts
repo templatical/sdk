@@ -1261,3 +1261,29 @@ it("refuses setDefaultLocale in an AI language-view batch", () => {
     }),
   );
 });
+
+describe("mobile overrides", () => {
+  it("maps a language view's mobile edit to the shared base", () => {
+    const base = content();
+    const mapped = mapLocalizedOperations(base, "de", [
+      { op: "updateBlock", blockId: "p1", set: { mobile: { fontSize: 13 } } },
+    ]);
+    const result = applyOperations(base, mapped);
+    const block = result.blocks[0] as Block;
+    expect(block.mobile).toEqual({ fontSize: 13 });
+    expect(block.l10n).toBeUndefined();
+    expect((resolveLocale(result, "fr").blocks[0] as Block).mobile).toEqual({
+      fontSize: 13,
+    });
+  });
+
+  it("clears the shared value from a language view", () => {
+    const base = content([{ ...paragraph(), mobile: { fontSize: 13 } } as Block]);
+    const mapped = mapLocalizedOperations(base, "de", [
+      { op: "updateBlock", blockId: "p1", unset: ["mobile"] },
+    ]);
+    const block = applyOperations(base, mapped).blocks[0] as Block;
+    expect(block.mobile).toBeUndefined();
+    expect(block.l10n).toBeUndefined();
+  });
+});

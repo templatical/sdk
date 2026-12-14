@@ -161,6 +161,14 @@ const de: typeof en = {
     desktop: "Desktop",
     mobile: "Mobil",
   },
+  mobileOverrides: {
+    editingHint:
+      "Mobilansicht: Änderungen an Innenabstand, Schriftgröße und Ausrichtung gelten nur auf Smartphones.",
+    resetToDesktop: "Desktop-Wert verwenden",
+    fontSize: "Schriftgröße auf Smartphones",
+    textAlign: "Ausrichtung auf Smartphones",
+    sameAsDesktop: "Wie auf dem Desktop",
+  },
 
   // Dark mode preview
   darkMode: {

@@ -167,6 +167,14 @@ export default {
     desktop: "Desktop",
     mobile: "Mobile",
   },
+  mobileOverrides: {
+    editingHint:
+      "Mobile view: changes to padding, font size and alignment apply to phones only.",
+    resetToDesktop: "Use the desktop value",
+    fontSize: "Font size on phones",
+    textAlign: "Alignment on phones",
+    sameAsDesktop: "Same as desktop",
+  },
 
   // Dark mode preview
   darkMode: {

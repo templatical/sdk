@@ -187,6 +187,8 @@ describe("design system conformance", () => {
       "--tpl-doc-paragraph-spacing": "utils/blockComponentResolver.ts",
       "--tpl-block-bg-layer": "utils/blockComponentResolver.ts",
       "--tpl-email-frame-width": "utils/blockComponentResolver.ts",
+      "--tpl-mobile-font-size": "utils/mobileTextPresentation.ts",
+      "--tpl-mobile-text-align": "utils/mobileTextPresentation.ts",
     };
 
     /** Every `--tpl-*` property `css` declares or registers, comments aside. */

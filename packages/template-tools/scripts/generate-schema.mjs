@@ -80,6 +80,7 @@ const COMMON_FIELDS = new Set([
   "styles",
   "visibility",
   "displayCondition",
+  "mobile",
 ]);
 
 /** A property's type, rendered the way the guide writes types. */

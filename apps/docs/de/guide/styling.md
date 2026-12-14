@@ -1,11 +1,11 @@
 ---
 title: Styling
-description: Block-Stile, Abstände, Sichtbarkeit und Einstellungen auf Template-Ebene in Templatical.
+description: Block-Stile, Abstände, Sichtbarkeit, mobile Einstellungen und Einstellungen auf Template-Ebene in Templatical.
 ---
 
 # Styling
 
-Jeder Block in Templatical trägt eine Eigenschaft `styles` für Layout und Erscheinungsbild sowie `visibility` für viewport-spezifische Kontrolle.
+Jeder Block in Templatical trägt eine Eigenschaft `styles` für Layout und Erscheinungsbild sowie `visibility` und `mobile` für viewport-spezifische Kontrolle.
 
 ## BlockStyles
 
@@ -89,6 +89,45 @@ block.visibility = {
 ```
 
 Dies ist nützlich, um unterschiedliche Inhalte bei unterschiedlichen Bildschirmgrößen anzuzeigen -- zum Beispiel eine detaillierte Tabelle auf dem Desktop und eine vereinfachte Liste auf dem Mobilgerät.
+
+## Mobile Einstellungen {#mobile-overrides}
+
+`block.mobile` ersetzt Innenabstand, Schriftgröße oder Ausrichtung eines Blocks auf Bildschirmen bis `MOBILE_BREAKPOINT_PX` (480px) Breite. Auf dem Desktop gelten die eigenen Werte des Blocks, und ein ausgelassenes Feld behält sie auch auf Smartphones.
+
+```ts
+interface MobileOverrides {
+  padding?: SpacingValue; // ersetzt styles.padding
+  fontSize?: number; // px, jeder Text im Block
+  textAlign?: "left" | "center" | "right"; // ersetzt textAlign oder align
+}
+```
+
+```ts
+// Eine 40px-Überschrift mit breitem Innenabstand, auf Smartphones kleiner und enger
+block.mobile = {
+  fontSize: 26,
+  padding: { top: 8, right: 16, bottom: 8, left: 16 },
+  textAlign: "center",
+};
+```
+
+Welcher Blocktyp welches Feld annimmt, steht in `MOBILE_OVERRIDE_FIELDS` aus `@templatical/types`:
+
+| Feld | Blocktypen |
+|---|---|
+| `padding` | title, paragraph, button, menu, table, image, social, video, section, divider, html, countdown, custom |
+| `fontSize` | title, paragraph, button, menu, table |
+| `textAlign` | title, paragraph, button, menu, table, image, social, video |
+
+- **Die Schriftgröße gilt für jeden Text.** Bei einer Überschrift oder einem Absatz ersetzt sie auch Größen, die im Rich Text gesetzt sind; ein Absatz mit gemischten Größen erscheint auf Smartphones vollständig in der mobilen Größe.
+- **Ein Wert für alle Sprachen.** `mobile` gilt für alle Sprachen eines Templates; eine Sprachebene kann es nicht überschreiben (`invalid_operation` aus der Operations-Engine, ein Fehler von `template-tools validate`).
+- **Im Editor.** Steht der Ansichtsschalter im Header auf Mobil, bearbeiten die Steuerelemente für Innenabstand, Schriftgröße und Ausrichtung `mobile`. Ein Feld mit mobilem Wert zeigt eine Mobil-Markierung und eine Schaltfläche zum Zurücksetzen. Schriftgröße von Überschrift und Absatz sowie die Ausrichtung des Absatzes haben dort eigene Felder nur für Smartphones, weil diese Blöcke kein einzelnes Desktop-Steuerelement dafür haben. Ein Wert, der wieder dem Desktop-Wert entspricht, wird entfernt.
+- **Was ignoriert wird.** Ein Feld, das der Blocktyp nicht annimmt, ein unbrauchbarer Wert (eine Schriftgröße nicht über 0, ein Innenabstand ohne alle vier Seiten), der Innenabstand einer Sektion im Hero-Modus und jede Einstellung eines auf Mobilgeräten ausgeblendeten Blocks. Der Renderer lässt sie aus, und der `structure`-Linter meldet [`structure.mobile-override-ignored`](/de/quality/structure/rule-catalog#mobile-overrides).
+- **Wo es nicht greift.** Der Renderer schreibt die Einstellungen als `@media`-Regeln mit `!important`. Ein Client, der `@media` ignoriert (Outlook unter Windows) oder `<style>` entfernt (Gmail mit einem Nicht-Google-Konto), zeigt die Desktop-Werte. Ein mobiler Innenabstand ändert nicht, ob ein Bild die Spalte auf dem Smartphone füllt: Das bestimmt der Desktop-Innenabstand.
+
+### Prüfen
+
+Rendern Sie das Template mit `renderToMjml`, kompilieren Sie es und öffnen Sie das HTML in einem 375px breiten Browserfenster: Jeder Block mit `mobile` trägt eine `tpl-m-*`-Klasse, und seine Werte gelten unter 480px, darüber nicht. `template-tools validate` meldet ignorierte Einstellungen als `structure.mobile-override-ignored`.
 
 ## Einstellungen auf Template-Ebene
 

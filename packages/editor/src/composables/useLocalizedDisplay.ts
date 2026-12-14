@@ -1,17 +1,27 @@
-import { computed } from "vue";
+import { computed, type Ref } from "vue";
 import {
+  applyMobileOverrides,
   defaultLocaleOf,
   localeCoverage,
   localizeBlock,
   resolveLocale,
   type Block,
   type CustomBlockDefinition,
+  type ViewportSize,
 } from "@templatical/types";
 import type { BaseEditorReturn } from "./useEditorCore";
 
-/** Project display values while leaving the shared tree available to actions. */
+/**
+ * Project display values while leaving the shared tree available to actions:
+ * the active language, then, in the mobile viewport, each block's `mobile`
+ * values on the fields they replace. Core's `updateBlock` routes edits made
+ * against this view back the same way.
+ */
 export function useLocalizedDisplay(
-  editor: Pick<BaseEditorReturn, "content" | "activeLocale">,
+  editor: Pick<BaseEditorReturn, "content" | "activeLocale"> & {
+    state?: { readonly viewport: ViewportSize };
+    viewport?: Readonly<Ref<ViewportSize | undefined>>;
+  },
 ) {
   const content = computed(() => {
     const base = editor.content.value;
@@ -28,9 +38,13 @@ export function useLocalizedDisplay(
   });
   function displayBlock(block: Block): Block {
     const locale = editor.activeLocale?.value;
-    return locale
+    const localized = locale
       ? localizeBlock(block, locale, defaultLocaleOf(editor.content.value))
       : block;
+    const viewport = editor.viewport
+      ? editor.viewport.value
+      : editor.state?.viewport;
+    return viewport === "mobile" ? applyMobileOverrides(localized) : localized;
   }
   return { content, settings, displayBlock };
 }

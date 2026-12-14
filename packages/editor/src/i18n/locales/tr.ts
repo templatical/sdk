@@ -174,6 +174,14 @@ const tr: typeof en = {
     desktop: "Masaüstü",
     mobile: "Mobil",
   },
+  mobileOverrides: {
+    editingHint:
+      "Mobil görünüm: iç boşluk, yazı tipi boyutu ve hizalama değişiklikleri yalnızca telefonlarda geçerlidir.",
+    resetToDesktop: "Masaüstü değerini kullan",
+    fontSize: "Telefonlarda yazı tipi boyutu",
+    textAlign: "Telefonlarda hizalama",
+    sameAsDesktop: "Masaüstüyle aynı",
+  },
 
   // Dark mode preview
   darkMode: {
