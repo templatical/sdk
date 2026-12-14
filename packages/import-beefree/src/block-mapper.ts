@@ -4598,6 +4598,13 @@ function applyMobileStyle(
       const extra = block.styles.padding[side] - modulePadding[side];
       padding[side] = Math.max(0, value + (Number.isFinite(extra) ? extra : 0));
     }
+    // A side copied from an unreadable desktop value, or a sum that overflows,
+    // would make the resolver reject the whole padding: drop that side to 0.
+    for (const side of ["top", "right", "bottom", "left"] as const) {
+      if (Number.isFinite(padding[side])) continue;
+      dropped.push(`padding-${side}: ${padding[side]}`);
+      padding[side] = 0;
+    }
     mobile.padding = padding;
   }
   if (Object.keys(mobile).length > 0) block.mobile = mobile;

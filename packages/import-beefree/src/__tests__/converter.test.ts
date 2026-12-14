@@ -5088,6 +5088,22 @@ describe("module mobileStyle", () => {
     expect(padding?.left).toBe(5);
   });
 
+  it("drops a mobile side that would not be finite and keeps the rest", () => {
+    const huge = `${"9".repeat(400)}px`;
+    const inherited = convertWith({
+      style: { "padding-top": huge },
+      mobileStyle: { "padding-left": "5px" },
+    });
+    expect(firstBlock(inherited).mobile?.padding).toMatchObject({
+      top: 0,
+      left: 5,
+    });
+    expect(inherited.report.entries[0].status).toBe("approximated");
+    expect(inherited.report.entries[0].note).toContain(
+      "Mobile styles dropped (padding-top: Infinity)",
+    );
+  });
+
   it("adds the column's inset to mobile padding too", () => {
     const result = convertBeeFreeTemplate({
       page: {
