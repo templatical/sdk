@@ -173,9 +173,11 @@ export function routeMobileUpdate(
   // block on mobile) was not in the view, so a request equal to the view is
   // still a request: it must replace the dormant value, not keep it.
   const wasApplied = resolveMobileOverrides(block).applied;
+  // Only the stored values can wake: an explicit `mobile` in the update is a
+  // request of its own and must not be cleared by the desktop-field compare.
   const willApply = resolveMobileOverrides({
     ...after,
-    mobile: mobile as MobileOverrides,
+    mobile: block.mobile,
   } as Block).applied;
   for (const field of mobileOverrideFields(block.type)) {
     const path = mobileDesktopField(block.type, field);
@@ -192,7 +194,9 @@ export function routeMobileUpdate(
     }
     const value = readField(next, path);
     const wakes =
-      wasApplied[field] === undefined && willApply[field] !== undefined;
+      wasApplied[field] === undefined &&
+      willApply[field] !== undefined &&
+      !(explicit && Object.hasOwn(mobile, field));
     if (wakes || !deepEqual(value, readField(view, path))) {
       touched = true;
       if (deepEqual(value, readField(base, path))) delete mobile[field];

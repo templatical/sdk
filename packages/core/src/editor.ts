@@ -637,6 +637,11 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       const pruned = pruneLocaleOrphans({ ...block, ...updates } as Block);
       delete block.l10n;
       Object.assign(block, pruned);
+      // Pruning clones through JSON, which drops a key the update cleared, and
+      // Object.assign never removes one: clear it here.
+      for (const [key, value] of Object.entries(updates))
+        if (value === undefined)
+          delete (block as unknown as Record<string, unknown>)[key];
     } else {
       const view = localizeBlock(block, locale, defaultLocaleOf(state.content));
       const next = { ...view, ...updates } as Block;

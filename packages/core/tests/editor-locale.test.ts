@@ -1496,6 +1496,18 @@ describe("mobile viewport routing", () => {
     expect((editor.content.value.blocks[0] as Block).mobile).toBeUndefined();
   });
 
+  it("clears a routed mobile value while pruning an orphaned layer path", () => {
+    const { editor } = setup();
+    const stored = editor.content.value.blocks[0] as Block;
+    stored.mobile = { textAlign: "center" };
+    stored.l10n = { de: { text: { missing: "x" } } };
+    editor.setViewport("mobile");
+    editor.updateBlock("t1", { textAlign: "left" } as Partial<Block>);
+    const block = editor.content.value.blocks[0] as Block;
+    expect(block.mobile).toBeUndefined();
+    expect(block.l10n).toBeUndefined();
+  });
+
   it("edits the block itself on the desktop viewport", () => {
     const { editor } = setup();
     editor.updateBlock("t1", { textAlign: "center" } as Partial<Block>);

@@ -381,6 +381,35 @@ describe("routeMobileUpdate", () => {
     });
   });
 
+  it("keeps an explicit mobile font size sent with the desktop value", () => {
+    const button = createButtonBlock({ fontSize: 18 }) as Block;
+    expect(
+      routeMobileUpdate(button, {
+        fontSize: 18,
+        mobile: { fontSize: 14 },
+      } as Partial<Block>),
+    ).toEqual({ fontSize: 18, mobile: { fontSize: 14 } });
+  });
+
+  it("keeps an explicit mobile font size when the update shows the button", () => {
+    const button = {
+      ...createButtonBlock({ fontSize: 18 }),
+      visibility: { mobile: false, desktop: true },
+      mobile: { fontSize: 11 },
+    } as unknown as Block;
+    expect(
+      routeMobileUpdate(button, {
+        visibility: { mobile: true, desktop: true },
+        fontSize: 18,
+        mobile: { fontSize: 14 },
+      } as Partial<Block>),
+    ).toEqual({
+      visibility: { mobile: true, desktop: true },
+      fontSize: 18,
+      mobile: { fontSize: 14 },
+    });
+  });
+
   it("routes padding when a language layer cleared the styles", () => {
     const title = { ...createTitleBlock() } as Block & Record<string, unknown>;
     delete title.styles;
