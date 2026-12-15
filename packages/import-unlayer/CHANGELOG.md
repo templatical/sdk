@@ -1,5 +1,11 @@
 # @templatical/import-unlayer
 
+## 0.66.4
+
+### Patch Changes
+
+- @templatical/types@0.66.4
+
 ## 0.66.3
 
 ### Patch Changes

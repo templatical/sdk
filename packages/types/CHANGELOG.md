@@ -1,5 +1,9 @@
 # @templatical/types
 
+## 0.66.4
+
+No changes in this release.
+
 ## 0.66.3
 
 No changes in this release.
