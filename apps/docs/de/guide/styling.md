@@ -103,12 +103,17 @@ interface MobileOverrides {
 ```
 
 ```ts
-// Eine 40px-Überschrift mit breitem Innenabstand, auf Smartphones kleiner und enger
-block.mobile = {
-  fontSize: 26,
-  padding: { top: 8, right: 16, bottom: 8, left: 16 },
-  textAlign: "center",
-};
+import { createTitleBlock } from "@templatical/types";
+
+// Eine Überschrift, die auf Smartphones kleiner, enger und zentriert ist
+const heading = createTitleBlock({
+  content: "<p>Frühjahrsangebot</p>",
+  mobile: {
+    fontSize: 26,
+    padding: { top: 8, right: 16, bottom: 8, left: 16 },
+    textAlign: "center",
+  },
+});
 ```
 
 Welcher Blocktyp welches Feld annimmt, steht in `MOBILE_OVERRIDE_FIELDS` aus `@templatical/types`:
@@ -121,13 +126,13 @@ Welcher Blocktyp welches Feld annimmt, steht in `MOBILE_OVERRIDE_FIELDS` aus `@t
 
 - **Die Schriftgröße gilt für jeden Text.** Bei einer Überschrift oder einem Absatz ersetzt sie auch Größen, die im Rich Text gesetzt sind; ein Absatz mit gemischten Größen erscheint auf Smartphones vollständig in der mobilen Größe.
 - **Ein Wert für alle Sprachen.** `mobile` gilt für alle Sprachen eines Templates; eine Sprachebene kann es nicht überschreiben (`invalid_operation` aus der Operations-Engine, ein Fehler von `template-tools validate`).
-- **Im Editor.** Steht der Ansichtsschalter im Header auf Mobil, bearbeiten die Steuerelemente für Innenabstand, Schriftgröße und Ausrichtung `mobile`. Ein Feld mit mobilem Wert zeigt eine Mobil-Markierung und eine Schaltfläche zum Zurücksetzen. Schriftgröße von Überschrift und Absatz sowie die Ausrichtung des Absatzes haben dort eigene Felder nur für Smartphones, weil diese Blöcke kein einzelnes Desktop-Steuerelement dafür haben. Ein Wert, der wieder dem Desktop-Wert entspricht, wird entfernt.
+- **Im Editor.** Steht der Ansichtsschalter im Header auf Mobil, bearbeiten die Steuerelemente für Innenabstand, Schriftgröße und Ausrichtung `mobile`. Ausnahme ist eine Sektion im Hero-Modus: Ihr Innenabstand-Steuerelement bearbeitet weiter den Desktop-Innenabstand, weil dieser die Größe des Heros bestimmt. Ein Feld mit mobilem Wert zeigt eine Mobil-Markierung und eine Schaltfläche zum Zurücksetzen. Schriftgröße von Überschrift und Absatz sowie die Ausrichtung des Absatzes haben dort eigene Felder nur für Smartphones, weil diese Blöcke kein einzelnes Desktop-Steuerelement dafür haben. Ein Wert, der wieder dem Desktop-Wert entspricht, wird entfernt.
 - **Was ignoriert wird.** Ein Feld, das der Blocktyp nicht annimmt, ein unbrauchbarer Wert (ein `fontSize`, das keine endliche Zahl über 0 ist, ein `textAlign` außer `left`, `center` oder `right`, ein `padding` ohne vier endliche Zahlen), der Innenabstand einer Sektion im Hero-Modus und jede Einstellung eines auf Mobilgeräten ausgeblendeten Blocks. Der Renderer lässt sie aus, und der `structure`-Linter meldet sie als [`structure.mobile-override-ignored`](/de/quality/structure/rule-catalog#mobile-overrides), eine Warnung pro Block, die die Felder mit dem ersten gefundenen Grund nennt (beheben Sie diese und prüfen Sie erneut, um den Rest zu sehen). Einen auf Mobilgeräten ausgeblendeten Block meldet er nicht.
 - **Wo es nicht greift.** Der Renderer schreibt die Einstellungen als `@media`-Regeln mit `!important`. Ein Client, der `@media` ignoriert (Outlook unter Windows) oder `<style>` entfernt (Gmail mit einem Nicht-Google-Konto), zeigt die Desktop-Werte. Ein mobiler Innenabstand ändert nicht, ob ein Bild die Spalte auf dem Smartphone füllt: Das bestimmt der Desktop-Innenabstand.
 
 ### Prüfen
 
-Rendern Sie das Template mit `renderToMjml`, kompilieren Sie es und öffnen Sie das HTML in einem 375px breiten Browserfenster: Jeder Block mit mindestens einer Einstellung, die greift (siehe oben, was ignoriert wird), trägt eine `tpl-m-*`-Klasse, und seine Werte gelten bis 480px, darüber nicht. `template-tools validate` meldet ignorierte Einstellungen als `structure.mobile-override-ignored`.
+Rendern Sie das Template mit `renderToMjml`, kompilieren Sie es und öffnen Sie das HTML in einem 375px breiten Browserfenster: Jeder Block, der ein Element rendert und mindestens eine Einstellung hat, die greift (siehe oben, was ignoriert wird), trägt eine `tpl-m-*`-Klasse, und seine Werte gelten bis 480px, darüber nicht. Ein Countdown ohne Bild-URL und ein leerer Custom-Block rendern kein Element und tragen daher keine. `template-tools validate` meldet einen Wert, den das Schema ablehnt (ein `fontSize` von 0 oder weniger, ein `textAlign` außer `left`, `center` oder `right`, ein `padding` ohne eine Seite), als Schemafehler und die übrigen ignorierten Einstellungen als Warnungen `structure.mobile-override-ignored`.
 
 ## Einstellungen auf Template-Ebene
 

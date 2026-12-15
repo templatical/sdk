@@ -100,7 +100,9 @@ describe("resolveMobileOverrides", () => {
     ["padding", null],
   ])("reports an unusable %s (%j)", (field, value) => {
     expect(
-      resolveMobileOverrides(withMobile(createTitleBlock(), { [field]: value })),
+      resolveMobileOverrides(
+        withMobile(createTitleBlock(), { [field]: value }),
+      ),
     ).toEqual({ applied: {}, ignored: [{ field, reason: "value" }] });
   });
 
@@ -120,14 +122,15 @@ describe("resolveMobileOverrides", () => {
   });
 
   it("keeps a hero section's desktop padding", () => {
-    expect(resolveMobileOverrides(withMobile(hero(), { padding: PAD }))).toEqual({
+    expect(
+      resolveMobileOverrides(withMobile(hero(), { padding: PAD })),
+    ).toEqual({
       applied: {},
       ignored: [{ field: "padding", reason: "hero" }],
     });
     expect(
-      resolveMobileOverrides(
-        withMobile(createSectionBlock(), { padding: PAD }),
-      ).applied,
+      resolveMobileOverrides(withMobile(createSectionBlock(), { padding: PAD }))
+        .applied,
     ).toEqual({ padding: PAD });
   });
 
@@ -200,11 +203,14 @@ describe("mobileDesktopField", () => {
 
 describe("applyMobileOverrides", () => {
   it("copies applied values onto the fields they replace", () => {
-    const button = withMobile(createButtonBlock({ fontSize: 18, align: "left" }), {
-      fontSize: 14,
-      textAlign: "center",
-      padding: PAD,
-    });
+    const button = withMobile(
+      createButtonBlock({ fontSize: 18, align: "left" }),
+      {
+        fontSize: 14,
+        textAlign: "center",
+        padding: PAD,
+      },
+    );
     const view = applyMobileOverrides(button) as typeof button & {
       fontSize: number;
       align: string;
@@ -299,7 +305,9 @@ describe("routeMobileUpdate", () => {
   it("keeps an absent desktop field absent", () => {
     const title = { ...createTitleBlock() } as Block & Record<string, unknown>;
     delete title.textAlign;
-    expect(routeMobileUpdate(title, { textAlign: "center" } as Partial<Block>)).toEqual({
+    expect(
+      routeMobileUpdate(title, { textAlign: "center" } as Partial<Block>),
+    ).toEqual({
       textAlign: undefined,
       mobile: { textAlign: "center" },
     });
@@ -319,11 +327,50 @@ describe("routeMobileUpdate", () => {
     });
   });
 
+  it("replaces a dormant hero padding when the update turns the hero off", () => {
+    const section = withMobile(hero(), { padding: PAD });
+    const routed = routeMobileUpdate(section, {
+      hero: undefined,
+      styles: { ...section.styles },
+    } as Partial<Block>);
+    // toEqual would treat an absent `mobile` as undefined: the key must be
+    // present to clear the stored value.
+    expect(Object.hasOwn(routed, "mobile")).toBe(true);
+    expect(routed).toEqual({
+      hero: undefined,
+      styles: section.styles,
+      mobile: undefined,
+    });
+  });
+
+  it("replaces dormant values when the update shows the block on mobile", () => {
+    const title = {
+      ...createTitleBlock(),
+      visibility: { mobile: false, desktop: true },
+      mobile: { padding: PAD, fontSize: 12, textAlign: "right" },
+    } as unknown as Block;
+    expect(
+      routeMobileUpdate(title, {
+        visibility: { mobile: true, desktop: true },
+        styles: { ...title.styles },
+        textAlign: (title as unknown as { textAlign: string }).textAlign,
+      } as Partial<Block>),
+    ).toEqual({
+      visibility: { mobile: true, desktop: true },
+      styles: title.styles,
+      textAlign: (title as unknown as { textAlign: string }).textAlign,
+      mobile: { fontSize: 12 },
+    });
+  });
+
   it("routes padding when a language layer cleared the styles", () => {
     const title = { ...createTitleBlock() } as Block & Record<string, unknown>;
     delete title.styles;
     expect(
-      routeMobileUpdate(title as Block, { styles: { padding: PAD2 } } as Partial<Block>),
+      routeMobileUpdate(
+        title as Block,
+        { styles: { padding: PAD2 } } as Partial<Block>,
+      ),
     ).toEqual({ mobile: { padding: PAD2 } });
     const bare = { ...createTitleBlock(), styles: {} } as unknown as Block;
     expect(
@@ -356,7 +403,9 @@ describe("routeMobileUpdate", () => {
   it("leaves a hero's padding on the desktop field", () => {
     const section = hero();
     expect(
-      routeMobileUpdate(section, { styles: { ...section.styles, padding: PAD2 } }),
+      routeMobileUpdate(section, {
+        styles: { ...section.styles, padding: PAD2 },
+      }),
     ).toEqual({ styles: { ...section.styles, padding: PAD2 } });
   });
 });

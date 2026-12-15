@@ -169,6 +169,14 @@ export function routeMobileUpdate(
   // from the section as the update leaves it, which may switch hero off.
   const after = next as unknown as Block;
   const hero = isSection(after) && resolveHero(after)?.applied === true;
+  // A stored value the update makes active (it turns hero off or shows the
+  // block on mobile) was not in the view, so a request equal to the view is
+  // still a request: it must replace the dormant value, not keep it.
+  const wasApplied = resolveMobileOverrides(block).applied;
+  const willApply = resolveMobileOverrides({
+    ...after,
+    mobile: mobile as MobileOverrides,
+  } as Block).applied;
   for (const field of mobileOverrideFields(block.type)) {
     const path = mobileDesktopField(block.type, field);
     if (!path) continue;
@@ -183,7 +191,9 @@ export function routeMobileUpdate(
       continue;
     }
     const value = readField(next, path);
-    if (!deepEqual(value, readField(view, path))) {
+    const wakes =
+      wasApplied[field] === undefined && willApply[field] !== undefined;
+    if (wakes || !deepEqual(value, readField(view, path))) {
       touched = true;
       if (deepEqual(value, readField(base, path))) delete mobile[field];
       else mobile[field] = cloneValue(value);

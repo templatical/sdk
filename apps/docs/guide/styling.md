@@ -103,12 +103,17 @@ interface MobileOverrides {
 ```
 
 ```ts
-// A 40px heading with wide padding, smaller and tighter on phones
-block.mobile = {
-  fontSize: 26,
-  padding: { top: 8, right: 16, bottom: 8, left: 16 },
-  textAlign: "center",
-};
+import { createTitleBlock } from "@templatical/types";
+
+// A heading that is smaller, tighter and centred on phones
+const heading = createTitleBlock({
+  content: "<p>Spring sale</p>",
+  mobile: {
+    fontSize: 26,
+    padding: { top: 8, right: 16, bottom: 8, left: 16 },
+    textAlign: "center",
+  },
+});
 ```
 
 Which block types take which field is `MOBILE_OVERRIDE_FIELDS` in `@templatical/types`:
@@ -121,13 +126,13 @@ Which block types take which field is `MOBILE_OVERRIDE_FIELDS` in `@templatical/
 
 - **Font size covers every run of text.** On a title or paragraph it also replaces sizes set inline in the rich text, so a paragraph that mixes sizes renders all of it at the mobile size on phones.
 - **One value for every language.** `mobile` is shared by all languages of a template; a language layer can't override it (`invalid_operation` from the operations engine, an error from `template-tools validate`).
-- **In the editor.** With the header's viewport toggle on Mobile, the padding, font size and alignment controls edit `mobile`. A field with a mobile value shows a Mobile marker and a reset button. Title and paragraph font size, and paragraph alignment, have their own phone-only fields there, because those blocks have no single desktop control for them. Setting a value back to the desktop value removes it.
+- **In the editor.** With the header's viewport toggle on Mobile, the padding, font size and alignment controls edit `mobile`. The exception is a section shown as a hero: its padding control keeps editing the desktop padding, because that padding sizes the hero. A field with a mobile value shows a Mobile marker and a reset button. Title and paragraph font size, and paragraph alignment, have their own phone-only fields there, because those blocks have no single desktop control for them. Setting a value back to the desktop value removes it.
 - **What is ignored.** A field the block type doesn't take, an unusable value (a `fontSize` that isn't a finite number above 0, a `textAlign` other than `left`, `center` or `right`, a `padding` without four finite numbers), the padding of a section shown as a hero, and every override on a block hidden on mobile. The renderer leaves them out, and the `structure` linter reports them as [`structure.mobile-override-ignored`](/quality/structure/rule-catalog#mobile-overrides), one warning per block naming the fields that share the first reason it finds (fix those and lint again to see the rest). It doesn't report a block hidden on mobile.
 - **Where it doesn't apply.** The renderer writes the overrides as `@media` rules with `!important`. A client that ignores `@media` (Outlook on Windows) or strips `<style>` (Gmail with a non-Google account) shows the desktop values. A mobile padding doesn't change whether an image fills the phone's column: that is decided from the desktop padding.
 
 ### Check it
 
-Render the template with `renderToMjml`, compile it, and open the HTML in a browser window 375px wide: each block with at least one override that applies (see what is ignored above) carries a `tpl-m-*` class, and its values apply at 480px and below and not above. `template-tools validate` reports ignored overrides as `structure.mobile-override-ignored`.
+Render the template with `renderToMjml`, compile it, and open the HTML in a browser window 375px wide: each block that renders an element and has at least one override that applies (see what is ignored above) carries a `tpl-m-*` class, and its values apply at 480px and below and not above. A countdown with no image URL and an empty custom block render no element, so they carry none. `template-tools validate` reports a value the schema rejects (a `fontSize` of 0 or less, a `textAlign` other than `left`, `center` or `right`, a `padding` missing a side) as a schema error, and the other ignored overrides as `structure.mobile-override-ignored` warnings.
 
 ## Template-level settings
 
