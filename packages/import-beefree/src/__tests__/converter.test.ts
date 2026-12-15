@@ -1118,6 +1118,29 @@ describe("convertBeeFreeTemplate", () => {
       expect(widthsOf(content.blocks)).toEqual(["full", 300]);
     });
 
+    it("measures a px width against the room inside the row's side padding", () => {
+      const { content } = convertBeeFreeTemplate({
+        page: {
+          body: { content: { style: { width: "600px" } } },
+          rows: [
+            {
+              content: {
+                style: { "padding-left": "50px", "padding-right": "50px" },
+              },
+              columns: [
+                {
+                  "grid-columns": 12,
+                  modules: [divider("550px"), divider("400px")],
+                },
+              ],
+            },
+          ],
+        },
+      });
+      // 600 - 50 - 50 = 500px, less the divider's 10px sides: 480px of room.
+      expect(widthsOf(content.blocks)).toEqual(["full", 400]);
+    });
+
     // An 8+4 row is a 2-1 section: 400px and 200px columns at 600px, so the
     // narrow column leaves 180px between its dividers' padding.
     it("measures each column of a multi-column row separately", () => {

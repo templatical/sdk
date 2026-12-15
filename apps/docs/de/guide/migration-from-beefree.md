@@ -202,7 +202,7 @@ Ein dynamisches Beefree-Bild trägt in `image.dynamicSrc` ein Merge-Tag wie <cod
 | eine negative px-Breite                                            | `0`                                                     | Angenähert  |
 | jeder andere Wert                                                  | `"full"`                                                | Angenähert  |
 
-Die Inhaltsbreite einer Spalte ist ihr Anteil an `settings.width` gemäß dem Spaltenlayout der Section oder gemäß `columnWidths`, wenn die Zeile sie setzt, abzüglich des linken und rechten Paddings des Dividers. Eine Zeile mit fünf oder mehr Spalten wird auf eine Spalte reduziert, und ihre Module nehmen die ganze `settings.width` ein. Eine vierspaltige Zeile behält vier Spalten. Die Warnung nennt eine Zeile mit fünf oder mehr Spalten.
+Die Inhaltsbreite einer Spalte ist ihr Anteil an `settings.width` abzüglich des linken und rechten Paddings der Zeile, gemäß dem Spaltenlayout der Section oder gemäß `columnWidths`, wenn die Zeile sie setzt, abzüglich des linken und rechten Paddings des Dividers. Eine Zeile mit fünf oder mehr Spalten wird auf eine Spalte reduziert, und ihre Module nehmen `settings.width` abzüglich des linken und rechten Paddings der Zeile ein. Bei einer 600px breiten E-Mail und 50px Zeilen-Padding auf jeder Seite hat ein einspaltiger Divider 500px Platz, sodass ein 550px breiter Divider die volle Breite erhält. Eine vierspaltige Zeile behält vier Spalten. Die Warnung nennt eine Zeile mit fünf oder mehr Spalten.
 
 Templatical zentriert jeden Divider. Ein Divider mit Teilbreite, den Beefree links oder rechts ausrichtet (`computedStyle.align`), ist angenähert; seine `note` nennt die Ausrichtung.
 

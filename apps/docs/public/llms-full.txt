@@ -14740,7 +14740,7 @@ A Beefree dynamic image keeps a merge tag in `image.dynamicSrc`, such as <code v
 | a negative px width                                | `0`                                          | Approximated |
 | any other value                                    | `"full"`                                     | Approximated |
 
-A column's content width is its share of `settings.width`, by the section's column layout or by `columnWidths` when the row sets them, less the divider's left and right padding. A row of five or more columns is flattened, and its modules span the whole `settings.width`. A four-column row keeps four columns. The warning names a row of five or more columns.
+A column's content width is its share of `settings.width` less the row's left and right padding, by the section's column layout or by `columnWidths` when the row sets them, less the divider's left and right padding. A row of five or more columns is flattened, and its modules span `settings.width` less the row's left and right padding. With a 600px email and 50px of row padding on each side, a single-column divider has 500px of room, so a 550px divider becomes full width. A four-column row keeps four columns. The warning names a row of five or more columns.
 
 Templatical centres every divider. A partial-width divider that Beefree aligns left or right (`computedStyle.align`) is approximated, and its `note` names the alignment.
 
