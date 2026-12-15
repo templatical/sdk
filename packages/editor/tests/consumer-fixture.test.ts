@@ -25,6 +25,8 @@ import {
   installConsumer,
   materializeConsumer,
   materializeExample,
+  npmInstallCommand,
+  npmReleaseCutoff,
   readExampleRoots,
   readFixtureRoots,
   readWorkspacePackages,
@@ -117,7 +119,12 @@ describe("omitted consumer installation", () => {
         devDependencies: { "@oi224/tool": tool },
       };
       writeFileSync(join(app, "package.json"), JSON.stringify(manifest));
-      installConsumer({ consumerDir: app, manifest, omitOptional: true });
+      installConsumer({
+        repoRoot: REPO_ROOT,
+        consumerDir: app,
+        manifest,
+        omitOptional: true,
+      });
       expect(existsSync(join(app, "node_modules/@oi224/quality"))).toBe(false);
       expect(existsSync(join(app, "node_modules/@oi224/editor/index.js"))).toBe(
         true,
@@ -981,5 +988,82 @@ describe("example materialization helpers", () => {
     ["/x/examples/nextjs/package.json", true],
   ])("shouldCopyExampleEntry(%s) is %s", (path, expected) => {
     expect(shouldCopyExampleEntry(path)).toBe(expected);
+  });
+});
+
+describe("npm installs wait out the release-age window", () => {
+  const NOW = Date.parse("2026-12-15T15:28:59.000Z");
+
+  it("sets --before to now minus minimumReleaseAge minutes", () => {
+    expect(
+      npmReleaseCutoff("packages:\n  - 'a/*'\nminimumReleaseAge: 4320\n", NOW),
+    ).toBe("2026-12-12T15:28:59.000Z");
+  });
+
+  it("reads the workspace's own minimumReleaseAge", () => {
+    const yaml = readFileSync(join(REPO_ROOT, "pnpm-workspace.yaml"), "utf8");
+    const minutes = Number(/^minimumReleaseAge:\s*(\d+)\s*$/m.exec(yaml)?.[1]);
+    expect(minutes).toBe(4320);
+    expect(npmReleaseCutoff(yaml, NOW)).toBe(
+      new Date(NOW - minutes * 60_000).toISOString(),
+    );
+  });
+
+  it.each([
+    ["no key", "packages:\n  - 'a/*'\n"],
+    ["zero", "minimumReleaseAge: 0\n"],
+  ])("refuses a workspace with %s", (_label, yaml) => {
+    expect(() => npmReleaseCutoff(yaml, NOW)).toThrow(
+      "pnpm-workspace.yaml sets no positive minimumReleaseAge",
+    );
+  });
+
+  it("builds the install command with its flags and the cutoff", () => {
+    expect(npmInstallCommand(REPO_ROOT, ["--omit=dev"])).toMatch(
+      /^npm install --omit=dev --no-fund --no-audit --before=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+    );
+  });
+
+  it("reads the release age of the checkout it is given, not the cwd", () => {
+    const root = mkdtempSync(join(tmpdir(), "tpl-release-age-"));
+    try {
+      writeFileSync(
+        join(root, "pnpm-workspace.yaml"),
+        "minimumReleaseAge: 1440\n",
+      );
+      const before = Date.now();
+      const cutoff = Date.parse(
+        npmInstallCommand(root).match(/--before=(\S+)$/)?.[1] ?? "",
+      );
+      const day = 86_400_000;
+      expect(cutoff).toBeGreaterThanOrEqual(before - day);
+      expect(cutoff).toBeLessThanOrEqual(Date.now() - day);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("stays loadable by Playwright's CommonJS config transform", () => {
+    // playwright.consumer.config.ts imports this module, and Playwright
+    // compiles it to CommonJS, where `import.meta` is a syntax error.
+    const code = readFileSync(
+      join(__dirname, "../scripts/consumer-fixture.mjs"),
+      "utf8",
+    )
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/.*$/gm, "");
+    expect(code).not.toMatch(/\bimport\.meta\b/);
+  });
+
+  it("leaves no script running npm install without it", () => {
+    const scriptsDir = join(__dirname, "../scripts");
+    const offenders = readdirSync(scriptsDir)
+      .filter((name) => /\.(?:mjs|ts)$/.test(name))
+      .filter((name) =>
+        /(?:run|execSync|execFileSync|spawnSync)\(\s*["'`]npm\s+(?:install|i|ci)\b|["']npm["']\s*,\s*\[\s*["'](?:install|i|ci)["']/.test(
+          readFileSync(join(scriptsDir, name), "utf8"),
+        ),
+      );
+    expect(offenders).toEqual([]);
   });
 });

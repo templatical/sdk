@@ -33,6 +33,7 @@ import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  npmInstallCommand,
   packClosure,
   readWorkspacePackages,
   resolveWorkspaceClosure,
@@ -135,7 +136,7 @@ try {
   );
 
   logStep("npm install (default optional dependencies included)");
-  execSync("npm install --no-fund --no-audit", {
+  execSync(npmInstallCommand(repoRoot), {
     cwd: consumerDir,
     stdio: "inherit",
   });

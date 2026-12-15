@@ -52,6 +52,45 @@ import {
 const SCOPE = "@templatical/";
 
 /**
+ * The `--before` date for every npm install here: now minus the workspace's
+ * `minimumReleaseAge`. These installs have no lockfile and resolve every range
+ * fresh, so without it they take versions pnpm and Renovate would still hold
+ * back, including one published seconds earlier whose tarball the registry
+ * CDN doesn't serve yet (a 404 mid-install).
+ */
+export function npmReleaseCutoff(workspaceYaml, now = Date.now()) {
+  const minutes = Number(
+    /^minimumReleaseAge:\s*(\d+)\s*$/m.exec(workspaceYaml)?.[1],
+  );
+  if (!Number.isFinite(minutes) || minutes <= 0) {
+    throw new Error("pnpm-workspace.yaml sets no positive minimumReleaseAge");
+  }
+  return new Date(now - minutes * 60_000).toISOString();
+}
+
+/**
+ * `npm install` with the release-age cutoff of the checkout at `repoRoot`;
+ * every install goes through it. Callers pass the root they already resolved
+ * from their own location, because an install runs from a temp folder and this
+ * module can't use `import.meta`: Playwright loads it through its CommonJS
+ * config transform (`playwright.consumer.config.ts`), where that is a syntax
+ * error.
+ */
+export function npmInstallCommand(repoRoot, flags = []) {
+  const workspaceYaml = readFileSync(
+    join(repoRoot, "pnpm-workspace.yaml"),
+    "utf8",
+  );
+  return [
+    "npm install",
+    ...flags,
+    "--no-fund",
+    "--no-audit",
+    `--before=${npmReleaseCutoff(workspaceYaml)}`,
+  ].join(" ");
+}
+
+/**
  * `@templatical/import-beefree` -> `IMPORT_BEEFREE_TARBALL_PLACEHOLDER`.
  *
  * Fixtures write the token instead of a version so the manifest stays readable
@@ -350,7 +389,7 @@ export function materializeExample({
     join(consumerDir, "package.json"),
     `${JSON.stringify(withTarballs(exampleManifest, tarballs, transitive), null, 2)}\n`,
   );
-  run(`npm install --no-fund --no-audit`, { cwd: consumerDir }, log);
+  run(npmInstallCommand(repoRoot), { cwd: consumerDir }, log);
   return { closure, transitive, consumerDir };
 }
 
@@ -416,24 +455,25 @@ export function materializeConsumer({
   const consumerPkgPath = join(consumerDir, "package.json");
   writeFileSync(consumerPkgPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
-  installConsumer({ consumerDir, manifest, omitOptional, log });
+  installConsumer({ repoRoot, consumerDir, manifest, omitOptional, log });
 
   return { closure, transitive, consumerPkgPath };
 }
 
 /** Keep omitted SDK dependencies separate from build tools' native optionals. */
 export function installConsumer({
+  repoRoot,
   consumerDir,
   manifest,
   omitOptional = false,
   log = () => {},
 }) {
   if (!omitOptional) {
-    run("npm install --no-fund --no-audit", { cwd: consumerDir }, log);
+    run(npmInstallCommand(repoRoot), { cwd: consumerDir }, log);
     return;
   }
   run(
-    "npm install --omit=optional --omit=dev --no-fund --no-audit",
+    npmInstallCommand(repoRoot, ["--omit=optional", "--omit=dev"]),
     { cwd: consumerDir },
     log,
   );
@@ -453,7 +493,7 @@ export function installConsumer({
   );
   // Vite needs Rollup's native optional package even while the SDK's optional
   // quality dependency is absent. This install contains build tools only.
-  run("npm install --no-fund --no-audit", { cwd: toolsDir }, log);
+  run(npmInstallCommand(repoRoot), { cwd: toolsDir }, log);
   for (const name of Object.keys(manifest.devDependencies ?? {})) {
     const target = join(consumerDir, "node_modules", name);
     mkdirSync(dirname(target), { recursive: true });
