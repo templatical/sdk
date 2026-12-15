@@ -1019,6 +1019,18 @@ describe("npm installs wait out the release-age window", () => {
     );
   });
 
+  it("stays loadable by Playwright's CommonJS config transform", () => {
+    // playwright.consumer.config.ts imports this module, and Playwright
+    // compiles it to CommonJS, where `import.meta` is a syntax error.
+    const code = readFileSync(
+      join(__dirname, "../scripts/consumer-fixture.mjs"),
+      "utf8",
+    )
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/.*$/gm, "");
+    expect(code).not.toMatch(/\bimport\.meta\b/);
+  });
+
   it("leaves no script running npm install without it", () => {
     const scriptsDir = join(__dirname, "../scripts");
     const offenders = readdirSync(scriptsDir)

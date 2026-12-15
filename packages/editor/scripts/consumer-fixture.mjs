@@ -48,10 +48,24 @@ import {
   resolve,
   sep,
 } from "node:path";
-import { fileURLToPath } from "node:url";
 
 const SCOPE = "@templatical/";
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+
+/**
+ * The nearest `pnpm-workspace.yaml` at or above `from`. Found from the working
+ * directory, not `import.meta`: Playwright loads this module through its
+ * CommonJS transform (`playwright.consumer.config.ts`), where `import.meta` is
+ * a syntax error.
+ */
+function workspaceYamlPath(from = process.cwd()) {
+  for (let dir = resolve(from); ; dir = dirname(dir)) {
+    const candidate = join(dir, "pnpm-workspace.yaml");
+    if (existsSync(candidate)) return candidate;
+    if (dirname(dir) === dir) {
+      throw new Error(`No pnpm-workspace.yaml at or above ${from}`);
+    }
+  }
+}
 
 /**
  * The `--before` date for every npm install here: now minus the workspace's
@@ -61,7 +75,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
  * CDN doesn't serve yet (a 404 mid-install).
  */
 export function npmReleaseCutoff(
-  workspaceYaml = readFileSync(join(REPO_ROOT, "pnpm-workspace.yaml"), "utf8"),
+  workspaceYaml = readFileSync(workspaceYamlPath(), "utf8"),
   now = Date.now(),
 ) {
   const minutes = Number(
