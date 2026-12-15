@@ -1118,6 +1118,29 @@ describe("convertBeeFreeTemplate", () => {
       expect(widthsOf(content.blocks)).toEqual(["full", 300]);
     });
 
+    it("measures a px width against the room inside the row's side padding", () => {
+      const { content } = convertBeeFreeTemplate({
+        page: {
+          body: { content: { style: { width: "600px" } } },
+          rows: [
+            {
+              content: {
+                style: { "padding-left": "50px", "padding-right": "50px" },
+              },
+              columns: [
+                {
+                  "grid-columns": 12,
+                  modules: [divider("550px"), divider("400px")],
+                },
+              ],
+            },
+          ],
+        },
+      });
+      // 600 - 50 - 50 = 500px, less the divider's 10px sides: 480px of room.
+      expect(widthsOf(content.blocks)).toEqual(["full", 400]);
+    });
+
     // An 8+4 row is a 2-1 section: 400px and 200px columns at 600px, so the
     // narrow column leaves 180px between its dividers' padding.
     it("measures each column of a multi-column row separately", () => {
@@ -1514,12 +1537,76 @@ describe("convertBeeFreeTemplate", () => {
       },
       {
         name: "Open Sans",
-        url: "https://fonts.googleapis.com/css2?family=Open+Sans",
+        url: "https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,700;1,400;1,700",
       },
     ]);
     expect(report.warnings.some((warning) => /font/i.test(warning))).toBe(
       false,
     );
+  });
+
+  describe("Google Fonts styles", () => {
+    function fontUrl(url: string): string | undefined {
+      return convertBeeFreeTemplate({
+        page: {
+          rows: [],
+          body: { webFonts: [{ name: "Face", fontFamily: "Face", url }] },
+        },
+      }).customFonts[0]?.url;
+    }
+
+    it("asks for bold and italics when a css family names no styles", () => {
+      // Beefree's own list: weight 400 alone leaves <strong> regular.
+      expect(
+        fontUrl("https://fonts.googleapis.com/css?family=Montserrat"),
+      ).toBe(
+        "https://fonts.googleapis.com/css?family=Montserrat:400,400i,700,700i",
+      );
+    });
+
+    it("adds styles only to the css families that name none", () => {
+      expect(
+        fontUrl(
+          "https://fonts.googleapis.com/css?family=Open+Sans|Roboto:300&display=swap",
+        ),
+      ).toBe(
+        "https://fonts.googleapis.com/css?family=Open+Sans:400,400i,700,700i|Roboto:300&display=swap",
+      );
+    });
+
+    it("splits css families at an encoded separator and keeps its spelling", () => {
+      expect(
+        fontUrl("https://fonts.googleapis.com/css?family=Open+Sans%7cRoboto"),
+      ).toBe(
+        "https://fonts.googleapis.com/css?family=Open+Sans:400,400i,700,700i%7cRoboto:400,400i,700,700i",
+      );
+    });
+
+    it("asks for bold and italics in css2 syntax and keeps the other parameters", () => {
+      expect(
+        fontUrl(
+          "https://fonts.googleapis.com/css2?family=Lato&family=Inter:wght@500&display=swap#top",
+        ),
+      ).toBe(
+        "https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@500&display=swap#top",
+      );
+    });
+
+    it("keeps a family whose styles are percent-encoded", () => {
+      const url = "https://fonts.googleapis.com/css?family=Lato%3A300";
+      expect(fontUrl(url)).toBe(url);
+    });
+
+    it("keeps other hosts, other paths and unparseable URLs as written", () => {
+      for (const url of [
+        "https://core-airlst.s3.eu-central-1.amazonaws.com/fonts/roboto/Roboto.css",
+        "https://fonts.googleapis.com/icon?family=Material+Icons",
+        "https://fonts.googleapis.com/css",
+        "fonts.googleapis.com/css?family=Montserrat",
+      ]) {
+        expect(fontUrl(url)).toBe(url);
+      }
+    });
   });
 
   it("does not warn when the only fonts are system stacks", () => {
@@ -2776,6 +2863,142 @@ describe("convertBeeFreeTemplate", () => {
         fullWidth: true,
       });
       expect(section.children[0][0].type).toBe("paragraph");
+    });
+
+    it("keeps a two-column row's own padding on the section", () => {
+      // The shape of a footer band: the row pads 20px above and below its
+      // columns, inside its black background.
+      const { section } = sectionOf({
+        content: {
+          style: {
+            "background-color": "#000000",
+            "padding-top": "20px",
+            "padding-right": "0px",
+            "padding-bottom": "20px",
+            "padding-left": "0px",
+          },
+        },
+        columns: [
+          {
+            "grid-columns": 7,
+            style: {
+              "padding-top": "4px",
+              "padding-bottom": "4px",
+              "padding-left": "30px",
+            },
+            modules: [text("<p>Logo</p>")],
+          },
+          {
+            "grid-columns": 5,
+            style: {
+              "padding-top": "4px",
+              "padding-right": "30px",
+              "padding-bottom": "4px",
+              "padding-left": "30px",
+            },
+            modules: [text("<p>Copyright</p>")],
+          },
+        ],
+      });
+
+      expect(section.styles.padding).toEqual({
+        top: 20,
+        right: 0,
+        bottom: 20,
+        left: 0,
+      });
+      expect(section.styles.backgroundColor).toBe("#000000");
+      expect(section.columnWidths).toEqual([58.33, 41.67]);
+      expect(section.children[0][0]?.styles.padding).toEqual({
+        top: 4,
+        right: 0,
+        bottom: 4,
+        left: 30,
+      });
+      expect(section.children[1][0]?.styles.padding).toEqual({
+        top: 4,
+        right: 30,
+        bottom: 4,
+        left: 30,
+      });
+    });
+
+    it("adds a one-column row's padding to its column padding", () => {
+      const { section } = sectionOf({
+        content: {
+          style: { "padding-top": "20px", "padding-bottom": "12px" },
+        },
+        columns: [
+          {
+            "grid-columns": 12,
+            style: { "padding-top": "5px", "padding-left": "10px" },
+            modules: [text()],
+          },
+        ],
+      });
+
+      expect(section.styles.padding).toEqual({
+        top: 25,
+        right: 0,
+        bottom: 12,
+        left: 10,
+      });
+    });
+
+    it("wraps a flattened five-column row in a section that keeps its padding", () => {
+      const { section } = sectionOf({
+        content: {
+          style: { "padding-top": "16px", "padding-bottom": "16px" },
+        },
+        columns: [2, 2, 2, 3, 3].map((units) => ({
+          "grid-columns": units,
+          modules: [text()],
+        })),
+      });
+
+      expect(section.columns).toBe("1");
+      expect(section.styles.padding).toEqual({
+        top: 16,
+        right: 0,
+        bottom: 16,
+        left: 0,
+      });
+      expect(section.children[0]).toHaveLength(5);
+    });
+
+    it("fills the room inside a padded row with a px image that reaches it", () => {
+      const image = {
+        type: "mailup-bee-newsletter-modules-image",
+        descriptor: {
+          image: { src: "https://example.com/photo.png", alt: "" },
+          computedStyle: { class: "center fixedwidth", width: "550px" },
+        },
+      };
+      const style = { "padding-left": "50px", "padding-right": "50px" };
+      const single = sectionOf({
+        content: { style },
+        columns: [{ "grid-columns": 12, modules: [image] }],
+      }).section.children[0][0];
+      const flattened = sectionOf({
+        content: { style },
+        columns: [2, 2, 2, 3, 3].map((units, index) => ({
+          "grid-columns": units,
+          modules: index === 0 ? [image] : [text()],
+        })),
+      }).section.children[0][0];
+
+      // 600 - 50 - 50 = 500px of room, which a 550px image reaches.
+      expect(single?.type === "image" && single.width).toBe("full");
+      expect(flattened?.type === "image" && flattened.width).toBe("full");
+    });
+
+    it("leaves a row without padding as bare blocks", () => {
+      const { content } = convertRow({
+        content: { style: { "padding-top": "0px", "padding-bottom": "0px" } },
+        columns: [{ "grid-columns": 12, modules: [text()] }],
+      });
+
+      expect(content.blocks.map((block) => block.type)).toEqual(["paragraph"]);
     });
 
     it("keeps the content colour on the section and the container colour on the band", () => {
@@ -4316,6 +4539,18 @@ describe("percentage media width", () => {
       status: "approximated",
       note: "Image width 50% was converted to 130px.",
     });
+  });
+
+  it("resolves a 50% image against the columns inside the row's side padding", () => {
+    const { block } = halfColumns(image("50%"), undefined, {
+      "padding-left": "50px",
+      "padding-right": "50px",
+    });
+
+    expect(block?.type).toBe("image");
+    if (block?.type !== "image") throw new Error("expected an image");
+    // (600 - 50 - 50) / 2 = 250px of column, half of it shown.
+    expect(block.width).toBe(125);
   });
 
   it("resolves a 50% image addon to 130px like an image module", () => {
