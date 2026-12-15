@@ -1,5 +1,12 @@
 # @templatical/editor
 
+## 0.66.4
+
+### Patch Changes
+
+- @templatical/quality@0.66.4
+  - @templatical/renderer@0.66.4
+
 ## 0.66.3
 
 ### Patch Changes
