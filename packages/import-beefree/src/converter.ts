@@ -529,8 +529,11 @@ interface RowFrame {
  * stays the content colour the caller already chose. The section fill covers
  * only the content box, so a band the same colour as that fill still paints
  * the margins whenever the page around the section is another colour. A band
- * the colour of both the fill and the page adds nothing and is left off. A
- * column border already chosen for the section wins over the row border.
+ * the colour of both the fill and the page adds nothing and is left off. On a
+ * row with a content image, a band matching the fill is left off with a
+ * warning: Outlook on Windows paints the wrapper colour over the section's
+ * image. A column border already chosen for the section wins over the row
+ * border.
  */
 function rowFrame(
   row: BeeFreeeRow,
@@ -540,13 +543,20 @@ function rowFrame(
   applyStack: boolean,
   warnings: string[],
   bandImage?: BackgroundImage,
+  contentImage?: BackgroundImage,
 ): RowFrame {
   const visibility = rowVisibility(row);
   const band = parseColor(row.container?.style?.["background-color"]);
-  const bandColor =
-    band && !(band === sectionBackground && band === pageBackground)
-      ? band
-      : undefined;
+  const matchesFill = band !== "" && band === sectionBackground;
+  let bandColor: string | undefined = band || undefined;
+  if (matchesFill && band === pageBackground) {
+    bandColor = undefined;
+  } else if (matchesFill && contentImage) {
+    bandColor = undefined;
+    warnings.push(
+      `Row band colour ${band} was dropped: Outlook on Windows paints a band colour over the row's background image, so the margins outside the content show the page background.`,
+    );
+  }
   const wrapper: SectionWrapper | undefined =
     bandColor || bandImage
       ? {
@@ -822,6 +832,7 @@ function processRow(
         false,
         warnings,
         images.band,
+        backgroundImage,
       );
       // A background, a border, padding or row chrome can't survive on bare modules.
       if (
@@ -872,6 +883,7 @@ function processRow(
       false,
       warnings,
       images.band,
+      backgroundImage,
     );
     if (
       rowBg ||
@@ -908,6 +920,7 @@ function processRow(
     true,
     warnings,
     images.band,
+    backgroundImage,
   );
   const promoted = promotedColumnBorder(columns, frame.border);
   if (promoted) {

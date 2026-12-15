@@ -3049,6 +3049,27 @@ describe("convertBeeFreeTemplate", () => {
       });
     });
 
+    it("leaves the matching band off a row with a content image, with a warning", () => {
+      // Outlook on Windows paints a wrapper colour over the section's image.
+      const { section, report } = sectionOf({
+        container: { style: { "background-color": "#000000" } },
+        content: {
+          style: {
+            "background-color": "#000000",
+            "background-image": "url('https://example.com/hero.png')",
+          },
+        },
+        columns: [{ "grid-columns": 12, modules: [text()] }],
+      });
+
+      expect(section.backgroundImage?.url).toBe("https://example.com/hero.png");
+      expect(section.styles.backgroundColor).toBe("#000000");
+      expect(section.wrapper).toBeUndefined();
+      expect(report.warnings).toContain(
+        "Row band colour #000000 was dropped: Outlook on Windows paints a band colour over the row's background image, so the margins outside the content show the page background.",
+      );
+    });
+
     it("omits a band the colour of both the section fill and the page", () => {
       const { section } = sectionOf({
         container: { style: { "background-color": "#F1F2F7" } },
