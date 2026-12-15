@@ -892,6 +892,44 @@ describe("menu inference", () => {
     expect((result.block as ParagraphBlock).content).toBe(input);
   });
 
+  it("converts a Word menu wrapper carrying the renderer's Outlook table", () => {
+    const cell = "font-size:16px;mso-line-height-alt:24px;";
+    const { result } = convert(
+      '<div style="mso-line-height-alt:24px">' +
+        `<!--[if mso]><table role="presentation" border="0" cellpadding="0" cellspacing="0" align="right" dir="ltr"><tr><td style="${cell}"><![endif]-->` +
+        '<a href="/agenda">agenda</a>' +
+        `<!--[if mso]></td><td style="${cell}padding:0 30px;"><![endif]-->` +
+        '<span style="color: #cccccc; padding: 0 30px;">|</span>' +
+        `<!--[if mso]></td><td style="${cell}"><![endif]-->` +
+        '<a href="/contact">contact</a>' +
+        "<!--[if mso]></td></tr></table><![endif]-->" +
+        "</div>",
+    );
+
+    expect(result.block).toMatchObject({
+      type: "menu",
+      items: [
+        { text: "agenda", url: "/agenda" },
+        { text: "contact", url: "/contact" },
+      ],
+      separator: "|",
+      separatorColor: "#cccccc",
+      spacing: 30,
+    });
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "menu",
+      status: "converted",
+    });
+  });
+
+  it("keeps a non-Outlook conditional inside a Word menu wrapper as paragraph content", () => {
+    const input =
+      '<div style="mso-line-height-alt:21px"><!--[if !mso]><!--><a href="/">Home</a><!--<![endif]--></div>';
+    const { result } = convert(input);
+    expect(result.block?.type).toBe("paragraph");
+  });
+
   it("reads a top-level menu with an adjacent comment", () => {
     const { result } = convert('<!-- note --><a href="/">Home</a>');
     expect(result.block?.type).toBe("menu");

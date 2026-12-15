@@ -214,6 +214,8 @@ interface MenuItemData {
 }
 ```
 
+Der Export legt ein Menü mit zwei oder mehr Einträgen für das klassische Outlook unter Windows ein zweites Mal an, als einzeilige Tabelle in bedingten Kommentaren, weil Outlook den horizontalen Innenabstand des Trennzeichens ignoriert. Die Zelle des Trennzeichens trägt `spacing` als Innenabstand. Andere Clients ignorieren diese Tabelle. In Outlook bricht ein Menü, das breiter als seine Spalte ist, innerhalb seiner Zellen um statt zwischen den Einträgen.
+
 ## Table
 
 Eine Datentabelle mit optionaler Formatierung der Kopfzeile.

@@ -1,6 +1,6 @@
 import { load } from "cheerio";
 import type { Cheerio, CheerioAPI } from "cheerio";
-import { isTag, isText } from "domhandler";
+import { isComment, isTag, isText } from "domhandler";
 import type { AnyNode, Element } from "domhandler";
 import {
   canonicalFontStack,
@@ -408,6 +408,15 @@ function spanBetweenLinks(kids: AnyNode[], index: number): boolean {
 }
 
 /**
+ * `renderers/menu.ts` lays a menu out again in Word-only conditional comments
+ * (a table, for classic Outlook's gaps). They carry nothing the inline markup
+ * doesn't, so the rendered-menu check reads past them.
+ */
+function isOutlookConditional(node: AnyNode): boolean {
+  return isComment(node) && /^\[if mso\]>[\s\S]*<!\[endif\]$/.test(node.data);
+}
+
+/**
  * A menu is top-level anchors with optional `<span>` separators between them —
  * exactly what `renderers/menu.ts` emits, and deliberately not matched when a
  * `<p>` wrapper is present (that is a paragraph containing links).
@@ -434,7 +443,7 @@ function looksLikeMenu(html: string, requireRenderedSequence = false): boolean {
       continue;
     }
     if (!isTag(kid)) {
-      if (requireRenderedSequence) return false;
+      if (requireRenderedSequence && !isOutlookConditional(kid)) return false;
       continue;
     }
     const tag = kid.tagName.toLowerCase();
