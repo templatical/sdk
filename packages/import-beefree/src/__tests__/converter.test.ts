@@ -2943,6 +2943,32 @@ describe("convertBeeFreeTemplate", () => {
       expect(section.children[0]).toHaveLength(5);
     });
 
+    it("fills the room inside a padded row with a px image that reaches it", () => {
+      const image = {
+        type: "mailup-bee-newsletter-modules-image",
+        descriptor: {
+          image: { src: "https://example.com/photo.png", alt: "" },
+          computedStyle: { class: "center fixedwidth", width: "550px" },
+        },
+      };
+      const style = { "padding-left": "50px", "padding-right": "50px" };
+      const single = sectionOf({
+        content: { style },
+        columns: [{ "grid-columns": 12, modules: [image] }],
+      }).section.children[0][0];
+      const flattened = sectionOf({
+        content: { style },
+        columns: [2, 2, 2, 3, 3].map((units, index) => ({
+          "grid-columns": units,
+          modules: index === 0 ? [image] : [text()],
+        })),
+      }).section.children[0][0];
+
+      // 600 - 50 - 50 = 500px of room, which a 550px image reaches.
+      expect(single?.type === "image" && single.width).toBe("full");
+      expect(flattened?.type === "image" && flattened.width).toBe("full");
+    });
+
     it("leaves a row without padding as bare blocks", () => {
       const { content } = convertRow({
         content: { style: { "padding-top": "0px", "padding-bottom": "0px" } },

@@ -782,9 +782,10 @@ function processRow(
   const rowPadding = extractPadding(row.content?.style);
 
   if (resolved === null || resolved.layout === "1") {
-    // Single column, or five or more columns flattened onto the body width.
+    // Single column, or five or more columns flattened onto the body width,
+    // inside the row's side padding.
     const context = {
-      columnWidth: settings.width,
+      columnWidth: settings.width - rowPadding.left - rowPadding.right,
       textColor: settings.textColor,
       ...bodyFont,
     };

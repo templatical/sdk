@@ -298,8 +298,10 @@ export interface ImportResult {
   /**
    * Web fonts to load, taken from `page.body.webFonts` entries that carry a
    * URL. A host passes them to the editor's `fonts.customFonts` and to
-   * `render`. System stacks and `inherit` are left out. A Google Fonts family
-   * that names no styles is requested with regular, bold and both italics.
+   * `render`. System stacks and `inherit` are left out. On a
+   * `fonts.googleapis.com` `/css` or `/css2` URL, a family that names no
+   * styles is requested with regular, bold and both italics; any other URL
+   * is kept as written.
    */
   customFonts: import("@templatical/types").CustomFont[];
 }
