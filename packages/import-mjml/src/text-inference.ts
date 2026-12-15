@@ -409,12 +409,12 @@ function spanBetweenLinks(kids: AnyNode[], index: number): boolean {
 
 /**
  * `renderers/menu.ts` lays a menu out again in Word-only conditional comments
- * (a table, for classic Outlook's gaps). They carry nothing the inline markup
- * doesn't, so the rendered-menu check reads past them.
+ * (a table, for classic Outlook's gaps): the table opening, a switch to the
+ * next cell, and the table closing. They carry nothing the inline markup
+ * doesn't, so the rendered-menu check reads past them. A conditional comment
+ * holding anything else (an Outlook notice) is content, so the text stays a
+ * paragraph.
  */
-// The renderer's Word-only menu fragments: the table opening, a switch to the
-// next cell, and the table closing. A conditional comment holding anything else
-// (an Outlook notice) is content, so the text stays a paragraph.
 const OUTLOOK_MENU_FRAGMENT =
   /^\[if mso\]>(?:<table role="presentation"[^<>]*><tr><td style="[^"<>]*">|<\/td><td style="[^"<>]*">|<\/td><\/tr><\/table>)<!\[endif\]$/;
 
@@ -501,20 +501,27 @@ function convertMenu(
         text: ($a.text() ?? "").trim(),
         url: $a.attr("href") ?? "",
         openInNewTab: ($a.attr("target") ?? "").toLowerCase() === "_blank",
-        bold: $a.find("strong, b").length > 0,
+        // menu.ts writes bold as a style; hand-written MJML may use a tag.
+        bold:
+          $a.find("strong, b").length > 0 ||
+          /font-weight\s*:\s*(?:bold|[6-9]00)\b/i.test($a.attr("style") ?? ""),
         underline: ($a.attr("style") ?? "").includes("underline"),
         ...(itemColor ? { color: itemColor } : {}),
       };
     });
 
   const $separator = $inner("body").children("span").first();
-  const separator = ($separator.text() ?? "").trim();
+  // menu.ts writes the separator as is, so a space (or nothing) is the value,
+  // not a missing one.
+  const separator = $separator.length > 0 ? $separator.text() : undefined;
   const separatorColor = parseColor(
     $separator.attr("style")?.match(/color\s*:\s*([^;]+)/i)?.[1],
   );
-  const spacing = parsePxValue(
-    $separator.attr("style")?.match(/padding\s*:\s*0\s+([\d.]+px)/i)?.[1],
-  );
+  const spacingPx = $separator
+    .attr("style")
+    ?.match(/padding\s*:\s*0\s+([\d.]+px)/i)?.[1];
+  // A stated 0px is a value; only a missing padding leaves the default.
+  const spacing = spacingPx === undefined ? undefined : parsePxValue(spacingPx);
 
   // ownAttr, not attrs directly — same cascade-vs-own distinction as
   // convertTitle above: menu.ts also emits color/font-family only when the
@@ -528,9 +535,9 @@ function convertMenu(
   const block = createMenuBlock({
     items,
     textAlign: parseAlignment(attrs.align, "center"),
-    ...(separator ? { separator } : {}),
+    ...(separator !== undefined ? { separator } : {}),
     ...(separatorColor ? { separatorColor } : {}),
-    ...(spacing > 0 ? { spacing } : {}),
+    ...(spacing !== undefined ? { spacing } : {}),
     ...(color ? { color } : {}),
     ...(fontSize > 0 ? { fontSize } : {}),
     ...(fontFamily ? { fontFamily } : {}),

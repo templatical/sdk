@@ -470,6 +470,57 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
     ).toBe("converted");
   });
 
+  it.each([
+    ["a space separator with no gap", " ", 0],
+    ["an empty separator", "", 12],
+  ])(
+    "imports a menu with %s and a bold item back as it was",
+    async (_label, separator, spacing) => {
+      const original: TemplateContent = {
+        settings: buildFixtureTemplate().settings,
+        blocks: [
+          createSectionBlock({
+            columns: "1",
+            children: [
+              [
+                createMenuBlock({
+                  items: [
+                    {
+                      id: "a",
+                      text: "agenda",
+                      url: "/agenda",
+                      openInNewTab: false,
+                      bold: true,
+                      underline: false,
+                    },
+                    {
+                      id: "c",
+                      text: "contact",
+                      url: "/contact",
+                      openInNewTab: false,
+                      bold: false,
+                      underline: false,
+                    },
+                  ],
+                  separator,
+                  spacing,
+                }),
+              ],
+            ],
+          }),
+        ],
+      };
+      const { content } = convertMjmlTemplate(await renderToMjml(original));
+      const menu = (content.blocks[0] as SectionBlock)
+        .children[0][0] as MenuBlock;
+
+      expect(menu.type).toBe("menu");
+      expect(menu.separator).toBe(separator);
+      expect(menu.spacing).toBe(spacing);
+      expect(menu.items.map(({ bold }) => bold)).toEqual([true, false]);
+    },
+  );
+
   it("keeps literal Outlook property text in a paragraph", () => {
     const source =
       "<mjml><mj-body><mj-section><mj-column><mj-text><p>mso-line-height-alt:21px is documentation</p></mj-text></mj-column></mj-section></mj-body></mjml>";
