@@ -363,6 +363,24 @@ describe("routeMobileUpdate", () => {
     });
   });
 
+  it("replaces a dormant font size when the update shows the button on mobile", () => {
+    const button = {
+      ...createButtonBlock(),
+      visibility: { mobile: false, desktop: true },
+      mobile: { fontSize: 11 },
+    } as unknown as Block & { fontSize: number };
+    const routed = routeMobileUpdate(button, {
+      visibility: { mobile: true, desktop: true },
+      fontSize: button.fontSize,
+    } as Partial<Block>);
+    expect(Object.hasOwn(routed, "mobile")).toBe(true);
+    expect(routed).toEqual({
+      visibility: { mobile: true, desktop: true },
+      fontSize: button.fontSize,
+      mobile: undefined,
+    });
+  });
+
   it("routes padding when a language layer cleared the styles", () => {
     const title = { ...createTitleBlock() } as Block & Record<string, unknown>;
     delete title.styles;
