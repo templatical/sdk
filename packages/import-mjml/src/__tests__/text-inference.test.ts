@@ -944,6 +944,7 @@ describe("menu inference", () => {
     ["font-weight: bold; font-weight: +400", false],
     ["font-weight: bold; font-weight: 4e2", false],
     ["font-weight: 7e2", true],
+    ["font-weight: bold; font-weight: 400.", true],
     ["font-weight: bold; font-weight: -400", true],
   ])("reads a menu item styled %s as bold: %s", (style, bold) => {
     const { result } = convert(

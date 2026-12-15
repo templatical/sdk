@@ -451,9 +451,9 @@ function isFontWeight(value: string): boolean {
   ) {
     return true;
   }
-  // A CSS <number>: an optional sign, digits with an optional fraction, and an
+  // A CSS <number>: an optional sign, digits with an optional fraction (a point needs digits after it), and an
   // optional exponent.
-  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value))
+  if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value))
     return false;
   const n = Number(value);
   return n >= 1 && n <= 1000;
