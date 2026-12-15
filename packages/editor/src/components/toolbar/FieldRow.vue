@@ -2,16 +2,7 @@
 import { chromePillClass } from "../../constants/styleConstants";
 import { computed, inject } from "vue";
 import { RotateCcw } from "@lucide/vue";
-import {
-  deepEqual,
-  generateId,
-  mobileDesktopField,
-  mobileOverrideFields,
-  readPath,
-  resolveMobileOverrides,
-  type Block,
-  type MobileOverrides,
-} from "@templatical/types";
+import { deepEqual, generateId, readPath } from "@templatical/types";
 import { ghostBtnClass } from "../../constants/styleConstants";
 import { EDITOR_KEY } from "../../keys";
 import { useI18n } from "../../composables/useI18n";
@@ -75,34 +66,6 @@ const description = computed(() =>
     default: languageName(editor?.content.value.settings.locale ?? "en"),
   }),
 );
-// In the mobile viewport this row edits the mobile value that replaces `path`.
-const mobileField = computed<keyof MobileOverrides | null>(() => {
-  const block = editor?.selectedBlock?.value;
-  if (props.settings || !props.path || !block) return null;
-  if (editor?.state?.viewport !== "mobile") return null;
-  return (
-    mobileOverrideFields(block.type).find(
-      (field) => mobileDesktopField(block.type, field) === props.path,
-    ) ?? null
-  );
-});
-// The block and field the Mobile reset clears, or null when the row shows none.
-const mobileOverride = computed(() => {
-  const block = editor?.selectedBlock?.value;
-  const field = mobileField.value;
-  return block &&
-    field &&
-    resolveMobileOverrides(block).applied[field] !== undefined
-    ? { block, field }
-    : null;
-});
-const isMobileOverridden = computed(() => mobileOverride.value !== null);
-function resetMobile(target: { block: Block; field: keyof MobileOverrides }) {
-  const { [target.field]: _removed, ...rest } = { ...target.block.mobile };
-  editor?.updateBlock(target.block.id, {
-    mobile: Object.keys(rest).length ? rest : undefined,
-  });
-}
 function reset() {
   if (props.settings && props.path && editor) {
     const base = editor.content.value.settings;
@@ -138,26 +101,9 @@ function reset() {
           :class="chromePillClass"
           >{{ language }}</span
         >
-        <span
-          v-if="isMobileOverridden"
-          data-testid="field-mobile-pill"
-          :class="chromePillClass"
-          >{{ t.viewport.mobile }}</span
-        >
       </div>
       <div class="tpl:flex tpl:items-center tpl:gap-1">
         <slot name="label-actions" v-bind="{ controlId }" />
-        <button
-          v-if="isMobileOverridden"
-          type="button"
-          data-testid="field-mobile-reset"
-          :aria-label="t.mobileOverrides.resetToDesktop"
-          :title="t.mobileOverrides.resetToDesktop"
-          :class="[actionClass, 'tpl:p-1']"
-          @click="resetMobile(mobileOverride!)"
-        >
-          <RotateCcw :size="12" aria-hidden="true" />
-        </button>
         <button
           v-if="isOverridden"
           type="button"

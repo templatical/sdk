@@ -175,8 +175,7 @@ const tr: typeof en = {
     mobile: "Mobil",
   },
   mobileOverrides: {
-    editingHint:
-      "Mobil görünüm: bu panelde ayarlanan iç boşluk, yazı tipi boyutu ve hizalama yalnızca telefonlarda geçerlidir.",
+    padding: "Telefonlarda dolgu",
     resetToDesktop: "Masaüstü değerini kullan",
     fontSize: "Telefonlarda yazı tipi boyutu",
     textAlign: "Telefonlarda hizalama",

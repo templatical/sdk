@@ -162,8 +162,7 @@ const de: typeof en = {
     mobile: "Mobil",
   },
   mobileOverrides: {
-    editingHint:
-      "Mobilansicht: Innenabstand, Schriftgröße und Ausrichtung, die Sie in diesem Bereich festlegen, gelten nur auf Smartphones.",
+    padding: "Innenabstand auf Smartphones",
     resetToDesktop: "Desktop-Wert verwenden",
     fontSize: "Schriftgröße auf Smartphones",
     textAlign: "Ausrichtung auf Smartphones",

@@ -92,55 +92,137 @@ describe("mobileTextPresentation", () => {
   });
 });
 
-describe("mobile viewport editing", () => {
-  it("routes the title's alignment to mobile and marks the row", async () => {
+function heroAndPlain(base: TemplateContent): void {
+  base.blocks = [
+    {
+      ...createSectionBlock({ id: "hero", columns: "1", children: [[]] }),
+      backgroundImage: {
+        url: "https://example.com/hero.jpg",
+        naturalWidth: 1200,
+        naturalHeight: 600,
+      },
+      hero: { height: "image", verticalAlign: "middle" },
+    } as Block,
+    createSectionBlock({ id: "plain", columns: "1", children: [[]] }),
+  ];
+}
+
+async function openMobileSection(
+  wrapper: Awaited<ReturnType<typeof open>>["wrapper"],
+): Promise<void> {
+  const header = wrapper.get('[data-testid="block-settings-mobile"]');
+  if (!wrapper.get('[data-testid="block-settings-mobile-content"]').isVisible())
+    await header.trigger("click");
+  await settle();
+}
+
+describe("Mobile settings section", () => {
+  it("writes the title's phone alignment to mobile and leaves the block's own", async () => {
     const { wrapper, editor } = await open();
-    editor.setViewport("mobile");
     editor.selectBlock("title");
     await settle();
+    expect(
+      wrapper.get('[data-testid="block-settings-mobile-content"]').isVisible(),
+    ).toBe(false);
+    await openMobileSection(wrapper);
 
-    expect(wrapper.find('[data-testid="mobile-editing-hint"]').text()).toBe(
-      "Mobile view: padding, font size and alignment set in this panel apply to phones only.",
-    );
-    const row = wrapper.get('[data-locale-path="textAlign"]');
-    expect(row.find('[data-testid="field-mobile-pill"]').exists()).toBe(false);
-
-    await row.get('button[aria-label="Center"]').trigger("click");
+    const field = wrapper.get('[data-mobile-field="textAlign"]');
+    expect(field.find('[data-testid="field-mobile-pill"]').exists()).toBe(false);
+    await field.get('button[aria-label="Center"]').trigger("click");
     await settle();
 
     expect(stored(editor, "title").textAlign).toBe("left");
     expect(stored(editor, "title").mobile).toEqual({ textAlign: "center" });
-    expect(row.get('[data-testid="field-mobile-pill"]').text()).toBe("Mobile");
+    expect(field.get('[data-testid="field-mobile-pill"]').text()).toBe(
+      "Mobile",
+    );
+    const desktopRow = wrapper.get('[data-locale-path="textAlign"]');
     expect(
-      row.get('button[aria-label="Center"]').attributes("aria-checked"),
+      desktopRow.get('button[aria-label="Left"]').attributes("aria-checked"),
     ).toBe("true");
 
-    await row.get('[data-testid="field-mobile-reset"]').trigger("click");
+    await field.get('[data-testid="field-mobile-reset"]').trigger("click");
     await settle();
     expect(stored(editor, "title").mobile).toBeUndefined();
-    expect(row.find('[data-testid="field-mobile-pill"]').exists()).toBe(false);
     expect(stored(editor, "title").textAlign).toBe("left");
   });
 
-  it("keeps the other mobile values when one row resets", async () => {
+  it("opens with the block's mobile values shown", async () => {
     const { wrapper, editor } = await open((base) => {
-      (base.blocks[0] as Block).mobile = { textAlign: "right", padding: PAD };
+      (base.blocks[0] as Block).mobile = { textAlign: "right" };
+    });
+    editor.selectBlock("title");
+    await settle();
+    const content = wrapper.get(
+      '[data-testid="block-settings-mobile-content"]',
+    );
+    expect(content.isVisible()).toBe(true);
+    expect(
+      content
+        .get('[data-mobile-field="textAlign"] button[aria-label="Right"]')
+        .attributes("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("edits the block's own values in the mobile viewport", async () => {
+    const { wrapper, editor } = await open((base) => {
+      (base.blocks[0] as Block).mobile = { textAlign: "right" };
     });
     editor.setViewport("mobile");
     editor.selectBlock("title");
     await settle();
+    const desktopRow = wrapper.get('[data-locale-path="textAlign"]');
+    expect(
+      desktopRow.get('button[aria-label="Left"]').attributes("aria-checked"),
+    ).toBe("true");
+    await desktopRow.get('button[aria-label="Center"]').trigger("click");
+    await settle();
+    expect(stored(editor, "title").textAlign).toBe("center");
+    expect(stored(editor, "title").mobile).toEqual({ textAlign: "right" });
+  });
+
+  it("keeps the other mobile values when one field resets", async () => {
+    const { wrapper, editor } = await open((base) => {
+      (base.blocks[0] as Block).mobile = { textAlign: "right", padding: PAD };
+    });
+    editor.selectBlock("title");
+    await settle();
     await wrapper
-      .get('[data-locale-path="textAlign"] [data-testid="field-mobile-reset"]')
+      .get('[data-mobile-field="textAlign"] [data-testid="field-mobile-reset"]')
       .trigger("click");
     await settle();
     expect(stored(editor, "title").mobile).toEqual({ padding: PAD });
+  });
+
+  it("shows the desktop padding until a phone padding is set", async () => {
+    const { wrapper, editor } = await open();
+    editor.selectBlock("title");
+    await settle();
+    await openMobileSection(wrapper);
+    const field = wrapper.get('[data-mobile-field="padding"]');
+    const top = field.get('input[aria-label="Top"]');
+    const desktopTop = (stored(editor, "title").styles as Block["styles"])
+      .padding.top;
+    expect((top.element as HTMLInputElement).value).toBe(String(desktopTop));
+    expect(field.find('[data-testid="field-mobile-pill"]').exists()).toBe(false);
+
+    await top.setValue("2");
+    await top.trigger("input");
+    await settle();
+    const mobile = stored(editor, "title").mobile as { padding: { top: number } };
+    expect(mobile.padding.top).toBe(2);
+    expect(
+      (stored(editor, "title").styles as Block["styles"]).padding.top,
+    ).toBe(desktopTop);
+    expect(field.get('[data-testid="field-mobile-pill"]').text()).toBe(
+      "Mobile",
+    );
   });
 
   it("ignores a mobile font size of 0", async () => {
     const { wrapper, editor } = await open((base) => {
       (base.blocks[1] as Block).mobile = { fontSize: 13 };
     });
-    editor.setViewport("mobile");
     editor.selectBlock("para");
     await settle();
     const input = wrapper.get('[data-testid="mobile-font-size"]');
@@ -148,34 +230,14 @@ describe("mobile viewport editing", () => {
     await input.trigger("change");
     await settle();
     expect(stored(editor, "para").mobile).toEqual({ fontSize: 13 });
-  });
-
-  it("edits the block itself on the desktop viewport, with no mobile chrome", async () => {
-    const { wrapper, editor } = await open((base) => {
-      (base.blocks[0] as Block).mobile = { textAlign: "right" };
-    });
-    editor.selectBlock("title");
-    await settle();
-
-    expect(wrapper.find('[data-testid="mobile-editing-hint"]').exists()).toBe(
-      false,
-    );
-    expect(wrapper.find('[data-testid="mobile-only-fields"]').exists()).toBe(
-      false,
-    );
-    const row = wrapper.get('[data-locale-path="textAlign"]');
-    expect(row.find('[data-testid="field-mobile-pill"]').exists()).toBe(false);
-    await row.get('button[aria-label="Center"]').trigger("click");
-    await settle();
-    expect(stored(editor, "title").textAlign).toBe("center");
-    expect(stored(editor, "title").mobile).toEqual({ textAlign: "right" });
+    expect((input.element as HTMLInputElement).value).toBe("13");
   });
 
   it("sets and clears a paragraph's mobile font size and alignment", async () => {
     const { wrapper, editor } = await open();
-    editor.setViewport("mobile");
     editor.selectBlock("para");
     await settle();
+    await openMobileSection(wrapper);
 
     const input = wrapper.get('[data-testid="mobile-font-size"]');
     expect((input.element as HTMLInputElement).value).toBe("");
@@ -214,45 +276,44 @@ describe("mobile viewport editing", () => {
     expect(stored(editor, "para").mobile).toBeUndefined();
   });
 
-  it("hides the hint for a hero section and shows it for a plain one", async () => {
-    const { wrapper, editor } = await open((base) => {
-      base.blocks = [
-        {
-          ...createSectionBlock({ id: "hero", columns: "1", children: [[]] }),
-          backgroundImage: {
-            url: "https://example.com/hero.jpg",
-            naturalWidth: 1200,
-            naturalHeight: 600,
-          },
-          hero: { height: "image", verticalAlign: "middle" },
-        } as Block,
-        createSectionBlock({ id: "plain", columns: "1", children: [[]] }),
-      ];
-    });
-    editor.setViewport("mobile");
+  it("offers no section for a hero, and padding for a plain section", async () => {
+    const { wrapper, editor } = await open(heroAndPlain);
     editor.selectBlock("hero");
     await settle();
-    expect(wrapper.find('[data-testid="mobile-editing-hint"]').exists()).toBe(
+    expect(wrapper.find('[data-testid="block-settings-mobile"]').exists()).toBe(
       false,
     );
     editor.selectBlock("plain");
     await settle();
-    expect(wrapper.find('[data-testid="mobile-editing-hint"]').exists()).toBe(
-      true,
+    await openMobileSection(wrapper);
+    expect(
+      wrapper
+        .findAll("[data-mobile-field]")
+        .map((field) => field.attributes("data-mobile-field")),
+    ).toEqual(["padding"]);
+  });
+
+  it("offers no section for a block hidden on mobile", async () => {
+    const { wrapper, editor } = await open((base) => {
+      (base.blocks[0] as Block).visibility = { desktop: true, mobile: false };
+    });
+    editor.selectBlock("title");
+    await settle();
+    expect(wrapper.find('[data-testid="block-settings-mobile"]').exists()).toBe(
+      false,
     );
   });
 
-  it("offers no extra fields for a block whose controls carry every value", async () => {
+  it("lists the image's padding and alignment", async () => {
     const { wrapper, editor } = await open();
-    editor.setViewport("mobile");
     editor.selectBlock("image");
     await settle();
-    expect(wrapper.find('[data-testid="mobile-editing-hint"]').exists()).toBe(
-      true,
-    );
-    expect(wrapper.find('[data-testid="mobile-only-fields"]').exists()).toBe(
-      false,
-    );
+    await openMobileSection(wrapper);
+    expect(
+      wrapper
+        .findAll("[data-mobile-field]")
+        .map((field) => field.attributes("data-mobile-field")),
+    ).toEqual(["padding", "textAlign"]);
   });
 });
 

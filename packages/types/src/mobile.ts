@@ -5,7 +5,6 @@ import {
 } from "./blocks";
 import { isSection } from "./guards";
 import { safeClone } from "./clone";
-import { deepEqual } from "./deep-equal";
 import { resolveHero } from "./hero";
 
 /**
@@ -92,9 +91,9 @@ const DESKTOP_FIELD: Readonly<
 };
 
 /**
- * The block field a `mobile` field replaces on the canvas and in the
- * properties panel: `styles.padding` for padding, the block's own size or
- * alignment field otherwise, or `null` when the block has none.
+ * The block field a `mobile` field replaces on the mobile canvas:
+ * `styles.padding` for padding, the block's own size or alignment field
+ * otherwise, or `null` when the block has none.
  */
 export function mobileDesktopField(
   type: string,
@@ -112,12 +111,6 @@ type Json = Record<string, unknown>;
 /** `safeClone` throws on `undefined`; an absent value stays absent. */
 function cloneValue(value: unknown): unknown {
   return value === undefined ? undefined : safeClone(value);
-}
-
-function readField(block: Json, path: string): unknown {
-  if (path !== "styles.padding") return block[path];
-  // A language layer can clear `styles`, so the parent may be absent too.
-  return (block.styles as Json | undefined)?.padding;
 }
 
 function writeField(target: Json, path: string, value: unknown): void {
@@ -143,78 +136,4 @@ export function applyMobileOverrides<T extends Block>(block: T): T {
     writeField(view, path, cloneValue(value));
   }
   return (view as unknown as T | null) ?? block;
-}
-
-/**
- * Turn an update made against `applyMobileOverrides(block)` into one for the
- * stored block: a field the update changed that a `mobile` value replaces is
- * written to `mobile` (unset when it equals the block's own value), and the
- * update keeps the block's own value for it. An explicit `mobile` in the
- * update is the starting point. Other fields pass through unchanged.
- */
-export function routeMobileUpdate(
-  block: Block,
-  updates: Partial<Block>,
-): Partial<Block> {
-  const view = applyMobileOverrides(block) as unknown as Json;
-  const base = block as unknown as Json;
-  const next = { ...view, ...(updates as Json) };
-  const result: Json = { ...(updates as Json) };
-  const explicit = Object.hasOwn(updates, "mobile");
-  const start = explicit ? updates.mobile : block.mobile;
-  const mobile: Json =
-    typeof start === "object" && start !== null ? { ...(start as Json) } : {};
-  let touched = explicit;
-  // A hero's padding sizes the hero box and has no mobile value to edit. Read
-  // from the section as the update leaves it, which may switch hero off.
-  const after = next as unknown as Block;
-  const hero = isSection(after) && resolveHero(after)?.applied === true;
-  // A stored value the update makes active (it turns hero off or shows the
-  // block on mobile) was not in the view, so a request equal to the view is
-  // still a request: it must replace the dormant value, not keep it.
-  const wasApplied = resolveMobileOverrides(block).applied;
-  // Only the stored values can wake: an explicit `mobile` in the update is a
-  // request of its own and must not be cleared by the desktop-field compare.
-  const willApply = resolveMobileOverrides({
-    ...after,
-    mobile: block.mobile,
-  } as Block).applied;
-  for (const field of mobileOverrideFields(block.type)) {
-    const path = mobileDesktopField(block.type, field);
-    if (!path) continue;
-    const key = path.split(".")[0];
-    if (!Object.hasOwn(updates, key)) continue;
-    if (hero && field === "padding") {
-      // A hero edits its desktop padding, but an update that only carries the
-      // projected mobile padding (one that turns the hero on) keeps the
-      // block's own value.
-      if (deepEqual(readField(next, path), readField(view, path)))
-        writeField(result, path, cloneValue(readField(base, path)));
-      continue;
-    }
-    const value = readField(next, path);
-    const wakes =
-      wasApplied[field] === undefined &&
-      willApply[field] !== undefined &&
-      !(explicit && Object.hasOwn(mobile, field));
-    if (wakes || !deepEqual(value, readField(view, path))) {
-      touched = true;
-      if (deepEqual(value, readField(base, path))) delete mobile[field];
-      else mobile[field] = cloneValue(value);
-    }
-    // A language layer can clear the field, so the block's own value may be
-    // absent: keep it absent rather than cloning `undefined`.
-    writeField(result, path, cloneValue(readField(base, path)));
-  }
-  // A language layer can clear `styles`: an update that only carried the
-  // routed padding then leaves `styles` out, so the cleared parent stays clear.
-  if (
-    (base.styles === undefined || base.styles === null) &&
-    typeof result.styles === "object" &&
-    result.styles !== null &&
-    Object.values(result.styles as Json).every((value) => value === undefined)
-  )
-    delete result.styles;
-  if (touched) result.mobile = Object.keys(mobile).length ? mobile : undefined;
-  return result as Partial<Block>;
 }

@@ -147,8 +147,7 @@ const translations: typeof en = {
     mobile: "モバイル",
   },
   mobileOverrides: {
-    editingHint:
-      "モバイル表示: このパネルで設定した余白、フォントサイズ、配置はスマートフォンにのみ適用されます。",
+    padding: "スマートフォンでの内側の余白",
     resetToDesktop: "デスクトップの値を使用",
     fontSize: "スマートフォンでのフォントサイズ",
     textAlign: "スマートフォンでの配置",

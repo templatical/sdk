@@ -168,8 +168,7 @@ export default {
     mobile: "Mobile",
   },
   mobileOverrides: {
-    editingHint:
-      "Mobile view: padding, font size and alignment set in this panel apply to phones only.",
+    padding: "Padding on phones",
     resetToDesktop: "Use the desktop value",
     fontSize: "Font size on phones",
     textAlign: "Alignment on phones",

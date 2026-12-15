@@ -206,8 +206,7 @@ const pl: typeof en = {
     mobile: "Telefon",
   },
   mobileOverrides: {
-    editingHint:
-      "Widok telefonu: odstęp, rozmiar czcionki i wyrównanie ustawione w tym panelu dotyczą tylko telefonów.",
+    padding: "Odstępy wewnętrzne na telefonie",
     resetToDesktop: "Użyj wartości z komputera",
     fontSize: "Rozmiar czcionki na telefonie",
     textAlign: "Wyrównanie na telefonie",

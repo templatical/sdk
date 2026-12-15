@@ -119,7 +119,6 @@ export {
   applyMobileOverrides,
   mobileDesktopField,
   resolveMobileOverrides,
-  routeMobileUpdate,
 } from "./mobile";
 
 // Social icon glyphs (shared by the editor's inline SVG + the renderer's PNG rasterizer)

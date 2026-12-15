@@ -21,7 +21,6 @@ import {
   deepEqual,
   isLocaleTag,
   localizeBlock,
-  routeMobileUpdate,
   readPath,
   pruneLocaleOrphans,
   withImpliedLocaleDefaults,
@@ -551,30 +550,10 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     }
   }
 
-  /**
-   * The update `updateBlock` applies: in the mobile viewport the panel edits
-   * the block as a phone shows it, so a change to a field a mobile value
-   * replaces goes to `mobile`.
-   */
-  function routedUpdates(
-    block: Block,
-    requested: Partial<Block>,
-  ): Partial<Block> {
-    if (state.viewport !== "mobile") return requested;
-    const locale = activeLocale.value;
-    return routeMobileUpdate(
-      locale
-        ? localizeBlock(block, locale, defaultLocaleOf(state.content))
-        : block,
-      requested,
-    );
-  }
-
-  function canUpdateBlock(blockId: string, requested: Partial<Block>): boolean {
+  function canUpdateBlock(blockId: string, updates: Partial<Block>): boolean {
     if (!canEditLocale()) return false;
     const block = findBlockById(state.content.blocks, blockId);
     if (!block) return false;
-    const updates = routedUpdates(block, requested);
     // `mobile` is shared by every language, so a lock in any language holds it.
     // Checked here so a refused edit never reaches history.
     if ("mobile" in updates && isBlockLocked(blockId, true)) return false;
@@ -625,12 +604,11 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     );
   }
 
-  function updateBlock(blockId: string, requested: Partial<Block>): void {
-    if (!canUpdateBlock(blockId, requested)) return;
+  function updateBlock(blockId: string, updates: Partial<Block>): void {
+    if (!canUpdateBlock(blockId, updates)) return;
     const block = findBlockById(state.content.blocks, blockId);
     if (!block) return;
     const locale = activeLocale.value;
-    const updates = routedUpdates(block, requested);
     if (!locale) {
       if (isBlockLocked(blockId, "children" in updates || "columns" in updates))
         return;

@@ -96,6 +96,9 @@ const inputClass =
 
 <template>
   <FieldRow class="spacing-control" :path="path" :label="label">
+    <template #label-actions>
+      <slot name="label-actions" />
+    </template>
     <div class="tpl:flex tpl:flex-col tpl:items-center tpl:gap-1.5">
       <!-- Top -->
       <div class="tpl:flex tpl:items-center">

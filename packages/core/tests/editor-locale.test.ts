@@ -1463,53 +1463,10 @@ describe("mobile overrides in a language view", () => {
   });
 });
 
-describe("mobile viewport routing with a cleared language styles", () => {
-  it("keeps the language's cleared styles and shares the mobile padding", () => {
-    const { editor } = german();
-    editor.updateBlock("t1", { styles: undefined } as Partial<Block>);
-    expect(
-      (editor.content.value.blocks[0] as Block).l10n?.de?.set?.styles,
-    ).toBeNull();
-    editor.setViewport("mobile");
-    editor.updateBlock("t1", {
-      styles: { padding: { top: 1, right: 2, bottom: 3, left: 4 } },
-    } as Partial<Block>);
-    const block = editor.content.value.blocks[0] as Block;
-    expect(block.l10n?.de?.set?.styles).toBeNull();
-    expect(block.mobile).toEqual({
-      padding: { top: 1, right: 2, bottom: 3, left: 4 },
-    });
-  });
-});
-
-describe("mobile viewport routing", () => {
-  it("writes a changed alignment to mobile and keeps the desktop value", () => {
-    const { editor, history } = setup();
-    editor.setViewport("mobile");
-    editor.updateBlock("t1", { textAlign: "center" } as Partial<Block>);
-    const block = editor.content.value.blocks[0] as Block & {
-      textAlign: string;
-    };
-    expect(block.textAlign).toBe("left");
-    expect(block.mobile).toEqual({ textAlign: "center" });
-    history.undo();
-    expect((editor.content.value.blocks[0] as Block).mobile).toBeUndefined();
-  });
-
-  it("clears a routed mobile value while pruning an orphaned layer path", () => {
+describe("mobile viewport editing", () => {
+  it("edits the block itself in the mobile viewport", () => {
     const { editor } = setup();
-    const stored = editor.content.value.blocks[0] as Block;
-    stored.mobile = { textAlign: "center" };
-    stored.l10n = { de: { text: { missing: "x" } } };
     editor.setViewport("mobile");
-    editor.updateBlock("t1", { textAlign: "left" } as Partial<Block>);
-    const block = editor.content.value.blocks[0] as Block;
-    expect(block.mobile).toBeUndefined();
-    expect(block.l10n).toBeUndefined();
-  });
-
-  it("edits the block itself on the desktop viewport", () => {
-    const { editor } = setup();
     editor.updateBlock("t1", { textAlign: "center" } as Partial<Block>);
     const block = editor.content.value.blocks[0] as Block & {
       textAlign: string;
@@ -1518,23 +1475,15 @@ describe("mobile viewport routing", () => {
     expect(block.mobile).toBeUndefined();
   });
 
-  it("routes against the language view and shares the value", () => {
-    const { editor } = german();
-    editor.setViewport("mobile");
-    editor.updateBlock("im1", {
-      styles: { padding: { top: 1, right: 2, bottom: 3, left: 4 } },
-    } as Partial<Block>);
-    const image = editor.content.value.blocks[1] as Block;
-    expect(image.mobile).toEqual({
-      padding: { top: 1, right: 2, bottom: 3, left: 4 },
-    });
-    expect(image.styles.padding).not.toEqual({
-      top: 1,
-      right: 2,
-      bottom: 3,
-      left: 4,
-    });
-    expect(image.l10n?.de?.set).toBeUndefined();
+  it("clears mobile while pruning an orphaned layer path", () => {
+    const { editor } = setup();
+    const stored = editor.content.value.blocks[0] as Block;
+    stored.mobile = { textAlign: "center" };
+    stored.l10n = { de: { text: { missing: "x" } } };
+    editor.updateBlock("t1", { mobile: undefined });
+    const block = editor.content.value.blocks[0] as Block;
+    expect(block.mobile).toBeUndefined();
+    expect(block.l10n).toBeUndefined();
   });
 });
 
@@ -1569,8 +1518,7 @@ describe("mobile overrides and locks in other languages", () => {
 
   it("refuses a shared mobile change while another language holds the block", () => {
     const editor = lockedInFrench();
-    editor.setViewport("mobile");
-    editor.updateBlock("t1", { textAlign: "center" } as Partial<Block>);
+    editor.updateBlock("t1", { mobile: { textAlign: "center" } });
     expect((editor.content.value.blocks[0] as Block).mobile).toBeUndefined();
   });
 
@@ -1581,8 +1529,6 @@ describe("mobile overrides and locks in other languages", () => {
       setContent: editor.setContent,
     });
     useHistoryInterceptor(editor, history);
-    editor.setViewport("mobile");
-    editor.updateBlock("t1", { textAlign: "center" } as Partial<Block>);
     editor.updateBlock("t1", { mobile: { fontSize: 12 } });
     expect(history.canUndo.value).toBe(false);
     expect((editor.content.value.blocks[0] as Block).mobile).toBeUndefined();
@@ -1612,10 +1558,8 @@ describe("mobile overrides and locks in other languages", () => {
       lockSessionId: "me",
       lockLocale: ref("en"),
     });
-    editor.setViewport("mobile");
-    editor.updateBlock("t1", { textAlign: "center" } as Partial<Block>);
+    editor.updateBlock("t1", { mobile: { textAlign: "center" } });
     expect((editor.content.value.blocks[0] as Block).mobile).toBeUndefined();
-    editor.setViewport("desktop");
     editor.updateBlock("t1", { color: "#ff0000" } as Partial<Block>);
     expect((editor.content.value.blocks[0] as Block & { color?: string }).color).toBe(
       "#ff0000",
@@ -1659,9 +1603,7 @@ describe("mobile overrides and locks in other languages", () => {
     editor.updateBlock("t1", { color: "#ff0000" } as Partial<Block>);
     history.undo();
     expect(history.canRedo.value).toBe(true);
-    editor.setViewport("mobile");
     editor.updateBlock("t1", { mobile: { fontSize: 12 } });
-    editor.updateBlock("t1", { textAlign: "center" } as Partial<Block>);
     expect(history.canRedo.value).toBe(true);
     history.redo();
     expect(
@@ -1678,56 +1620,3 @@ describe("mobile overrides and locks in other languages", () => {
   });
 });
 
-describe("mobile routing around a hero", () => {
-  const PAD9 = { top: 9, right: 9, bottom: 9, left: 9 };
-  function heroEditor() {
-    const content = createDefaultTemplateContent();
-    content.blocks = [
-      {
-        ...createSectionBlock({ id: "s1", columns: "1", children: [[]] }),
-        styles: { padding: { top: 20, right: 20, bottom: 20, left: 20 } },
-        backgroundImage: {
-          url: "https://example.com/hero.jpg",
-          naturalWidth: 1200,
-          naturalHeight: 600,
-        },
-        hero: { height: "image", verticalAlign: "middle" },
-      } as Block,
-    ];
-    const editor = useEditor({ content });
-    editor.setViewport("mobile");
-    return editor;
-  }
-  const section = (editor: ReturnType<typeof heroEditor>) =>
-    editor.content.value.blocks[0] as Block & { hero?: unknown };
-
-  it("ends the same whether hero goes off with the padding or before it", () => {
-    const combined = heroEditor();
-    combined.updateBlock("s1", {
-      hero: undefined,
-      styles: { padding: PAD9 },
-    } as Partial<Block>);
-
-    const sequential = heroEditor();
-    sequential.updateBlock("s1", { hero: undefined } as Partial<Block>);
-    sequential.updateBlock("s1", { styles: { padding: PAD9 } } as Partial<Block>);
-
-    for (const editor of [combined, sequential]) {
-      expect(section(editor).hero).toBeUndefined();
-      expect(section(editor).styles.padding).toEqual({
-        top: 20,
-        right: 20,
-        bottom: 20,
-        left: 20,
-      });
-      expect(section(editor).mobile).toEqual({ padding: PAD9 });
-    }
-  });
-
-  it("edits a hero that stays a hero on its desktop padding", () => {
-    const editor = heroEditor();
-    editor.updateBlock("s1", { styles: { padding: PAD9 } } as Partial<Block>);
-    expect(section(editor).styles.padding).toEqual(PAD9);
-    expect(section(editor).mobile).toBeUndefined();
-  });
-});

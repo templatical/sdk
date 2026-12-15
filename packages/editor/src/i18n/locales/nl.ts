@@ -162,8 +162,7 @@ const nl: typeof en = {
     mobile: "Mobiel",
   },
   mobileOverrides: {
-    editingHint:
-      "Mobiele weergave: opvulling, lettergrootte en uitlijning die je in dit paneel instelt, gelden alleen op telefoons.",
+    padding: "Binnenmarge op telefoons",
     resetToDesktop: "Desktopwaarde gebruiken",
     fontSize: "Lettergrootte op telefoons",
     textAlign: "Uitlijning op telefoons",

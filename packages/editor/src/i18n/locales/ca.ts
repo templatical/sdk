@@ -166,8 +166,7 @@ const ca: typeof en = {
     mobile: "Mòbil",
   },
   mobileOverrides: {
-    editingHint:
-      "Vista mòbil: el farciment, la mida de lletra i l’alineació definits en aquest tauler només s’apliquen als telèfons.",
+    padding: "Farciment als telèfons",
     resetToDesktop: "Fes servir el valor d’escriptori",
     fontSize: "Mida de lletra als telèfons",
     textAlign: "Alineació als telèfons",

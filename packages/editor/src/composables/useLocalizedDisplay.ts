@@ -13,13 +13,13 @@ import type { BaseEditorReturn } from "./useEditorCore";
 
 /**
  * Project display values while leaving the shared tree available to actions:
- * the active language, then, in the mobile viewport, each block's `mobile`
- * values on the fields they replace. Core's `updateBlock` routes edits made
- * against this view back the same way.
+ * the active language, then, on a canvas surface that passes its `viewport`,
+ * each block's `mobile` values on the fields they replace while it shows the
+ * phone. The properties panel passes no viewport: it always edits the
+ * block's own values, and the Mobile section edits `mobile`.
  */
 export function useLocalizedDisplay(
   editor: Pick<BaseEditorReturn, "content" | "activeLocale"> & {
-    state?: { readonly viewport: ViewportSize };
     viewport?: Readonly<Ref<ViewportSize | undefined>>;
   },
 ) {
@@ -41,10 +41,9 @@ export function useLocalizedDisplay(
     const localized = locale
       ? localizeBlock(block, locale, defaultLocaleOf(editor.content.value))
       : block;
-    const viewport = editor.viewport
-      ? editor.viewport.value
-      : editor.state?.viewport;
-    return viewport === "mobile" ? applyMobileOverrides(localized) : localized;
+    return editor.viewport?.value === "mobile"
+      ? applyMobileOverrides(localized)
+      : localized;
   }
   return { content, settings, displayBlock };
 }

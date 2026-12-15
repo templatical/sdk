@@ -166,8 +166,7 @@ const es: typeof en = {
     mobile: "Móvil",
   },
   mobileOverrides: {
-    editingHint:
-      "Vista móvil: el relleno, el tamaño de fuente y la alineación que defina en este panel solo se aplican en teléfonos.",
+    padding: "Relleno en teléfonos",
     resetToDesktop: "Usar el valor de escritorio",
     fontSize: "Tamaño de fuente en teléfonos",
     textAlign: "Alineación en teléfonos",
