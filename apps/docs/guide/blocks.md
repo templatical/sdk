@@ -214,6 +214,8 @@ interface MenuItemData {
 }
 ```
 
+The export lays a menu with two or more items out a second time for classic Outlook on Windows, in a one-row table inside conditional comments, because Outlook ignores the separator's horizontal padding. The separator's cell carries `spacing` as padding. Other clients ignore that table. In Outlook a menu wider than its column wraps inside its cells rather than between items.
+
 ## Table
 
 A data table with optional header row styling.
