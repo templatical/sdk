@@ -48,8 +48,41 @@ import {
   resolve,
   sep,
 } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const SCOPE = "@templatical/";
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+
+/**
+ * The `--before` date for every npm install here: now minus the workspace's
+ * `minimumReleaseAge`. These installs have no lockfile and resolve every range
+ * fresh, so without it they take versions pnpm and Renovate would still hold
+ * back, including one published seconds earlier whose tarball the registry
+ * CDN doesn't serve yet (a 404 mid-install).
+ */
+export function npmReleaseCutoff(
+  workspaceYaml = readFileSync(join(REPO_ROOT, "pnpm-workspace.yaml"), "utf8"),
+  now = Date.now(),
+) {
+  const minutes = Number(
+    /^minimumReleaseAge:\s*(\d+)\s*$/m.exec(workspaceYaml)?.[1],
+  );
+  if (!Number.isFinite(minutes) || minutes <= 0) {
+    throw new Error("pnpm-workspace.yaml sets no positive minimumReleaseAge");
+  }
+  return new Date(now - minutes * 60_000).toISOString();
+}
+
+/** `npm install` with the release-age cutoff; every install goes through it. */
+export function npmInstallCommand(flags = []) {
+  return [
+    "npm install",
+    ...flags,
+    "--no-fund",
+    "--no-audit",
+    `--before=${npmReleaseCutoff()}`,
+  ].join(" ");
+}
 
 /**
  * `@templatical/import-beefree` -> `IMPORT_BEEFREE_TARBALL_PLACEHOLDER`.
@@ -350,7 +383,7 @@ export function materializeExample({
     join(consumerDir, "package.json"),
     `${JSON.stringify(withTarballs(exampleManifest, tarballs, transitive), null, 2)}\n`,
   );
-  run(`npm install --no-fund --no-audit`, { cwd: consumerDir }, log);
+  run(npmInstallCommand(), { cwd: consumerDir }, log);
   return { closure, transitive, consumerDir };
 }
 
@@ -429,11 +462,11 @@ export function installConsumer({
   log = () => {},
 }) {
   if (!omitOptional) {
-    run("npm install --no-fund --no-audit", { cwd: consumerDir }, log);
+    run(npmInstallCommand(), { cwd: consumerDir }, log);
     return;
   }
   run(
-    "npm install --omit=optional --omit=dev --no-fund --no-audit",
+    npmInstallCommand(["--omit=optional", "--omit=dev"]),
     { cwd: consumerDir },
     log,
   );
@@ -453,7 +486,7 @@ export function installConsumer({
   );
   // Vite needs Rollup's native optional package even while the SDK's optional
   // quality dependency is absent. This install contains build tools only.
-  run("npm install --no-fund --no-audit", { cwd: toolsDir }, log);
+  run(npmInstallCommand(), { cwd: toolsDir }, log);
   for (const name of Object.keys(manifest.devDependencies ?? {})) {
     const target = join(consumerDir, "node_modules", name);
     mkdirSync(dirname(target), { recursive: true });
