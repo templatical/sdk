@@ -20,6 +20,7 @@ import {
   isWrapper,
   resolveContentDirection,
   resolveLocale,
+  resolveFontStack,
 } from "@templatical/types";
 import { RenderContext, DEFAULT_SOCIAL_ICONS_BASE_URL } from "./render-context";
 import type { BlockRendererMap } from "./render-context";
@@ -225,6 +226,10 @@ export async function renderToMjml(
   );
 
   const contentDirection = resolveContentDirection(toRender.settings);
+  const fontFamily = resolveFontStack(toRender.settings.fontFamily, {
+    customFonts,
+    defaultFallback: defaultFallbackFont,
+  });
 
   const renderContext = new RenderContext(
     toRender.settings.width,
@@ -235,12 +240,16 @@ export async function renderToMjml(
     socialIconsBaseUrl,
     options?.blockRenderers ?? {},
     contentDirection,
+    undefined,
+    {
+      fontFamily,
+      ...(toRender.settings.textColor
+        ? { color: toRender.settings.textColor }
+        : {}),
+    },
   );
 
   const blocks = filterHtmlBlocks(toRender.blocks, allowHtmlBlocks);
-  const fontFamily = renderContext.resolveFontFamily(
-    toRender.settings.fontFamily,
-  );
   // MJML copies the body colour into compiled HTML styles. Markup in a colour
   // has no valid CSS meaning and must not survive into that output.
   const backgroundColor = /[<>]/.test(toRender.settings.backgroundColor)
@@ -676,4 +685,8 @@ export {
   renderUnrenderableBlock,
   UNRENDERABLE_MARKER_PREFIX,
 } from "./unrenderable";
-export type { BlockRenderer, BlockRendererMap } from "./render-context";
+export type {
+  BlockRenderer,
+  BlockRendererMap,
+  DocumentTextDefaults,
+} from "./render-context";
