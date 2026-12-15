@@ -37,17 +37,25 @@ const { t } = useI18n();
 const controlId = `tpl-mobile-${generateId()}`;
 const actionClass = ghostBtnClass.replace("tpl:text-sm", "tpl:text-xs");
 
+const hiddenOnMobile = computed(() => props.block.visibility?.mobile === false);
+const hero = computed(
+  () => isSection(props.block) && resolveHero(props.block)?.applied === true,
+);
 // A hero's padding sizes the hero box, so it takes no mobile padding. A block
 // hidden on mobile shows nothing on phones, so it gets no section.
 const fields = computed<(keyof MobileOverrides)[]>(() => {
-  if (props.block.visibility?.mobile === false) return [];
-  const hero =
-    isSection(props.block) && resolveHero(props.block)?.applied === true;
+  if (hiddenOnMobile.value) return [];
   return mobileOverrideFields(props.block.type).filter(
-    (field) => !(hero && field === "padding"),
+    (field) => !(hero.value && field === "padding"),
   );
 });
 const mobile = computed<MobileOverrides>(() => props.block.mobile ?? {});
+// Padding stored before hero mode was turned on renders nowhere, and the lint
+// rule asks to remove it: keep a reset for it, without the editor.
+const heroPadding = computed(
+  () =>
+    !hiddenOnMobile.value && hero.value && mobile.value.padding !== undefined,
+);
 const open = ref(Object.keys(mobile.value).length > 0);
 
 const ZERO: SpacingValue = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -84,13 +92,38 @@ function onFontSize(event: Event): void {
 
 <template>
   <CollapsibleSection
-    v-if="fields.length > 0"
+    v-if="fields.length > 0 || heroPadding"
     :title="t.viewport.mobile"
     :open="open"
     header-test-id="block-settings-mobile"
     @toggle="open = !open"
   >
     <div data-testid="mobile-settings">
+      <div
+        v-if="heroPadding"
+        class="tpl:mb-3.5 tpl:flex tpl:items-center tpl:justify-between tpl:gap-1 tpl:last:mb-0"
+        data-mobile-field="hero-padding"
+      >
+        <div class="tpl:flex tpl:items-center tpl:gap-1.5">
+          <span
+            class="tpl:block tpl:text-xs tpl:font-medium tpl:text-[var(--tpl-text-muted)]"
+            >{{ t.mobileOverrides.padding }}</span
+          >
+          <span data-testid="field-mobile-pill" :class="chromePillClass">{{
+            t.viewport.mobile
+          }}</span>
+        </div>
+        <button
+          type="button"
+          data-testid="field-mobile-reset"
+          :aria-label="t.mobileOverrides.resetToDesktop"
+          :title="t.mobileOverrides.resetToDesktop"
+          :class="[actionClass, 'tpl:p-1']"
+          @click="write('padding', undefined)"
+        >
+          <RotateCcw :size="12" aria-hidden="true" />
+        </button>
+      </div>
       <div
         v-for="field in fields"
         :key="field"

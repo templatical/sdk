@@ -293,6 +293,24 @@ describe("Mobile settings section", () => {
     ).toEqual(["padding"]);
   });
 
+  it("keeps only a reset for padding stored before hero mode", async () => {
+    const { wrapper, editor } = await open((base) => {
+      heroAndPlain(base);
+      (base.blocks[0] as Block).mobile = { padding: PAD };
+    });
+    editor.selectBlock("hero");
+    await settle();
+    const row = wrapper.get('[data-mobile-field="hero-padding"]');
+    expect(row.find('input[aria-label="Top"]').exists()).toBe(false);
+    expect(wrapper.find('[data-mobile-field="padding"]').exists()).toBe(false);
+    await row.get('[data-testid="field-mobile-reset"]').trigger("click");
+    await settle();
+    expect(stored(editor, "hero").mobile).toBeUndefined();
+    expect(wrapper.find('[data-testid="block-settings-mobile"]').exists()).toBe(
+      false,
+    );
+  });
+
   it("offers no section for a block hidden on mobile", async () => {
     const { wrapper, editor } = await open((base) => {
       (base.blocks[0] as Block).visibility = { desktop: true, mobile: false };
