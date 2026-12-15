@@ -119,7 +119,12 @@ describe("omitted consumer installation", () => {
         devDependencies: { "@oi224/tool": tool },
       };
       writeFileSync(join(app, "package.json"), JSON.stringify(manifest));
-      installConsumer({ consumerDir: app, manifest, omitOptional: true });
+      installConsumer({
+        repoRoot: REPO_ROOT,
+        consumerDir: app,
+        manifest,
+        omitOptional: true,
+      });
       expect(existsSync(join(app, "node_modules/@oi224/quality"))).toBe(false);
       expect(existsSync(join(app, "node_modules/@oi224/editor/index.js"))).toBe(
         true,
@@ -999,7 +1004,7 @@ describe("npm installs wait out the release-age window", () => {
     const yaml = readFileSync(join(REPO_ROOT, "pnpm-workspace.yaml"), "utf8");
     const minutes = Number(/^minimumReleaseAge:\s*(\d+)\s*$/m.exec(yaml)?.[1]);
     expect(minutes).toBe(4320);
-    expect(npmReleaseCutoff(undefined, NOW)).toBe(
+    expect(npmReleaseCutoff(yaml, NOW)).toBe(
       new Date(NOW - minutes * 60_000).toISOString(),
     );
   });
@@ -1014,9 +1019,28 @@ describe("npm installs wait out the release-age window", () => {
   });
 
   it("builds the install command with its flags and the cutoff", () => {
-    expect(npmInstallCommand(["--omit=dev"])).toMatch(
+    expect(npmInstallCommand(REPO_ROOT, ["--omit=dev"])).toMatch(
       /^npm install --omit=dev --no-fund --no-audit --before=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
     );
+  });
+
+  it("reads the release age of the checkout it is given, not the cwd", () => {
+    const root = mkdtempSync(join(tmpdir(), "tpl-release-age-"));
+    try {
+      writeFileSync(
+        join(root, "pnpm-workspace.yaml"),
+        "minimumReleaseAge: 1440\n",
+      );
+      const before = Date.now();
+      const cutoff = Date.parse(
+        npmInstallCommand(root).match(/--before=(\S+)$/)?.[1] ?? "",
+      );
+      const day = 86_400_000;
+      expect(cutoff).toBeGreaterThanOrEqual(before - day);
+      expect(cutoff).toBeLessThanOrEqual(Date.now() - day);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("stays loadable by Playwright's CommonJS config transform", () => {

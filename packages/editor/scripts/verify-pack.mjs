@@ -136,7 +136,7 @@ try {
   );
 
   logStep("npm install (default optional dependencies included)");
-  execSync(npmInstallCommand(), {
+  execSync(npmInstallCommand(repoRoot), {
     cwd: consumerDir,
     stdio: "inherit",
   });
