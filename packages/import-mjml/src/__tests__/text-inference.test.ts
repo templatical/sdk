@@ -930,6 +930,21 @@ describe("menu inference", () => {
     expect(result.block?.type).toBe("paragraph");
   });
 
+  it.each([
+    ["font-weight: bold", true],
+    ["font-weight: 700", true],
+    ["font-weight: bold !important; font-weight: normal", true],
+    ["--font-weight: bold; font-weight: normal", false],
+    ["font-weight: bold; font-weight: normal", false],
+    ["font-weight: normal", false],
+  ])("reads a menu item styled %s as bold: %s", (style, bold) => {
+    const { result } = convert(
+      `<a href="/" style="${style}">Home</a><span>|</span><a href="/b">Blog</a>`,
+    );
+    expect(result.block?.type).toBe("menu");
+    expect((result.block as MenuBlock).items[0].bold).toBe(bold);
+  });
+
   it("keeps an Outlook conditional that holds content as paragraph content", () => {
     const input =
       '<div style="mso-line-height-alt:24px"><a href="/">Home</a>' +

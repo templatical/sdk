@@ -423,6 +423,25 @@ function isOutlookConditional(node: AnyNode): boolean {
 }
 
 /**
+ * Whether a style attribute's effective `font-weight` is bold: the last
+ * declaration of that exact property wins, unless an earlier one is
+ * `!important`.
+ */
+function isBoldStyle(style: string | undefined): boolean {
+  let weight: string | undefined;
+  let important = false;
+  for (const [, name, raw] of styleDeclarations(style)) {
+    if (name.trim().toLowerCase() !== "font-weight") continue;
+    const isImportant = /!\s*important\s*$/i.test(raw);
+    const value = raw.replace(/!\s*important\s*$/i, "").trim();
+    if (!value || (important && !isImportant)) continue;
+    weight = value.toLowerCase();
+    important = isImportant;
+  }
+  return weight !== undefined && /^(?:bold|bolder|[6-9]00)$/.test(weight);
+}
+
+/**
  * A menu is top-level anchors with optional `<span>` separators between them —
  * exactly what `renderers/menu.ts` emits, and deliberately not matched when a
  * `<p>` wrapper is present (that is a paragraph containing links).
@@ -502,9 +521,7 @@ function convertMenu(
         url: $a.attr("href") ?? "",
         openInNewTab: ($a.attr("target") ?? "").toLowerCase() === "_blank",
         // menu.ts writes bold as a style; hand-written MJML may use a tag.
-        bold:
-          $a.find("strong, b").length > 0 ||
-          /font-weight\s*:\s*(?:bold|[6-9]00)\b/i.test($a.attr("style") ?? ""),
+        bold: $a.find("strong, b").length > 0 || isBoldStyle($a.attr("style")),
         underline: ($a.attr("style") ?? "").includes("underline"),
         ...(itemColor ? { color: itemColor } : {}),
       };
