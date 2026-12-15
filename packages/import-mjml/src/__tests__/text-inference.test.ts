@@ -930,6 +930,16 @@ describe("menu inference", () => {
     expect(result.block?.type).toBe("paragraph");
   });
 
+  it("keeps an Outlook conditional that holds content as paragraph content", () => {
+    const input =
+      '<div style="mso-line-height-alt:24px"><a href="/">Home</a>' +
+      "<!--[if mso]><p>Outlook notice</p><![endif]-->" +
+      '<span>|</span><a href="/shop">Shop</a></div>';
+    const { result } = convert(input);
+    expect(result.block?.type).toBe("paragraph");
+    expect((result.block as ParagraphBlock).content).toBe(input);
+  });
+
   it("reads a top-level menu with an adjacent comment", () => {
     const { result } = convert('<!-- note --><a href="/">Home</a>');
     expect(result.block?.type).toBe("menu");

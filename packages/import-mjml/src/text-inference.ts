@@ -412,8 +412,14 @@ function spanBetweenLinks(kids: AnyNode[], index: number): boolean {
  * (a table, for classic Outlook's gaps). They carry nothing the inline markup
  * doesn't, so the rendered-menu check reads past them.
  */
+// The renderer's Word-only menu fragments: the table opening, a switch to the
+// next cell, and the table closing. A conditional comment holding anything else
+// (an Outlook notice) is content, so the text stays a paragraph.
+const OUTLOOK_MENU_FRAGMENT =
+  /^\[if mso\]>(?:<table role="presentation"[^<>]*><tr><td style="[^"<>]*">|<\/td><td style="[^"<>]*">|<\/td><\/tr><\/table>)<!\[endif\]$/;
+
 function isOutlookConditional(node: AnyNode): boolean {
-  return isComment(node) && /^\[if mso\]>[\s\S]*<!\[endif\]$/.test(node.data);
+  return isComment(node) && OUTLOOK_MENU_FRAGMENT.test(node.data);
 }
 
 /**
