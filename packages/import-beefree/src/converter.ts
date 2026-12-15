@@ -526,21 +526,37 @@ interface RowFrame {
 /**
  * Row chrome the section can hold. The container colour and image are the
  * band outside the content box (`wrapper`, viewport-wide); the section fill
- * stays the content colour the caller already chose. A container colour the
- * same as the section fill is not repeated on the wrapper. A column border
- * already chosen for the section wins over the row border.
+ * stays the content colour the caller already chose. The section fill covers
+ * only the content box, so a band the same colour as that fill still paints
+ * the margins whenever the page around the section is another colour. A band
+ * the colour of both the fill and the page adds nothing and is left off. On a
+ * row with a content image, a band matching the fill is left off with a
+ * warning: Outlook on Windows paints the wrapper colour over the section's
+ * image. A column border already chosen for the section wins over the row
+ * border.
  */
 function rowFrame(
   row: BeeFreeeRow,
   sectionBackground: string,
+  pageBackground: string,
   columnBorderValue: BorderValue | undefined,
   applyStack: boolean,
   warnings: string[],
   bandImage?: BackgroundImage,
+  contentImage?: BackgroundImage,
 ): RowFrame {
   const visibility = rowVisibility(row);
   const band = parseColor(row.container?.style?.["background-color"]);
-  const bandColor = band && band !== sectionBackground ? band : undefined;
+  const matchesFill = band !== "" && band === sectionBackground;
+  let bandColor: string | undefined = band || undefined;
+  if (matchesFill && band === pageBackground) {
+    bandColor = undefined;
+  } else if (matchesFill && contentImage) {
+    bandColor = undefined;
+    warnings.push(
+      `Row band colour ${band} was dropped: Outlook on Windows paints a band colour over the row's background image, so the margins outside the content show the page background.`,
+    );
+  }
   const wrapper: SectionWrapper | undefined =
     bandColor || bandImage
       ? {
@@ -811,10 +827,12 @@ function processRow(
       const frame = rowFrame(
         row,
         backgroundColor,
+        settings.backgroundColor,
         columnBorder(column.style),
         false,
         warnings,
         images.band,
+        backgroundImage,
       );
       // A background, a border, padding or row chrome can't survive on bare modules.
       if (
@@ -857,7 +875,16 @@ function processRow(
       blocks.push(...converted);
     }
     warnIfColumnBoxDropped(columns, warnings);
-    const frame = rowFrame(row, rowBg, undefined, false, warnings, images.band);
+    const frame = rowFrame(
+      row,
+      rowBg,
+      settings.backgroundColor,
+      undefined,
+      false,
+      warnings,
+      images.band,
+      backgroundImage,
+    );
     if (
       rowBg ||
       backgroundImage ||
@@ -885,7 +912,16 @@ function processRow(
   // MJML lays the columns out inside the section's side padding.
   const innerWidth = settings.width - rowPadding.left - rowPadding.right;
   const widths = columnPixels(resolved, innerWidth);
-  const frame = rowFrame(row, rowBg, undefined, true, warnings, images.band);
+  const frame = rowFrame(
+    row,
+    rowBg,
+    settings.backgroundColor,
+    undefined,
+    true,
+    warnings,
+    images.band,
+    backgroundImage,
+  );
   const promoted = promotedColumnBorder(columns, frame.border);
   if (promoted) {
     const border = {} as BorderValue;

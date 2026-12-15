@@ -3015,14 +3015,69 @@ describe("convertBeeFreeTemplate", () => {
       });
     });
 
-    it("omits the band when it is the same colour as the section fill", () => {
-      const { section } = sectionOf({
-        container: { style: { "background-color": "#abcdef" } },
-        content: { style: { "background-color": "#abcdef" } },
+    it("keeps a band the same colour as the section fill when the page differs", () => {
+      // A black ticket on a light page: the section fill covers only the
+      // content box, so the band paints the margins either side of it.
+      const { section, content } = sectionOf({
+        container: { style: { "background-color": "#000000" } },
+        content: { style: { "background-color": "#000000" } },
         columns: [{ "grid-columns": 12, modules: [text()] }],
       });
 
-      expect(section.styles.backgroundColor).toBe("#abcdef");
+      expect(content.settings.backgroundColor).toBe("#f1f2f7");
+      expect(section.styles.backgroundColor).toBe("#000000");
+      expect(section.wrapper).toEqual({
+        backgroundColor: "#000000",
+        fullWidth: true,
+      });
+    });
+
+    it("keeps that band on a multi-column section too", () => {
+      const { section } = sectionOf({
+        container: { style: { "background-color": "#000000" } },
+        content: { style: { "background-color": "#000000" } },
+        columns: [
+          { "grid-columns": 6, modules: [text()] },
+          { "grid-columns": 6, modules: [text()] },
+        ],
+      });
+
+      expect(section.columns).toBe("2");
+      expect(section.wrapper).toEqual({
+        backgroundColor: "#000000",
+        fullWidth: true,
+      });
+    });
+
+    it("leaves the matching band off a row with a content image, with a warning", () => {
+      // Outlook on Windows paints a wrapper colour over the section's image.
+      const { section, report } = sectionOf({
+        container: { style: { "background-color": "#000000" } },
+        content: {
+          style: {
+            "background-color": "#000000",
+            "background-image": "url('https://example.com/hero.png')",
+          },
+        },
+        columns: [{ "grid-columns": 12, modules: [text()] }],
+      });
+
+      expect(section.backgroundImage?.url).toBe("https://example.com/hero.png");
+      expect(section.styles.backgroundColor).toBe("#000000");
+      expect(section.wrapper).toBeUndefined();
+      expect(report.warnings).toContain(
+        "Row band colour #000000 was dropped: Outlook on Windows paints a band colour over the row's background image, so the margins outside the content show the page background.",
+      );
+    });
+
+    it("omits a band the colour of both the section fill and the page", () => {
+      const { section } = sectionOf({
+        container: { style: { "background-color": "#F1F2F7" } },
+        content: { style: { "background-color": "#f1f2f7" } },
+        columns: [{ "grid-columns": 12, modules: [text()] }],
+      });
+
+      expect(section.styles.backgroundColor).toBe("#f1f2f7");
       expect(section.wrapper).toBeUndefined();
     });
 
