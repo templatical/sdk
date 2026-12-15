@@ -425,7 +425,8 @@ function isOutlookConditional(node: AnyNode): boolean {
 /**
  * Whether a style attribute's effective `font-weight` is bold: the last
  * declaration of that exact property wins, unless an earlier one is
- * `!important`.
+ * `!important`. An invalid value is dropped first, as CSS drops it before the
+ * cascade.
  */
 function isBoldStyle(style: string | undefined): boolean {
   let weight: string | undefined;
@@ -434,11 +435,25 @@ function isBoldStyle(style: string | undefined): boolean {
     if (name.trim().toLowerCase() !== "font-weight") continue;
     const isImportant = /!\s*important\s*$/i.test(raw);
     const value = raw.replace(/!\s*important\s*$/i, "").trim();
-    if (!value || (important && !isImportant)) continue;
+    if (!isFontWeight(value) || (important && !isImportant)) continue;
     weight = value.toLowerCase();
     important = isImportant;
   }
-  return weight !== undefined && /^(?:bold|bolder|[6-9]00)$/.test(weight);
+  if (weight === undefined) return false;
+  return /^(?:bold|bolder)$/.test(weight) || Number(weight) >= 600;
+}
+
+function isFontWeight(value: string): boolean {
+  if (
+    /^(?:normal|bold|bolder|lighter|inherit|initial|unset|revert|revert-layer)$/i.test(
+      value,
+    )
+  ) {
+    return true;
+  }
+  if (!/^\d+(?:\.\d+)?$/.test(value)) return false;
+  const n = Number(value);
+  return n >= 1 && n <= 1000;
 }
 
 /**
