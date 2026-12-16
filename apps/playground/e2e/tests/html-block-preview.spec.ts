@@ -76,23 +76,24 @@ test("HTML preview includes default paragraph margins after shrinking", async ({
   await expect
     .poll(() => frame.evaluate((el) => el.getBoundingClientRect().height))
     .toBe(140);
-  await content.fill("<p>Visible</p>");
+  await content.fill("<p>Short content</p>");
+  // One poll, one settled state: the replacement document is loaded, the frame
+  // is sized to it (paragraph bottom plus its margin, so not the reset height),
+  // and it has shrunk below the previous 140px.
   await expect
     .poll(() =>
       frame.evaluate((el) => {
         const iframe = el as HTMLIFrameElement;
         const paragraph = iframe.contentDocument?.querySelector("p");
-        if (!paragraph) return false;
+        if (paragraph?.textContent !== "Short content") return false;
         const bottom =
           paragraph.getBoundingClientRect().bottom +
           parseFloat(
             iframe.contentWindow!.getComputedStyle(paragraph).marginBottom,
           );
-        return iframe.getBoundingClientRect().height >= bottom;
+        const height = iframe.getBoundingClientRect().height;
+        return height < 140 && height >= bottom && height - bottom <= 1;
       }),
     )
     .toBe(true);
-  await expect
-    .poll(() => frame.evaluate((el) => el.getBoundingClientRect().height))
-    .toBeLessThan(140);
 });
