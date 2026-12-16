@@ -126,7 +126,7 @@ Unlayer content types map to Templatical equivalents:
 
 Unknown content types are converted to HTML blocks as a fallback.
 
-`hideDesktop` and `hideMobile` on a content block or a row map to `Block.visibility` (`{ desktop: false, mobile: true }` / `{ desktop: true, mobile: false }`). A Lexical link whose URL fails the editor's link check (`javascript:`, for example) keeps its text without the link, and its entry is `approximated` with a warning naming the URL. An ordered list keeps its `start` number.
+Device hiding on a content block or a row maps to `Block.visibility` (`{ desktop: false, mobile: true }` / `{ desktop: true, mobile: false }`). The importer reads `values._override.mobile.hideMobile` and `values._override.desktop.hideDesktop`, where current designs keep them. A top-level `hideMobile` counts only when the design's `schemaVersion` is below 3 or missing, and a top-level `hideDesktop` only below 9 or missing, matching when Unlayer's editor moves them into `_override`; in a newer design the editor ignores them too. Tablet hiding (`_override.tablet.hideTablet`) and column hiding are dropped with one warning each: Templatical has no tablet view and no per-column visibility. A content block hidden on tablets that would be `converted` is `approximated` instead, with a note; an HTML fallback keeps `html-fallback` and gets the note, and a skipped form gets neither. A Lexical link whose URL fails the editor's link check (`javascript:`, for example) keeps its text without the link, and its entry is `approximated` with a warning naming the URL. An ordered list keeps its `start` number.
 
 ### Image width {#image-width}
 

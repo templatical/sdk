@@ -85,6 +85,11 @@ export interface ContentContext {
    * its own inherits. Defaults to `FALLBACK_TEXT_COLOR`.
    */
   textColor?: string;
+  /**
+   * The design's `schemaVersion`, which decides whether a top-level hide flag
+   * still applies. Missing means an old design, where it does.
+   */
+  schemaVersion?: number;
 }
 
 type Align = "left" | "center" | "right";
@@ -135,22 +140,66 @@ function toLineStyle(
   return fallback;
 }
 
+/** The `schemaVersion` from which Unlayer moved each top-level hide flag into `_override`. */
+const HIDE_MOBILE_MOVED_AT = 3;
+const HIDE_DESKTOP_MOVED_AT = 9;
+
+/** `values._override[device][key]`, when it is a boolean. */
+export function deviceOverride(
+  values: object,
+  device: string,
+  key: string,
+): boolean | undefined {
+  const override = (values as { _override?: unknown })._override;
+  if (typeof override !== "object" || override === null) return undefined;
+  const settings = (override as Record<string, unknown>)[device];
+  if (typeof settings !== "object" || settings === null) return undefined;
+  const value = (settings as Record<string, unknown>)[key];
+  return typeof value === "boolean" ? value : undefined;
+}
+
 /**
- * Unlayer's hide flags, as `Block.visibility`. Both unset or false leaves it
- * unset, which shows the block on desktop and mobile.
+ * A device hide flag. Current designs keep it in `_override`; Unlayer's
+ * editor only moves a top-level flag there for designs older than the
+ * version that introduced it, and a later top-level flag hides nothing.
  */
-export function visibilityFrom(values: {
-  hideDesktop?: unknown;
-  hideMobile?: unknown;
-}): Block["visibility"] | undefined {
-  const hideMobile = values.hideMobile === true;
-  const hideDesktop = values.hideDesktop === true;
+function hidesOn(
+  values: Record<string, unknown>,
+  device: "mobile" | "desktop",
+  schemaVersion: number | undefined,
+): boolean {
+  const key = device === "mobile" ? "hideMobile" : "hideDesktop";
+  const override = deviceOverride(values, device, key);
+  if (override !== undefined) return override;
+  const movedAt =
+    device === "mobile" ? HIDE_MOBILE_MOVED_AT : HIDE_DESKTOP_MOVED_AT;
+  return (
+    values[key] === true &&
+    (typeof schemaVersion !== "number" || !(schemaVersion >= movedAt))
+  );
+}
+
+/**
+ * Unlayer's device hide flags, as `Block.visibility`. Visible on both leaves
+ * it unset, which shows the block on desktop and mobile. Tablet hiding has no
+ * equivalent; the converter warns about it.
+ */
+export function visibilityFrom(
+  values: Record<string, unknown>,
+  schemaVersion?: number,
+): Block["visibility"] | undefined {
+  const hideMobile = hidesOn(values, "mobile", schemaVersion);
+  const hideDesktop = hidesOn(values, "desktop", schemaVersion);
   if (!hideMobile && !hideDesktop) return undefined;
   return { desktop: !hideDesktop, mobile: !hideMobile };
 }
 
-function withVisibility(block: Block, values: UnlayerContentValues): Block {
-  const visibility = visibilityFrom(values);
+function withVisibility(
+  block: Block,
+  values: UnlayerContentValues,
+  schemaVersion?: number,
+): Block {
+  const visibility = visibilityFrom(values, schemaVersion);
   if (visibility) block.visibility = visibility;
   return block;
 }
@@ -838,6 +887,7 @@ function convertContentBase(
       const block = withVisibility(
         convertText(values, textColor, droppedUrls),
         values,
+        context.schemaVersion,
       );
       const hidden = hiddenColorNote(
         values.color,
@@ -858,13 +908,17 @@ function convertContentBase(
     }
     case "heading":
       return {
-        block: withVisibility(convertHeading(values), values),
+        block: withVisibility(
+          convertHeading(values),
+          values,
+          context.schemaVersion,
+        ),
         entry: headingEntry(type, values),
       };
     case "image": {
       const { block, notes } = convertImage(values, columnWidth);
       return {
-        block: withVisibility(block, values),
+        block: withVisibility(block, values, context.schemaVersion),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "image",
@@ -876,7 +930,7 @@ function convertContentBase(
     case "button": {
       const { block, notes } = convertButton(values);
       return {
-        block: withVisibility(block, values),
+        block: withVisibility(block, values, context.schemaVersion),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "button",
@@ -889,7 +943,11 @@ function convertContentBase(
       const height = undrawnDividerHeight(values);
       if (height !== undefined) {
         return {
-          block: withVisibility(convertUndrawnDivider(height), values),
+          block: withVisibility(
+            convertUndrawnDivider(height),
+            values,
+            context.schemaVersion,
+          ),
           entry: {
             unlayerContentType: type,
             templaticalBlockType: "spacer",
@@ -900,7 +958,7 @@ function convertContentBase(
       }
       const { block, notes } = convertDivider(values, columnWidth);
       return {
-        block: withVisibility(block, values),
+        block: withVisibility(block, values, context.schemaVersion),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "divider",
@@ -911,7 +969,11 @@ function convertContentBase(
     }
     case "spacer":
       return {
-        block: withVisibility(convertSpacer(values), values),
+        block: withVisibility(
+          convertSpacer(values),
+          values,
+          context.schemaVersion,
+        ),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "spacer",
@@ -920,7 +982,11 @@ function convertContentBase(
       };
     case "html":
       return {
-        block: withVisibility(convertHtml(values), values),
+        block: withVisibility(
+          convertHtml(values),
+          values,
+          context.schemaVersion,
+        ),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "html",
@@ -929,7 +995,11 @@ function convertContentBase(
       };
     case "menu":
       return {
-        block: withVisibility(convertMenu(values), values),
+        block: withVisibility(
+          convertMenu(values),
+          values,
+          context.schemaVersion,
+        ),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "menu",
@@ -939,7 +1009,11 @@ function convertContentBase(
       };
     case "social":
       return {
-        block: withVisibility(convertSocial(values, warnings), values),
+        block: withVisibility(
+          convertSocial(values, warnings),
+          values,
+          context.schemaVersion,
+        ),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "social",
@@ -948,7 +1022,11 @@ function convertContentBase(
       };
     case "video":
       return {
-        block: withVisibility(convertVideo(values), values),
+        block: withVisibility(
+          convertVideo(values),
+          values,
+          context.schemaVersion,
+        ),
         entry: {
           unlayerContentType: type,
           templaticalBlockType: "video",
@@ -963,6 +1041,7 @@ function convertContentBase(
             "Unlayer timer block: rebuild manually in Templatical",
           ),
           values,
+          context.schemaVersion,
         ),
         entry: {
           unlayerContentType: type,
@@ -979,6 +1058,7 @@ function convertContentBase(
             `Unsupported Unlayer content type: ${type}`,
           ),
           values,
+          context.schemaVersion,
         ),
         entry: {
           unlayerContentType: type,
@@ -1088,6 +1168,15 @@ export function convertContent(
   }
   const result = convertContentBase(content, warnings, context);
   const { block } = result;
+  // Templatical has no tablet view, so a block hidden on tablets shows there.
+  if (deviceOverride(content.values ?? {}, "tablet", "hideTablet") === true) {
+    if (result.entry.status === "converted")
+      result.entry.status = "approximated";
+    const note = "Tablet hiding was dropped; the block shows on tablets.";
+    result.entry.note = result.entry.note
+      ? `${result.entry.note} ${note}`
+      : note;
+  }
   const languages = content.values?._languages as
     Record<string, unknown> | undefined;
   for (const [code, raw] of Object.entries(languages ?? {})) {
