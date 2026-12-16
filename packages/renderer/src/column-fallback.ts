@@ -11,10 +11,11 @@
  * whole pixels. An inlined rule writes that width as the column's
  * `max-width`, so without `<style>` the full-width columns cap at their
  * desktop widths and sit side by side where they fit, and stack at those
- * widths on a narrow screen. A `max-width:479px` media rule lifts the cap
- * below MJML's 480px breakpoint, so a client with `<style>` stacks at full
- * width as before. Outlook on Windows lays columns out with MJML's
- * conditional tables and ignores both.
+ * widths on a narrow screen. A rule in the kept `<style>` lifts the cap at
+ * every width, so a client that reads `<style>` lays columns out exactly as
+ * MJML does without it (the floored cap would otherwise leave up to a pixel
+ * of slack per column on desktop). Outlook on Windows lays columns out with
+ * MJML's conditional tables and ignores both.
  *
  * Widths are floored, so the columns' caps never add up to more than the
  * section's box and the last column never wraps.
@@ -35,7 +36,7 @@ const COLUMN_CLASS_ATTR = /\bcss-class="tpl-col-(\d+)"/g;
 export interface ColumnWidthRules {
   /** Rules for the inlined `<mj-style>`: one `max-width` per width. */
   inline: string;
-  /** The media rule for the kept `<mj-style>` that lifts every cap. */
+  /** The rule for the kept `<mj-style>` that lifts every cap. */
   reset: string;
 }
 
@@ -53,8 +54,6 @@ export function columnWidthRules(body: string): ColumnWidthRules {
     .map((px) => `.${columnWidthClass(px)} { max-width: ${px}px; }`)
     .join("\n      ");
   const selectors = widths.map((px) => `.${columnWidthClass(px)}`).join(", ");
-  const reset = `@media only screen and (max-width: 479px) {
-        ${selectors} { max-width: 100% !important; }
-      }`;
+  const reset = `${selectors} { max-width: 100% !important; }`;
   return { inline, reset };
 }

@@ -117,20 +117,26 @@ describe("column widths without <style>", () => {
     expect(caps.reduce((sum, cap) => sum + cap, 0)).toBeLessThanOrEqual(box);
   });
 
-  it("lifts the caps below 480px for clients with <style>", async () => {
+  it("lifts the caps at every width for clients with <style>", async () => {
     const { mjml, html } = await compile(
       template(section("2"), section("3")),
     );
-    const reset = styles(html).match(
-      /@media only screen and \(max-width: ?479px\) \{\s*([^{]+)\{\s*max-width: ?100% !important;?\s*\}/,
+    const css = styles(html);
+    const reset = css.match(
+      /(\.tpl-col-\d+(?:,\s*\.tpl-col-\d+)*)\s*\{\s*max-width:\s*100%\s*!important;?\s*\}/,
     );
-    expect(reset?.[1].trim().split(/,\s*/).sort()).toEqual(
+    expect(reset?.[1].split(/,\s*/).sort()).toEqual(
       [...new Set(columnCaps(html))]
         .map((cap) => `.tpl-col-${cap}`)
         .sort(),
     );
+    // Outside any media query: a client that reads <style> never sees a cap.
+    const before = css.slice(0, css.indexOf(reset![0]));
+    const opened = (before.match(/\{/g) ?? []).length;
+    const closed = (before.match(/\}/g) ?? []).length;
+    expect(opened).toBe(closed);
     // The cap itself lives only inline: `<style>` keeps MJML's own widths.
-    expect(styles(html)).not.toMatch(/\.tpl-col-\d+\s*\{\s*max-width:\s*\d+px/);
+    expect(css).not.toMatch(/\.tpl-col-\d+\s*\{\s*max-width:\s*\d+px/);
     expect(mjml).toContain('<mj-style inline="inline">');
   });
 
@@ -139,7 +145,7 @@ describe("column widths without <style>", () => {
       template(section("1"), section("2", { stackOnMobile: false })),
     );
     expect(mjml).not.toContain("tpl-col-");
-    expect(styles(html)).not.toContain("479px");
+    expect(styles(html)).not.toContain("tpl-col-");
     expect(html).not.toMatch(/max-width:\s*\d+px;[^"]*display:\s*inline-block/);
   });
 
@@ -153,9 +159,7 @@ describe("column widths without <style>", () => {
     );
     expect(columnWidthRules('<mj-column css-class="tpl-col-140">')).toEqual({
       inline: ".tpl-col-140 { max-width: 140px; }",
-      reset: `@media only screen and (max-width: 479px) {
-        .tpl-col-140 { max-width: 100% !important; }
-      }`,
+      reset: ".tpl-col-140 { max-width: 100% !important; }",
     });
   });
 });
