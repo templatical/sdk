@@ -15,6 +15,16 @@ Installing or upgrading is covered in [Installation](/getting-started/installati
 
 ::: v-pre
 
+## 0.67.2
+
+<time datetime="2026-12-16">2026-12-16</time>
+
+### Fixes and improvements
+
+**Hosts can set `mobileOverrides: false` to hide the Mobile section in block properties and turn off its ignored-override lint rule. Stored mobile values remain in content and render output.**
+
+`@templatical/editor`
+
 ## 0.67.1
 
 <time datetime="2026-12-16">2026-12-16</time>
