@@ -252,6 +252,12 @@
       "prompt": "Our MCP server lets Claude edit templates and the changes save fine, but users who have the template open in the editor don't see them, and sometimes Claude's change disappears. What's wrong?",
       "expected_output": "Routes through reference/diagnose.md to backend/mcp and backend/collaboration. Explains that without a collaboration provider an open editor shows an agent's change only after reloading the template, and an editor with unsaved changes overwrites the agent's change on its next whole-template save; baseUpdatedAt protects the editor's saves from the agent, not the reverse. The fix for live updates is collaboration: the MCP server applies the change in the same serialized step as submit, stores it as a batch at the next revision and broadcasts it with actor { type: 'mcp', id, name, sessionId: null, client: 'Claude' }, also on operationsAfter, passing unexpired locks with session: null so a held block refuses the agent's change with lock_held (setContent with locked_by_others). Notes the editor then shows 'Claude for Ada changed 3 blocks' and outlines the changed blocks. Does not suggest polling getContent or reloading on a timer as the fix.",
       "files": []
+    },
+    {
+      "id": 43,
+      "prompt": "In this newsletter the 40px headline wraps to five lines on my phone and the sections have too much side padding there. Make it look right on mobile without changing the desktop version.",
+      "expected_output": "Routes through reference/edit.md. Sets block.mobile on the headline (fontSize, for example 26) and on the padded blocks or sections (mobile.padding with all four sides), leaving each block's own fontSize, styles.padding and textAlign unchanged, and does not duplicate blocks with visibility. Explains that the values apply below 480px only, that a client without media-query support (Outlook on Windows, Gmail with a non-Google account) shows the desktop values, and that a mobile font size on a title or paragraph also replaces sizes set inline in the text. Runs template-tools validate and reports no structure.mobile-override-ignored warning.",
+      "files": []
     }
   ]
 }

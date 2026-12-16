@@ -20,9 +20,11 @@ import {
   createTableBlock,
   createVideoBlock,
   generateId,
+  mobileOverrideFields,
 } from "@templatical/types";
 import type {
   Block,
+  MobileOverrides,
   ButtonBlock,
   BorderStyle,
   BorderValue,
@@ -4510,10 +4512,16 @@ export function convertModule(
         : [],
     ),
   );
-  if (mobile.length > 0 && result.entry.status !== "skipped") {
+  // Skipped modules never reach here: the converter checks them first.
+  const dropped = applyMobileStyle(
+    result.block,
+    mobile,
+    makeStyles(descriptor).padding,
+  );
+  if (dropped.length > 0) {
     if (result.entry.status === "converted")
       result.entry.status = "approximated";
-    const note = `Mobile styles dropped (${mobile.join(", ")}): Templatical has no per-device styles, so phones use the desktop values.`;
+    const note = `Mobile styles dropped (${dropped.join(", ")}): Templatical's mobile overrides cover padding, font size and alignment, so phones use the desktop values for these.`;
     result.entry.note = result.entry.note
       ? `${result.entry.note} ${note}`
       : note;
@@ -4529,11 +4537,85 @@ export function convertModule(
  * Padding is the module's own box, so it is compared with the module style
  * only; a payload's padding is a different box (a button's inner padding).
  */
+/** A px length or bare number that is 0 or more, else `undefined`. */
+function mobileLength(value: string): number | undefined {
+  const match = /^(\d+(?:\.\d+)?)(?:px)?$/i.exec(value.trim());
+  const length = match ? parseFloat(match[1]) : Number.NaN;
+  return Number.isFinite(length) ? length : undefined;
+}
+
+/**
+ * Write a module's phone-only declarations to the block's `mobile`: padding
+ * sides (the missing ones keep the block's own padding), font size and
+ * alignment, where the block type takes them (`mobileOverrideFields`). Returns
+ * the declarations it could not carry, as `key: value`.
+ *
+ * `modulePadding` is the module's own desktop padding. A block can pad more
+ * than that (an icon's spacing, the social row's strut), so each mobile side
+ * keeps the block's extra on top of the module's mobile value.
+ */
+function applyMobileStyle(
+  block: Block,
+  declarations: [string, string][],
+  modulePadding: SpacingValue,
+): string[] {
+  const fields = mobileOverrideFields(block.type);
+  const mobile: MobileOverrides = { ...(block.mobile ?? {}) };
+  const sides: Partial<Record<"top" | "right" | "bottom" | "left", number>> =
+    {};
+  const dropped: string[] = [];
+  for (const [key, value] of declarations) {
+    const side = /^padding-(top|right|bottom|left)$/.exec(key)?.[1] as
+      "top" | "right" | "bottom" | "left" | undefined;
+    const length = mobileLength(value);
+    const align = value.trim().toLowerCase();
+    if (side && fields.includes("padding") && length !== undefined) {
+      sides[side] = length;
+    } else if (
+      key === "font-size" &&
+      fields.includes("fontSize") &&
+      length !== undefined &&
+      length > 0
+    ) {
+      mobile.fontSize = length;
+    } else if (
+      key === "text-align" &&
+      fields.includes("textAlign") &&
+      (align === "left" || align === "center" || align === "right")
+    ) {
+      mobile.textAlign = align;
+    } else {
+      dropped.push(`${key}: ${value}`);
+    }
+  }
+  if (Object.keys(sides).length > 0) {
+    const padding = { ...block.styles.padding };
+    for (const [side, value] of Object.entries(sides) as [
+      keyof SpacingValue,
+      number,
+    ][]) {
+      // An unreadable desktop side (`Infinity`) leaves no extra to carry.
+      const extra = block.styles.padding[side] - modulePadding[side];
+      padding[side] = Math.max(0, value + (Number.isFinite(extra) ? extra : 0));
+    }
+    // A side copied from an unreadable desktop value, or a sum that overflows,
+    // would make the resolver reject the whole padding: drop that side to 0.
+    for (const side of ["top", "right", "bottom", "left"] as const) {
+      if (Number.isFinite(padding[side])) continue;
+      dropped.push(`padding-${side}: ${padding[side]}`);
+      padding[side] = 0;
+    }
+    mobile.padding = padding;
+  }
+  if (Object.keys(mobile).length > 0) block.mobile = mobile;
+  return dropped;
+}
+
 function mobileStyleDeclarations(
   mobileStyle: unknown,
   moduleStyle: Record<string, unknown> | undefined,
   payloadStyles: Record<string, unknown>[],
-): string[] {
+): [string, string][] {
   if (!mobileStyle || typeof mobileStyle !== "object") return [];
   const normalize = (value: unknown) =>
     typeof value === "string"
@@ -4552,6 +4634,8 @@ function mobileStyleDeclarations(
       .filter((set) => set !== "");
     const sameOnDesktop =
       desktop.length > 0 && desktop.every((set) => set === mobile);
-    return sameOnDesktop ? [] : [`${key}: ${String(value).trim()}`];
+    return sameOnDesktop
+      ? []
+      : [[key, String(value).trim()] as [string, string]];
   });
 }

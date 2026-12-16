@@ -146,6 +146,13 @@ const translations: typeof en = {
     desktop: "デスクトップ",
     mobile: "モバイル",
   },
+  mobileOverrides: {
+    padding: "スマートフォンでの内側の余白",
+    resetToDesktop: "デスクトップの値を使用",
+    fontSize: "スマートフォンでのフォントサイズ",
+    textAlign: "スマートフォンでの配置",
+    sameAsDesktop: "デスクトップと同じ",
+  },
   darkMode: {
     enable: "ダークモードでプレビュー",
     disable: "ライトモードでプレビュー",

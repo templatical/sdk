@@ -164,6 +164,13 @@ const ptBR: typeof en = {
     desktop: "Desktop",
     mobile: "Mobile",
   },
+  mobileOverrides: {
+    padding: "Preenchimento no celular",
+    resetToDesktop: "Usar o valor do desktop",
+    fontSize: "Tamanho da fonte no celular",
+    textAlign: "Alinhamento no celular",
+    sameAsDesktop: "Igual ao desktop",
+  },
 
   // Dark mode preview
   darkMode: {

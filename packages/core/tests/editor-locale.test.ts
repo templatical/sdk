@@ -1428,3 +1428,195 @@ describe("a localized visibility edit on a block without base visibility", () =>
     expect(block.l10n?.de).toEqual({ set: { "visibility.desktop": false } });
   });
 });
+
+describe("mobile overrides in a language view", () => {
+  it("writes the shared value to the base, never to the language layer", () => {
+    const { editor } = german();
+    editor.updateBlock("t1", { mobile: { fontSize: 18 } });
+    const block = editor.content.value.blocks[0] as Block;
+    expect(block.mobile).toEqual({ fontSize: 18 });
+    expect(block.l10n?.de?.set).toBeUndefined();
+    editor.setActiveLocale(null);
+    expect((editor.content.value.blocks[0] as Block).mobile).toEqual({
+      fontSize: 18,
+    });
+  });
+
+  it("clears the shared value when the language view drops it", () => {
+    const { editor } = german();
+    editor.updateBlock("t1", { mobile: { fontSize: 18 } });
+    editor.updateBlock("t1", { mobile: undefined });
+    const block = editor.content.value.blocks[0] as Block;
+    expect(block.mobile).toBeUndefined();
+    expect(block.l10n?.de?.set).toBeUndefined();
+  });
+
+  it("keeps a language override of another field beside it", () => {
+    const { editor } = german();
+    editor.updateBlock("t1", {
+      mobile: { textAlign: "center" },
+      textAlign: "right",
+    } as Partial<Block>);
+    const block = editor.content.value.blocks[0] as Block;
+    expect(block.mobile).toEqual({ textAlign: "center" });
+    expect(block.l10n?.de?.set).toEqual({ textAlign: "right" });
+  });
+});
+
+describe("mobile viewport editing", () => {
+  it("edits the block itself in the mobile viewport", () => {
+    const { editor } = setup();
+    editor.setViewport("mobile");
+    editor.updateBlock("t1", { textAlign: "center" } as Partial<Block>);
+    const block = editor.content.value.blocks[0] as Block & {
+      textAlign: string;
+    };
+    expect(block.textAlign).toBe("center");
+    expect(block.mobile).toBeUndefined();
+  });
+
+  it("clears mobile while pruning an orphaned layer path", () => {
+    const { editor } = setup();
+    const stored = editor.content.value.blocks[0] as Block;
+    stored.mobile = { textAlign: "center" };
+    stored.l10n = { de: { text: { missing: "x" } } };
+    editor.updateBlock("t1", { mobile: undefined });
+    const block = editor.content.value.blocks[0] as Block;
+    expect(block.mobile).toBeUndefined();
+    expect(block.l10n).toBeUndefined();
+  });
+});
+
+describe("mobile overrides and locks in other languages", () => {
+  function lockedInFrench() {
+    const content = createDefaultTemplateContent();
+    content.settings.locale = "en";
+    content.settings.locales = ["de", "fr"];
+    content.blocks = [createTitleBlock({ id: "t1", content: "<p>Hello</p>" })];
+    const lockedBlocks = ref(
+      new Map([
+        [
+          "t1:fr",
+          {
+            blockId: "t1",
+            locale: "fr",
+            holder: { sessionId: "peer", type: "user", id: "u2", name: "Bo", color: "#000" },
+            expiresAt: "",
+          },
+        ],
+      ]),
+    );
+    const editor = useEditor({
+      content,
+      lockedBlocks,
+      lockSessionId: "me",
+      localization: { locales: ["de", "fr"] },
+    });
+    editor.setActiveLocale("de");
+    return editor;
+  }
+
+  it("refuses a shared mobile change while another language holds the block", () => {
+    const editor = lockedInFrench();
+    editor.updateBlock("t1", { mobile: { textAlign: "center" } });
+    expect((editor.content.value.blocks[0] as Block).mobile).toBeUndefined();
+  });
+
+  it("leaves history untouched when it refuses the shared change", () => {
+    const editor = lockedInFrench();
+    const history = useHistory({
+      content: editor.content,
+      setContent: editor.setContent,
+    });
+    useHistoryInterceptor(editor, history);
+    editor.updateBlock("t1", { mobile: { fontSize: 12 } });
+    expect(history.canUndo.value).toBe(false);
+    expect((editor.content.value.blocks[0] as Block).mobile).toBeUndefined();
+  });
+
+  it("refuses it from the default language with a lock-scoped language too", () => {
+    const content = createDefaultTemplateContent();
+    content.settings.locale = "en";
+    content.settings.locales = ["fr"];
+    content.blocks = [createTitleBlock({ id: "t1", content: "<p>Hello</p>" })];
+    const lockedBlocks = ref(
+      new Map([
+        [
+          "t1:fr",
+          {
+            blockId: "t1",
+            locale: "fr",
+            holder: { sessionId: "peer", type: "user", id: "u2", name: "Bo", color: "#000" },
+            expiresAt: "",
+          },
+        ],
+      ]),
+    );
+    const editor = useEditor({
+      content,
+      lockedBlocks,
+      lockSessionId: "me",
+      lockLocale: ref("en"),
+    });
+    editor.updateBlock("t1", { mobile: { textAlign: "center" } });
+    expect((editor.content.value.blocks[0] as Block).mobile).toBeUndefined();
+    editor.updateBlock("t1", { color: "#ff0000" } as Partial<Block>);
+    expect((editor.content.value.blocks[0] as Block & { color?: string }).color).toBe(
+      "#ff0000",
+    );
+  });
+
+  it("refuses an explicit mobile update from the default language", () => {
+    const content = createDefaultTemplateContent();
+    content.settings.locale = "en";
+    content.settings.locales = ["fr"];
+    content.blocks = [createTitleBlock({ id: "t1", content: "<p>Hello</p>" })];
+    const editor = useEditor({
+      content,
+      lockedBlocks: ref(
+        new Map([
+          [
+            "t1:fr",
+            {
+              blockId: "t1",
+              locale: "fr",
+              holder: { sessionId: "peer", type: "user", id: "u2", name: "Bo", color: "#000" },
+              expiresAt: "",
+            },
+          ],
+        ]),
+      ),
+      lockSessionId: "me",
+      lockLocale: ref("en"),
+    });
+    editor.updateBlock("t1", { mobile: { fontSize: 12 } });
+    expect((editor.content.value.blocks[0] as Block).mobile).toBeUndefined();
+  });
+
+  it("keeps an existing redo entry when it refuses the shared change", () => {
+    const editor = lockedInFrench();
+    const history = useHistory({
+      content: editor.content,
+      setContent: editor.setContent,
+    });
+    useHistoryInterceptor(editor, history);
+    editor.updateBlock("t1", { color: "#ff0000" } as Partial<Block>);
+    history.undo();
+    expect(history.canRedo.value).toBe(true);
+    editor.updateBlock("t1", { mobile: { fontSize: 12 } });
+    expect(history.canRedo.value).toBe(true);
+    history.redo();
+    expect(
+      (editor.content.value.blocks[0] as Block).l10n?.de?.set,
+    ).toEqual({ color: "#ff0000" });
+  });
+
+  it("still allows this language's own edits", () => {
+    const editor = lockedInFrench();
+    editor.updateBlock("t1", { color: "#ff0000" } as Partial<Block>);
+    expect(
+      (editor.content.value.blocks[0] as Block).l10n?.de?.set,
+    ).toEqual({ color: "#ff0000" });
+  });
+});
+

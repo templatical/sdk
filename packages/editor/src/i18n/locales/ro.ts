@@ -195,6 +195,13 @@ const ro: typeof en = {
     desktop: "Desktop",
     mobile: "Mobil",
   },
+  mobileOverrides: {
+    padding: "Spațierea interioară pe telefoane",
+    resetToDesktop: "Folosiți valoarea de pe desktop",
+    fontSize: "Dimensiunea fontului pe telefoane",
+    textAlign: "Alinierea pe telefoane",
+    sameAsDesktop: "La fel ca pe desktop",
+  },
 
   // Dark mode preview
   darkMode: {

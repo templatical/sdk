@@ -24,6 +24,12 @@ Die Regeln, die `lintStructure` mitliefert. Jede Regel liegt in `packages/qualit
 | `structure.hero-not-applied` | warning | — | Eine Sektion hat `hero` gesetzt, wird aber als normale Sektion dargestellt: sie hat mehr als eine Spalte, kein Hintergrundbild oder `height: "image"` ohne die Größe des Bilds (eine Merge-Tag-URL oder ein Bild, das außerhalb des Editors hinzugefügt wurde). Die Meldung nennt den Grund. Stelle auf eine Spalte um, füge das Bild hinzu, setze eine feste Höhe oder gib dem Bild `naturalWidth` und `naturalHeight`. |
 | `structure.column-widths-ignored` | warning | — | Die `columnWidths` einer Sektion werden ignoriert und die Aufteilung des Layouts gilt. `count`: die Länge der Liste weicht von der Spaltenzahl ab. `value`: ein Anteil ist keine endliche Zahl über 0. Die Meldung nennt den Grund. Gib eine positive Zahl pro Spalte an oder entferne die Breiten. |
 
+## Mobile Einstellungen {#mobile-overrides}
+
+| Regel | Standardschweregrad | Auto-Fix | Was geprüft wird |
+|---|---|---|---|
+| `structure.mobile-override-ignored` | warning | — | `mobile` eines Blocks ([Mobile Einstellungen](/de/guide/styling#mobile-overrides)) setzt ein Feld, das Smartphones nie anzeigen. `type`: der Blocktyp nimmt das Feld nicht an (siehe `MOBILE_OVERRIDE_FIELDS`). `value`: der Wert ist unbrauchbar (ein `fontSize`, das keine endliche Zahl über 0 ist, ein `textAlign` außer `left`, `center` oder `right`, ein `padding`, dessen `top`, `right`, `bottom` und `left` nicht alle endliche Zahlen sind). `hero`: der Innenabstand einer Hero-Sektion, der seinen Desktop-Wert behält, weil er die Größe des Heros bestimmt. Eine Warnung pro Block nennt die Felder mit dem ersten gefundenen Grund; der Rest erscheint, sobald diese behoben sind. Ein auf Mobilgeräten ausgeblendeter Block wird nicht gemeldet. |
+
 ## E-Mail-Client-Kompatibilität
 
 | Regel | Standardschweregrad | Auto-Fix | Was geprüft wird |

@@ -160,6 +160,13 @@ const fr: typeof en = {
     desktop: "Ordinateur",
     mobile: "Mobile",
   },
+  mobileOverrides: {
+    padding: "Marge intérieure sur téléphone",
+    resetToDesktop: "Utiliser la valeur ordinateur",
+    fontSize: "Taille de police sur téléphone",
+    textAlign: "Alignement sur téléphone",
+    sameAsDesktop: "Comme sur ordinateur",
+  },
   darkMode: {
     enable: "Aperçu en mode sombre",
     disable: "Aperçu en mode clair",

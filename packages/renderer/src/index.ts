@@ -39,6 +39,7 @@ import {
   horizontalInset,
 } from "./utils";
 import { richTextStylesheet, collectParagraphGaps } from "./rich-text";
+import { mobileStylesheet } from "./mobile";
 import { BUTTON_FULL_WIDTH_CSS_CLASS } from "./renderers/button";
 import { toPaddingString } from "./padding";
 import { DEFAULT_TEXT_FONT_SIZE } from "./outlook-line-height";
@@ -250,6 +251,7 @@ export async function renderToMjml(
   );
 
   const blocks = filterHtmlBlocks(toRender.blocks, allowHtmlBlocks);
+  const mobileRules = mobileStylesheet(blocks);
   // MJML copies the body colour into compiled HTML styles. Markup in a colour
   // has no valid CSS meaning and must not survive into that output.
   const backgroundColor = /[<>]/.test(toRender.settings.backgroundColor)
@@ -304,7 +306,7 @@ export async function renderToMjml(
       }
       @media only screen and (min-width: 481px) {
         .tpl-hide-desktop { display: none !important; mso-hide: all !important; }
-      }
+      }${mobileRules ? `\n      ${mobileRules}` : ""}
     </mj-style>${renderCustomBlockStylesheets(customBlockStylesheets)}
   </mj-head>
   <mj-body width="${escapeAttr(String(renderContext.containerWidth))}px" background-color="${escapeCssValue(backgroundColor)}">

@@ -4,6 +4,7 @@ import { LOADING_SHELL_DELAY_MS } from "../composables/useLazySurface";
 import LoadingRows from "./loading/LoadingRows.vue";
 import ButtonToolbar from "./toolbar/ButtonToolbar.vue";
 import CommonBlockSettings from "./toolbar/CommonBlockSettings.vue";
+import MobileSettings from "./toolbar/MobileSettings.vue";
 const CountdownToolbar = defineAsyncComponent({
   loader: () => import("./toolbar/CountdownToolbar.vue"),
   loadingComponent: LoadingRows,
@@ -254,6 +255,8 @@ function handleUpdate(updates: Partial<Block>): void {
           :is-first-section="blockType === 'paragraph'"
           @update="handleUpdate"
         />
+
+        <MobileSettings :block="block" @update="handleUpdate" />
       </div>
     </fieldset>
   </aside>

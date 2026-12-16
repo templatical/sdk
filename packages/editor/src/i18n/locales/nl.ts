@@ -161,6 +161,13 @@ const nl: typeof en = {
     desktop: "Desktop",
     mobile: "Mobiel",
   },
+  mobileOverrides: {
+    padding: "Binnenmarge op telefoons",
+    resetToDesktop: "Desktopwaarde gebruiken",
+    fontSize: "Lettergrootte op telefoons",
+    textAlign: "Uitlijning op telefoons",
+    sameAsDesktop: "Zelfde als desktop",
+  },
   darkMode: {
     enable: "Voorbeeld in donkere modus",
     disable: "Voorbeeld in lichte modus",

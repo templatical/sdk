@@ -167,6 +167,13 @@ export default {
     desktop: "Desktop",
     mobile: "Mobile",
   },
+  mobileOverrides: {
+    padding: "Padding on phones",
+    resetToDesktop: "Use the desktop value",
+    fontSize: "Font size on phones",
+    textAlign: "Alignment on phones",
+    sameAsDesktop: "Same as desktop",
+  },
 
   // Dark mode preview
   darkMode: {

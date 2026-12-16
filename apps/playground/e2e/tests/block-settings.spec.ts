@@ -36,10 +36,13 @@ test.describe("Block-specific settings", () => {
     await editorPage.selectBlockByType("image");
     const panel = page.locator(SELECTORS.rightPanelContent);
 
-    // Alignment is a SlidingPillSelect with radio buttons
-    const alignButtons = panel.locator('[role="radio"]');
-    // Should have left, center, right options
-    await expect(alignButtons).toHaveCount(3);
+    // Alignment is a SlidingPillSelect with radio buttons: left, center and
+    // right for the image itself, and the same three in the Mobile section.
+    const mobile = panel.locator('[data-testid="mobile-settings"]');
+    await expect(
+      panel.locator('[role="radio"]:not([data-testid="mobile-settings"] *)'),
+    ).toHaveCount(3);
+    await expect(mobile.locator('[role="radio"]')).toHaveCount(3);
   });
 
   test("button block shows text and URL inputs", async ({

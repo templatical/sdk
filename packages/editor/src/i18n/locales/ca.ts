@@ -165,6 +165,13 @@ const ca: typeof en = {
     desktop: "Escriptori",
     mobile: "Mòbil",
   },
+  mobileOverrides: {
+    padding: "Farciment als telèfons",
+    resetToDesktop: "Fes servir el valor d’escriptori",
+    fontSize: "Mida de lletra als telèfons",
+    textAlign: "Alineació als telèfons",
+    sameAsDesktop: "Igual que a l’escriptori",
+  },
 
   // Dark mode preview
   darkMode: {

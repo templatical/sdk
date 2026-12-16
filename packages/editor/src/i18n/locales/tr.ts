@@ -174,6 +174,13 @@ const tr: typeof en = {
     desktop: "Masaüstü",
     mobile: "Mobil",
   },
+  mobileOverrides: {
+    padding: "Telefonlarda dolgu",
+    resetToDesktop: "Masaüstü değerini kullan",
+    fontSize: "Telefonlarda yazı tipi boyutu",
+    textAlign: "Telefonlarda hizalama",
+    sameAsDesktop: "Masaüstüyle aynı",
+  },
 
   // Dark mode preview
   darkMode: {

@@ -192,6 +192,65 @@ export interface BaseBlock {
   styles: BlockStyles;
   visibility?: BlockVisibility;
   displayCondition?: DisplayCondition;
+  /**
+   * Values that replace the block's own on screens up to
+   * `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is
+   * `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every
+   * language: a language layer cannot override it.
+   */
+  mobile?: MobileOverrides;
+}
+
+/**
+ * Phone-only replacements for a block's padding, font size and alignment.
+ * Absent fields keep the block's own value on phones.
+ */
+export interface MobileOverrides {
+  /** Replaces `styles.padding`. Every block type that renders its padding (not spacer). */
+  padding?: SpacingValue;
+  /**
+   * Font size in px. Title, paragraph, button, menu and table. Applies to
+   * every run of text in the block, including text sized inline, except an
+   * inline `font-size` marked `!important`.
+   * @exclusiveMinimum 0
+   */
+  fontSize?: number;
+  /**
+   * Horizontal alignment. Title, paragraph, button, image, menu, social, video
+   * and table. Replaces `textAlign` on text blocks and `align` on the others.
+   */
+  textAlign?: "left" | "center" | "right";
+}
+
+/** Viewport width in px at and below which `mobile` overrides apply. */
+export const MOBILE_BREAKPOINT_PX = 480;
+
+/** The `MobileOverrides` fields each block type takes. */
+export const MOBILE_OVERRIDE_FIELDS: Readonly<
+  Record<string, readonly (keyof MobileOverrides)[]>
+> = {
+  title: ["padding", "fontSize", "textAlign"],
+  paragraph: ["padding", "fontSize", "textAlign"],
+  button: ["padding", "fontSize", "textAlign"],
+  menu: ["padding", "fontSize", "textAlign"],
+  table: ["padding", "fontSize", "textAlign"],
+  image: ["padding", "textAlign"],
+  social: ["padding", "textAlign"],
+  video: ["padding", "textAlign"],
+  section: ["padding"],
+  divider: ["padding"],
+  html: ["padding"],
+  countdown: ["padding"],
+  custom: ["padding"],
+};
+
+/** The `mobile` fields this block's type takes, in a fixed order. */
+export function mobileOverrideFields(
+  type: string,
+): readonly (keyof MobileOverrides)[] {
+  return Object.hasOwn(MOBILE_OVERRIDE_FIELDS, type)
+    ? MOBILE_OVERRIDE_FIELDS[type]
+    : [];
 }
 
 export type ColumnLayout =

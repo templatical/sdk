@@ -370,6 +370,14 @@ const invalid: [string, (content: any) => void, RegExp][] = [
     /cannot override/,
   ],
   [
+    "mobile override",
+    (c) => {
+      c.blocks[0].mobile = { fontSize: 20 };
+      c.blocks[0].l10n.de = { set: { "mobile.fontSize": 12 } };
+    },
+    /cannot override mobile/,
+  ],
+  [
     "localization settings override",
     (c) => {
       c.settings.l10n.de = { set: { locales: ["fr"] } };

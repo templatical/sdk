@@ -202,6 +202,13 @@ const ru: typeof en = {
     desktop: "Компьютер",
     mobile: "Телефон",
   },
+  mobileOverrides: {
+    padding: "Внутренние отступы на телефонах",
+    resetToDesktop: "Использовать значение для компьютера",
+    fontSize: "Размер шрифта на телефонах",
+    textAlign: "Выравнивание на телефонах",
+    sameAsDesktop: "Как на компьютере",
+  },
   darkMode: {
     enable: "Предпросмотр в тёмном режиме",
     disable: "Предпросмотр в светлом режиме",

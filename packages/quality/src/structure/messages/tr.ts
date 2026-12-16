@@ -64,6 +64,22 @@ const tr: typeof en = {
     suggestion:
       "Her sütun için pozitif bir sayı kullanın veya genişlikleri kaldırın.",
   },
+  "structure.mobile-override-ignored.type": {
+    message:
+      "{fields} mobil ayarı bu blok türüne uygulanmaz; telefonlar bunu yok sayar.",
+    suggestion: "Bunu bloğun mobil ayarlarından kaldırın.",
+  },
+  "structure.mobile-override-ignored.value": {
+    message:
+      "{fields} mobil ayarının değeri geçerli değil; telefonlar masaüstü değerini gösterir.",
+    suggestion:
+      "Sıfırdan büyük bir yazı tipi boyutu, left, center veya right ya da dört kenarı da olan bir iç boşluk kullanın.",
+  },
+  "structure.mobile-override-ignored.hero": {
+    message:
+      "Hero, telefonlarda masaüstü iç boşluğunu korur, çünkü iç boşluk hero'nun boyutunu belirler.",
+    suggestion: "Mobil iç boşluğu kaldırın veya hero modunu kapatın.",
+  },
   "structure.social-icon-missing-image": {
     message: "{iconIndex}. simge özel bir simge ancak görseli yok.",
     suggestion:

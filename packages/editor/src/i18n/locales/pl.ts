@@ -205,6 +205,13 @@ const pl: typeof en = {
     desktop: "Komputer",
     mobile: "Telefon",
   },
+  mobileOverrides: {
+    padding: "Odstępy wewnętrzne na telefonie",
+    resetToDesktop: "Użyj wartości z komputera",
+    fontSize: "Rozmiar czcionki na telefonie",
+    textAlign: "Wyrównanie na telefonie",
+    sameAsDesktop: "Tak jak na komputerze",
+  },
   darkMode: {
     enable: "Podgląd w trybie ciemnym",
     disable: "Podgląd w trybie jasnym",

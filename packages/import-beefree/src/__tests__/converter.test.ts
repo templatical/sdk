@@ -5139,49 +5139,72 @@ describe("head metadata under page.head", () => {
 });
 
 describe("module mobileStyle", () => {
-  const convertWith = (descriptor: Record<string, unknown>) =>
+  const DROPPED =
+    "Templatical's mobile overrides cover padding, font size and alignment, so phones use the desktop values for these.";
+  const one = (
+    type: string,
+    descriptor: Record<string, unknown>,
+  ): ReturnType<typeof convertBeeFreeTemplate> =>
     convertBeeFreeTemplate({
       page: {
         body: { content: { style: { width: "600px" } } },
         rows: [
           {
-            columns: [
-              {
-                "grid-columns": 12,
-                modules: [
-                  {
-                    type: "mailup-bee-newsletter-modules-heading",
-                    descriptor: {
-                      heading: { text: "Hello", title: "h1" },
-                      ...descriptor,
-                    },
-                  },
-                ],
-              },
-            ],
+            columns: [{ "grid-columns": 12, modules: [{ type, descriptor }] }],
           },
         ],
       },
-    } as BeeFreeTemplate);
+    } as unknown as BeeFreeTemplate);
+  const convertWith = (descriptor: Record<string, unknown>) =>
+    one("mailup-bee-newsletter-modules-heading", {
+      heading: { text: "Hello", title: "h1" },
+      ...descriptor,
+    });
+  const firstBlock = (result: ReturnType<typeof convertBeeFreeTemplate>) =>
+    result.content.blocks[0] as Block;
 
-  it("reports the overrides it drops and marks the module approximated", () => {
-    const { report } = convertWith({
-      style: { "padding-left": "50px" },
+  it("maps padding, font size and alignment to the block's mobile values", () => {
+    const result = convertWith({
+      style: {
+        "padding-top": "10px",
+        "padding-right": "20px",
+        "padding-bottom": "30px",
+        "padding-left": "50px",
+      },
       mobileStyle: {
         "padding-top": "20px",
         "padding-left": "15px",
         "font-size": "18px",
-        "text-align": "",
+        "text-align": "center",
       },
     });
-    expect(report.entries[0].status).toBe("approximated");
-    expect(report.entries[0].note).toBe(
-      "Mobile styles dropped (padding-top: 20px, padding-left: 15px, font-size: 18px): Templatical has no per-device styles, so phones use the desktop values.",
+    expect(result.report.entries[0].status).toBe("converted");
+    expect(result.report.entries[0].note).toBeUndefined();
+    expect(firstBlock(result).mobile).toEqual({
+      padding: { top: 20, right: 20, bottom: 30, left: 15 },
+      fontSize: 18,
+      textAlign: "center",
+    });
+  });
+
+  it("reports what it cannot carry and marks the module approximated", () => {
+    const result = convertWith({
+      mobileStyle: {
+        "padding-top": "20px",
+        "text-align": "justify",
+        "font-size": "1.2em",
+        width: "100%",
+      },
+    });
+    expect(result.report.entries[0].status).toBe("approximated");
+    expect(result.report.entries[0].note).toBe(
+      `Mobile styles dropped (text-align: justify, font-size: 1.2em, width: 100%): ${DROPPED}`,
     );
+    expect(firstBlock(result).mobile?.padding?.top).toBe(20);
   });
 
   it("leaves out overrides equal to the desktop style or the payload style", () => {
-    const { report } = convertWith({
+    const result = convertWith({
       style: { "padding-left": "0px", "padding-top": "10px" },
       heading: { text: "Hello", title: "h1", style: { "font-size": "26PX" } },
       mobileStyle: {
@@ -5190,13 +5213,13 @@ describe("module mobileStyle", () => {
         "font-size": "26px",
       },
     });
-    expect(report.entries[0].note).toBe(
-      "Mobile styles dropped (padding-top: 20px): Templatical has no per-device styles, so phones use the desktop values.",
-    );
+    expect(firstBlock(result).mobile).toEqual({
+      padding: { ...firstBlock(result).styles.padding, top: 20 },
+    });
   });
 
   it("compares padding with the module style, never the payload's", () => {
-    const { report } = convertWith({
+    const result = convertWith({
       style: { "padding-left": "50px" },
       heading: {
         text: "Hello",
@@ -5205,134 +5228,219 @@ describe("module mobileStyle", () => {
       },
       mobileStyle: { "padding-left": "15px" },
     });
-    expect(report.entries[0].status).toBe("approximated");
-    expect(report.entries[0].note).toBe(
-      "Mobile styles dropped (padding-left: 15px): Templatical has no per-device styles, so phones use the desktop values.",
+    expect(firstBlock(result).mobile?.padding?.left).toBe(15);
+  });
+
+  it("drops a field the block type doesn't take", () => {
+    const image = one("mailup-bee-newsletter-modules-image", {
+      image: { src: "https://example.com/a.png", alt: "A" },
+      mobileStyle: { "font-size": "12px", "text-align": "right" },
+    });
+    expect(firstBlock(image).mobile).toEqual({ textAlign: "right" });
+    expect(image.report.entries[0].note).toBe(
+      `Mobile styles dropped (font-size: 12px): ${DROPPED}`,
     );
   });
 
-  it("compares a divider's width with the divider style", () => {
+  it("drops a divider's width, which has no mobile value", () => {
     const divider = (mobileWidth: string) =>
-      convertBeeFreeTemplate({
-        page: {
-          body: { content: { style: { width: "600px" } } },
-          rows: [
-            {
-              columns: [
-                {
-                  "grid-columns": 12,
-                  modules: [
-                    {
-                      type: "mailup-bee-newsletter-modules-divider",
-                      descriptor: {
-                        divider: {
-                          style: {
-                            width: "50%",
-                            "border-top": "1px solid #000000",
-                          },
-                        },
-                        mobileStyle: { width: mobileWidth },
-                      },
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
+      one("mailup-bee-newsletter-modules-divider", {
+        divider: {
+          style: { width: "50%", "border-top": "1px solid #000000" },
         },
-      } as BeeFreeTemplate).report.entries[0];
+        mobileStyle: { width: mobileWidth },
+      }).report.entries[0];
     expect(divider("50%").note ?? "").not.toContain("Mobile styles");
     expect(divider("100%").note).toContain(
       "Mobile styles dropped (width: 100%)",
     );
   });
 
-  it("reports an override when the module and payload styles disagree", () => {
+  it("maps a button's alignment even when the module and payload styles disagree", () => {
     const button = (payloadAlign: string) =>
-      convertBeeFreeTemplate({
-        page: {
-          body: { content: { style: { width: "600px" } } },
-          rows: [
-            {
-              columns: [
-                {
-                  "grid-columns": 12,
-                  modules: [
-                    {
-                      type: "mailup-bee-newsletter-modules-button",
-                      descriptor: {
-                        style: { "text-align": "left" },
-                        button: {
-                          label: "Shop",
-                          href: "https://example.com",
-                          style: { "text-align": payloadAlign },
-                        },
-                        mobileStyle: { "text-align": "center" },
-                      },
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      } as BeeFreeTemplate).report.entries[0];
-    expect(button("center").note).toContain(
-      "Mobile styles dropped (text-align: center)",
-    );
-    expect(button("left").note).toContain(
-      "Mobile styles dropped (text-align: center)",
-    );
+      firstBlock(
+        one("mailup-bee-newsletter-modules-button", {
+          style: { "text-align": "left" },
+          button: {
+            label: "Shop",
+            href: "https://example.com",
+            style: { "text-align": payloadAlign },
+          },
+          mobileStyle: { "text-align": "center" },
+        }),
+      );
+    expect(button("center").mobile).toEqual({ textAlign: "center" });
+    expect(button("left").mobile).toEqual({ textAlign: "center" });
   });
 
   it("compares a table's font size with the table style", () => {
     const table = (mobileSize: string) =>
-      convertBeeFreeTemplate({
-        page: {
-          body: { content: { style: { width: "600px" } } },
-          rows: [
+      firstBlock(
+        one("mailup-bee-newsletter-modules-table", {
+          table: {
+            content: { headers: [], rows: [] },
+            style: { "font-size": "20px" },
+          },
+          mobileStyle: { "font-size": mobileSize },
+        }),
+      );
+    expect(table("20px").mobile).toBeUndefined();
+    expect(table("14px").mobile).toEqual({ fontSize: 14 });
+  });
+
+  it("reads numeric overrides as px", () => {
+    expect(
+      firstBlock(convertWith({ mobileStyle: { "font-size": 18 } })).mobile,
+    ).toEqual({ fontSize: 18 });
+  });
+
+  it("drops a length too large to be finite and keeps zero padding", () => {
+    const huge = `${"9".repeat(400)}px`;
+    const result = convertWith({
+      style: { "padding-top": "10px" },
+      mobileStyle: { "font-size": huge, "padding-top": "0px" },
+    });
+    expect(firstBlock(result).mobile).toEqual({
+      padding: { ...firstBlock(result).styles.padding, top: 0 },
+    });
+    expect(result.report.entries[0].note).toBe(
+      `Mobile styles dropped (font-size: ${huge}): ${DROPPED}`,
+    );
+    expect(
+      firstBlock(convertWith({ mobileStyle: { "font-size": "18px" } })).mobile,
+    ).toEqual({ fontSize: 18 });
+  });
+
+  it("keeps fractional lengths", () => {
+    const result = convertWith({
+      style: { "padding-top": "10px" },
+      mobileStyle: { "font-size": "18.4px", "padding-top": "0.4px" },
+    });
+    expect(result.report.entries[0].status).toBe("converted");
+    expect(firstBlock(result).mobile).toEqual({
+      fontSize: 18.4,
+      padding: { ...firstBlock(result).styles.padding, top: 0.4 },
+    });
+  });
+
+  it("keeps the social row's strut on top of a mobile bottom padding", () => {
+    const social = firstBlock(
+      one("mailup-bee-newsletter-modules-social", {
+        computedStyle: { iconsDefaultWidth: "32px" },
+        iconsList: {
+          icons: [
+            { name: "facebook", image: { href: "https://facebook.com/x" } },
+          ],
+        },
+        style: { "padding-bottom": "10px" },
+        mobileStyle: { "padding-bottom": "20px" },
+      }),
+    );
+    expect(social.styles.padding.bottom).toBe(14);
+    expect(social.mobile?.padding?.bottom).toBe(24);
+  });
+
+  it("keeps a lone icon's spacing on top of a mobile padding", () => {
+    const icon = firstBlock(
+      one("mailup-bee-newsletter-modules-icons", {
+        computedStyle: {
+          iconHeight: "40px",
+          iconSpacing: { "padding-left": "5px" },
+        },
+        iconsList: {
+          icons: [
             {
-              columns: [
-                {
-                  "grid-columns": 12,
-                  modules: [
-                    {
-                      type: "mailup-bee-newsletter-modules-table",
-                      descriptor: {
-                        table: {
-                          content: { headers: [], rows: [] },
-                          style: { "font-size": "20px" },
-                        },
-                        mobileStyle: { "font-size": mobileSize },
-                      },
-                    },
-                  ],
-                },
-              ],
+              image: "https://example.com/icon.png",
+              alt: "Icon",
+              text: "",
+              width: "40px",
+              height: "40px",
             },
           ],
         },
-      } as unknown as BeeFreeTemplate).report.entries[0];
-    expect(table("20px").note ?? "").not.toContain("Mobile styles");
-    expect(table("14px").note).toContain(
-      "Mobile styles dropped (font-size: 14px)",
+        style: { "padding-left": "10px" },
+        mobileStyle: { "padding-left": "20px" },
+      }),
     );
+    expect(icon.type).toBe("image");
+    expect(icon.styles.padding.left).toBe(15);
+    expect(icon.mobile?.padding?.left).toBe(25);
   });
 
-  it("names numeric overrides", () => {
-    const { report } = convertWith({ mobileStyle: { "font-size": 18 } });
-    expect(report.entries[0].note).toBe(
-      "Mobile styles dropped (font-size: 18): Templatical has no per-device styles, so phones use the desktop values.",
-    );
-  });
-
-  it("stays converted when every override equals the desktop style", () => {
-    const { report } = convertWith({
-      style: { "padding-left": "0px" },
-      mobileStyle: { "padding-left": "0px" },
+  it("ignores an unreadable desktop side when carrying the extra", () => {
+    const huge = `${"9".repeat(400)}px`;
+    const result = convertWith({
+      style: { "padding-top": huge },
+      mobileStyle: { "padding-top": "20px", "padding-left": "5px" },
     });
-    expect(report.entries[0].status).toBe("converted");
-    expect(report.entries[0].note).toBeUndefined();
+    const padding = firstBlock(result).mobile?.padding;
+    expect(padding?.top).toBe(20);
+    expect(padding?.left).toBe(5);
+  });
+
+  it("drops a mobile side that would not be finite and keeps the rest", () => {
+    const huge = `${"9".repeat(400)}px`;
+    const inherited = convertWith({
+      style: { "padding-top": huge },
+      mobileStyle: { "padding-left": "5px" },
+    });
+    expect(firstBlock(inherited).mobile?.padding).toMatchObject({
+      top: 0,
+      left: 5,
+    });
+    expect(inherited.report.entries[0].status).toBe("approximated");
+    expect(inherited.report.entries[0].note).toContain(
+      "Mobile styles dropped (padding-top: Infinity)",
+    );
+  });
+
+  it("adds the column's inset to mobile padding too", () => {
+    const result = convertBeeFreeTemplate({
+      page: {
+        body: { content: { style: { width: "600px" } } },
+        rows: [
+          {
+            columns: [
+              {
+                "grid-columns": 6,
+                style: { "padding-left": "20px" },
+                modules: [
+                  {
+                    type: "mailup-bee-newsletter-modules-heading",
+                    descriptor: {
+                      heading: { text: "Hello", title: "h1" },
+                      style: { "padding-top": "10px" },
+                      mobileStyle: { "padding-top": "5px" },
+                    },
+                  },
+                ],
+              },
+              { "grid-columns": 6, modules: [] },
+            ],
+          },
+        ],
+      },
+    } as unknown as BeeFreeTemplate);
+    const heading = (
+      result.content.blocks[0] as Block & {
+        children: Block[][];
+      }
+    ).children[0][0];
+    expect(heading.styles.padding.left).toBe(heading.mobile?.padding?.left);
+    expect(heading.mobile?.padding?.left).toBeGreaterThanOrEqual(20);
+    expect(heading.mobile?.padding?.top).toBe(
+      heading.styles.padding.top - 10 + 5,
+    );
+  });
+
+  it("drops a negative padding or a zero font size", () => {
+    const result = convertWith({
+      mobileStyle: { "padding-top": "-4px", "font-size": "0px" },
+    });
+    expect(firstBlock(result).mobile).toBeUndefined();
+    expect(result.report.entries[0].note).toBe(
+      `Mobile styles dropped (padding-top: -4px, font-size: 0px): ${DROPPED}`,
+    );
   });
 
   it.each([
@@ -5340,25 +5448,36 @@ describe("module mobileStyle", () => {
     ["empty", { mobileStyle: {} }],
     ["blank values", { mobileStyle: { "padding-top": " ", "font-size": "" } }],
     ["not an object", { mobileStyle: "20px" }],
-  ])("stays converted when mobileStyle is %s", (_label, descriptor) => {
-    const { report } = convertWith(descriptor);
-    expect(report.entries[0].status).toBe("converted");
-    expect(report.entries[0].note).toBeUndefined();
-  });
+    [
+      "equal to desktop",
+      {
+        style: { "padding-left": "0px" },
+        mobileStyle: { "padding-left": "0px" },
+      },
+    ],
+  ])(
+    "stays converted with no mobile values when mobileStyle is %s",
+    (_label, descriptor) => {
+      const result = convertWith(descriptor);
+      expect(result.report.entries[0].status).toBe("converted");
+      expect(result.report.entries[0].note).toBeUndefined();
+      expect(firstBlock(result).mobile).toBeUndefined();
+    },
+  );
 
-  it("appends to an existing note", () => {
+  it("appends a dropped style to an existing note", () => {
     const { report } = convertWith({
       heading: { text: "Hello", title: "h1", style: { color: "transparent" } },
-      mobileStyle: { "padding-top": "20px" },
+      mobileStyle: { width: "80%" },
     });
     expect(report.entries[0].status).toBe("approximated");
     expect(report.entries[0].note).toMatch(
-      /draws nothing and is dropped; .* Mobile styles dropped \(padding-top: 20px\)/,
+      /draws nothing and is dropped; .* Mobile styles dropped \(width: 80%\)/,
     );
   });
 
-  it("keeps an HTML fallback's status and still names the dropped styles", () => {
-    const { report } = convertBeeFreeTemplate({
+  it("gives an HTML fallback its mobile padding and keeps its status", () => {
+    const result = convertBeeFreeTemplate({
       page: {
         rows: [
           {
@@ -5368,7 +5487,12 @@ describe("module mobileStyle", () => {
                 modules: [
                   {
                     type: "mailup-bee-newsletter-modules-unknown",
-                    descriptor: { mobileStyle: { "padding-top": "20px" } },
+                    descriptor: {
+                      mobileStyle: {
+                        "padding-top": "20px",
+                        "font-size": "9px",
+                      },
+                    },
                   },
                 ],
               },
@@ -5377,9 +5501,10 @@ describe("module mobileStyle", () => {
         ],
       },
     } as BeeFreeTemplate);
-    expect(report.entries[0].status).toBe("html-fallback");
-    expect(report.entries[0].note).toContain(
-      "Mobile styles dropped (padding-top: 20px)",
+    expect(result.report.entries[0].status).toBe("html-fallback");
+    expect(firstBlock(result).mobile?.padding?.top).toBe(20);
+    expect(result.report.entries[0].note).toContain(
+      "Mobile styles dropped (font-size: 9px)",
     );
   });
 });
