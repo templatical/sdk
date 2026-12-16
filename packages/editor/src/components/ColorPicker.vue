@@ -457,7 +457,7 @@ function toggleOpen(): void {
               @click="selectPreset(preset)"
             />
           </div>
-          <hex-color-picker
+          <tpl-hex-color-picker
             v-if="showFreeform"
             :color="seed"
             :aria-label="t.colorPicker.pickColor"
@@ -505,15 +505,15 @@ function toggleOpen(): void {
 </template>
 
 <style>
-hex-color-picker {
+tpl-hex-color-picker {
   --hcp-width: 200px;
 }
 
-hex-color-picker::part(hue) {
+tpl-hex-color-picker::part(hue) {
   border-radius: var(--tpl-radius-sm, 7px);
 }
 
-hex-color-picker::part(saturation) {
+tpl-hex-color-picker::part(saturation) {
   border-radius: var(--tpl-radius-sm, 7px) var(--tpl-radius-sm, 7px) 0 0;
 }
 

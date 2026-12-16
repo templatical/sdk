@@ -560,7 +560,7 @@ describe("Editor.vue displayConditions.onRequest", () => {
         translations: await loadTranslations("en"),
         fontsManager: useFonts(undefined),
       } as never,
-      global: { stubs: { teleport: true, "hex-color-picker": true } },
+      global: { stubs: { teleport: true, "tpl-hex-color-picker": true } },
     });
     mounted.push(wrapper);
     await vi.dynamicImportSettled();

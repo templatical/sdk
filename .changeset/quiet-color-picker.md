@@ -2,4 +2,4 @@
 "@templatical/editor": patch
 ---
 
-Guard `hex-color-picker` registration when more than one editor bundle loads in a document, and show an error panel if a properties chunk fails to load.
+Register the editor's color picker under its private `tpl-hex-color-picker` tag so a host's `vanilla-colorful` picker can coexist in either load order. Show an error panel if a properties chunk fails to load.
