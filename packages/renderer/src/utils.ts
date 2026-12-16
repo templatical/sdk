@@ -95,6 +95,21 @@ export function horizontalInset(
   );
 }
 
+/** Side padding and drawn border widths in CSS pixels, for browser layout caps. */
+export function exactHorizontalInset(
+  padding: SpacingValue | undefined,
+  border?: BorderValue,
+): number {
+  const drawn = (side: BorderValue["left"] | undefined) =>
+    toBorderCss(side) === null ? 0 : side!.width;
+  return (
+    (padding?.left ?? 0) +
+    (padding?.right ?? 0) +
+    drawn(border?.left) +
+    drawn(border?.right)
+  );
+}
+
 /**
  * `fluid-on-mobile` for an `mj-image`. An image fills its column on desktop
  * when its width is `"full"`, or a pixel width MJML caps at the room it gives

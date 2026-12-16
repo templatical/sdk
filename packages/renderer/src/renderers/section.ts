@@ -7,6 +7,7 @@ import {
 } from "@templatical/types";
 import type { BlockRenderer, RenderContext } from "../render-context";
 import { getWidthPixels } from "../columns";
+import { columnWidthClass } from "../column-fallback";
 import { escapeAttr } from "../escape";
 import { heroGeometry } from "../hero-geometry";
 import { toPaddingString } from "../padding";
@@ -15,6 +16,7 @@ import {
   bgAttr,
   borderAttr,
   borderRadiusAttr,
+  exactHorizontalInset,
   horizontalInset,
 } from "../utils";
 import { isHiddenOnAll, getCssClassAttr } from "../visibility";
@@ -63,6 +65,12 @@ export function renderSection(
   const columnContentWidths = columnWidths.map((width) =>
     Math.floor((sectionBox * parseFloat(width)) / 100),
   );
+  // CSS retains fractional side insets, so caps use the browser's available
+  // room while content widths keep MJML's whole-pixel arithmetic.
+  const capBox = Math.floor(
+    context.contentWidth -
+      exactHorizontalInset(block.styles.padding, block.border),
+  );
   const padding = toPaddingString(block.styles.padding);
   const bgColor = bgAttr(block.styles.backgroundColor, "native");
   const bgImage = backgroundImageAttrs(block.backgroundImage);
@@ -77,6 +85,11 @@ export function renderSection(
 
   const children = block.children;
   const columnsContent: string[] = [];
+  // Columns that stack on phones also get a width class, so clients that drop
+  // `<style>` keep them side by side (see `column-fallback.ts`). An `mj-group`
+  // writes its column widths inline already, and one column needs nothing.
+  const grouped = block.stackOnMobile === false && children.length > 1;
+  const tagsWidths = !grouped && children.length > 1;
 
   for (let index = 0; index < children.length; index++) {
     const column = children[index];
@@ -108,7 +121,13 @@ export function renderSection(
     const content =
       columnBlocks === "" ? "<mj-text>&nbsp;</mj-text>" : columnBlocks;
 
-    columnsContent.push(`<mj-column width="${width}"${dirAttr}>
+    const columnBox = Math.floor((capBox * parseFloat(width)) / 100);
+    const widthClass =
+      tagsWidths && columnBox > 0
+        ? ` css-class="${columnWidthClass(columnBox)}"`
+        : "";
+    if (widthClass) context.columnWidths.add(columnBox);
+    columnsContent.push(`<mj-column width="${width}"${widthClass}${dirAttr}>
 ${content}
 </mj-column>`);
   }
@@ -119,12 +138,11 @@ ${content}
   // keeps them side-by-side below 480px instead of stacking (MJML's default).
   // `mj-group` requires percentage column widths. `sectionColumnPercents`
   // already guarantees that. Only meaningful with 2+ columns.
-  const body =
-    block.stackOnMobile === false && columnsContent.length > 1
-      ? `<mj-group${dirAttr}>
+  const body = grouped
+    ? `<mj-group${dirAttr}>
 ${columns}
 </mj-group>`
-      : columns;
+    : columns;
 
   return `<mj-section${bgColor}${bgImage} padding="${padding}"${borderAttrStr}${borderRadiusAttrStr}${visibilityAttr}${dirAttr}>
 ${body}

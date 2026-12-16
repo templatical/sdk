@@ -40,6 +40,7 @@ import {
 } from "./utils";
 import { richTextStylesheet, collectParagraphGaps } from "./rich-text";
 import { mobileStylesheet } from "./mobile";
+import { columnWidthRules } from "./column-fallback";
 import { BUTTON_FULL_WIDTH_CSS_CLASS } from "./renderers/button";
 import { toPaddingString } from "./padding";
 import { DEFAULT_TEXT_FONT_SIZE } from "./outlook-line-height";
@@ -280,6 +281,7 @@ export async function renderToMjml(
     .map((block) => renderTopLevelBlock(block, renderContext))
     .filter((value) => value !== "")
     .join("\n");
+  const columnRules = columnWidthRules(renderContext.columnWidths);
 
   const fontDeclarations = generateFontDeclarations(customFonts);
   const previewTag = generatePreviewTag(toRender.settings.preheaderText);
@@ -297,7 +299,7 @@ export async function renderToMjml(
     </mj-attributes>${fontDeclarations}
     <mj-style inline="inline">
       ${richTextStylesheet(collectParagraphGaps(blocks), contentDirection)}
-      ${BUTTON_FULL_WIDTH_RULE}
+      ${BUTTON_FULL_WIDTH_RULE}${columnRules.inline ? `\n      ${columnRules.inline}` : ""}
     </mj-style>
     <mj-style>
       a { color: ${linkColor}; text-decoration: ${linkDecoration}; }
@@ -306,7 +308,7 @@ export async function renderToMjml(
       }
       @media only screen and (min-width: 481px) {
         .tpl-hide-desktop { display: none !important; mso-hide: all !important; }
-      }${mobileRules ? `\n      ${mobileRules}` : ""}
+      }${columnRules.reset ? `\n      ${columnRules.reset}` : ""}${mobileRules ? `\n      ${mobileRules}` : ""}
     </mj-style>${renderCustomBlockStylesheets(customBlockStylesheets)}
   </mj-head>
   <mj-body width="${escapeAttr(String(renderContext.containerWidth))}px" background-color="${escapeCssValue(backgroundColor)}">

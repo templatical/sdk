@@ -22,6 +22,7 @@ import type {
   TemplateContent,
   TemplateSettings,
 } from "@templatical/types";
+import { readForeignCssClasses } from "../attribute-resolver";
 import { convertMjmlTemplate } from "../converter";
 
 /**
@@ -379,6 +380,69 @@ function normalize(value: unknown): unknown {
 }
 
 describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
+  it("imports stacking two- and three-column sections without treating width classes as foreign", async () => {
+    const original: TemplateContent = {
+      settings: { ...buildFixtureTemplate().settings, width: 600 },
+      blocks: [
+        createSectionBlock({
+          columns: "2",
+          children: [
+            [createParagraphBlock({ content: "<p>First</p>" })],
+            [createParagraphBlock({ content: "<p>Second</p>" })],
+          ],
+        }),
+        createSectionBlock({
+          columns: "3",
+          children: [
+            [createParagraphBlock({ content: "<p>Third</p>" })],
+            [createParagraphBlock({ content: "<p>Fourth</p>" })],
+            [createParagraphBlock({ content: "<p>Fifth</p>" })],
+          ],
+        }),
+      ],
+    };
+
+    const mjml = await renderToMjml(original);
+    expect(mjml.match(/<mj-column[^>]*css-class="tpl-col-280"/g)).toHaveLength(
+      2,
+    );
+    expect(mjml.match(/<mj-column[^>]*css-class="tpl-col-186"/g)).toHaveLength(
+      3,
+    );
+
+    const { content, report } = convertMjmlTemplate(mjml);
+    expect(content.blocks.map((block) => block.type)).toEqual([
+      "section",
+      "section",
+    ]);
+    expect(
+      report.warnings.filter((warning) =>
+        warning.includes("Dropped CSS class"),
+      ),
+    ).toEqual([]);
+    expect(report.entries.every((entry) => entry.status === "converted")).toBe(
+      true,
+    );
+    expect(report.summary.total).toBe(7);
+    expect(report.summary.converted).toBe(report.summary.total);
+  });
+
+  it("keeps malformed column width classes foreign", () => {
+    expect(
+      readForeignCssClasses(
+        { "css-class": "tpl-col-12 tpl-col-12a tpl-col-x promo" },
+        "mj-column",
+      ),
+    ).toEqual(["tpl-col-12a", "tpl-col-x", "promo"]);
+  });
+
+  it("exempts column width classes only on mj-column", () => {
+    const attrs = { "css-class": "tpl-col-12" };
+    expect(readForeignCssClasses(attrs, "mj-column")).toEqual([]);
+    expect(readForeignCssClasses(attrs, "mj-spacer")).toEqual(["tpl-col-12"]);
+    expect(readForeignCssClasses(attrs)).toEqual(["tpl-col-12"]);
+  });
+
   it("imports a menu rendered without an Outlook value as a menu", async () => {
     const original: TemplateContent = {
       settings: buildFixtureTemplate().settings,

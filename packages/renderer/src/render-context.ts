@@ -89,6 +89,8 @@ export class RenderContext {
     contentWidth?: number,
     /** See {@link DocumentTextDefaults}. Nested contexts copy it. */
     public readonly documentText: DocumentTextDefaults = {},
+    /** Column cap widths collected during rendering; nested contexts share this set. */
+    public readonly columnWidths: Set<number> = new Set(),
   ) {
     this.contentWidth = contentWidth ?? containerWidth;
   }
@@ -113,6 +115,7 @@ export class RenderContext {
       this.contentDirection,
       contentWidth,
       this.documentText,
+      this.columnWidths,
     );
   }
 
