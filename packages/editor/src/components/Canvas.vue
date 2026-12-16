@@ -511,6 +511,7 @@ function handleFetchData(
             v-for="block in blocks"
             :key="block.id"
             class="tpl-block-item"
+            :data-drag-type="block.type"
             v-show="
               appliesConditionFilter === false ||
               !conditionPreview?.isHidden(block.id)
