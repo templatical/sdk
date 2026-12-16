@@ -605,6 +605,7 @@ export default {
     content: "HTML Content",
     preview: "Custom HTML block",
     empty: "Add HTML content in the panel",
+    logicOnly: "Logic only — not shown in preview",
     sanitizationHint:
       "HTML is exported as-is and isn't sanitized — make sure the content is safe.",
   },

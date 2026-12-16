@@ -166,8 +166,11 @@ const editor = await init({
 ```
 
 - **Standardmäßig aus.** Lassen Sie die Option weg (oder übergeben Sie `false` / `{ enabled: false }`), um den statischen Platzhalter beizubehalten.
-- **In einem sandboxed `<iframe>` gerendert.** Der Inhalt wird unverändert in einem `<iframe sandbox="allow-same-origin">` **ohne** `allow-scripts` angezeigt — Skripte und Inline-Event-Handler werden nie ausgeführt, und die Styles des Fragments können nicht in den Rest des Editors gelangen. So wird verhindert, dass beliebiges oder von Mitarbeitenden erstelltes HTML im Origin Ihrer App ausgeführt wird.
+- **Inhaltsgrenze.** Ein HTML-Block mit mehr als 100.000 Zeichen zeigt den statischen Platzhalter, ohne Syntaxmuster auszuführen oder HTML in der Leinwand zu parsen.
+- **In einem sandboxed `<iframe>` gerendert.** Sichtbares Markup wird in einem `<iframe sandbox="allow-same-origin">` **ohne** `allow-scripts` angezeigt — Skripte und Inline-Event-Handler werden nicht ausgeführt, und die Styles des Fragments bleiben im Rahmen. Logik-Tags, die von der konfigurierten Merge-Tag-Syntax erkannt werden und die der Editor als Logik-Chips zeigt, entfallen in der Vorschau. Alle anderen Texte einschließlich Wert-Tokens bleiben erhalten; im Sample-Modus können konfigurierte Wert-Tokens durch Beispielwerte ersetzt werden. Ein Block ohne sichtbaren Body-Inhalt nach dem Entfernen zeigt einen kompakten Logik-Platzhalter. Die Basis-Styles begrenzen breite Tabellen und Bilder auf die E-Mail-Spalte, und der Rahmen schrumpft, wenn sein Inhalt kürzer wird. Gespeicherter Inhalt und Export bleiben unverändert.
 - **Nur Vorschau.** Diese Einstellung steuert die Editor-Leinwand, nicht die Ausgabe — `renderToMjml()` / `editor.toMjml()` rendern HTML-Blöcke unabhängig davon.
+
+Prüfen: Aktivieren Sie `htmlBlockPreview` für einen HTML-Block mit `{% if enabled %}<table></table>{% endif %}`. Die Leinwand zeigt die leere Tabelle ohne Logik-Tags; `editor.getContent()` enthält weiterhin das ursprüngliche HTML.
 
 ### Vordefinierte Farben {#vordefinierte-farben}
 

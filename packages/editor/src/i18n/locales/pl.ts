@@ -591,6 +591,7 @@ const pl: typeof en = {
     content: "Treść HTML",
     preview: "Własny blok HTML",
     empty: "Dodaj treść HTML w panelu",
+    logicOnly: "Tylko logika — niewidoczna w podglądzie",
     sanitizationHint:
       "HTML jest eksportowany bez zmian i bez oczyszczania — upewnij się, że treść jest bezpieczna.",
   },

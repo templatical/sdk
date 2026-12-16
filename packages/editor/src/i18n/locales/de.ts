@@ -600,6 +600,7 @@ const de: typeof en = {
     content: "HTML-Inhalt",
     preview: "Benutzerdefinierter HTML-Block",
     empty: "HTML-Inhalt im Bereich hinzufügen",
+    logicOnly: "Nur Logik – in der Vorschau nicht sichtbar",
     sanitizationHint:
       "HTML wird unverändert exportiert und nicht bereinigt – stellen Sie sicher, dass der Inhalt sicher ist.",
   },

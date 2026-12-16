@@ -547,6 +547,7 @@ const nl: typeof en = {
     content: "HTML-inhoud",
     preview: "Aangepast HTML-blok",
     empty: "Voeg HTML-inhoud toe in het paneel",
+    logicOnly: "Alleen logica — niet zichtbaar in het voorbeeld",
     sanitizationHint:
       "HTML wordt ongewijzigd geëxporteerd en niet opgeschoond — zorg dat de inhoud veilig is.",
   },

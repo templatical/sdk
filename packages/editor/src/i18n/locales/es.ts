@@ -602,6 +602,7 @@ const es: typeof en = {
     content: "Contenido HTML",
     preview: "Bloque HTML personalizado",
     empty: "Añadir contenido HTML en el panel",
+    logicOnly: "Solo lógica — no se muestra en la vista previa",
     sanitizationHint:
       "El HTML se exporta tal cual y no se sanea — asegúrate de que el contenido sea seguro.",
   },
