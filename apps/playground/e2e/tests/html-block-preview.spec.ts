@@ -9,7 +9,16 @@ test("HTML preview keeps height-dependent content visible while shrinking", asyn
   await editorPage.waitForReady();
   await editorPage.dismissOverlays();
 
-  const frame = page.locator('iframe[sandbox="allow-same-origin"][srcdoc]').first();
+  await page.evaluate(() => {
+    const decoy = document.createElement("iframe");
+    decoy.setAttribute("sandbox", "allow-same-origin");
+    decoy.srcdoc = "<p>Wrong preview</p>";
+    decoy.style.display = "none";
+    document.body.prepend(decoy);
+  });
+  const frame = page.locator(
+    '[data-block-type="html"] iframe[sandbox="allow-same-origin"][srcdoc]',
+  );
   await expect(frame).toBeVisible();
   await frame.locator("..").click();
   const content = page.locator('[data-locale-path="content"] textarea');
@@ -18,10 +27,58 @@ test("HTML preview keeps height-dependent content visible while shrinking", asyn
   const markup = (height: number) =>
     `<style>@media(max-height:1px){p{display:none}}</style><p style="height:${height}px;margin:0">Visible</p>`;
   await content.fill(markup(140));
-  await expect.poll(() => frame.evaluate((el) => el.getBoundingClientRect().height)).toBe(140);
+  await expect
+    .poll(() => frame.evaluate((el) => el.getBoundingClientRect().height))
+    .toBe(140);
   await content.fill(markup(48));
-  await expect.poll(() => frame.evaluate((el) => el.getBoundingClientRect().height)).toBe(48);
+  await expect
+    .poll(() => frame.evaluate((el) => el.getBoundingClientRect().height))
+    .toBe(48);
   await expect(
-    page.frameLocator('iframe[sandbox="allow-same-origin"][srcdoc]').first().getByText("Visible"),
+    page
+      .frameLocator(
+        '[data-block-type="html"] iframe[sandbox="allow-same-origin"][srcdoc]',
+      )
+      .getByText("Visible"),
   ).toBeVisible();
+});
+
+test("HTML preview includes default paragraph margins after shrinking", async ({
+  page,
+  scenePage,
+  editorPage,
+}) => {
+  await scenePage.goto("example-sable-friday");
+  await editorPage.waitForReady();
+  await editorPage.dismissOverlays();
+
+  const frame = page.locator(
+    '[data-block-type="html"] iframe[sandbox="allow-same-origin"][srcdoc]',
+  );
+  await frame.locator("..").click();
+  const content = page.locator('[data-locale-path="content"] textarea');
+  await expect(content).toBeVisible();
+  await content.fill('<p style="height:140px;margin:0">Visible</p>');
+  await expect
+    .poll(() => frame.evaluate((el) => el.getBoundingClientRect().height))
+    .toBe(140);
+  await content.fill("<p>Visible</p>");
+  await expect
+    .poll(() =>
+      frame.evaluate((el) => {
+        const iframe = el as HTMLIFrameElement;
+        const paragraph = iframe.contentDocument?.querySelector("p");
+        if (!paragraph) return false;
+        const bottom =
+          paragraph.getBoundingClientRect().bottom +
+          parseFloat(
+            iframe.contentWindow!.getComputedStyle(paragraph).marginBottom,
+          );
+        return iframe.getBoundingClientRect().height >= bottom;
+      }),
+    )
+    .toBe(true);
+  await expect
+    .poll(() => frame.evaluate((el) => el.getBoundingClientRect().height))
+    .toBeLessThan(140);
 });

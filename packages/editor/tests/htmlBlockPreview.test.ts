@@ -80,6 +80,14 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     expect(wrapper.props("block").content).toBe(content);
   });
 
+  it("keeps default paragraph margins inside the measured body", () => {
+    const wrapper = mountHtmlBlock({ content: "<p>Visible</p>", preview: true });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    const doc = new DOMParser().parseFromString(srcdoc, "text/html");
+    expect(doc.head.querySelector("style")?.textContent).toContain("body{display:flow-root}");
+    expect(doc.body.querySelector("p")?.textContent).toBe("Visible");
+  });
+
   it("lets pointer events fall through the iframe so clicking the preview selects the block", () => {
     const wrapper = mountHtmlBlock({
       content: '<img src="{{guest.qr_code_image_data}}">',
@@ -486,6 +494,14 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     expect(srcdoc).not.toContain("endcomment");
   });
 
+  it("does not count a quoted comment opener inside a Liquid tag", () => {
+    const content = '{% comment %}{% assign x = "{% comment %}" %}hidden{% endcomment %}<p>Visible</p>';
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).toContain("<p>Visible</p>");
+    expect(srcdoc).not.toContain("hidden");
+  });
+
   it("hides an unclosed Liquid comment through the end of the block", () => {
     const wrapper = mountHtmlBlock({
       content: "{% comment %}hidden {% comment %}still hidden",
@@ -692,6 +708,19 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     }
     expect((doc.querySelector("table") as HTMLElement).style.width).toBe("500px");
     expect((doc.querySelector("img") as HTMLElement).style.width).toBe("200px");
+    expect(wrapper.props("block").content).toBe(content);
+  });
+
+  it("caps inline important maximum widths without widening narrower bounds", () => {
+    const content = '<table style="width:900px;max-width:none!important"><tr><td>Wide</td></tr></table><table style="max-width:240px!important"><tr><td>Narrow</td></tr></table><img src="x" style="width:900px;max-width:900px!important">';
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    const doc = new DOMParser().parseFromString(srcdoc, "text/html");
+    const [wide, narrow] = doc.querySelectorAll("table");
+    const image = doc.querySelector("img") as HTMLElement;
+    expect(wide.style.maxWidth).toBe("100%");
+    expect(narrow.style.maxWidth).toBe("min(100%, 240px)");
+    expect(image.style.maxWidth).toBe("min(100%, 900px)");
     expect(wrapper.props("block").content).toBe(content);
   });
 });

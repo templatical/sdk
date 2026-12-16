@@ -31,10 +31,12 @@ import { usePreviewSurface } from "../../composables/usePreviewSurface";
  * so tables, cells and images get `min-width: 0 !important`; a declared width
  * wider than the column is capped by `max-width`, a narrower one is kept. Author
  * `margin: 0 auto` is left as written — no negative offset. Nothing sets
- * `overflow: hidden`.
+ * `overflow: hidden`. A body formatting context keeps paragraph margins in
+ * its measured height.
  */
 const PREVIEW_BASE_CSS = [
   "html,body{margin:0;padding:0}",
+  "body{display:flow-root}",
   "*{box-sizing:border-box}",
   "body,body *{max-width:100%;overflow-wrap:anywhere}",
   "table{max-width:100%!important;min-width:0!important}",
@@ -153,15 +155,22 @@ function stripTemplateLogic(html: string, syntax: SyntaxPreset): string {
     cursor = token.index + token.value.length;
     if (pendingValue && pendingValue.index < cursor) pendingValue = undefined;
     if (liquid && /^\{%-?\s*comment\s*-?%\}$/.test(token.value)) {
-      const marker = /\{%-?\s*(comment|endcomment)\s*-?%\}/g;
-      marker.lastIndex = cursor;
       let depth = 1;
+      let index = html.indexOf("{%", cursor);
       while (depth > 0) {
-        const match = marker.exec(html);
-        if (!match) break;
-        depth += match[1] === "comment" ? 1 : -1;
+        if (index < 0) break;
+        const end = liquidLogicEnd(html, index + 2);
+        if (end < 0) {
+          index = html.indexOf("{%", index + 2);
+          continue;
+        }
+        const tag = html.slice(index, end);
+        if (/^\{%-?\s*comment\s*-?%\}$/.test(tag)) depth += 1;
+        if (/^\{%-?\s*endcomment\s*-?%\}$/.test(tag)) depth -= 1;
+        cursor = end;
+        index = html.indexOf("{%", end);
       }
-      cursor = depth === 0 ? marker.lastIndex : html.length;
+      if (depth > 0) cursor = html.length;
       if (pendingValue && pendingValue.index < cursor) pendingValue = undefined;
     } else if (liquid && /^\{%-?\s*raw\s*-?%\}$/.test(token.value)) {
       const end = /\{%-?\s*endraw\s*-?%\}/g;
@@ -229,6 +238,17 @@ function toPreviewSrcdoc(doc: Document): string {
   for (const element of doc.querySelectorAll<HTMLElement>("table,td,th,img")) {
     if (element.style.getPropertyPriority("min-width") === "important")
       element.style.setProperty("min-width", "0px", "important");
+    if (
+      element.matches("table,img") &&
+      element.style.getPropertyPriority("max-width") === "important"
+    ) {
+      const maximum = element.style.getPropertyValue("max-width").trim();
+      element.style.setProperty(
+        "max-width",
+        maximum === "none" ? "100%" : `min(100%, ${maximum})`,
+        "important",
+      );
+    }
   }
   const style = doc.createElement("style");
   style.textContent = PREVIEW_BASE_CSS;
