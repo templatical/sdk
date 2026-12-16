@@ -10,6 +10,7 @@ import { blockTypeIcons } from "../utils/blockTypeIcons";
 import { getBlockTypeLabel } from "../utils/blockTypeLabels";
 import { createHeroSection, HERO_PALETTE_TYPE } from "../utils/heroShortcut";
 import { resolvePaletteBlocks } from "../utils/resolvePaletteBlocks";
+import { paletteDragType } from "../utils/sectionColumnDrop";
 import { insertBlockAtSelection } from "../utils/insertBlockAtSelection";
 import { useScrollToBlock } from "../composables/useScrollToBlock";
 import { logger } from "../utils/logger";
@@ -375,6 +376,7 @@ function handlePaletteKeydown(event: KeyboardEvent, item: BlockTypeItem): void {
         :key="blockType.type"
         type="button"
         :data-palette-type="blockType.type"
+        :data-drag-type="paletteDragType(blockType.type)"
         :aria-label="
           format(t.sidebarNav.insertBlock, { block: blockType.label })
         "
