@@ -1,5 +1,14 @@
 # @templatical/editor
 
+## 0.67.1
+
+### Patch Changes
+
+- c817570: Clicking an HTML block's live preview (`htmlBlockPreview: true`) selects the block, and hover and drag work on it as on other blocks. The preview frame takes no pointer events, so links inside it can't be clicked in the editor.
+- Updated dependencies [a8ec75d]
+  - @templatical/renderer@0.67.1
+  - @templatical/quality@0.67.1
+
 ## 0.67.0
 
 ### Minor Changes

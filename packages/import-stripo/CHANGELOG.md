@@ -1,5 +1,12 @@
 # @templatical/import-stripo
 
+## 0.67.1
+
+### Patch Changes
+
+- @templatical/import-html@0.67.1
+  - @templatical/types@0.67.1
+
 ## 0.67.0
 
 ### Patch Changes
