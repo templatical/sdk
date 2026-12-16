@@ -12,7 +12,7 @@ also drag-edit it directly. It's optional.
 
 **Where it runs.** Live mode runs on the user's own machine — it keeps a
 background process (the bridge) alive across turns, reaches `localhost`, and
-needs the user's browser (Chrome/Edge 80+, Firefox 101+, Safari 16.4+ — the
+needs the user's browser (Chrome/Edge 85+, Firefox 101+, Safari 16.4+ — the
 floor the CDN-loaded editor needs). If your environment can't do that (e.g. a
 hosted or server-side sandbox with no local filesystem or reachable port),
 tell the user live mode isn't available here and stay in build mode. Build
