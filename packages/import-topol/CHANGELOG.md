@@ -1,5 +1,12 @@
 # @templatical/import-topol
 
+## 0.67.0
+
+### Patch Changes
+
+- Updated dependencies [3a409bd]
+  - @templatical/types@0.67.0
+
 ## 0.66.4
 
 ### Patch Changes
