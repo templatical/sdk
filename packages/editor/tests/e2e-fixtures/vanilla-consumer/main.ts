@@ -1,7 +1,8 @@
 import { init } from '@templatical/editor'
 import '@templatical/editor/style.css'
 
-const editor = await init({
+// No top-level await: the consumer builds with Vite 6's default (ES2020) target.
+init({
   container: '#editor',
   customBlocks: [
     {
@@ -41,8 +42,8 @@ const editor = await init({
   onChange(content) {
     console.log('[e2e onChange]', content)
   },
+}).then((editor) => {
+  // Expose for Playwright assertions on the public API surface.
+  ;(window as unknown as { editor: typeof editor }).editor = editor
+  console.log('[e2e] editor mounted')
 })
-
-// Expose for Playwright assertions on the public API surface.
-;(window as unknown as { editor: typeof editor }).editor = editor
-console.log('[e2e] editor mounted')

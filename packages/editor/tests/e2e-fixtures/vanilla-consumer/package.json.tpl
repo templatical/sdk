@@ -8,6 +8,7 @@
     "@templatical/renderer": "RENDERER_TARBALL_PLACEHOLDER"
   },
   "devDependencies": {
-    "vite": "^6.4.2"
+    "esbuild": "0.25.12",
+    "vite": "6.4.2"
   }
 }

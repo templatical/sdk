@@ -49,6 +49,7 @@ export default defineConfig({
     },
   },
   build: {
+    target: 'es2020',
     cssMinify: 'esbuild',
     lib: {
       entry: resolve(import.meta.dirname, 'src/index.ts'),

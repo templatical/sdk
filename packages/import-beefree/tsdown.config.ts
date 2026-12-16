@@ -4,7 +4,7 @@ export default defineConfig({
   entry: ['src/index.ts'],
   format: ['esm'],
   platform: 'neutral',
-  target: 'es2022',
+  target: 'es2020',
   sourcemap: true,
   clean: true,
   // declarationMap is on in tsconfig.base, but sources aren't published

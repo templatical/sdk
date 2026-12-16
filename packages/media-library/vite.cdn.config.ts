@@ -13,7 +13,7 @@ export default defineConfig({
         outDir: resolve(import.meta.dirname, 'dist/cdn'),
         emptyOutDir: true,
         minify: true,
-        target: 'es2022',
+        target: 'es2020',
         sourcemap: true,
         cssMinify: 'esbuild',
         lib: {

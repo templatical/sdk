@@ -17,7 +17,8 @@
  */
 
 import { execSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,6 +63,29 @@ try {
         `expected ${expected} in installed editor's dist/ — install or build is broken`,
       );
     }
+  }
+
+  for (const [name, expected] of [
+    ["vite", "6.4.2"],
+    ["esbuild", "0.25.12"],
+  ]) {
+    const manifest = JSON.parse(
+      readFileSync(
+        join(CONSUMER_DIR, "node_modules", name, "package.json"),
+        "utf8",
+      ),
+    );
+    if (manifest.version !== expected) {
+      throw new Error(
+        `expected consumer ${name}@${expected}, got ${manifest.version}`,
+      );
+    }
+  }
+  const viteRequire = createRequire(
+    join(CONSUMER_DIR, "node_modules/vite/package.json"),
+  );
+  if (viteRequire("esbuild/package.json").version !== "0.25.12") {
+    throw new Error("Vite 6 must resolve esbuild@0.25.12");
   }
 
   // A dev server never resolves an `import()` it doesn't reach, so a

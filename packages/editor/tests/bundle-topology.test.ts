@@ -56,6 +56,14 @@ function listJsFiles(dir: string): string[] {
     .map((entry) => join(dir, entry.name));
 }
 
+function listBuiltJsFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return listBuiltJsFiles(path);
+    return entry.isFile() && entry.name.endsWith(".js") ? [path] : [];
+  });
+}
+
 function extractImports(source: string): string[] {
   // Use a real ES module lexer — regex-based extraction triggers false
   // positives on string literals and template literals that happen to
@@ -104,6 +112,40 @@ describe("editor bundle topology", () => {
         .map(getEntrypointSpecifier);
       bareImportsByFile.set(file, new Set(bare));
     }
+  });
+
+  it("publishes no logical assignment operators for Vite 6 production consumers", () => {
+    const violations: string[] = [];
+    const operators = new Set([
+      ts.SyntaxKind.AmpersandAmpersandEqualsToken,
+      ts.SyntaxKind.BarBarEqualsToken,
+      ts.SyntaxKind.QuestionQuestionEqualsToken,
+    ]);
+    for (const file of listBuiltJsFiles(DIST)) {
+      const code = readFileSync(file, "utf8");
+      if (!/&&=|\|\|=|\?\?=/.test(code)) continue;
+      const source = ts.createSourceFile(
+        file,
+        code,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.JS,
+      );
+      const visit = (node: ts.Node) => {
+        if (
+          ts.isBinaryExpression(node) &&
+          operators.has(node.operatorToken.kind)
+        ) {
+          const { line } = source.getLineAndCharacterOfPosition(
+            node.getStart(),
+          );
+          violations.push(`${file.replace(DIST + "/", "")}:${line + 1}`);
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(source);
+    }
+    expect(violations).toEqual([]);
   });
 
   it("the npm dist directory contains the entry, the css file, and the type declarations", () => {
@@ -202,7 +244,10 @@ describe("editor bundle topology", () => {
       (k) => pkg.peerDependenciesMeta[k]?.optional === true,
     );
     expect(peers.sort()).toEqual(optionalPeers.sort());
-    expect(peers.sort()).toEqual(["@templatical/quality", "@templatical/renderer"]);
+    expect(peers.sort()).toEqual([
+      "@templatical/quality",
+      "@templatical/renderer",
+    ]);
     expect(peers).not.toContain("@templatical/media-library");
   });
 

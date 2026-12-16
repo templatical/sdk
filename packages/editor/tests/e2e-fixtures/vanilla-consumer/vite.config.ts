@@ -1,8 +1,7 @@
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  // Materialized into a temp dir at e2e prep time. The prep step also runs
-  // `vite build` here; `main.ts` awaits `init()` at the top level, which needs
-  // ES2022, the same floor the editor targets.
-  build: { target: 'es2022' },
+  // Materialized into a temp dir at e2e prep time. No build target: the prep step
+  // runs `vite build` with Vite 6's default target and esbuild minifier, the setup
+  // that mis-minified logical assignment in Vite 6 production builds.
 })
