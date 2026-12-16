@@ -56,9 +56,11 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
   });
 
   it("does not parse HTML while preview is disabled", () => {
-    const parse = vi.spyOn(DOMParser.prototype, "parseFromString").mockImplementation(() => {
-      throw new Error("HTML parsing is unavailable");
-    });
+    const parse = vi
+      .spyOn(DOMParser.prototype, "parseFromString")
+      .mockImplementation(() => {
+        throw new Error("HTML parsing is unavailable");
+      });
     try {
       const wrapper = mountHtmlBlock({ content: "<p>Hi</p>", preview: false });
       expect(wrapper.find("iframe").exists()).toBe(false);
@@ -109,10 +111,15 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
   });
 
   it("keeps default paragraph margins inside the measured body", () => {
-    const wrapper = mountHtmlBlock({ content: "<p>Visible</p>", preview: true });
+    const wrapper = mountHtmlBlock({
+      content: "<p>Visible</p>",
+      preview: true,
+    });
     const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
     const doc = new DOMParser().parseFromString(srcdoc, "text/html");
-    expect(doc.head.querySelector("style")?.textContent).toContain("body{display:flow-root}");
+    expect(doc.head.querySelector("style")?.textContent).toContain(
+      "body{display:flow-root}",
+    );
     expect(doc.body.querySelector("p")?.textContent).toBe("Visible");
   });
 
@@ -206,7 +213,8 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
   });
 
   it("measures height without hiding viewport-dependent content", async () => {
-    const content = "<style>@media(max-height:1px){p{display:none}}</style><p>Visible</p>";
+    const content =
+      "<style>@media(max-height:1px){p{display:none}}</style><p>Visible</p>";
     const wrapper = mountHtmlBlock({ content, preview: true });
     const iframe = wrapper.get("iframe");
     const el = iframe.element as HTMLIFrameElement;
@@ -223,7 +231,9 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     });
     await iframe.trigger("load");
     expect(el.style.height).toBe("48px");
-    await wrapper.setProps({ block: createHtmlBlock({ content: `${content} ` }) });
+    await wrapper.setProps({
+      block: createHtmlBlock({ content: `${content} ` }),
+    });
     expect(el.style.height).not.toBe("0px");
     await iframe.trigger("load");
     expect(el.style.height).toBe("48px");
@@ -256,17 +266,25 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
 
   it("disconnects the observer when content becomes logic-only", async () => {
     const disconnect = vi.fn();
-    vi.stubGlobal("ResizeObserver", class {
-      observe() {}
-      disconnect = disconnect;
-    });
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect = disconnect;
+      },
+    );
     try {
       const wrapper = mountHtmlBlock({ content: "<p>Hi</p>", preview: true });
       Object.defineProperty(wrapper.get("iframe").element, "contentDocument", {
-        value: { body: { scrollHeight: 40 }, documentElement: { scrollHeight: 40 } },
+        value: {
+          body: { scrollHeight: 40 },
+          documentElement: { scrollHeight: 40 },
+        },
       });
       await wrapper.get("iframe").trigger("load");
-      await wrapper.setProps({ block: createHtmlBlock({ content: "{% if x %}" }) });
+      await wrapper.setProps({
+        block: createHtmlBlock({ content: "{% if x %}" }),
+      });
       expect(disconnect).toHaveBeenCalledTimes(1);
       expect(wrapper.find("iframe").exists()).toBe(false);
     } finally {
@@ -449,7 +467,12 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     ["liquid", SYNTAX_PRESETS.liquid, "{% if enabled %}", "{% endif %}"],
     ["handlebars", SYNTAX_PRESETS.handlebars, "{{#if enabled}}", "{{/if}}"],
     ["mailchimp", SYNTAX_PRESETS.mailchimp, "*|IF:ENABLED|*", "*|END:IF|*"],
-    ["ampscript", SYNTAX_PRESETS.ampscript, "%%[ IF enabled ]%%", "%%[ ENDIF ]%%"],
+    [
+      "ampscript",
+      SYNTAX_PRESETS.ampscript,
+      "%%[ IF enabled ]%%",
+      "%%[ ENDIF ]%%",
+    ],
     [
       "custom",
       { value: /\[\[.+?\]\]/g, logic: /<%\s*(\w+).*?%>/g },
@@ -471,12 +494,61 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
   );
 
   it("keeps logic-looking text inside value tokens", () => {
-    const content = '<p>{{ "{% if hidden %}" }}</p>{% if enabled %}<b>Visible</b>{% endif %}';
+    const content =
+      '<p>{{ "{% if hidden %}" }}</p>{% if enabled %}<b>Visible</b>{% endif %}';
     const wrapper = mountHtmlBlock({ content, preview: true });
     const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
     expect(srcdoc).toContain('{{ "{% if hidden %}" }}');
     expect(srcdoc).toContain("<b>Visible</b>");
     expect(srcdoc).not.toContain("{% if enabled %}");
+  });
+
+  it("keeps a custom value when its logic pattern matches the same token", () => {
+    const syntax = { value: /\[\[.+?\]\]/g, logic: /\[\[.+?\]\]/g };
+    const content = "<p>[[name]]</p>";
+    const wrapper = mountHtmlBlock({ content, preview: true, syntax });
+    expect(wrapper.get("iframe").attributes("srcdoc")).toContain(content);
+  });
+
+  it("keeps a logic-shaped span that would cross a custom value", () => {
+    const syntax = { value: /\[\[.+?\]\]/g, logic: /\{#[\s\S]*?#\}/g };
+    const content = "<p>{#before [[name]] after#}Visible</p>{#remove#}";
+    const wrapper = mountHtmlBlock({ content, preview: true, syntax });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).toContain("{#before [[name]] after#}Visible");
+    expect(srcdoc).not.toContain("{#remove#}");
+  });
+
+  it.each([
+    ["liquid", SYNTAX_PRESETS.liquid, "{{name}}", "{% if show %}"],
+    ["handlebars", SYNTAX_PRESETS.handlebars, "{{name}}", "{{#if show}}"],
+    ["mailchimp", SYNTAX_PRESETS.mailchimp, "*|NAME|*", "*|IF:SHOW|*"],
+    ["ampscript", SYNTAX_PRESETS.ampscript, "%%=name=%%", "%%[ IF show ]%%"],
+  ] as const)(
+    "keeps %s values and hides logic",
+    (_name, syntax, value, logic) => {
+      const wrapper = mountHtmlBlock({
+        content: `<p>${value}</p>${logic}`,
+        preview: true,
+        syntax,
+      });
+      const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+      expect(srcdoc).toContain(`<p>${value}</p>`);
+      expect(srcdoc).not.toContain(logic);
+    },
+  );
+
+  it("hides Handlebars block tags while keeping double and triple values", () => {
+    const content = "{{#if x}}<p>{{name}} {{{raw}}}</p>{{/if}}";
+    const wrapper = mountHtmlBlock({
+      content,
+      preview: true,
+      syntax: SYNTAX_PRESETS.handlebars,
+    });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).toContain("<p>{{name}} {{{raw}}}</p>");
+    expect(srcdoc).not.toContain("{{#if x}}");
+    expect(srcdoc).not.toContain("{{/if}}");
   });
 
   it("keeps a logic opener inside a value token before a real logic tag", () => {
@@ -514,7 +586,8 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
   });
 
   it("removes a nested Liquid comment through its outer closer", () => {
-    const content = "{% comment %}outer {% comment %}inner{% endcomment %}still hidden{% endcomment %}<p>Visible</p>";
+    const content =
+      "{% comment %}outer {% comment %}inner{% endcomment %}still hidden{% endcomment %}<p>Visible</p>";
     const wrapper = mountHtmlBlock({ content, preview: true });
     const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
     expect(srcdoc).toContain("<p>Visible</p>");
@@ -523,7 +596,8 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
   });
 
   it("does not count a quoted comment opener inside a Liquid tag", () => {
-    const content = '{% comment %}{% assign x = "{% comment %}" %}hidden{% endcomment %}<p>Visible</p>';
+    const content =
+      '{% comment %}{% assign x = "{% comment %}" %}hidden{% endcomment %}<p>Visible</p>';
     const wrapper = mountHtmlBlock({ content, preview: true });
     const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
     expect(srcdoc).toContain("<p>Visible</p>");
@@ -543,10 +617,16 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
 
   it("keeps Mailchimp value tokens around HTML", () => {
     const content = "<p>*|FNAME|*</p><p>Hi</p><p>*|LNAME|*</p>";
-    const wrapper = mountHtmlBlock({ content, preview: true, syntax: SYNTAX_PRESETS.mailchimp });
+    const wrapper = mountHtmlBlock({
+      content,
+      preview: true,
+      syntax: SYNTAX_PRESETS.mailchimp,
+    });
     const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
     expect(srcdoc).toContain(content);
-    expect(wrapper.find('[data-testid="html-logic-placeholder"]').exists()).toBe(false);
+    expect(
+      wrapper.find('[data-testid="html-logic-placeholder"]').exists(),
+    ).toBe(false);
   });
 
   it("keeps Sample mode substitution for value tokens inside and outside raw", () => {
@@ -563,7 +643,8 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
   });
 
   it("drops a Liquid comment body with a malformed tag-like sequence", () => {
-    const content = '{% comment %}hidden {% example " %}{% endcomment %}<p>Visible</p>';
+    const content =
+      '{% comment %}hidden {% example " %}{% endcomment %}<p>Visible</p>';
     const wrapper = mountHtmlBlock({ content, preview: true });
     const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
     expect(srcdoc).toContain("<p>Visible</p>");
@@ -576,7 +657,9 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     const wrapper = mountHtmlBlock({ content, preview: true });
     const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
     expect(srcdoc).toContain("Visible fallback");
-    expect(wrapper.find('[data-testid="html-logic-placeholder"]').exists()).toBe(false);
+    expect(
+      wrapper.find('[data-testid="html-logic-placeholder"]').exists(),
+    ).toBe(false);
   });
 
   it("uses body content for visibility and excludes document metadata", () => {
@@ -590,7 +673,8 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
   });
 
   it("ignores script and style text inside the parsed body", () => {
-    const content = "<body><style>.x{color:red}</style><script>hidden()</script>{% assign x = 1 %}</body>";
+    const content =
+      "<body><style>.x{color:red}</style><script>hidden()</script>{% assign x = 1 %}</body>";
     const wrapper = mountHtmlBlock({ content, preview: true });
     expect(wrapper.find("iframe").exists()).toBe(false);
     expect(wrapper.get('[data-testid="html-logic-placeholder"]').text()).toBe(
@@ -603,7 +687,9 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     const wrapper = mountHtmlBlock({ content, preview: true });
     const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
     expect(srcdoc).toContain(content);
-    expect(wrapper.find('[data-testid="html-logic-placeholder"]').exists()).toBe(false);
+    expect(
+      wrapper.find('[data-testid="html-logic-placeholder"]').exists(),
+    ).toBe(false);
   });
 
   it.each([
@@ -612,11 +698,16 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     '<div style="border-top:2px solid red;padding-top:8px"></div>',
     '<div style="border-top:2px solid red"></div>',
     '<body style="height:20px;background-color:red"></body>',
-  ])("keeps painted empty elements with parsed inline styles: %s", (content) => {
-    const wrapper = mountHtmlBlock({ content, preview: true });
-    expect(wrapper.find("iframe").exists()).toBe(true);
-    expect(wrapper.find('[data-testid="html-logic-placeholder"]').exists()).toBe(false);
-  });
+  ])(
+    "keeps painted empty elements with parsed inline styles: %s",
+    (content) => {
+      const wrapper = mountHtmlBlock({ content, preview: true });
+      expect(wrapper.find("iframe").exists()).toBe(true);
+      expect(
+        wrapper.find('[data-testid="html-logic-placeholder"]').exists(),
+      ).toBe(false);
+    },
+  );
 
   it("strips value-heavy previews with linear growth", () => {
     const make = (n: number) => `{{first_name}}`.repeat(n);
@@ -648,7 +739,9 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
   it("strips logic-heavy previews with linear growth", () => {
     const make = (n: number) => "{% set x = 1 %}".repeat(n) + "{{first_name}}";
     const original = mountHtmlBlock({ content: make(1000), preview: true });
-    expect(original.get("iframe").attributes("srcdoc")).toContain("{{first_name}}");
+    expect(original.get("iframe").attributes("srcdoc")).toContain(
+      "{{first_name}}",
+    );
     original.unmount();
     expectLinear((n) => {
       const content = make(n);
@@ -667,6 +760,23 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     }, 500);
   }, 30_000);
 
+  it("scans successful Liquid ends after protected value openers in linear time", () => {
+    const make = (n: number) => '{{ "{%" }}'.repeat(n) + '<p>"</p>{% endif %}';
+    expectLinear((n) => {
+      const content = make(n);
+      return () => mountHtmlBlock({ content, preview: true }).unmount();
+    }, 400);
+  }, 30_000);
+
+  it("scans overlapping custom value and logic patterns in linear time", () => {
+    const syntax = { value: /\[\[.+?\]\]/g, logic: /\[\[.+?\]\]/g };
+    const make = (n: number) => "[[name]]".repeat(n);
+    expectLinear((n) => {
+      const content = make(n);
+      return () => mountHtmlBlock({ content, preview: true, syntax }).unmount();
+    }, 400);
+  }, 30_000);
+
   it("keeps content when a custom logic regex has an empty match", () => {
     const content = "<p>Visible</p>";
     const wrapper = mountHtmlBlock({
@@ -677,24 +787,30 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     expect(wrapper.get("iframe").attributes("srcdoc")).toContain(content);
   });
 
-  it.each([/(?:)/gu, /(?:)/gv])("keeps a full emoji after a Unicode empty logic match (%s)", (logic) => {
-    const content = "<p>😀</p>";
-    const wrapper = mountHtmlBlock({
-      content,
-      preview: true,
-      syntax: { value: /\[\[.+?\]\]/g, logic },
-    });
-    expect(wrapper.get("iframe").attributes("srcdoc")).toContain(content);
-  });
+  it.each([/(?:)/gu, /(?:)/gv])(
+    "keeps a full emoji after a Unicode empty logic match (%s)",
+    (logic) => {
+      const content = "<p>😀</p>";
+      const wrapper = mountHtmlBlock({
+        content,
+        preview: true,
+        syntax: { value: /\[\[.+?\]\]/g, logic },
+      });
+      expect(wrapper.get("iframe").attributes("srcdoc")).toContain(content);
+    },
+  );
 
   it("puts base styles in the real head despite markup in a comment", () => {
-    const content = '<!-- <head>decoy</head> --><table><tr><td>Visible</td></tr></table>';
+    const content =
+      "<!-- <head>decoy</head> --><table><tr><td>Visible</td></tr></table>";
     const wrapper = mountHtmlBlock({ content, preview: true });
     const doc = new DOMParser().parseFromString(
       wrapper.get("iframe").attributes("srcdoc") ?? "",
       "text/html",
     );
-    expect(doc.head.querySelector("style")?.textContent).toContain("table{max-width:100%!important");
+    expect(doc.head.querySelector("style")?.textContent).toContain(
+      "table{max-width:100%!important",
+    );
     expect(doc.body.querySelector("table")?.textContent).toBe("Visible");
   });
 
@@ -737,21 +853,27 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
   });
 
   it("normalizes inline important minimum widths in the preview copy", () => {
-    const content = '<table style="min-width:900px!important;width:500px"><tr><th style="min-width:900px!important">Heading</th><td style="min-width:900px!important"><img style="min-width:900px!important;width:200px" src="x"></td></tr></table>';
+    const content =
+      '<table style="min-width:900px!important;width:500px"><tr><th style="min-width:900px!important">Heading</th><td style="min-width:900px!important"><img style="min-width:900px!important;width:200px" src="x"></td></tr></table>';
     const wrapper = mountHtmlBlock({ content, preview: true });
     const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
     const doc = new DOMParser().parseFromString(srcdoc, "text/html");
     for (const element of doc.querySelectorAll("table,td,th,img")) {
       expect((element as HTMLElement).style.minWidth).toBe("0px");
-      expect((element as HTMLElement).style.getPropertyPriority("min-width")).toBe("important");
+      expect(
+        (element as HTMLElement).style.getPropertyPriority("min-width"),
+      ).toBe("important");
     }
-    expect((doc.querySelector("table") as HTMLElement).style.width).toBe("500px");
+    expect((doc.querySelector("table") as HTMLElement).style.width).toBe(
+      "500px",
+    );
     expect((doc.querySelector("img") as HTMLElement).style.width).toBe("200px");
     expect(wrapper.props("block").content).toBe(content);
   });
 
   it("caps inline important maximum widths without widening narrower bounds", () => {
-    const content = '<table style="width:900px;max-width:none!important"><tr><td>Wide</td></tr></table><table style="max-width:240px!important"><tr><td>Narrow</td></tr></table><img src="x" style="width:900px;max-width:900px!important">';
+    const content =
+      '<table style="width:900px;max-width:none!important"><tr><td>Wide</td></tr></table><table style="max-width:240px!important"><tr><td>Narrow</td></tr></table><img src="x" style="width:900px;max-width:900px!important">';
     const wrapper = mountHtmlBlock({ content, preview: true });
     const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
     const doc = new DOMParser().parseFromString(srcdoc, "text/html");

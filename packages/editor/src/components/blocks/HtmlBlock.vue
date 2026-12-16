@@ -46,158 +46,114 @@ const PREVIEW_BASE_CSS = [
 
 const HTML_PREVIEW_MAX_CHARS = 100_000;
 
-type PreviewToken = { index: number; value: string; kind: "value" | "logic" };
+type Span = { start: number; end: number };
 
-function nextSyntaxMatch(
-  html: string,
-  syntax: SyntaxPreset,
-  kind: "value" | "logic",
-  from: number,
-): { index: number; value: string } | null {
-  if (builtInPresetOf(syntax))
-    return scanSyntaxMatches(html, syntax, kind, from, 1)[0] ?? null;
-  const configured = syntax[kind];
-  const pattern = new RegExp(
-    configured.source,
-    `${configured.flags.replace(/[gy]/g, "")}g`,
-  );
-  pattern.lastIndex = from;
-  const match = pattern.exec(html);
-  return match ? { index: match.index, value: match[0] } : null;
+/** Value matches are protected before any logic search begins. */
+function valueSpans(html: string, syntax: SyntaxPreset): Span[] {
+  const spans: Span[] = [];
+  const handlebars = builtInPresetOf(syntax) === "handlebars";
+  const unicode =
+    syntax.value.flags.includes("u") || syntax.value.flags.includes("v");
+  for (const match of scanSyntaxMatches(html, syntax, "value")) {
+    // The public Handlebars value pattern also matches block openers. Leave
+    // those preview-only overlaps in the gaps for the logic pass.
+    if (
+      handlebars &&
+      (match.value.startsWith("{{#") || match.value.startsWith("{{/"))
+    )
+      continue;
+    // A global empty match advances one Unicode code point with u/v, or one
+    // code unit otherwise. Protect that same step without changing the text.
+    const advance =
+      unicode && (html.codePointAt(match.index) ?? 0) > 0xffff ? 2 : 1;
+    const end = match.index + (match.value.length || advance);
+    if (end > (spans.at(-1)?.end ?? -1))
+      spans.push({ start: match.index, end });
+  }
+  return spans;
 }
 
-/** Liquid's closer may occur in a quoted argument; other syntaxes use their configured regex. */
-function nextLogic(
-  html: string,
-  syntax: SyntaxPreset,
-  from: number,
-  failedLiquidEnds: Uint8Array,
-): PreviewToken | null {
-  if (builtInPresetOf(syntax) !== "liquid") {
-    const match = nextSyntaxMatch(html, syntax, "logic", from);
-    return match ? { ...match, kind: "logic" } : null;
+/**
+ * For each position and quote state, record the next unquoted Liquid closer.
+ * This backwards pass makes even successful searches from nested-looking
+ * openers constant time. A zero entry means no closer in this value-free gap.
+ */
+function liquidEnds(text: string): Uint32Array {
+  const ends = new Uint32Array((text.length + 2) * 3);
+  for (let i = text.length - 1; i >= 0; i -= 1) {
+    const char = text[i];
+    const offset = i * 3;
+    ends[offset] = text.startsWith("%}", i)
+      ? i + 2
+      : ends[(i + 1) * 3 + (char === "'" ? 1 : char === '"' ? 2 : 0)];
+    ends[offset + 1] =
+      char === "\\"
+        ? ends[(i + 2) * 3 + 1]
+        : ends[(i + 1) * 3 + (char === "'" ? 0 : 1)];
+    ends[offset + 2] =
+      char === "\\"
+        ? ends[(i + 2) * 3 + 2]
+        : ends[(i + 1) * 3 + (char === '"' ? 0 : 2)];
   }
-  let index = html.indexOf("{%", from);
-  while (index >= 0) {
-    const end = liquidLogicEnd(html, index + 2, failedLiquidEnds);
-    if (end < 0) return null;
-    const value = html.slice(index, end);
-    if (/^\{%-?\s*\w/.test(value)) return { index, value, kind: "logic" };
-    index = html.indexOf("{%", end);
-  }
-  return null;
-}
-
-function liquidLogicEnd(
-  html: string,
-  from: number,
-  failed: Uint8Array,
-): number {
-  let quote: '"' | "'" | null = null;
-  const visited: number[] = [];
-  for (let i = from; i < html.length; i += 1) {
-    // A later opener can reach this position with a different quote state.
-    const state = quote === null ? 0 : quote === "'" ? 1 : 2;
-    if (failed[i] & (1 << state)) break;
-    visited.push(i * 3 + state);
-    const char = html[i];
-    if (quote) {
-      if (char === "\\") {
-        i += 1;
-      } else if (char === quote) {
-        quote = null;
-      }
-    } else if (char === '"' || char === "'") {
-      quote = char;
-    } else if (html.startsWith("%}", i)) {
-      return i + 2;
-    }
-  }
-  // Every failed state is now reusable by later opener scans in this block.
-  for (const encoded of visited)
-    failed[Math.floor(encoded / 3)] |= 1 << (encoded % 3);
-  return -1;
+  return ends;
 }
 
 function stripTemplateLogic(html: string, syntax: SyntaxPreset): string {
-  let out = "";
-  let cursor = 0;
+  const spans = valueSpans(html, syntax);
   const liquid = builtInPresetOf(syntax) === "liquid";
-  const mailchimp = builtInPresetOf(syntax) === "mailchimp";
-  const failedLiquidEnds = new Uint8Array(html.length);
-  let pendingValue: { index: number; value: string } | null | undefined;
-  let pendingLogic: PreviewToken | null | undefined;
-  while (cursor < html.length) {
-    if (pendingValue === undefined)
-      pendingValue = nextSyntaxMatch(html, syntax, "value", cursor);
-    const value = pendingValue;
-    if (pendingLogic === undefined)
-      pendingLogic = nextLogic(html, syntax, cursor, failedLiquidEnds);
-    // Handlebars logic wins a tie; Mailchimp value tokens must win their tie.
-    const token =
-      pendingLogic &&
-      (!value ||
-        pendingLogic.index < value.index ||
-        (pendingLogic.index === value.index && !mailchimp))
-        ? pendingLogic
-        : value
-          ? { ...value, kind: "value" as const }
-          : null;
-    if (!token) break;
-    if (token.value.length === 0) {
-      const unicode =
-        syntax[token.kind].flags.includes("u") ||
-        syntax[token.kind].flags.includes("v");
-      const codePointLength =
-        unicode && (html.codePointAt(token.index) ?? 0) > 0xffff ? 2 : 1;
-      const nextCursor = Math.max(cursor + 1, token.index + codePointLength);
-      out += html.slice(cursor, nextCursor);
-      cursor = nextCursor;
-      if (pendingValue && pendingValue.index < cursor) pendingValue = undefined;
-      if (pendingLogic && pendingLogic.index < cursor) pendingLogic = undefined;
-      continue;
-    }
-    if (token.kind === "value") {
-      out += html.slice(cursor, token.index + token.value.length);
-      cursor = token.index + token.value.length;
-      if (pendingValue && pendingValue.index < cursor) pendingValue = undefined;
-      if (pendingLogic && pendingLogic.index < cursor) pendingLogic = undefined;
-      if (pendingLogic === null && liquid && token.value.includes("{%"))
-        pendingLogic = undefined;
-      continue;
-    }
-    pendingLogic = undefined;
-    out += html.slice(cursor, token.index);
-    cursor = token.index + token.value.length;
-    if (pendingValue && pendingValue.index < cursor) pendingValue = undefined;
-    if (liquid && /^\{%-?\s*comment\s*-?%\}$/.test(token.value)) {
-      let depth = 1;
-      let index = html.indexOf("{%", cursor);
-      while (depth > 0) {
-        if (index < 0) break;
-        const end = liquidLogicEnd(html, index + 2, failedLiquidEnds);
-        if (end < 0) {
-          index = html.indexOf("{%", index + 2);
-          continue;
-        }
-        const tag = html.slice(index, end);
-        if (/^\{%-?\s*comment\s*-?%\}$/.test(tag)) depth += 1;
-        if (/^\{%-?\s*endcomment\s*-?%\}$/.test(tag)) depth -= 1;
-        cursor = end;
-        index = html.indexOf("{%", end);
+  let out = "";
+  let copiedThrough = 0;
+  let commentDepth = 0;
+  let raw = false;
+
+  function visit(index: number, tag: string): void {
+    if (commentDepth > 0) {
+      if (/^\{%-?\s*comment\s*-?%\}$/.test(tag)) commentDepth += 1;
+      if (/^\{%-?\s*endcomment\s*-?%\}$/.test(tag)) commentDepth -= 1;
+      if (commentDepth === 0) copiedThrough = index + tag.length;
+    } else if (raw) {
+      if (/^\{%-?\s*endraw\s*-?%\}$/.test(tag)) {
+        out += html.slice(copiedThrough, index);
+        copiedThrough = index + tag.length;
+        raw = false;
       }
-      if (depth > 0) cursor = html.length;
-      if (pendingValue && pendingValue.index < cursor) pendingValue = undefined;
-    } else if (liquid && /^\{%-?\s*raw\s*-?%\}$/.test(token.value)) {
-      const end = /\{%-?\s*endraw\s*-?%\}/g;
-      end.lastIndex = cursor;
-      const closing = end.exec(html);
-      out += html.slice(cursor, closing?.index ?? html.length);
-      cursor = closing ? closing.index + closing[0].length : html.length;
-      if (pendingValue && pendingValue.index < cursor) pendingValue = undefined;
+    } else {
+      out += html.slice(copiedThrough, index);
+      copiedThrough = index + tag.length;
+      if (liquid && /^\{%-?\s*comment\s*-?%\}$/.test(tag)) commentDepth = 1;
+      if (liquid && /^\{%-?\s*raw\s*-?%\}$/.test(tag)) raw = true;
     }
   }
-  return out + html.slice(cursor);
+
+  function visitGap(start: number, end: number): void {
+    if (start === end) return;
+    const gap = html.slice(start, end);
+    if (liquid) {
+      const ends = liquidEnds(gap);
+      let open = gap.indexOf("{%");
+      while (open >= 0) {
+        const close = ends[(open + 2) * 3];
+        if (close > 0) {
+          const tag = gap.slice(open, close);
+          if (/^\{%-?\s*\w/.test(tag)) visit(start + open, tag);
+        }
+        open = gap.indexOf("{%", close > 0 ? close : open + 2);
+      }
+    } else {
+      for (const match of scanSyntaxMatches(gap, syntax, "logic")) {
+        if (match.value.length > 0) visit(start + match.index, match.value);
+      }
+    }
+  }
+
+  let gapStart = 0;
+  for (const span of spans) {
+    visitGap(gapStart, span.start);
+    gapStart = span.end;
+  }
+  visitGap(gapStart, html.length);
+  if (commentDepth === 0) out += html.slice(copiedThrough);
+  return out;
 }
 
 function parsePreview(html: string): Document {
