@@ -43,18 +43,18 @@ test("HTML preview keeps height-dependent content visible while shrinking", asyn
   ).toBeVisible();
 
   await content.fill(
-    '<style>html{padding-top:5px}@media(max-height:30px){p{display:none}}</style><p style="height:20px;margin:0">Visible</p>',
+    '<style>html{padding-top:5px}@media(max-height:30px){p{display:none}}</style><p style="height:20px;margin:0">Offset content</p>',
   );
-  await expect
-    .poll(() => frame.evaluate((el) => el.getBoundingClientRect().height))
-    .toBe(60);
   await expect(
     page
       .frameLocator(
         '[data-block-type="html"] iframe[sandbox="allow-same-origin"][srcdoc]',
       )
-      .getByText("Visible"),
+      .getByText("Offset content"),
   ).toBeVisible();
+  await expect
+    .poll(() => frame.evaluate((el) => el.getBoundingClientRect().height))
+    .toBe(60);
 });
 
 test("HTML preview includes default paragraph margins after shrinking", async ({
