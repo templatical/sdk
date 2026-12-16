@@ -281,7 +281,7 @@ export async function renderToMjml(
     .map((block) => renderTopLevelBlock(block, renderContext))
     .filter((value) => value !== "")
     .join("\n");
-  const columnRules = columnWidthRules(bodyContent);
+  const columnRules = columnWidthRules(renderContext.columnWidths);
 
   const fontDeclarations = generateFontDeclarations(customFonts);
   const previewTag = generatePreviewTag(toRender.settings.preheaderText);

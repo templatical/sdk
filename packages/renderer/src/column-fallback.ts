@@ -29,10 +29,6 @@ export function columnWidthClass(px: number): string {
   return `${COLUMN_WIDTH_CSS_CLASS_PREFIX}${px}`;
 }
 
-// Only the attribute the section renderer writes: text that merely contains
-// the class name, such as an HTML block's content, adds no rule.
-const COLUMN_CLASS_ATTR = /\bcss-class="tpl-col-(\d+)"/g;
-
 export interface ColumnWidthRules {
   /** Rules for the inlined `<mj-style>`: one `max-width` per width. */
   inline: string;
@@ -41,19 +37,16 @@ export interface ColumnWidthRules {
 }
 
 /**
- * The rules for the column width classes `body` (the rendered `<mj-body>`
- * content) uses. Empty strings when it uses none, so a template without a
- * stacking multi-column section renders as before.
+ * The rules for the collected column widths. Empty strings when there are
+ * none, so a template without a stacking multi-column section renders as before.
  */
-export function columnWidthRules(body: string): ColumnWidthRules {
-  const widths = [
-    ...new Set([...body.matchAll(COLUMN_CLASS_ATTR)].map((m) => Number(m[1]))),
-  ].sort((a, b) => a - b);
-  if (widths.length === 0) return { inline: "", reset: "" };
-  const inline = widths
+export function columnWidthRules(widths: Iterable<number>): ColumnWidthRules {
+  const sorted = [...new Set(widths)].sort((a, b) => a - b);
+  if (sorted.length === 0) return { inline: "", reset: "" };
+  const inline = sorted
     .map((px) => `.${columnWidthClass(px)} { max-width: ${px}px; }`)
     .join("\n      ");
-  const selectors = widths.map((px) => `.${columnWidthClass(px)}`).join(", ");
+  const selectors = sorted.map((px) => `.${columnWidthClass(px)}`).join(", ");
   const reset = `${selectors} { max-width: 100% !important; }`;
   return { inline, reset };
 }

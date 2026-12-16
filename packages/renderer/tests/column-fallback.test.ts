@@ -45,10 +45,12 @@ async function compile(content: TemplateContent) {
   return { mjml, html, errors };
 }
 
-/** Inline `max-width` of each stacking column div, in order. */
+/** Inline `max-width` of each multi-column div, in order (full-width columns skipped). */
 function columnCaps(html: string): number[] {
   return [
-    ...html.matchAll(/<div class="mj-column-per-[^"]*" style="([^"]*)"/g),
+    ...html.matchAll(
+      /<div class="mj-column-per-(?!100\b)[^"]*" style="([^"]*)"/g,
+    ),
   ].map((match) =>
     Number(/(?:^|;)\s*max-width:\s*(\d+)px/.exec(match[1])?.[1] ?? NaN),
   );
@@ -119,6 +121,17 @@ describe("column widths without <style>", () => {
     expect(caps.reduce((sum, cap) => sum + cap, 0)).toBeLessThanOrEqual(box);
   });
 
+  it("caps fractional side padding to the browser's available width", async () => {
+    const block = section("2", {
+      styles: { padding: { top: 0, right: 0.9, bottom: 0, left: 0.9 } },
+    } as Partial<SectionBlock>);
+    const { html, errors } = await compile(template(block));
+    expect(errors).toEqual([]);
+    const caps = columnCaps(html);
+    expect(caps).toEqual([299, 299]);
+    expect(caps.reduce((sum, cap) => sum + cap, 0)).toBeLessThanOrEqual(598);
+  });
+
   it("lifts the caps at every width for clients with <style>", async () => {
     const { mjml, html } = await compile(
       template(section("2"), section("3")),
@@ -151,17 +164,32 @@ describe("column widths without <style>", () => {
     expect(html).not.toMatch(/max-width:\s*\d+px;[^"]*display:\s*inline-block/);
   });
 
-  it("adds no rule for class text an HTML block contains", () => {
-    const html = createHtmlBlock({
-      content: '<p>css-class="tpl-col-9" and tpl-col-12</p>',
-    });
-    expect(html.type).toBe("html");
-    expect(columnWidthRules('<mj-raw>tpl-col-12 css-class="x"</mj-raw>')).toEqual(
-      { inline: "", reset: "" },
+  it("adds no rule for class text an HTML block contains", async () => {
+    const content = {
+      ...template(),
+      blocks: [
+        createHtmlBlock({
+          content: '<p>css-class="tpl-col-9" and tpl-col-12</p>',
+        }),
+        section("2"),
+      ],
+    };
+    const { mjml, html, errors } = await compile(content);
+    expect(errors).toEqual([]);
+    expect(mjml).toContain('css-class="tpl-col-9" and tpl-col-12');
+    expect(styles(html)).not.toMatch(/\.tpl-col-(?:9|12)(?!\d)/);
+    expect(styles(html)).toContain(
+      ".tpl-col-280 { max-width: 100% !important; }",
     );
-    expect(columnWidthRules('<mj-column css-class="tpl-col-140">')).toEqual({
-      inline: ".tpl-col-140 { max-width: 140px; }",
-      reset: ".tpl-col-140 { max-width: 100% !important; }",
+    expect(columnCaps(html)).toEqual([280, 280]);
+  });
+
+  it("sorts and deduplicates collected width rules", () => {
+    expect(columnWidthRules([140, 140, 120])).toEqual({
+      inline:
+        ".tpl-col-120 { max-width: 120px; }\n      .tpl-col-140 { max-width: 140px; }",
+      reset:
+        ".tpl-col-120, .tpl-col-140 { max-width: 100% !important; }",
     });
   });
 });

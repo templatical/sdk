@@ -16,6 +16,7 @@ import {
   bgAttr,
   borderAttr,
   borderRadiusAttr,
+  exactHorizontalInset,
   horizontalInset,
 } from "../utils";
 import { isHiddenOnAll, getCssClassAttr } from "../visibility";
@@ -63,6 +64,12 @@ export function renderSection(
     horizontalInset(block.styles.padding, block.border);
   const columnContentWidths = columnWidths.map((width) =>
     Math.floor((sectionBox * parseFloat(width)) / 100),
+  );
+  // CSS retains fractional side insets, so caps use the browser's available
+  // room while content widths keep MJML's whole-pixel arithmetic.
+  const capBox = Math.floor(
+    context.contentWidth -
+      exactHorizontalInset(block.styles.padding, block.border),
   );
   const padding = toPaddingString(block.styles.padding);
   const bgColor = bgAttr(block.styles.backgroundColor, "native");
@@ -114,11 +121,12 @@ export function renderSection(
     const content =
       columnBlocks === "" ? "<mj-text>&nbsp;</mj-text>" : columnBlocks;
 
-    const columnBox = columnContentWidths[index] ?? sectionBox;
+    const columnBox = Math.floor((capBox * parseFloat(width)) / 100);
     const widthClass =
       tagsWidths && columnBox > 0
         ? ` css-class="${columnWidthClass(columnBox)}"`
         : "";
+    if (widthClass) context.columnWidths.add(columnBox);
     columnsContent.push(`<mj-column width="${width}"${widthClass}${dirAttr}>
 ${content}
 </mj-column>`);

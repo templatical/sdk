@@ -429,10 +429,18 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("keeps malformed column width classes foreign", () => {
     expect(
-      readForeignCssClasses({
-        "css-class": "tpl-col-12 tpl-col-12a tpl-col-x promo",
-      }),
+      readForeignCssClasses(
+        { "css-class": "tpl-col-12 tpl-col-12a tpl-col-x promo" },
+        "mj-column",
+      ),
     ).toEqual(["tpl-col-12a", "tpl-col-x", "promo"]);
+  });
+
+  it("exempts column width classes only on mj-column", () => {
+    const attrs = { "css-class": "tpl-col-12" };
+    expect(readForeignCssClasses(attrs, "mj-column")).toEqual([]);
+    expect(readForeignCssClasses(attrs, "mj-spacer")).toEqual(["tpl-col-12"]);
+    expect(readForeignCssClasses(attrs)).toEqual(["tpl-col-12"]);
   });
 
   it("imports a menu rendered without an Outlook value as a menu", async () => {
