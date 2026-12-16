@@ -719,7 +719,9 @@ export class EditorPage {
     position: "before" | "after",
     options: { beforeDrop?: () => Promise<void> } = {},
   ): Promise<void> {
-    await block.click();
+    // Its corner, not its middle: a section's middle selects a block inside it.
+    await block.click({ position: { x: 2, y: 2 } });
+    await expect(block).toHaveClass(/\btpl-block--selected\b/);
     const grip = block.locator(SELECTORS.blockDragHandle).first();
     await grip.waitFor();
     const gripBox = await grip.boundingBox();

@@ -197,4 +197,39 @@ test.describe("Editor cross-container drag-and-drop", () => {
         trio: [["first", "solo", "second", "third"]],
       });
   });
+
+  // #1527: Sortable hands a column the canvas item, which had no block type of
+  // its own, so every column accepted a dragged section and core then refused
+  // it, snapping the section back. The helper aims at the bottom of `trio`,
+  // inside its column's last insertion zone, so the drop line lands after
+  // `trio` on the canvas only if the column refuses the section.
+  test("a section dragged over another section's column moves on the canvas", async ({
+    editorPage,
+    page,
+  }) => {
+    await editorPage.dragBlockByGrip(
+      block(page, "two"),
+      block(page, "trio"),
+      "after",
+      {
+        beforeDrop: () =>
+          expect(block(page, "trio").locator(".tpl-ghost")).toHaveCount(0),
+      },
+    );
+
+    await expect
+      .poll(() => editorPage.getTopLevelBlockIds())
+      .toEqual(["head", "one", "trio", "two", "tail"]);
+    // Sections now sit in the order one, trio, two; no column changed.
+    expect(await editorPage.getSectionColumnBlockIds(0, 0)).toEqual(["solo"]);
+    expect(await editorPage.getSectionColumnBlockIds(1, 0)).toEqual(
+      START.trio[0],
+    );
+    expect(await editorPage.getSectionColumnBlockIds(2, 0)).toEqual(
+      START.two[0],
+    );
+    expect(await editorPage.getSectionColumnBlockIds(2, 1)).toEqual(
+      START.two[1],
+    );
+  });
 });

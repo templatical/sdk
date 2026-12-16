@@ -318,6 +318,7 @@ function handleFetchData(
           <div
             v-for="childBlock in getColumnBlocks(colIndex)"
             :key="childBlock.id"
+            :data-drag-type="childBlock.type"
             v-show="isChildShown(childBlock.id)"
           >
             <BlockWrapper
