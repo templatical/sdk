@@ -54,6 +54,16 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     expect(iframe.attributes("srcdoc")).toBe("<p>Hi</p>");
   });
 
+  it("lets pointer events fall through the iframe so clicking the preview selects the block", () => {
+    const wrapper = mountHtmlBlock({
+      content: '<img src="{{guest.qr_code_image_data}}">',
+      preview: true,
+    });
+    expect(wrapper.find("iframe").classes()).toContain(
+      "tpl:pointer-events-none",
+    );
+  });
+
   it("sandboxes the iframe WITHOUT allow-scripts (the security contract)", () => {
     const wrapper = mountHtmlBlock({ content: "<p>Hi</p>", preview: true });
     const sandbox = wrapper.find("iframe").attributes("sandbox");
