@@ -16,8 +16,8 @@ export default defineConfig({
     vue({
       template: {
         compilerOptions: {
-          // vanilla-colorful registers <hex-color-picker> as a native web component
-          isCustomElement: (tag) => tag === 'hex-color-picker',
+          // The editor registers its picker as a native web component.
+          isCustomElement: (tag) => tag === 'tpl-hex-color-picker',
         },
       },
     }),

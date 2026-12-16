@@ -77,6 +77,15 @@ describe("lazy properties panels show skeleton rows while they download", () => 
     expect(options).toMatch(/loadingComponent:\s*LoadingRows/);
     expect(options).toMatch(/delay:\s*LOADING_SHELL_DELAY_MS/);
   });
+
+  it.each(["./Toolbar.vue", "./TemplateSettings.vue", "./sidebar/IssuesPanel.vue"])(
+    "RightSidebar shows FailedPanel and reports errors from %s",
+    (target) => {
+      const options = loaders(read("components", "RightSidebar.vue")).get(target);
+      expect(options).toMatch(/errorComponent:\s*FailedPanel/);
+      expect(options).toMatch(/onError:\s*reportPanelError/);
+    },
+  );
 });
 
 describe("lazy panels expose a hydration testid", () => {

@@ -159,8 +159,9 @@ export interface TemplaticalEditorConfig {
    *  - Your host integration uses `document.querySelector` to reach
    *    editor internals (with shadow DOM, use `container.shadowRoot
    *    .querySelector(...)` instead).
-   *  - You need to support Firefox <101 or Safari <16.4, which lack the
-   *    `adoptedStyleSheets` API the shadow path relies on.
+   *  - You need to support Safari 15.4–16.3, which lacks the
+   *    `adoptedStyleSheets` API the shadow path relies on. Both modes
+   *    need Chrome/Edge 97+ and Firefox 104+ for the default editor.
    *
    * Light-mode consumers should keep this set to `false` explicitly so
    * future SDK changes don't silently flip the default again.
