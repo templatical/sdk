@@ -88,11 +88,16 @@ function columnDivs(html: string): { per: string; inline: string }[] {
   }));
 }
 
-/** The pixel widths MJML writes on Outlook's conditional column cells. */
+/**
+ * The widths MJML writes on Outlook's conditional column cells, floored to
+ * whole pixels as the column caps are. A compiler may write a fraction.
+ */
 function outlookColumnWidths(html: string): string[] {
   return [
-    ...html.matchAll(/<td class="[^"]*" style="vertical-align:top;width:(\d+)px;"/g),
-  ].map((match) => `${match[1]}px`);
+    ...html.matchAll(
+      /<td class="[^"]*" style="vertical-align:top;width:([\d.]+)px;"/g,
+    ),
+  ].map((match) => `${Math.floor(Number(match[1]))}px`);
 }
 
 /** Each column div's inline `max-width`, or "" without one. */

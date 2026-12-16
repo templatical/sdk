@@ -57,7 +57,9 @@ function columnCaps(html: string): number[] {
 /** The pixel widths MJML writes on Outlook's conditional column cells. */
 function outlookWidths(html: string): number[] {
   return [
-    ...html.matchAll(/<td class="[^"]*" style="vertical-align:top;width:(\d+)px;"/g),
+    ...html.matchAll(
+      /<td class="[^"]*" style="vertical-align:top;width:([\d.]+)px;"/g,
+    ),
   ].map((match) => Number(match[1]));
 }
 
