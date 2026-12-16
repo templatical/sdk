@@ -1,5 +1,13 @@
 # @templatical/editor
 
+## 0.67.2
+
+### Patch Changes
+
+- 7602776: Hosts can set `mobileOverrides: false` to hide the Mobile section in block properties and turn off its ignored-override lint rule. Stored mobile values remain in content and render output.
+- @templatical/quality@0.67.2
+  - @templatical/renderer@0.67.2
+
 ## 0.67.1
 
 ### Patch Changes

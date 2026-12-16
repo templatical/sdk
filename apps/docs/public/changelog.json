@@ -18,8 +18,23 @@
     "@templatical/template-tools",
     "@templatical/types"
   ],
-  "latest": "0.67.1",
+  "latest": "0.67.2",
   "versions": [
+    {
+      "version": "0.67.2",
+      "date": "2026-12-16",
+      "changes": [
+        {
+          "hash": "7602776",
+          "level": "patch",
+          "title": "Hosts can set `mobileOverrides: false` to hide the Mobile section in block properties and turn off its ignored-override lint rule. Stored mobile values remain in content and render output.",
+          "body": "",
+          "packages": [
+            "@templatical/editor"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.67.1",
       "date": "2026-12-16",
