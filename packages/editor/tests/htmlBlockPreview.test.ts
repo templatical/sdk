@@ -23,6 +23,7 @@ function mountHtmlBlock(opts: {
   content: unknown;
   preview: boolean;
   useSamples?: boolean;
+  sample?: string;
   syntax?: SyntaxPreset;
 }) {
   const block = {
@@ -39,7 +40,11 @@ function mountHtmlBlock(opts: {
           () => opts.useSamples === true,
         ),
         [MERGE_TAGS_KEY as symbol]: ref([
-          { value: "{{first_name}}", sample: "Ada", label: "First" },
+          {
+            value: "{{first_name}}",
+            sample: opts.sample === undefined ? "Ada" : opts.sample,
+            label: "First",
+          },
         ]),
         [MERGE_TAG_SYNTAX_KEY as symbol]: opts.syntax ?? SYNTAX_PRESETS.liquid,
       },
@@ -158,6 +163,28 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     expect(wrapper.props("block").content).toBe(content);
   });
 
+  it("checks painted dimensions after Sample mode substitutes them", () => {
+    const wrapper = mountHtmlBlock({
+      content: '<div style="height:{{first_name}};background:red"></div>',
+      preview: true,
+      useSamples: true,
+      sample: "20px",
+    });
+    expect(wrapper.get("iframe").attributes("srcdoc")).toContain(
+      'style="height:20px;background:red"',
+    );
+  });
+
+  it("keeps an output token visible when its sample is intentionally empty", () => {
+    const wrapper = mountHtmlBlock({
+      content: "{{first_name}}",
+      preview: true,
+      useSamples: true,
+      sample: "",
+    });
+    expect(wrapper.find("iframe").exists()).toBe(true);
+  });
+
   it("sizes the iframe from the document height on load", async () => {
     const wrapper = mountHtmlBlock({ content: "<p>Hi</p>", preview: true });
     const iframe = wrapper.find("iframe");
@@ -255,6 +282,27 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     await iframe.trigger("load");
     expect(el.style.height).toBe("60px");
     expect(el.style.height).not.toBe("0px");
+  });
+
+  it("restores height when a body offset remains after content is hidden", async () => {
+    const wrapper = mountHtmlBlock({
+      content:
+        '<style>html{padding-top:5px}@media(max-height:30px){p{display:none}}</style><p style="margin:0;height:20px">Visible</p>',
+      preview: true,
+    });
+    const iframe = wrapper.get("iframe");
+    const el = iframe.element as HTMLIFrameElement;
+    Object.defineProperty(el, "contentDocument", {
+      value: {
+        get body() {
+          const viewport = parseFloat(el.style.height) || 0;
+          return { offsetTop: 5, scrollHeight: viewport <= 30 ? 0 : 20 };
+        },
+        documentElement: { scrollHeight: 60 },
+      },
+    });
+    await iframe.trigger("load");
+    expect(el.style.height).toBe("60px");
   });
 
   it("measures height without hiding viewport-dependent content", async () => {

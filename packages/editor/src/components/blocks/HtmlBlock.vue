@@ -171,21 +171,24 @@ const configuredSyntax = inject(MERGE_TAG_SYNTAX_KEY, null);
 const syntax = configuredSyntax ?? SYNTAX_PRESETS.liquid;
 const useSamples = inject(USE_MERGE_TAG_SAMPLES_KEY, null);
 // Omit the editor's logic-chip matches from a copy, then substitute samples.
-// Visibility ignores sample substitution, so an output token whose sample is
-// empty stays a preview instead of turning into the logic chip.
+// An output token whose sample is empty still gets the preview it had before
+// substitution, rather than turning into the logic chip.
 const strippedContent = computed(() =>
   stripTemplateLogic(content.value, syntax),
-);
-const strippedDocument = computed(() => parsePreview(strippedContent.value));
-const logicOnly = computed(
-  () => !hasVisiblePreviewOutput(strippedDocument.value),
 );
 const previewBody = computed(() =>
   useSamples?.value
     ? substituteTextMergeTagSamples(strippedContent.value, mergeTags.value)
     : strippedContent.value,
 );
-const srcdoc = computed(() => toPreviewSrcdoc(parsePreview(previewBody.value)));
+const previewDocument = computed(() => parsePreview(previewBody.value));
+const strippedDocument = computed(() => parsePreview(strippedContent.value));
+const logicOnly = computed(
+  () =>
+    !hasVisiblePreviewOutput(previewDocument.value) &&
+    (!useSamples?.value || !hasVisiblePreviewOutput(strippedDocument.value)),
+);
+const srcdoc = computed(() => toPreviewSrcdoc(previewDocument.value));
 
 // --- Sandboxed-iframe live preview ----------------------------------------
 // The preview copy renders with scripting disabled
@@ -212,9 +215,10 @@ function measure(): void {
   try {
     const viewportHeight =
       iframe.clientHeight || parseFloat(iframe.style.height) || height.value;
+    const bodyContentHeight = doc.body?.scrollHeight ?? 0;
     const bodyHeight = Math.max(
       0,
-      (doc.body?.offsetTop ?? 0) + (doc.body?.scrollHeight ?? 0),
+      (doc.body?.offsetTop ?? 0) + bodyContentHeight,
     );
     const rootHeight = doc.documentElement?.scrollHeight ?? 0;
     const next =
@@ -227,11 +231,8 @@ function measure(): void {
       // Height-based CSS may hide content at the smaller viewport. Probe at
       // the proposed height and restore the visible one if it disappears.
       const body = doc.body;
-      const shrunkHeight = Math.max(
-        0,
-        (body?.offsetTop ?? 0) + (body?.scrollHeight ?? 0),
-      );
-      if (bodyHeight > 0 && shrunkHeight === 0) {
+      const shrunkContentHeight = body?.scrollHeight ?? 0;
+      if (bodyContentHeight > 0 && shrunkContentHeight < bodyContentHeight) {
         iframe.style.height = `${viewportHeight}px`;
         return;
       }
