@@ -17,21 +17,54 @@ import { TEMPLATE_LINT_KEY, TEMPLATE_SETTINGS_FIELDS_KEY } from "../keys";
 import { ALL_TEMPLATE_SETTINGS_FIELDS } from "../utils/templateSettingsFields";
 import type { Block, TemplateSettings } from "@templatical/types";
 import { ListChecks, LayoutTemplate, PanelTop, Settings } from "@lucide/vue";
-import { computed, defineAsyncComponent, inject, watch } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  defineComponent,
+  h,
+  inject,
+  watch,
+} from "vue";
+
+const FailedPanel = defineComponent({
+  setup() {
+    const { t } = useI18n();
+    return () =>
+      h(
+        "p",
+        { role: "alert", class: "tpl:p-4 tpl:text-sm" },
+        t.errors.editorLoadFailed,
+      );
+  },
+});
+
+function reportPanelError(error: Error, _retry: () => void, fail: () => void) {
+  try {
+    props.onError?.(error);
+  } finally {
+    fail();
+  }
+}
 
 const Toolbar = defineAsyncComponent({
   loader: () => import("./Toolbar.vue"),
   loadingComponent: LoadingRows,
+  errorComponent: FailedPanel,
+  onError: reportPanelError,
   delay: LOADING_SHELL_DELAY_MS,
 });
 const TemplateSettingsPanel = defineAsyncComponent({
   loader: () => import("./TemplateSettings.vue"),
   loadingComponent: LoadingRows,
+  errorComponent: FailedPanel,
+  onError: reportPanelError,
   delay: LOADING_SHELL_DELAY_MS,
 });
 const IssuesPanel = defineAsyncComponent({
   loader: () => import("./sidebar/IssuesPanel.vue"),
   loadingComponent: LoadingRows,
+  errorComponent: FailedPanel,
+  onError: reportPanelError,
   delay: LOADING_SHELL_DELAY_MS,
 });
 
@@ -39,6 +72,7 @@ const props = defineProps<{
   selectedBlock: Block | null;
   settings: TemplateSettings;
   shiftedLeft?: boolean;
+  onError?: (error: Error) => void;
 }>();
 
 const emit = defineEmits<{

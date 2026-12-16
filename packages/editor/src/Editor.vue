@@ -923,6 +923,7 @@ defineExpose({
         "
         :settings="localized.settings.value"
         :shifted-left="rightPanelOpen"
+        :on-error="props.config.onError"
         @update-block="
           (updates) =>
             editor.updateBlock(editor.state.selectedBlockId!, updates)

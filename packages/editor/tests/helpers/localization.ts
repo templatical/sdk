@@ -54,7 +54,7 @@ export async function openLanguages(
       translations: await loadTranslations("en"),
       fontsManager: useFonts(undefined),
     } as never,
-    global: { stubs: { teleport: true, "hex-color-picker": true } },
+    global: { stubs: { teleport: true, "tpl-hex-color-picker": true } },
   });
   wrappers.push(wrapper);
   await vi.dynamicImportSettled();

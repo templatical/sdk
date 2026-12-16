@@ -55,13 +55,13 @@ describe('ColorPicker', () => {
     const wrapper = mountEditor(ColorPicker, {
       props: { modelValue: '#000' },
     });
-    expect(wrapper.find('hex-color-picker').exists()).toBe(false);
+    expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(false);
 
     await wrapper.find('button').trigger('click');
-    expect(wrapper.find('hex-color-picker').exists()).toBe(true);
+    expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(true);
 
     await wrapper.find('button').trigger('click');
-    expect(wrapper.find('hex-color-picker').exists()).toBe(false);
+    expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(false);
   });
 
   it('hides the hex text input when swatchOnly is true', () => {
@@ -84,7 +84,7 @@ describe('ColorPicker', () => {
       props: { modelValue: '#000', disabled: true },
     });
     await wrapper.find('button').trigger('click');
-    expect(wrapper.find('hex-color-picker').exists()).toBe(false);
+    expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(false);
   });
 
   it('shows the unset (no-color) swatch and empty input when modelValue is empty', () => {
@@ -135,7 +135,7 @@ describe('ColorPicker', () => {
       props: { modelValue: '', seedColor: '#ffffff' },
     });
     await wrapper.find('button').trigger('click'); // open the popover
-    const picker = wrapper.find('hex-color-picker');
+    const picker = wrapper.find('tpl-hex-color-picker');
     await picker.trigger('pointerdown');
     await picker.trigger('pointerup');
     const emitted = wrapper.emitted('update:modelValue');
@@ -148,7 +148,7 @@ describe('ColorPicker', () => {
       props: { modelValue: '', seedColor: '#ffffff' },
     });
     await wrapper.find('button').trigger('click');
-    const picker = wrapper.find('hex-color-picker');
+    const picker = wrapper.find('tpl-hex-color-picker');
     await picker.trigger('pointerdown');
     picker.element.dispatchEvent(
       new CustomEvent('color-changed', { detail: { value: '#3366cc' } }),
@@ -240,7 +240,7 @@ describe('ColorPicker', () => {
     expect(emitted).toHaveLength(1);
     expect(emitted![0]).toEqual(['']);
     // Clearing leaves the popover open (the field stays for a re-pick).
-    expect(set.find('hex-color-picker').exists()).toBe(true);
+    expect(set.find('tpl-hex-color-picker').exists()).toBe(true);
 
     const unset = mountEditor(ColorPicker, {
       props: { modelValue: '', swatchOnly: true },
@@ -254,7 +254,7 @@ describe('ColorPicker', () => {
       props: { modelValue: '#ff0000' }, // swatchOnly defaults to false
     });
     await wrapper.find('button').trigger('click'); // open popover via swatch
-    expect(wrapper.find('.tpl-color-popover hex-color-picker').exists()).toBe(
+    expect(wrapper.find('.tpl-color-popover tpl-hex-color-picker').exists()).toBe(
       true,
     );
     expect(
@@ -278,7 +278,7 @@ describe('ColorPicker', () => {
     const input = wrapper.find('.tpl-color-popover input[type="text"]');
     expect((input.element as HTMLInputElement).value).toBe('#1364d6');
     // The wheel (hex-only) is seeded with hex — otherwise it can't parse it.
-    const wheel = wrapper.find('hex-color-picker');
+    const wheel = wrapper.find('tpl-hex-color-picker');
     const seedColor =
       wheel.attributes('color') ?? (wheel.element as { color?: string }).color;
     expect(seedColor).toBe('#1364d6');
@@ -413,7 +413,7 @@ describe('ColorPicker', () => {
       expect(wrapper.find('.tpl-color-popover [role="radiogroup"]').exists()).toBe(
         true,
       );
-      expect(wrapper.find('hex-color-picker').exists()).toBe(false);
+      expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(false);
       expect(wrapper.find('input[type="text"]').exists()).toBe(false);
     });
 
@@ -428,7 +428,7 @@ describe('ColorPicker', () => {
       expect(wrapper.find('.tpl-color-popover [role="radiogroup"]').exists()).toBe(
         false,
       );
-      expect(wrapper.find('hex-color-picker').exists()).toBe(true);
+      expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(true);
     });
 
     it('renders unchanged when no presets are configured', async () => {
@@ -442,7 +442,7 @@ describe('ColorPicker', () => {
       expect(wrapper.find('.tpl-color-popover [role="radiogroup"]').exists()).toBe(
         false,
       );
-      expect(wrapper.find('hex-color-picker').exists()).toBe(true);
+      expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(true);
     });
 
     it('reads presets from the injected editor colors when no prop is given', async () => {
@@ -726,7 +726,7 @@ describe("ColorPicker locale editability", () => {
     });
     try {
       await wrapper.get("button").trigger("click");
-      const wheel = root.querySelector("hex-color-picker")!;
+      const wheel = root.querySelector("tpl-hex-color-picker")!;
       expect(wheel).not.toBeNull();
       activeLocale.value = "fr";
       // Model a queued wheel event before Vue removes the old teleported DOM.
@@ -741,7 +741,7 @@ describe("ColorPicker locale editability", () => {
       await nextTick();
       await wrapper.get("button").trigger("click");
       root
-        .querySelector("hex-color-picker")!
+        .querySelector("tpl-hex-color-picker")!
         .dispatchEvent(
           new CustomEvent("color-changed", { detail: { value: "#654321" } }),
         );
