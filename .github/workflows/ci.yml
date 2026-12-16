@@ -206,7 +206,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        # e2e is the run's critical path. Each shard also pays ~50s of container
+        # and install setup before a test runs, so a shard added here buys less
+        # than the last. The count reaches Playwright as strategy.job-total; a
+        # new shard's check still has to be added to the ruleset by hand.
+        shard: [1, 2, 3, 4, 5]
     env:
       IS_VP: ${{ (github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'changeset-release/')) || startsWith(github.ref_name, 'changeset-release/') }}
     steps:
@@ -223,7 +227,7 @@ jobs:
           name: dist
           path: packages/
       - if: env.IS_VP != 'true'
-        run: pnpm exec playwright test --shard=${{ matrix.shard }}/3
+        run: pnpm exec playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - if: env.IS_VP != 'true' && !cancelled()
         uses: actions/upload-artifact@v7
         with:

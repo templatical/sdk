@@ -330,10 +330,6 @@ function resolveRowBackgroundImage(
   };
 }
 
-function zeroPadding(): SpacingValue {
-  return { top: 0, right: 0, bottom: 0, left: 0 };
-}
-
 function addPadding(base: SpacingValue, extra: SpacingValue): SpacingValue {
   return {
     top: base.top + extra.top,
@@ -530,21 +526,37 @@ interface RowFrame {
 /**
  * Row chrome the section can hold. The container colour and image are the
  * band outside the content box (`wrapper`, viewport-wide); the section fill
- * stays the content colour the caller already chose. A container colour the
- * same as the section fill is not repeated on the wrapper. A column border
- * already chosen for the section wins over the row border.
+ * stays the content colour the caller already chose. The section fill covers
+ * only the content box, so a band the same colour as that fill still paints
+ * the margins whenever the page around the section is another colour. A band
+ * the colour of both the fill and the page adds nothing and is left off. On a
+ * row with a content image, a band matching the fill is left off with a
+ * warning: Outlook on Windows paints the wrapper colour over the section's
+ * image. A column border already chosen for the section wins over the row
+ * border.
  */
 function rowFrame(
   row: BeeFreeeRow,
   sectionBackground: string,
+  pageBackground: string,
   columnBorderValue: BorderValue | undefined,
   applyStack: boolean,
   warnings: string[],
   bandImage?: BackgroundImage,
+  contentImage?: BackgroundImage,
 ): RowFrame {
   const visibility = rowVisibility(row);
   const band = parseColor(row.container?.style?.["background-color"]);
-  const bandColor = band && band !== sectionBackground ? band : undefined;
+  const matchesFill = band !== "" && band === sectionBackground;
+  let bandColor: string | undefined = band || undefined;
+  if (matchesFill && band === pageBackground) {
+    bandColor = undefined;
+  } else if (matchesFill && contentImage) {
+    bandColor = undefined;
+    warnings.push(
+      `Row band colour ${band} was dropped: Outlook on Windows paints a band colour over the row's background image, so the margins outside the content show the page background.`,
+    );
+  }
   const wrapper: SectionWrapper | undefined =
     bandColor || bandImage
       ? {
@@ -610,8 +622,8 @@ function drawnSide(side: BorderValue["left"] | undefined): number {
 }
 
 /**
- * Whole pixels MJML gives each column's content. A multi-column section
- * imported here has no padding of its own; a row border still shrinks the box.
+ * Whole pixels MJML gives each column's content. `bodyWidth` is the width
+ * inside the row's side padding; a row border still shrinks the box.
  * The share is the preset, or `columnWidths` when the row sets one.
  */
 function renderedColumnContentWidths(
@@ -785,20 +797,22 @@ function processRow(
   const rowBg = parseColor(row.content?.style?.["background-color"]);
   const images = resolveRowBackgroundImage(row, settings.width, warnings);
   const backgroundImage = images.content;
+  // Row padding sits inside the row's background, around every column.
+  const rowPadding = extractPadding(row.content?.style);
 
   if (resolved === null || resolved.layout === "1") {
-    // Single column, or five or more columns flattened onto the body width.
+    // Single column, or five or more columns flattened onto the body width,
+    // inside the row's side padding.
     const context = {
-      columnWidth: settings.width,
+      columnWidth: settings.width - rowPadding.left - rowPadding.right,
       textColor: settings.textColor,
       ...bodyFont,
     };
     if (columns.length === 1) {
       const column = columns[0];
-      // The column is the inner box: its padding adds to the row's (none is
-      // mapped, so the section starts at 0) and its background replaces the
-      // row's where it is set.
-      const padding = addPadding(zeroPadding(), extractPadding(column.style));
+      // The column is the inner box: its padding adds to the row's, and its
+      // background replaces the row's where it is set.
+      const padding = addPadding(rowPadding, extractPadding(column.style));
       const blocks = convertColumnModules(
         column,
         context,
@@ -816,10 +830,12 @@ function processRow(
       const frame = rowFrame(
         row,
         backgroundColor,
+        settings.backgroundColor,
         columnBorder(column.style),
         false,
         warnings,
         images.band,
+        backgroundImage,
       );
       // A background, a border, padding or row chrome can't survive on bare modules.
       if (
@@ -845,10 +861,10 @@ function processRow(
     }
 
     const blocks: Block[] = [];
-    const flatBox = sectionContentBox(
-      settings.width,
-      columnBorder(row.content?.style),
-    );
+    const flatBox =
+      sectionContentBox(settings.width, columnBorder(row.content?.style)) -
+      rowPadding.left -
+      rowPadding.right;
     for (const column of columns) {
       const columnPadding = extractPadding(column.style);
       const converted = convertColumnModules(
@@ -862,14 +878,28 @@ function processRow(
       blocks.push(...converted);
     }
     warnIfColumnBoxDropped(columns, warnings);
-    const frame = rowFrame(row, rowBg, undefined, false, warnings, images.band);
-    if (rowBg || backgroundImage || frameNeedsSection(frame)) {
+    const frame = rowFrame(
+      row,
+      rowBg,
+      settings.backgroundColor,
+      undefined,
+      false,
+      warnings,
+      images.band,
+      backgroundImage,
+    );
+    if (
+      rowBg ||
+      backgroundImage ||
+      hasPadding(rowPadding) ||
+      frameNeedsSection(frame)
+    ) {
       return [
         createSectionBlock({
           columns: "1",
           children: [blocks],
           styles: {
-            padding: zeroPadding(),
+            padding: rowPadding,
             ...(rowBg ? { backgroundColor: rowBg } : {}),
           },
           ...(backgroundImage ? { backgroundImage } : {}),
@@ -882,8 +912,19 @@ function processRow(
 
   // Multi-column — wrap in a SectionBlock. Each column's padding folds into
   // its modules; only continuous outer borders fit the section box.
-  const widths = columnPixels(resolved, settings.width);
-  const frame = rowFrame(row, rowBg, undefined, true, warnings, images.band);
+  // MJML lays the columns out inside the section's side padding.
+  const innerWidth = settings.width - rowPadding.left - rowPadding.right;
+  const widths = columnPixels(resolved, innerWidth);
+  const frame = rowFrame(
+    row,
+    rowBg,
+    settings.backgroundColor,
+    undefined,
+    true,
+    warnings,
+    images.band,
+    backgroundImage,
+  );
   const promoted = promotedColumnBorder(columns, frame.border);
   if (promoted) {
     const border = {} as BorderValue;
@@ -896,7 +937,7 @@ function processRow(
   }
   const contentWidths = renderedColumnContentWidths(
     resolved,
-    settings.width,
+    innerWidth,
     frame.border,
   );
   const children: Block[][] = columns.map((col, index) => {
@@ -926,7 +967,7 @@ function processRow(
     ...(resolved.columnWidths ? { columnWidths: resolved.columnWidths } : {}),
     children,
     styles: {
-      padding: zeroPadding(),
+      padding: rowPadding,
       ...(rowBg ? { backgroundColor: rowBg } : {}),
     },
     ...(backgroundImage ? { backgroundImage } : {}),
@@ -1143,9 +1184,64 @@ function collectCustomFonts(
     const key = name.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    fonts.push({ name, url });
+    fonts.push({ name, url: withGoogleFontStyles(url) });
   }
   return fonts;
+}
+
+/** Regular, bold and both italics, in each Google Fonts API's syntax. */
+const GOOGLE_FONT_STYLES = {
+  "/css": ":400,400i,700,700i",
+  "/css2": ":ital,wght@0,400;0,700;1,400;1,700",
+} as const;
+
+/**
+ * A Google Fonts URL whose family names no styles serves weight 400 alone,
+ * and the browser then draws bold and italic text in the regular face: the
+ * file is a variable font declared at 400, which is never synthesised. Beefree
+ * lists its web fonts that way (`css?family=Montserrat`) and still shows the
+ * bold, so each such family asks for regular, bold and both italics. A family
+ * that names its styles, and any other URL, is kept as written.
+ */
+function withGoogleFontStyles(url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  if (parsed.hostname !== "fonts.googleapis.com") return url;
+  const styles =
+    GOOGLE_FONT_STYLES[parsed.pathname as keyof typeof GOOGLE_FONT_STYLES];
+  if (styles === undefined) return url;
+
+  const queryStart = url.indexOf("?");
+  if (queryStart === -1) return url;
+  const hashStart = url.indexOf("#", queryStart);
+  const queryEnd = hashStart === -1 ? url.length : hashStart;
+  // The query is rewritten as text: URLSearchParams would percent-encode the
+  // `|`, `:` and `;` that the API reads.
+  const query = url
+    .slice(queryStart + 1, queryEnd)
+    .split("&")
+    .map((part) => {
+      if (!part.startsWith("family=")) return part;
+      // Families are separated by `|`, or `%7C` when encoded; the capture
+      // keeps each separator as written.
+      const pieces = part.slice("family=".length).split(/(\||%7c)/i);
+      return `family=${pieces
+        .map((piece, index) =>
+          index % 2 === 1 ||
+          piece === "" ||
+          piece.includes(":") ||
+          /%3a/i.test(piece)
+            ? piece
+            : `${piece}${styles}`,
+        )
+        .join("")}`;
+    })
+    .join("&");
+  return `${url.slice(0, queryStart + 1)}${query}${url.slice(queryEnd)}`;
 }
 
 /** `font-family` values on the body and in modules, not the `webFonts` list. */

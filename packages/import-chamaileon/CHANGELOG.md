@@ -1,5 +1,23 @@
 # @templatical/import-chamaileon
 
+## 0.66.4
+
+### Patch Changes
+
+- @templatical/types@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- @templatical/types@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- @templatical/types@0.66.2
+
 ## 0.66.1
 
 ### Patch Changes

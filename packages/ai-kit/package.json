@@ -1,7 +1,7 @@
 {
   "name": "@templatical/ai-kit",
   "description": "Bring your own AI backend to the Templatical email editor: the wire, an HTTP provider, a server kit with prompts and tools, and a conformance suite",
-  "version": "0.66.1",
+  "version": "0.66.4",
   "bugs": "https://github.com/templatical/sdk/issues",
   "dependencies": {
     "@templatical/types": "workspace:*"
@@ -10,7 +10,7 @@
     "@anthropic-ai/sdk": "^1.20.0",
     "@types/node": "^26.6.12",
     "ai": "^7.1.5",
-    "openai": "^7.71.0",
+    "openai": "^7.74.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },

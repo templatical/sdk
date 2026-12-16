@@ -1,5 +1,56 @@
 # @templatical/template-tools
 
+## 0.66.4
+
+### Patch Changes
+
+- Updated dependencies [6163ffb]
+  - @templatical/import-beefree@0.66.4
+  - @templatical/import-chamaileon@0.66.4
+  - @templatical/import-easy-email-pro@0.66.4
+  - @templatical/import-html@0.66.4
+  - @templatical/import-mjml@0.66.4
+  - @templatical/import-stripo@0.66.4
+  - @templatical/import-topol@0.66.4
+  - @templatical/import-unlayer@0.66.4
+  - @templatical/quality@0.66.4
+  - @templatical/renderer@0.66.4
+  - @templatical/types@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- Updated dependencies [f1c154e]
+  - @templatical/import-beefree@0.66.3
+  - @templatical/import-chamaileon@0.66.3
+  - @templatical/import-easy-email-pro@0.66.3
+  - @templatical/import-html@0.66.3
+  - @templatical/import-mjml@0.66.3
+  - @templatical/import-stripo@0.66.3
+  - @templatical/import-topol@0.66.3
+  - @templatical/import-unlayer@0.66.3
+  - @templatical/quality@0.66.3
+  - @templatical/renderer@0.66.3
+  - @templatical/types@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- Updated dependencies [f6b06a6]
+  - @templatical/renderer@0.66.2
+  - @templatical/import-mjml@0.66.2
+  - @templatical/import-html@0.66.2
+  - @templatical/import-beefree@0.66.2
+  - @templatical/import-chamaileon@0.66.2
+  - @templatical/import-easy-email-pro@0.66.2
+  - @templatical/import-stripo@0.66.2
+  - @templatical/import-topol@0.66.2
+  - @templatical/import-unlayer@0.66.2
+  - @templatical/quality@0.66.2
+  - @templatical/types@0.66.2
+
 ## 0.66.1
 
 ### Patch Changes
