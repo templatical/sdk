@@ -79,6 +79,7 @@ import {
   BLOCK_REGISTRY_KEY,
   CUSTOM_BLOCK_DEFINITIONS_KEY,
   PALETTE_BLOCKS_KEY,
+  MOBILE_OVERRIDES_KEY,
   COUNTDOWN_PROVIDER_KEY,
   HTML_BLOCK_PREVIEW_KEY,
   LAYOUT_KEY,
@@ -273,6 +274,7 @@ export interface UseEditorCoreOptions {
     sectionWrapper?: boolean;
     colors?: ColorsConfig;
     templateSettings?: TemplateSettingsConfig;
+    mobileOverrides?: boolean;
     mergeTags?: MergeTagsConfig;
     logicTags?: LogicTagsConfig;
     displayConditions?: DisplayConditionsConfig;
@@ -710,6 +712,7 @@ export function useEditorCore(
   // above). Read by `TemplateSettings.vue` for its cards and by
   // `RightSidebar.vue` for the tab that opens them.
   provide(TEMPLATE_SETTINGS_FIELDS_KEY, resolvedSettingsFields.fields);
+  provide(MOBILE_OVERRIDES_KEY, config.mobileOverrides !== false);
   // Reactive deduped list of custom-block stylesheets currently in use. The
   // `<CustomBlockStylesheets>` component reads this and renders `<style>` tags
   // into the editor root so authored CSS previews live in the canvas. The

@@ -531,6 +531,7 @@ const core = useEditorCore({
     sectionWrapper: props.config.sectionWrapper,
     colors: props.config.colors,
     templateSettings: props.config.templateSettings,
+    mobileOverrides: props.config.mobileOverrides,
     mergeTags: props.config.mergeTags,
     logicTags: props.config.logicTags,
     displayConditions: props.config.displayConditions,

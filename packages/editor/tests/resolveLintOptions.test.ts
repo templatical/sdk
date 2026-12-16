@@ -83,4 +83,53 @@ describe("resolveLintOptions", () => {
     const out = resolveLintOptions({ locale: "de" });
     expect(out).toEqual({ locale: "de" });
   });
+
+  it("turns off the mobile override rule when mobile overrides are hidden", () => {
+    expect(resolveLintOptions({ mobileOverrides: false })).toEqual({
+      locale: undefined,
+      structure: { rules: { "structure.mobile-override-ignored": "off" } },
+    });
+  });
+
+  it("preserves other structure rules and overrides a host severity for the mobile rule", () => {
+    const out = resolveLintOptions({
+      mobileOverrides: false,
+      lint: {
+        structure: {
+          hostSetting: "kept",
+          rules: {
+            "structure.mobile-override-ignored": "error",
+            "structure.empty-section": "warning",
+          },
+        } as never,
+      },
+    });
+    expect(out.structure).toEqual({
+      hostSetting: "kept",
+      rules: {
+        "structure.mobile-override-ignored": "off",
+        "structure.empty-section": "warning",
+      },
+    });
+  });
+
+  it("keeps a fully disabled structure linter disabled", () => {
+    expect(
+      resolveLintOptions({ mobileOverrides: false, lint: { structure: false } })
+        .structure,
+    ).toBe(false);
+  });
+
+  it("leaves omitted and true mobileOverrides output unchanged", () => {
+    const lint = {
+      structure: {
+        rules: { "structure.mobile-override-ignored": "error" as const },
+      },
+    };
+    const expected = { ...lint, locale: "en" };
+    expect(resolveLintOptions({ locale: "en", lint })).toEqual(expected);
+    expect(
+      resolveLintOptions({ locale: "en", lint, mobileOverrides: true }),
+    ).toEqual(expected);
+  });
 });

@@ -520,6 +520,14 @@ export interface TemplaticalEditorConfig {
   templateSettings?: TemplateSettingsConfig;
 
   /**
+   * Whether the properties panel shows the Mobile section for block overrides.
+   * Defaults to `true`. Set `false` for hosts without a phone viewport.
+   * This also turns off `structure.mobile-override-ignored` in editor linting.
+   * Stored `block.mobile` values remain in content and still render.
+   */
+  mobileOverrides?: boolean;
+
+  /**
    * Storage backend for **saved blocks** — reusable groups of blocks a user
    * saves from the canvas and re-inserts into other templates.
    *
