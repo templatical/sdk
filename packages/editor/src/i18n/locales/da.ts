@@ -601,6 +601,7 @@ const da: typeof en = {
     content: "HTML-indhold",
     preview: "Egen HTML-blok",
     empty: "Tilføj HTML-indhold i panelet",
+    logicOnly: "Kun logik — vises ikke i forhåndsvisningen",
     sanitizationHint:
       "HTML'en eksporteres, som den er, og bliver ikke renset — sørg for, at indholdet er sikkert.",
   },

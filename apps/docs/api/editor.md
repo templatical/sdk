@@ -166,7 +166,7 @@ const editor = await init({
 ```
 
 - **Off by default.** Omit the option (or pass `false` / `{ enabled: false }`) to keep the static placeholder.
-- **Rendered in a sandboxed iframe.** The content is shown verbatim inside an `<iframe sandbox="allow-same-origin">` with **no** `allow-scripts` — scripts and inline event handlers never execute, and the fragment's styles can't leak into the rest of the editor. This keeps arbitrary or collaborator-authored HTML from running in your app's origin.
+- **Rendered in a sandboxed iframe.** Visible markup is shown inside an `<iframe sandbox="allow-same-origin">` with **no** `allow-scripts` — scripts and inline event handlers never execute, and the fragment's styles can't leak into the rest of the editor. Twig and Liquid statement tags (`{% %}`, including `{%- -%}`) and comments (`{# #}`) are omitted from the preview; a block with nothing left to show renders a compact logic placeholder. `{{ }}` tokens are unchanged. The frame's base styles keep wide tables and images inside the email column, and the frame shrinks when its content gets shorter. Stored content and export are unchanged. This keeps arbitrary or collaborator-authored HTML from running in your app's origin.
 - **Preview-only.** This setting controls the editor canvas, not output — `renderToMjml()` / `editor.toMjml()` render HTML blocks regardless.
 
 ### Preset colors {#preset-colors}

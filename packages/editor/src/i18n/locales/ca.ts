@@ -603,6 +603,7 @@ const ca: typeof en = {
     content: "Contingut HTML",
     preview: "Bloc HTML personalitzat",
     empty: "Afegeix contingut HTML al panell",
+    logicOnly: "Només lògica — no es mostra a la previsualització",
     sanitizationHint:
       "L'HTML s'exporta tal qual i no es depura — assegura't que el contingut sigui segur.",
   },

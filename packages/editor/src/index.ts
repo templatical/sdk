@@ -442,11 +442,16 @@ export interface TemplaticalEditorConfig {
    * htmlBlockPreview: { enabled: true }
    * ```
    *
-   * The content is rendered verbatim inside a sandboxed `<iframe>`
+   * Visible markup is rendered inside a sandboxed `<iframe>`
    * (`sandbox="allow-same-origin"`, **no** `allow-scripts`): scripts and
    * inline event handlers never execute and styles can't bleed into the rest
-   * of the editor. This is a preview-only setting — the MJML/HTML export path
-   * renders HTML blocks regardless of it.
+   * of the editor. Twig and Liquid statement tags (`{% %}`, including
+   * `{%- -%}`) and comments (`{# #}`) are omitted from that preview. A block
+   * with nothing left to show renders a compact logic placeholder. `{{ }}`
+   * tokens are unchanged. The frame's base styles keep wide tables and images
+   * inside the column, and the frame shrinks when its content gets shorter.
+   * Stored content is not modified. This is a preview-only setting — the
+   * MJML/HTML export path renders HTML blocks regardless of it.
    *
    * @default false
    */

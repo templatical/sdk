@@ -530,6 +530,7 @@ const translations: typeof en = {
     content: "HTMLコンテンツ",
     preview: "カスタムHTMLブロック",
     empty: "パネルでHTMLコンテンツを追加してください",
+    logicOnly: "ロジックのみ（プレビューには表示されません）",
     sanitizationHint:
       "HTMLは無加工で出力されます。安全な内容であることを確認してください。",
   },

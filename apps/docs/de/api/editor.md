@@ -166,7 +166,7 @@ const editor = await init({
 ```
 
 - **Standardmäßig aus.** Lassen Sie die Option weg (oder übergeben Sie `false` / `{ enabled: false }`), um den statischen Platzhalter beizubehalten.
-- **In einem sandboxed `<iframe>` gerendert.** Der Inhalt wird unverändert in einem `<iframe sandbox="allow-same-origin">` **ohne** `allow-scripts` angezeigt — Skripte und Inline-Event-Handler werden nie ausgeführt, und die Styles des Fragments können nicht in den Rest des Editors gelangen. So wird verhindert, dass beliebiges oder von Mitarbeitenden erstelltes HTML im Origin Ihrer App ausgeführt wird.
+- **In einem sandboxed `<iframe>` gerendert.** Sichtbares Markup wird in einem `<iframe sandbox="allow-same-origin">` **ohne** `allow-scripts` angezeigt — Skripte und Inline-Event-Handler werden nie ausgeführt, und die Styles des Fragments können nicht in den Rest des Editors gelangen. Twig- und Liquid-Anweisungen (`{% %}`, auch `{%- -%}`) und Kommentare (`{# #}`) entfallen in der Vorschau; bleibt danach nichts Sichtbares, zeigt der Block einen kompakten Logik-Platzhalter. `{{ }}`-Tokens bleiben unverändert. Basis-Styles halten breite Tabellen und Bilder in der Spalte, und der Rahmen schrumpft, wenn der Inhalt kürzer wird. Gespeicherter Inhalt und Export bleiben unverändert. So wird verhindert, dass beliebiges oder von Mitarbeitenden erstelltes HTML im Origin Ihrer App ausgeführt wird.
 - **Nur Vorschau.** Diese Einstellung steuert die Editor-Leinwand, nicht die Ausgabe — `renderToMjml()` / `editor.toMjml()` rendern HTML-Blöcke unabhängig davon.
 
 ### Vordefinierte Farben {#vordefinierte-farben}

@@ -601,6 +601,7 @@ const ptBR: typeof en = {
     content: "Conteúdo HTML",
     preview: "Bloco HTML personalizado",
     empty: "Adicione conteúdo HTML no painel",
+    logicOnly: "Somente lógica — não aparece na pré-visualização",
     sanitizationHint:
       "O HTML é exportado como está e não é sanitizado — garanta que o conteúdo seja seguro.",
   },

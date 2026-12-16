@@ -545,6 +545,7 @@ const fr: typeof en = {
     content: "Contenu HTML",
     preview: "Bloc HTML personnalisé",
     empty: "Ajoutez du contenu HTML dans le panneau",
+    logicOnly: "Logique seule — non affichée dans l'aperçu",
     sanitizationHint:
       "Le HTML est exporté tel quel, sans assainissement — assurez-vous que le contenu est sûr.",
   },

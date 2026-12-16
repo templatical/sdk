@@ -611,6 +611,7 @@ const tr: typeof en = {
     content: "HTML İçeriği",
     preview: "Özel HTML bloğu",
     empty: "Panele HTML içeriği ekleyin",
+    logicOnly: "Yalnızca mantık — önizlemede gösterilmez",
     sanitizationHint:
       "HTML olduğu gibi dışa aktarılır ve temizlenmez; içeriğin güvenli olduğundan emin olun.",
   },

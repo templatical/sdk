@@ -636,6 +636,7 @@ const ro: typeof en = {
     content: "Conținut HTML",
     preview: "Bloc HTML personalizat",
     empty: "Adăugați conținut HTML în panou",
+    logicOnly: "Doar logică — nu se afișează în previzualizare",
     sanitizationHint:
       "HTML este exportat ca atare, fără curățare. Asigurați-vă că este sigur.",
   },
