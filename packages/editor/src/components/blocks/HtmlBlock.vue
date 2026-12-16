@@ -44,6 +44,8 @@ const PREVIEW_BASE_CSS = [
   "img{max-width:100%!important;min-width:0!important;height:auto}",
 ].join("");
 
+const HTML_PREVIEW_MAX_CHARS = 100_000;
+
 type PreviewToken = { index: number; value: string; kind: "value" | "logic" };
 
 function nextSyntaxMatch(
@@ -69,6 +71,7 @@ function nextLogic(
   html: string,
   syntax: SyntaxPreset,
   from: number,
+  failedLiquidEnds: Uint8Array,
 ): PreviewToken | null {
   if (builtInPresetOf(syntax) !== "liquid") {
     const match = nextSyntaxMatch(html, syntax, "logic", from);
@@ -76,7 +79,7 @@ function nextLogic(
   }
   let index = html.indexOf("{%", from);
   while (index >= 0) {
-    const end = liquidLogicEnd(html, index + 2);
+    const end = liquidLogicEnd(html, index + 2, failedLiquidEnds);
     if (end < 0) return null;
     const value = html.slice(index, end);
     if (/^\{%-?\s*\w/.test(value)) return { index, value, kind: "logic" };
@@ -85,9 +88,18 @@ function nextLogic(
   return null;
 }
 
-function liquidLogicEnd(html: string, from: number): number {
+function liquidLogicEnd(
+  html: string,
+  from: number,
+  failed: Uint8Array,
+): number {
   let quote: '"' | "'" | null = null;
+  const visited: number[] = [];
   for (let i = from; i < html.length; i += 1) {
+    // A later opener can reach this position with a different quote state.
+    const state = quote === null ? 0 : quote === "'" ? 1 : 2;
+    if (failed[i] & (1 << state)) break;
+    visited.push(i * 3 + state);
     const char = html[i];
     if (quote) {
       if (char === "\\") {
@@ -101,6 +113,9 @@ function liquidLogicEnd(html: string, from: number): number {
       return i + 2;
     }
   }
+  // Every failed state is now reusable by later opener scans in this block.
+  for (const encoded of visited)
+    failed[Math.floor(encoded / 3)] |= 1 << (encoded % 3);
   return -1;
 }
 
@@ -109,6 +124,7 @@ function stripTemplateLogic(html: string, syntax: SyntaxPreset): string {
   let cursor = 0;
   const liquid = builtInPresetOf(syntax) === "liquid";
   const mailchimp = builtInPresetOf(syntax) === "mailchimp";
+  const failedLiquidEnds = new Uint8Array(html.length);
   let pendingValue: { index: number; value: string } | null | undefined;
   let pendingLogic: PreviewToken | null | undefined;
   while (cursor < html.length) {
@@ -116,7 +132,7 @@ function stripTemplateLogic(html: string, syntax: SyntaxPreset): string {
       pendingValue = nextSyntaxMatch(html, syntax, "value", cursor);
     const value = pendingValue;
     if (pendingLogic === undefined)
-      pendingLogic = nextLogic(html, syntax, cursor);
+      pendingLogic = nextLogic(html, syntax, cursor, failedLiquidEnds);
     // Handlebars logic wins a tie; Mailchimp value tokens must win their tie.
     const token =
       pendingLogic &&
@@ -159,7 +175,7 @@ function stripTemplateLogic(html: string, syntax: SyntaxPreset): string {
       let index = html.indexOf("{%", cursor);
       while (depth > 0) {
         if (index < 0) break;
-        const end = liquidLogicEnd(html, index + 2);
+        const end = liquidLogicEnd(html, index + 2, failedLiquidEnds);
         if (end < 0) {
           index = html.indexOf("{%", index + 2);
           continue;
@@ -271,7 +287,12 @@ const content = computed(() =>
   typeof props.block.content === "string" ? props.block.content : "",
 );
 const hasContent = computed(() => content.value.trim().length > 0);
-const showPreview = computed(() => previewEnabled && hasContent.value);
+const showPreview = computed(
+  () =>
+    previewEnabled &&
+    hasContent.value &&
+    content.value.length <= HTML_PREVIEW_MAX_CHARS,
+);
 
 // Blank HTML draws nothing in the email, so the "empty" box is edit-only.
 const isPreview = usePreviewSurface();

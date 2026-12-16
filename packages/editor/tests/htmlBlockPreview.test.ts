@@ -69,6 +69,34 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     }
   });
 
+  it("uses the static placeholder above the 100,000-character preview limit without scanning or parsing", () => {
+    const parse = vi.spyOn(DOMParser.prototype, "parseFromString");
+    const source = vi.fn(() => "\\[\\[.+?\\]\\]");
+    const logic = /<%.*?%>/g;
+    const value = /\[\[.+?\]\]/g;
+    Object.defineProperty(value, "source", { get: source });
+    try {
+      const wrapper = mountHtmlBlock({
+        content: "x".repeat(100_001),
+        preview: true,
+        syntax: { value, logic },
+      });
+      expect(wrapper.find("iframe").exists()).toBe(false);
+      expect(wrapper.text()).toContain(enTranslations.html.preview);
+      expect(source).not.toHaveBeenCalled();
+      expect(parse).not.toHaveBeenCalled();
+    } finally {
+      parse.mockRestore();
+    }
+  });
+
+  it("previews content at the 100,000-character limit", () => {
+    const content = `<p>${"x".repeat(99_993)}</p>`;
+    expect(content.length).toBe(100_000);
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    expect(wrapper.get("iframe").attributes("srcdoc")).toContain(content);
+  });
+
   it("renders a sandboxed iframe with the content and base styles when enabled", () => {
     const content = "<p>Hi</p>";
     const wrapper = mountHtmlBlock({ content, preview: true });
@@ -626,6 +654,17 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
       const content = make(n);
       return () => mountHtmlBlock({ content, preview: true }).unmount();
     }, 1000);
+  }, 30_000);
+
+  it("scans an unclosed Liquid comment with many openers in linear time", () => {
+    const make = (n: number) => `{% comment %}${'{% unclosed "'.repeat(n)}`;
+    const original = mountHtmlBlock({ content: make(500), preview: true });
+    expect(original.find("iframe").exists()).toBe(false);
+    original.unmount();
+    expectLinear((n) => {
+      const content = make(n);
+      return () => mountHtmlBlock({ content, preview: true }).unmount();
+    }, 500);
   }, 30_000);
 
   it("keeps content when a custom logic regex has an empty match", () => {

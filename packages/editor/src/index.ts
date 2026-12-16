@@ -451,6 +451,8 @@ export interface TemplaticalEditorConfig {
    * Sample mode can substitute configured tokens. A block with no visible
    * body content shows a compact logic placeholder. Base styles keep wide tables and images
    * inside the column, and the frame shrinks when its content gets shorter.
+   * Content longer than 100,000 characters shows the static placeholder without
+   * running syntax patterns or parsing HTML in the canvas.
    * Stored content is not modified. This is a preview-only setting — the
    * MJML/HTML export path renders HTML blocks regardless of it.
    *
