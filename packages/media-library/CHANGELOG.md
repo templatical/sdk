@@ -1,5 +1,11 @@
 # @templatical/media-library
 
+## 0.67.3
+
+### Patch Changes
+
+- @templatical/types@0.67.3
+
 ## 0.67.2
 
 ### Patch Changes
