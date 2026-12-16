@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: Symptom → cause for a Templatical editor mount — build target, missing stylesheet, trapped dialogs, height chain, unmount during init().
+description: Fix a broken Templatical editor mount — set the build target to ES2021 or later, import the stylesheet, give the container a height, keep transforms off its ancestors, and unmount on cleanup.
 ---
 
 # Troubleshooting

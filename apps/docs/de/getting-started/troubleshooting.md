@@ -1,6 +1,6 @@
 ---
 title: Fehlerbehebung
-description: Symptom → Ursache bei einem Templatical-Editor-Mount — Build-Ziel, fehlendes Stylesheet, gefangene Dialoge, Höhenkette, Unmount während init().
+description: Einen fehlerhaften Templatical-Editor-Mount beheben — Build-Ziel auf ES2021 oder neuer setzen, das Stylesheet importieren, dem Container eine Höhe geben, Transforms von seinen Vorfahren fernhalten und beim Aufräumen unmounten.
 ---
 
 # Fehlerbehebung
