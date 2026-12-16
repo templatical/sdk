@@ -50,6 +50,7 @@ import { withCurrentFont } from "../utils/withCurrentFont";
 import {
   FONTS_MANAGER_KEY,
   CUSTOM_BLOCK_DEFINITIONS_KEY,
+  MOBILE_OVERRIDES_KEY,
   requireInject,
 } from "../keys";
 
@@ -68,6 +69,7 @@ const isEditable = useLocaleEditable();
 
 const fontsManager = requireInject(FONTS_MANAGER_KEY, "Toolbar");
 const customBlockDefinitions = inject(CUSTOM_BLOCK_DEFINITIONS_KEY, []);
+const mobileOverrides = inject(MOBILE_OVERRIDES_KEY, true);
 
 const blockType = computed(() => props.block.type);
 
@@ -256,7 +258,11 @@ function handleUpdate(updates: Partial<Block>): void {
           @update="handleUpdate"
         />
 
-        <MobileSettings :block="block" @update="handleUpdate" />
+        <MobileSettings
+          v-if="mobileOverrides"
+          :block="block"
+          @update="handleUpdate"
+        />
       </div>
     </fieldset>
   </aside>

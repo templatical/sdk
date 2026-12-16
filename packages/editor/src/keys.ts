@@ -224,6 +224,10 @@ export const TEMPLATE_SETTINGS_FIELDS_KEY: InjectionKey<
   ReadonlySet<import("./utils/templateSettingsFields").TemplateSettingsField>
 > = Symbol("templateSettingsFields");
 
+/** Whether the block properties panel shows the Mobile section. */
+export const MOBILE_OVERRIDES_KEY: InjectionKey<boolean> =
+  Symbol("mobileOverrides");
+
 export const CUSTOM_BLOCK_STYLESHEETS_KEY: InjectionKey<ComputedRef<string[]>> =
   Symbol("customBlockStylesheets");
 
