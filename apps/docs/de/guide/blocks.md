@@ -292,6 +292,20 @@ Ein Layout-Container, der eine oder mehrere Spalten enthält. Siehe [Sektionen u
 | `hero` | `SectionHero` | Optional. Stellt eine einspaltige Sektion mit Hintergrundbild als `mj-hero` dar, bei dem das Bild die Box hinter dem Inhalt füllt: `{ height, verticalAlign }`. `height` ist `"image"` (die Box ist so hoch wie das über ihre Desktop-Breite gezeichnete Bild, aus `backgroundImage.naturalWidth` / `naturalHeight`) oder eine feste Höhe in px, Innenabstand eingeschlossen; `verticalAlign` ist `"top"`, `"middle"` oder `"bottom"`. Das Bild füllt die Box immer (`size` und `repeat` gelten nicht), und es wird kein `border` gezeichnet. Mit mehr als einer Spalte, ohne Bild oder bei `"image"` ohne Größe wird die Sektion als normale Sektion dargestellt, und die Warnung `structure.hero-not-applied` nennt den Grund. |
 | `wrapper` | `SectionWrapper` | Optionaler äußerer Rahmen — `{ backgroundColor?, padding?, borderRadius?, backgroundImage?, fullWidth? }` — gerendert als `mj-wrapper`-Band um die Sektion. `fullWidth: true` reicht über das Fenster des Empfängers (`full-width` an `mj-wrapper`), während die Sektion bei `settings.width` bleibt; ein Eckenradius gilt nicht, solange es an ist. Weglassen oder `false` hält das Band auf der E-Mail-Breite. Eine vom Host vorgegebene Karte um die Autorensektionen ist ein [Layout](/de/guide/layout)-Overlay. |
 
+### Spalten in Clients ohne Style-Unterstützung
+
+In E-Mail-Clients, die `<style>` entfernen, zeigt eine mehrspaltige Sektion, die auf Smartphones stapelt, ihre Spalten auf einem breiten Bildschirm weiterhin nebeneinander und stapelt sie auf einem schmalen Bildschirm in ihren Desktop-Breiten. Sie müssen nichts konfigurieren.
+
+[caniemail](https://www.caniemail.com/features/html-style/) nennt diese Clients ohne Unterstützung für `<style>`:
+
+- Gmail mit einem Nicht-Google-Konto (iOS- und Android-Apps)
+- das mobile Webmail von Gmail
+- GMX- und WEB.DE-Webmail, SFR und LaPoste
+
+Jede solche Spalte erhält `css-class="tpl-col-<px>"`, ihre nach unten auf ganze Pixel gerundete Desktop-Breite, als eingebettetes `max-width`. Eine einfache Regel im beibehaltenen `<style>`, außerhalb jeder Media-Query, setzt `.tpl-col-<px>, … { max-width: 100% !important; }` und hebt die Obergrenze bei jeder Breite auf, sodass ein Client, der `<style>` liest, die Obergrenze nie sieht und genau wie bisher rendert. Outlook unter Windows verwendet die bedingten Tabellen von MJML. Die Breiten sind nach unten gerundet, sodass die Obergrenzen zusammen nie mehr als die Sektion ergeben.
+
+Eine einspaltige Sektion und eine Sektion mit `stackOnMobile: false` (ein `mj-group`, dessen Spalten bereits Inline-Breiten tragen) erhalten keine Klasse.
+
 ::: tip Hinweis zu E-Mail-Clients: Rahmen und Ecken in Outlook
 - Outlook unter Windows ignoriert `border-radius`, auch die Form mit vier Werten (pro Ecke).
 - Gestrichelte und gepunktete Rahmen werden kompiliert, die Rendering-Engine von Outlook zeichnet sie aber oft durchgezogen.
