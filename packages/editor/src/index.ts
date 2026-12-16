@@ -446,8 +446,8 @@ export interface TemplaticalEditorConfig {
    * (`sandbox="allow-same-origin"`, **no** `allow-scripts`): scripts and
    * inline event handlers never execute and styles can't bleed into the rest
    * of the editor. Tags matching the configured merge-tag syntax's `logic`
-   * pattern are omitted from the preview; with the `liquid` preset, comment
-   * bodies are omitted too. Logic stripping leaves value tokens intact, but
+   * pattern that the editor shows as logic chips are omitted from the
+   * preview. Other text stays intact, including value tokens, but
    * Sample mode can substitute configured tokens. A block with no visible
    * body content shows a compact logic placeholder. Base styles keep wide tables and images
    * inside the column, and the frame shrinks when its content gets shorter.

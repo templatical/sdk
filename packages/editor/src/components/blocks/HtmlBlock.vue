@@ -6,8 +6,9 @@ import type {
   ViewportSize,
 } from "@templatical/types";
 import {
-  builtInPresetOf,
-  scanSyntaxMatches,
+  isLogicMergeTagValue,
+  isMergeTagValue,
+  scanCombinedSyntaxMatches,
   substituteTextMergeTagSamples,
   SYNTAX_PRESETS,
 } from "@templatical/types";
@@ -46,114 +47,20 @@ const PREVIEW_BASE_CSS = [
 
 const HTML_PREVIEW_MAX_CHARS = 100_000;
 
-type Span = { start: number; end: number };
-
-/** Value matches are protected before any logic search begins. */
-function valueSpans(html: string, syntax: SyntaxPreset): Span[] {
-  const spans: Span[] = [];
-  const handlebars = builtInPresetOf(syntax) === "handlebars";
-  const unicode =
-    syntax.value.flags.includes("u") || syntax.value.flags.includes("v");
-  for (const match of scanSyntaxMatches(html, syntax, "value")) {
-    // The public Handlebars value pattern also matches block openers. Leave
-    // those preview-only overlaps in the gaps for the logic pass.
-    if (
-      handlebars &&
-      (match.value.startsWith("{{#") || match.value.startsWith("{{/"))
-    )
-      continue;
-    // A global empty match advances one Unicode code point with u/v, or one
-    // code unit otherwise. Protect that same step without changing the text.
-    const advance =
-      unicode && (html.codePointAt(match.index) ?? 0) > 0xffff ? 2 : 1;
-    const end = match.index + (match.value.length || advance);
-    if (end > (spans.at(-1)?.end ?? -1))
-      spans.push({ start: match.index, end });
-  }
-  return spans;
-}
-
-/**
- * For each position and quote state, record the next unquoted Liquid closer.
- * This backwards pass makes even successful searches from nested-looking
- * openers constant time. A zero entry means no closer in this value-free gap.
- */
-function liquidEnds(text: string): Uint32Array {
-  const ends = new Uint32Array((text.length + 2) * 3);
-  for (let i = text.length - 1; i >= 0; i -= 1) {
-    const char = text[i];
-    const offset = i * 3;
-    ends[offset] = text.startsWith("%}", i)
-      ? i + 2
-      : ends[(i + 1) * 3 + (char === "'" ? 1 : char === '"' ? 2 : 0)];
-    ends[offset + 1] =
-      char === "\\"
-        ? ends[(i + 2) * 3 + 1]
-        : ends[(i + 1) * 3 + (char === "'" ? 0 : 1)];
-    ends[offset + 2] =
-      char === "\\"
-        ? ends[(i + 2) * 3 + 2]
-        : ends[(i + 1) * 3 + (char === '"' ? 0 : 2)];
-  }
-  return ends;
-}
-
+/** Remove the same matches that the editor presents as logic chips. */
 function stripTemplateLogic(html: string, syntax: SyntaxPreset): string {
-  const spans = valueSpans(html, syntax);
-  const liquid = builtInPresetOf(syntax) === "liquid";
   let out = "";
   let copiedThrough = 0;
-  let commentDepth = 0;
-  let raw = false;
-
-  function visit(index: number, tag: string): void {
-    if (commentDepth > 0) {
-      if (/^\{%-?\s*comment\s*-?%\}$/.test(tag)) commentDepth += 1;
-      if (/^\{%-?\s*endcomment\s*-?%\}$/.test(tag)) commentDepth -= 1;
-      if (commentDepth === 0) copiedThrough = index + tag.length;
-    } else if (raw) {
-      if (/^\{%-?\s*endraw\s*-?%\}$/.test(tag)) {
-        out += html.slice(copiedThrough, index);
-        copiedThrough = index + tag.length;
-        raw = false;
-      }
-    } else {
-      out += html.slice(copiedThrough, index);
-      copiedThrough = index + tag.length;
-      if (liquid && /^\{%-?\s*comment\s*-?%\}$/.test(tag)) commentDepth = 1;
-      if (liquid && /^\{%-?\s*raw\s*-?%\}$/.test(tag)) raw = true;
-    }
+  for (const match of scanCombinedSyntaxMatches(html, syntax)) {
+    if (
+      isMergeTagValue(match.value, syntax) ||
+      !isLogicMergeTagValue(match.value, syntax)
+    )
+      continue;
+    out += html.slice(copiedThrough, match.index);
+    copiedThrough = match.index + match.value.length;
   }
-
-  function visitGap(start: number, end: number): void {
-    if (start === end) return;
-    const gap = html.slice(start, end);
-    if (liquid) {
-      const ends = liquidEnds(gap);
-      let open = gap.indexOf("{%");
-      while (open >= 0) {
-        const close = ends[(open + 2) * 3];
-        if (close > 0) {
-          const tag = gap.slice(open, close);
-          if (/^\{%-?\s*\w/.test(tag)) visit(start + open, tag);
-        }
-        open = gap.indexOf("{%", close > 0 ? close : open + 2);
-      }
-    } else {
-      for (const match of scanSyntaxMatches(gap, syntax, "logic")) {
-        if (match.value.length > 0) visit(start + match.index, match.value);
-      }
-    }
-  }
-
-  let gapStart = 0;
-  for (const span of spans) {
-    visitGap(gapStart, span.start);
-    gapStart = span.end;
-  }
-  visitGap(gapStart, html.length);
-  if (commentDepth === 0) out += html.slice(copiedThrough);
-  return out;
+  return out + html.slice(copiedThrough);
 }
 
 function parsePreview(html: string): Document {
@@ -263,7 +170,7 @@ const mergeTags = inject(MERGE_TAGS_KEY, NO_MERGE_TAGS);
 const configuredSyntax = inject(MERGE_TAG_SYNTAX_KEY, null);
 const syntax = configuredSyntax ?? SYNTAX_PRESETS.liquid;
 const useSamples = inject(USE_MERGE_TAG_SAMPLES_KEY, null);
-// Strip logic from a copy, then substitute `{{ }}` the same way as before.
+// Omit the editor's logic-chip matches from a copy, then substitute samples.
 // Visibility ignores sample substitution, so an output token whose sample is
 // empty stays a preview instead of turning into the logic chip.
 const strippedContent = computed(() =>
@@ -294,9 +201,8 @@ const height = ref(START_HEIGHT);
 let resizeObserver: ResizeObserver | null = null;
 let measuring = false;
 
-// The root scroll height has a viewport-height floor. Use body height when
-// that floor is reached, so short content can shrink without collapsing the
-// viewport and hiding content behind height-dependent media queries.
+// The root scroll height has a viewport-height floor. The body extent includes
+// its offset from the root, so a padded document does not clip on shrink.
 function measure(): void {
   if (measuring) return;
   const iframe = iframeRef.value;
@@ -306,12 +212,30 @@ function measure(): void {
   try {
     const viewportHeight =
       iframe.clientHeight || parseFloat(iframe.style.height) || height.value;
-    const bodyHeight = doc.body?.scrollHeight ?? 0;
+    const bodyHeight = Math.max(
+      0,
+      (doc.body?.offsetTop ?? 0) + (doc.body?.scrollHeight ?? 0),
+    );
     const rootHeight = doc.documentElement?.scrollHeight ?? 0;
     const next =
       rootHeight > viewportHeight
         ? Math.max(bodyHeight, rootHeight)
         : bodyHeight;
+    if (next <= 0) return;
+    if (next < viewportHeight) {
+      iframe.style.height = `${next}px`;
+      // Height-based CSS may hide content at the smaller viewport. Probe at
+      // the proposed height and restore the visible one if it disappears.
+      const body = doc.body;
+      const shrunkHeight = Math.max(
+        0,
+        (body?.offsetTop ?? 0) + (body?.scrollHeight ?? 0),
+      );
+      if (bodyHeight > 0 && shrunkHeight === 0) {
+        iframe.style.height = `${viewportHeight}px`;
+        return;
+      }
+    }
     height.value = next;
     iframe.style.height = `${next}px`;
   } finally {

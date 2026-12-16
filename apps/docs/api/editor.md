@@ -167,10 +167,10 @@ const editor = await init({
 
 - **Off by default.** Omit the option (or pass `false` / `{ enabled: false }`) to keep the static placeholder.
 - **Content limit.** An HTML block with more than 100,000 characters shows the static placeholder without syntax matching or HTML parsing in the canvas.
-- **Rendered in a sandboxed iframe.** Visible markup is shown inside an `<iframe sandbox="allow-same-origin">` with **no** `allow-scripts` — scripts and inline event handlers do not execute, and the fragment's styles stay inside the frame. Tags matching the configured merge-tag syntax's `logic` pattern are omitted from the preview. With the `liquid` preset, a `{% comment %}` block and its body are also omitted; `{% raw %}` is treated as an ordinary logic tag, so its body remains. Logic stripping leaves value tokens intact, although Sample mode can replace configured tokens with sample values. A block with no visible body content after stripping shows a compact logic placeholder. The frame's base styles cap wide tables and images at the email column, and the frame shrinks when its content gets shorter. Stored content and export are unchanged.
+- **Rendered in a sandboxed iframe.** Visible markup is shown inside an `<iframe sandbox="allow-same-origin">` with **no** `allow-scripts` — scripts and inline event handlers do not execute, and the fragment's styles stay inside the frame. Logic tags recognized by the configured merge-tag syntax, the same tokens the editor shows as logic chips, are omitted from the preview. All other text, including value tokens, stays intact, although Sample mode can replace configured value tokens with sample values. A block with no visible body content after stripping shows a compact logic placeholder. The frame's base styles cap wide tables and images at the email column, and the frame shrinks when its content gets shorter. Stored content and export are unchanged.
 - **Preview-only.** This setting controls the editor canvas, not output — `renderToMjml()` / `editor.toMjml()` render HTML blocks regardless.
 
-Check it: enable `htmlBlockPreview` with an HTML block containing `{% comment %}hidden{% endcomment %}<table></table>`. The canvas shows the empty table without the comment text; `editor.getContent()` still contains the original HTML.
+Check it: enable `htmlBlockPreview` with an HTML block containing `{% if enabled %}<table></table>{% endif %}`. The canvas shows the empty table without the logic tags; `editor.getContent()` still contains the original HTML.
 
 ### Preset colors {#preset-colors}
 
