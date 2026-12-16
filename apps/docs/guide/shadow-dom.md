@@ -68,7 +68,7 @@ Shadow DOM guarantees no style leaks between the host page and the editor UI —
 What you give up by mounting inside a shadow root:
 
 - **Host-side `document.querySelector` cannot see editor internals.** Walk the shadow root: `container.shadowRoot.querySelector(...)`.
-- **Browser minimums bump up.** The adopted-stylesheet path needs Chrome 80+, Edge 80+, Firefox 101+, and Safari 16.4+. If you need older Firefox or Safari, [opt out](#opt-out-shadowdom-false).
+- **Browser minimums.** The default editor, including rich-text editing, needs Chrome 97+, Edge 97+, Firefox 104+, and Safari 16.4+ in this mode. `Array.prototype.findLast` and `Object.hasOwn` drive the shared floor; `adoptedStyleSheets` raises Safari's minimum here. See [Installation](/getting-started/installation#requirements).
 - **The container must be eligible to host a shadow root.** The HTML spec restricts `attachShadow()` to a specific element list — `<div>`, `<span>`, `<section>`, `<article>`, `<aside>`, `<header>`, `<footer>`, `<main>`, `<nav>`, `<p>`, `<blockquote>`, and custom elements with a hyphenated name. `<table>`, `<tr>`, `<td>`, `<form>`, `<input>`, `<button>`, `<select>`, list elements (`<ul>`, `<ol>`, `<li>`), `<iframe>`, and replaced elements (`<img>`, `<video>`, etc.) are not allowed. Use a `<div>`.
 - **Fonts are the one intentional global escape.** Web fonts inside shadow roots are unreliable across browsers (Safari's `@font-face` resolution from inside a shadow root has historically been broken). Templatical's font loader still appends `<link>` tags to `document.head` so font requests resolve at document level. This is the only side effect on the host page.
 
@@ -97,7 +97,7 @@ See the [theming guide](./theming) for the full token list and dark-mode handlin
 When you'd opt out:
 
 - Your host integration relies on light-DOM `document.querySelector` to reach into the editor (for testing harnesses, third-party widget wiring on custom blocks, etc.).
-- You need to support Firefox 80–100 or Safari 14–16.3 — the `adoptedStyleSheets` API is missing there.
+- You need to support Safari 15.4–16.3, which lacks `adoptedStyleSheets`. Light DOM still needs Chrome 97+, Edge 97+, and Firefox 104+.
 - Your container is locked to an element type that cannot host a shadow root (table cell, form field, etc.).
 
 ```ts

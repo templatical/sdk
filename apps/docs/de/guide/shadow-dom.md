@@ -68,7 +68,7 @@ Shadow DOM garantiert, dass keine Stile zwischen Host-Seite und Editor-UI leaken
 Was Sie aufgeben, wenn Sie innerhalb eines Shadow Root eingebunden werden:
 
 - **Host-seitiges `document.querySelector` kann Editor-Interna nicht sehen.** Gehen Sie den Shadow Root entlang: `container.shadowRoot.querySelector(...)`.
-- **Browser-Mindestanforderungen steigen.** Der Pfad mit übernommenen Stylesheets benötigt Chrome 80+, Edge 80+, Firefox 101+ und Safari 16.4+. Wenn Sie ältere Firefox- oder Safari-Versionen unterstützen müssen, [melden Sie sich ab](#opt-out-shadowdom-false).
+- **Browser-Mindestversionen.** Der Standardeditor einschließlich der Rich-Text-Bearbeitung benötigt in diesem Modus Chrome 97+, Edge 97+, Firefox 104+ und Safari 16.4+. `Array.prototype.findLast` und `Object.hasOwn` bestimmen die gemeinsame Untergrenze; `adoptedStyleSheets` erhöht hier die Mindestversion für Safari. Siehe [Installation](/de/getting-started/installation#voraussetzungen).
 - **Der Container muss geeignet sein, einen Shadow Root zu hosten.** Die HTML-Spezifikation beschränkt `attachShadow()` auf eine bestimmte Elementliste — `<div>`, `<span>`, `<section>`, `<article>`, `<aside>`, `<header>`, `<footer>`, `<main>`, `<nav>`, `<p>`, `<blockquote>` und benutzerdefinierte Elemente mit Bindestrich-Name. `<table>`, `<tr>`, `<td>`, `<form>`, `<input>`, `<button>`, `<select>`, Listenelemente (`<ul>`, `<ol>`, `<li>`), `<iframe>` und ersetzte Elemente (`<img>`, `<video>` usw.) sind nicht erlaubt. Verwenden Sie ein `<div>`.
 - **Schriftarten sind die einzige absichtliche globale Ausnahme.** Webschriftarten innerhalb von Shadow Roots sind browserübergreifend unzuverlässig (Safaris `@font-face`-Auflösung aus einem Shadow Root war historisch defekt). Templaticals Schriftartenlader fügt `<link>`-Tags weiterhin in `document.head` ein, damit Schriftartenanfragen auf Dokumentebene aufgelöst werden. Dies ist der einzige Seiteneffekt auf der Host-Seite.
 
@@ -97,7 +97,7 @@ Siehe den [Theming-Leitfaden](./theming) für die vollständige Token-Liste und 
 Wann Sie sich abmelden würden:
 
 - Ihre Host-Integration ist auf Light-DOM-`document.querySelector` angewiesen, um in den Editor hineinzugreifen (für Test-Harnesses, die Verdrahtung von Drittanbieter-Widgets in benutzerdefinierten Blöcken usw.).
-- Sie müssen Firefox 80–100 oder Safari 14–16.3 unterstützen — die `adoptedStyleSheets`-API fehlt dort.
+- Sie müssen Safari 15.4–16.3 unterstützen; dort fehlt `adoptedStyleSheets`. Auch im Light DOM sind Chrome 97+, Edge 97+ und Firefox 104+ erforderlich.
 - Ihr Container ist an einen Elementtyp gebunden, der keinen Shadow Root hosten kann (Tabellenzelle, Formularfeld usw.).
 
 ```ts
