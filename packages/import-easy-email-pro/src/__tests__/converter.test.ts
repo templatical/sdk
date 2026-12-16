@@ -446,7 +446,7 @@ describe("settings and walk", () => {
       ],
     });
     expect(report.warnings).toContain(
-      "mobileAttributes were dropped; Templatical has no per-viewport padding.",
+      "mobileAttributes were dropped: the importer doesn't map Easy Email Pro's mobile values, so phones show the desktop values.",
     );
     expect(
       report.warnings.filter((w) => w.includes("mobileAttributes")),
@@ -950,7 +950,7 @@ describe("page-header and page-footer", () => {
       children: [band("page-header", [section])],
     });
     expect(report.warnings).toEqual([
-      "mobileAttributes were dropped; Templatical has no per-viewport padding.",
+      "mobileAttributes were dropped: the importer doesn't map Easy Email Pro's mobile values, so phones show the desktop values.",
     ]);
   });
 });

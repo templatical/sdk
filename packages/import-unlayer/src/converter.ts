@@ -29,6 +29,7 @@ import type {
 } from "./types";
 import {
   convertContent,
+  deviceOverride,
   visibilityFrom,
   DEFAULT_BODY_WIDTH,
   FALLBACK_TEXT_COLOR,
@@ -249,11 +250,45 @@ function resolveRowPaint(
  * Each column's px width derives from `settings.width` and the resolved
  * layout; every block also learns the template's `textColor`.
  */
+/**
+ * One warning each for hiding the block model can't carry: tablet hiding
+ * (Templatical has desktop and mobile only) and column hiding (a section's
+ * columns have no visibility of their own).
+ */
+function warnDroppedHiding(rows: UnlayerRow[], warnings: string[]): void {
+  let tablet = false;
+  let column = false;
+  const values = (node: { values?: unknown } | undefined) =>
+    (node?.values ?? {}) as Record<string, unknown>;
+  for (const row of rows) {
+    tablet ||= deviceOverride(values(row), "tablet", "hideTablet") === true;
+    for (const col of row.columns ?? []) {
+      const colValues = values(col);
+      column ||=
+        deviceOverride(colValues, "mobile", "hideMobile") === true ||
+        deviceOverride(colValues, "desktop", "hideDesktop") === true;
+      tablet ||= deviceOverride(colValues, "tablet", "hideTablet") === true;
+      for (const content of col.contents ?? [])
+        tablet ||=
+          deviceOverride(values(content), "tablet", "hideTablet") === true;
+    }
+  }
+  if (tablet)
+    warnings.push(
+      "Tablet hiding was dropped: Templatical shows a block on desktop and mobile only.",
+    );
+  if (column)
+    warnings.push(
+      "Column hiding was dropped: Templatical hides sections and blocks, not columns.",
+    );
+}
+
 function processRow(
   row: UnlayerRow,
   settings: TemplateContent["settings"],
   entries: ImportReportEntry[],
   warnings: string[],
+  schemaVersion: number | undefined,
 ): Block[] {
   const columns = row.columns;
   if (!columns || columns.length === 0) return [];
@@ -268,6 +303,7 @@ function processRow(
   const contextAt = (index: number): ContentContext => ({
     columnWidth: columnWidthAt(resolved, innerWidth, index),
     textColor: settings.textColor,
+    schemaVersion,
   });
 
   let children: Block[][];
@@ -286,7 +322,7 @@ function processRow(
   }
 
   const paint = resolveRowPaint(row, settings.width, warnings);
-  const visibility = visibilityFrom(row.values ?? {});
+  const visibility = visibilityFrom(row.values ?? {}, schemaVersion);
 
   const section = createSectionBlock({
     columns: layout,
@@ -495,6 +531,8 @@ export function convertUnlayerTemplate(
       'Unlayer JSON declares no default language; assumed "en". Pass defaultLocale to select another language.',
     );
 
+  warnDroppedHiding([...headers, ...template.body.rows, ...footers], warnings);
+
   const pageImage = template.body.values?.backgroundImage?.url;
   if (typeof pageImage === "string" && pageImage.trim()) {
     warnings.push(
@@ -507,12 +545,16 @@ export function convertUnlayerTemplate(
       `${headers.length} Unlayer header row(s) were imported as regular rows at the top of the template.`,
     );
     for (const row of headers) {
-      blocks.push(...processRow(row, settings, entries, warnings));
+      blocks.push(
+        ...processRow(row, settings, entries, warnings, template.schemaVersion),
+      );
     }
   }
 
   for (const row of template.body.rows) {
-    blocks.push(...processRow(row, settings, entries, warnings));
+    blocks.push(
+      ...processRow(row, settings, entries, warnings, template.schemaVersion),
+    );
   }
 
   if (footers.length > 0) {
@@ -520,7 +562,9 @@ export function convertUnlayerTemplate(
       `${footers.length} Unlayer footer row(s) were imported as regular rows at the bottom of the template.`,
     );
     for (const row of footers) {
-      blocks.push(...processRow(row, settings, entries, warnings));
+      blocks.push(
+        ...processRow(row, settings, entries, warnings, template.schemaVersion),
+      );
     }
   }
 
