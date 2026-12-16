@@ -198,6 +198,34 @@ describe("convertUnlayerTemplate", () => {
       expect(
         convertUnlayerTemplate(design(21, tablet, {})).report.entries[0].status,
       ).toBe("converted");
+
+      const timer = convertUnlayerTemplate({
+        schemaVersion: 21,
+        body: {
+          values: {},
+          rows: [
+            {
+              cells: [1],
+              columns: [
+                {
+                  values: {},
+                  contents: [
+                    { type: "timer", values: tablet },
+                    { type: "form", values: tablet },
+                  ],
+                },
+              ],
+              values: {},
+            },
+          ],
+        },
+      } as UnlayerTemplate).report.entries;
+      expect(timer.map((item) => item.status)).toEqual([
+        "html-fallback",
+        "skipped",
+      ]);
+      expect(timer[0].note).toMatch(/Tablet hiding was dropped/);
+      expect(timer[1].note).not.toMatch(/Tablet/);
     });
   });
 
