@@ -10425,6 +10425,20 @@ A layout container that holds one or more columns. See [Sections and Columns](/g
 | `hero` | `SectionHero` | Optional. Renders a one-column section with a background image as an `mj-hero`, the image filling the box behind the content: `{ height, verticalAlign }`. `height` is `"image"` (the box is as tall as the image drawn across its desktop width, from `backgroundImage.naturalWidth` / `naturalHeight`) or a fixed height in px, padding included; `verticalAlign` is `"top"`, `"middle"` or `"bottom"`. The image always fills the box (`size` and `repeat` don't apply) and no `border` is drawn. With more than one column, no image, or `"image"` without the size, the section renders as a regular one, and the `structure.hero-not-applied` warning says why. |
 | `wrapper` | `SectionWrapper` | Optional outer frame — `{ backgroundColor?, padding?, borderRadius?, backgroundImage?, fullWidth? }` — rendered as an `mj-wrapper` band around the section. `fullWidth: true` spans the recipient's window (`full-width` on `mj-wrapper`) while the section stays at `settings.width`; a corner radius is ignored while it is on. Absent or false keeps the band at the email width. An embedder-owned card around the authored sections is a [layout](/guide/layout) overlay. |
 
+### Columns in clients without style support
+
+In email clients that remove `<style>`, a multi-column section that stacks on phones still shows its columns side by side on a wide screen, and stacks them at their desktop widths on a narrow one. Nothing needs configuring.
+
+[caniemail](https://www.caniemail.com/features/html-style/) lists these clients as having no `<style>` support:
+
+- Gmail with a non-Google account (iOS and Android apps)
+- Gmail's mobile webmail
+- GMX and WEB.DE webmail, SFR, and LaPoste
+
+Each column gets `css-class="tpl-col-<px>"`, its desktop width floored to whole pixels, as an inline `max-width`. A plain rule in the kept `<style>`, outside any media query, sets `.tpl-col-<px>, … { max-width: 100% !important; }` and lifts the cap at every width, so a client that reads `<style>` never sees the cap and renders exactly as before. Outlook on Windows uses MJML's conditional tables. Widths are floored, so the caps never exceed the section.
+
+A one-column section and a section with `stackOnMobile: false` (an `mj-group`, whose columns already carry inline widths) get no class.
+
 ::: tip Email client note: borders and corners in Outlook
 - Outlook on Windows ignores `border-radius`, including the four-value (per-corner) form.
 - Dashed and dotted borders compile, and Outlook's rendering engine often paints them solid.
