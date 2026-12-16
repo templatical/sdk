@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { createDefaultTemplateContent } from "@templatical/types";
@@ -14,6 +16,16 @@ vi.mock("../src/components/TemplateSettings.vue", () => {
 });
 
 describe("RightSidebar async panel failure", () => {
+  it("Editor.vue forwards the host's onError to RightSidebar", () => {
+    const editor = readFileSync(
+      join(import.meta.dirname, "../src/Editor.vue"),
+      "utf8",
+    );
+    expect(editor).toMatch(
+      /<RightSidebar\b[^>]*:on-error="props\.config\.onError"/,
+    );
+  });
+
   it("reports a rejected toolbar chunk and replaces the loading skeleton", async () => {
     const onError = vi.fn();
     const wrapper = mountEditor(RightSidebar, {
@@ -55,4 +67,29 @@ describe("RightSidebar async panel failure", () => {
     );
     wrapper.unmount();
   });
+
+  it.each([
+    ["Toolbar", { id: "title-1", type: "title" }, "#tpl-tabpanel-content"],
+    ["Settings", null, "#tpl-tabpanel-settings"],
+  ])(
+    "replaces a failed %s chunk when onError is omitted",
+    async (panel, selectedBlock, selector) => {
+      const wrapper = mountEditor(RightSidebar, {
+        props: {
+          selectedBlock: selectedBlock as never,
+          settings: createDefaultTemplateContent().settings,
+        },
+      });
+
+      if (panel === "Settings") {
+        await wrapper.get("#tpl-tab-settings").trigger("click");
+      }
+      await flushPromises();
+      expect(wrapper.get(`${selector} [role='alert']`).text()).toBe(
+        "errors.editorLoadFailed",
+      );
+      expect(wrapper.find(`${selector} [role='status']`).exists()).toBe(false);
+      wrapper.unmount();
+    },
+  );
 });
