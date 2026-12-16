@@ -55,6 +55,8 @@ const previewContent = computed(() =>
 // execute and its styles can't escape the frame. `allow-same-origin` — without
 // `allow-scripts` — is what lets the parent read `contentDocument` to size the
 // frame to its content; there's no script inside to abuse the same origin.
+// The frame is a picture of the HTML and takes no pointer events. The block
+// wrapper receives click, hover, and drag so the block can be selected.
 const iframeRef = ref<HTMLIFrameElement | null>(null);
 const height = ref(60);
 let resizeObserver: ResizeObserver | null = null;
@@ -104,7 +106,7 @@ onBeforeUnmount(() => {
       :srcdoc="previewContent"
       sandbox="allow-same-origin"
       :title="t.html.preview"
-      class="tpl:block tpl:w-full tpl:border-0"
+      class="tpl:block tpl:w-full tpl:border-0 tpl:pointer-events-none"
       :style="{ height: `${height}px` }"
       @load="onIframeLoad"
     />
