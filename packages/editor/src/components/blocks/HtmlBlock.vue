@@ -106,28 +106,43 @@ function stripTemplateLogic(html: string, syntax: SyntaxPreset): string {
   let out = "";
   let cursor = 0;
   const liquid = builtInPresetOf(syntax) === "liquid";
+  const mailchimp = builtInPresetOf(syntax) === "mailchimp";
+  let pendingValue: { index: number; value: string } | null | undefined;
   let pendingLogic: PreviewToken | null | undefined;
   while (cursor < html.length) {
-    const value = nextSyntaxMatch(html, syntax, "value", cursor);
+    if (pendingValue === undefined)
+      pendingValue = nextSyntaxMatch(html, syntax, "value", cursor);
+    const value = pendingValue;
     if (pendingLogic === undefined)
       pendingLogic = nextLogic(html, syntax, cursor);
-    // The Handlebars value pattern also matches logic tags. Logic wins at the same offset.
+    // Handlebars logic wins a tie; Mailchimp value tokens must win their tie.
     const token =
-      pendingLogic && (!value || pendingLogic.index <= value.index)
+      pendingLogic &&
+      (!value ||
+        pendingLogic.index < value.index ||
+        (pendingLogic.index === value.index && !mailchimp))
         ? pendingLogic
         : value
           ? { ...value, kind: "value" as const }
           : null;
     if (!token) break;
     if (token.value.length === 0) {
-      out += html.slice(cursor, token.index + 1);
-      cursor = token.index + 1;
+      const unicode =
+        syntax[token.kind].flags.includes("u") ||
+        syntax[token.kind].flags.includes("v");
+      const codePointLength =
+        unicode && (html.codePointAt(token.index) ?? 0) > 0xffff ? 2 : 1;
+      const nextCursor = Math.max(cursor + 1, token.index + codePointLength);
+      out += html.slice(cursor, nextCursor);
+      cursor = nextCursor;
+      if (pendingValue && pendingValue.index < cursor) pendingValue = undefined;
       if (pendingLogic && pendingLogic.index < cursor) pendingLogic = undefined;
       continue;
     }
     if (token.kind === "value") {
       out += html.slice(cursor, token.index + token.value.length);
       cursor = token.index + token.value.length;
+      if (pendingValue && pendingValue.index < cursor) pendingValue = undefined;
       if (pendingLogic && pendingLogic.index < cursor) pendingLogic = undefined;
       if (pendingLogic === null && liquid && token.value.includes("{%"))
         pendingLogic = undefined;
@@ -136,17 +151,25 @@ function stripTemplateLogic(html: string, syntax: SyntaxPreset): string {
     pendingLogic = undefined;
     out += html.slice(cursor, token.index);
     cursor = token.index + token.value.length;
+    if (pendingValue && pendingValue.index < cursor) pendingValue = undefined;
     if (liquid && /^\{%-?\s*comment\s*-?%\}$/.test(token.value)) {
-      const end = /\{%-?\s*endcomment\s*-?%\}/g;
-      end.lastIndex = cursor;
-      const closing = end.exec(html);
-      cursor = closing ? closing.index + closing[0].length : html.length;
+      const marker = /\{%-?\s*(comment|endcomment)\s*-?%\}/g;
+      marker.lastIndex = cursor;
+      let depth = 1;
+      while (depth > 0) {
+        const match = marker.exec(html);
+        if (!match) break;
+        depth += match[1] === "comment" ? 1 : -1;
+      }
+      cursor = depth === 0 ? marker.lastIndex : html.length;
+      if (pendingValue && pendingValue.index < cursor) pendingValue = undefined;
     } else if (liquid && /^\{%-?\s*raw\s*-?%\}$/.test(token.value)) {
       const end = /\{%-?\s*endraw\s*-?%\}/g;
       end.lastIndex = cursor;
       const closing = end.exec(html);
       out += html.slice(cursor, closing?.index ?? html.length);
       cursor = closing ? closing.index + closing[0].length : html.length;
+      if (pendingValue && pendingValue.index < cursor) pendingValue = undefined;
     }
   }
   return out + html.slice(cursor);
@@ -173,18 +196,12 @@ function hasVisiblePreviewOutput(doc: Document): boolean {
     (element) => {
       const style = element.style;
       let background = false;
-      let border = false;
       let hasSize = false;
       for (let i = 0; i < style.length; i += 1) {
         const property = style.item(i);
         const value = style.getPropertyValue(property).trim();
         if (!value || value === "none" || value === "transparent") continue;
         if (property.startsWith("background")) background = true;
-        if (
-          /^border(?:-(?:top|right|bottom|left))?$/.test(property) &&
-          !/^(?:0(?:px)?|none|hidden)(?:\s|$)/.test(value)
-        )
-          border = true;
         if (
           ["height", "width", "min-height", "min-width"].includes(property) ||
           property.startsWith("padding")
@@ -203,12 +220,16 @@ function hasVisiblePreviewOutput(doc: Document): boolean {
           color !== "transparent"
         );
       });
-      return border || visibleBorder || (background && hasSize);
+      return visibleBorder || (background && hasSize);
     },
   );
 }
 
 function toPreviewSrcdoc(doc: Document): string {
+  for (const element of doc.querySelectorAll<HTMLElement>("table,td,th,img")) {
+    if (element.style.getPropertyPriority("min-width") === "important")
+      element.style.setProperty("min-width", "0px", "important");
+  }
   const style = doc.createElement("style");
   style.textContent = PREVIEW_BASE_CSS;
   doc.head.prepend(style);
@@ -271,13 +292,14 @@ const srcdoc = computed(() => toPreviewSrcdoc(parsePreview(previewBody.value)));
 // The frame is a picture of the HTML and takes no pointer events. The block
 // wrapper receives click, hover, and drag so the block can be selected.
 const iframeRef = ref<HTMLIFrameElement | null>(null);
-const height = ref(60);
+const START_HEIGHT = 60;
+const height = ref(START_HEIGHT);
 let resizeObserver: ResizeObserver | null = null;
 let measuring = false;
 
-// `documentElement.scrollHeight` is at least the iframe's current pixel
-// height, so a stale height can never shrink. Zero the frame before each
-// read, and again when `srcdoc` changes, so the new document lays out short.
+// The root scroll height has a viewport-height floor. Use body height when
+// that floor is reached, so short content can shrink without collapsing the
+// viewport and hiding content behind height-dependent media queries.
 function measure(): void {
   if (measuring) return;
   const iframe = iframeRef.value;
@@ -285,11 +307,14 @@ function measure(): void {
   if (!iframe || !doc) return;
   measuring = true;
   try {
-    iframe.style.height = "0px";
-    const next = Math.max(
-      doc.body?.scrollHeight ?? 0,
-      doc.documentElement?.scrollHeight ?? 0,
-    );
+    const viewportHeight =
+      iframe.clientHeight || parseFloat(iframe.style.height) || height.value;
+    const bodyHeight = doc.body?.scrollHeight ?? 0;
+    const rootHeight = doc.documentElement?.scrollHeight ?? 0;
+    const next =
+      rootHeight > viewportHeight
+        ? Math.max(bodyHeight, rootHeight)
+        : bodyHeight;
     height.value = next;
     iframe.style.height = `${next}px`;
   } finally {
@@ -297,11 +322,14 @@ function measure(): void {
   }
 }
 
-watch(srcdoc, () => {
-  height.value = 0;
-  const iframe = iframeRef.value;
-  if (iframe) iframe.style.height = "0px";
-});
+watch(
+  () => (showPreview.value ? srcdoc.value : ""),
+  () => {
+    height.value = START_HEIGHT;
+    const iframe = iframeRef.value;
+    if (iframe) iframe.style.height = `${START_HEIGHT}px`;
+  },
+);
 
 function onIframeLoad(): void {
   // Each `srcdoc` change loads a fresh document, so re-attach the observer to
@@ -319,12 +347,15 @@ function onIframeLoad(): void {
 // Tear the observer down when the iframe goes away (preview off, or a
 // logic-only block replacing it) so a later re-enable doesn't keep measuring
 // a detached document.
-watch([showPreview, logicOnly], ([preview, logic]) => {
-  if (!preview || logic) {
-    resizeObserver?.disconnect();
-    resizeObserver = null;
-  }
-});
+watch(
+  () => [showPreview.value, showPreview.value && logicOnly.value],
+  ([preview, logic]) => {
+    if (!preview || logic) {
+      resizeObserver?.disconnect();
+      resizeObserver = null;
+    }
+  },
+);
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();

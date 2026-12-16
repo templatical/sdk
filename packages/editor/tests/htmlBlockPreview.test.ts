@@ -55,6 +55,20 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     expect(wrapper.text()).toContain(enTranslations.html.preview);
   });
 
+  it("does not parse HTML while preview is disabled", () => {
+    const parse = vi.spyOn(DOMParser.prototype, "parseFromString").mockImplementation(() => {
+      throw new Error("HTML parsing is unavailable");
+    });
+    try {
+      const wrapper = mountHtmlBlock({ content: "<p>Hi</p>", preview: false });
+      expect(wrapper.find("iframe").exists()).toBe(false);
+      expect(wrapper.text()).toContain(enTranslations.html.preview);
+      expect(parse).not.toHaveBeenCalled();
+    } finally {
+      parse.mockRestore();
+    }
+  });
+
   it("renders a sandboxed iframe with the content and base styles when enabled", () => {
     const content = "<p>Hi</p>";
     const wrapper = mountHtmlBlock({ content, preview: true });
@@ -155,6 +169,30 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     expect(el.style.height).toBe("200px");
   });
 
+  it("measures height without hiding viewport-dependent content", async () => {
+    const content = "<style>@media(max-height:1px){p{display:none}}</style><p>Visible</p>";
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const iframe = wrapper.get("iframe");
+    const el = iframe.element as HTMLIFrameElement;
+    Object.defineProperty(el, "contentDocument", {
+      configurable: true,
+      get() {
+        const viewport = parseFloat(el.style.height) || 0;
+        const visibleHeight = viewport <= 1 ? 0 : 48;
+        return {
+          body: { scrollHeight: visibleHeight },
+          documentElement: { scrollHeight: Math.max(viewport, visibleHeight) },
+        };
+      },
+    });
+    await iframe.trigger("load");
+    expect(el.style.height).toBe("48px");
+    await wrapper.setProps({ block: createHtmlBlock({ content: `${content} ` }) });
+    expect(el.style.height).not.toBe("0px");
+    await iframe.trigger("load");
+    expect(el.style.height).toBe("48px");
+  });
+
   it("disconnects the observer when the preview is torn down", async () => {
     const disconnect = vi.fn();
     vi.stubGlobal(
@@ -178,6 +216,26 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     });
     expect(disconnect).toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it("disconnects the observer when content becomes logic-only", async () => {
+    const disconnect = vi.fn();
+    vi.stubGlobal("ResizeObserver", class {
+      observe() {}
+      disconnect = disconnect;
+    });
+    try {
+      const wrapper = mountHtmlBlock({ content: "<p>Hi</p>", preview: true });
+      Object.defineProperty(wrapper.get("iframe").element, "contentDocument", {
+        value: { body: { scrollHeight: 40 }, documentElement: { scrollHeight: 40 } },
+      });
+      await wrapper.get("iframe").trigger("load");
+      await wrapper.setProps({ block: createHtmlBlock({ content: "{% if x %}" }) });
+      expect(disconnect).toHaveBeenCalledTimes(1);
+      expect(wrapper.find("iframe").exists()).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it.each([null, undefined, 42])(
@@ -402,6 +460,14 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     expect(srcdoc).not.toContain("assign text");
   });
 
+  it("continues past an invalid Liquid opener to a valid statement", () => {
+    const content = "{%  %}{% if enabled %}<p>Visible</p>";
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).toContain("{%  %}<p>Visible</p>");
+    expect(srcdoc).not.toContain("{% if enabled %}");
+  });
+
   it("removes a Liquid comment body but leaves raw content", () => {
     const content =
       "{% comment %}<p>Hidden</p>{% endcomment %}{% raw %}<p>{% if literal %}Visible{% endif %}</p>{% endraw %}";
@@ -409,6 +475,34 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
     expect(srcdoc).not.toContain("Hidden");
     expect(srcdoc).toContain("<p>{% if literal %}Visible{% endif %}</p>");
+  });
+
+  it("removes a nested Liquid comment through its outer closer", () => {
+    const content = "{% comment %}outer {% comment %}inner{% endcomment %}still hidden{% endcomment %}<p>Visible</p>";
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).toContain("<p>Visible</p>");
+    expect(srcdoc).not.toContain("still hidden");
+    expect(srcdoc).not.toContain("endcomment");
+  });
+
+  it("hides an unclosed Liquid comment through the end of the block", () => {
+    const wrapper = mountHtmlBlock({
+      content: "{% comment %}hidden {% comment %}still hidden",
+      preview: true,
+    });
+    expect(wrapper.find("iframe").exists()).toBe(false);
+    expect(wrapper.get('[data-testid="html-logic-placeholder"]').text()).toBe(
+      enTranslations.html.logicOnly,
+    );
+  });
+
+  it("keeps Mailchimp value tokens around HTML", () => {
+    const content = "<p>*|FNAME|*</p><p>Hi</p><p>*|LNAME|*</p>";
+    const wrapper = mountHtmlBlock({ content, preview: true, syntax: SYNTAX_PRESETS.mailchimp });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).toContain(content);
+    expect(wrapper.find('[data-testid="html-logic-placeholder"]').exists()).toBe(false);
   });
 
   it("keeps Sample mode substitution for value tokens inside and outside raw", () => {
@@ -451,6 +545,15 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     );
   });
 
+  it("ignores script and style text inside the parsed body", () => {
+    const content = "<body><style>.x{color:red}</style><script>hidden()</script>{% assign x = 1 %}</body>";
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    expect(wrapper.find("iframe").exists()).toBe(false);
+    expect(wrapper.get('[data-testid="html-logic-placeholder"]').text()).toBe(
+      enTranslations.html.logicOnly,
+    );
+  });
+
   it("keeps an empty element with visible styling", () => {
     const content = '<div style="height:20px;background:red"></div>';
     const wrapper = mountHtmlBlock({ content, preview: true });
@@ -461,6 +564,7 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
 
   it.each([
     '<div style="height:20px;background-color:red"></div>',
+    '<div style="border:2px solid red"></div>',
     '<div style="border-top:2px solid red;padding-top:8px"></div>',
     '<div style="border-top:2px solid red"></div>',
     '<body style="height:20px;background-color:red"></body>',
@@ -497,12 +601,33 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     }, 300);
   }, 30_000);
 
+  it("strips logic-heavy previews with linear growth", () => {
+    const make = (n: number) => "{% set x = 1 %}".repeat(n) + "{{first_name}}";
+    const original = mountHtmlBlock({ content: make(1000), preview: true });
+    expect(original.get("iframe").attributes("srcdoc")).toContain("{{first_name}}");
+    original.unmount();
+    expectLinear((n) => {
+      const content = make(n);
+      return () => mountHtmlBlock({ content, preview: true }).unmount();
+    }, 1000);
+  }, 30_000);
+
   it("keeps content when a custom logic regex has an empty match", () => {
     const content = "<p>Visible</p>";
     const wrapper = mountHtmlBlock({
       content,
       preview: true,
       syntax: { value: /\[\[.+?\]\]/g, logic: /(?:)/g },
+    });
+    expect(wrapper.get("iframe").attributes("srcdoc")).toContain(content);
+  });
+
+  it.each([/(?:)/gu, /(?:)/gv])("keeps a full emoji after a Unicode empty logic match (%s)", (logic) => {
+    const content = "<p>😀</p>";
+    const wrapper = mountHtmlBlock({
+      content,
+      preview: true,
+      syntax: { value: /\[\[.+?\]\]/g, logic },
     });
     expect(wrapper.get("iframe").attributes("srcdoc")).toContain(content);
   });
@@ -553,6 +678,20 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     expect(srcdoc).not.toMatch(/margin-left:\s*-/);
     expect(srcdoc).not.toContain("left:-");
     expectPreviewStyles(srcdoc);
+    expect(wrapper.props("block").content).toBe(content);
+  });
+
+  it("normalizes inline important minimum widths in the preview copy", () => {
+    const content = '<table style="min-width:900px!important;width:500px"><tr><th style="min-width:900px!important">Heading</th><td style="min-width:900px!important"><img style="min-width:900px!important;width:200px" src="x"></td></tr></table>';
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    const doc = new DOMParser().parseFromString(srcdoc, "text/html");
+    for (const element of doc.querySelectorAll("table,td,th,img")) {
+      expect((element as HTMLElement).style.minWidth).toBe("0px");
+      expect((element as HTMLElement).style.getPropertyPriority("min-width")).toBe("important");
+    }
+    expect((doc.querySelector("table") as HTMLElement).style.width).toBe("500px");
+    expect((doc.querySelector("img") as HTMLElement).style.width).toBe("200px");
     expect(wrapper.props("block").content).toBe(content);
   });
 });
