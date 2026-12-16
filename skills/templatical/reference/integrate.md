@@ -101,7 +101,7 @@ not only before wiring it; the storage providers' shared rules are in
 | Machine translation of language versions | `translation` | Translate shows in an enabled non-default language view, so it needs `localization`; independent of `ai`. Keep model and service keys on the backend. | `backend/translation` |
 | Host code that reaches into the editor's DOM, or old browsers | `shadowDom` | Keep the default `true`. `false` only when host code needs `document.querySelector` on editor internals (`container.shadowRoot` usually works instead), or for browsers without `adoptedStyleSheets` (Firefox before 101, Safari before 16.4). Never for theming. | `guide/shadow-dom` |
 | The host handles small viewports itself | `smallScreenNotice` | Below a ~768px viewport the editor shows a "use a larger screen" notice; `false` renders the editor anyway. The check reads the viewport, not the container. | `api/editor` |
-| Live previews of HTML blocks on the canvas | `htmlBlockPreview` | Renders each HTML block in a sandboxed iframe with no scripts instead of a placeholder card. Logic-only Twig or Liquid shows a compact placeholder; stored content and export are unaffected. Off by default. | `api/editor` |
+| Live previews of HTML blocks on the canvas | `htmlBlockPreview` | Renders each HTML block in a sandboxed iframe with no scripts instead of a placeholder card. Tags matching the configured merge-tag syntax's `logic` pattern are omitted; the `liquid` preset also omits comment bodies. A block with no visible content shows a compact placeholder. Stored content and export are unaffected. Off by default. | `api/editor` |
 
 Not in the map, because no feature hangs on them: `container` is the mount
 target in every snippet, `onError` hands editor errors to the host's

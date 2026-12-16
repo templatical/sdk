@@ -2,4 +2,4 @@
 "@templatical/editor": patch
 ---
 
-HTML block live preview no longer paints Twig or Liquid logic as canvas text, and a wide table is no longer clipped on the left. A block that only sets variables or loops shows a compact logic placeholder. Statements and comments are removed from the preview copy; the stored block and the export stay as written. The preview frame also shrinks when its content gets shorter.
+The opt-in HTML block canvas preview omits tags matching the configured merge-tag syntax's `logic` pattern. The `liquid` preset also omits comment bodies. A block with no visible body content after stripping shows a compact placeholder. Base styles cap wide tables and images at the email column, and the frame shrinks when its content gets shorter. Stored content and export are unchanged.

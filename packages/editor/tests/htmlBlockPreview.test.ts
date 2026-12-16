@@ -3,21 +3,28 @@ import "./dom-stubs";
 import { computed, ref } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
-import { createHtmlBlock } from "@templatical/types";
+import {
+  createHtmlBlock,
+  SYNTAX_PRESETS,
+  type SyntaxPreset,
+} from "@templatical/types";
 import enTranslations from "../src/i18n/locales/en";
 import {
   HTML_BLOCK_PREVIEW_KEY,
+  MERGE_TAG_SYNTAX_KEY,
   MERGE_TAGS_KEY,
   TRANSLATIONS_KEY,
   USE_MERGE_TAG_SAMPLES_KEY,
 } from "../src/keys";
 import HtmlBlock from "../src/components/blocks/HtmlBlock.vue";
+import { expectLinear } from "./helpers/expectLinear";
 
 function mountHtmlBlock(opts: {
   // Stored or imported JSON can hold a non-string here.
   content: unknown;
   preview: boolean;
   useSamples?: boolean;
+  syntax?: SyntaxPreset;
 }) {
   const block = {
     ...createHtmlBlock(),
@@ -35,6 +42,7 @@ function mountHtmlBlock(opts: {
         [MERGE_TAGS_KEY as symbol]: ref([
           { value: "{{first_name}}", sample: "Ada", label: "First" },
         ]),
+        [MERGE_TAG_SYNTAX_KEY as symbol]: opts.syntax ?? SYNTAX_PRESETS.liquid,
       },
     },
   });
@@ -195,9 +203,8 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
 {% endfor %}`,
     ],
     ["whitespace control", "{%- set totalVAT = 19 -%}"],
-    ["a comment", "{# not shown #}"],
-    ["a multiline comment", "{#\n  hidden\n#}"],
-    ["a whitespace-controlled comment", "{#- hidden -#}"],
+    ["a Liquid comment", "{% comment %}not shown{% endcomment %}"],
+    ["a multiline Liquid comment", "{% comment %}\n  hidden\n{% endcomment %}"],
     [
       "empty tags around logic",
       '<div style="font-size:16px;text-align:center" align="center">{% set x = 1 %}</div><p> </p><br><br/>',
@@ -235,7 +242,7 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
       "<table><tr><td>Net</td><td>10</td></tr></table>",
       "{% set totalVAT = 19 %}",
       "{%- set total = 12 -%}",
-      "{# hidden note #}",
+      "{% comment %}hidden note{% endcomment %}",
       "<p>Hi {{first_name}}</p>",
       "</div>",
     ].join("");
@@ -245,10 +252,13 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
       useSamples: true,
     });
     const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
-    expect(srcdoc).toContain("<table><tr><td>Net</td><td>10</td></tr></table>");
+    expect(
+      new DOMParser()
+        .parseFromString(srcdoc, "text/html")
+        .body.querySelector("table")?.textContent,
+    ).toBe("Net10");
     expect(srcdoc).toContain("<p>Hi Ada</p>");
     expect(srcdoc).not.toContain("{%");
-    expect(srcdoc).not.toContain("{#");
     expect(srcdoc).not.toContain("totalVAT");
     expect(srcdoc).not.toContain("hidden note");
     expectPreviewStyles(srcdoc);
@@ -284,12 +294,12 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
     ["an image", '<img src="qr.png" alt="code">'],
     ["a rule", "<hr>"],
   ])("still previews %s when the rest is logic", (_label, markup) => {
-    const content = `${markup}{% set x = 1 %}{# note #}`;
+    const content = `${markup}{% set x = 1 %}{% comment %}note{% endcomment %}`;
     const wrapper = mountHtmlBlock({ content, preview: true });
     const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
     expect(srcdoc).toContain(markup);
     expect(srcdoc).not.toContain("{%");
-    expect(srcdoc).not.toContain("{#");
+    expect(srcdoc).not.toContain("note");
     expect(wrapper.props("block").content).toBe(content);
   });
 
@@ -339,6 +349,173 @@ describe("HtmlBlock preview (config.htmlBlockPreview)", () => {
       wrapper.find('[data-testid="html-logic-placeholder"]').exists(),
     ).toBe(false);
     expect(wrapper.props("block").content).toBe(content);
+  });
+
+  it.each([
+    ["liquid", SYNTAX_PRESETS.liquid, "{% if enabled %}", "{% endif %}"],
+    ["handlebars", SYNTAX_PRESETS.handlebars, "{{#if enabled}}", "{{/if}}"],
+    ["mailchimp", SYNTAX_PRESETS.mailchimp, "*|IF:ENABLED|*", "*|END:IF|*"],
+    ["ampscript", SYNTAX_PRESETS.ampscript, "%%[ IF enabled ]%%", "%%[ ENDIF ]%%"],
+    [
+      "custom",
+      { value: /\[\[.+?\]\]/g, logic: /<%\s*(\w+).*?%>/g },
+      "<% if enabled %>",
+      "<% endif %>",
+    ],
+  ] as const)(
+    "strips %s logic using the configured syntax",
+    (_name, syntax, open, close) => {
+      const content = `${open}<p>Visible</p>${close}`;
+      const wrapper = mountHtmlBlock({ content, preview: true, syntax });
+      const doc = new DOMParser().parseFromString(
+        wrapper.get("iframe").attributes("srcdoc") ?? "",
+        "text/html",
+      );
+      expect(doc.body.textContent).toBe("Visible");
+      expect(wrapper.props("block").content).toBe(content);
+    },
+  );
+
+  it("keeps logic-looking text inside value tokens", () => {
+    const content = '<p>{{ "{% if hidden %}" }}</p>{% if enabled %}<b>Visible</b>{% endif %}';
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).toContain('{{ "{% if hidden %}" }}');
+    expect(srcdoc).toContain("<b>Visible</b>");
+    expect(srcdoc).not.toContain("{% if enabled %}");
+  });
+
+  it("keeps a logic opener inside a value token before a real logic tag", () => {
+    const content = '{{ "{%" }}{% if enabled %}<p>Visible</p>{% endif %}';
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).toContain('{{ "{%" }}');
+    expect(srcdoc).toContain("<p>Visible</p>");
+    expect(srcdoc).not.toContain("{% if enabled %}");
+  });
+
+  it("keeps markup after a quoted logic opener inside a Liquid tag", () => {
+    const content = '{% assign text = "{%" %}<p>Visible</p>';
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).toContain("<p>Visible</p>");
+    expect(srcdoc).not.toContain("assign text");
+  });
+
+  it("removes a Liquid comment body but leaves raw content", () => {
+    const content =
+      "{% comment %}<p>Hidden</p>{% endcomment %}{% raw %}<p>{% if literal %}Visible{% endif %}</p>{% endraw %}";
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).not.toContain("Hidden");
+    expect(srcdoc).toContain("<p>{% if literal %}Visible{% endif %}</p>");
+  });
+
+  it("keeps Sample mode substitution for value tokens inside and outside raw", () => {
+    const content =
+      "{% raw %}<p>{{first_name}}</p>{% endraw %}<p>{{first_name}}</p>";
+    const wrapper = mountHtmlBlock({
+      content,
+      preview: true,
+      useSamples: true,
+    });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).toContain("<p>Ada</p><p>Ada</p>");
+    expect(wrapper.props("block").content).toBe(content);
+  });
+
+  it("drops a Liquid comment body with a malformed tag-like sequence", () => {
+    const content = '{% comment %}hidden {% example " %}{% endcomment %}<p>Visible</p>';
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).toContain("<p>Visible</p>");
+    expect(srcdoc).not.toContain("hidden");
+    expect(srcdoc).not.toContain("endcomment");
+  });
+
+  it("keeps noscript fallback content in the preview", () => {
+    const content = "<noscript><p>Visible fallback</p></noscript>";
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).toContain("Visible fallback");
+    expect(wrapper.find('[data-testid="html-logic-placeholder"]').exists()).toBe(false);
+  });
+
+  it("uses body content for visibility and excludes document metadata", () => {
+    const content =
+      "<html><head><title>Metadata</title><style>body{color:red}</style></head><body>{% assign x = 1 %}</body></html>";
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    expect(wrapper.find("iframe").exists()).toBe(false);
+    expect(wrapper.get('[data-testid="html-logic-placeholder"]').text()).toBe(
+      enTranslations.html.logicOnly,
+    );
+  });
+
+  it("keeps an empty element with visible styling", () => {
+    const content = '<div style="height:20px;background:red"></div>';
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const srcdoc = wrapper.get("iframe").attributes("srcdoc") ?? "";
+    expect(srcdoc).toContain(content);
+    expect(wrapper.find('[data-testid="html-logic-placeholder"]').exists()).toBe(false);
+  });
+
+  it.each([
+    '<div style="height:20px;background-color:red"></div>',
+    '<div style="border-top:2px solid red;padding-top:8px"></div>',
+    '<div style="border-top:2px solid red"></div>',
+    '<body style="height:20px;background-color:red"></body>',
+  ])("keeps painted empty elements with parsed inline styles: %s", (content) => {
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    expect(wrapper.find("iframe").exists()).toBe(true);
+    expect(wrapper.find('[data-testid="html-logic-placeholder"]').exists()).toBe(false);
+  });
+
+  it("strips value-heavy previews with linear growth", () => {
+    const make = (n: number) => `{{first_name}}`.repeat(n);
+    const original = mountHtmlBlock({ content: make(1000), preview: true });
+    expect(original.get("iframe").attributes("srcdoc")).toContain(make(1000));
+    original.unmount();
+    expectLinear((n) => {
+      const content = make(n);
+      return () => mountHtmlBlock({ content, preview: true }).unmount();
+    }, 1000);
+  }, 30_000);
+
+  it("strips value-heavy custom syntax previews with linear growth", () => {
+    const syntax = { value: /\[\[.+?\]\]/g, logic: /<%\s*(\w+).*?%>/g };
+    const make = (n: number) => `[[name]]`.repeat(n);
+    const original = mountHtmlBlock({
+      content: make(300),
+      preview: true,
+      syntax,
+    });
+    expect(original.get("iframe").attributes("srcdoc")).toContain(make(300));
+    original.unmount();
+    expectLinear((n) => {
+      const content = make(n);
+      return () => mountHtmlBlock({ content, preview: true, syntax }).unmount();
+    }, 300);
+  }, 30_000);
+
+  it("keeps content when a custom logic regex has an empty match", () => {
+    const content = "<p>Visible</p>";
+    const wrapper = mountHtmlBlock({
+      content,
+      preview: true,
+      syntax: { value: /\[\[.+?\]\]/g, logic: /(?:)/g },
+    });
+    expect(wrapper.get("iframe").attributes("srcdoc")).toContain(content);
+  });
+
+  it("puts base styles in the real head despite markup in a comment", () => {
+    const content = '<!-- <head>decoy</head> --><table><tr><td>Visible</td></tr></table>';
+    const wrapper = mountHtmlBlock({ content, preview: true });
+    const doc = new DOMParser().parseFromString(
+      wrapper.get("iframe").attributes("srcdoc") ?? "",
+      "text/html",
+    );
+    expect(doc.head.querySelector("style")?.textContent).toContain("table{max-width:100%!important");
+    expect(doc.body.querySelector("table")?.textContent).toBe("Visible");
   });
 
   it.each([

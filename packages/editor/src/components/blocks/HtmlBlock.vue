@@ -2,12 +2,19 @@
 import { useI18n } from "../../composables/useI18n";
 import type {
   HtmlBlock as HtmlBlockType,
+  SyntaxPreset,
   ViewportSize,
 } from "@templatical/types";
-import { substituteTextMergeTagSamples } from "@templatical/types";
+import {
+  builtInPresetOf,
+  scanSyntaxMatches,
+  substituteTextMergeTagSamples,
+  SYNTAX_PRESETS,
+} from "@templatical/types";
 import {
   HTML_BLOCK_PREVIEW_KEY,
   MERGE_TAGS_KEY,
+  MERGE_TAG_SYNTAX_KEY,
   NO_MERGE_TAGS,
   USE_MERGE_TAG_SAMPLES_KEY,
 } from "../../keys";
@@ -16,7 +23,6 @@ import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import { usePreviewSurface } from "../../composables/usePreviewSurface";
 
 // Preview-only. Stored block content and the MJML export are not rewritten.
-// `{%- -%}` is Twig/Liquid whitespace control; the dash is optional on either side.
 
 /**
  * Base styles for the preview document. `max-width: 100%` keeps a wide or
@@ -36,91 +42,177 @@ const PREVIEW_BASE_CSS = [
   "img{max-width:100%!important;min-width:0!important;height:auto}",
 ].join("");
 
-function stripTemplateLogic(html: string): string {
-  return stripStatements(html.replace(/\{#-?[\s\S]*?-?#\}/g, ""));
+type PreviewToken = { index: number; value: string; kind: "value" | "logic" };
+
+function nextSyntaxMatch(
+  html: string,
+  syntax: SyntaxPreset,
+  kind: "value" | "logic",
+  from: number,
+): { index: number; value: string } | null {
+  if (builtInPresetOf(syntax))
+    return scanSyntaxMatches(html, syntax, kind, from, 1)[0] ?? null;
+  const configured = syntax[kind];
+  const pattern = new RegExp(
+    configured.source,
+    `${configured.flags.replace(/[gy]/g, "")}g`,
+  );
+  pattern.lastIndex = from;
+  const match = pattern.exec(html);
+  return match ? { index: match.index, value: match[0] } : null;
 }
 
-/**
- * Drop `{% … %}` / `{%- … -%}`. A non-greedy regex stops at the first `%}`,
- * including one inside a quoted value (`{% set x = "%}" %}`). The closer is
- * the `%}` or `-%}` outside quotes; `\` escapes the next character. An
- * unclosed tag is left in place so the rest of the document is not eaten.
- */
-function stripStatements(html: string): string {
-  const sigil = "%";
+/** Liquid's closer may occur in a quoted argument; other syntaxes use their configured regex. */
+function nextLogic(
+  html: string,
+  syntax: SyntaxPreset,
+  from: number,
+): PreviewToken | null {
+  if (builtInPresetOf(syntax) !== "liquid") {
+    const match = nextSyntaxMatch(html, syntax, "logic", from);
+    return match ? { ...match, kind: "logic" } : null;
+  }
+  let index = html.indexOf("{%", from);
+  while (index >= 0) {
+    const end = liquidLogicEnd(html, index + 2);
+    if (end < 0) return null;
+    const value = html.slice(index, end);
+    if (/^\{%-?\s*\w/.test(value)) return { index, value, kind: "logic" };
+    index = html.indexOf("{%", end);
+  }
+  return null;
+}
+
+function liquidLogicEnd(html: string, from: number): number {
+  let quote: '"' | "'" | null = null;
+  for (let i = from; i < html.length; i += 1) {
+    const char = html[i];
+    if (quote) {
+      if (char === "\\") {
+        i += 1;
+      } else if (char === quote) {
+        quote = null;
+      }
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (html.startsWith("%}", i)) {
+      return i + 2;
+    }
+  }
+  return -1;
+}
+
+function stripTemplateLogic(html: string, syntax: SyntaxPreset): string {
   let out = "";
   let cursor = 0;
-  for (let i = 0; i < html.length; i += 1) {
-    const open = statementOpenEnd(html, i, sigil);
-    if (open < 0) continue;
-    const close = statementCloseEnd(html, open, sigil);
-    if (close < 0) break;
-    out += html.slice(cursor, i);
-    cursor = close;
-    i = close - 1;
+  const liquid = builtInPresetOf(syntax) === "liquid";
+  let pendingLogic: PreviewToken | null | undefined;
+  while (cursor < html.length) {
+    const value = nextSyntaxMatch(html, syntax, "value", cursor);
+    if (pendingLogic === undefined)
+      pendingLogic = nextLogic(html, syntax, cursor);
+    // The Handlebars value pattern also matches logic tags. Logic wins at the same offset.
+    const token =
+      pendingLogic && (!value || pendingLogic.index <= value.index)
+        ? pendingLogic
+        : value
+          ? { ...value, kind: "value" as const }
+          : null;
+    if (!token) break;
+    if (token.value.length === 0) {
+      out += html.slice(cursor, token.index + 1);
+      cursor = token.index + 1;
+      if (pendingLogic && pendingLogic.index < cursor) pendingLogic = undefined;
+      continue;
+    }
+    if (token.kind === "value") {
+      out += html.slice(cursor, token.index + token.value.length);
+      cursor = token.index + token.value.length;
+      if (pendingLogic && pendingLogic.index < cursor) pendingLogic = undefined;
+      if (pendingLogic === null && liquid && token.value.includes("{%"))
+        pendingLogic = undefined;
+      continue;
+    }
+    pendingLogic = undefined;
+    out += html.slice(cursor, token.index);
+    cursor = token.index + token.value.length;
+    if (liquid && /^\{%-?\s*comment\s*-?%\}$/.test(token.value)) {
+      const end = /\{%-?\s*endcomment\s*-?%\}/g;
+      end.lastIndex = cursor;
+      const closing = end.exec(html);
+      cursor = closing ? closing.index + closing[0].length : html.length;
+    } else if (liquid && /^\{%-?\s*raw\s*-?%\}$/.test(token.value)) {
+      const end = /\{%-?\s*endraw\s*-?%\}/g;
+      end.lastIndex = cursor;
+      const closing = end.exec(html);
+      out += html.slice(cursor, closing?.index ?? html.length);
+      cursor = closing ? closing.index + closing[0].length : html.length;
+    }
   }
   return out + html.slice(cursor);
 }
 
-function statementOpenEnd(html: string, i: number, sigil: string): number {
-  if (html[i] !== "{") return -1;
-  if (html[i + 1] === sigil) return i + 2;
-  if (html[i + 1] === "-" && html[i + 2] === sigil) return i + 3;
-  return -1;
+function parsePreview(html: string): Document {
+  return new DOMParser().parseFromString(html, "text/html");
 }
 
-function statementCloseEnd(html: string, i: number, sigil: string): number {
-  let quote: '"' | "'" | null = null;
-  for (let j = i; j < html.length; j += 1) {
-    const c = html[j];
-    if (quote) {
-      if (c === "\\") {
-        j += 1;
-        continue;
-      }
-      if (c === quote) quote = null;
-      continue;
-    }
-    if (c === '"' || c === "'") {
-      quote = c;
-      continue;
-    }
-    if (c === "-" && html[j + 1] === sigil && html[j + 2] === "}") return j + 3;
-    if (c === sigil && html[j + 1] === "}") return j + 2;
-  }
-  return -1;
-}
-
-/** True when the stripped preview copy still has text or a visible element. */
-function hasVisiblePreviewOutput(html: string): boolean {
-  const visible = html.replace(
-    /<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<!--[\s\S]*?-->/gi,
-    "",
-  );
-  // Empty tables and pictures paint even with no text. `td`/`th` dimensions
-  // are not required — the table element itself is enough.
+/** True when the parsed body still has text or an element that can paint. */
+function hasVisiblePreviewOutput(doc: Document): boolean {
+  const body = doc.body.cloneNode(true) as HTMLElement;
+  body
+    .querySelectorAll("script,style,template,title")
+    .forEach((node) => node.remove());
+  if (body.textContent?.trim()) return true;
   if (
-    /<(?:img|svg|video|audio|iframe|canvas|object|embed|hr|input|textarea|select|button|math|table|picture)\b/i.test(
-      visible,
+    body.querySelector(
+      "img,table,svg,hr,video,picture,canvas,iframe,input,button,audio,object,embed,textarea,select,math",
     )
-  ) {
+  )
     return true;
-  }
-  const text = visible
-    .replace(/<[^>]*>/g, "")
-    .replace(/&nbsp;|&#0*160;|&#x0*a0;/gi, " ");
-  return text.trim().length > 0;
+  return [body, ...body.querySelectorAll<HTMLElement>("[style]")].some(
+    (element) => {
+      const style = element.style;
+      let background = false;
+      let border = false;
+      let hasSize = false;
+      for (let i = 0; i < style.length; i += 1) {
+        const property = style.item(i);
+        const value = style.getPropertyValue(property).trim();
+        if (!value || value === "none" || value === "transparent") continue;
+        if (property.startsWith("background")) background = true;
+        if (
+          /^border(?:-(?:top|right|bottom|left))?$/.test(property) &&
+          !/^(?:0(?:px)?|none|hidden)(?:\s|$)/.test(value)
+        )
+          border = true;
+        if (
+          ["height", "width", "min-height", "min-width"].includes(property) ||
+          property.startsWith("padding")
+        )
+          hasSize = true;
+      }
+      const visibleBorder = ["top", "right", "bottom", "left"].some((side) => {
+        const width = style.getPropertyValue(`border-${side}-width`);
+        const kind = style.getPropertyValue(`border-${side}-style`);
+        const color = style.getPropertyValue(`border-${side}-color`);
+        return (
+          width !== "" &&
+          !/^(?:0(?:px)?|none)$/.test(width) &&
+          kind !== "none" &&
+          kind !== "hidden" &&
+          color !== "transparent"
+        );
+      });
+      return border || visibleBorder || (background && hasSize);
+    },
+  );
 }
 
-function toPreviewSrcdoc(fragment: string): string {
-  const style = `<style>${PREVIEW_BASE_CSS}</style>`;
-  if (/<head[\s>]/i.test(fragment)) {
-    return fragment.replace(/<head([^>]*)>/i, `<head$1>${style}`);
-  }
-  if (/<html[\s>]/i.test(fragment)) {
-    return fragment.replace(/<html([^>]*)>/i, `<html$1><head>${style}</head>`);
-  }
-  return `<!DOCTYPE html><html><head><meta charset="utf-8">${style}</head><body>${fragment}</body></html>`;
+function toPreviewSrcdoc(doc: Document): string {
+  const style = doc.createElement("style");
+  style.textContent = PREVIEW_BASE_CSS;
+  doc.head.prepend(style);
+  return `<!DOCTYPE html>${doc.documentElement.outerHTML}`;
 }
 
 const props = defineProps<{
@@ -150,20 +242,25 @@ const isPreview = usePreviewSurface();
  * an author a sample is still missing.
  */
 const mergeTags = inject(MERGE_TAGS_KEY, NO_MERGE_TAGS);
+const configuredSyntax = inject(MERGE_TAG_SYNTAX_KEY, null);
+const syntax = configuredSyntax ?? SYNTAX_PRESETS.liquid;
 const useSamples = inject(USE_MERGE_TAG_SAMPLES_KEY, null);
 // Strip logic from a copy, then substitute `{{ }}` the same way as before.
 // Visibility ignores sample substitution, so an output token whose sample is
 // empty stays a preview instead of turning into the logic chip.
-const strippedContent = computed(() => stripTemplateLogic(content.value));
+const strippedContent = computed(() =>
+  stripTemplateLogic(content.value, syntax),
+);
+const strippedDocument = computed(() => parsePreview(strippedContent.value));
 const logicOnly = computed(
-  () => !hasVisiblePreviewOutput(strippedContent.value),
+  () => !hasVisiblePreviewOutput(strippedDocument.value),
 );
 const previewBody = computed(() =>
   useSamples?.value
     ? substituteTextMergeTagSamples(strippedContent.value, mergeTags.value)
     : strippedContent.value,
 );
-const srcdoc = computed(() => toPreviewSrcdoc(previewBody.value));
+const srcdoc = computed(() => toPreviewSrcdoc(parsePreview(previewBody.value)));
 
 // --- Sandboxed-iframe live preview ----------------------------------------
 // The preview copy renders with scripting disabled
