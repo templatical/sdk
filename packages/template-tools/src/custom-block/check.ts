@@ -70,7 +70,6 @@ export async function checkCustomBlock(
         path: "/placeholderTemplate",
         message: `The placeholder template does not render: ${(err as Error).message}`,
       });
-      return finish(issues);
     }
   }
   issues.push(...checkEmailSafety(def, rendered));

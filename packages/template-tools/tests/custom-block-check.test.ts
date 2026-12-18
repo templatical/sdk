@@ -17,6 +17,20 @@ describe("checkCustomBlock", () => {
     const canvasOnly = await checkCustomBlock({ ...good, placeholderTemplate: '<script>{{ text }}</script><img src="x">' });
     expect(canvasOnly).toEqual({ valid: true, issues: [] });
   });
+  it("keeps checking the email template after a placeholder render failure", async () => {
+    const result = await checkCustomBlock({
+      ...good,
+      template: "<script>x</script><p>{{ text }}</p>",
+      placeholderTemplate: '{{ "2024-01-01" | date: "%Y", "Not/AZone" }}',
+    });
+    expect(result.valid).toBe(false);
+    expect(result.issues.map((i) => [i.ruleId, i.path])).toEqual(
+      expect.arrayContaining([
+        ["liquid.render", "/placeholderTemplate"],
+        ["compat.html-script", "/template"],
+      ]),
+    );
+  });
   it("stops before rendering a placeholder that loads a file", async () => {
     const result = await checkCustomBlock({ ...good, placeholderTemplate: "{% include 'other' %}{{ text }}" });
     expect(result).toEqual({

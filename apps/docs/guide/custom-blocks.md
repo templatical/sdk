@@ -473,7 +473,7 @@ const qrCode: CustomBlockDefinition = {
   name: 'QR code',
   fields: [{ key: 'qrUrl', label: 'QR URL', type: 'text', default: '{{ contact.qr_code_url }}' }],
   template: '<img src="{{ qrUrl }}" alt="QR code">',
-  placeholderTemplate: '<img src="https://example.test/sample-qr.png" alt="QR code">',
+  placeholderTemplate: '<img src="https://placehold.co/150x150.png?text=QR" alt="QR code">',
 };
 ```
 
