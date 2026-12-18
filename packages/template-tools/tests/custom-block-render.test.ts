@@ -26,7 +26,9 @@ describe("renderStates", () => {
 
 describe("renderSpecimenMjml", () => {
   it("renders the email template without placeholder output", async () => {
-    const withPlaceholder = { ...def, placeholderTemplate: '<p>canvas {{ label }}</p>' };
+    const withPlaceholder = {
+      ...(def as CustomBlockWorkingFile),
+      placeholderTemplate: '<p>canvas {{ label }}</p>' };
     const mjml = await renderSpecimenMjml(withPlaceholder);
     expect(mjml).toContain("New New New");
     expect(mjml).not.toContain("canvas New");
