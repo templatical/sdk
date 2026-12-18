@@ -18,8 +18,25 @@
     "@templatical/template-tools",
     "@templatical/types"
   ],
-  "latest": "0.67.3",
+  "latest": "0.67.4",
   "versions": [
+    {
+      "version": "0.67.4",
+      "date": "2026-12-18",
+      "changes": [
+        {
+          "hash": "df11f89",
+          "level": "patch",
+          "title": "Add `placeholderTemplate` to custom block definitions for a Liquid canvas stand-in when output depends on a merge tag. Export continues to use `template`. See the [Canvas placeholder](https://docs.templatical.com/guide/custom-blocks#canvas-placeholder) section for the field contract and a self-check.",
+          "body": "",
+          "packages": [
+            "@templatical/editor",
+            "@templatical/template-tools",
+            "@templatical/types"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.67.3",
       "date": "2026-12-16",

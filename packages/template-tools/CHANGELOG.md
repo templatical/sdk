@@ -1,5 +1,23 @@
 # @templatical/template-tools
 
+## 0.67.4
+
+### Patch Changes
+
+- df11f89: Add `placeholderTemplate` to custom block definitions for a Liquid canvas stand-in when output depends on a merge tag. Export continues to use `template`. See the [Canvas placeholder](https://docs.templatical.com/guide/custom-blocks#canvas-placeholder) section for the field contract and a self-check.
+- Updated dependencies [df11f89]
+  - @templatical/types@0.67.4
+  - @templatical/import-beefree@0.67.4
+  - @templatical/import-chamaileon@0.67.4
+  - @templatical/import-easy-email-pro@0.67.4
+  - @templatical/import-html@0.67.4
+  - @templatical/import-mjml@0.67.4
+  - @templatical/import-stripo@0.67.4
+  - @templatical/import-topol@0.67.4
+  - @templatical/import-unlayer@0.67.4
+  - @templatical/quality@0.67.4
+  - @templatical/renderer@0.67.4
+
 ## 0.67.3
 
 ### Patch Changes
