@@ -11,6 +11,33 @@ const good = {
 const compile = async (m: string) => ({ errors: (await mjml2html(m, { validationLevel: "soft" })).errors });
 
 describe("checkCustomBlock", () => {
+  it("reports placeholder render failures without email linting its output", async () => {
+    const failing = await checkCustomBlock({ ...good, placeholderTemplate: '{{ "2024-01-01" | date: "%Y", "Not/AZone" }}' });
+    expect(failing).toEqual({ valid: false, issues: [expect.objectContaining({ ruleId: "liquid.render", path: "/placeholderTemplate", severity: "error" })] });
+    const canvasOnly = await checkCustomBlock({ ...good, placeholderTemplate: '<script>{{ text }}</script><img src="x">' });
+    expect(canvasOnly).toEqual({ valid: true, issues: [] });
+  });
+  it("keeps checking the email template after a placeholder render failure", async () => {
+    const result = await checkCustomBlock({
+      ...good,
+      template: "<script>x</script><p>{{ text }}</p>",
+      placeholderTemplate: '{{ "2024-01-01" | date: "%Y", "Not/AZone" }}',
+    });
+    expect(result.valid).toBe(false);
+    expect(result.issues.map((i) => [i.ruleId, i.path])).toEqual(
+      expect.arrayContaining([
+        ["liquid.render", "/placeholderTemplate"],
+        ["compat.html-script", "/template"],
+      ]),
+    );
+  });
+  it("stops before rendering a placeholder that loads a file", async () => {
+    const result = await checkCustomBlock({ ...good, placeholderTemplate: "{% include 'other' %}{{ text }}" });
+    expect(result).toEqual({
+      valid: false,
+      issues: [expect.objectContaining({ ruleId: "liquid.file-tag", path: "/placeholderTemplate", severity: "error" })],
+    });
+  });
   it("passes a clean definition through every stage with no issues", async () => {
     expect(await checkCustomBlock(good, { compileMjml: compile })).toEqual({ valid: true, issues: [] });
   });

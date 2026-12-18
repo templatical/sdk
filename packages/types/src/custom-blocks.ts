@@ -115,6 +115,20 @@ export interface CustomBlockDefinition {
   description?: string;
   fields: CustomBlockField[];
   template: string;
+  /**
+   * Liquid rendered only on the editor canvas with the same fields and inputs
+   * as `template`. It never enters exported MJML/HTML, `renderedHtml`, or
+   * headless/CLI renders. The canvas uses it whenever it has non-whitespace
+   * content because the SDK cannot tell whether output depends on a merge tag;
+   * an empty value falls back to `template`. This is the custom-block
+   * counterpart of image and video blocks' `placeholderUrl`.
+   *
+   * @example
+   * fields: [{ key: 'qrUrl', label: 'QR URL', type: 'text', default: '{{ contact.qr_code_url }}' }],
+   * template: '<img src="{{ qrUrl }}" width="150" alt="QR code">',
+   * placeholderTemplate: '<img src="https://placehold.co/150x150.png?text=QR" width="150" alt="QR code">',
+   */
+  placeholderTemplate?: string;
   dataSource?: DataSourceConfig;
   /**
    * Default block styles applied when a new instance of this custom block is

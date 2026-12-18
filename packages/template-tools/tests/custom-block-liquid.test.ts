@@ -37,6 +37,27 @@ const base = {
 const run = (patch: object) => checkLiquid({ ...base, ...patch } as never);
 
 describe("checkLiquid", () => {
+  it("checks placeholder parse, file tags, undefined fields and loop keys at its pointer", () => {
+    expect(run({ placeholderTemplate: "{% if heading %}" })).toEqual([
+      expect.objectContaining({ ruleId: "liquid.parse", path: "/placeholderTemplate", severity: "error" }),
+    ]);
+    expect(run({ placeholderTemplate: "{% include 'other' %}{{ heading }}" })).toEqual([
+      expect.objectContaining({ ruleId: "liquid.file-tag", path: "/placeholderTemplate", severity: "error" }),
+    ]);
+    expect(run({ placeholderTemplate: "{{ missing }}" })).toEqual([
+      expect.objectContaining({ ruleId: "liquid.undefined-variable", path: "/placeholderTemplate", severity: "error" }),
+    ]);
+    expect(run({ placeholderTemplate: "{% for item in items %}{{ item.missing }}{% endfor %}" })).toEqual([
+      expect.objectContaining({ ruleId: "liquid.unknown-item-key", path: "/placeholderTemplate", severity: "error" }),
+    ]);
+  });
+
+  it("counts fields read only by the placeholder as used", () => {
+    expect(run({
+      template: "{% for item in items %}{{ item.title }}{{ item.url }}{% endfor %}",
+      placeholderTemplate: "<p>{{ heading }}</p>",
+    })).toEqual([]);
+  });
   it("passes a template whose reads match the field model", () => {
     expect(run({})).toEqual([]);
   });

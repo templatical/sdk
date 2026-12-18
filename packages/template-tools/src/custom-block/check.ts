@@ -58,6 +58,20 @@ export async function checkCustomBlock(
     });
     return finish(issues);
   }
+  // Canvas-only output gets Liquid checks but no email safety, compatibility,
+  // accessibility or MJML proof: it never enters an email.
+  if (def.placeholderTemplate !== undefined) {
+    try {
+      await renderStates(def, undefined, def.placeholderTemplate);
+    } catch (err) {
+      issues.push({
+        ruleId: "liquid.render",
+        severity: "error",
+        path: "/placeholderTemplate",
+        message: `The placeholder template does not render: ${(err as Error).message}`,
+      });
+    }
+  }
   issues.push(...checkEmailSafety(def, rendered));
   const strict = [
     "compat.css-display-flex",

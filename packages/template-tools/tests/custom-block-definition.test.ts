@@ -37,6 +37,12 @@ const ids = (r: { issues: { ruleId: string }[] }) =>
   r.issues.map((i) => i.ruleId);
 
 describe("validateCustomBlockDefinition", () => {
+  it("accepts a Liquid placeholder string and rejects another type at its pointer", () => {
+    expect(validateCustomBlockDefinition({ ...TESTIMONIAL, placeholderTemplate: '<img src="https://example.test/sample.png">' })).toEqual({ valid: true, issues: [] });
+    const invalid = validateCustomBlockDefinition({ ...TESTIMONIAL, placeholderTemplate: 42 });
+    expect(invalid.valid).toBe(false);
+    expect(invalid.issues).toEqual([expect.objectContaining({ ruleId: "schema", path: "/placeholderTemplate", severity: "error" })]);
+  });
   it("accepts a well-formed definition with no issues", () => {
     expect(validateCustomBlockDefinition(TESTIMONIAL)).toEqual({
       valid: true,
