@@ -4,7 +4,7 @@
   "version": "0.67.3",
   "bugs": "https://github.com/templatical/sdk/issues",
   "dependencies": {
-    "@lucide/vue": "^1.91.0",
+    "@lucide/vue": "^1.92.0",
     "@templatical/types": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "vue-advanced-cropper": "^2.8.9"
@@ -14,7 +14,7 @@
     "@vue/test-utils": "^2.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "vite": "^8.4.3",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "vue": "^3.5.47",
     "vue-tsc": "^3.4.1"
