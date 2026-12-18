@@ -15,6 +15,16 @@ Installing or upgrading is covered in [Installation](/getting-started/installati
 
 ::: v-pre
 
+## 0.67.4
+
+<time datetime="2026-12-18">2026-12-18</time>
+
+### Fixes and improvements
+
+**Add `placeholderTemplate` to custom block definitions for a Liquid canvas stand-in when output depends on a merge tag. Export continues to use `template`. See the [Canvas placeholder](https://docs.templatical.com/guide/custom-blocks#canvas-placeholder) section for the field contract and a self-check.**
+
+`@templatical/editor` · `@templatical/template-tools` · `@templatical/types`
+
 ## 0.67.3
 
 <time datetime="2026-12-16">2026-12-16</time>
