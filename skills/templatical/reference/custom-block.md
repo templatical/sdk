@@ -57,6 +57,9 @@ Write `.templatical/custom-blocks/<type>.json`. It is the definition minus
   palette inserts with defaults.
 - `template` — Liquid; each field `key` is a variable, a repeatable is
   iterated with `{% for item in <key> %}`.
+- `placeholderTemplate` — optional canvas-only Liquid stand-in for output that
+  depends on a merge tag. It is never exported; `custom-block validate` checks
+  its Liquid errors, but not email lints.
 - `stylesheet` — CSS emitted once into `<mj-head>`; for media queries and
   hover states only.
 

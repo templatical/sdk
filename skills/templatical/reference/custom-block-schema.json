@@ -27,6 +27,10 @@
         "template": {
           "type": "string"
         },
+        "placeholderTemplate": {
+          "type": "string",
+          "description": "Liquid rendered only on the editor canvas with the same fields and inputs as `template`. It never enters exported MJML/HTML, `renderedHtml`, or headless/CLI renders. The canvas uses it whenever it has non-whitespace content because the SDK cannot tell whether output depends on a merge tag; an empty value falls back to `template`. This is the custom-block counterpart of image and video blocks' `placeholderUrl`."
+        },
         "defaultStyles": {
           "type": "object",
           "properties": {

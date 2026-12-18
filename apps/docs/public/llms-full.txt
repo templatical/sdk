@@ -11579,6 +11579,7 @@ interface CustomBlockDefinition {
   description?: string;
   fields: CustomBlockField[];
   template: string;
+  placeholderTemplate?: string;
   dataSource?: DataSourceConfig;
   defaultStyles?: Partial<BlockStyles>;
   stylesheet?: string;
@@ -11593,6 +11594,7 @@ interface CustomBlockDefinition {
 | `description` | No | Tooltip or subtitle in the palette |
 | `fields` | Yes | Array of field definitions |
 | `template` | Yes | Liquid template string for rendering |
+| `placeholderTemplate` | No | Liquid canvas placeholder with the same field values; never exported — see [Canvas placeholder](#canvas-placeholder) |
 | `dataSource` | No | External data fetching configuration |
 | `defaultStyles` | No | Default block styles (padding, backgroundColor) — see [Default styles](#default-styles) |
 | `stylesheet` | No | Definition-level CSS emitted once into the rendered MJML's `<mj-head>` and mirrored in the editor canvas — see [Stylesheets](#stylesheets) |
@@ -11938,6 +11940,26 @@ The editor canvas also sanitizes each rendered block. It removes `script`, `styl
 A merge tag whose text contains `"` or `'` reaches the output entity-encoded as `&#34;` or `&#39;`. If your ESP needs literal quotes in that field, use `| raw` for it.
 
 **Check it:** Set a text field to `<b>Hello</b>` and render it with <code v-pre>{{ body }}</code>: the canvas shows the literal text `<b>Hello</b>`. Change the template to <code v-pre>{{ body | raw }}</code>: the canvas shows **Hello** in bold.
+
+## Canvas placeholder
+
+`placeholderTemplate` is an optional Liquid template rendered only on the editor canvas; exported MJML and HTML, `renderedHtml`, and headless or CLI renders use `template`. Use it when a field can contain a merge tag, such as a QR-code image URL that has no value on the canvas.
+
+```ts
+import type { CustomBlockDefinition } from '@templatical/types';
+
+const qrCode: CustomBlockDefinition = {
+  type: 'qr-code',
+  name: 'QR code',
+  fields: [{ key: 'qrUrl', label: 'QR URL', type: 'text', default: '{{ contact.qr_code_url }}' }],
+  template: '{% if qrUrl != blank %}<img src="{{ qrUrl }}" width="150" alt="QR code">{% endif %}',
+  placeholderTemplate: '<img src="https://placehold.co/150x150.png?text=QR" width="150" alt="QR code">',
+};
+```
+
+The canvas uses `placeholderTemplate` whenever it contains non-whitespace content, including in Sample mode: the SDK cannot determine whether output depends on a merge tag. An empty or whitespace-only value falls back to `template`. Both templates receive the same `fieldValues`, including Sample-mode substitutions and values written by a data source. The editor sanitizes the canvas output from either template. This is the custom-block counterpart of `placeholderUrl` on image and video blocks.
+
+**Check it:** Add the block with its default field value. The canvas shows the fixed sample image; `custom-block render` emits the `template` image with the merge tag and omits the sample URL.
 
 ## Data sources {#data-sources}
 

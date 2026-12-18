@@ -45,8 +45,10 @@ async function upstream(): Promise<{ base: string; seen: { url?: string; auth?: 
 
 describe("bridge custom-block mode", () => {
   it("serves the definition without the recipe, and the label only", async () => {
-    const { get } = await project(def({ dataSourcePreview: { label: "Fetch", request: { url: "https://x.test/{{ id }}", headers: { Authorization: "Bearer ${env:T}" } }, map: { text: "quote" } } }));
+    const placeholderTemplate = '<img src="https://example.test/sample.png" alt="sample">';
+    const { get } = await project(def({ placeholderTemplate, dataSourcePreview: { label: "Fetch", request: { url: "https://x.test/{{ id }}", headers: { Authorization: "Bearer ${env:T}" } }, map: { text: "quote" } } }));
     const body = await (await get("/custom-block")).json();
+    expect(body.definition.placeholderTemplate).toBe(placeholderTemplate);
     expect(body.dataSource).toEqual({ label: "Fetch" });
     expect(body.definition.dataSourcePreview).toBe(undefined);
     expect(JSON.stringify(body)).not.toContain("env:T");
