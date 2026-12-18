@@ -117,35 +117,40 @@ function bareCollection(tag: liquidjs.ForTag): string | null {
   return typeof name === "string" ? name : null;
 }
 
-export function checkLiquid(def: CustomBlockWorkingFile): CustomBlockIssue[] {
-  const engine = createLiquid();
+function checkLiquidSource(
+  def: CustomBlockWorkingFile,
+  engine: liquidjs.Liquid,
+  source: string,
+  path: "/template" | "/placeholderTemplate",
+): { issues: CustomBlockIssue[]; globals: Set<string> } {
   let parsed: liquidjs.Template[];
   try {
-    parsed = engine.parse(def.template);
+    parsed = engine.parse(source);
   } catch (err) {
-    return [
-      {
-        ruleId: "liquid.parse",
-        severity: "error",
-        path: "/template",
-        message: `The template does not parse: ${(err as Error).message}`,
-      },
-    ];
+    return {
+      globals: new Set(),
+      issues: [
+        {
+          ruleId: "liquid.parse",
+          severity: "error",
+          path,
+          message: `The template does not parse: ${(err as Error).message}`,
+        },
+      ],
+    };
   }
 
   const issues: CustomBlockIssue[] = fileTags(parsed).map((name) => ({
     ruleId: "liquid.file-tag",
     severity: "error",
-    path: "/template",
+    path,
     message: fileTagMessage(name, "a custom block"),
   }));
-  const fields = new Map(
-    def.fields.map((f, i) => [f.key, { field: f, index: i }]),
-  );
+  const fields = new Map(def.fields.map((field) => [field.key, field]));
 
   const globals = new Set(
     engine
-      .globalVariableSegmentsSync(def.template, NO_PARTIALS)
+      .globalVariableSegmentsSync(source, NO_PARTIALS)
       .map((segments) => String(segments[0]))
       .filter((name) => !LIQUID_GLOBALS.has(name)),
   );
@@ -154,52 +159,24 @@ export function checkLiquid(def: CustomBlockWorkingFile): CustomBlockIssue[] {
       issues.push({
         ruleId: "liquid.undefined-variable",
         severity: "error",
-        path: "/template",
+        path,
         message: `The template reads \`${name}\`, which no field defines.`,
       });
     }
   }
-  // A field only the data-source recipe reads (the product id it fetches by)
-  // is in use; recipe Liquid that fails to parse is reported by checkRecipe.
-  const recipeReads = new Set<string>();
-  const request = def.dataSourcePreview?.request;
-  for (const text of [request?.url, request?.body]) {
-    if (text === undefined) continue;
-    try {
-      for (const [name] of engine.globalVariableSegmentsSync(
-        text,
-        NO_PARTIALS,
-      )) {
-        recipeReads.add(String(name));
-      }
-    } catch {
-      /* reported by checkRecipe */
-    }
-  }
-  for (const [key, { index }] of fields) {
-    if (!globals.has(key) && !recipeReads.has(key)) {
-      issues.push({
-        ruleId: "liquid.unused-field",
-        severity: "warning",
-        path: `/fields/${index}`,
-        message: `Field \`${key}\` is never read by the template or the data-source recipe.`,
-      });
-    }
-  }
-
   // Each loop's body is checked against that loop's own collection, so two
   // loops may reuse one local name over different repeatables.
   for (const loop of forTags(parsed)) {
     const local = loop.variable;
     const collection = bareCollection(loop);
     if (collection === null) continue;
-    const target = fields.get(collection)?.field;
+    const target = fields.get(collection);
     if (!target) continue;
     if (target.type !== "repeatable") {
       issues.push({
         ruleId: "liquid.loop-not-repeatable",
         severity: "error",
-        path: "/template",
+        path,
         message: `\`{% for ${local} in ${collection} %}\` iterates \`${collection}\`, which is a ${target.type} field, not a repeatable.`,
       });
       continue;
@@ -213,11 +190,60 @@ export function checkLiquid(def: CustomBlockWorkingFile): CustomBlockIssue[] {
         issues.push({
           ruleId: "liquid.unknown-item-key",
           severity: "error",
-          path: "/template",
+          path,
           message: `\`${local}.${sub}\` reads \`${sub}\`, which \`${collection}\`'s items don't define.`,
         });
       }
     }
   }
+  return { issues, globals };
+}
+
+export function checkLiquid(def: CustomBlockWorkingFile): CustomBlockIssue[] {
+  const engine = createLiquid();
+  const sources = [
+    { source: def.template, path: "/template" as const },
+    ...(def.placeholderTemplate !== undefined
+      ? [
+          {
+            source: def.placeholderTemplate,
+            path: "/placeholderTemplate" as const,
+          },
+        ]
+      : []),
+  ];
+  const checked = sources.map(({ source, path }) =>
+    checkLiquidSource(def, engine, source, path),
+  );
+  const issues = checked.flatMap(({ issues }) => issues);
+  if (issues.some((issue) => issue.ruleId === "liquid.parse")) return issues;
+
+  const reads = new Set(checked.flatMap(({ globals }) => [...globals]));
+  // A field read only by the data-source recipe is in use; recipe parse
+  // errors are reported by checkRecipe.
+  const request = def.dataSourcePreview?.request;
+  for (const source of [request?.url, request?.body]) {
+    if (source === undefined) continue;
+    try {
+      for (const [name] of engine.globalVariableSegmentsSync(
+        source,
+        NO_PARTIALS,
+      )) {
+        reads.add(String(name));
+      }
+    } catch {
+      /* reported by checkRecipe */
+    }
+  }
+  def.fields.forEach((field, index) => {
+    if (!reads.has(field.key)) {
+      issues.push({
+        ruleId: "liquid.unused-field",
+        severity: "warning",
+        path: `/fields/${index}`,
+        message: `Field \`${field.key}\` is never read by the template or the data-source recipe.`,
+      });
+    }
+  });
   return issues;
 }

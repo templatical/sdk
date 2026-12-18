@@ -25,6 +25,15 @@ describe("renderStates", () => {
 });
 
 describe("renderSpecimenMjml", () => {
+  it("renders the email template without placeholder output", async () => {
+    const withPlaceholder = { ...def, placeholderTemplate: '<p>canvas {{ label }}</p>' };
+    const mjml = await renderSpecimenMjml(withPlaceholder);
+    expect(mjml).toContain("New New New");
+    expect(mjml).not.toContain("canvas New");
+    const { html } = await mjml2html(mjml, { validationLevel: "soft" });
+    expect(html).toContain("New New New");
+    expect(html).not.toContain("canvas New");
+  });
   it("puts the stylesheet in <mj-head> exactly once and the block in <mj-text>", async () => {
     const mjml = await renderSpecimenMjml(def);
     const head = mjml.slice(0, mjml.indexOf("</mj-head>"));

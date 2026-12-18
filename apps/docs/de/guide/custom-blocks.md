@@ -99,6 +99,7 @@ interface CustomBlockDefinition {
   description?: string;
   fields: CustomBlockField[];
   template: string;
+  placeholderTemplate?: string;
   dataSource?: DataSourceConfig;
   defaultStyles?: Partial<BlockStyles>;
   stylesheet?: string;
@@ -113,6 +114,7 @@ interface CustomBlockDefinition {
 | `description` | Nein | Tooltip oder Untertitel in der Palette |
 | `fields` | Ja | Array von Felddefinitionen |
 | `template` | Ja | Liquid-Template-String für das Rendering |
+| `placeholderTemplate` | Nein | Liquid-Platzhalter auf der Arbeitsfläche mit denselben Feldwerten; wird nie exportiert — siehe [Platzhalter auf der Arbeitsfläche](#canvas-placeholder) |
 | `dataSource` | Nein | Konfiguration für das Abrufen externer Daten |
 | `defaultStyles` | Nein | Standard-Blockstile (padding, backgroundColor) — siehe [Standardstile](#standardstile) |
 | `stylesheet` | Nein | CSS auf Definitionsebene, das einmalig in den `<mj-head>` des gerenderten MJML eingefügt und im Editor-Canvas gespiegelt wird — siehe [Stylesheets](#stylesheets) |
@@ -458,6 +460,26 @@ Der Editor-Canvas bereinigt zusätzlich jeden gerenderten Block. Er entfernt die
 Ein Merge-Tag, dessen Text `"` oder `'` enthält, erreicht die Ausgabe als Entitäten `&#34;` oder `&#39;`. Wenn Ihr ESP in diesem Feld wörtliche Anführungszeichen benötigt, verwenden Sie dafür `| raw`.
 
 **Prüfung:** Setzen Sie ein Textfeld auf `<b>Hello</b>` und rendern Sie es mit <code v-pre>{{ body }}</code>: Der Canvas zeigt den wörtlichen Text `<b>Hello</b>`. Ändern Sie das Template zu <code v-pre>{{ body | raw }}</code>: Der Canvas zeigt **Hello** in Fettschrift.
+
+## Platzhalter auf der Arbeitsfläche {#canvas-placeholder}
+
+`placeholderTemplate` ist ein optionales Liquid-Template, das nur auf der Arbeitsfläche des Editors gerendert wird. Exportiertes MJML und HTML, `renderedHtml` sowie Headless- oder CLI-Renderings verwenden `template`. Verwenden Sie es, wenn ein Feld einen Merge-Tag enthalten kann, etwa die Bild-URL eines QR-Codes, die auf der Arbeitsfläche keinen Wert hat.
+
+```ts
+import type { CustomBlockDefinition } from '@templatical/types';
+
+const qrCode: CustomBlockDefinition = {
+  type: 'qr-code',
+  name: 'QR code',
+  fields: [{ key: 'qrUrl', label: 'QR URL', type: 'text', default: '{{ contact.qr_code_url }}' }],
+  template: '<img src="{{ qrUrl }}" alt="QR code">',
+  placeholderTemplate: '<img src="https://example.test/sample-qr.png" alt="QR code">',
+};
+```
+
+Die Arbeitsfläche verwendet `placeholderTemplate` immer dann, wenn es Inhalt außer Leerzeichen enthält, auch im Sample-Modus: Das SDK kann nicht erkennen, ob die Ausgabe von einem Merge-Tag abhängt. Ein leerer Wert oder ein Wert nur aus Leerzeichen fällt auf `template` zurück. Beide Templates erhalten dieselben `fieldValues`, einschließlich der Ersetzungen im Sample-Modus und der Werte aus einer Datenquelle. Der Editor bereinigt die Ausgabe beider Templates auf der Arbeitsfläche. Dies entspricht `placeholderUrl` bei Bild- und Videoblöcken für benutzerdefinierte Blöcke.
+
+**Prüfung:** Fügen Sie den Block mit seinem Standardfeldwert hinzu. Die Arbeitsfläche zeigt das feste Beispielbild; `custom-block render` gibt das Bild aus `template` mit dem Merge-Tag aus und lässt die Beispiel-URL weg.
 
 ## Datenquellen {#data-sources}
 

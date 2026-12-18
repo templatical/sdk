@@ -96,7 +96,9 @@ async function renderBlock(): Promise<void> {
   hasError.value = false;
 
   try {
-    const html = await blockRegistry.renderCustomBlock(blockForRender.value);
+    const html = await blockRegistry.renderCustomBlockForCanvas(
+      blockForRender.value,
+    );
     if (html.includes("Template render error:")) {
       hasError.value = true;
     }

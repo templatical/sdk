@@ -25,6 +25,7 @@ export interface UseBlockRegistryReturn {
   createBlock: (type: string) => Block | undefined;
   getDefinition: (customType: string) => CustomBlockDefinition | undefined;
   renderCustomBlock: (block: CustomBlock) => Promise<string>;
+  renderCustomBlockForCanvas: (block: CustomBlock) => Promise<string>;
   isRegistered: (type: string) => boolean;
 }
 
@@ -78,9 +79,11 @@ export function useBlockRegistry(): UseBlockRegistryReturn {
     return `<div style="color: var(--tpl-text-muted); padding: 16px; text-align: center; border: 1px dashed var(--tpl-border); border-radius: var(--tpl-radius-sm); font-family: var(--tpl-font-family); font-size: 14px;">${message}</div>`;
   }
 
-  async function renderCustomBlockHtml(block: CustomBlock): Promise<string> {
-    const definition = getDefinition(block.customType);
-    if (!definition) {
+  async function renderCustomBlockHtml(
+    block: CustomBlock,
+    source: string | undefined,
+  ): Promise<string> {
+    if (source === undefined) {
       return renderErrorHtml("Block definition not found");
     }
 
@@ -96,10 +99,7 @@ export function useBlockRegistry(): UseBlockRegistryReturn {
         createCustomBlockLiquid(liquidjs),
       );
 
-      return await engine.parseAndRender(
-        definition.template,
-        block.fieldValues,
-      );
+      return await engine.parseAndRender(source, block.fieldValues);
     } catch (error) {
       logger.error(
         `Failed to render custom block "${block.customType}":`,
@@ -119,7 +119,15 @@ export function useBlockRegistry(): UseBlockRegistryReturn {
     getComponent,
     createBlock: createBlockFromType,
     getDefinition,
-    renderCustomBlock: renderCustomBlockHtml,
+    renderCustomBlock: (block) =>
+      renderCustomBlockHtml(block, getDefinition(block.customType)?.template),
+    renderCustomBlockForCanvas: (block) => {
+      const definition = getDefinition(block.customType);
+      const source = definition?.placeholderTemplate?.trim()
+        ? definition.placeholderTemplate
+        : definition?.template;
+      return renderCustomBlockHtml(block, source);
+    },
     isRegistered,
   };
 }
