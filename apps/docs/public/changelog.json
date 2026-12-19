@@ -18,8 +18,23 @@
     "@templatical/template-tools",
     "@templatical/types"
   ],
-  "latest": "0.67.4",
+  "latest": "0.67.5",
   "versions": [
+    {
+      "version": "0.67.5",
+      "date": "2026-12-19",
+      "changes": [
+        {
+          "hash": "05d11c3",
+          "level": "patch",
+          "title": "Columns of multi-column sections stay side by side on desktop in clients that read `<style>` but skip media queries, such as Outlook on the web (#1572). The rule lifting the inline column width cap now applies only below 480px.",
+          "body": "",
+          "packages": [
+            "@templatical/renderer"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.67.4",
       "date": "2026-12-18",

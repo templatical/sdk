@@ -14,9 +14,9 @@
   "dependencies": {
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.5.0",
-    "@templatical/renderer": "^0.67.4",
-    "@templatical/template-tools": "^0.67.4",
-    "@templatical/types": "^0.67.4",
+    "@templatical/renderer": "^0.67.5",
+    "@templatical/template-tools": "^0.67.5",
+    "@templatical/types": "^0.67.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
