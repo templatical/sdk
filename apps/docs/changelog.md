@@ -15,6 +15,16 @@ Installing or upgrading is covered in [Installation](/getting-started/installati
 
 ::: v-pre
 
+## 0.67.5
+
+<time datetime="2026-12-19">2026-12-19</time>
+
+### Fixes and improvements
+
+**Columns of multi-column sections stay side by side on desktop in clients that read `<style>` but skip media queries, such as Outlook on the web (#1572). The rule lifting the inline column width cap now applies only below 480px.**
+
+`@templatical/renderer`
+
 ## 0.67.4
 
 <time datetime="2026-12-18">2026-12-18</time>
