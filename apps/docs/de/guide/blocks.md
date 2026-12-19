@@ -302,7 +302,7 @@ In E-Mail-Clients, die `<style>` entfernen, zeigt eine mehrspaltige Sektion, die
 - das mobile Webmail von Gmail
 - GMX- und WEB.DE-Webmail, SFR und LaPoste
 
-Jede solche Spalte erhält `css-class="tpl-col-<px>"`, ihre nach unten auf ganze Pixel gerundete Desktop-Breite, als eingebettetes `max-width`. Eine einfache Regel im beibehaltenen `<style>`, außerhalb jeder Media-Query, setzt `.tpl-col-<px>, … { max-width: 100% !important; }` und hebt die Obergrenze bei jeder Breite auf, sodass ein Client, der `<style>` liest, die Obergrenze nie sieht und genau wie bisher rendert. Outlook unter Windows verwendet die bedingten Tabellen von MJML. Die Breiten sind nach unten gerundet, sodass die Obergrenzen zusammen nie mehr als die Sektion ergeben.
+Jede solche Spalte erhält `css-class="tpl-col-<px>"`, ihre nach unten auf ganze Pixel gerundete Desktop-Breite, als eingebettetes `max-width`. Eine Regel im beibehaltenen `<style>` setzt `.tpl-col-<px>, … { max-width: 100% !important; }` innerhalb von `@media only screen and (max-width:479px)` und hebt die Obergrenze nur auf schmalen Bildschirmen auf. Auf dem Desktop bleibt die Obergrenze bestehen, sodass Clients, die `<style>` lesen, aber Media-Queries ignorieren, etwa Outlook im Web, die Spalten nebeneinander anzeigen. In Clients mit Media-Query-Unterstützung kann die Obergrenze pro Spalte weniger als ein Pixel Platz freilassen. Outlook unter Windows verwendet die bedingten Tabellen von MJML. Die Breiten sind nach unten gerundet, sodass die Obergrenzen zusammen nie mehr als die Sektion ergeben.
 
 Eine einspaltige Sektion und eine Sektion mit `stackOnMobile: false` (ein `mj-group`, dessen Spalten bereits Inline-Breiten tragen) erhalten keine Klasse.
 
