@@ -447,7 +447,7 @@ importers:
         specifier: ^26.6.12
         version: 26.6.12
       ai:
-        specifier: ^7.1.8
+        specifier: ^7.1.9
         version: 7.1.9(zod@4.6.7)
       openai:
         specifier: ^7.76.0
