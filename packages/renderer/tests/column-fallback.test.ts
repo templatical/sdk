@@ -11,7 +11,10 @@ import {
   uniformBorder,
 } from "@templatical/types";
 import { renderToMjml } from "../src";
-import { columnWidthRules } from "../src/column-fallback";
+import {
+  COLUMN_RESET_MAX_WIDTH_PX,
+  columnWidthRules,
+} from "../src/column-fallback";
 
 /**
  * Columns of a stacking section carry `tpl-col-<px>`, inlined as their
@@ -132,27 +135,40 @@ describe("column widths without <style>", () => {
     expect(caps.reduce((sum, cap) => sum + cap, 0)).toBeLessThanOrEqual(598);
   });
 
-  it("lifts the caps at every width for clients with <style>", async () => {
+  it("lifts the caps only below 480px in the kept style", async () => {
     const { mjml, html } = await compile(
       template(section("2"), section("3")),
     );
     const css = styles(html);
-    const reset = css.match(
-      /(\.tpl-col-\d+(?:,\s*\.tpl-col-\d+)*)\s*\{\s*max-width:\s*100%\s*!important;?\s*\}/,
+    const resetBlock = css.match(
+      /@media only screen and \(max-width:\s*479px\)\s*\{\s*(\.tpl-col-\d+(?:,\s*\.tpl-col-\d+)*)\s*\{\s*max-width:\s*100%\s*!important;?\s*\}\s*\}/,
     );
-    expect(reset?.[1].split(/,\s*/).sort()).toEqual(
+    expect(resetBlock?.[1].split(/,\s*/).sort()).toEqual(
       [...new Set(columnCaps(html))]
         .map((cap) => `.tpl-col-${cap}`)
         .sort(),
     );
-    // Outside any media query: a client that reads <style> never sees a cap.
-    const before = css.slice(0, css.indexOf(reset![0]));
+    // The reset is nested in its media query, never a top-level rule.
+    const resetRule = resetBlock![0].slice(resetBlock![0].indexOf(resetBlock![1]));
+    const before = css.slice(0, css.indexOf(resetRule));
     const opened = (before.match(/\{/g) ?? []).length;
     const closed = (before.match(/\}/g) ?? []).length;
-    expect(opened).toBe(closed);
-    // The cap itself lives only inline: `<style>` keeps MJML's own widths.
+    expect(opened - closed).toBe(1);
+    // The pixel cap lives only inline; the kept style has MJML's own widths.
     expect(css).not.toMatch(/\.tpl-col-\d+\s*\{\s*max-width:\s*\d+px/);
     expect(mjml).toContain('<mj-style inline="inline">');
+  });
+
+  it("keeps a 300px cap inline on each column of a 600px section", async () => {
+    const block = section("2", {
+      styles: { padding: { top: 0, right: 0, bottom: 0, left: 0 } },
+    } as Partial<SectionBlock>);
+    const { html, errors } = await compile(template(block));
+    expect(errors).toEqual([]);
+    expect(columnCaps(html)).toEqual([300, 300]);
+    expect(html).toMatch(
+      /<div class="mj-column-per-50[^\"]*" style="[^\"]*max-width:\s*300px/,
+    );
   });
 
   it("leaves one-column and grouped sections as they were", async () => {
@@ -161,6 +177,10 @@ describe("column widths without <style>", () => {
     );
     expect(mjml).not.toContain("tpl-col-");
     expect(styles(html)).not.toContain("tpl-col-");
+    expect(styles(html)).not.toContain(
+      `@media only screen and (max-width: ${COLUMN_RESET_MAX_WIDTH_PX}px)`,
+    );
+    expect(columnWidthRules([])).toEqual({ inline: "", reset: "" });
     expect(html).not.toMatch(/max-width:\s*\d+px;[^"]*display:\s*inline-block/);
   });
 
@@ -179,7 +199,7 @@ describe("column widths without <style>", () => {
     expect(mjml).toContain('css-class="tpl-col-9" and tpl-col-12');
     expect(styles(html)).not.toMatch(/\.tpl-col-(?:9|12)(?!\d)/);
     expect(styles(html)).toContain(
-      ".tpl-col-280 { max-width: 100% !important; }",
+      "@media only screen and (max-width: 479px) {\n        .tpl-col-280 { max-width: 100% !important; }\n      }",
     );
     expect(columnCaps(html)).toEqual([280, 280]);
   });
@@ -189,7 +209,7 @@ describe("column widths without <style>", () => {
       inline:
         ".tpl-col-120 { max-width: 120px; }\n      .tpl-col-140 { max-width: 140px; }",
       reset:
-        ".tpl-col-120, .tpl-col-140 { max-width: 100% !important; }",
+        "@media only screen and (max-width: 479px) {\n        .tpl-col-120, .tpl-col-140 { max-width: 100% !important; }\n      }",
     });
   });
 });

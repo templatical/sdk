@@ -10448,7 +10448,7 @@ In email clients that remove `<style>`, a multi-column section that stacks on ph
 - Gmail's mobile webmail
 - GMX and WEB.DE webmail, SFR, and LaPoste
 
-Each column gets `css-class="tpl-col-<px>"`, its desktop width floored to whole pixels, as an inline `max-width`. A plain rule in the kept `<style>`, outside any media query, sets `.tpl-col-<px>, … { max-width: 100% !important; }` and lifts the cap at every width, so a client that reads `<style>` never sees the cap and renders exactly as before. Outlook on Windows uses MJML's conditional tables. Widths are floored, so the caps never exceed the section.
+Each column gets `css-class="tpl-col-<px>"`, its desktop width floored to whole pixels, as an inline `max-width`. A rule in the kept `<style>` sets `.tpl-col-<px>, … { max-width: 100% !important; }` inside `@media only screen and (max-width:479px)` and lifts the cap only on narrow screens. On desktop the cap stays on, so clients that read `<style>` but ignore media queries, such as Outlook on the web, keep columns side by side. In clients with media query support, the cap can leave under a pixel of slack per column. Outlook on Windows uses MJML's conditional tables. Widths are floored, so the caps never exceed the section.
 
 A one-column section and a section with `stackOnMobile: false` (an `mj-group`, whose columns already carry inline widths) get no class.
 

@@ -8,14 +8,14 @@
  * SFR, LaPoste) therefore stacks every multi-column section, on desktop too.
  *
  * Each such column carries `css-class="tpl-col-<px>"`, its desktop width in
- * whole pixels. An inlined rule writes that width as the column's
- * `max-width`, so without `<style>` the full-width columns cap at their
- * desktop widths and sit side by side where they fit, and stack at those
- * widths on a narrow screen. A rule in the kept `<style>` lifts the cap at
- * every width, so a client that reads `<style>` lays columns out exactly as
- * MJML does without it (the floored cap would otherwise leave up to a pixel
- * of slack per column on desktop). Outlook on Windows lays columns out with
- * MJML's conditional tables and ignores both.
+ * whole pixels. An inlined rule sets that width as the column's `max-width`.
+ * The cap stays on at desktop in every client, so clients that read `<style>`
+ * but skip media queries keep columns side by side. A rule in the kept
+ * `<style>` lifts the cap only on narrow screens, letting stacked columns
+ * fill the phone. At desktop, clients with media query support apply both
+ * MJML's percentage width and the floored cap; the cap may leave under a
+ * pixel of slack per column. Outlook on Windows uses MJML's conditional
+ * tables and ignores both rules.
  *
  * Widths are floored, so the columns' caps never add up to more than the
  * section's box and the last column never wraps.
@@ -23,6 +23,12 @@
 
 /** Prefix of the column width class; the import-mjml importer mirrors it. */
 export const COLUMN_WIDTH_CSS_CLASS_PREFIX = "tpl-col-";
+
+/**
+ * One pixel below MJML's 480px desktop breakpoint. The renderer emits no
+ * mj-breakpoint; if a custom breakpoint is supported, this must follow it.
+ */
+export const COLUMN_RESET_MAX_WIDTH_PX = 479;
 
 /** The class a column of `px` desktop pixels carries. */
 export function columnWidthClass(px: number): string {
@@ -32,7 +38,7 @@ export function columnWidthClass(px: number): string {
 export interface ColumnWidthRules {
   /** Rules for the inlined `<mj-style>`: one `max-width` per width. */
   inline: string;
-  /** The rule for the kept `<mj-style>` that lifts every cap. */
+  /** The narrow-screen rule for the kept `<mj-style>` that lifts every cap. */
   reset: string;
 }
 
@@ -47,6 +53,6 @@ export function columnWidthRules(widths: Iterable<number>): ColumnWidthRules {
     .map((px) => `.${columnWidthClass(px)} { max-width: ${px}px; }`)
     .join("\n      ");
   const selectors = sorted.map((px) => `.${columnWidthClass(px)}`).join(", ");
-  const reset = `${selectors} { max-width: 100% !important; }`;
+  const reset = `@media only screen and (max-width: ${COLUMN_RESET_MAX_WIDTH_PX}px) {\n        ${selectors} { max-width: 100% !important; }\n      }`;
   return { inline, reset };
 }
