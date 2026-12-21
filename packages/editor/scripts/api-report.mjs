@@ -22,6 +22,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Extractor, ExtractorConfig } from "@microsoft/api-extractor";
+import { run as runSurfaceSnapshots } from "./surface-snapshots.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const packagesDir = join(repoRoot, "packages");
@@ -273,5 +274,14 @@ if (
     console.error(error instanceof Error ? error.message : error);
     process.exit(2);
   }
-  process.exit(run(options) ? 0 : 1);
+  const reportsOk = run(options);
+  if (options.filter) {
+    console.log("Skipped surface snapshots (--filter).");
+    process.exit(reportsOk ? 0 : 1);
+  }
+  process.exit(
+    reportsOk && (await runSurfaceSnapshots({ update: options.update }))
+      ? 0
+      : 1,
+  );
 }

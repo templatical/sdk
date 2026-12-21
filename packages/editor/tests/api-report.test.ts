@@ -7,6 +7,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -140,6 +141,21 @@ describe("CI runs the check", () => {
     expect(scripts["api:update"]).toBe(
       "node packages/editor/scripts/api-report.mjs --update",
     );
+  });
+
+  it("skips surface snapshots for a filtered API report run", () => {
+    const result = spawnSync(
+      process.execPath,
+      [
+        "packages/editor/scripts/api-report.mjs",
+        "--filter",
+        "@templatical/types",
+      ],
+      { cwd: repoRoot, encoding: "utf8" },
+    );
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("Checked 1 API reports.");
+    expect(result.stdout).toContain("Skipped surface snapshots (--filter).");
   });
 
   it("runs api:check in the build job, after the build", () => {
