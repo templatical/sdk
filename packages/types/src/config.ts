@@ -86,11 +86,6 @@ export interface TemplateSettingsConfig {
   fields?: boolean | Array<Exclude<keyof TemplateSettings, "locales" | "l10n">>;
 }
 
-export interface ExportResult {
-  html: string;
-  mjml: string;
-}
-
 export interface MergeTag {
   label: string;
   value: string;

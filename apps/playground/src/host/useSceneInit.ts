@@ -1,4 +1,4 @@
-import { init, unmount as unmountEditor } from "@templatical/editor";
+import { init } from "@templatical/editor";
 import type { TemplaticalEditor } from "@templatical/editor";
 import type { MergeTag } from "@templatical/types";
 import { overlayTemplateSettings } from "./hostOverlays";
@@ -79,18 +79,16 @@ export async function useSceneInit(
 ): Promise<{
   editor: TemplaticalEditor | null;
   initError: string;
-  unmount: typeof unmountEditor;
+  unmount: () => void;
 }> {
   try {
     const editor = await mountScene(scene, container, ctx);
-    return { editor, initError: "", unmount: unmountEditor };
+    return { editor, initError: "", unmount: () => editor.unmount() };
   } catch (err) {
     return {
       editor: null,
       initError: err instanceof Error ? err.message : String(err),
-      unmount: unmountEditor,
+      unmount: () => {},
     };
   }
 }
-
-export { unmountEditor };

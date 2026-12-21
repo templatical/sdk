@@ -24,7 +24,7 @@ Message datasets can cover different locales; an unbundled language falls back t
 packages/quality/src/accessibility/messages/
   en.ts       ← source of truth (typed implicitly)
   de.ts       ← annotated `typeof en`
-  index.ts    ← exports formatMessage(), getMessages()
+  index.ts    ← catalog behind formatIssueMessage() and getMessages()
 
 packages/quality/src/accessibility/dictionaries/
   en.ts
@@ -34,12 +34,12 @@ packages/quality/src/accessibility/dictionaries/
 packages/quality/src/structure/messages/
   en.ts       ← source of truth
   de.ts       ← annotated `typeof en`
-  index.ts    ← exports formatStructureMessage(), getStructureMessages()
+  index.ts    ← structure catalog behind formatIssueMessage() and getMessages()
 
 packages/quality/src/links/messages/
   en.ts       ← source of truth
   de.ts       ← annotated `typeof en`
-  index.ts    ← exports formatLinkMessage(), getLinkMessages()
+  index.ts    ← link catalog behind formatIssueMessage() and getMessages()
 
 packages/quality/src/compatibility/messages/
   en.ts
@@ -49,12 +49,12 @@ packages/quality/src/compatibility/messages/
 packages/quality/src/deliverability/messages/
   en.ts       ← source of truth
   de.ts       ← annotated `typeof en`
-  index.ts    ← exports formatDeliverabilityMessage(), getDeliverabilityMessages()
+  index.ts    ← deliverability catalog behind formatIssueMessage() and getMessages()
 
 packages/quality/src/localization/messages/
   en.ts       ← source of truth
   de.ts       ← annotated `typeof en`
-  index.ts    ← exports formatLocalizationMessage(), getLocalizationMessages()
+  index.ts    ← localization catalog behind formatIssueMessage() and getMessages()
 ```
 
 Each listed message directory and the vague-text dictionary also contains `pl.ts`, `ro.ts`, `ru.ts`, and `tr.ts` for Polish, Romanian, Russian, and Turkish.
@@ -175,7 +175,7 @@ That's it — `SUPPORTED_MESSAGE_LOCALES`, `SUPPORTED_DICTIONARY_LOCALES`, `SUPP
 ## Match order
 
 - **Vague-text dictionary** — `getDictionary(locale)` returns a union of every registered locale's phrases (and action hints). The `locale` argument is accepted for API symmetry but currently doesn't change the returned set; a vague phrase is universally vague, and an action verb in any registered language counts as link-destination context, so detection is cross-locale by design.
-- **Rule messages** — `formatMessage(locale, ruleId, params?)` (accessibility), `formatStructureMessage(locale, ruleId, params?)` (structure), `formatLinkMessage(locale, ruleId, params?)` (links), `formatDeliverabilityMessage(locale, ruleId, params?)` (deliverability), `formatCompatibilityMessage(locale, ruleId, params?)` (compatibility) and `formatLocalizationMessage(locale, ruleId, params?)` (localization) resolve the localized template via the matching `messages/{locale}.ts` file and interpolate `{name}` placeholders. All fall back to English when the locale isn't bundled.
+- **Rule messages** — `formatIssueMessage(ruleId, params?, locale?)` returns `{ message, suggestion }`. The rule id's prefix (`a11y.`, `structure.`, `link.`, `deliverability.`, `compat.`, `localization.`) selects the catalog. `locale` defaults to `en`. `getMessages(locale?)` returns every category's map merged. Both fall back to English when the locale isn't bundled.
 
 ### 6. Compatibility rule messages
 
@@ -186,6 +186,6 @@ Translate both fields of each `{ message, suggestion }` entry in `compatibility/
 
 Create `localization/messages/<lang>.ts` from `localization/messages/en.ts`. Use a base-language filename such as `pt.ts`: lookup lowercases the requested locale’s base language and falls back to English when that map is absent. Import the English map as a type with `import type en from "./en"`, annotate the locale map with `typeof en`, and export it as default, following `de.ts`.
 
-Translate both `message` and `suggestion` for `localization.untranslated`, `localization.stale`, and `localization.merge-tags-differ`. Preserve every `{field}` placeholder in both fields. `import.meta.glob` loads the file automatically; no registry edit is needed. `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` exposes the bundled locale keys; `getLocalizationMessages` and `formatLocalizationMessage` use the new map.
+Translate both `message` and `suggestion` for `localization.untranslated`, `localization.stale`, and `localization.merge-tags-differ`. Preserve every `{field}` placeholder in both fields. `import.meta.glob` loads the file automatically; no registry edit is needed. `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` exposes the bundled locale keys. `formatIssueMessage` and `getMessages` use the new map.
 
-Update `tests/localization/messages.test.ts`: include the added locale in the expected `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` list and extend rule-key and placeholder parity checks to the new map, comparing both `message` and `suggestion` with English. The tests discover every locale file and also compare `en` and `de` explicitly. Then run `pnpm --filter @templatical/quality run typecheck` and `pnpm --filter @templatical/quality run test`. Call `formatLocalizationMessage` for the new locale and verify that both returned fields are translated and the `{field}` parameter is substituted.
+Update `tests/localization/messages.test.ts`: include the added locale in the expected `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` list and extend rule-key and placeholder parity checks to the new map, comparing both `message` and `suggestion` with English. The tests discover every locale file and also compare `en` and `de` explicitly. Then run `pnpm --filter @templatical/quality run typecheck` and `pnpm --filter @templatical/quality run test`. Call `formatIssueMessage("localization.untranslated", { field: "Title" }, "<lang>")` for the new locale and verify that both returned fields are translated and the `{field}` parameter is substituted.

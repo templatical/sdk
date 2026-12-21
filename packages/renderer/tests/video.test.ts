@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createVideoBlock } from '@templatical/types';
-import { renderBlock, RenderContext } from '../src';
+import { renderBlock } from '../src';
+import { RenderContext } from '../src/render-context';
 
 const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
 

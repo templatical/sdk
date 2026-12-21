@@ -87,7 +87,8 @@
   brief asks for something smaller, tighter or centred on phones, set
   `block.mobile` (`padding`, `fontSize` in px, `textAlign`) instead of
   duplicating the block with `visibility`. It applies at 480px and below only. Each
-  block type takes the fields in `MOBILE_OVERRIDE_FIELDS` (spacer none, image
+  block type takes the fields in `MOBILE_OVERRIDE_FIELDS` from
+  `@templatical/types/internal` (not covered by semver; spacer none, image
   no `fontSize`); others are ignored and reported as
   `structure.mobile-override-ignored`. Leave `mobile` out when phones should
   match desktop: columns already stack.

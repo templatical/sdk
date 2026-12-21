@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RenderContext } from '../src';
+import { RenderContext } from '../src/render-context';
 
 describe('RenderContext', () => {
   it('stores container width', () => {

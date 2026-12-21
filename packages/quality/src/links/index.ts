@@ -1,8 +1,8 @@
-import { toCurrentTemplate } from "@templatical/types";
+import { toCurrentTemplate } from "@templatical/types/internal";
 import type { TemplateContent } from "@templatical/types";
 import type { LintIssue, LintOptions, Rule } from "../types";
 import { resolveLinksOptions, runRules } from "../run-rules";
-import { formatLinkMessage, type LinkRuleMessageId } from "./messages";
+import { formatIssueMessage } from "../format-issue";
 import { javascriptProtocol } from "./rules/javascript-protocol";
 import { unsupportedProtocol } from "./rules/unsupported-protocol";
 import { malformedMailto } from "./rules/malformed-mailto";
@@ -28,6 +28,6 @@ export function lintLinks(
   const tool = options.links ?? {};
   const resolved = resolveLinksOptions(options.locale, tool, LINK_RULES);
   return runRules(content, LINK_RULES, resolved, (locale, id, params) =>
-    formatLinkMessage(locale, id as LinkRuleMessageId, params),
+    formatIssueMessage(id, params, locale),
   );
 }

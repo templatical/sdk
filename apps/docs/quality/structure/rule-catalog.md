@@ -32,7 +32,7 @@ The rules `lintStructure` ships. Each rule lives in `packages/quality/src/struct
 
 | Rule | Default severity | Auto-fix | What it checks |
 |---|---|---|---|
-| `structure.mobile-override-ignored` | warning | — | A block's [`mobile`](/guide/styling#mobile-overrides) sets a field phones never see. `type`: the block type doesn't take it (see `MOBILE_OVERRIDE_FIELDS`). `value`: the value is unusable (a `fontSize` that isn't a finite number above 0, a `textAlign` other than `left`, `center` or `right`, a `padding` whose `top`, `right`, `bottom` and `left` aren't all finite numbers). `hero`: a hero section's padding, which keeps its desktop value because it sizes the hero. One warning per block names the fields that share the first reason found; the rest show once those are fixed. A block hidden on mobile is not reported. |
+| `structure.mobile-override-ignored` | warning | — | A block's [`mobile`](/guide/styling#mobile-overrides) sets a field phones never see. `type`: the block type doesn't take it (see `MOBILE_OVERRIDE_FIELDS` in `@templatical/types/internal`, not covered by semver). `value`: the value is unusable (a `fontSize` that isn't a finite number above 0, a `textAlign` other than `left`, `center` or `right`, a `padding` whose `top`, `right`, `bottom` and `left` aren't all finite numbers). `hero`: a hero section's padding, which keeps its desktop value because it sizes the hero. One warning per block names the fields that share the first reason found; the rest show once those are fixed. A block hidden on mobile is not reported. |
 
 ## Email client compatibility
 

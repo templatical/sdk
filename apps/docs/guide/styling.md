@@ -116,7 +116,7 @@ const heading = createTitleBlock({
 });
 ```
 
-Which block types take which field is `MOBILE_OVERRIDE_FIELDS` in `@templatical/types`:
+Which block types take which field is `MOBILE_OVERRIDE_FIELDS` in `@templatical/types/internal` (not covered by semver):
 
 | Field | Block types |
 |---|---|

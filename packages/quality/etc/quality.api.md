@@ -13,9 +13,6 @@ import type { SyntaxPresetName } from '@templatical/types';
 import { TemplateContent } from '@templatical/types';
 import type { TemplateSettings } from '@templatical/types';
 
-// @public (undocumented)
-export const ACCESSIBILITY_RULES: Rule[];
-
 // @public
 export interface AccessibilityLintOptions {
     // (undocumented)
@@ -23,22 +20,6 @@ export interface AccessibilityLintOptions {
     // (undocumented)
     thresholds?: Partial<LintThresholds>;
 }
-
-// @public (undocumented)
-export interface AnchorInfo {
-    hasImageWithAlt: boolean;
-    // (undocumented)
-    href: string;
-    // (undocumented)
-    rel: string | null;
-    // (undocumented)
-    target: string | null;
-    // (undocumented)
-    text: string;
-}
-
-// @public (undocumented)
-export const CANIEMAIL_DATA_DATE: string;
 
 // @public (undocumented)
 export interface ClientSupport {
@@ -55,7 +36,10 @@ export interface ClientSupport {
 }
 
 // @public (undocumented)
-export const COMPATIBILITY_RULES: Rule[];
+type CompatFeatures = CompatibilityMessageMap["features"];
+
+// @public (undocumented)
+type CompatHand = CompatibilityMessageMap["hand"];
 
 // @public (undocumented)
 export interface CompatibilityLintOptions {
@@ -64,6 +48,9 @@ export interface CompatibilityLintOptions {
     // (undocumented)
     thresholds?: Partial<CompatibilityThresholds>;
 }
+
+// @public (undocumented)
+type CompatibilityMessageMap = typeof en_7;
 
 // @public (undocumented)
 export interface CompatibilityThresholds {
@@ -75,9 +62,6 @@ export interface CompatibilityThresholds {
 export const DEFAULT_A11Y_THRESHOLDS: LintThresholds;
 
 // @public (undocumented)
-export const DEFAULT_COMPATIBILITY_THRESHOLDS: CompatibilityThresholds;
-
-// @public (undocumented)
 export const DEFAULT_DELIVERABILITY_THRESHOLDS: DeliverabilityThresholds;
 
 // @public (undocumented)
@@ -85,9 +69,6 @@ export const DEFAULT_NON_PRODUCTION_HOSTS: string[];
 
 // @public
 export const DEFAULT_SHORTENER_HOSTS: string[];
-
-// @public (undocumented)
-export const DELIVERABILITY_RULES: Rule[];
 
 // @public (undocumented)
 export interface DeliverabilityLintOptions {
@@ -99,10 +80,7 @@ export interface DeliverabilityLintOptions {
 }
 
 // @public (undocumented)
-export type DeliverabilityMessageMap = typeof en_2;
-
-// @public (undocumented)
-export type DeliverabilityRuleMessageId = keyof DeliverabilityMessageMap;
+type DeliverabilityMessageMap = typeof en_5;
 
 // @public (undocumented)
 export interface DeliverabilityThresholds {
@@ -110,53 +88,17 @@ export interface DeliverabilityThresholds {
 }
 
 // @public (undocumented)
-export type Dictionary = typeof en_3;
-
-// @public (undocumented)
-const en: {
-    "localization.untranslated": {
-        message: string;
-        suggestion: string;
-    };
-    "localization.stale": {
-        message: string;
-        suggestion: string;
-    };
-    "localization.merge-tags-differ": {
-        message: string;
-        suggestion: string;
-    };
-};
-
-// @public (undocumented)
-const en_2: {
-    "deliverability.link-text-domain-mismatch": {
-        message: string;
-        suggestion: string;
-    };
-    "deliverability.url-shortener": {
-        message: string;
-        suggestion: string;
-    };
-    "deliverability.ip-address-url": {
-        message: string;
-        suggestion: string;
-    };
-    "deliverability.low-text": {
-        message: PluralString;
-        suggestion: string;
-    };
-};
+export type Dictionary = typeof en;
 
 // @public
-const en_3: {
+const en: {
     vagueLinkText: string[];
     vagueButtonLabels: string[];
     linkedImageActionHints: string[];
 };
 
 // @public (undocumented)
-const en_4: {
+const en_2: {
     "a11y.img-missing-alt": {
         message: string;
         suggestion: string;
@@ -248,7 +190,7 @@ const en_4: {
 };
 
 // @public (undocumented)
-const en_5: {
+const en_3: {
     "structure.duplicate-block-id": {
         message: PluralString;
         suggestion: string;
@@ -320,7 +262,7 @@ const en_5: {
 };
 
 // @public (undocumented)
-const en_6: {
+const en_4: {
     "link.javascript-protocol": {
         message: string;
         suggestion: string;
@@ -347,38 +289,138 @@ const en_6: {
     };
 };
 
+// @public (undocumented)
+const en_5: {
+    "deliverability.link-text-domain-mismatch": {
+        message: string;
+        suggestion: string;
+    };
+    "deliverability.url-shortener": {
+        message: string;
+        suggestion: string;
+    };
+    "deliverability.ip-address-url": {
+        message: string;
+        suggestion: string;
+    };
+    "deliverability.low-text": {
+        message: PluralString;
+        suggestion: string;
+    };
+};
+
+// @public (undocumented)
+const en_6: {
+    "localization.untranslated": {
+        message: string;
+        suggestion: string;
+    };
+    "localization.stale": {
+        message: string;
+        suggestion: string;
+    };
+    "localization.merge-tags-differ": {
+        message: string;
+        suggestion: string;
+    };
+};
+
+// @public (undocumented)
+const en_7: {
+    templates: {
+        unsupported: string;
+        partial: string;
+        mixed: string;
+    };
+    more: string;
+    features: {
+        "css-display-flex": {
+            feature: string;
+            suggestion: string;
+        };
+        "css-display-grid": {
+            feature: string;
+            suggestion: string;
+        };
+        "css-position": {
+            feature: string;
+            suggestion: string;
+        };
+        "css-variables": {
+            feature: string;
+            suggestion: string;
+        };
+        "css-at-import": {
+            feature: string;
+            suggestion: string;
+        };
+        "html-link": {
+            feature: string;
+            suggestion: string;
+        };
+        "html-style": {
+            feature: string;
+            suggestion: string;
+        };
+        "html-svg": {
+            feature: string;
+            suggestion: string;
+        };
+        "html-form": {
+            feature: string;
+            suggestion: string;
+        };
+        "html-object": {
+            feature: string;
+            suggestion: string;
+        };
+        "html-video": {
+            feature: string;
+            suggestion: string;
+        };
+        "html-audio": {
+            feature: string;
+            suggestion: string;
+        };
+        "css-width": {
+            feature: string;
+            suggestion: string;
+        };
+        "css-max-width": {
+            feature: string;
+            suggestion: string;
+        };
+        "css-float": {
+            feature: string;
+            suggestion: string;
+        };
+        "css-background-image": {
+            feature: string;
+            suggestion: string;
+        };
+        "image-base64": {
+            feature: string;
+            suggestion: string;
+        };
+    };
+    hand: {
+        "compat.html-script": {
+            message: string;
+            suggestion: string;
+        };
+        "compat.html-iframe": {
+            message: string;
+            suggestion: string;
+        };
+        "compat.gmail-clipping": {
+            message: string;
+            suggestion: string;
+        };
+    };
+};
+
 // @public
-export function extractAnchors(html: string): AnchorInfo[];
-
-// @public
-export function extractText(html: string): string;
-
-// @public (undocumented)
-export function formatDeliverabilityMessage(locale: string, ruleId: DeliverabilityRuleMessageId, params?: Record<string, string | number>): {
-    message: string;
-    suggestion: string;
-};
-
-// @public (undocumented)
-export function formatLinkMessage(locale: string, ruleId: LinkRuleMessageId, params?: Record<string, string | number>): {
-    message: string;
-    suggestion: string;
-};
-
-// @public (undocumented)
-export function formatLocalizationMessage(locale: string, ruleId: LocalizationRuleMessageId, params?: Record<string, string | number>): {
-    message: string;
-    suggestion: string;
-};
-
-// @public
-export function formatMessage(locale: string, ruleId: RuleMessageId, params?: Record<string, string | number>): {
-    message: string;
-    suggestion: string;
-};
-
-// @public (undocumented)
-export function formatStructureMessage(locale: string, ruleId: StructureRuleMessageId, params?: Record<string, string | number>): {
+export function formatIssueMessage(ruleId: string, params?: Record<string, string | number>, locale?: string): {
     message: string;
     suggestion: string;
 };
@@ -386,29 +428,14 @@ export function formatStructureMessage(locale: string, ruleId: StructureRuleMess
 // @public
 export function getContrastRatio(fg: string, bg: string): number;
 
-// @public (undocumented)
-export function getDeliverabilityMessages(locale: string): DeliverabilityMessageMap;
-
 // @public
 export function getDictionary(_locale: string): Dictionary;
 
-// @public (undocumented)
-export function getLinkMessages(locale: string): LinkMessageMap;
-
-// @public (undocumented)
-export function getLocalizationMessages(locale: string): LocalizationMessageMap;
-
-// @public (undocumented)
-export function getMessages(locale: string): MessageMap;
-
-// @public (undocumented)
-export function getStructureMessages(locale: string): StructureMessageMap;
-
 // @public
-export function hasNestedAnchors(html: string): boolean;
+export function getMessages(locale?: string): QualityMessages;
 
 // @public (undocumented)
-interface HtmlFragmentOptions {
+export interface HtmlFragmentOptions {
     // (undocumented)
     compatibility?: false | CompatibilityLintOptions;
     // (undocumented)
@@ -421,16 +448,7 @@ interface HtmlFragmentOptions {
 export function isLintFullyDisabled(options: LintOptions | undefined): boolean;
 
 // @public (undocumented)
-export function isOpaqueHex(input: string | undefined | null): boolean;
-
-// @public (undocumented)
-export const LINK_RULES: Rule[];
-
-// @public (undocumented)
-export type LinkMessageMap = typeof en_6;
-
-// @public (undocumented)
-export type LinkRuleMessageId = keyof LinkMessageMap;
+type LinkMessageMap = typeof en_4;
 
 // @public
 export interface LinksLintOptions {
@@ -534,122 +552,30 @@ export interface LintThresholds {
 }
 
 // @public (undocumented)
-export const LOCALIZATION_RULES: Rule[];
-
-// @public (undocumented)
 export interface LocalizationLintOptions {
     // (undocumented)
     rules?: RuleOverrides;
 }
 
 // @public (undocumented)
-export type LocalizationMessageMap = typeof en;
+type LocalizationMessageMap = typeof en_6;
 
 // @public (undocumented)
-export type LocalizationRuleMessageId = keyof LocalizationMessageMap;
-
-// @public (undocumented)
-export type MessageMap = typeof en_4;
-
-// @public (undocumented)
-export function parseHex(input: string | undefined | null): Rgb | null;
-
-// @public (undocumented)
-export interface ResolvedCompatibilityOptions {
-    // (undocumented)
-    maxHtmlBytes: number;
-}
-
-// @public (undocumented)
-export interface ResolvedDeliverabilityOptions {
-    // (undocumented)
-    minTextLength: number;
-    // (undocumented)
-    shortenerHosts: string[];
-}
-
-// @public (undocumented)
-export interface ResolvedLinksOptions {
-    // (undocumented)
-    nonProductionHosts: string[];
-}
-
-// @public (undocumented)
-export interface ResolvedOptions {
-    // (undocumented)
-    compatibility: ResolvedCompatibilityOptions;
-    // (undocumented)
-    contentLocale?: string;
-    // (undocumented)
-    customBlocks?: CustomBlockDefinition[];
-    // (undocumented)
-    deliverability: ResolvedDeliverabilityOptions;
-    // (undocumented)
-    links: ResolvedLinksOptions;
-    // (undocumented)
-    locale: string;
-    // (undocumented)
-    mergeTagSyntax?: SyntaxPresetName | SyntaxPreset;
-    // (undocumented)
-    rules: RuleOverrides;
-    severity: (ruleId: string) => Severity;
-    // (undocumented)
-    thresholds: LintThresholds;
-}
-
-// @public (undocumented)
-interface Rgb {
-    // (undocumented)
-    b: number;
-    // (undocumented)
-    g: number;
-    // (undocumented)
-    r: number;
-}
-
-// @public (undocumented)
-export interface Rule {
-    block?: (block: Block, ctx: WalkContext, opts: ResolvedOptions) => RuleHit | null;
-    // (undocumented)
-    compiledHtml?: (html: string, opts: ResolvedOptions) => RuleHit[];
-    // (undocumented)
-    meta: RuleMeta;
-    template?: (content: TemplateContent, opts: ResolvedOptions) => RuleHit[];
-}
+type MessageMap = typeof en_2;
 
 // @public
-export interface RuleHit {
-    // (undocumented)
-    blockId: string | null;
-    // (undocumented)
-    clients?: ClientSupport[];
-    // (undocumented)
-    excerpt?: string;
-    // (undocumented)
-    fix?: LintPatch;
-    messageVariant?: string;
-    params?: Record<string, string | number>;
-}
+type PrefixedCompatFeatures = {
+    [Slug in keyof CompatFeatures & string as `compat.${Slug}`]: CompatFeatures[Slug];
+};
 
-// @public (undocumented)
-export type RuleMessageId = keyof MessageMap;
-
-// @public (undocumented)
-export interface RuleMeta {
-    id: string;
-    messageVariants?: readonly string[];
-    reference: string;
-    severity: Exclude<Severity, "off">;
-}
+// @public
+type QualityMessages = MessageMap & StructureMessageMap & LinkMessageMap & DeliverabilityMessageMap & LocalizationMessageMap & CompatHand & PrefixedCompatFeatures;
 
 // @public
 export type RuleOverrides = Record<string, Severity>;
 
 // @public (undocumented)
 export type Severity = "error" | "warning" | "info" | "off";
-
-// @public (undocumented)
-export const STRUCTURE_RULES: Rule[];
 
 // @public
 export interface StructureLintOptions {
@@ -658,10 +584,7 @@ export interface StructureLintOptions {
 }
 
 // @public (undocumented)
-export type StructureMessageMap = typeof en_5;
-
-// @public (undocumented)
-export type StructureRuleMessageId = keyof StructureMessageMap;
+type StructureMessageMap = typeof en_3;
 
 // @public (undocumented)
 export const SUPPORTED_DELIVERABILITY_MESSAGE_LOCALES: string[];
@@ -695,25 +618,15 @@ export interface UrlOccurrence {
 // @public (undocumented)
 export type UrlSource = "anchor" | "button" | "image-link" | "video" | "menu-item" | "social-icon";
 
-// @public (undocumented)
-export type Visitor = (block: Block, ctx: WalkContext) => void;
-
 // @public
-export function walkBlocks(content: TemplateContent, visit: Visitor): void;
-
-// @public (undocumented)
-export interface WalkContext {
-    // (undocumented)
-    columnIndex: number | null;
-    // (undocumented)
-    depth: number;
-    // (undocumented)
+export function walkBlocks(content: TemplateContent, visit: (block: Block, ctx: {
     parent: Block | null;
+    section: SectionBlock | null;
+    columnIndex: number | null;
+    depth: number;
     resolvedBackgroundColor: string;
     resolvedTextColor: string;
-    // (undocumented)
-    section: SectionBlock | null;
-}
+}) => void): void;
 
 // @public
 export function walkUrls(content: TemplateContent): UrlOccurrence[];

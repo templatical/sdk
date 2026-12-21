@@ -14,10 +14,10 @@ import {
   sourceHash,
   type AiChatMessage,
   type AiProvider,
-  type AiOperationsResult,
   type CollaborationProvider,
   type Operation,
 } from "@templatical/types";
+import type { AiOperationsResult } from "@templatical/types";
 import { useAiFeature } from "../src/composables/useAiFeature";
 import { useCollaborationFeature } from "../src/composables/useCollaborationFeature";
 import { useTemplateLint } from "../src/composables/useTemplateLint";
@@ -850,7 +850,10 @@ describe("language-aware AI", () => {
     await feature.send("Karte");
     expect(editor.content.value.blocks[2].l10n?.de).toEqual({
       text: {
-        "fieldValues.headline": { value: "Hallo", sourceHash: sourceHash("Hello") },
+        "fieldValues.headline": {
+          value: "Hallo",
+          sourceHash: sourceHash("Hello"),
+        },
         "fieldValues.body": {
           value: "Deutscher Text",
           sourceHash: sourceHash("English body"),

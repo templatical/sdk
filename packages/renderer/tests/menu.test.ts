@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultTemplateContent, createMenuBlock } from '@templatical/types';
-import { renderBlock, renderToMjml, RenderContext } from '../src';
+import { renderBlock, renderToMjml } from '../src';
+import { RenderContext } from '../src/render-context';
 
 const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
 

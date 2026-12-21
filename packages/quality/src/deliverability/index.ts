@@ -1,11 +1,8 @@
-import { toCurrentTemplate } from "@templatical/types";
+import { toCurrentTemplate } from "@templatical/types/internal";
 import type { TemplateContent } from "@templatical/types";
 import type { LintIssue, LintOptions, Rule } from "../types";
 import { resolveDeliverabilityOptions, runRules } from "../run-rules";
-import {
-  formatDeliverabilityMessage,
-  type DeliverabilityRuleMessageId,
-} from "./messages";
+import { formatIssueMessage } from "../format-issue";
 import { linkTextDomainMismatch } from "./rules/link-text-domain-mismatch";
 import { urlShortener } from "./rules/url-shortener";
 import { ipAddressUrl } from "./rules/ip-address-url";
@@ -34,11 +31,6 @@ export function lintDeliverability(
     content,
     DELIVERABILITY_RULES,
     resolved,
-    (locale, id, params) =>
-      formatDeliverabilityMessage(
-        locale,
-        id as DeliverabilityRuleMessageId,
-        params,
-      ),
+    (locale, id, params) => formatIssueMessage(id, params, locale),
   );
 }

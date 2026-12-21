@@ -1,11 +1,8 @@
-import { toCurrentTemplate } from "@templatical/types";
+import { toCurrentTemplate } from "@templatical/types/internal";
 import type { TemplateContent } from "@templatical/types";
 import type { LintIssue, LintOptions, Rule } from "../types";
 import { resolveStructureOptions, runRules } from "../run-rules";
-import {
-  formatStructureMessage,
-  type StructureRuleMessageId,
-} from "./messages";
+import { formatIssueMessage } from "../format-issue";
 import { duplicateBlockId } from "./rules/duplicate-block-id";
 import { emptyColumn } from "./rules/empty-column";
 import { emptySection } from "./rules/empty-section";
@@ -47,6 +44,6 @@ export function lintStructure(
     STRUCTURE_RULES,
   );
   return runRules(content, STRUCTURE_RULES, resolved, (locale, id, params) =>
-    formatStructureMessage(locale, id as StructureRuleMessageId, params),
+    formatIssueMessage(id, params, locale),
   );
 }

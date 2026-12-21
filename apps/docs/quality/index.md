@@ -4,7 +4,7 @@ description: MIT-licensed linter for Templatical templates — accessibility, st
 
 # Quality
 
-`@templatical/quality` is the umbrella package for Templatical's template-quality tooling — deterministic linters that catch authoring mistakes inside the editor and in headless / CI checks. MIT-licensed, ESM, no Vue, no DOM.
+`@templatical/quality` is the umbrella package for Templatical's template-quality tooling — deterministic linters that catch authoring mistakes inside the editor and in headless / CI checks. MIT-licensed, ESM, no Vue, no DOM. `@templatical/quality/internal` serves Templatical's own packages and is not covered by semver.
 
 ## Linters
 

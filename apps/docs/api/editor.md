@@ -30,12 +30,14 @@ const editor = await init({
 
 ## `unmount()`
 
-Destroys the most recently mounted editor and cleans up event listeners. To tear down a specific editor, call `unmount()` on the instance `init()` returned.
+Call `unmount()` on the instance `init()` returned. There is no package-level `unmount()`.
 
 ```ts
-import { unmount } from "@templatical/editor";
+import { init } from "@templatical/editor";
 
-unmount();
+const editor = await init({ container: "#editor" });
+
+editor.unmount();
 ```
 
 ## TemplaticalEditorConfig

@@ -122,7 +122,7 @@ Selects the template language version linted by `lintTemplate`, defaulting to `c
 
 ## `localization`
 
-Enabled by default for non-default versions. Set `localization: false` to suppress these checks, or use `localization.rules` with full rule ids to override severity (`"error"`, `"warning"`, `"info"`, `"off"`). `lintLocalization(content, options?)` and `LOCALIZATION_RULES` are exported for targeted checks; prefer `lintTemplate` to lint the projection and all categories.
+Enabled by default for non-default versions. Set `localization: false` to suppress these checks, or use `localization.rules` with full rule ids to override severity (`"error"`, `"warning"`, `"info"`, `"off"`). `lintLocalization(content, options?)` is exported for targeted checks. `LOCALIZATION_RULES` moved to `@templatical/quality/internal`, not covered by semver. Prefer `lintTemplate` to lint the projection and all categories.
 
 | Rule | Default | Meaning |
 | --- | --- | --- |
