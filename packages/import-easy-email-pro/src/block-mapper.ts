@@ -11,13 +11,12 @@ import {
   createSocialIconsBlock,
   createSpacerBlock,
   createTableBlock,
-  toTableCellHtml,
   createTitleBlock,
   createVideoBlock,
-  findOpenTagEnd,
   generateId,
   roundHundredths,
 } from "@templatical/types";
+import { toTableCellHtml, findOpenTagEnd } from "@templatical/types/internal";
 import type {
   Block,
   BlockStyles,

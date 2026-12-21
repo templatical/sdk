@@ -6,7 +6,7 @@ import {
   getStructureMessages,
   SUPPORTED_STRUCTURE_MESSAGE_LOCALES,
 } from "../../src/structure/messages";
-import { STRUCTURE_RULES } from "../../src";
+import { STRUCTURE_RULES } from "../../src/internal";
 import {
   messageMapParityErrors,
   messageParityErrors,

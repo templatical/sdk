@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import mjml2html from "mjml";
 import { createImageBlock, createVideoBlock } from "@templatical/types";
-import { renderBlock, RenderContext } from "../src";
+import { renderBlock } from "../src";
+import { RenderContext } from "../src/render-context";
 
 /**
  * `height` on `mj-image` is a Unit attribute that accepts only `px` or `auto`.

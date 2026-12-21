@@ -10,8 +10,8 @@ import {
   lintCompatibility,
   lintCompiledHtml,
   lintHtmlFragment,
-  DEFAULT_COMPATIBILITY_THRESHOLDS,
 } from "../../src";
+import { DEFAULT_COMPATIBILITY_THRESHOLDS } from "../../src/types";
 import { CANIEMAIL_DATA } from "../../src/compatibility/data/caniemail.generated";
 import { supportFor } from "../../src/compatibility/support";
 import { detect } from "../../src/compatibility/detect";

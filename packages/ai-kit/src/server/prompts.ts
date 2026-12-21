@@ -2,8 +2,8 @@ import type {
   AiFixFinding,
   AiAltTextRequest,
   AiMergeTags,
-  AiRewritePreset,
   TemplateContent,
+  AiRewritePreset,
 } from "@templatical/types";
 import {
   ALT_TEXT_INSTRUCTIONS,

@@ -2,8 +2,8 @@ import { canMutate, inheritMutationGuard } from "./mutation-guard";
 import { watch, type Ref } from "@vue/reactivity";
 import type {
   Block,
-  TableSpanChange,
   TemplateSettings,
+  TableSpanChange,
 } from "@templatical/types";
 import type { UseHistoryReturn } from "./history";
 

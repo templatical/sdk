@@ -1,12 +1,16 @@
 import { localeTag, text, warn } from "./localization";
 import {
   BORDER_SIDES,
+  findOpenTagEnd,
+  HEADING_LEVEL_FONT_SIZE,
+  toTableCellHtml,
+  mobileOverrideFields,
+} from "@templatical/types/internal";
+import {
   BUTTON_LINE_HEIGHT,
   canonicalFontStack,
   roundHundredths,
-  findOpenTagEnd,
   isSafeHtmlUrl,
-  HEADING_LEVEL_FONT_SIZE,
   isBlankRichText,
   createTitleBlock,
   createParagraphBlock,
@@ -18,10 +22,8 @@ import {
   createSocialIconsBlock,
   createMenuBlock,
   createTableBlock,
-  toTableCellHtml,
   createVideoBlock,
   generateId,
-  mobileOverrideFields,
 } from "@templatical/types";
 import type {
   Block,

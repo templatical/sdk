@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { uniformBorder } from "@templatical/types";
+import {
+  uniformBorder,
+} from "@templatical/types/internal";
 import type { BorderValue, SpacingValue } from "@templatical/types";
 import { RenderContext } from "../src/render-context";
 import {

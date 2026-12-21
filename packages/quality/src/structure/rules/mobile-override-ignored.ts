@@ -1,4 +1,4 @@
-import { resolveMobileOverrides } from "@templatical/types";
+import { resolveMobileOverrides } from "@templatical/types/internal";
 import type { Rule, RuleMeta } from "../../types";
 
 export const meta: RuleMeta = {

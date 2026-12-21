@@ -4,7 +4,7 @@ import type {
   ContentDirection,
   CustomFont,
 } from "@templatical/types";
-import { resolveFontStack } from "@templatical/types";
+import { resolveFontStack } from "@templatical/types/internal";
 import pkg from "../package.json" with { type: "json" };
 
 /**

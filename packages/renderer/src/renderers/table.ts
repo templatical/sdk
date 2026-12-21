@@ -14,7 +14,10 @@ import { decodeStyleReferences, resolveInlineFontFamilies } from "../rich-text";
 import { toPaddingString } from "../padding";
 import { bgAttr } from "../utils";
 import { isHiddenOnAll, getCssClassAttr } from "../visibility";
-import { cellColSpan, PARAGRAPH_LINE_HEIGHT } from "@templatical/types";
+import {
+  cellColSpan,
+  PARAGRAPH_LINE_HEIGHT,
+} from "@templatical/types/internal";
 import { outlookLineHeightPx } from "../outlook-line-height";
 
 /**

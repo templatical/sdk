@@ -14,7 +14,8 @@ import {
 } from "@templatical/types";
 import type { TemplateContent } from "@templatical/types";
 import { renderToMjml } from "../src";
-import { renderBlock, RenderContext } from "../src";
+import { renderBlock } from "../src";
+import { RenderContext } from "../src/render-context";
 import { convertMergeTagsToValues } from "../src/escape";
 import { expectLinear } from "./helpers/expectLinear";
 

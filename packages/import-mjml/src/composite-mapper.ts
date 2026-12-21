@@ -4,12 +4,14 @@ import {
   createMenuBlock,
   createSocialIconsBlock,
   createTableBlock,
-  toTableCellHtml,
   generateId,
+} from "@templatical/types";
+import {
+  toTableCellHtml,
   parseHtmlSpan,
   SOCIAL_ICON_TONES,
   SOCIAL_ICON_STYLES,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 import type {
   MenuItemData,
   SocialIcon,

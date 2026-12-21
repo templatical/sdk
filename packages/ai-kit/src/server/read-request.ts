@@ -2,9 +2,9 @@ import type {
   AiFixFinding,
   AiChatAttachment,
   AiMergeTags,
-  AiRewritePreset,
   TemplateContent,
   TranslationRequest,
+  AiRewritePreset,
 } from "@templatical/types";
 import { isLocaleTag, SdkError } from "@templatical/types";
 import {

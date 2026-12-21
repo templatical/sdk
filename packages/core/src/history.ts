@@ -1,9 +1,9 @@
 import {
   applyOperationsInPlace,
-  deepEqual,
   safeClone,
   type TemplateContent,
 } from "@templatical/types";
+import { deepEqual } from "@templatical/types/internal";
 import { computed, ref, type ComputedRef, type Ref } from "@vue/reactivity";
 import { diffContent } from "./diff-content";
 

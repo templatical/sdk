@@ -358,7 +358,7 @@ Runnable example apps, tested in CI against every SDK change: [React (Vite)](/fr
 All packages ship with full TypeScript type definitions. Configuration options, callback payloads, block types, and instance methods are fully typed:
 
 ```ts
-import { init, unmount } from "@templatical/editor";
+import { init } from "@templatical/editor";
 import type {
   TemplaticalEditor,
   TemplaticalEditorConfig,

@@ -4,26 +4,26 @@ import type {
   BlockLockHolder,
   CollaborationActor,
   CollaborationConflictCode,
-  CollaborationConnectionState,
   CollaborationHandlers,
   CollaborationMember,
   CollaborationProvider,
   CollaborationRemoteChange,
   Operation,
-  OperationContext,
   RevisionedBatch,
   Template,
   TemplateContent,
+  CollaborationConnectionState,
+  OperationContext,
 } from "@templatical/types";
 import {
   applyOperations,
   applyOperationsInPlace,
-  deepEqual,
   invertOperations,
   OperationError,
   migrateTemplate,
   safeClone,
 } from "@templatical/types";
+import { deepEqual } from "@templatical/types/internal";
 import {
   computed,
   getCurrentScope,

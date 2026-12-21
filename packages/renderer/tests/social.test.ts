@@ -2,15 +2,14 @@ import { describe, expect, it } from "vitest";
 import nodeMjml from "mjml";
 import {
   createSocialIconsBlock,
-  SOCIAL_ICON_TONES,
-  SOCIAL_ICON_STYLES,
   type SocialIconTone,
 } from "@templatical/types";
 import {
-  renderBlock,
-  RenderContext,
-  DEFAULT_SOCIAL_ICONS_BASE_URL,
-} from "../src";
+  SOCIAL_ICON_TONES,
+  SOCIAL_ICON_STYLES,
+} from "@templatical/types/internal";
+import { renderBlock, DEFAULT_SOCIAL_ICONS_BASE_URL } from "../src";
+import { RenderContext } from "../src/render-context";
 
 type CompileOptions = {
   minify?: boolean;

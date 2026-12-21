@@ -1,5 +1,6 @@
 import type { TemplateContent } from "@templatical/types";
-import { isTable, rowSpanTotal, tableColumnCount } from "@templatical/types";
+import { isTable, tableColumnCount } from "@templatical/types";
+import { rowSpanTotal } from "@templatical/types/internal";
 import type { Rule, RuleHit, RuleMeta } from "../../types";
 import { walkBlocks } from "../../walk";
 

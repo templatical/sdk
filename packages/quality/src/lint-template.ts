@@ -1,9 +1,6 @@
 import type { TemplateContent } from "@templatical/types";
-import {
-  defaultLocaleOf,
-  resolveLocale,
-  toCurrentTemplate,
-} from "@templatical/types";
+import { defaultLocaleOf, resolveLocale } from "@templatical/types";
+import { toCurrentTemplate } from "@templatical/types/internal";
 import type { LintIssue, LintOptions } from "./types";
 import { lintAccessibility } from "./accessibility";
 import { lintStructure } from "./structure";

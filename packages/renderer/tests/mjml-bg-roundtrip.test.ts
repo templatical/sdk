@@ -17,7 +17,8 @@ import {
 } from "@templatical/types";
 import type { TemplateContent, MenuItemData } from "@templatical/types";
 import { renderToMjml } from "../src";
-import { renderBlock, RenderContext } from "../src";
+import { renderBlock } from "../src";
+import { RenderContext } from "../src/render-context";
 
 /**
  * MJML silently drops attributes it doesn't recognize. The most common trap is

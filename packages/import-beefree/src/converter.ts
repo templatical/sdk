@@ -8,15 +8,17 @@ import {
 } from "./localization";
 import {
   BUILT_IN_FONT_STACKS,
+  isGenericFontFamily,
+  parseFontFamilies,
+  toBorderCss,
+} from "@templatical/types/internal";
+import {
   canonicalFontStack,
   columnWidthsIssue,
   createSectionBlock,
   createDefaultTemplateContent,
-  isGenericFontFamily,
   isImage,
-  parseFontFamilies,
   sectionColumnPercents,
-  toBorderCss,
 } from "@templatical/types";
 import type {
   BackgroundImage,
