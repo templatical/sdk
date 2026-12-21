@@ -1,5 +1,21 @@
 # @templatical/template-tools
 
+## 0.65.3
+
+### Patch Changes
+
+- @templatical/import-beefree@0.65.3
+  - @templatical/import-chamaileon@0.65.3
+  - @templatical/import-easy-email-pro@0.65.3
+  - @templatical/import-html@0.65.3
+  - @templatical/import-mjml@0.65.3
+  - @templatical/import-stripo@0.65.3
+  - @templatical/import-topol@0.65.3
+  - @templatical/import-unlayer@0.65.3
+  - @templatical/quality@0.65.3
+  - @templatical/renderer@0.65.3
+  - @templatical/types@0.65.3
+
 ## 0.65.2
 
 ### Patch Changes
