@@ -4,13 +4,13 @@ import { effectScope, nextTick, ref, watch } from "vue";
 import { useEditor, useHistory } from "@templatical/core";
 import type {
   AiChatMessage,
-  AiOperationsResult,
   AiProvider,
-  AiTurnHandlers,
   CollaborationProvider,
   Operation,
   Template,
   TemplateContent,
+  AiOperationsResult,
+  AiTurnHandlers,
 } from "@templatical/types";
 import {
   createImageBlock,

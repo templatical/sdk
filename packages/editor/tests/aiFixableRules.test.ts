@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  ACCESSIBILITY_RULES,
   DEFAULT_A11Y_THRESHOLDS,
-  DELIVERABILITY_RULES,
   type LintIssue,
 } from "@templatical/quality";
+import {
+  ACCESSIBILITY_RULES,
+  DELIVERABILITY_RULES,
+} from "@templatical/quality/internal";
 import {
   AI_ALT_TEXT_RULES,
   DEFAULT_ALT_MAX_LENGTH,

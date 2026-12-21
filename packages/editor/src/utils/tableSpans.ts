@@ -1,10 +1,6 @@
 import type { TableCellData, TableRowData } from "@templatical/types";
-import {
-  cellColSpan,
-  generateId,
-  rowSpanTotal,
-  tableColumnCount,
-} from "@templatical/types";
+import { cellColSpan, rowSpanTotal } from "@templatical/types/internal";
+import { generateId, tableColumnCount } from "@templatical/types";
 
 /**
  * Row and column edits that keep each cell's `colSpan`. Every function

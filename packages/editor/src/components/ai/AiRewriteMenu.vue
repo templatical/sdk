@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import type { Editor } from "@tiptap/core";
-import {
-  SdkError,
-  SYNTAX_PRESETS,
-  type AiRewritePreset,
-} from "@templatical/types";
+import { SdkError, SYNTAX_PRESETS } from "@templatical/types";
+import type { AiRewritePreset } from "@templatical/types";
 import { Languages, Sparkles, Square, WandSparkles, X } from "@lucide/vue";
 import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import ToolbarSelect from "../toolbar/ToolbarSelect.vue";

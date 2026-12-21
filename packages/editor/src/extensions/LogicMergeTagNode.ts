@@ -2,9 +2,11 @@ import LogicMergeTagNodeView from "./LogicMergeTagNodeView.vue";
 import type { SyntaxPreset } from "@templatical/types";
 import {
   builtInPresetOf,
+  scanSyntaxMatches,
+} from "@templatical/types/internal";
+import {
   getLogicMergeTagKeyword,
   isLogicMergeTagValue,
-  scanSyntaxMatches,
   SYNTAX_PRESETS,
 } from "@templatical/types";
 import { InputRule, mergeAttributes, Node, PasteRule } from "@tiptap/core";

@@ -117,6 +117,22 @@ describe("the committed reports match the packages' exports", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("contains zero ae-forgotten-export lines in every committed report", () => {
+    const offenders = packageDirs.flatMap((dir) => {
+      const etc = join(packagesDir, dir, "etc");
+      if (!existsSync(etc)) return [];
+      return readdirSync(etc)
+        .filter((file) => file.endsWith(".api.md"))
+        .flatMap((file) => {
+          const count = readFileSync(join(etc, file), "utf8")
+            .split("\n")
+            .filter((line) => line.includes("ae-forgotten-export")).length;
+          return count === 0 ? [] : [`${dir}/etc/${file} (${count})`];
+        });
+    });
+    expect(offenders).toEqual([]);
+  });
+
   it("keeps the reports out of the published tarballs", () => {
     for (const dir of packageDirs) {
       const manifest = manifestOf(dir);
@@ -154,7 +170,7 @@ describe("CI runs the check", () => {
       { cwd: repoRoot, encoding: "utf8" },
     );
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain("Checked 1 API reports.");
+    expect(result.stdout).toContain("Checked 2 API reports.");
     expect(result.stdout).toContain("Skipped surface snapshots (--filter).");
     expect(result.stdout).not.toContain("Checked the surface snapshots.");
   });

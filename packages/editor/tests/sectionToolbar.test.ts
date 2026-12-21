@@ -5,8 +5,10 @@ import {
   createBackgroundImage,
   createParagraphBlock,
   createSectionBlock,
-  uniformBorder,
 } from "@templatical/types";
+import {
+  uniformBorder,
+} from "@templatical/types/internal";
 import type { ColumnLayout } from "@templatical/types";
 import SectionToolbar from "../src/components/toolbar/SectionToolbar.vue";
 import { TRANSLATIONS_KEY } from "../src/keys";

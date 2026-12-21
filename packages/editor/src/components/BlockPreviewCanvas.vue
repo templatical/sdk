@@ -43,13 +43,13 @@ import { isEmptyInEmail } from "../utils/emptyInEmail";
 import { mobileTextPresentation } from "../utils/mobileTextPresentation";
 import {
   SYNTAX_PRESETS,
-  applyMobileOverrides,
   resolveContentDirection,
   type Block,
   type TemplateSettings,
   type ViewportSize,
   CURRENT_SCHEMA_VERSION,
 } from "@templatical/types";
+import { applyMobileOverrides } from "@templatical/types/internal";
 import { computed, inject, provide, type Component } from "vue";
 
 const props = withDefaults(

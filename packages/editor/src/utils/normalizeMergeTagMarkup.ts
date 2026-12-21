@@ -16,20 +16,22 @@ import type {
 } from "@templatical/types";
 import {
   builtInPresetOf,
+  deepEqual,
+  resolveSyntax,
+  scanSyntaxMatches,
+} from "@templatical/types/internal";
+import {
   sourceHash,
   readPath,
-  deepEqual,
   applyOperations,
   containsMergeTag,
   getLogicMergeTagKeyword,
   getMergeTagLabel,
   OperationError,
-  resolveSyntax,
   migrateTemplate,
   TemplateSchemaVersionError,
   CURRENT_SCHEMA_VERSION,
   safeClone,
-  scanSyntaxMatches,
 } from "@templatical/types";
 
 /**

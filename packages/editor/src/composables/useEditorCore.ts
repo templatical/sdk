@@ -41,23 +41,25 @@ import type {
   SyntaxPreset,
   TemplateContent,
   TemplateDefaults,
-  TableSpanChange,
   TemplateSettings,
   TemplateSettingsConfig,
   ThemeOverrides,
   UiTheme,
   ResolvePreview,
   ViewportSize,
+  TableSpanChange,
 } from "@templatical/types";
 import {
   applyLayout,
   resolveLocale,
-  deepMergeDefaults,
   getSyntaxTriggerChar,
-  hasMergeTagSamples,
   resolveContentDirection,
-  resolveSyntax,
 } from "@templatical/types";
+import {
+  deepMergeDefaults,
+  hasMergeTagSamples,
+  resolveSyntax,
+} from "@templatical/types/internal";
 import {
   usePreviewResolution,
   type UsePreviewResolutionReturn,

@@ -8,10 +8,12 @@ import type {
 import {
   isLogicMergeTagValue,
   isMergeTagValue,
-  scanCombinedSyntaxMatches,
-  substituteTextMergeTagSamples,
   SYNTAX_PRESETS,
 } from "@templatical/types";
+import {
+  scanCombinedSyntaxMatches,
+  substituteTextMergeTagSamples,
+} from "@templatical/types/internal";
 import {
   HTML_BLOCK_PREVIEW_KEY,
   MERGE_TAGS_KEY,

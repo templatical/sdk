@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { computed, h, ref } from "vue";
 import { VueDraggable } from "vue-draggable-plus";
-import { RenderContext, renderBlock } from "@templatical/renderer";
+import { renderBlock } from "@templatical/renderer";
+import { RenderContext } from "../../renderer/src/render-context";
 import {
   createDefaultTemplateContent,
   createHtmlBlock,

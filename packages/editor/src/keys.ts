@@ -17,7 +17,6 @@ import type {
   CustomBlockDefinition,
   DisplayCondition,
   DisplayConditionRequestContext,
-  LocaleCoverage,
   LogicPair,
   LogicTag,
   MergeTag,
@@ -25,6 +24,7 @@ import type {
   ResolvePreview,
   SyntaxPreset,
   TemplateContent,
+  LocaleCoverage,
 } from "@templatical/types";
 import type { Translations } from "./i18n";
 import type { UseSavedBlocksReturn } from "@templatical/core";

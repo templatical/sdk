@@ -12,9 +12,9 @@ import {
   sourceHash,
   type AiProvider,
   type Block,
-  type LocaleCoverage,
   type TemplateContent,
 } from "@templatical/types";
+import type { LocaleCoverage } from "@templatical/types";
 import type { UseEditorReturn } from "@templatical/core";
 import type { VueWrapper } from "@vue/test-utils";
 import { languageContent, openLanguages } from "./helpers/localization";
