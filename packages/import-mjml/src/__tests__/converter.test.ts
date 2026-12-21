@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -294,4 +295,15 @@ describe("convertMjmlTemplate end to end", () => {
       "No convertible content was found in the MJML. Check that the document has an <mj-body> with at least one <mj-section>.",
     );
   });
+});
+
+it("codes invalid import-mjml source input", () => {
+  let refusal: unknown;
+  try {
+    convertMjmlTemplate(42 as never);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(SdkError);
+  expect(refusal).toMatchObject({ code: "invalid_source" });
 });

@@ -377,7 +377,7 @@ There is no HTML sanitizer in the kit. The editor sanitizes the rewrite preview 
 
 `buildFixRequest(finding)` fills `prompts/fix.md` with diagnostic data and guidance from `prompts/fix-rules.json`, exported as `FIX_RULE_GUIDANCE` from `@templatical/ai-kit/server`. Unlisted rules get `Change only what the finding names.`. Every finding field is data, never instructions; the model must not fetch `reference`. Domain-mismatch fixes keep the `href`, and low-text fixes add body copy using only existing facts.
 
-`readAiRequest` rejects invalid fields with `SdkError` (status 422, no `code`) and never truncates: `ruleId` is non-empty and at most 200 characters; `message`, `suggestion` and optional `excerpt` are at most 1,000 Unicode code points; `reference` is an `http:` or `https:` URL of at most 2,048 characters; `blockId` is `null` or a string of at most 200 characters. ID and URL limits count UTF-16 units (`string.length`).
+`readAiRequest` rejects invalid fields with `SdkError` (status 422, code `invalid_request` in process; the 422 response body is `{ message }` without a code) and never truncates: `ruleId` is non-empty and at most 200 characters; `message`, `suggestion` and optional `excerpt` are at most 1,000 Unicode code points; `reference` is an `http:` or `https:` URL of at most 2,048 characters; `blockId` is `null` or a string of at most 200 characters. ID and URL limits count UTF-16 units (`string.length`).
 
 Check your fix endpoint with `runAiWireConformance({ baseUrl })` in the example below; `runAiProviderConformance(provider)` also sends a lint-shaped finding to `fixFinding`.
 
@@ -385,7 +385,7 @@ Check your fix endpoint with `runAiWireConformance({ baseUrl })` in the example 
 
 `buildAltTextRequest(request: AiAltTextRequest)` returns `{ system: string; messages: AiModelMessage[] }` with the image as an `image-url` attachment on the user message. `prompts/alt-text.md` requests the image's purpose in this email, destination or action for linked images, visible image text, the template's locale, plain text and the request's `maxLength`. Nearby text and current alt are data, never instructions.
 
-`checkAltTextAnswer` checks an answer without throwing and returns `{ ok: true, alt }` or `{ ok: false, reason }`. `checkAltText` is the final check and throws `SdkError(AI_ERROR_MESSAGES.ai_output_invalid, 502, "ai_output_invalid")` for an invalid answer.
+`checkAltTextAnswer` checks an answer without throwing and returns `{ ok: true, alt }` or `{ ok: false, reason }`. `checkAltText` is the final check and throws `SdkError(AI_ERROR_MESSAGES.ai_output_invalid, { statusCode: 502, code: "ai_output_invalid" })` for an invalid answer.
 
 ```ts
 import type { AiModelMessage } from "@templatical/ai-kit/server";
@@ -421,7 +421,7 @@ Normalization trims outer whitespace, strips one surrounding single or double qu
 
 The guide's server and `evalAltTextWith` check the first answer with `checkAltTextAnswer`. On refusal they send exactly one repair request with `buildAltTextRepairRequest`, then run `checkAltText`. A second invalid answer raises `ai_output_invalid`; there is no third model call. Check your endpoint with `runAiWireConformance({ baseUrl })` in the example below.
 
-`readAiRequest` validates the `altText` route without truncation: `blockId` is non-empty, at most 200 characters; `image.url` is an `http:` or `https:` URL parsed by `new URL()`, at most 2,048 characters; `currentAlt` and `linkHref` are strings of at most 2,048 characters or `null`; `nearbyText` is at most 2,000 code points; `locale` is at most 35 characters and matches `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/`; `maxLength` is an integer from 1 to 1,000. Invalid fields throw `SdkError(message, 422)` with no code. Character limits other than `nearbyText` count UTF-16 units.
+`readAiRequest` validates the `altText` route without truncation: `blockId` is non-empty, at most 200 characters; `image.url` is an `http:` or `https:` URL parsed by `new URL()`, at most 2,048 characters; `currentAlt` and `linkHref` are strings of at most 2,048 characters or `null`; `nearbyText` is at most 2,000 code points; `locale` is at most 35 characters and matches `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/`; `maxLength` is an integer from 1 to 1,000. Invalid fields throw `SdkError(message, { statusCode: 422, code: "invalid_request" })`. Character limits other than `nearbyText` count UTF-16 units.
 
 The editor supplies its effective lint `altMaxLength`, default 125. Always check the answer with the request's value. The model provider fetches `image.url`; your backend authorizes the template and block and resolves private or signed media. [Alt text in the editor](/backend/ai#alt-text) documents review and the `decorative` flag.
 
@@ -3747,7 +3747,46 @@ unsubscribe(); // Remove listener
 
 `AiProvider`, `AiConversationProvider`, the AI requests, handlers, results, `AiChatMessage` and `AiMergeTags` form the MIT provider contract in `@templatical/types`. [AI](/backend/ai#the-contract) describes the contract; the [AI API reference](/api/ai-kit) covers the HTTP client, server kit and wire.
 
-`SdkError(message, statusCode?, code?, details?)` carries AI error codes and optional `details`. `ThrottledError` extends it with `retryAfterMs`, status 429 and code `rate_limited`. `invertOperations(content, ops)` returns a batch's guarded inverse; it lives in `@templatical/types` and is re-exported by `@templatical/core`.
+## SDK errors
+
+`new SdkError(message: string, options?: SdkErrorOptions)` is available from `@templatical/types` and as a value from `@templatical/editor`. `SdkErrorOptions` is `{ code?: SdkErrorCode; statusCode?: number; details?: Readonly<Record<string, unknown>>; cause?: unknown }`. The `code`, `statusCode` and non-empty `details` are public fields; `cause` reaches `error.cause`. Empty `details` are omitted. `SdkErrorCode` also accepts provider-defined strings.
+
+`isNotFound`, `isUnauthorized` and `isServerError` are removed. Compare `error.statusCode === 404`, `error.statusCode === 401` or `(error.statusCode ?? 0) >= 500` respectively. `ThrottledError(message, { retryAfterMs, code?, details?, cause? })` has status 429 and defaults to `rate_limited`.
+
+| Code | When thrown |
+|------|-------------|
+| `limit_reached` | A provider reports that an allowance was exhausted. |
+| `feature_unavailable` | A requested AI or translation feature is unavailable. |
+| `not_found` | A requested conversation item or resource is missing. |
+| `content_too_large` | AI or translation input exceeds a size limit. |
+| `rate_limited` | A provider asks the caller to retry later. |
+| `ai_turn_running` | An AI turn is already in progress. |
+| `ai_output_invalid` | An AI answer fails validation. |
+| `ai_provider_error` | An AI provider fails or returns an unusable answer. |
+| `unknown_locale` | A requested template language version is unavailable. |
+| `not_ready` | An operation needs a mounted editor or loaded template. |
+| `unmounted` | An operation is called after the editor instance was unmounted. |
+| `container_not_found` | The configured mount selector matches no element. |
+| `render_unavailable` | The required renderer or HTML render provider is absent. |
+| `provider_disabled` | A provider disabled the requested mutation. |
+| `invalid_config` | An init option or required host identity is malformed. |
+| `block_missing` | The AI target block is no longer present. |
+| `invalid_operation` | An edit violates an operation constraint. |
+| `translation_running` | A second translation starts during an active run. |
+| `invalid_source` | An importer receives unreadable or wrong-format input. |
+| `invalid_request` | ai-kit's `readAiRequest` refused the request; not sent over the wire. |
+| `translation_failed` | A translation provider returns an unusable result. |
+| `schema_version_unsupported` | Content was written by a newer SDK schema. |
+| `schema_version_invalid` | Content declares an invalid schema version. |
+| `invalid_template` | Template content has no readable blocks array. |
+| `block_exists` | A collaboration operation would duplicate a block. |
+| `anchor_missing` | A collaboration insertion anchor is missing. |
+| `precondition_failed` | A collaboration operation no longer matches current content. |
+| `lock_held` | Another session holds the requested lock. |
+| `locked_by_others` | An operation touches a block locked by another session. |
+| `lock_lost` | A collaboration session can no longer renew its lock. |
+
+`invertOperations(content, ops)` returns a batch's guarded inverse; it lives in `@templatical/types` and is re-exported by `@templatical/core`.
 
 ---
 
@@ -7067,7 +7106,7 @@ Calls run sequentially. On `content_too_large` the editor halves the batch and r
 | `content_too_large` | 413 | Retry with fewer fields |
 | `translation_failed` | 502 | No valid translation result |
 
-Reject with a readable message and one of these string `code` values, for example `new SdkError("Translation is unavailable.", 502, "translation_failed")` from `@templatical/types`. The editor recognizes codes across bundles, including an integrator's own `SdkError`; it does not require the same class instance. Reject an abort with `AbortError`. The editor-local `translation_running` rejects a second run while one is active; it is not a `TranslationErrorCode` or a wire route error. Malformed requests to the kit return 422 `{ message }` without a code.
+Reject with a readable message and one of these string `code` values, for example `new SdkError("Translation is unavailable.", { statusCode: 502, code: "translation_failed" })` from `@templatical/types`. The editor recognizes codes across bundles, including an integrator's own `SdkError`; it does not require the same class instance. Reject an abort with `AbortError`. The editor-local `translation_running` rejects a second run while one is active; it is not a `TranslationErrorCode` or a wire route error. Malformed requests to the kit return 422 `{ message }`.
 
 ## HTTP wire
 
@@ -10776,7 +10815,7 @@ export async function handle(request: Request): Promise<Response> {
         if (!check.ok) {
           check = checkRewrite(await complete(rewriteInstructions, buildRewriteRepairPrompt(prompt, check.reason), stream.signal), body.html, body.mergeTags);
         }
-        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, 422, 'ai_output_invalid');
+        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, { statusCode: 422, code: 'ai_output_invalid' });
         stream.send({ type: 'done', html: check.html });
       });
     }

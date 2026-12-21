@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import {
   createDefaultTemplateContent,
   DEFAULT_TEMPLATE_DEFAULTS,
@@ -95,13 +96,13 @@ export function convertChamaileonTemplate(
   const root: unknown = typeof doc === "string" ? safeParse(doc) : doc;
 
   if (typeof root !== "object" || root === null || Array.isArray(root)) {
-    throw new Error(INVALID_MESSAGE);
+    throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
   }
 
   const document = root as ChamaileonDocument;
   const body = document.body;
   if (!body || body.type !== "body") {
-    throw new Error(WRONG_BODY_MESSAGE);
+    throw new SdkError(WRONG_BODY_MESSAGE, { code: "invalid_source" });
   }
 
   const entries: ImportReportEntry[] = [];
@@ -244,6 +245,6 @@ function safeParse(source: string): unknown {
   try {
     return JSON.parse(source);
   } catch {
-    throw new Error(INVALID_MESSAGE);
+    throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
   }
 }

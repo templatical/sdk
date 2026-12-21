@@ -25,6 +25,17 @@ describe("parseRetryAfter", () => {
 });
 
 describe("client error responses", () => {
+  it("keeps a codeless server refusal's own message", async () => {
+    const error = await errorFromResponse(
+      jsonResponse({ message: "Service under maintenance." }, 503),
+    );
+    expect(error).toMatchObject({
+      statusCode: 503,
+      message: "Service under maintenance.",
+      code: undefined,
+    });
+  });
+
   it("prefers the first validation message and keeps the remaining details", async () => {
     const error = await errorFromResponse(
       jsonResponse(

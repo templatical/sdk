@@ -237,7 +237,9 @@ it.each(["ai_provider_error", "ai_output_invalid"])(
     const model: AiModelAdapter = {
       stream() {
         calls++;
-        return rejectingStream(new SdkError("Unusable response", 502, code));
+        return rejectingStream(
+          new SdkError("Unusable response", { statusCode: 502, code: code }),
+        );
       },
     };
     await expect(translateFields({ request, model })).rejects.toMatchObject({
@@ -263,10 +265,16 @@ it("normalizes a plain model error and preserves recognized translation errors",
     statusCode: 502,
   });
   for (const error of [
-    new SdkError("Rate limited", 429, "rate_limited"),
-    new SdkError("Allowance used", 403, "limit_reached"),
-    new SdkError("Smaller batch", 413, "content_too_large"),
-    new SdkError("Translation failed", 502, "translation_failed"),
+    new SdkError("Rate limited", { statusCode: 429, code: "rate_limited" }),
+    new SdkError("Allowance used", { statusCode: 403, code: "limit_reached" }),
+    new SdkError("Smaller batch", {
+      statusCode: 413,
+      code: "content_too_large",
+    }),
+    new SdkError("Translation failed", {
+      statusCode: 502,
+      code: "translation_failed",
+    }),
     Object.assign(new Error("Provider limit"), { code: "rate_limited" }),
   ]) {
     await expect(

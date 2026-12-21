@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import {
   canonicalFontStack,
   createDefaultTemplateContent,
@@ -127,12 +128,12 @@ export function convertEasyEmailProTemplate(
   const root: unknown = typeof doc === "string" ? safeParse(doc) : doc;
 
   if (typeof root !== "object" || root === null || Array.isArray(root)) {
-    throw new Error(INVALID_MESSAGE);
+    throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
   }
 
   const unwrapped = unwrapDocument(root);
   if (unwrapped.page.type !== "page") {
-    throw new Error(INVALID_MESSAGE);
+    throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
   }
   const page = unwrapped.page as EasyEmailProPage;
   const subject = unwrapped.subject;
@@ -418,13 +419,15 @@ function hasMobileAttributes(node: unknown): boolean {
 /** Validate children and page-band content before traversal can lose or dereference entries. */
 function assertChildLists(node: EasyEmailProNode): void {
   if (node.children !== undefined) {
-    if (!Array.isArray(node.children)) throw new Error(INVALID_MESSAGE);
+    if (!Array.isArray(node.children))
+      throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
     for (const child of node.children) {
-      if (!isPlainObject(child)) throw new Error(INVALID_MESSAGE);
+      if (!isPlainObject(child))
+        throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
       if (isElement(child)) {
         assertChildLists(child);
       } else if (typeof child.text !== "string") {
-        throw new Error(INVALID_MESSAGE);
+        throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
       }
     }
   }
@@ -433,7 +436,7 @@ function assertChildLists(node: EasyEmailProNode): void {
     if (Array.isArray(content)) {
       for (const child of content) {
         if (!isPlainObject(child) || !isElement(child as EasyEmailProNode)) {
-          throw new Error(INVALID_MESSAGE);
+          throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
         }
         assertChildLists(child as EasyEmailProNode);
       }
@@ -448,7 +451,7 @@ function assertNotOss(page: EasyEmailProPage): void {
     const type = (child as EasyEmailProNode).type;
     if (typeof type !== "string") continue;
     if (OSS_CHILD_TYPES.has(type)) {
-      throw new Error(OSS_MESSAGE);
+      throw new SdkError(OSS_MESSAGE, { code: "invalid_source" });
     }
     break;
   }
@@ -473,6 +476,6 @@ function safeParse(raw: string): unknown {
   try {
     return JSON.parse(raw) as unknown;
   } catch {
-    throw new Error(INVALID_MESSAGE);
+    throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
   }
 }

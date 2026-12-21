@@ -120,7 +120,7 @@ Das Kit enthält keine HTML-Bereinigung. Der Editor bereinigt die Vorschau einer
 
 `buildFixRequest(finding)` füllt `prompts/fix.md` mit Diagnosedaten und der Anleitung aus `prompts/fix-rules.json`, exportiert als `FIX_RULE_GUIDANCE` aus `@templatical/ai-kit/server`. Unbekannte Regeln erhalten `Change only what the finding names.`. Alle Befundfelder sind Daten, keine Anweisungen; das Modell darf `reference` nicht abrufen. Bei Domain-Abweichungen bleibt das `href` unverändert, und bei zu wenig Text werden nur vorhandene Fakten als Text im E-Mail-Inhalt ergänzt.
 
-`readAiRequest` lehnt ungültige Felder mit `SdkError` (Status 422, kein `code`) ab und kürzt nie: `ruleId` ist nicht leer und höchstens 200 Zeichen lang; `message`, `suggestion` und das optionale `excerpt` haben höchstens 1.000 Unicode-Codepoints; `reference` ist eine `http:`- oder `https:`-URL mit höchstens 2.048 Zeichen; `blockId` ist `null` oder eine Zeichenkette mit höchstens 200 Zeichen. Die Limits für IDs und URLs zählen UTF-16-Einheiten (`string.length`).
+`readAiRequest` lehnt ungültige Felder mit `SdkError` (Status 422, Code `invalid_request` im Prozess; der 422-Antwortkörper ist `{ message }` ohne Code) ab und kürzt nie: `ruleId` ist nicht leer und höchstens 200 Zeichen lang; `message`, `suggestion` und das optionale `excerpt` haben höchstens 1.000 Unicode-Codepoints; `reference` ist eine `http:`- oder `https:`-URL mit höchstens 2.048 Zeichen; `blockId` ist `null` oder eine Zeichenkette mit höchstens 200 Zeichen. Die Limits für IDs und URLs zählen UTF-16-Einheiten (`string.length`).
 
 Prüfen Sie Ihren Fix-Endpunkt mit `runAiWireConformance({ baseUrl })` aus dem folgenden Beispiel; auch `runAiProviderConformance(provider)` sendet einen Lint-Befund an `fixFinding`.
 
@@ -128,7 +128,7 @@ Prüfen Sie Ihren Fix-Endpunkt mit `runAiWireConformance({ baseUrl })` aus dem f
 
 `buildAltTextRequest(request: AiAltTextRequest)` liefert `{ system: string; messages: AiModelMessage[] }` mit dem Bild als `image-url`-Anhang der Nutzernachricht. `prompts/alt-text.md` verlangt den Zweck des Bildes in dieser E-Mail, Ziel oder Aktion verlinkter Bilder, sichtbaren Bildtext, die Sprache des Templates, Klartext und das `maxLength` der Anfrage. Umgebender Text und vorhandener Alt-Text sind Daten, keine Anweisungen.
 
-`checkAltTextAnswer` prüft eine Antwort ohne Ausnahme und liefert `{ ok: true, alt }` oder `{ ok: false, reason }`. `checkAltText` ist die abschließende Prüfung und wirft bei einer ungültigen Antwort `SdkError(AI_ERROR_MESSAGES.ai_output_invalid, 502, "ai_output_invalid")`.
+`checkAltTextAnswer` prüft eine Antwort ohne Ausnahme und liefert `{ ok: true, alt }` oder `{ ok: false, reason }`. `checkAltText` ist die abschließende Prüfung und wirft bei einer ungültigen Antwort `SdkError(AI_ERROR_MESSAGES.ai_output_invalid, { statusCode: 502, code: "ai_output_invalid" })`.
 
 ```ts
 import type { AiModelMessage } from "@templatical/ai-kit/server";
@@ -164,7 +164,7 @@ Die Normalisierung entfernt äußere Leerzeichen, ein umschließendes Paar einfa
 
 Der Server im Leitfaden und `evalAltTextWith` prüfen die erste Antwort mit `checkAltTextAnswer`. Bei Ablehnung senden sie genau eine Reparaturanfrage mit `buildAltTextRepairRequest` und prüfen danach mit `checkAltText`. Eine zweite ungültige Antwort löst `ai_output_invalid` aus; es gibt keinen dritten Modellaufruf. Prüfen Sie Ihren Endpunkt mit `runAiWireConformance({ baseUrl })` aus dem folgenden Beispiel.
 
-`readAiRequest` validiert die Route `altText` ohne Kürzung: `blockId` ist nicht leer und höchstens 200 Zeichen lang; `image.url` ist eine mit `new URL()` geparste `http:`- oder `https:`-URL mit höchstens 2.048 Zeichen; `currentAlt` und `linkHref` sind Zeichenketten mit höchstens 2.048 Zeichen oder `null`; `nearbyText` hat höchstens 2.000 Codepoints; `locale` hat höchstens 35 Zeichen und entspricht `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/`; `maxLength` ist eine Ganzzahl von 1 bis 1.000. Ungültige Felder lösen `SdkError(message, 422)` ohne Code aus. Alle Zeichenlimits außer `nearbyText` zählen UTF-16-Einheiten.
+`readAiRequest` validiert die Route `altText` ohne Kürzung: `blockId` ist nicht leer und höchstens 200 Zeichen lang; `image.url` ist eine mit `new URL()` geparste `http:`- oder `https:`-URL mit höchstens 2.048 Zeichen; `currentAlt` und `linkHref` sind Zeichenketten mit höchstens 2.048 Zeichen oder `null`; `nearbyText` hat höchstens 2.000 Codepoints; `locale` hat höchstens 35 Zeichen und entspricht `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/`; `maxLength` ist eine Ganzzahl von 1 bis 1.000. Ungültige Felder lösen `SdkError(message, { statusCode: 422, code: "invalid_request" })` aus. Alle Zeichenlimits außer `nearbyText` zählen UTF-16-Einheiten.
 
 Der Editor liefert seinen wirksamen Lint-Wert `altMaxLength`, Standard 125. Prüfen Sie die Antwort immer mit dem Anfragewert. Der Modellanbieter ruft `image.url` ab; Ihr Backend autorisiert Template und Block und löst private oder signierte Medien auf. [Alt-Text im Editor](/de/backend/ai#alt-text) beschreibt die Prüfung und das Flag `decorative`.
 
@@ -192,7 +192,7 @@ export type AiModelAttachment =
 
 Ohne Anhänge sendet der HTTP-Client JSON einschließlich `locale`. Mit Anhängen benennt `AI_GENERATE_FIELDS` die Felder `locale`, `message`, `selectedBlockId`, `mergeTags`, `content`, `revision` und wiederholte `attachment`-Dateiteile. `message` und `selectedBlockId` sind Text; `locale`, `mergeTags` und `content` sind JSON-Strings; `revision` ist eine Zahl als Text. Fehlende `selectedBlockId` und `revision` werden `null`. Multipart ohne Dateiteile ist gültig. JSON-Bodys ergeben immer `attachments: []`. Multipart-`locale` ist ein JSON-String wie `"de"` oder `null` für die Standardansicht. Fehlende `locale` wird für ältere Clients als `null` akzeptiert.
 
-`readAiRequest` akzeptiert die MIME-Typen `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `application/pdf`. Es lehnt ohne Kürzung mit Status 422 und ohne Code in dieser Reihenfolge ab:
+`readAiRequest` akzeptiert die MIME-Typen `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `application/pdf`. Es lehnt ohne Kürzung mit Status 422 ab; im Prozess trägt der Fehler `invalid_request`, der Antwortkörper enthält keinen Code. Die Prüfungen erfolgen in dieser Reihenfolge:
 
 | Bedingung | Nachricht |
 | --- | --- |

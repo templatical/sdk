@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import { describe, expect, it } from "vitest";
 import { convertStripoTemplate } from "../converter";
 
@@ -35,4 +36,15 @@ describe("convertStripoTemplate", () => {
     expect(texts).toContain("Compiled Widget Copy");
     expect(texts).not.toContain("Injected Editor Stripe");
   });
+});
+
+it("codes invalid import-stripo source input", () => {
+  let refusal: unknown;
+  try {
+    convertStripoTemplate(42 as never);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(SdkError);
+  expect(refusal).toMatchObject({ code: "invalid_source" });
 });

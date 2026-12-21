@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -2155,4 +2156,15 @@ describe("partly transparent colours", () => {
     walk(content.blocks);
     expect(titles).toEqual(["#1a1a1a", "#ff0000"]);
   });
+});
+
+it("codes invalid import-html source input", () => {
+  let refusal: unknown;
+  try {
+    convertHtmlTemplate(42 as never);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(SdkError);
+  expect(refusal).toMatchObject({ code: "invalid_source" });
 });

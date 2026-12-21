@@ -867,4 +867,43 @@ unsubscribe(); // Remove listener
 
 `AiProvider`, `AiConversationProvider`, the AI requests, handlers, results, `AiChatMessage` and `AiMergeTags` form the MIT provider contract in `@templatical/types`. [AI](/backend/ai#the-contract) describes the contract; the [AI API reference](/api/ai-kit) covers the HTTP client, server kit and wire.
 
-`SdkError(message, statusCode?, code?, details?)` carries AI error codes and optional `details`. `ThrottledError` extends it with `retryAfterMs`, status 429 and code `rate_limited`. `invertOperations(content, ops)` returns a batch's guarded inverse; it lives in `@templatical/types` and is re-exported by `@templatical/core`.
+## SDK errors
+
+`new SdkError(message: string, options?: SdkErrorOptions)` is available from `@templatical/types` and as a value from `@templatical/editor`. `SdkErrorOptions` is `{ code?: SdkErrorCode; statusCode?: number; details?: Readonly<Record<string, unknown>>; cause?: unknown }`. The `code`, `statusCode` and non-empty `details` are public fields; `cause` reaches `error.cause`. Empty `details` are omitted. `SdkErrorCode` also accepts provider-defined strings.
+
+`isNotFound`, `isUnauthorized` and `isServerError` are removed. Compare `error.statusCode === 404`, `error.statusCode === 401` or `(error.statusCode ?? 0) >= 500` respectively. `ThrottledError(message, { retryAfterMs, code?, details?, cause? })` has status 429 and defaults to `rate_limited`.
+
+| Code | When thrown |
+|------|-------------|
+| `limit_reached` | A provider reports that an allowance was exhausted. |
+| `feature_unavailable` | A requested AI or translation feature is unavailable. |
+| `not_found` | A requested conversation item or resource is missing. |
+| `content_too_large` | AI or translation input exceeds a size limit. |
+| `rate_limited` | A provider asks the caller to retry later. |
+| `ai_turn_running` | An AI turn is already in progress. |
+| `ai_output_invalid` | An AI answer fails validation. |
+| `ai_provider_error` | An AI provider fails or returns an unusable answer. |
+| `unknown_locale` | A requested template language version is unavailable. |
+| `not_ready` | An operation needs a mounted editor or loaded template. |
+| `unmounted` | An operation is called after the editor instance was unmounted. |
+| `container_not_found` | The configured mount selector matches no element. |
+| `render_unavailable` | The required renderer or HTML render provider is absent. |
+| `provider_disabled` | A provider disabled the requested mutation. |
+| `invalid_config` | An init option or required host identity is malformed. |
+| `block_missing` | The AI target block is no longer present. |
+| `invalid_operation` | An edit violates an operation constraint. |
+| `translation_running` | A second translation starts during an active run. |
+| `invalid_source` | An importer receives unreadable or wrong-format input. |
+| `invalid_request` | ai-kit's `readAiRequest` refused the request; not sent over the wire. |
+| `translation_failed` | A translation provider returns an unusable result. |
+| `schema_version_unsupported` | Content was written by a newer SDK schema. |
+| `schema_version_invalid` | Content declares an invalid schema version. |
+| `invalid_template` | Template content has no readable blocks array. |
+| `block_exists` | A collaboration operation would duplicate a block. |
+| `anchor_missing` | A collaboration insertion anchor is missing. |
+| `precondition_failed` | A collaboration operation no longer matches current content. |
+| `lock_held` | Another session holds the requested lock. |
+| `locked_by_others` | An operation touches a block locked by another session. |
+| `lock_lost` | A collaboration session can no longer renew its lock. |
+
+`invertOperations(content, ops)` returns a batch's guarded inverse; it lives in `@templatical/types` and is re-exported by `@templatical/core`.

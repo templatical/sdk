@@ -55,7 +55,7 @@ Calls run sequentially. On `content_too_large` the editor halves the batch and r
 | `content_too_large` | 413 | Retry with fewer fields |
 | `translation_failed` | 502 | No valid translation result |
 
-Reject with a readable message and one of these string `code` values, for example `new SdkError("Translation is unavailable.", 502, "translation_failed")` from `@templatical/types`. The editor recognizes codes across bundles, including an integrator's own `SdkError`; it does not require the same class instance. Reject an abort with `AbortError`. The editor-local `translation_running` rejects a second run while one is active; it is not a `TranslationErrorCode` or a wire route error. Malformed requests to the kit return 422 `{ message }` without a code.
+Reject with a readable message and one of these string `code` values, for example `new SdkError("Translation is unavailable.", { statusCode: 502, code: "translation_failed" })` from `@templatical/types`. The editor recognizes codes across bundles, including an integrator's own `SdkError`; it does not require the same class instance. Reject an abort with `AbortError`. The editor-local `translation_running` rejects a second run while one is active; it is not a `TranslationErrorCode` or a wire route error. Malformed requests to the kit return 422 `{ message }`.
 
 ## HTTP wire
 

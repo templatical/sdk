@@ -122,7 +122,10 @@ export class CollaborationConflict extends SdkError {
       holders?: BlockLockHolder[];
     },
   ) {
-    super(message, details.status ?? defaultStatus(details.code), details.code);
+    super(message, {
+      statusCode: details.status ?? defaultStatus(details.code),
+      code: details.code,
+    });
     this.name = "CollaborationConflict";
     if (details.opIndex !== undefined) this.opIndex = details.opIndex;
     if (details.holder !== undefined) this.holder = details.holder;

@@ -56,8 +56,11 @@ export function aiJsonResponse(body: unknown, status = 200): Response {
 export function aiErrorResponse(error: unknown): Response {
   if (!(error instanceof SdkError))
     return aiJsonResponse({ ...PROVIDER_ERROR }, 502);
-  // A validation failure (`readAiRequest`'s 422) has no code, as Laravel's has none.
-  const code = typeof error.code === "string" ? error.code : undefined;
+  // Request validation has an in-process code; its 422 wire body keeps `{ message }`.
+  const code =
+    typeof error.code === "string" && error.code !== "invalid_request"
+      ? error.code
+      : undefined;
   const status =
     error.statusCode ??
     (code !== undefined ? AI_ERROR_STATUS[code] : undefined) ??

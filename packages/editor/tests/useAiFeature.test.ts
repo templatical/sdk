@@ -639,11 +639,10 @@ describe("useAiFeature without collaboration", () => {
   it("drops a turn that failed before changing anything and gives the prompt back (D15)", async () => {
     const { ai, onError } = await openLocal({
       chat: vi.fn(async () => {
-        throw new SdkError(
-          "AI is unavailable right now. Try again later.",
-          502,
-          "ai_provider_error",
-        );
+        throw new SdkError("AI is unavailable right now. Try again later.", {
+          statusCode: 502,
+          code: "ai_provider_error",
+        });
       }),
     });
 
@@ -658,11 +657,10 @@ describe("useAiFeature without collaboration", () => {
     const { ai } = await openLocal({
       chat: vi.fn(async (_request, on: AiTurnHandlers) => {
         await on.onOperations(greet);
-        throw new SdkError(
-          "Too many AI requests. Try again in a moment.",
-          429,
-          "rate_limited",
-        );
+        throw new SdkError("Too many AI requests. Try again in a moment.", {
+          statusCode: 429,
+          code: "rate_limited",
+        });
       }),
     });
 
@@ -1579,7 +1577,10 @@ describe("useAiFeature fix round 1", () => {
 
   it("reconciles partial failures to their persisted id without losing the error (R6)", async () => {
     let persisted = false;
-    const error = new SdkError("Try later", 429, "rate_limited");
+    const error = new SdkError("Try later", {
+      statusCode: 429,
+      code: "rate_limited",
+    });
     const undo = vi.fn(async () => ({
       operations: [
         { op: "updateBlock", blockId: "t1", set: { content: "<p>Hi</p>" } },
@@ -1638,8 +1639,14 @@ describe("useAiFeature fix round 1", () => {
 
   it("keeps earlier failed recovery metadata when another partial turn refreshes history (R6)", async () => {
     const persisted: AiChatMessage[] = [];
-    const firstError = new SdkError("First failure", 429, "rate_limited");
-    const secondError = new SdkError("Second failure", 429, "rate_limited");
+    const firstError = new SdkError("First failure", {
+      statusCode: 429,
+      code: "rate_limited",
+    });
+    const secondError = new SdkError("Second failure", {
+      statusCode: 429,
+      code: "rate_limited",
+    });
     const { ai } = await openAiSession({
       chat: async (_request, on) => {
         const first = persisted.length === 0;
@@ -2013,7 +2020,10 @@ describe("useAiFeature fix round 2", () => {
             operationCount: 1,
           });
           persisted = true;
-          throw new SdkError("Partial failure", 502, "ai_provider_error");
+          throw new SdkError("Partial failure", {
+            statusCode: 502,
+            code: "ai_provider_error",
+          });
         },
         conversation: {
           settleReplay: async () => {},
@@ -2050,8 +2060,14 @@ describe("useAiFeature fix round 2", () => {
     let turnNumber = 0;
     let rejected = false;
     const errors = [
-      new SdkError("First failure", 502, "ai_provider_error"),
-      new SdkError("Second failure", 502, "ai_provider_error"),
+      new SdkError("First failure", {
+        statusCode: 502,
+        code: "ai_provider_error",
+      }),
+      new SdkError("Second failure", {
+        statusCode: 502,
+        code: "ai_provider_error",
+      }),
     ];
     const { ai } = await openLocal(
       {
@@ -2112,7 +2128,10 @@ describe("useAiFeature fix round 2", () => {
       }
       return [messageWithBatch("recovered-on-reopen", "retry-batch")];
     });
-    const error = new SdkError("Partial failure", 502, "ai_provider_error");
+    const error = new SdkError("Partial failure", {
+      statusCode: 502,
+      code: "ai_provider_error",
+    });
     const { ai } = await openLocal(
       {
         chat: async (_request, on) => {
@@ -2255,7 +2274,10 @@ describe("useAiFeature fix round 2", () => {
       chat: async (_request, on) => {
         await on.onOperations(greet);
         persisted = true;
-        throw new SdkError("Local partial failure", 502, "ai_provider_error");
+        throw new SdkError("Local partial failure", {
+          statusCode: 502,
+          code: "ai_provider_error",
+        });
       },
       conversation: {
         settleReplay: async () => {},
@@ -2369,7 +2391,10 @@ describe("useAiFeature fix round 3", () => {
       if (request.templateId === "tpl-1") {
         on.onApplied({ batchId: "a-batch", revision: 2, operationCount: 1 });
         partial = true;
-        throw new SdkError("A partially failed", 502, "ai_provider_error");
+        throw new SdkError("A partially failed", {
+          statusCode: 502,
+          code: "ai_provider_error",
+        });
       }
       await on.onOperations(greet);
       return { messageId: "b-new", text: "B reply" };
@@ -2422,7 +2447,10 @@ describe("useAiFeature fix round 3", () => {
       chat: async (_request, on) => {
         await on.onOperations(greet);
         partial = true;
-        throw new SdkError("Unresolved A failure", 502, "ai_provider_error");
+        throw new SdkError("Unresolved A failure", {
+          statusCode: 502,
+          code: "ai_provider_error",
+        });
       },
       conversation: {
         settleReplay: async () => {},
@@ -3234,7 +3262,10 @@ describe("useAiFeature alt text", () => {
     },
   );
   it("reports draft failures through onError", async () => {
-    const error = new SdkError("Unavailable", 502, "ai_provider_error");
+    const error = new SdkError("Unavailable", {
+      statusCode: 502,
+      code: "ai_provider_error",
+    });
     const { ai, editor, onError } = await openLocal({
       altText: async () => {
         throw error;
@@ -3313,7 +3344,11 @@ describe("chat attachments and import queue", () => {
     let failed = true;
     const { ai } = await openLocal({
       chat: async () => {
-        if (failed) throw new SdkError("offline", 502, "ai_provider_error");
+        if (failed)
+          throw new SdkError("offline", {
+            statusCode: 502,
+            code: "ai_provider_error",
+          });
         return { text: "Done", messageId: null };
       },
       chatAttachments: true,

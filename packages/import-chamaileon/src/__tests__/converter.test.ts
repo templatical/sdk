@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 /// <reference types="node" />
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -724,4 +725,15 @@ describe("convertChamaileonTemplate corpus smoke", () => {
       expect(hero?.borderRadius).toBe(5);
     },
   );
+});
+
+it("codes invalid import-chamaileon source input", () => {
+  let refusal: unknown;
+  try {
+    convertChamaileonTemplate({} as never);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(SdkError);
+  expect(refusal).toMatchObject({ code: "invalid_source" });
 });

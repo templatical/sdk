@@ -118,7 +118,7 @@ describe("useCollaboration when things go wrong", () => {
       async (status) => {
         const a = await openClient(server, "Ada");
         const submit = vi.spyOn(a.provider, "submit");
-        const failure = new SdkError("Try again.", status);
+        const failure = new SdkError("Try again.", { statusCode: status });
         server.failNextSubmit = failure;
 
         a.editor.removeBlock("d1");
@@ -183,7 +183,7 @@ describe("useCollaboration when things go wrong", () => {
     it("drops a batch refused with a status that isn't worth retrying, reports it and re-syncs", async () => {
       const a = await openClient(server, "Ada");
       const operationsAfter = vi.spyOn(a.provider, "operationsAfter");
-      const forbidden = new SdkError("Read-only.", 403);
+      const forbidden = new SdkError("Read-only.", { statusCode: 403 });
       server.failNextSubmit = forbidden;
 
       a.editor.removeBlock("d1");

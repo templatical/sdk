@@ -324,11 +324,9 @@ describe("createHttpAiProvider: turns", () => {
         ),
       ),
     );
-    const refusal = new SdkError(
-      "Needs a templates provider.",
-      undefined,
-      "ai_provider_error",
-    );
+    const refusal = new SdkError("Needs a templates provider.", {
+      code: "ai_provider_error",
+    });
     const turn = (provider().chat as Function)(
       chat,
       handlers({

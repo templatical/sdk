@@ -2181,22 +2181,28 @@ export function scanSyntaxMatches(text: string, syntax: SyntaxPreset, kind: "val
 
 // @public (undocumented)
 export class SdkError extends Error {
-    constructor(message: string, statusCode?: number | undefined, code?: SdkErrorCode | undefined, details?: Readonly<Record<string, unknown>>);
+    constructor(message: string, options?: SdkErrorOptions);
     // (undocumented)
-    readonly code?: SdkErrorCode | undefined;
+    readonly code?: SdkErrorCode;
     readonly details?: Readonly<Record<string, unknown>>;
     // (undocumented)
-    get isNotFound(): boolean;
-    // (undocumented)
-    get isServerError(): boolean;
-    // (undocumented)
-    get isUnauthorized(): boolean;
-    // (undocumented)
-    readonly statusCode?: number | undefined;
+    readonly statusCode?: number;
 }
 
 // @public
-export type SdkErrorCode = "limit_reached" | "feature_unavailable" | "not_found" | "content_too_large" | "rate_limited" | "ai_turn_running" | "ai_output_invalid" | "ai_provider_error" | "unknown_locale" | (string & {});
+export type SdkErrorCode = "limit_reached" | "feature_unavailable" | "not_found" | "content_too_large" | "rate_limited" | "ai_turn_running" | "ai_output_invalid" | "ai_provider_error" | "unknown_locale" | "not_ready" | "unmounted" | "container_not_found" | "render_unavailable" | "provider_disabled" | "invalid_config" | "block_missing" | "invalid_operation" | "translation_running" | "invalid_source" | "invalid_request" | "translation_failed" | "schema_version_unsupported" | "schema_version_invalid" | "invalid_template" | "block_exists" | "anchor_missing" | "precondition_failed" | "lock_held" | "locked_by_others" | "lock_lost" | (string & {});
+
+// @public (undocumented)
+export interface SdkErrorOptions {
+    // (undocumented)
+    cause?: unknown;
+    // (undocumented)
+    code?: SdkErrorCode;
+    // (undocumented)
+    details?: Readonly<Record<string, unknown>>;
+    // (undocumented)
+    statusCode?: number;
+}
 
 // @public (undocumented)
 export const SECTION_BLOCK_DEFAULTS: BlockDefaultsFor<SectionBlock>;
@@ -2652,7 +2658,9 @@ export interface ThemeOverrides {
 
 // @public
 export class ThrottledError extends SdkError {
-    constructor(message: string, retryAfterMs: number, code?: SdkErrorCode, details?: Readonly<Record<string, unknown>>);
+    constructor(message: string, options: SdkErrorOptions & {
+        retryAfterMs: number;
+    });
     // (undocumented)
     readonly retryAfterMs: number;
 }

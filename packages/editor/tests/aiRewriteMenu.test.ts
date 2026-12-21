@@ -257,7 +257,7 @@ describe("AiRewriteMenu (D22)", () => {
 
   it("says a refusal in words", async () => {
     answer = async () => {
-      throw new SdkError("x", 422, "ai_output_invalid");
+      throw new SdkError("x", { statusCode: 422, code: "ai_output_invalid" });
     };
     const { wrapper } = await mountMenu();
     await wrapper
@@ -423,7 +423,10 @@ describe("AiRewriteMenu validation and cancellation regressions", () => {
     const { wrapper, requests } = await mountRestartedRewrite();
 
     requests[0].reject(
-      new SdkError("Old request failed", 422, "ai_output_invalid"),
+      new SdkError("Old request failed", {
+        statusCode: 422,
+        code: "ai_output_invalid",
+      }),
     );
     await flushPromises();
 

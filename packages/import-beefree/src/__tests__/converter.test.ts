@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import { elementIdIssues } from "@templatical/types";
 import { describe, it, expect } from "vitest";
 import type {
@@ -5507,4 +5508,15 @@ describe("module mobileStyle", () => {
       "Mobile styles dropped (font-size: 9px)",
     );
   });
+});
+
+it("codes invalid import-beefree source input", () => {
+  let refusal: unknown;
+  try {
+    convertBeeFreeTemplate({} as never);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(SdkError);
+  expect(refusal).toMatchObject({ code: "invalid_source" });
 });

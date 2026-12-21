@@ -60,7 +60,7 @@ const MERGE_TAG_SYNTAXES = [
 ];
 
 function invalid(message: string): never {
-  throw new SdkError(message, 422);
+  throw new SdkError(message, { statusCode: 422, code: "invalid_request" });
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -81,11 +81,10 @@ function content(value: unknown): TemplateContent {
     new TextEncoder().encode(JSON.stringify(value)).length >
     AI_LIMITS.contentMaxBytes
   )
-    throw new SdkError(
-      AI_ERROR_MESSAGES.content_too_large,
-      413,
-      "content_too_large",
-    );
+    throw new SdkError(AI_ERROR_MESSAGES.content_too_large, {
+      statusCode: 413,
+      code: "content_too_large",
+    });
   return value as unknown as TemplateContent;
 }
 
@@ -179,7 +178,8 @@ function finding(value: unknown): AiFixFinding {
 
 /**
  * The wire's request, parsed and checked against `AI_LIMITS`; `null` when the
- * request is no route of the wire. Field validation throws `SdkError(message, 422)`;
+ * request is no route of the wire. Field validation throws
+ * `SdkError(message, { statusCode: 422, code: "invalid_request" })`;
  * oversized content throws `content_too_large` (413).
  */
 export async function readAiRequest(
@@ -455,11 +455,10 @@ export function checkTranslationRequest(value: unknown): TranslationRequest {
   if (!Array.isArray(value.fields) || value.fields.length === 0)
     invalid("fields must be a non-empty array.");
   if (value.fields.length > AI_LIMITS.translationMaxFields)
-    throw new SdkError(
-      AI_ERROR_MESSAGES.content_too_large,
-      413,
-      "content_too_large",
-    );
+    throw new SdkError(AI_ERROR_MESSAGES.content_too_large, {
+      statusCode: 413,
+      code: "content_too_large",
+    });
   const ids = new Set<string>();
   let chars = 0;
   for (const field of value.fields) {
@@ -478,11 +477,10 @@ export function checkTranslationRequest(value: unknown): TranslationRequest {
     chars += field.text.length;
   }
   if (chars > AI_LIMITS.translationMaxChars)
-    throw new SdkError(
-      AI_ERROR_MESSAGES.content_too_large,
-      413,
-      "content_too_large",
-    );
+    throw new SdkError(AI_ERROR_MESSAGES.content_too_large, {
+      statusCode: 413,
+      code: "content_too_large",
+    });
   return value as unknown as TranslationRequest;
 }
 

@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import {
   defaultLocaleOption,
   localeTag,
@@ -1040,8 +1041,9 @@ export function convertBeeFreeTemplate(
 ): ImportResult {
   // Validate structure
   if (!template?.page?.rows) {
-    throw new Error(
+    throw new SdkError(
       "Invalid Beefree template: missing page.rows. Ensure you are passing a valid Beefree JSON export.",
+      { code: "invalid_source" },
     );
   }
 

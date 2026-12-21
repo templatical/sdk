@@ -610,11 +610,10 @@ export function useAiFeature(options: UseAiFeatureOptions): UseAiFeatureReturn {
       new TextEncoder().encode(JSON.stringify(content)).length >
       AI_CONTENT_MAX_BYTES
     )
-      throw new SdkError(
-        "This template is too large for AI.",
-        413,
-        "content_too_large",
-      );
+      throw new SdkError("This template is too large for AI.", {
+        statusCode: 413,
+        code: "content_too_large",
+      });
     return {
       templateId: id,
       locale,
@@ -919,11 +918,10 @@ export function useAiFeature(options: UseAiFeatureOptions): UseAiFeatureReturn {
             if (!isCurrent(scope))
               throw new DOMException("The template changed.", "AbortError");
             if (!collaboration && !options.reload) {
-              refusal ??= new SdkError(
-                AI_MISSING_PROVIDER_MESSAGE,
-                502,
-                "ai_provider_error",
-              );
+              refusal ??= new SdkError(AI_MISSING_PROVIDER_MESSAGE, {
+                statusCode: 502,
+                code: "ai_provider_error",
+              });
               throw refusal;
             }
             record.serverApplied = true;
@@ -1119,8 +1117,7 @@ export function useAiFeature(options: UseAiFeatureOptions): UseAiFeatureReturn {
             if (typeof remote !== "function") {
               throw new SdkError(
                 `This AI backend does not support ${direction}.`,
-                403,
-                "feature_unavailable",
+                { statusCode: 403, code: "feature_unavailable" },
               );
             }
             if (item.undone !== (direction === "redo")) return;
@@ -1181,11 +1178,10 @@ export function useAiFeature(options: UseAiFeatureOptions): UseAiFeatureReturn {
               if (collaboration) followRevision(answer.applied.revision, scope);
               else if (options.reload) await reloadCurrent(job, true);
               else
-                throw new SdkError(
-                  AI_MISSING_PROVIDER_MESSAGE,
-                  502,
-                  "ai_provider_error",
-                );
+                throw new SdkError(AI_MISSING_PROVIDER_MESSAGE, {
+                  statusCode: 502,
+                  code: "ai_provider_error",
+                });
               return;
             }
           } else {
@@ -1553,21 +1549,19 @@ export function useAiFeature(options: UseAiFeatureOptions): UseAiFeatureReturn {
     try {
       signal?.throwIfAborted();
       if (!scope || typeof altText !== "function")
-        throw new SdkError(
-          "This AI feature isn't available.",
-          403,
-          "feature_unavailable",
-        );
+        throw new SdkError("This AI feature isn't available.", {
+          statusCode: 403,
+          code: "feature_unavailable",
+        });
       const raw = toRaw(editor.content.value);
       const locale = editor.activeLocale?.value ?? null;
       const content = resolveLocale(raw, locale ?? defaultLocaleOf(raw));
       const context = aiImageContext(content, blockId);
       if (!context)
-        throw new SdkError(
-          "The image is no longer available.",
-          409,
-          "block_missing",
-        );
+        throw new SdkError("The image is no longer available.", {
+          statusCode: 409,
+          code: "block_missing",
+        });
       signal?.addEventListener("abort", abort, { once: true });
       scope.lifetime.signal.addEventListener("abort", abandonDraft, {
         once: true,

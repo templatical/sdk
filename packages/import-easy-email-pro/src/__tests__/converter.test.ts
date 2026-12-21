@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 /// <reference types="node" />
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -1692,4 +1693,15 @@ describe.skipIf(!existsSync(corpus))("corpus template1", () => {
     expect(content.blocks.some((b) => b.type === "countdown")).toBe(false);
     expect(content.blocks.length).toBeGreaterThan(0);
   });
+});
+
+it("codes invalid import-easy-email-pro source input", () => {
+  let refusal: unknown;
+  try {
+    convertEasyEmailProTemplate({} as never);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(SdkError);
+  expect(refusal).toMatchObject({ code: "invalid_source" });
 });

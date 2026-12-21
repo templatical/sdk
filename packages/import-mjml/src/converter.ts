@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import { load } from "cheerio";
 import type { Cheerio } from "cheerio";
 import type { Element } from "domhandler";
@@ -125,13 +126,15 @@ export function convertMjmlTemplate(
   options: ConvertMjmlOptions = {},
 ): ImportResult {
   if (typeof mjml !== "string") {
-    throw new Error(
+    throw new SdkError(
       "Invalid MJML template: expected a string. Pass the raw MJML source as a string.",
+      { code: "invalid_source" },
     );
   }
   if (mjml.trim().length === 0) {
-    throw new Error(
+    throw new SdkError(
       "Invalid MJML template: input is empty. Pass the raw MJML source of an email.",
+      { code: "invalid_source" },
     );
   }
 

@@ -136,6 +136,7 @@ export function useComments(options: UseCommentsOptions): UseCommentsReturn {
     if (!templateId) {
       throw new SdkError(
         `[Templatical] Comments: ${action} needs a template. Call create() or load() first.`,
+        { code: "not_ready" },
       );
     }
     return templateId;
@@ -146,6 +147,7 @@ export function useComments(options: UseCommentsOptions): UseCommentsReturn {
     if (!user) {
       throw new SdkError(
         `[Templatical] Comments: ${action} needs to know who is commenting. Pass init({ user: { id, name } }) — an unattributed comment is not written.`,
+        { code: "invalid_config" },
       );
     }
     return user;
@@ -154,6 +156,7 @@ export function useComments(options: UseCommentsOptions): UseCommentsReturn {
   function refuse(action: string): never {
     throw new SdkError(
       `[Templatical] Comments: ${action} is disabled by the provider. Check the capability before calling — the editor's own UI hides the action.`,
+      { code: "provider_disabled" },
     );
   }
 

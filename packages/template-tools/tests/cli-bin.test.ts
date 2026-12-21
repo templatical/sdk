@@ -136,7 +136,9 @@ describe("isEntryPoint", () => {
 
 describe("exitCodeForError", () => {
   it("maps an unknown locale to exit 1 with its code on stderr", () => {
-    const err = new SdkError('Unknown locale "xx".', undefined, "unknown_locale");
+    const err = new SdkError('Unknown locale "xx".', {
+      code: "unknown_locale",
+    });
     expect(exitCodeForError(err)).toBe(1);
     expect(stderr.join("")).toBe('unknown_locale: Unknown locale "xx".\n');
   });
@@ -167,7 +169,7 @@ describe("exitCodeForError", () => {
   });
 
   it("reports another SdkError code as an unexpected error", () => {
-    const err = new SdkError("Nope.", 409, "lock_held");
+    const err = new SdkError("Nope.", { statusCode: 409, code: "lock_held" });
     expect(exitCodeForError(err)).toBe(2);
     expect(stderr.join("")).toBe("Unexpected error: Nope.\n");
   });

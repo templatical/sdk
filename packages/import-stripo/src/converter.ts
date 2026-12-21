@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import { load, type CheerioAPI } from "cheerio";
 import { convertHtmlTemplate } from "@templatical/import-html";
 import type { ImportReport, ImportResult } from "@templatical/import-html";
@@ -124,13 +125,15 @@ export function convertStripoTemplate(
   options?: ConvertStripoOptions,
 ): ImportResult {
   if (typeof html !== "string") {
-    throw new Error(
+    throw new SdkError(
       "Invalid Stripo template: expected a string. Pass the HTML source as a string.",
+      { code: "invalid_source" },
     );
   }
   if (html.trim().length === 0) {
-    throw new Error(
+    throw new SdkError(
       "Invalid Stripo template: input is empty. Pass the HTML source of a Stripo email.",
+      { code: "invalid_source" },
     );
   }
 
