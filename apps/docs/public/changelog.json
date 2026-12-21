@@ -18,8 +18,26 @@
     "@templatical/template-tools",
     "@templatical/types"
   ],
-  "latest": "0.67.5",
+  "latest": "0.67.6",
   "versions": [
+    {
+      "version": "0.67.6",
+      "date": "2026-12-21",
+      "changes": [
+        {
+          "hash": "6d7004b",
+          "level": "patch",
+          "title": "The Beefree, Chamaileon, Topol and Unlayer importers now refuse an export with a `null` or non-object row, column, block or list item, instead of crashing with a `TypeError` or silently dropping the entry. Chamaileon and Topol throw their usual invalid-template error; Beefree and Unlayer throw a new error that names the malformed entry.",
+          "body": "",
+          "packages": [
+            "@templatical/import-beefree",
+            "@templatical/import-chamaileon",
+            "@templatical/import-topol",
+            "@templatical/import-unlayer"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.67.5",
       "date": "2026-12-19",
