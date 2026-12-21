@@ -54,7 +54,7 @@ export function deepEqual(a: unknown, b: unknown): boolean;
 export const DEFAULT_PORT = 4747;
 
 // @public (undocumented)
-export const EDITOR_VERSION = "0.65.2";
+export const EDITOR_VERSION: string;
 
 // @public
 export type FetchSummary = {

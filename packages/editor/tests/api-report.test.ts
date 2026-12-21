@@ -93,6 +93,24 @@ describe("the committed reports match the packages' exports", () => {
     expect(committed).toEqual(expected);
   });
 
+  it("contains no release version, so a version bump leaves the reports unchanged", () => {
+    // The packages are one fixed group, so the editor's version is everyone's.
+    const version = manifestOf("editor") as Manifest & { version: string };
+    const quoted = `"${version.version}"`;
+    const offenders = packageDirs.flatMap((dir) => {
+      const etc = join(packagesDir, dir, "etc");
+      if (!existsSync(etc)) return [];
+      return readdirSync(etc)
+        .filter(
+          (file) =>
+            file.endsWith(".api.md") &&
+            readFileSync(join(etc, file), "utf8").includes(quoted),
+        )
+        .map((file) => `${dir}/etc/${file}`);
+    });
+    expect(offenders).toEqual([]);
+  });
+
   it("keeps the reports out of the published tarballs", () => {
     for (const dir of packageDirs) {
       const manifest = manifestOf(dir);
