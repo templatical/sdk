@@ -46,6 +46,8 @@
   "packageManager": "pnpm@12.27.0+sha512.49a274cf0cd4b3674b4f03c089f686cd7437083d35f4393146f9262c1b3bb7cede18743b849b4d28c48b693952597e8f59da02115c53142b691e38e852088d05",
   "private": true,
   "scripts": {
+    "api:check": "node packages/editor/scripts/api-report.mjs",
+    "api:update": "node packages/editor/scripts/api-report.mjs --update",
     "build": "pnpm --filter @templatical/types run build && pnpm --filter @templatical/core --filter @templatical/ai-kit --filter @templatical/renderer --filter @templatical/import-beefree --filter @templatical/import-unlayer --filter @templatical/import-html --filter @templatical/import-mjml --filter @templatical/import-topol --filter @templatical/import-stripo --filter @templatical/import-chamaileon --filter @templatical/import-easy-email-pro run build && pnpm --filter @templatical/media-library run build:all && pnpm --filter @templatical/quality run build && pnpm --filter @templatical/template-tools run build && pnpm --filter @templatical/editor run build:all",
     "build:all-sdk": "pnpm run build:email-editor && pnpm run build:media-library",
     "build:email-editor": "pnpm --filter @templatical/editor run build:cdn",

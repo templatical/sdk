@@ -7,7 +7,7 @@ import {
 import { AI_ERROR_MESSAGES, AI_ERROR_STATUS, type AiErrorEvent } from "../wire";
 
 /** Shown when the editor refused an `operations` event (§4). */
-export const AI_TEMPLATE_CHANGED_MESSAGE =
+export const AI_TEMPLATE_CHANGED_MESSAGE: string =
   "The template changed while the AI was working.";
 
 const CONFLICT_CODES: ReadonlySet<string> = new Set([

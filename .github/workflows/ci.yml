@@ -93,6 +93,11 @@ jobs:
         uses: ./.github/actions/setup
       - if: env.IS_VP != 'true'
         run: pnpm run build
+      # Public API guard: every typed package entry has a committed api-extractor
+      # report under packages/*/etc/. A difference fails with the diff and the
+      # command to accept it (`pnpm run api:update`). See packages/editor/scripts/api-report.mjs.
+      - if: env.IS_VP != 'true'
+        run: pnpm run api:check
       # Docs are otherwise never built in CI, and Renovate auto-merges
       # devDependency bumps (including vitepress prerelease updates) — this is
       # the only gate against a docs-breaking upgrade landing unnoticed.
