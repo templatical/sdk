@@ -49,6 +49,57 @@ interface ResolvedColumns {
   columnWidths?: number[];
 }
 
+const INVALID_TEMPLATE_MESSAGE =
+  "Invalid Unlayer template: missing body.rows. Ensure you are passing a valid Unlayer JSON design (the output of editor.saveDesign).";
+const MALFORMED_NODE_MESSAGE =
+  "Invalid Unlayer template: a row, column, content or item list entry in body is null or not an object. Ensure you are passing a valid Unlayer JSON design (the output of editor.saveDesign).";
+
+function isNode(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function assertObjectList(value: unknown): void {
+  if (!Array.isArray(value)) return;
+  for (const item of value) {
+    if (!isNode(item)) throw new Error(MALFORMED_NODE_MESSAGE);
+  }
+}
+
+function assertContentLists(values: unknown): void {
+  if (!isNode(values)) return;
+  const menu = values.menu;
+  if (isNode(menu)) assertObjectList(menu.items);
+  const icons = values.icons;
+  if (isNode(icons)) assertObjectList(icons.icons);
+  const languages = values._languages;
+  if (isNode(languages)) {
+    for (const translation of Object.values(languages)) {
+      if (!isNode(translation)) continue;
+      const translatedMenu = translation.menu;
+      if (isNode(translatedMenu)) assertObjectList(translatedMenu.items);
+    }
+  }
+}
+
+/** Validate node lists before settings, warnings and conversions walk them. */
+function assertRowLists(body: UnlayerTemplate["body"]): void {
+  for (const rows of [body.headers, body.rows, body.footers]) {
+    assertObjectList(rows);
+    if (!Array.isArray(rows)) continue;
+    for (const row of rows) {
+      assertObjectList(row.columns);
+      if (!Array.isArray(row.columns)) continue;
+      for (const column of row.columns) {
+        assertObjectList(column.contents);
+        if (!Array.isArray(column.contents)) continue;
+        for (const content of column.contents) {
+          assertContentLists(content.values);
+        }
+      }
+    }
+  }
+}
+
 /** The two-, three- and four-column presets, in the order a match is tried. */
 const PRESETS: readonly ColumnLayout[] = [
   "2",
@@ -464,10 +515,9 @@ export function convertUnlayerTemplate(
   options: ConvertUnlayerOptions = {},
 ): ImportResult {
   if (!template?.body?.rows) {
-    throw new Error(
-      "Invalid Unlayer template: missing body.rows. Ensure you are passing a valid Unlayer JSON design (the output of editor.saveDesign).",
-    );
+    throw new Error(INVALID_TEMPLATE_MESSAGE);
   }
+  assertRowLists(template.body);
 
   const entries: ImportReportEntry[] = [];
   const warnings: string[] = [];
