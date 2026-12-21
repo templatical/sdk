@@ -9,8 +9,8 @@
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
     "@microsoft/api-extractor": "^7.61.1",
-    "@playwright/mcp": "^0.0.87",
-    "@playwright/test": "^1.66.0",
+    "@playwright/mcp": "^0.0.88",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@templatical/editor": "workspace:*",
     "@templatical/import-beefree": "workspace:*",
