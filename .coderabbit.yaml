@@ -150,6 +150,11 @@ reviews:
         - Read the diff as the PR's public API change. An added line is a new API. A removed or changed line (a renamed export, a narrowed type, a newly required field or parameter) is breaking: the PR needs a changeset that starts `Breaking changes:` and names the replacement, bumping `major` on the `v1` branch and from 1.0, `minor` on `main` before 1.0.
         - A report change with no source change in the PR, or a source change to a public type with no report change, means the reports were not regenerated.
 
+    - path: "packages/*/etc/*.surface.json"
+      instructions: |
+        - Snapshots of public surfaces the API reports can't see, regenerated with `pnpm run api:update`: the `--tpl-user-*` theme tokens (editor, media-library), every quality rule id with its default severity, and each CLI command's `--json` shape and exit code (template-tools).
+        - An added entry is an addition. A removed or renamed token, rule id or JSON field, a changed exit code, or a rule's severity raised is breaking and needs a changeset that starts `Breaking changes:`, bumping `major` on `v1` and from 1.0. A new rule ships at `warning` or `info`; one at `error` in a minor breaks integrators' CI.
+
     - path: ".changeset/*.md"
       instructions: |
         - Bump levels are honest: `patch` for fixes, `minor` for features and for any breaking change before 1.0. A PR into the `v1` branch is part of the 1.0 release: its breaking changes bump `major`.
