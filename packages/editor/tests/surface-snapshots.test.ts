@@ -61,6 +61,11 @@ it("reads the full name of any valid custom property", () => {
       ".a { color: var(--tpl-user-Foo); x: var(--tpl-user-foo_bar); y: var(--tpl-user-a-); }",
     ),
   ).toEqual(["--tpl-user-Foo", "--tpl-user-a-", "--tpl-user-foo_bar"]);
+  expect(
+    themeTokens(
+      ".a { x: var(--tpl-user-café); y: var(--tpl-user-a\\:b, red); }",
+    ),
+  ).toEqual(["--tpl-user-a\\:b", "--tpl-user-café"]);
 });
 
 describe("jsonShape", () => {
@@ -207,6 +212,9 @@ describe("run() against isolated snapshots", () => {
     expect(statSync(path).mtimeMs).toBe(before);
     expect(errors.join("\n")).toContain('-{"value":false}');
     expect(errors.join("\n")).toContain('+{"value":true}');
+    expect(errors.join("\n")).toContain(
+      "A removed token, rule or field, a changed field type or exit code, or a raised rule severity is breaking and needs a major changeset; an addition or a lowered severity is not.",
+    );
   });
 
   it("fails a missing snapshot in check mode", async () => {

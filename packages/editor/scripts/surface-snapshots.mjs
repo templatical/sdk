@@ -33,7 +33,9 @@ export function themeTokens(css) {
   const names = new Set();
   for (const match of css
     .replaceAll(/\/\*[\s\S]*?\*\//g, "")
-    .matchAll(/var\(\s*(--tpl-user-[\w-]+)/g))
+    // A CSS name character: ASCII word or hyphen, any non-ASCII code point,
+    // or an escape (`\` and the next character), so names are read whole.
+    .matchAll(/var\(\s*(--tpl-user-(?:[\w-]|[^\x00-\x7F]|\\[\s\S])+)/gu))
     names.add(match[1]);
   return [...names].sort();
 }
