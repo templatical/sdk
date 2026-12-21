@@ -218,6 +218,31 @@ describe("convertChamaileonTemplate input guards", () => {
     ).toThrow(WRONG_BODY_MESSAGE);
   });
 
+  it("rejects a non-array body.children as invalid source", () => {
+    let refusal: unknown;
+    try {
+      convertChamaileonTemplate('{"body":{"type":"body","children":{}}}');
+    } catch (error) {
+      refusal = error;
+    }
+    expect(refusal).toBeInstanceOf(SdkError);
+    expect(refusal).toMatchObject({
+      code: "invalid_source",
+      message:
+        "Invalid Chamaileon template: expected body.children to be an array.",
+    });
+  });
+
+  it("accepts an absent body.children", () => {
+    const { content, report } = convertChamaileonTemplate({
+      body: { type: "body" },
+    });
+    expect(content.blocks).toEqual([]);
+    expect(report.warnings).toEqual([
+      "No convertible content was found in the Chamaileon document. Check that body.children holds at least one fullwidth.",
+    ]);
+  });
+
   it("accepts a JSON string and parses it", () => {
     const { content } = convertChamaileonTemplate(JSON.stringify(EMPTY_DOC));
     expect(content.blocks).toEqual([]);

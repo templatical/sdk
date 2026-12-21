@@ -1040,7 +1040,7 @@ export function convertBeeFreeTemplate(
   options: ConvertBeeFreeOptions = {},
 ): ImportResult {
   // Validate structure
-  if (!template?.page?.rows) {
+  if (!Array.isArray(template?.page?.rows)) {
     throw new SdkError(
       "Invalid Beefree template: missing page.rows. Ensure you are passing a valid Beefree JSON export.",
       { code: "invalid_source" },

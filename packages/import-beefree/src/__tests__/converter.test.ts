@@ -23,6 +23,21 @@ describe("convertBeeFreeTemplate", () => {
     ).toThrow("missing page.rows");
   });
 
+  it("rejects a non-array page.rows as invalid source", () => {
+    let refusal: unknown;
+    try {
+      convertBeeFreeTemplate({ page: { rows: {} } } as never);
+    } catch (error) {
+      refusal = error;
+    }
+    expect(refusal).toBeInstanceOf(SdkError);
+    expect(refusal).toMatchObject({
+      code: "invalid_source",
+      message:
+        "Invalid Beefree template: missing page.rows. Ensure you are passing a valid Beefree JSON export.",
+    });
+  });
+
   it("names Beefree in the invalid-template error and never BeeFree", () => {
     const message =
       "Invalid Beefree template: missing page.rows. Ensure you are passing a valid Beefree JSON export.";

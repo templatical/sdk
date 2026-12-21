@@ -18,6 +18,7 @@ import {
   type AiGenerateBody,
   type AiRewriteBody,
 } from "../wire";
+import { requestRefusals } from "./request-refusals";
 
 interface Base {
   template: string;
@@ -60,7 +61,12 @@ const MERGE_TAG_SYNTAXES = [
 ];
 
 function invalid(message: string): never {
-  throw new SdkError(message, { statusCode: 422, code: "invalid_request" });
+  const error = new SdkError(message, {
+    statusCode: 422,
+    code: "invalid_request",
+  });
+  requestRefusals.add(error);
+  throw error;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

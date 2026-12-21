@@ -269,6 +269,20 @@ describe("errors before the stream", () => {
     });
   });
 
+  it("keeps a host error's invalid_request code in the response", async () => {
+    const response = aiErrorResponse(
+      new SdkError("Host request failed.", {
+        code: "invalid_request",
+        statusCode: 400,
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      message: "Host request failed.",
+      code: "invalid_request",
+    });
+  });
+
   it("never shows an unexpected error's text", async () => {
     const response = aiErrorResponse(new TypeError("x is undefined"));
     expect(response.status).toBe(502);

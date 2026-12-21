@@ -40,6 +40,8 @@ const INVALID_MESSAGE =
   "Invalid Chamaileon template: expected the document JSON object from getDocument().";
 const WRONG_BODY_MESSAGE =
   'Invalid Chamaileon template: expected body.type to be "body".';
+const WRONG_CHILDREN_MESSAGE =
+  "Invalid Chamaileon template: expected body.children to be an array.";
 const EMPTY_WARNING =
   "No convertible content was found in the Chamaileon document. Check that body.children holds at least one fullwidth.";
 
@@ -103,6 +105,9 @@ export function convertChamaileonTemplate(
   const body = document.body;
   if (!body || body.type !== "body") {
     throw new SdkError(WRONG_BODY_MESSAGE, { code: "invalid_source" });
+  }
+  if (body.children !== undefined && !Array.isArray(body.children)) {
+    throw new SdkError(WRONG_CHILDREN_MESSAGE, { code: "invalid_source" });
   }
 
   const entries: ImportReportEntry[] = [];

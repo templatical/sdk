@@ -1,4 +1,3 @@
-import { SdkError } from "@templatical/types";
 import { isSafeHtmlUrl } from "@templatical/types";
 
 /** Convert the serialized Lexical state stored by modern Unlayer text blocks. */
@@ -37,11 +36,10 @@ function escape(value: string): string {
 }
 
 function render(node: unknown, droppedUrls: string[]): string {
-  if (!record(node))
-    throw new SdkError("Unreadable Lexical node", { code: "invalid_source" });
+  if (!record(node)) throw new Error("Unreadable Lexical node");
   if (node.type === "text") {
     if (typeof node.text !== "string")
-      throw new SdkError("Unreadable Lexical text", { code: "invalid_source" });
+      throw new Error("Unreadable Lexical text");
     let html = escape(node.text);
     const format = typeof node.format === "number" ? node.format : 0;
     for (const [bit, tag] of [
@@ -59,9 +57,7 @@ function render(node: unknown, droppedUrls: string[]): string {
   }
   if (node.type === "linebreak") return "<br>";
   if (!Array.isArray(node.children))
-    throw new SdkError("Unreadable Lexical children", {
-      code: "invalid_source",
-    });
+    throw new Error("Unreadable Lexical children");
   const children = node.children
     .map((child) => render(child, droppedUrls))
     .join("");
