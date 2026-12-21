@@ -7,6 +7,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@templatical/types": ["../../packages/types/src/index.ts"],
+      "@templatical/types/internal": ["../../packages/types/src/internal.ts"],
       "@templatical/ai-kit/client": [
         "../../packages/ai-kit/src/client/index.ts"
       ],
@@ -21,6 +22,7 @@
       "@templatical/editor": ["../../packages/editor/src/index.ts"],
       "@templatical/renderer": ["../../packages/renderer/src/index.ts"],
       "@templatical/quality": ["../../packages/quality/src/index.ts"],
+      "@templatical/quality/internal": ["../../packages/quality/src/internal.ts"],
       "@templatical/import-beefree": [
         "../../packages/import-beefree/src/index.ts"
       ],
