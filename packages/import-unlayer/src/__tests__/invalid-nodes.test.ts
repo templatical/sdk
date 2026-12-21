@@ -39,3 +39,21 @@ describe("malformed structural nodes", () => {
       ]),
     ]));
 });
+
+describe("malformed list containers", () => {
+  it("refuses object-valued body.rows", () => {
+    const run = () =>
+      convertUnlayerTemplate({ body: { values: {}, rows: {} } } as never);
+    expect(run).toThrow(INVALID_MESSAGE);
+    expect(run).not.toThrow(TypeError);
+  });
+  it("refuses object-valued headers", () => rejects([], { headers: {} }));
+  it("refuses object-valued columns", () =>
+    rejects([{ values: {}, columns: {} }]));
+  it("refuses object-valued contents", () =>
+    rejects([{ values: {}, columns: [{ values: {}, contents: {} }] }]));
+  it("refuses object-valued menu items", () =>
+    rejects([row([{ type: "menu", values: { menu: { items: {} } } }])]));
+  it("refuses object-valued social icons", () =>
+    rejects([row([{ type: "social", values: { icons: { icons: {} } } }])]));
+});

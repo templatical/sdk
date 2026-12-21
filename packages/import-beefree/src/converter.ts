@@ -73,8 +73,16 @@ function isNode(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function assertObjectList(value: unknown): void {
-  if (!Array.isArray(value)) return;
+/**
+ * A present list must be an array of node objects. An absent (or null) list
+ * reads as empty unless `required`.
+ */
+function assertObjectList(value: unknown, required = false): void {
+  if (value === undefined || value === null) {
+    if (required) throw new Error(MALFORMED_NODE_MESSAGE);
+    return;
+  }
+  if (!Array.isArray(value)) throw new Error(MALFORMED_NODE_MESSAGE);
   for (const item of value) {
     if (!isNode(item)) throw new Error(MALFORMED_NODE_MESSAGE);
   }
@@ -84,11 +92,12 @@ function assertObjectList(value: unknown): void {
 function assertRowLists(rows: BeeFreeeRow[]): void {
   assertObjectList(rows);
   for (const row of rows) {
+    // An empty row is skipped before anything reads its columns.
+    if (row.empty) continue;
     assertObjectList(row.columns);
     if (!Array.isArray(row.columns)) continue;
     for (const column of row.columns) {
-      assertObjectList(column.modules);
-      if (!Array.isArray(column.modules)) continue;
+      assertObjectList(column.modules, true);
       for (const module of column.modules) {
         // An empty module is skipped before anything reads its descriptor.
         if (module.type === EMPTY_MODULE) continue;

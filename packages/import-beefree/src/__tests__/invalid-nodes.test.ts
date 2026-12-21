@@ -85,3 +85,57 @@ describe("empty modules", () => {
     });
   });
 });
+
+describe("malformed list containers", () => {
+  const rejectsPage = (page: unknown) => {
+    const run = () => convertBeeFreeTemplate({ page } as never);
+    expect(run).toThrow(INVALID_MESSAGE);
+    expect(run).not.toThrow(TypeError);
+  };
+  it("refuses object-valued page.rows", () => rejectsPage({ rows: {} }));
+  it("refuses object-valued columns", () => rejects([{ columns: {} }]));
+  it("refuses object-valued modules", () =>
+    rejects([{ columns: [{ modules: {} }] }]));
+  it("refuses a column without modules", () => rejects([{ columns: [{}] }]));
+  it("refuses object-valued menu items", () =>
+    rejects([
+      row([
+        module("mailup-bee-newsletter-modules-menu", {
+          menuItemsList: { items: {} },
+        }),
+      ]),
+    ]));
+  it("refuses object-valued social icons", () =>
+    rejects([
+      row([
+        module("mailup-bee-newsletter-modules-social", {
+          iconsList: { icons: {} },
+        }),
+      ]),
+    ]));
+  it("refuses object-valued table rows and cells", () => {
+    rejects([
+      row([
+        module("mailup-bee-newsletter-modules-table", {
+          table: { content: { headers: {} } },
+        }),
+      ]),
+    ]);
+    rejects([
+      row([
+        module("mailup-bee-newsletter-modules-table", {
+          table: { content: { rows: [{ cells: {} }] } },
+        }),
+      ]),
+    ]);
+  });
+});
+
+describe("empty rows", () => {
+  it("skips an empty row without validating its columns", () => {
+    const { content } = convertBeeFreeTemplate({
+      page: { rows: [{ empty: true, columns: [null] }] },
+    } as never);
+    expect(content.blocks).toEqual([]);
+  });
+});

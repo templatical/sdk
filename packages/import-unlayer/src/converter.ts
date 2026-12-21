@@ -58,8 +58,16 @@ function isNode(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function assertObjectList(value: unknown): void {
-  if (!Array.isArray(value)) return;
+/**
+ * A present list must be an array of node objects. An absent (or null) list
+ * reads as empty unless `required`.
+ */
+function assertObjectList(value: unknown, required = false): void {
+  if (value === undefined || value === null) {
+    if (required) throw new Error(MALFORMED_NODE_MESSAGE);
+    return;
+  }
+  if (!Array.isArray(value)) throw new Error(MALFORMED_NODE_MESSAGE);
   for (const item of value) {
     if (!isNode(item)) throw new Error(MALFORMED_NODE_MESSAGE);
   }
@@ -83,6 +91,7 @@ function assertContentLists(values: unknown): void {
 
 /** Validate node lists before settings, warnings and conversions walk them. */
 function assertRowLists(body: UnlayerTemplate["body"]): void {
+  assertObjectList(body.rows, true);
   for (const rows of [body.headers, body.rows, body.footers]) {
     assertObjectList(rows);
     if (!Array.isArray(rows)) continue;
