@@ -16,12 +16,12 @@
     "@templatical/types": "^0.67.5",
     "mjml": "^5.4.1",
     "nuxt": "^4.7.1",
-    "vue": "^3.5.47"
+    "vue": "^3.5.48"
   },
   "devDependencies": {
     "@types/mjml": "~5.4.2",
     "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
-    "vue-tsc": "^3.4.2"
+    "vue-tsc": "^3.4.3"
   }
 }
