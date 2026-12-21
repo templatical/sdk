@@ -278,6 +278,24 @@ describe("run() against a fixture package", () => {
     expect(existsSync(join(pkg, "etc/sample.extra.api.md"))).toBe(true);
   });
 
+  it("removes a package's last report when filtering by that package", () => {
+    const pkg = fixture(ORIGINAL);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(run({ update: true, root })).toBe(true);
+    const manifestPath = join(pkg, "package.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    manifest.exports = { ".": { import: "./dist/index.js" } };
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+
+    expect(run({ update: true, root, filter: "@templatical/sample" })).toBe(
+      true,
+    );
+    expect(existsSync(join(pkg, "etc/sample.api.md"))).toBe(false);
+    expect(() => run({ root, filter: "@templatical/unknown" })).toThrow(
+      'No package entry matches "@templatical/unknown".',
+    );
+  });
+
   it("fails when an entry's declarations were never built", () => {
     const pkg = fixture(ORIGINAL);
     rmSync(join(pkg, "dist/index.d.ts"));

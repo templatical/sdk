@@ -172,12 +172,26 @@ export function obsoleteReports(root = packagesDir, packageNames) {
   return obsolete;
 }
 
+/** The names in every package manifest under `root`. */
+function packageNamesIn(root) {
+  const names = new Set();
+  for (const dir of readdirSync(root)) {
+    const manifestPath = join(root, dir, "package.json");
+    if (existsSync(manifestPath))
+      names.add(JSON.parse(readFileSync(manifestPath, "utf8")).name);
+  }
+  return names;
+}
+
 export function run({ update = false, filter, root = packagesDir } = {}) {
   const entries = collectEntries(root).filter(
     (entry) =>
       !filter || entry.reportName === filter || entry.packageName === filter,
   );
-  if (entries.length === 0)
+  // A package filter counts even when the package has no typed entry left, so
+  // its last report can still be removed.
+  const isPackageFilter = !!filter && packageNamesIn(root).has(filter);
+  if (entries.length === 0 && !isPackageFilter)
     throw new Error(`No package entry matches "${filter}".`);
 
   const stale = [];
@@ -186,9 +200,7 @@ export function run({ update = false, filter, root = packagesDir } = {}) {
     root,
     // A report-name filter selects one report, so no obsolete report is in
     // scope; a package-name filter reconciles that package's folder.
-    filter
-      ? new Set(entries.some((e) => e.packageName === filter) ? [filter] : [])
-      : undefined,
+    filter ? new Set(isPackageFilter ? [filter] : []) : undefined,
   )) {
     if (update) rmSync(path);
     else

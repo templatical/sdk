@@ -12,7 +12,7 @@ import { SdkError } from '@templatical/types';
 import { TranslationProvider } from '@templatical/types';
 
 // @public
-export const AI_TEMPLATE_CHANGED_MESSAGE = "The template changed while the AI was working.";
+export const AI_TEMPLATE_CHANGED_MESSAGE: string;
 
 // @public
 interface AiAppliedEvent extends AiAppliedBatch {

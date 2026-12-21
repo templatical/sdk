@@ -38,7 +38,7 @@ export interface AnchorInfo {
 }
 
 // @public (undocumented)
-export const CANIEMAIL_DATA_DATE = "2026-09-16";
+export const CANIEMAIL_DATA_DATE: string;
 
 // @public (undocumented)
 export interface ClientSupport {

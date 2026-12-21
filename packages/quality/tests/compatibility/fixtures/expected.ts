@@ -1,6 +1,6 @@
 /*! caniemail data © Rémi Parmentier, MIT — https://github.com/hteumeuleu/caniemail */
 export const CANIEMAIL_SOURCE = {"url":"https://www.caniemail.com/api/data.json","apiVersion":"1.0.4","lastUpdateDate":"2026-09-16 13:05:00 +0000","sha256":"acf915ccb55f547d6e1f9d6f6df514af6910c8e3af85d0f263bee9dd9acf167a"} as const;
-export const CANIEMAIL_DATA_DATE = "2026-09-16";
+export const CANIEMAIL_DATA_DATE: string = "2026-09-16";
 // prettier-ignore
 export const CANIEMAIL_NICENAMES = {
   "family": {
