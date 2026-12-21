@@ -106,7 +106,7 @@ export function convertChamaileonTemplate(
   if (!body || body.type !== "body") {
     throw new SdkError(WRONG_BODY_MESSAGE, { code: "invalid_source" });
   }
-  if (body.children !== undefined && !Array.isArray(body.children)) {
+  if (body.children != null && !Array.isArray(body.children)) {
     throw new SdkError(WRONG_CHILDREN_MESSAGE, { code: "invalid_source" });
   }
 

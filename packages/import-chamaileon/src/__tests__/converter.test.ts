@@ -233,10 +233,11 @@ describe("convertChamaileonTemplate input guards", () => {
     });
   });
 
-  it("accepts an absent body.children", () => {
-    const { content, report } = convertChamaileonTemplate({
-      body: { type: "body" },
-    });
+  it.each([
+    ["absent", '{"body":{"type":"body"}}'],
+    ["null", '{"body":{"type":"body","children":null}}'],
+  ])("accepts an %s body.children", (_label, source) => {
+    const { content, report } = convertChamaileonTemplate(source);
     expect(content.blocks).toEqual([]);
     expect(report.warnings).toEqual([
       "No convertible content was found in the Chamaileon document. Check that body.children holds at least one fullwidth.",
