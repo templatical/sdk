@@ -11,7 +11,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { collectEntries, reportName, run } from "../scripts/api-report.mjs";
+import {
+  collectEntries,
+  parseArgs,
+  reportName,
+  run,
+} from "../scripts/api-report.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const packagesDir = join(repoRoot, "packages");
@@ -293,6 +298,20 @@ describe("run() against a fixture package", () => {
     expect(existsSync(join(pkg, "etc/sample.api.md"))).toBe(false);
     expect(() => run({ root, filter: "@templatical/unknown" })).toThrow(
       'No package entry matches "@templatical/unknown".',
+    );
+  });
+
+  it("refuses a --filter with no value instead of updating everything", () => {
+    expect(parseArgs(["--update", "--filter", "@templatical/types"])).toEqual({
+      update: true,
+      filter: "@templatical/types",
+    });
+    expect(parseArgs([])).toEqual({ update: false, filter: undefined });
+    expect(() => parseArgs(["--update", "--filter"])).toThrow(
+      "--filter needs a package or report name.",
+    );
+    expect(() => parseArgs(["--filter", "--update"])).toThrow(
+      "--filter needs a package or report name.",
     );
   });
 
