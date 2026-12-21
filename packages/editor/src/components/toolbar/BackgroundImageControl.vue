@@ -8,6 +8,8 @@ import { labelClass } from "../../constants/styleConstants";
 import {
   BACKGROUND_POSITIONS_X,
   BACKGROUND_POSITIONS_Y,
+} from "@templatical/types/internal";
+import {
   containsMergeTag,
   createBackgroundImage,
   SYNTAX_PRESETS,

@@ -6,11 +6,8 @@ import type {
   MediaResult,
   ViewportSize,
 } from "@templatical/types";
-import {
-  containsMergeTag,
-  toBorderCss,
-  toBorderRadiusCss,
-} from "@templatical/types";
+import { containsMergeTag } from "@templatical/types";
+import { toBorderCss, toBorderRadiusCss } from "@templatical/types/internal";
 import { getBorderStyle } from "../../utils/blockComponentResolver";
 import { naturalSizeFields, toNaturalSize } from "../../utils/imageNaturalSize";
 import MediaDropOverlay from "../MediaDropOverlay.vue";

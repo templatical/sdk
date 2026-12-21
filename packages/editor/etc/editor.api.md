@@ -2137,9 +2137,6 @@ interface TranslationResult {
 // @public (undocumented)
 export type UiTheme = "light" | "dark" | "auto";
 
-// @public
-export function unmount(): void;
-
 // @public (undocumented)
 interface UpdateBlockLocaleOperation {
     // (undocumented)

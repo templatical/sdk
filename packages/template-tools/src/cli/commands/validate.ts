@@ -6,9 +6,9 @@ import { renderToMjml } from "@templatical/renderer";
 import { lintCompiledHtml } from "@templatical/quality";
 import {
   CURRENT_SCHEMA_VERSION,
-  readSchemaVersion,
   type TemplateContent,
 } from "@templatical/types";
+import { readSchemaVersion } from "@templatical/types/internal";
 import { requireMjml } from "../mjml";
 import { customBlockRenderOptions, readDefinitions } from "../definitions";
 

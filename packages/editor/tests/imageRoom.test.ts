@@ -7,8 +7,10 @@ import {
   createSectionBlock,
   createSlotBlock,
   createWrapperBlock,
-  uniformBorder,
 } from "@templatical/types";
+import {
+  uniformBorder,
+} from "@templatical/types/internal";
 import type {
   Block,
   ColumnLayout,

@@ -2,10 +2,9 @@ import MergeTagNodeView from "./MergeTagNodeView.vue";
 import type { MergeTag, SyntaxPreset } from "@templatical/types";
 import {
   builtInPresetOf,
-  getMergeTagLabel,
   scanSyntaxMatches,
-  SYNTAX_PRESETS,
-} from "@templatical/types";
+} from "@templatical/types/internal";
+import { getMergeTagLabel, SYNTAX_PRESETS } from "@templatical/types";
 import { InputRule, mergeAttributes, Node, PasteRule } from "@tiptap/core";
 import { isNodeSelected } from "./isNodeSelected";
 import { renderVueNodeView } from "./renderVueNodeView";

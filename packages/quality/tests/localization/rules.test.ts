@@ -8,11 +8,8 @@ import {
   sourceHash,
   type CustomBlockDefinition,
 } from "@templatical/types";
-import {
-  isLintFullyDisabled,
-  lintTemplate,
-  LOCALIZATION_RULES,
-} from "../../src";
+import { isLintFullyDisabled, lintTemplate } from "../../src";
+import { LOCALIZATION_RULES } from "../../src/internal";
 import { expectLinear } from "../helpers/expectLinear";
 
 function template() {

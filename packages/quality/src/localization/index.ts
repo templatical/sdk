@@ -2,14 +2,11 @@ import {
   defaultLocaleOf,
   resolveLocale,
   type TemplateContent,
-  toCurrentTemplate,
 } from "@templatical/types";
+import { toCurrentTemplate } from "@templatical/types/internal";
 import type { LintIssue, LintOptions } from "../types";
 import { resolveOptions, runRules } from "../run-rules";
-import {
-  formatLocalizationMessage,
-  type LocalizationRuleMessageId,
-} from "./messages";
+import { formatIssueMessage } from "../format-issue";
 import { LOCALIZATION_RULES } from "./rules";
 
 export { LOCALIZATION_RULES } from "./rules";
@@ -38,6 +35,6 @@ export function lintLocalization(
     mergeTagSyntax: options.mergeTagSyntax,
   };
   return runRules(content, LOCALIZATION_RULES, resolved, (locale, id, params) =>
-    formatLocalizationMessage(locale, id as LocalizationRuleMessageId, params),
+    formatIssueMessage(id, params, locale),
   );
 }

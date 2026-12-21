@@ -10,7 +10,6 @@ import {
   createTableBlock,
   createWrapperBlock,
   isLocaleTag,
-  isTranslatablePath,
   localeCoverage,
   localizeBlock,
   pruneLocaleOrphans,
@@ -22,6 +21,9 @@ import {
   withImpliedLocaleDefaults,
   type TemplateContent,
 } from "../src";
+import {
+  isTranslatablePath,
+} from "../src/internal";
 
 const base = (): TemplateContent =>
   ({

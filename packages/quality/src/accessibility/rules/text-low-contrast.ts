@@ -1,7 +1,7 @@
 import { isTitle } from "@templatical/types";
 import type { Rule, RuleMeta } from "../../types";
 import { getContrastRatio, isOpaqueHex } from "../../contrast";
-import { HEADING_LEVEL_FONT_SIZE } from "@templatical/types";
+import { HEADING_LEVEL_FONT_SIZE } from "@templatical/types/internal";
 
 export const meta: RuleMeta = {
   id: "a11y.text-low-contrast",

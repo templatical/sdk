@@ -12,17 +12,19 @@ import type {
 import {
   applyLayout,
   defaultLocaleOf,
-  assertNoSlotInContent,
-  assertNoWrapperInContent,
   createCustomBlockLiquid,
   isCustomBlock,
   isSection,
   isWrapper,
   resolveContentDirection,
   resolveLocale,
+} from "@templatical/types";
+import {
+  assertNoSlotInContent,
+  assertNoWrapperInContent,
   toCurrentTemplate,
   resolveFontStack,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 import { RenderContext, DEFAULT_SOCIAL_ICONS_BASE_URL } from "./render-context";
 import type { BlockRendererMap } from "./render-context";
 import { renderBlock } from "./renderers";
@@ -45,8 +47,6 @@ import { columnWidthRules } from "./column-fallback";
 import { BUTTON_FULL_WIDTH_CSS_CLASS } from "./renderers/button";
 import { toPaddingString } from "./padding";
 import { DEFAULT_TEXT_FONT_SIZE } from "./outlook-line-height";
-
-export { DEFAULT_TEXT_FONT_SIZE } from "./outlook-line-height";
 
 export interface RenderOptions {
   /** Template language to render. Defaults to `content.settings.locale`. */
@@ -663,8 +663,9 @@ function renderCustomBlockStylesheets(stylesheets: string[]): string {
     .join("");
 }
 
-// Re-export utilities for consumers
-export { RenderContext } from "./render-context";
+// Re-export utilities for consumers. The class is constructed inside this
+// package; callers receive it as a type on render options and block renderers.
+export type { RenderContext } from "./render-context";
 export { escapeHtml, escapeAttr, convertMergeTagsToValues } from "./escape";
 export { isHiddenOnAll, getCssClassAttr, getCssClasses } from "./visibility";
 // Exported for `blockRenderers` consumers replacing the paragraph or title

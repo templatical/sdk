@@ -14,32 +14,32 @@ import {
 } from "@templatical/core";
 import type {
   AiChatMessage,
-  AiFeatureName,
   AiFixFinding,
   AiMergeTags,
-  AiMessageKind,
-  AiOperationsResult,
   AiProvider,
-  AiRequestBase,
-  AiRewriteRequest,
-  AiTurnHandlers,
-  AiTurnResult,
   Block,
   CustomBlockDefinition,
   Operation,
   TemplateContent,
+  AiFeatureName,
+  AiMessageKind,
+  AiOperationsResult,
+  AiRequestBase,
+  AiRewriteRequest,
+  AiTurnHandlers,
+  AiTurnResult,
 } from "@templatical/types";
 import {
   defaultLocaleOf,
   resolveLocale,
   applyOperationsInPlace,
   CollaborationConflict,
-  deepEqual,
   invertOperations,
   OperationError,
   safeClone,
   SdkError,
 } from "@templatical/types";
+import { deepEqual } from "@templatical/types/internal";
 import {
   AI_MISSING_PROVIDER_MESSAGE,
   type AiErrorContext,

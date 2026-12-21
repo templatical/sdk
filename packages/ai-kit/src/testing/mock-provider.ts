@@ -1,18 +1,18 @@
 import type {
   AiAltTextRequest,
-  AiMessageBatch,
-  AiReplayContext,
-  AiReplayOutcome,
   TemplateContent,
   AiChatMessage,
   AiChatRequest,
+  AiProvider,
+  Operation,
+  AiMessageBatch,
+  AiReplayContext,
+  AiReplayOutcome,
   AiFixRequest,
   AiMessageKind,
-  AiProvider,
   AiRewriteRequest,
   AiTurnHandlers,
   AiTurnResult,
-  Operation,
 } from "@templatical/types";
 import {
   applyOperations,

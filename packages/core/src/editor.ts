@@ -12,16 +12,14 @@ import type {
   TemplateSettings,
   TemplatesProvider,
   TableBlock,
-  TableSpanChange,
   UiTheme,
   ViewportSize,
+  TableSpanChange,
 } from "@templatical/types";
 import {
   applyOperationsInPlace,
-  blockIdsOf,
   changeTableSpan as buildTableSpanChange,
   defaultLocaleOf,
-  deepEqual,
   isLocaleTag,
   localizeBlock,
   readPath,
@@ -31,13 +29,17 @@ import {
   resolveLocale,
   safeClone,
   sourceHash,
-  assertNoSlotInContent,
-  assertNoWrapperInContent,
   createDefaultTemplateContent,
-  toCurrentTemplate,
   createSetDefaultLocaleOperation as buildSetDefaultLocaleOperation,
   SdkError,
 } from "@templatical/types";
+import {
+  blockIdsOf,
+  deepEqual,
+  assertNoSlotInContent,
+  assertNoWrapperInContent,
+  toCurrentTemplate,
+} from "@templatical/types/internal";
 import {
   changedLayer,
   deriveLayer,

@@ -5,14 +5,17 @@ import {
   createDefaultTemplateContent,
   createImageBlock,
   createSectionBlock,
-  uniformBorder,
 } from "@templatical/types";
+import {
+  uniformBorder,
+} from "@templatical/types/internal";
 import type {
   BorderSideValue,
   BorderValue,
   CornerRadius,
 } from "@templatical/types";
-import { renderBlock, renderToMjml, RenderContext } from "../src";
+import { renderBlock, renderToMjml } from "../src";
+import { RenderContext } from "../src/render-context";
 
 /**
  * `border` / `border-<side>` / `border-radius` on `mj-section`, `mj-image` and

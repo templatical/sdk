@@ -6,11 +6,11 @@ import { useMeasureNaturalSize } from "../../composables/useNaturalImageSize";
 import { labelClass } from "../../constants/styleConstants";
 import {
   containsMergeTag,
-  imageAspectRatio,
   SYNTAX_PRESETS,
   type HeroVerticalAlign,
   type SectionBlock,
 } from "@templatical/types";
+import { imageAspectRatio } from "@templatical/types/internal";
 import { computed, inject } from "vue";
 import { useAliveFlag } from "../../composables/useAliveFlag";
 import { EDITOR_KEY, LAYOUT_KEY, MERGE_TAG_SYNTAX_KEY } from "../../keys";

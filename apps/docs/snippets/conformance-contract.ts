@@ -1,8 +1,8 @@
 import type {
-  AiFeatureName,
   AiMergeTags,
   AiProvider,
   TemplateContent,
+  AiFeatureName,
 } from "@templatical/types";
 export type HttpAiFeatures = Partial<
   Record<AiFeatureName | "conversation", boolean>

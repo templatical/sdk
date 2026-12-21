@@ -15,7 +15,7 @@ import { CustomBlockDefinition } from '@templatical/types';
 import { CustomBlockLiquidModule } from '@templatical/types';
 import { CustomFont } from '@templatical/types';
 import { ImageBlock } from '@templatical/types';
-import { resolveParagraphGap } from '@templatical/types';
+import { resolveParagraphGap } from '@templatical/types/internal';
 import { SpacingValue } from '@templatical/types';
 import { TemplateContent } from '@templatical/types';
 
@@ -32,9 +32,6 @@ export { convertMergeTagsToValues }
 
 // @public (undocumented)
 export const DEFAULT_SOCIAL_ICONS_BASE_URL: string;
-
-// @public (undocumented)
-export const DEFAULT_TEXT_FONT_SIZE = 14;
 
 // @public
 export interface DocumentTextDefaults {

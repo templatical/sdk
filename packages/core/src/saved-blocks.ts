@@ -5,11 +5,8 @@ import type {
   SavedBlocksListParams,
   SavedBlocksProvider,
 } from "@templatical/types";
-import {
-  CURRENT_SCHEMA_VERSION,
-  SdkError,
-  migrateBlocks,
-} from "@templatical/types";
+import { CURRENT_SCHEMA_VERSION, SdkError } from "@templatical/types";
+import { migrateBlocks } from "@templatical/types/internal";
 import { computed, ref, type ComputedRef, type Ref } from "vue";
 import { notifyHandler } from "./error-reporting";
 

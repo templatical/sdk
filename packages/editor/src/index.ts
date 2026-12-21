@@ -39,12 +39,14 @@ import {
   defaultLocaleOf,
   isLocaleTag,
   SdkError,
-  assertNoSlotInContent,
-  assertNoWrapperInContent,
   createDefaultTemplateContent,
   safeClone,
   validateLayout,
 } from "@templatical/types";
+import {
+  assertNoSlotInContent,
+  assertNoWrapperInContent,
+} from "@templatical/types/internal";
 import { resolveTemplateDefaults } from "./utils/resolveTemplateDefaults";
 
 import Editor from "./Editor.vue";
@@ -1151,12 +1153,6 @@ interface OssEntry {
 const ossEntries = new Map<Element, OssEntry>();
 const unmountedEditorRefs = new WeakSet<OssEntry["editorRef"]>();
 
-// "Last init'd" container preserves the legacy single-instance behavior
-// of the top-level `unmount()` export — the playground (and other one-
-// editor consumers) calls bare `unmount()` and expects it to tear down
-// whatever was most recently mounted.
-let lastOssContainer: Element | null = null;
-
 // Which call may take a container over. Every `init()` whose
 // `layout` and `content` pass `prepareLayoutAndContent` claims its container
 // before its first await, and mounts only if its claim is still the latest once
@@ -1196,9 +1192,8 @@ function claimContainer(target: string | HTMLElement): ContainerClaim {
 // an instance unmounts only itself. A StrictMode double-mount can call a
 // superseded instance's `unmount()` after its replacement mounted on the same
 // container, and a container-scoped teardown there removes the replacement and
-// leaves a blank editor. `mountEditor`'s auto-unmount and the top-level
-// `unmount()` export pass no `onlyApp`: they mean "whatever this container
-// holds now".
+// leaves a blank editor. `mountEditor`'s auto-unmount passes no `onlyApp`:
+// it means "whatever this container holds now".
 function unmountOssContainer(container: Element, onlyApp?: App): void {
   const entry = ossEntries.get(container);
   if (!entry) return;
@@ -1208,9 +1203,6 @@ function unmountOssContainer(container: Element, onlyApp?: App): void {
   entry.editorRef.value = null;
   unmountedEditorRefs.add(entry.editorRef);
   ossEntries.delete(container);
-  if (lastOssContainer === container) {
-    lastOssContainer = null;
-  }
 }
 
 /**
@@ -1396,7 +1388,6 @@ async function mountEditor(
   app.mount(mount.target);
 
   ossEntries.set(container, { app, editorRef, cleanup: mount.cleanup });
-  lastOssContainer = container;
 
   return instance;
 }
@@ -1597,21 +1588,6 @@ function createEditorInstance({
 }
 
 // ---------------------------------------------------------------------------
-// Unmount helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Unmount the most-recently-created OSS editor. Single-instance legacy
- * API — callers managing multiple editors should use `instance.unmount()`
- * from each returned object, which tears down only that instance.
- */
-export function unmount(): void {
-  if (lastOssContainer) {
-    unmountOssContainer(lastOssContainer);
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Re-exports
 // ---------------------------------------------------------------------------
 
@@ -1637,7 +1613,6 @@ export type {
   SavedBlock,
   SavedBlockInsertMeta,
   SavedBlocksListParams,
-  SavedBlocksOptions,
   SavedBlocksProvider,
   Template,
   TemplatePatch,
@@ -1645,12 +1620,8 @@ export type {
   TemplateSaveTrigger,
   TemplateSettingsConfig,
   TemplatesProvider,
-  TestEmailOptions,
   TestEmailPayload,
   TestEmailProvider,
-  VersionHistoryOptions,
-  CommentsOptions,
-  CommentEventMeta,
   MediaAsset,
   MediaOptions,
   MediaProvider,
@@ -1666,10 +1637,7 @@ export type {
   BlockParent,
   CollaborationActor,
   CollaborationConflictCode,
-  CollaborationConnectionState,
   CollaborationHandlers,
-  CollaborationJoin,
-  CollaborationJoinSession,
   CollaborationMember,
   CollaborationProvider,
   CollaborationRemoteChange,
@@ -1677,19 +1645,27 @@ export type {
   OperationBatch,
   OperationsAfterResult,
   RevisionedBatch,
-  AiAppliedBatch,
   AiChatMessage,
   AiChatRequest,
   AiAltTextRequest,
   AiConversationProvider,
   AiChatAttachment,
-  AiFeatureName,
   AiFixFinding,
-  AiFixRequest,
   AiMergeTags,
+  AiProvider,
+  SavedBlocksOptions,
+  TestEmailOptions,
+  VersionHistoryOptions,
+  CommentsOptions,
+  CommentEventMeta,
+  CollaborationConnectionState,
+  CollaborationJoin,
+  CollaborationJoinSession,
+  AiAppliedBatch,
+  AiFeatureName,
+  AiFixRequest,
   AiMessageBatch,
   AiOperationsResult,
-  AiProvider,
   AiReplay,
   AiReplayContext,
   AiReplayOutcome,

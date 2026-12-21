@@ -5,9 +5,9 @@ import { flushPromises } from "@vue/test-utils";
 import { useEditor, useHistory } from "@templatical/core";
 import type {
   AiProvider,
-  AiTurnHandlers,
   Template,
   TemplateContent,
+  AiTurnHandlers,
 } from "@templatical/types";
 import { safeClone, SdkError } from "@templatical/types";
 import AiChatPanel from "../src/components/ai/AiChatPanel.vue";

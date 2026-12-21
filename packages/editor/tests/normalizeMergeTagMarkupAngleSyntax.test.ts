@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   findOpenTagEnd,
   getTagAttrValue,
+} from "@templatical/types/internal";
+import {
   type MergeTag,
   type SyntaxPreset,
 } from "@templatical/types";

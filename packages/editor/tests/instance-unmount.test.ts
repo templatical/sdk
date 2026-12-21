@@ -99,7 +99,6 @@ function deferred<T>() {
 }
 
 let init: typeof import("../src/index").init;
-let unmount: typeof import("../src/index").unmount;
 
 // Everything a test mounts, so a failing test cannot leak an editor (and its
 // dev style mirror's observer on `document.head`) into the next one.
@@ -144,7 +143,6 @@ beforeEach(async () => {
 
   const mod = await import("../src/index");
   init = mod.init;
-  unmount = mod.unmount;
 });
 
 afterEach(() => {
@@ -517,24 +515,29 @@ describe("instance.unmount() — dev style mirror", () => {
   });
 });
 
-describe("the top-level unmount() export", () => {
-  it("tears down the most recently mounted editor and leaves other containers alone", async () => {
+describe("instance.unmount() replaces the removed top-level unmount()", () => {
+  it("tears down that editor and leaves other containers alone", async () => {
     const older = newContainer();
     const newer = newContainer();
-    mounted.push(
-      await init({ container: older, content: contentFor("older") }),
-      await init({ container: newer, content: contentFor("newer") }),
-    );
+    const olderEditor = await init({
+      container: older,
+      content: contentFor("older"),
+    });
+    const newerEditor = await init({
+      container: newer,
+      content: contentFor("newer"),
+    });
+    mounted.push(olderEditor, newerEditor);
     expect(editorLabels(older)).toEqual(["older"]);
     expect(editorLabels(newer)).toEqual(["newer"]);
 
-    unmount();
+    newerEditor.unmount();
 
     expect(editorLabels(newer)).toEqual([]);
     expect(editorLabels(older)).toEqual(["older"]);
   });
 
-  it("still tears down the replacement after a superseded handle's own unmount did nothing", async () => {
+  it("tears down the replacement from its own handle after a superseded handle's unmount did nothing", async () => {
     const container = newContainer();
     const a = await init({ container, content: contentFor("a") });
     const b = await init({ container, content: contentFor("b") });
@@ -543,7 +546,7 @@ describe("the top-level unmount() export", () => {
     a.unmount();
     expect(editorLabels(container)).toEqual(["b"]);
 
-    unmount();
+    b.unmount();
 
     expect(editorLabels(container)).toEqual([]);
   });

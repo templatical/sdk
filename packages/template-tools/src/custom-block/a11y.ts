@@ -5,11 +5,8 @@
 // can come from context they can't see.
 
 import { Parser } from "htmlparser2";
-import {
-  getContrastRatio,
-  isOpaqueHex,
-  lintAccessibility,
-} from "@templatical/quality";
+import { getContrastRatio, lintAccessibility } from "@templatical/quality";
+import { isOpaqueHex } from "@templatical/quality/internal";
 import {
   createDefaultTemplateContent,
   createParagraphBlock,

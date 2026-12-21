@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   CollaborationHandlers,
+  TemplatesProvider,
   CollaborationJoin,
   CollaborationJoinSession,
-  TemplatesProvider,
 } from "@templatical/types";
 import {
   BASE,

@@ -1,11 +1,11 @@
 import type {
   AiAltTextRequest,
-  AiFeatureName,
   AiMergeTags,
   AiProvider,
+  TemplateContent,
+  AiFeatureName,
   AiReplay,
   AiRequestBase,
-  TemplateContent,
 } from "@templatical/types";
 import { resolveLocale, safeClone } from "@templatical/types";
 import {

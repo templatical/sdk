@@ -3,9 +3,9 @@ import { effectScope, nextTick, ref } from "vue";
 import { useComments, useCommentListener } from "../src/comments";
 import type {
   Comment,
-  CommentAuthor,
   CommentChange,
   CommentsProvider,
+  CommentAuthor,
 } from "@templatical/types";
 
 /**

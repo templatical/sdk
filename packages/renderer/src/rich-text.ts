@@ -1,13 +1,11 @@
+import { RICH_TEXT_SPACING, isSection, isWrapper } from "@templatical/types";
 import {
-  RICH_TEXT_SPACING,
   findOpenTagEnd,
   resolveParagraphGap,
   formatFontFamilies,
-  isSection,
-  isWrapper,
   parseFontFamilies,
   quoteFontFamily,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 import type { Block, ContentDirection } from "@templatical/types";
 
 /**

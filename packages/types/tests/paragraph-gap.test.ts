@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { RICH_TEXT_SPACING, resolveParagraphGap } from "../src";
+import {
+  RICH_TEXT_SPACING,
+} from "../src";
+import {
+  resolveParagraphGap,
+} from "../src/internal";
 
 describe("resolveParagraphGap", () => {
   it("returns a stored finite gap, including 0 and fractions", () => {

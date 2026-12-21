@@ -7,7 +7,7 @@ import RichTextLinkDialog from "./RichTextLinkDialog.vue";
 import RichTextEditorContent from "./RichTextEditorContent.vue";
 import { withLinkColor } from "../../utils/linkColorExtension";
 import { inlineFontFallbackExtension } from "../../utils/inlineFontFallbackExtension";
-import { toTableCellHtml } from "@templatical/types";
+import { toTableCellHtml } from "@templatical/types/internal";
 import { useI18n } from "../../composables/useI18n";
 import { TableCellsMerge, TableCellsSplit } from "@lucide/vue";
 import { nextTick } from "vue";

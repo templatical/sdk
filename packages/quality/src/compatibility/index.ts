@@ -1,4 +1,4 @@
-import { toCurrentTemplate } from "@templatical/types";
+import { toCurrentTemplate } from "@templatical/types/internal";
 import type { Block, TemplateContent } from "@templatical/types";
 import type {
   CompatibilityLintOptions,
@@ -15,14 +15,9 @@ import slugs from "./slugs.json";
 import { detect } from "./detect";
 import { scanBlock, scanHtml, type Scan } from "./scan";
 import { formatClientGroups, supportFor } from "./support";
-import { formatCompatibilityMessage } from "./messages";
+import { formatIssueMessage } from "../format-issue";
 
-export {
-  formatCompatibilityMessage,
-  getCompatibilityMessages,
-  SUPPORTED_COMPATIBILITY_MESSAGE_LOCALES,
-} from "./messages";
-export type { CompatibilityMessageMap } from "./messages";
+export { SUPPORTED_COMPATIBILITY_MESSAGE_LOCALES } from "./messages";
 
 const catalog =
   "https://docs.templatical.com/quality/compatibility/rule-catalog";
@@ -121,7 +116,7 @@ function lintScan(
           resolved.locale,
         );
     }
-    const formatted = formatCompatibilityMessage(resolved.locale, id, params);
+    const formatted = formatIssueMessage(id, params, resolved.locale);
     issues.push({
       blockId,
       ruleId: id,
@@ -190,7 +185,7 @@ export function lintCompiledHtml(
     blockId: null,
     ruleId: rule.meta.id,
     severity: severity as Exclude<Severity, "off">,
-    ...formatCompatibilityMessage(opts.locale, rule.meta.id, hit.params),
+    ...formatIssueMessage(rule.meta.id, hit.params, opts.locale),
     reference: rule.meta.reference,
   }));
 }

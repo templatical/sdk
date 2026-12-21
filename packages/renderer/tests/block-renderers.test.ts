@@ -9,13 +9,8 @@ import {
   createVideoBlock,
 } from '@templatical/types';
 import type { Block, TemplateContent } from '@templatical/types';
-import {
-  RenderContext,
-  UNRENDERABLE_MARKER_PREFIX,
-  renderBlock,
-  renderToMjml,
-  renderUnrenderableBlock,
-} from '../src';
+import { UNRENDERABLE_MARKER_PREFIX, renderBlock, renderToMjml, renderUnrenderableBlock } from '../src';
+import { RenderContext } from '../src/render-context';
 
 const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
 

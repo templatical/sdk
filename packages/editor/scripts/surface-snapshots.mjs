@@ -269,7 +269,7 @@ function cliSnapshot(root) {
 }
 
 async function rulesSnapshot(root) {
-  const entry = join(root, "quality/dist/index.js");
+  const entry = join(root, "quality/dist/internal.js");
   if (!existsSync(entry))
     throw new Error(
       `${relative(repoRoot, entry)} is missing (run \`pnpm run build\` first)`,

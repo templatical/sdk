@@ -1,4 +1,4 @@
-import { decodeHtmlEntities } from "@templatical/types";
+import { decodeHtmlEntities } from "@templatical/types/internal";
 /** The languages Translate offers (D22): BCP 47 tags the provider receives as they are. */
 export const REWRITE_LANGUAGES = [
   "en",

@@ -30,12 +30,14 @@ const editor = await init({
 
 ## `unmount()`
 
-Zerstört den zuletzt gemounteten Editor und räumt Event-Listener auf. Um einen bestimmten Editor abzubauen, rufen Sie `unmount()` an der von `init()` zurückgegebenen Instanz auf.
+Rufen Sie `unmount()` an der Instanz auf, die `init()` zurückgibt. Es gibt kein `unmount()` auf Paketebene.
 
 ```ts
-import { unmount } from "@templatical/editor";
+import { init } from "@templatical/editor";
 
-unmount();
+const editor = await init({ container: "#editor" });
+
+editor.unmount();
 ```
 
 ## TemplaticalEditorConfig

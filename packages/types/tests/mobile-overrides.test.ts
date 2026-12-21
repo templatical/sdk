@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   MOBILE_OVERRIDE_FIELDS,
-  OperationError,
   applyMobileOverrides,
+  mobileDesktopField,
+  mobileOverrideFields,
+  resolveMobileOverrides,
+} from "../src/internal";
+import {
+  OperationError,
   applyOperations,
   createButtonBlock,
   createDefaultTemplateContent,
   createImageBlock,
   createSectionBlock,
   createTitleBlock,
-  mobileDesktopField,
-  mobileOverrideFields,
-  resolveMobileOverrides,
   type Block,
   type TemplateContent,
 } from "../src";

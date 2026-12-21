@@ -1,10 +1,12 @@
 import {
   decodeHtmlEntities,
-  localeCoverage,
-  readPath,
   replaceMergeTagSpans,
   resolveSyntax,
   scanSyntaxMatches,
+} from "@templatical/types/internal";
+import {
+  localeCoverage,
+  readPath,
   SETTINGS_TRANSLATABLE_FIELDS,
   translatableFields,
   TRANSLATABLE_HTML_FIELDS,

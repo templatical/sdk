@@ -6,7 +6,8 @@ import {
   createTableBlock,
   createTitleBlock,
 } from "@templatical/types";
-import { RenderContext, renderBlock } from "../src";
+import { renderBlock } from "../src";
+import { RenderContext } from "../src/render-context";
 import {
   addOutlookLineHeight,
   addOutlookLineHeightWithFontSize,

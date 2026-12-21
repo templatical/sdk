@@ -13,8 +13,8 @@ import {
   primaryBtnClass,
   secondaryBtnClass,
 } from "../../constants/styleConstants";
+import { resolveHero } from "@templatical/types/internal";
 import {
-  resolveHero,
   type BackgroundImage,
   safeClone,
   type Block,

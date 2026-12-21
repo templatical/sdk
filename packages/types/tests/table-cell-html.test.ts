@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { toTableCellHtml } from "../src";
+import {
+  toTableCellHtml,
+} from "../src/internal";
 import { expectLinear } from "./helpers/expectLinear";
 
 describe("toTableCellHtml", () => {

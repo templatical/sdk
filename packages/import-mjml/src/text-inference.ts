@@ -7,15 +7,17 @@ import {
   createMenuBlock,
   createParagraphBlock,
   createTableBlock,
-  toTableCellHtml,
   createTitleBlock,
-  parseHtmlSpan,
   generateId,
   RICH_TEXT_SPACING,
   roundHundredths,
+} from "@templatical/types";
+import {
+  toTableCellHtml,
+  parseHtmlSpan,
   TITLE_FONT_WEIGHT,
   TITLE_LINE_HEIGHT,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 import type {
   HeadingLevel,
   MenuItemData,

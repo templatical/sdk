@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultTemplateContent, createTableBlock } from '@templatical/types';
 import type { TableRowData } from '@templatical/types';
-import { renderBlock, RenderContext, renderToMjml } from '../src';
+import { renderBlock, renderToMjml } from '../src';
+import { RenderContext } from '../src/render-context';
 
 const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
 

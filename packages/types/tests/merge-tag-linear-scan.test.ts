@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   builtInPresetOf,
-  containsMergeTag,
   resolveHtmlMergeTagLabels,
   scanCombinedSyntaxMatches,
   scanSyntaxMatches,
+} from "../src/internal";
+import {
+  containsMergeTag,
   SYNTAX_PRESETS,
 } from "../src";
 import { expectLinear } from "./helpers/expectLinear";

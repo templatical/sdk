@@ -10,7 +10,7 @@ import {
   socialIconColors,
   socialIconGlyphScale,
   socialIconHalo,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 import { computed } from "vue";
 
 const props = defineProps<{

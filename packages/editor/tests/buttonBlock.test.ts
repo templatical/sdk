@@ -7,8 +7,10 @@ import {
   BUTTON_LINE_HEIGHT,
   SYNTAX_PRESETS,
   createButtonBlock,
-  uniformBorder,
 } from "@templatical/types";
+import {
+  uniformBorder,
+} from "@templatical/types/internal";
 import type { ButtonBlock as ButtonBlockType } from "@templatical/types";
 import enTranslations from "../src/i18n/locales/en";
 import {

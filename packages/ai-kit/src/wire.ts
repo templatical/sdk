@@ -1,14 +1,14 @@
 import type {
-  AiAppliedBatch,
   AiAltTextRequest,
   AiChatMessage,
   AiChatAttachment,
-  AiErrorCode,
   AiFixFinding,
   AiMergeTags,
-  AiRewritePreset,
   Operation,
   TemplateContent,
+  AiAppliedBatch,
+  AiErrorCode,
+  AiRewritePreset,
 } from "@templatical/types";
 import {
   TRANSLATION_MAX_CHARS,

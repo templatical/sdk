@@ -1,12 +1,12 @@
 import {
   layoutWrapsSlot,
-  toBorderRadiusCss,
   type BackgroundImage,
   type SectionBlock,
   type SectionWrapper,
   type SpacingValue,
   type TemplateContent,
 } from "@templatical/types";
+import { toBorderRadiusCss } from "@templatical/types/internal";
 
 /** Fields a full-width toggle may put on the wrapper it creates. */
 const TOGGLE_OWNED_KEYS = new Set([

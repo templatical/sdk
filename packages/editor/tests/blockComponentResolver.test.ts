@@ -11,7 +11,12 @@ import {
   getDocumentStyle,
 } from "../src/utils/blockComponentResolver";
 import type { TemplateSettings } from "@templatical/types";
-import { SYNTAX_PRESETS, resolveFontStack } from "@templatical/types";
+import {
+  SYNTAX_PRESETS,
+} from "@templatical/types";
+import {
+  resolveFontStack,
+} from "@templatical/types/internal";
 import { createImageUrlResolver } from "../src/composables/useImageUrlResolver";
 import {
   createBackgroundImage,
@@ -23,8 +28,10 @@ import {
   createSectionBlock,
   createWrapperBlock,
   createDefaultTemplateContent,
-  uniformBorder,
 } from "@templatical/types";
+import {
+  uniformBorder,
+} from "@templatical/types/internal";
 import type { UseBlockRegistryReturn } from "../src/composables/useBlockRegistry";
 import { markRaw, type Component } from "vue";
 import { renderToMjml } from "@templatical/renderer";

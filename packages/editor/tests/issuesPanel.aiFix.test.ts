@@ -8,10 +8,9 @@ import {
   createParagraphBlock,
   SdkError,
   type AiProvider,
-  type AiFixRequest,
-  type AiTurnHandlers,
   type Template,
 } from "@templatical/types";
+import type { AiFixRequest, AiTurnHandlers } from "@templatical/types";
 import type { LintIssue } from "@templatical/quality";
 import IssuesPanel from "../src/components/sidebar/IssuesPanel.vue";
 import {

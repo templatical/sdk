@@ -2,11 +2,9 @@ import {
   IMPLIED_LOCALE_DEFAULTS,
   SETTINGS_TRANSLATABLE_FIELDS,
   safeClone,
-  deepEqual,
   type TemplateSettings,
   type SettingsLocaleLayer,
   isStructuralLocalePath,
-  isTranslatablePath,
   isSafePath,
   readPath,
   sourceHash,
@@ -16,8 +14,12 @@ import {
   type CustomBlockDefinition,
   type LocalizedText,
   type TableCellData,
-  cellColSpan,
 } from "@templatical/types";
+import {
+  deepEqual,
+  isTranslatablePath,
+  cellColSpan,
+} from "@templatical/types/internal";
 
 type Json = Record<string, unknown>;
 const isRecord = (value: unknown): value is Json =>

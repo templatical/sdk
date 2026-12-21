@@ -1,11 +1,11 @@
 import type {
   Comment,
-  CommentAuthor,
   CommentChange,
   CommentInput,
   CommentPatch,
   CommentsListParams,
   CommentsProvider,
+  CommentAuthor,
 } from "@templatical/types";
 import { SdkError } from "@templatical/types";
 import {

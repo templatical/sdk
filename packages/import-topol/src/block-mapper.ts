@@ -9,10 +9,9 @@ import {
   createParagraphBlock,
   createSpacerBlock,
   createTitleBlock,
-  findOpenTagEnd,
-  getTagAttrValue,
   roundHundredths,
 } from "@templatical/types";
+import { findOpenTagEnd, getTagAttrValue } from "@templatical/types/internal";
 import type { Block, BlockStyles } from "@templatical/types";
 import {
   attr,

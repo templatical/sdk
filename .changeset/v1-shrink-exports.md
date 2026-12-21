@@ -1,0 +1,145 @@
+---
+"@templatical/types": major
+"@templatical/quality": major
+"@templatical/renderer": major
+"@templatical/editor": major
+---
+
+Breaking changes:
+
+- `AppliedHero` moved to `@templatical/types/internal`, not covered by semver.
+- `BACKGROUND_POSITIONS_X` moved to `@templatical/types/internal`, not covered by semver.
+- `BACKGROUND_POSITIONS_Y` moved to `@templatical/types/internal`, not covered by semver.
+- `BACKGROUND_SIZES` removed from `@templatical/types`.
+- `BORDER_CORNERS` moved to `@templatical/types/internal`, not covered by semver.
+- `BORDER_SIDES` moved to `@templatical/types/internal`, not covered by semver.
+- `BUILT_IN_FONT_STACKS` moved to `@templatical/types/internal`, not covered by semver.
+- `BorderSide` moved to `@templatical/types/internal`, not covered by semver.
+- `COUNTDOWN_ALT_LOCALES` removed from `@templatical/types`.
+- `CustomBlockFieldType` moved to `@templatical/types/internal`, not covered by semver.
+- `ExportResult` removed from `@templatical/types`.
+- `FontFamily` removed from `@templatical/types`.
+- `HEADING_LEVEL_FONT_SIZE` moved to `@templatical/types/internal`, not covered by semver.
+- `HERO_VERTICAL_ALIGNS` removed from `@templatical/types`.
+- `HeroCandidate` removed from `@templatical/types`.
+- `HeroNotAppliedReason` removed from `@templatical/types`.
+- `MOBILE_OVERRIDE_FIELDS` moved to `@templatical/types/internal`, not covered by semver.
+- `MobileOverrideIgnoredReason` removed from `@templatical/types`.
+- `PARAGRAPH_LINE_HEIGHT` moved to `@templatical/types/internal`, not covered by semver.
+- `RTL_LANGUAGE_PRIMARY_SUBTAGS` removed from `@templatical/types`.
+- `ResolvedBackgroundImage` removed from `@templatical/types`.
+- `ResolvedHero` removed from `@templatical/types`.
+- `ResolvedMobileOverrides` removed from `@templatical/types`.
+- `SOCIAL_ICON_GLYPHS` moved to `@templatical/types/internal`, not covered by semver.
+- `SOCIAL_ICON_STYLES` moved to `@templatical/types/internal`, not covered by semver.
+- `SOCIAL_ICON_TONES` moved to `@templatical/types/internal`, not covered by semver.
+- `SOCIAL_ICON_TONE_COLORS` removed from `@templatical/types`.
+- `SocialIconGlyph` moved to `@templatical/types/internal`, not covered by semver.
+- `SyntaxMatch` removed from `@templatical/types`.
+- `TITLE_FONT_WEIGHT` moved to `@templatical/types/internal`, not covered by semver.
+- `TITLE_LINE_HEIGHT` moved to `@templatical/types/internal`, not covered by semver.
+- `TableCellHtml` removed from `@templatical/types`.
+- `applyMobileOverrides` moved to `@templatical/types/internal`, not covered by semver.
+- `assertNoSlotInContent` moved to `@templatical/types/internal`, not covered by semver.
+- `assertNoWrapperInContent` moved to `@templatical/types/internal`, not covered by semver.
+- `blockIdsOf` moved to `@templatical/types/internal`, not covered by semver.
+- `builtInPresetOf` moved to `@templatical/types/internal`, not covered by semver.
+- `canMergeTableCell` moved to `@templatical/types/internal`, not covered by semver.
+- `canSplitTableCell` moved to `@templatical/types/internal`, not covered by semver.
+- `cellColSpan` moved to `@templatical/types/internal`, not covered by semver.
+- `decodeHtmlEntities` moved to `@templatical/types/internal`, not covered by semver.
+- `deepEqual` moved to `@templatical/types/internal`, not covered by semver.
+- `deepMergeDefaults` moved to `@templatical/types/internal`, not covered by semver.
+- `encodeCssUrl` moved to `@templatical/types/internal`, not covered by semver.
+- `fillEmptyParagraphs` moved to `@templatical/types/internal`, not covered by semver.
+- `findOpenTagEnd` moved to `@templatical/types/internal`, not covered by semver.
+- `firstFontFamily` moved to `@templatical/types/internal`, not covered by semver.
+- `formatFontFamilies` moved to `@templatical/types/internal`, not covered by semver.
+- `getMergeTagSample` moved to `@templatical/types/internal`, not covered by semver.
+- `getTagAttrValue` moved to `@templatical/types/internal`, not covered by semver.
+- `hasMergeTagSamples` moved to `@templatical/types/internal`, not covered by semver.
+- `imageAspectRatio` moved to `@templatical/types/internal`, not covered by semver.
+- `isGenericFontFamily` moved to `@templatical/types/internal`, not covered by semver.
+- `isPluralString` moved to `@templatical/types/internal`, not covered by semver.
+- `isRtlLanguageTag` removed from `@templatical/types`.
+- `isTranslatablePath` moved to `@templatical/types/internal`, not covered by semver.
+- `migrateBlocks` moved to `@templatical/types/internal`, not covered by semver.
+- `mobileDesktopField` moved to `@templatical/types/internal`, not covered by semver.
+- `mobileOverrideFields` moved to `@templatical/types/internal`, not covered by semver.
+- `normalizeFontStack` removed from `@templatical/types`.
+- `parseFontFamilies` moved to `@templatical/types/internal`, not covered by semver.
+- `parseHtmlSpan` moved to `@templatical/types/internal`, not covered by semver.
+- `quoteFontFamily` moved to `@templatical/types/internal`, not covered by semver.
+- `readSchemaVersion` moved to `@templatical/types/internal`, not covered by semver.
+- `replaceMergeTagSpans` moved to `@templatical/types/internal`, not covered by semver.
+- `resolveBackgroundImage` moved to `@templatical/types/internal`, not covered by semver.
+- `resolveFontStack` moved to `@templatical/types/internal`, not covered by semver.
+- `resolveHero` moved to `@templatical/types/internal`, not covered by semver.
+- `resolveHtmlLogicMergeTagLabels` moved to `@templatical/types/internal`, not covered by semver.
+- `resolveHtmlMergeTagLabels` moved to `@templatical/types/internal`, not covered by semver.
+- `resolveMobileOverrides` moved to `@templatical/types/internal`, not covered by semver.
+- `resolveParagraphGap` moved to `@templatical/types/internal`, not covered by semver.
+- `resolveSyntax` moved to `@templatical/types/internal`, not covered by semver.
+- `rowSpanTotal` moved to `@templatical/types/internal`, not covered by semver.
+- `scanCombinedSyntaxMatches` moved to `@templatical/types/internal`, not covered by semver.
+- `scanMergeTagSpans` removed from `@templatical/types`.
+- `scanSyntaxMatches` moved to `@templatical/types/internal`, not covered by semver.
+- `socialIconAssetDir` moved to `@templatical/types/internal`, not covered by semver.
+- `socialIconColors` moved to `@templatical/types/internal`, not covered by semver.
+- `socialIconGlyphScale` moved to `@templatical/types/internal`, not covered by semver.
+- `socialIconHalo` moved to `@templatical/types/internal`, not covered by semver.
+- `substituteHtmlMergeTagSamples` moved to `@templatical/types/internal`, not covered by semver.
+- `substituteTextMergeTagSamples` moved to `@templatical/types/internal`, not covered by semver.
+- `toBorderCss` moved to `@templatical/types/internal`, not covered by semver.
+- `toBorderDeclarations` moved to `@templatical/types/internal`, not covered by semver.
+- `toBorderRadiusCss` moved to `@templatical/types/internal`, not covered by semver.
+- `toCurrentTemplate` moved to `@templatical/types/internal`, not covered by semver.
+- `toTableCellHtml` moved to `@templatical/types/internal`, not covered by semver.
+- `uniformBorder` moved to `@templatical/types/internal`, not covered by semver.
+- `unwrapHtmlResolvedMergeTags` moved to `@templatical/types/internal`, not covered by semver.
+- `ACCESSIBILITY_RULES` moved to `@templatical/quality/internal`, not covered by semver.
+- `AnchorInfo` removed from `@templatical/quality`.
+- `CANIEMAIL_DATA_DATE` removed from `@templatical/quality`.
+- `COMPATIBILITY_RULES` moved to `@templatical/quality/internal`, not covered by semver.
+- `DEFAULT_COMPATIBILITY_THRESHOLDS` removed from `@templatical/quality`.
+- `DELIVERABILITY_RULES` moved to `@templatical/quality/internal`, not covered by semver.
+- `DeliverabilityMessageMap` removed from `@templatical/quality`.
+- `DeliverabilityRuleMessageId` removed from `@templatical/quality`.
+- `LINK_RULES` moved to `@templatical/quality/internal`, not covered by semver.
+- `LOCALIZATION_RULES` moved to `@templatical/quality/internal`, not covered by semver.
+- `LinkMessageMap` removed from `@templatical/quality`.
+- `LinkRuleMessageId` removed from `@templatical/quality`.
+- `LocalizationMessageMap` removed from `@templatical/quality`.
+- `LocalizationRuleMessageId` removed from `@templatical/quality`.
+- `MessageMap` removed from `@templatical/quality`.
+- `ResolvedCompatibilityOptions` moved to `@templatical/quality/internal`, not covered by semver.
+- `ResolvedDeliverabilityOptions` moved to `@templatical/quality/internal`, not covered by semver.
+- `ResolvedLinksOptions` moved to `@templatical/quality/internal`, not covered by semver.
+- `ResolvedOptions` moved to `@templatical/quality/internal`, not covered by semver.
+- `Rule` moved to `@templatical/quality/internal`, not covered by semver.
+- `RuleHit` moved to `@templatical/quality/internal`, not covered by semver.
+- `RuleMessageId` removed from `@templatical/quality`.
+- `RuleMeta` moved to `@templatical/quality/internal`, not covered by semver.
+- `STRUCTURE_RULES` moved to `@templatical/quality/internal`, not covered by semver.
+- `StructureMessageMap` removed from `@templatical/quality`.
+- `StructureRuleMessageId` removed from `@templatical/quality`.
+- `Visitor` removed from `@templatical/quality`.
+- `WalkContext` moved to `@templatical/quality/internal`, not covered by semver.
+- `extractAnchors` removed from `@templatical/quality`.
+- `extractText` removed from `@templatical/quality`.
+- `formatDeliverabilityMessage` removed. Use `formatIssueMessage(ruleId, params?, locale?)`.
+- `formatLinkMessage` removed. Use `formatIssueMessage(ruleId, params?, locale?)`.
+- `formatLocalizationMessage` removed. Use `formatIssueMessage(ruleId, params?, locale?)`.
+- `formatMessage` removed. Use `formatIssueMessage(ruleId, params?, locale?)`.
+- `formatStructureMessage` removed. Use `formatIssueMessage(ruleId, params?, locale?)`.
+- `getDeliverabilityMessages` removed. Use `getMessages(locale?)`, which returns every category's map merged.
+- `getLinkMessages` removed. Use `getMessages(locale?)`, which returns every category's map merged.
+- `getLocalizationMessages` removed. Use `getMessages(locale?)`, which returns every category's map merged.
+- `getStructureMessages` removed. Use `getMessages(locale?)`, which returns every category's map merged.
+- `hasNestedAnchors` removed from `@templatical/quality`.
+- `isOpaqueHex` moved to `@templatical/quality/internal`, not covered by semver.
+- `parseHex` removed from `@templatical/quality`.
+- `getMessages(locale?)` now returns every category's messages merged under full rule ids (`<id>.<variant>` when a rule has message variants). `locale` defaults to `en`.
+- `RenderContext` is now a type-only export from `@templatical/renderer`.
+- `DEFAULT_TEXT_FONT_SIZE` removed from `@templatical/renderer`.
+- Top-level `unmount()` removed from `@templatical/editor`. Use `editor.unmount()`.

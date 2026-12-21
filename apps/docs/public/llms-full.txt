@@ -624,10 +624,10 @@ Both signatures, every option and the shared result:
 
 ```ts
 import type {
-  AiFeatureName,
   AiMergeTags,
   AiProvider,
   TemplateContent,
+  AiFeatureName,
 } from "@templatical/types";
 export type HttpAiFeatures = Partial<
   Record<AiFeatureName | "conversation", boolean>
@@ -935,12 +935,14 @@ const editor = await init({
 
 ## `unmount()`
 
-Destroys the most recently mounted editor and cleans up event listeners. To tear down a specific editor, call `unmount()` on the instance `init()` returned.
+Call `unmount()` on the instance `init()` returned. There is no package-level `unmount()`.
 
 ```ts
-import { unmount } from "@templatical/editor";
+import { init } from "@templatical/editor";
 
-unmount();
+const editor = await init({ container: "#editor" });
+
+editor.unmount();
 ```
 
 ## TemplaticalEditorConfig
@@ -2622,7 +2624,7 @@ A file stored at an older version validates, and stderr names `templatical migra
 
 Source: https://docs.templatical.com/api/types
 
-`@templatical/types` provides all shared TypeScript types, block factory functions, and utilities.
+`@templatical/types` provides all shared TypeScript types, block factory functions, and utilities. `@templatical/types/internal` serves Templatical's own packages and is not covered by semver.
 
 ::: code-group
 
@@ -2780,10 +2782,6 @@ export declare function localeCoverage(
 export declare function defaultLocaleOf(content: TemplateContent): string;
 export declare function isLocaleTag(value: unknown): value is string;
 export declare function isSafePath(path: string): boolean;
-export declare function isTranslatablePath(
-  blockType: string,
-  path: string,
-): boolean;
 export declare function writePath(
   target: Record<string, unknown>,
   path: string,
@@ -9784,7 +9782,7 @@ Runnable example apps, tested in CI against every SDK change: [React (Vite)](/fr
 All packages ship with full TypeScript type definitions. Configuration options, callback payloads, block types, and instance methods are fully typed:
 
 ```ts
-import { init, unmount } from "@templatical/editor";
+import { init } from "@templatical/editor";
 import type {
   TemplaticalEditor,
   TemplaticalEditorConfig,
@@ -17981,7 +17979,7 @@ const heading = createTitleBlock({
 });
 ```
 
-Which block types take which field is `MOBILE_OVERRIDE_FIELDS` in `@templatical/types`:
+Which block types take which field is `MOBILE_OVERRIDE_FIELDS` in `@templatical/types/internal` (not covered by semver):
 
 | Field | Block types |
 |---|---|
@@ -18846,7 +18844,7 @@ Message datasets can cover different locales; an unbundled language falls back t
 packages/quality/src/accessibility/messages/
   en.ts       ← source of truth (typed implicitly)
   de.ts       ← annotated `typeof en`
-  index.ts    ← exports formatMessage(), getMessages()
+  index.ts    ← catalog behind formatIssueMessage() and getMessages()
 
 packages/quality/src/accessibility/dictionaries/
   en.ts
@@ -18856,12 +18854,12 @@ packages/quality/src/accessibility/dictionaries/
 packages/quality/src/structure/messages/
   en.ts       ← source of truth
   de.ts       ← annotated `typeof en`
-  index.ts    ← exports formatStructureMessage(), getStructureMessages()
+  index.ts    ← structure catalog behind formatIssueMessage() and getMessages()
 
 packages/quality/src/links/messages/
   en.ts       ← source of truth
   de.ts       ← annotated `typeof en`
-  index.ts    ← exports formatLinkMessage(), getLinkMessages()
+  index.ts    ← link catalog behind formatIssueMessage() and getMessages()
 
 packages/quality/src/compatibility/messages/
   en.ts
@@ -18871,12 +18869,12 @@ packages/quality/src/compatibility/messages/
 packages/quality/src/deliverability/messages/
   en.ts       ← source of truth
   de.ts       ← annotated `typeof en`
-  index.ts    ← exports formatDeliverabilityMessage(), getDeliverabilityMessages()
+  index.ts    ← deliverability catalog behind formatIssueMessage() and getMessages()
 
 packages/quality/src/localization/messages/
   en.ts       ← source of truth
   de.ts       ← annotated `typeof en`
-  index.ts    ← exports formatLocalizationMessage(), getLocalizationMessages()
+  index.ts    ← localization catalog behind formatIssueMessage() and getMessages()
 ```
 
 Each listed message directory and the vague-text dictionary also contains `pl.ts`, `ro.ts`, `ru.ts`, and `tr.ts` for Polish, Romanian, Russian, and Turkish.
@@ -18997,7 +18995,7 @@ That's it — `SUPPORTED_MESSAGE_LOCALES`, `SUPPORTED_DICTIONARY_LOCALES`, `SUPP
 ## Match order
 
 - **Vague-text dictionary** — `getDictionary(locale)` returns a union of every registered locale's phrases (and action hints). The `locale` argument is accepted for API symmetry but currently doesn't change the returned set; a vague phrase is universally vague, and an action verb in any registered language counts as link-destination context, so detection is cross-locale by design.
-- **Rule messages** — `formatMessage(locale, ruleId, params?)` (accessibility), `formatStructureMessage(locale, ruleId, params?)` (structure), `formatLinkMessage(locale, ruleId, params?)` (links), `formatDeliverabilityMessage(locale, ruleId, params?)` (deliverability), `formatCompatibilityMessage(locale, ruleId, params?)` (compatibility) and `formatLocalizationMessage(locale, ruleId, params?)` (localization) resolve the localized template via the matching `messages/{locale}.ts` file and interpolate `{name}` placeholders. All fall back to English when the locale isn't bundled.
+- **Rule messages** — `formatIssueMessage(ruleId, params?, locale?)` returns `{ message, suggestion }`. The rule id's prefix (`a11y.`, `structure.`, `link.`, `deliverability.`, `compat.`, `localization.`) selects the catalog. `locale` defaults to `en`. `getMessages(locale?)` returns every category's map merged. Both fall back to English when the locale isn't bundled.
 
 ### 6. Compatibility rule messages
 
@@ -19008,9 +19006,9 @@ Translate both fields of each `{ message, suggestion }` entry in `compatibility/
 
 Create `localization/messages/<lang>.ts` from `localization/messages/en.ts`. Use a base-language filename such as `pt.ts`: lookup lowercases the requested locale’s base language and falls back to English when that map is absent. Import the English map as a type with `import type en from "./en"`, annotate the locale map with `typeof en`, and export it as default, following `de.ts`.
 
-Translate both `message` and `suggestion` for `localization.untranslated`, `localization.stale`, and `localization.merge-tags-differ`. Preserve every `{field}` placeholder in both fields. `import.meta.glob` loads the file automatically; no registry edit is needed. `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` exposes the bundled locale keys; `getLocalizationMessages` and `formatLocalizationMessage` use the new map.
+Translate both `message` and `suggestion` for `localization.untranslated`, `localization.stale`, and `localization.merge-tags-differ`. Preserve every `{field}` placeholder in both fields. `import.meta.glob` loads the file automatically; no registry edit is needed. `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` exposes the bundled locale keys. `formatIssueMessage` and `getMessages` use the new map.
 
-Update `tests/localization/messages.test.ts`: include the added locale in the expected `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` list and extend rule-key and placeholder parity checks to the new map, comparing both `message` and `suggestion` with English. The tests discover every locale file and also compare `en` and `de` explicitly. Then run `pnpm --filter @templatical/quality run typecheck` and `pnpm --filter @templatical/quality run test`. Call `formatLocalizationMessage` for the new locale and verify that both returned fields are translated and the `{field}` parameter is substituted.
+Update `tests/localization/messages.test.ts`: include the added locale in the expected `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` list and extend rule-key and placeholder parity checks to the new map, comparing both `message` and `suggestion` with English. The tests discover every locale file and also compare `en` and `de` explicitly. Then run `pnpm --filter @templatical/quality run typecheck` and `pnpm --filter @templatical/quality run test`. Call `formatIssueMessage("localization.untranslated", { field: "Title" }, "<lang>")` for the new locale and verify that both returned fields are translated and the `{field}` parameter is substituted.
 
 ---
 
@@ -19259,7 +19257,7 @@ for (const { url, blockId, source } of walkUrls(content)) {
 }
 ```
 
-If you'd like your custom rule to participate in the orchestrator alongside the built-ins (severity overrides, localized messages, the editor Issues panel), implement the `Rule` interface — `block` / `template` return a `RuleHit` (`blockId`, optional `params`, optional `fix`, `clients`, `excerpt`) and the orchestrator combines it with the rule's `meta` and the active locale's message template. The same `runRules` helper powers `lintAccessibility`, `lintStructure`, `lintLinks`, `lintDeliverability`, and `lintLocalization`. `lintCompatibility` uses its separate scanner: `scanBlock` collects authored HTML/CSS and URL features, and `lintScan` applies compatibility rules to that scan. `lintTemplate` fans out to all categories.
+If you'd like your custom rule to participate in the orchestrator alongside the built-ins (severity overrides, localized messages, the editor Issues panel), implement the `Rule` interface from `@templatical/quality/internal` (not covered by semver) — `block` / `template` return a `RuleHit` (`blockId`, optional `params`, optional `fix`, `clients`, `excerpt`) and the orchestrator combines it with the rule's `meta` and the active locale's message template. The same `runRules` helper powers `lintAccessibility`, `lintStructure`, `lintLinks`, `lintDeliverability`, and `lintLocalization`. `lintCompatibility` uses its separate scanner: `scanBlock` collects authored HTML/CSS and URL features, and `lintScan` applies compatibility rules to that scan. `lintTemplate` fans out to all categories.
 
 ---
 
@@ -19267,7 +19265,7 @@ If you'd like your custom rule to participate in the orchestrator alongside the 
 
 Source: https://docs.templatical.com/quality/
 
-`@templatical/quality` is the umbrella package for Templatical's template-quality tooling — deterministic linters that catch authoring mistakes inside the editor and in headless / CI checks. MIT-licensed, ESM, no Vue, no DOM.
+`@templatical/quality` is the umbrella package for Templatical's template-quality tooling — deterministic linters that catch authoring mistakes inside the editor and in headless / CI checks. MIT-licensed, ESM, no Vue, no DOM. `@templatical/quality/internal` serves Templatical's own packages and is not covered by semver.
 
 ## Linters
 
@@ -19722,7 +19720,7 @@ Selects the template language version linted by `lintTemplate`, defaulting to `c
 
 ## `localization`
 
-Enabled by default for non-default versions. Set `localization: false` to suppress these checks, or use `localization.rules` with full rule ids to override severity (`"error"`, `"warning"`, `"info"`, `"off"`). `lintLocalization(content, options?)` and `LOCALIZATION_RULES` are exported for targeted checks; prefer `lintTemplate` to lint the projection and all categories.
+Enabled by default for non-default versions. Set `localization: false` to suppress these checks, or use `localization.rules` with full rule ids to override severity (`"error"`, `"warning"`, `"info"`, `"off"`). `lintLocalization(content, options?)` is exported for targeted checks. `LOCALIZATION_RULES` moved to `@templatical/quality/internal`, not covered by semver. Prefer `lintTemplate` to lint the projection and all categories.
 
 | Rule | Default | Meaning |
 | --- | --- | --- |
@@ -20074,7 +20072,7 @@ The rules `lintStructure` ships. Each rule lives in `packages/quality/src/struct
 
 | Rule | Default severity | Auto-fix | What it checks |
 |---|---|---|---|
-| `structure.mobile-override-ignored` | warning | — | A block's [`mobile`](/guide/styling#mobile-overrides) sets a field phones never see. `type`: the block type doesn't take it (see `MOBILE_OVERRIDE_FIELDS`). `value`: the value is unusable (a `fontSize` that isn't a finite number above 0, a `textAlign` other than `left`, `center` or `right`, a `padding` whose `top`, `right`, `bottom` and `left` aren't all finite numbers). `hero`: a hero section's padding, which keeps its desktop value because it sizes the hero. One warning per block names the fields that share the first reason found; the rest show once those are fixed. A block hidden on mobile is not reported. |
+| `structure.mobile-override-ignored` | warning | — | A block's [`mobile`](/guide/styling#mobile-overrides) sets a field phones never see. `type`: the block type doesn't take it (see `MOBILE_OVERRIDE_FIELDS` in `@templatical/types/internal`, not covered by semver). `value`: the value is unusable (a `fontSize` that isn't a finite number above 0, a `textAlign` other than `left`, `center` or `right`, a `padding` whose `top`, `right`, `bottom` and `left` aren't all finite numbers). `hero`: a hero section's padding, which keeps its desktop value because it sizes the hero. One warning per block names the fields that share the first reason found; the rest show once those are fixed. A block hidden on mobile is not reported. |
 
 ## Email client compatibility
 

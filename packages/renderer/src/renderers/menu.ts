@@ -9,7 +9,7 @@ import {
 import { toPaddingString } from "../padding";
 import { bgAttr } from "../utils";
 import { isHiddenOnAll, getCssClassAttr } from "../visibility";
-import { PARAGRAPH_LINE_HEIGHT } from "@templatical/types";
+import { PARAGRAPH_LINE_HEIGHT } from "@templatical/types/internal";
 import { outlookLineHeightPx } from "../outlook-line-height";
 
 /**

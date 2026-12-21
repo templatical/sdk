@@ -2,8 +2,8 @@
 import { useI18n } from "../../composables/useI18n";
 import type {
   TableBlock as TableBlockType,
-  TableSpanChange,
   ViewportSize,
+  TableSpanChange,
 } from "@templatical/types";
 import { Table } from "@lucide/vue";
 import { computed, inject, nextTick, ref, watch } from "vue";
@@ -19,7 +19,7 @@ import {
   canMergeTableCell as canMergeNext,
   canSplitTableCell as canSplit,
   cellColSpan,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 import { useLocaleEditable } from "../../composables/useLocaleEditable";
 
 const props = defineProps<{

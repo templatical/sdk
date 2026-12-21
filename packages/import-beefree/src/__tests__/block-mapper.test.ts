@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { HEADING_LEVEL_FONT_SIZE } from "@templatical/types";
+import { HEADING_LEVEL_FONT_SIZE } from "@templatical/types/internal";
 import {
   convertModule,
   findStyleAttr,

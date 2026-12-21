@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import mjml2html from "mjml";
 import { createTableBlock } from "@templatical/types";
 import type { TableRowData } from "@templatical/types";
-import { renderBlock, RenderContext } from "../src";
+import { renderBlock } from "../src";
+import { RenderContext } from "../src/render-context";
 
 const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
 

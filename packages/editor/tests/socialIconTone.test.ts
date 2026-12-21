@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import {
   SOCIAL_ICON_GLYPHS,
+} from "@templatical/types/internal";
+import {
   SOCIAL_ICON_TONE_COLORS,
+} from "../../types/src/social";
+import {
   type SocialIconTone,
   type SocialIconStyle,
 } from "@templatical/types";
