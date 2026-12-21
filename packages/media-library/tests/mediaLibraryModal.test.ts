@@ -166,6 +166,7 @@ describe("MediaLibraryModal source contract", () => {
       "onError",
       "popoverTarget",
       "provider",
+      "skipEntrance",
       "templateId",
       "uiTheme",
       "visible",
@@ -671,5 +672,56 @@ describe("standalone shell mutation flags", () => {
     expect(source).toMatch(/typeof props\.provider\.replace === "function"/);
     expect(source).not.toMatch(/const canUpdate = true/);
     expect(source).not.toMatch(/const canReplace = true/);
+  });
+});
+
+describe("MediaLibraryModal ready event", () => {
+  it("emits ready once the locale's strings land and the modal renders", async () => {
+    const wrapper = mount(MediaLibraryModal, {
+      props: { visible: true, provider: fakeProvider(), locale: "de" },
+      attachTo: document.body,
+    });
+    wrappers.push(wrapper);
+    // Nothing renders, and nothing is announced, before the strings load.
+    expect(wrapper.emitted("ready")).toBeUndefined();
+    expect(document.querySelector('[data-testid="media-library-modal"]')).toBe(
+      null,
+    );
+
+    await flushPromises();
+    await vi.dynamicImportSettled();
+    await flushPromises();
+
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+    expect(
+      document.querySelector('[data-testid="media-library-modal"]'),
+    ).not.toBe(null);
+  });
+});
+
+describe("MediaLibraryModal skipEntrance", () => {
+  async function panelFor(skipEntrance?: boolean): Promise<Element> {
+    const wrapper = mount(MediaLibraryModal, {
+      props: { visible: true, provider: fakeProvider(), skipEntrance },
+      attachTo: document.body,
+    });
+    wrappers.push(wrapper);
+    await flushPromises();
+    await vi.dynamicImportSettled();
+    await flushPromises();
+    const panels = document.querySelectorAll(
+      '[data-testid="media-library-dialog"]',
+    );
+    return panels[panels.length - 1]!;
+  }
+
+  it("plays the panel's scale-in by default", async () => {
+    expect((await panelFor()).classList.contains("tpl-scale-in")).toBe(true);
+  });
+
+  it("skips the scale-in when the host already showed a loading frame", async () => {
+    expect((await panelFor(true)).classList.contains("tpl-scale-in")).toBe(
+      false,
+    );
   });
 });

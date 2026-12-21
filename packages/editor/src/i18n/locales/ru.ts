@@ -202,6 +202,13 @@ const ru: typeof en = {
     desktop: "Компьютер",
     mobile: "Телефон",
   },
+  mobileOverrides: {
+    padding: "Внутренние отступы на телефонах",
+    resetToDesktop: "Использовать значение для компьютера",
+    fontSize: "Размер шрифта на телефонах",
+    textAlign: "Выравнивание на телефонах",
+    sameAsDesktop: "Как на компьютере",
+  },
   darkMode: {
     enable: "Предпросмотр в тёмном режиме",
     disable: "Предпросмотр в светлом режиме",
@@ -583,6 +590,7 @@ const ru: typeof en = {
     content: "Содержимое HTML",
     preview: "Пользовательский блок HTML",
     empty: "Добавьте содержимое HTML на панели",
+    logicOnly: "Только логика — не показывается в предпросмотре",
     sanitizationHint:
       "HTML экспортируется без изменений и очистки — убедитесь, что содержимое безопасно.",
   },
@@ -1063,6 +1071,11 @@ const ru: typeof en = {
     rightSidebar: "Свойства блока и настройки шаблона",
     reorderAnnouncements: "Уведомления об изменении порядка блоков",
   },
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Загрузка…",
+  },
+
   errors: {
     editorLoading: "Загрузка редактора…",
     editorLoadFailed: "Не удалось загрузить редактор.",

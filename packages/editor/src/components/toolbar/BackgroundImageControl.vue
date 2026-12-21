@@ -159,15 +159,20 @@ function isCurrentPosition(cell: PositionCell): boolean {
 }
 
 const dropZoneRef = ref<HTMLElement>();
-const { canBrowse, isUploading, showOverlay, openMediaBrowser } =
-  useMediaDropField({
-    target: dropZoneRef,
-    value: url,
-    // A merge-tag url is a deliberate dynamic value — never clobber it via drop.
-    blocked: () => containsMergeTag(url.value, mergeTagSyntax),
-    apply: (result) =>
-      setUrl(result.url, toNaturalSize(result.width, result.height)),
-  });
+const {
+  canBrowse,
+  isUploading,
+  showOverlay,
+  openMediaBrowser,
+  prefetchMediaBrowser,
+} = useMediaDropField({
+  target: dropZoneRef,
+  value: url,
+  // A merge-tag url is a deliberate dynamic value — never clobber it via drop.
+  blocked: () => containsMergeTag(url.value, mergeTagSyntax),
+  apply: (result) =>
+    setUrl(result.url, toNaturalSize(result.width, result.height)),
+});
 </script>
 
 <template>
@@ -198,6 +203,8 @@ const { canBrowse, isUploading, showOverlay, openMediaBrowser } =
             color: var(--tpl-primary);
             background-color: var(--tpl-bg);
           "
+          @pointerenter="prefetchMediaBrowser"
+          @focus="prefetchMediaBrowser"
           @click="openMediaBrowser"
         >
           <Image :size="14" :stroke-width="1.5" />

@@ -1,5 +1,73 @@
 # @templatical/import-chamaileon
 
+## 0.67.5
+
+### Patch Changes
+
+- @templatical/types@0.67.5
+
+## 0.67.4
+
+### Patch Changes
+
+- Updated dependencies [df11f89]
+  - @templatical/types@0.67.4
+
+## 0.67.3
+
+### Patch Changes
+
+- @templatical/types@0.67.3
+
+## 0.67.2
+
+### Patch Changes
+
+- @templatical/types@0.67.2
+
+## 0.67.1
+
+### Patch Changes
+
+- @templatical/types@0.67.1
+
+## 0.67.0
+
+### Patch Changes
+
+- Updated dependencies [3a409bd]
+  - @templatical/types@0.67.0
+
+## 0.66.4
+
+### Patch Changes
+
+- @templatical/types@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- @templatical/types@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- @templatical/types@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- @templatical/types@0.66.1
+
+## 0.66.0
+
+### Patch Changes
+
+- @templatical/types@0.66.0
+
 ## 0.65.3
 
 ### Patch Changes

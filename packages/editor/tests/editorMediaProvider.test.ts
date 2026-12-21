@@ -142,8 +142,17 @@ describe("MediaPanels stays lazy", () => {
   });
 
   it("MediaPanels lazy-imports MediaLibraryModal from the bundled package", () => {
-    expect(panels).toContain("defineAsyncComponent");
-    expect(panels).toContain('import("@templatical/media-library")');
+    const chunks = readFileSync(
+      join(import.meta.dirname, "../src/lazyChunks.ts"),
+      "utf8",
+    );
+    // The registry holds the one dynamic import, shared with Browse's prefetch.
+    expect(chunks).toMatch(
+      /mediaLibraryModalChunk = lazyChunk\(\(\) =>\s*import\("@templatical\/media-library"\)/,
+    );
+    expect(chunks).not.toMatch(/^import .*@templatical\/media-library/m);
+    expect(panels).toContain("mediaLibraryModalChunk.component");
+    expect(panels).not.toContain('@templatical/media-library"');
     expect(panels).not.toContain("Please install it");
   });
 

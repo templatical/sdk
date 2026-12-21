@@ -62,6 +62,22 @@ const en = {
       "These column widths include a value that isn't a finite number above 0, so the layout's split is used.",
     suggestion: "Use a positive number for each column, or remove the widths.",
   },
+  "structure.mobile-override-ignored.type": {
+    message:
+      "The mobile {fields} doesn't apply to this block type, so phones ignore it.",
+    suggestion: "Remove it from the block's mobile overrides.",
+  },
+  "structure.mobile-override-ignored.value": {
+    message:
+      "The mobile {fields} isn't a usable value, so phones show the desktop value.",
+    suggestion:
+      "Use a font size above 0, left, center or right, or a padding with all four sides.",
+  },
+  "structure.mobile-override-ignored.hero": {
+    message:
+      "A hero keeps its desktop padding on phones, because the padding sizes the hero.",
+    suggestion: "Remove the mobile padding, or turn hero mode off.",
+  },
   "structure.social-icon-missing-image": {
     message: "Icon {iconIndex} is a custom icon with no image.",
     suggestion: "Add an image URL, or choose a platform or remove the icon.",

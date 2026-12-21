@@ -159,8 +159,9 @@ export interface TemplaticalEditorConfig {
    *  - Your host integration uses `document.querySelector` to reach
    *    editor internals (with shadow DOM, use `container.shadowRoot
    *    .querySelector(...)` instead).
-   *  - You need to support Firefox <101 or Safari <16.4, which lack the
-   *    `adoptedStyleSheets` API the shadow path relies on.
+   *  - You need to support Safari 15.4–16.3, which lacks the
+   *    `adoptedStyleSheets` API the shadow path relies on. Both modes
+   *    need Chrome/Edge 97+ and Firefox 104+ for the default editor.
    *
    * Light-mode consumers should keep this set to `false` explicitly so
    * future SDK changes don't silently flip the default again.
@@ -442,11 +443,19 @@ export interface TemplaticalEditorConfig {
    * htmlBlockPreview: { enabled: true }
    * ```
    *
-   * The content is rendered verbatim inside a sandboxed `<iframe>`
+   * Visible markup is rendered inside a sandboxed `<iframe>`
    * (`sandbox="allow-same-origin"`, **no** `allow-scripts`): scripts and
    * inline event handlers never execute and styles can't bleed into the rest
-   * of the editor. This is a preview-only setting — the MJML/HTML export path
-   * renders HTML blocks regardless of it.
+   * of the editor. Tags matching the configured merge-tag syntax's `logic`
+   * pattern that the editor shows as logic chips are omitted from the
+   * preview. Other text stays intact, including value tokens, but
+   * Sample mode can substitute configured tokens. A block with no visible
+   * body content shows a compact logic placeholder. Base styles keep wide tables and images
+   * inside the column, and the frame shrinks when its content gets shorter.
+   * Content longer than 100,000 characters shows the static placeholder without
+   * running syntax patterns or parsing HTML in the canvas.
+   * Stored content is not modified. This is a preview-only setting — the
+   * MJML/HTML export path renders HTML blocks regardless of it.
    *
    * @default false
    */
@@ -518,6 +527,14 @@ export interface TemplaticalEditorConfig {
    * for free-form colors, and `templates.nameField` for the header's name.
    */
   templateSettings?: TemplateSettingsConfig;
+
+  /**
+   * Whether the properties panel shows the Mobile section for block overrides.
+   * Defaults to `true`. Set `false` for hosts without a phone viewport.
+   * This also turns off `structure.mobile-override-ignored` in editor linting.
+   * Stored `block.mobile` values remain in content and still render.
+   */
+  mobileOverrides?: boolean;
 
   /**
    * Storage backend for **saved blocks** — reusable groups of blocks a user

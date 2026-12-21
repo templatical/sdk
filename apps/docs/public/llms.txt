@@ -2,7 +2,7 @@
 
 > Embeddable drag-and-drop email editor SDK: JSON templates in, MJML out, your own backend behind every storage feature. Open source, MIT-licensed.
 
-Documentation for SDK version 0.65.3. Every page below is also available as raw markdown: append `.md` to its URL, or `index.md` when the URL ends in `/`.
+Documentation for SDK version 0.67.5. Every page below is also available as raw markdown: append `.md` to its URL, or `index.md` when the URL ends in `/`.
 
 ## Overview
 
@@ -19,7 +19,7 @@ Documentation for SDK version 0.65.3. Every page below is also available as raw 
 - [Installation](https://docs.templatical.com/getting-started/installation): Install the Templatical email editor with quality checks enabled by default, or load it from a CDN.
 - [Starting points](https://docs.templatical.com/getting-started/paths): Which docs page to open first — embed the editor, connect your backend, generate a template from a prompt, or compile JSON to sendable HTML.
 - [Quick Start](https://docs.templatical.com/getting-started/quick-start): Get the Templatical email editor running in under 5 minutes.
-- [Troubleshooting](https://docs.templatical.com/getting-started/troubleshooting): Symptom → cause for a Templatical editor mount — missing stylesheet, trapped dialogs, height chain, unmount during init().
+- [Troubleshooting](https://docs.templatical.com/getting-started/troubleshooting): Fix a broken Templatical editor mount — set the build target to ES2021 or later, import the stylesheet, give the container a height, keep transforms off its ancestors, and unmount on cleanup.
 
 ## Frameworks
 
@@ -59,7 +59,7 @@ Documentation for SDK version 0.65.3. Every page below is also available as raw 
 - [Programmatic Templates](https://docs.templatical.com/guide/programmatic-templates): Build email template content programmatically using factory functions.
 - [Sections and Columns](https://docs.templatical.com/guide/sections-and-columns): Multi-column layouts with the SectionBlock container in Templatical.
 - [Shadow DOM](https://docs.templatical.com/guide/shadow-dom): How Templatical isolates the editor from host page CSS using Shadow DOM, and when to opt out.
-- [Styling](https://docs.templatical.com/guide/styling): Block styles, spacing, visibility, and template-level settings in Templatical.
+- [Styling](https://docs.templatical.com/guide/styling): Block styles, spacing, visibility, mobile overrides, and template-level settings in Templatical.
 - [Theming](https://docs.templatical.com/guide/theming): Customize the editor's appearance with CSS variables, theme overrides, dark mode, and custom fonts.
 
 ## API Reference
@@ -104,4 +104,4 @@ Documentation for SDK version 0.65.3. Every page below is also available as raw 
 - [Options](https://docs.templatical.com/quality/options): Reference for LintOptions — disabled, locale, contentLocale, accessibility, structure, links, deliverability, compatibility, and localization fields accepted by lintTemplate and editor lint config.
 - [Severity & fixes](https://docs.templatical.com/quality/severity-and-fixes): The four-level severity model (error, warning, info, off) shared by every linter, and how auto-fix LintPatch objects apply as undoable edits.
 - [Structure linter](https://docs.templatical.com/quality/structure/): lintStructure catches template JSON that can't safely render — duplicate block IDs, section-column mismatches, nested sections, empty sections or columns, heroes that render as regular sections, ignored column widths, background images Outlook can't layer, and custom social icons without an image.
-- [Structure rule catalog](https://docs.templatical.com/quality/structure/rule-catalog): lintStructure rules — duplicate block IDs, nested sections, section-column mismatches, empty sections or columns, heroes that render as regular sections, ignored column widths, background images Outlook can't layer, custom social icons without an image, and table rows that end short of the table's columns — with severities and fixes.
+- [Structure rule catalog](https://docs.templatical.com/quality/structure/rule-catalog): lintStructure rules — duplicate block IDs, nested sections, section-column mismatches, empty sections or columns, heroes that render as regular sections, ignored column widths, mobile overrides phones never see, background images Outlook can't layer, custom social icons without an image, and table rows that end short of the table's columns — with severities and fixes.

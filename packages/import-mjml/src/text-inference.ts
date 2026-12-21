@@ -1,6 +1,6 @@
 import { load } from "cheerio";
 import type { Cheerio, CheerioAPI } from "cheerio";
-import { isTag, isText } from "domhandler";
+import { isComment, isTag, isText } from "domhandler";
 import type { AnyNode, Element } from "domhandler";
 import {
   canonicalFontStack,
@@ -424,6 +424,58 @@ function spanBetweenLinks(kids: AnyNode[], index: number): boolean {
 }
 
 /**
+ * `renderers/menu.ts` lays a menu out again in Word-only conditional comments
+ * (a table, for classic Outlook's gaps): the table opening, a switch to the
+ * next cell, and the table closing. They carry nothing the inline markup
+ * doesn't, so the rendered-menu check reads past them. A conditional comment
+ * holding anything else (an Outlook notice) is content, so the text stays a
+ * paragraph.
+ */
+const OUTLOOK_MENU_FRAGMENT =
+  /^\[if mso\]>(?:<table role="presentation"[^<>]*><tr><td style="[^"<>]*">|<\/td><td style="[^"<>]*">|<\/td><\/tr><\/table>)<!\[endif\]$/;
+
+function isOutlookConditional(node: AnyNode): boolean {
+  return isComment(node) && OUTLOOK_MENU_FRAGMENT.test(node.data);
+}
+
+/**
+ * Whether a style attribute's effective `font-weight` is bold: the last
+ * declaration of that exact property wins, unless an earlier one is
+ * `!important`. An invalid value is dropped first, as CSS drops it before the
+ * cascade.
+ */
+function isBoldStyle(style: string | undefined): boolean {
+  let weight: string | undefined;
+  let important = false;
+  for (const [, name, raw] of styleDeclarations(style)) {
+    if (name.trim().toLowerCase() !== "font-weight") continue;
+    const isImportant = /!\s*important\s*$/i.test(raw);
+    const value = raw.replace(/!\s*important\s*$/i, "").trim();
+    if (!isFontWeight(value) || (important && !isImportant)) continue;
+    weight = value.toLowerCase();
+    important = isImportant;
+  }
+  if (weight === undefined) return false;
+  return /^(?:bold|bolder)$/.test(weight) || Number(weight) >= 600;
+}
+
+function isFontWeight(value: string): boolean {
+  if (
+    /^(?:normal|bold|bolder|lighter|inherit|initial|unset|revert|revert-layer)$/i.test(
+      value,
+    )
+  ) {
+    return true;
+  }
+  // A CSS <number>: an optional sign, digits with an optional fraction (a point needs digits after it), and an
+  // optional exponent.
+  if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value))
+    return false;
+  const n = Number(value);
+  return n >= 1 && n <= 1000;
+}
+
+/**
  * A menu is top-level anchors with optional `<span>` separators between them —
  * exactly what `renderers/menu.ts` emits, and deliberately not matched when a
  * `<p>` wrapper is present (that is a paragraph containing links).
@@ -450,7 +502,7 @@ function looksLikeMenu(html: string, requireRenderedSequence = false): boolean {
       continue;
     }
     if (!isTag(kid)) {
-      if (requireRenderedSequence) return false;
+      if (requireRenderedSequence && !isOutlookConditional(kid)) return false;
       continue;
     }
     const tag = kid.tagName.toLowerCase();
@@ -502,20 +554,25 @@ function convertMenu(
         text: ($a.text() ?? "").trim(),
         url: $a.attr("href") ?? "",
         openInNewTab: ($a.attr("target") ?? "").toLowerCase() === "_blank",
-        bold: $a.find("strong, b").length > 0,
+        // menu.ts writes bold as a style; hand-written MJML may use a tag.
+        bold: $a.find("strong, b").length > 0 || isBoldStyle($a.attr("style")),
         underline: ($a.attr("style") ?? "").includes("underline"),
         ...(itemColor ? { color: itemColor } : {}),
       };
     });
 
   const $separator = $inner("body").children("span").first();
-  const separator = ($separator.text() ?? "").trim();
+  // menu.ts writes the separator as is, so a space (or nothing) is the value,
+  // not a missing one.
+  const separator = $separator.length > 0 ? $separator.text() : undefined;
   const separatorColor = parseColor(
     $separator.attr("style")?.match(/color\s*:\s*([^;]+)/i)?.[1],
   );
-  const spacing = parsePxValue(
-    $separator.attr("style")?.match(/padding\s*:\s*0\s+([\d.]+px)/i)?.[1],
-  );
+  const spacingPx = $separator
+    .attr("style")
+    ?.match(/padding\s*:\s*0\s+([\d.]+px)/i)?.[1];
+  // A stated 0px is a value; only a missing padding leaves the default.
+  const spacing = spacingPx === undefined ? undefined : parsePxValue(spacingPx);
 
   // ownAttr, not attrs directly — same cascade-vs-own distinction as
   // convertTitle above: menu.ts also emits color/font-family only when the
@@ -529,9 +586,9 @@ function convertMenu(
   const block = createMenuBlock({
     items,
     textAlign: parseAlignment(attrs.align, "center"),
-    ...(separator ? { separator } : {}),
+    ...(separator !== undefined ? { separator } : {}),
     ...(separatorColor ? { separatorColor } : {}),
-    ...(spacing > 0 ? { spacing } : {}),
+    ...(spacing !== undefined ? { spacing } : {}),
     ...(color ? { color } : {}),
     ...(fontSize > 0 ? { fontSize } : {}),
     ...(fontFamily ? { fontFamily } : {}),

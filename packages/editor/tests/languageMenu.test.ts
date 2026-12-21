@@ -627,6 +627,12 @@ describe("language menu", () => {
     await wrapper.get('[data-testid="ai-menu-trigger"]').trigger("click");
     await vi.dynamicImportSettled();
     await flushPromises();
+    // The panel's loading frame slides in first; the chat replaces it after.
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="ai-active-language"]').exists()).toBe(
+        true,
+      ),
+    );
     expect(wrapper.get('[data-testid="ai-active-language"]').text()).toBe(
       "AI chat edits Deutsch. Structure changes apply to every language.",
     );

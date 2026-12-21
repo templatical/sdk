@@ -59,10 +59,12 @@ function listSources(dir: string): string[] {
  */
 function findLazyComponents(): Set<string> {
   const found = new Set<string>();
-  // `defineAsyncComponent(() => import("./Foo.vue"))`, with or without a
-  // wrapping async arrow, across one or more lines.
+  // `defineAsyncComponent(() => import("./Foo.vue"))` or the prefetchable
+  // `lazyChunk(() => import("./Foo.vue"))` (`src/lazyChunks.ts`), with or
+  // without a wrapping async arrow or an options object, across one or more
+  // lines.
   const pattern =
-    /defineAsyncComponent\s*\([\s\S]{0,200}?import\(\s*["']([^"']+\.vue)["']/g;
+    /(?:defineAsyncComponent|lazyChunk)\s*\([\s\S]{0,200}?import\(\s*["']([^"']+\.vue)["']/g;
   for (const file of listSources(SRC)) {
     const src = readFileSync(file, "utf8");
     for (const match of src.matchAll(pattern)) {

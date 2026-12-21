@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from "vue";
+import { LOADING_SHELL_DELAY_MS } from "../composables/useLazySurface";
+import LoadingRows from "./loading/LoadingRows.vue";
 import ButtonToolbar from "./toolbar/ButtonToolbar.vue";
 import CommonBlockSettings from "./toolbar/CommonBlockSettings.vue";
-const CountdownToolbar = defineAsyncComponent(
-  () => import("./toolbar/CountdownToolbar.vue"),
-);
+import MobileSettings from "./toolbar/MobileSettings.vue";
+const CountdownToolbar = defineAsyncComponent({
+  loader: () => import("./toolbar/CountdownToolbar.vue"),
+  loadingComponent: LoadingRows,
+  delay: LOADING_SHELL_DELAY_MS,
+});
 import CustomBlockToolbar from "./toolbar/CustomBlockToolbar.vue";
 import DividerToolbar from "./toolbar/DividerToolbar.vue";
 import HtmlToolbar from "./toolbar/HtmlToolbar.vue";
@@ -45,6 +50,7 @@ import { withCurrentFont } from "../utils/withCurrentFont";
 import {
   FONTS_MANAGER_KEY,
   CUSTOM_BLOCK_DEFINITIONS_KEY,
+  MOBILE_OVERRIDES_KEY,
   requireInject,
 } from "../keys";
 
@@ -63,6 +69,7 @@ const isEditable = useLocaleEditable();
 
 const fontsManager = requireInject(FONTS_MANAGER_KEY, "Toolbar");
 const customBlockDefinitions = inject(CUSTOM_BLOCK_DEFINITIONS_KEY, []);
+const mobileOverrides = inject(MOBILE_OVERRIDES_KEY, true);
 
 const blockType = computed(() => props.block.type);
 
@@ -248,6 +255,12 @@ function handleUpdate(updates: Partial<Block>): void {
         <CommonBlockSettings
           :block="block"
           :is-first-section="blockType === 'paragraph'"
+          @update="handleUpdate"
+        />
+
+        <MobileSettings
+          v-if="mobileOverrides"
+          :block="block"
           @update="handleUpdate"
         />
       </div>

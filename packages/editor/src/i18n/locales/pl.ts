@@ -205,6 +205,13 @@ const pl: typeof en = {
     desktop: "Komputer",
     mobile: "Telefon",
   },
+  mobileOverrides: {
+    padding: "Odstępy wewnętrzne na telefonie",
+    resetToDesktop: "Użyj wartości z komputera",
+    fontSize: "Rozmiar czcionki na telefonie",
+    textAlign: "Wyrównanie na telefonie",
+    sameAsDesktop: "Tak jak na komputerze",
+  },
   darkMode: {
     enable: "Podgląd w trybie ciemnym",
     disable: "Podgląd w trybie jasnym",
@@ -586,6 +593,7 @@ const pl: typeof en = {
     content: "Treść HTML",
     preview: "Własny blok HTML",
     empty: "Dodaj treść HTML w panelu",
+    logicOnly: "Tylko logika — niewidoczna w podglądzie",
     sanitizationHint:
       "HTML jest eksportowany bez zmian i bez oczyszczania — upewnij się, że treść jest bezpieczna.",
   },
@@ -1066,6 +1074,11 @@ const pl: typeof en = {
     rightSidebar: "Właściwości bloku i ustawienia szablonu",
     reorderAnnouncements: "Komunikaty o zmianie kolejności bloków",
   },
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Wczytywanie…",
+  },
+
   errors: {
     editorLoading: "Wczytywanie edytora…",
     editorLoadFailed: "Nie udało się wczytać edytora.",

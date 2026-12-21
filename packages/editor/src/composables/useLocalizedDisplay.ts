@@ -1,17 +1,27 @@
-import { computed } from "vue";
+import { computed, type Ref } from "vue";
 import {
+  applyMobileOverrides,
   defaultLocaleOf,
   localeCoverage,
   localizeBlock,
   resolveLocale,
   type Block,
   type CustomBlockDefinition,
+  type ViewportSize,
 } from "@templatical/types";
 import type { BaseEditorReturn } from "./useEditorCore";
 
-/** Project display values while leaving the shared tree available to actions. */
+/**
+ * Project display values while leaving the shared tree available to actions:
+ * the active language, then, on a canvas surface that passes its `viewport`,
+ * each block's `mobile` values on the fields they replace while it shows the
+ * phone. The properties panel passes no viewport: it always edits the
+ * block's own values, and the Mobile section edits `mobile`.
+ */
 export function useLocalizedDisplay(
-  editor: Pick<BaseEditorReturn, "content" | "activeLocale">,
+  editor: Pick<BaseEditorReturn, "content" | "activeLocale"> & {
+    viewport?: Readonly<Ref<ViewportSize | undefined>>;
+  },
 ) {
   const content = computed(() => {
     const base = editor.content.value;
@@ -35,9 +45,12 @@ export function useLocalizedDisplay(
   });
   function displayBlock(block: Block): Block {
     const locale = editor.activeLocale?.value;
-    return locale
+    const localized = locale
       ? localizeBlock(block, locale, defaultLocaleOf(editor.content.value))
       : block;
+    return editor.viewport?.value === "mobile"
+      ? applyMobileOverrides(localized)
+      : localized;
   }
   return { content, settings, displayBlock };
 }

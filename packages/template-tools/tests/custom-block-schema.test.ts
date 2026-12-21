@@ -50,6 +50,7 @@ describe("custom-block-schema.json", () => {
       "fields",
       "icon",
       "name",
+      "placeholderTemplate",
       "stylesheet",
       "template",
       "type",

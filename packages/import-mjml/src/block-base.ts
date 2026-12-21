@@ -306,7 +306,7 @@ export function warnForeignClasses(
   tag: string,
   ctx: ConvertContext,
 ): void {
-  for (const name of readForeignCssClasses(attrs)) {
+  for (const name of readForeignCssClasses(attrs, tag)) {
     ctx.warnings.push(
       `Dropped CSS class "${name}" on <${tag}> — consumer CSS has no Templatical equivalent.`,
     );

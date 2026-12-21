@@ -23,6 +23,7 @@ import type {
   TemplateContent,
   TemplateSettings,
 } from "@templatical/types";
+import { readForeignCssClasses } from "../attribute-resolver";
 import { convertMjmlTemplate } from "../converter";
 
 /**
@@ -385,6 +386,69 @@ function normalize(value: unknown): unknown {
 }
 
 describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
+  it("imports stacking two- and three-column sections without treating width classes as foreign", async () => {
+    const original: TemplateContent = {
+      settings: { ...buildFixtureTemplate().settings, width: 600 },
+      blocks: [
+        createSectionBlock({
+          columns: "2",
+          children: [
+            [createParagraphBlock({ content: "<p>First</p>" })],
+            [createParagraphBlock({ content: "<p>Second</p>" })],
+          ],
+        }),
+        createSectionBlock({
+          columns: "3",
+          children: [
+            [createParagraphBlock({ content: "<p>Third</p>" })],
+            [createParagraphBlock({ content: "<p>Fourth</p>" })],
+            [createParagraphBlock({ content: "<p>Fifth</p>" })],
+          ],
+        }),
+      ],
+    };
+
+    const mjml = await renderToMjml(original);
+    expect(mjml.match(/<mj-column[^>]*css-class="tpl-col-280"/g)).toHaveLength(
+      2,
+    );
+    expect(mjml.match(/<mj-column[^>]*css-class="tpl-col-186"/g)).toHaveLength(
+      3,
+    );
+
+    const { content, report } = convertMjmlTemplate(mjml);
+    expect(content.blocks.map((block) => block.type)).toEqual([
+      "section",
+      "section",
+    ]);
+    expect(
+      report.warnings.filter((warning) =>
+        warning.includes("Dropped CSS class"),
+      ),
+    ).toEqual([]);
+    expect(report.entries.every((entry) => entry.status === "converted")).toBe(
+      true,
+    );
+    expect(report.summary.total).toBe(7);
+    expect(report.summary.converted).toBe(report.summary.total);
+  });
+
+  it("keeps malformed column width classes foreign", () => {
+    expect(
+      readForeignCssClasses(
+        { "css-class": "tpl-col-12 tpl-col-12a tpl-col-x promo" },
+        "mj-column",
+      ),
+    ).toEqual(["tpl-col-12a", "tpl-col-x", "promo"]);
+  });
+
+  it("exempts column width classes only on mj-column", () => {
+    const attrs = { "css-class": "tpl-col-12" };
+    expect(readForeignCssClasses(attrs, "mj-column")).toEqual([]);
+    expect(readForeignCssClasses(attrs, "mj-spacer")).toEqual(["tpl-col-12"]);
+    expect(readForeignCssClasses(attrs)).toEqual(["tpl-col-12"]);
+  });
+
   it("imports a menu rendered without an Outlook value as a menu", async () => {
     const original: TemplateContent = {
       schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -425,6 +489,108 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
       report.entries.find(({ sourceTag }) => sourceTag === "mj-text")?.status,
     ).toBe("converted");
   });
+
+  it("imports a menu with the classic Outlook cells back with its gap (#1515)", async () => {
+    const item = (id: string, text: string) => ({
+      id,
+      text,
+      url: `/${text}`,
+      openInNewTab: false,
+      bold: false,
+      underline: false,
+    });
+    const original: TemplateContent = {
+      settings: buildFixtureTemplate().settings,
+      blocks: [
+        createSectionBlock({
+          columns: "1",
+          children: [
+            [
+              createMenuBlock({
+                items: [item("a", "agenda"), item("c", "contact")],
+                separator: "|",
+                separatorColor: "#cccccc",
+                spacing: 30,
+                textAlign: "right",
+              }),
+            ],
+          ],
+        }),
+      ],
+    };
+    const mjml = await renderToMjml(original);
+    expect(mjml).toContain("<!--[if mso]></td><td style=");
+
+    const { content, report } = convertMjmlTemplate(mjml);
+    const menu = (content.blocks[0] as SectionBlock)
+      .children[0][0] as MenuBlock;
+
+    expect(menu).toMatchObject({
+      type: "menu",
+      separator: "|",
+      separatorColor: "#cccccc",
+      spacing: 30,
+      textAlign: "right",
+    });
+    expect(menu.items.map(({ text, url }) => [text, url])).toEqual([
+      ["agenda", "/agenda"],
+      ["contact", "/contact"],
+    ]);
+    expect(
+      report.entries.find(({ sourceTag }) => sourceTag === "mj-text")?.status,
+    ).toBe("converted");
+  });
+
+  it.each([
+    ["a space separator with no gap", " ", 0],
+    ["an empty separator", "", 12],
+  ])(
+    "imports a menu with %s and a bold item back as it was",
+    async (_label, separator, spacing) => {
+      const original: TemplateContent = {
+        settings: buildFixtureTemplate().settings,
+        blocks: [
+          createSectionBlock({
+            columns: "1",
+            children: [
+              [
+                createMenuBlock({
+                  items: [
+                    {
+                      id: "a",
+                      text: "agenda",
+                      url: "/agenda",
+                      openInNewTab: false,
+                      bold: true,
+                      underline: false,
+                    },
+                    {
+                      id: "c",
+                      text: "contact",
+                      url: "/contact",
+                      openInNewTab: false,
+                      bold: false,
+                      underline: false,
+                    },
+                  ],
+                  separator,
+                  spacing,
+                }),
+              ],
+            ],
+          }),
+        ],
+      };
+      const { content } = convertMjmlTemplate(await renderToMjml(original));
+      const menu = (content.blocks[0] as SectionBlock)
+        .children[0][0] as MenuBlock;
+
+      expect(menu.type).toBe("menu");
+      expect(menu.separator).toBe(separator);
+      expect(menu.spacing).toBe(spacing);
+      expect(menu.items.map(({ bold }) => bold)).toEqual([true, false]);
+    },
+  );
 
   it("keeps literal Outlook property text in a paragraph", () => {
     const source =

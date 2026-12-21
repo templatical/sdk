@@ -214,6 +214,8 @@ interface MenuItemData {
 }
 ```
 
+Der Export legt ein Menü mit zwei oder mehr Einträgen für das klassische Outlook unter Windows ein zweites Mal an, als einzeilige Tabelle in bedingten Kommentaren, weil Outlook den horizontalen Innenabstand des Trennzeichens ignoriert. Die Zelle des Trennzeichens trägt `spacing` als Innenabstand. Andere Clients ignorieren diese Tabelle. In Outlook bricht ein Menü, das breiter als seine Spalte ist, innerhalb seiner Zellen um statt zwischen den Einträgen.
+
 ## Table
 
 Eine Datentabelle mit optionaler Formatierung der Kopfzeile.
@@ -324,6 +326,20 @@ Ein Layout-Container, der eine oder mehrere Spalten enthält. Siehe [Sektionen u
 | `backgroundImage` | `BackgroundImage` | Optionales Bild hinter der Sektion — `{ url, size, position: { x, y }, repeat }` — gerendert als `background-url` mit Größe, Position und Wiederholung an der `mj-section`. `size` ist `"cover"`, `"contain"` oder `"auto"`; `x` ist `"left"`, `"center"` oder `"right"`; `y` ist `"top"`, `"center"` oder `"bottom"`. `styles.backgroundColor` dient als Fallback. `naturalWidth` / `naturalHeight` (optional) sind die eigene Größe der Bilddatei in px; ein Hero übernimmt damit deren Form. |
 | `hero` | `SectionHero` | Optional. Stellt eine einspaltige Sektion mit Hintergrundbild als `mj-hero` dar, bei dem das Bild die Box hinter dem Inhalt füllt: `{ height, verticalAlign }`. `height` ist `"image"` (die Box ist so hoch wie das über ihre Desktop-Breite gezeichnete Bild, aus `backgroundImage.naturalWidth` / `naturalHeight`) oder eine feste Höhe in px, Innenabstand eingeschlossen; `verticalAlign` ist `"top"`, `"middle"` oder `"bottom"`. Das Bild füllt die Box immer (`size` und `repeat` gelten nicht), und es wird kein `border` gezeichnet. Mit mehr als einer Spalte, ohne Bild oder bei `"image"` ohne Größe wird die Sektion als normale Sektion dargestellt, und die Warnung `structure.hero-not-applied` nennt den Grund. |
 | `wrapper` | `SectionWrapper` | Optionaler äußerer Rahmen — `{ backgroundColor?, padding?, borderRadius?, backgroundImage?, fullWidth? }` — gerendert als `mj-wrapper`-Band um die Sektion. `fullWidth: true` reicht über das Fenster des Empfängers (`full-width` an `mj-wrapper`), während die Sektion bei `settings.width` bleibt; ein Eckenradius gilt nicht, solange es an ist. Weglassen oder `false` hält das Band auf der E-Mail-Breite. Eine vom Host vorgegebene Karte um die Autorensektionen ist ein [Layout](/de/guide/layout)-Overlay. |
+
+### Spalten in Clients ohne Style-Unterstützung
+
+In E-Mail-Clients, die `<style>` entfernen, zeigt eine mehrspaltige Sektion, die auf Smartphones stapelt, ihre Spalten auf einem breiten Bildschirm weiterhin nebeneinander und stapelt sie auf einem schmalen Bildschirm in ihren Desktop-Breiten. Sie müssen nichts konfigurieren.
+
+[caniemail](https://www.caniemail.com/features/html-style/) nennt diese Clients ohne Unterstützung für `<style>`:
+
+- Gmail mit einem Nicht-Google-Konto (iOS- und Android-Apps)
+- das mobile Webmail von Gmail
+- GMX- und WEB.DE-Webmail, SFR und LaPoste
+
+Jede solche Spalte erhält `css-class="tpl-col-<px>"`, ihre nach unten auf ganze Pixel gerundete Desktop-Breite, als eingebettetes `max-width`. Eine Regel im beibehaltenen `<style>` setzt `.tpl-col-<px>, … { max-width: 100% !important; }` innerhalb von `@media only screen and (max-width:479px)` und hebt die Obergrenze nur auf schmalen Bildschirmen auf. Auf dem Desktop bleibt die Obergrenze bestehen, sodass Clients, die `<style>` lesen, aber Media-Queries ignorieren, etwa Outlook im Web, die Spalten nebeneinander anzeigen. In Clients mit Media-Query-Unterstützung kann die Obergrenze pro Spalte weniger als ein Pixel Platz freilassen. Outlook unter Windows verwendet die bedingten Tabellen von MJML. Die Breiten sind nach unten gerundet, sodass die Obergrenzen zusammen nie mehr als die Sektion ergeben.
+
+Eine einspaltige Sektion und eine Sektion mit `stackOnMobile: false` (ein `mj-group`, dessen Spalten bereits Inline-Breiten tragen) erhalten keine Klasse.
 
 ::: tip Hinweis zu E-Mail-Clients: Rahmen und Ecken in Outlook
 - Outlook unter Windows ignoriert `border-radius`, auch die Form mit vier Werten (pro Ecke).

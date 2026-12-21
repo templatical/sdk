@@ -12,8 +12,9 @@ also drag-edit it directly. It's optional.
 
 **Where it runs.** Live mode runs on the user's own machine — it keeps a
 background process (the bridge) alive across turns, reaches `localhost`, and
-needs the user's browser (Chrome/Edge 80+, Firefox 101+, Safari 16.4+ — the
-floor the CDN-loaded editor needs). If your environment can't do that (e.g. a
+needs the user's browser (Chrome/Edge 97+, Firefox 104+, Safari 16.4+ for the
+CDN-loaded editor's default shadow mode, including rich-text editing). If your
+environment can't do that (e.g. a
 hosted or server-side sandbox with no local filesystem or reachable port),
 tell the user live mode isn't available here and stay in build mode. Build
 mode itself is unaffected.
@@ -49,13 +50,13 @@ When the user asks for a change:
    in one step, composing on top of whatever's currently in the working file
    rather than discarding it. After step 1 that file holds the base you chose:
    ```
-   npx -y @templatical/template-tools@0.65.3 edit .templatical/<name>.json --op '<json>' --json
+   npx -y @templatical/template-tools@0.67.5 edit .templatical/<name>.json --op '<json>' --json
    ```
    For a genuine rebuild, write the regenerated document to the draft
    `.templatical/drafts/<name>.json` and **validate the draft** — never push
    invalid content to the editor:
    ```
-   npx -y @templatical/template-tools@0.65.3 validate .templatical/drafts/<name>.json --json
+   npx -y @templatical/template-tools@0.67.5 validate .templatical/drafts/<name>.json --json
    ```
    Move the draft over `.templatical/<name>.json` only when that exits `0`
    (see [working-files.md](working-files.md)). On exit `1`, fix the draft and
@@ -63,13 +64,13 @@ When the user asks for a change:
    version.
 3. **Push the write** to the browser:
    ```
-   npx -y @templatical/template-tools@0.65.3 live reload --json
+   npx -y @templatical/template-tools@0.67.5 live reload --json
    ```
    The page updates live (over Server-Sent Events) — no refresh. A plain
    reload leaves notes in place. Pass `--consume-annotations` only when
    applying the queue, as [annotations.md](annotations.md) describes:
    ```
-   npx -y @templatical/template-tools@0.65.3 live reload --consume-annotations --json
+   npx -y @templatical/template-tools@0.67.5 live reload --consume-annotations --json
    ```
 
 ## Export
@@ -86,7 +87,7 @@ Stop the bridge when the user is done (or the session ends) so no process or por
 is orphaned:
 
 ```
-npx -y @templatical/template-tools@0.65.3 live stop --json
+npx -y @templatical/template-tools@0.67.5 live stop --json
 ```
 
 ## Notes & limits

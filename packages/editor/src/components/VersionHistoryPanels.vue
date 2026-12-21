@@ -4,7 +4,7 @@
  * used by the editor.
  *
  * Same shape as `SavedBlocksPanels.vue` / `TestEmailPanel.vue`: everything here
- * is `defineAsyncComponent` behind a `v-if` on its own state, and the editors in
+ * downloads only when needed and renders behind a `v-if` on its own state, and the editors in
  * turn lazy-load *this* wrapper and render it only when a
  * `VersionHistoryProvider` is configured — so a consumer without one downloads
  * none of it.
@@ -13,8 +13,12 @@
  * in the header's centre column. It is lazily imported at those two sites
  * instead, and covered by the same CDN chunk guard.
  */
-import { defineAsyncComponent } from "vue";
+import { defineAsyncComponent, provide, watch } from "vue";
+import { useLazyDialog } from "../composables/useLazySurface";
 import type { UseVersionHistoryFeatureReturn } from "../composables/useVersionHistoryFeature";
+import { MODAL_SETTLED_KEY } from "../keys";
+import { restoreVersionDialogChunk } from "../lazyChunks";
+import DialogLoading from "./loading/DialogLoading.vue";
 
 const props = defineProps<{
   feature: UseVersionHistoryFeatureReturn;
@@ -23,10 +27,22 @@ const props = defineProps<{
 const VersionPreviewBanner = defineAsyncComponent(
   () => import("./VersionPreviewBanner.vue"),
 );
-// Its own chunk, fetched only if a restore is attempted with unsaved work —
-// Autosave usually leaves no unsaved work to confirm.
-const RestoreVersionDialog = defineAsyncComponent(
-  () => import("./RestoreVersionDialog.vue"),
+// Its own chunk, needed only if a restore is attempted with unsaved work —
+// autosave usually leaves none to confirm. It is fetched while a version is
+// previewed, the only state a restore starts from.
+const RestoreVersionDialog = restoreVersionDialogChunk.component;
+const restoreDialog = useLazyDialog(
+  restoreVersionDialogChunk,
+  () => props.feature.isConfirmingRestore.value,
+);
+provide(MODAL_SETTLED_KEY, restoreDialog.settled);
+
+watch(
+  () => props.feature.isPreviewing.value,
+  (previewing) => {
+    if (previewing) restoreVersionDialogChunk.prefetch();
+  },
+  { immediate: true },
 );
 
 /**
@@ -69,12 +85,19 @@ async function handleDiscardAndRestore(): Promise<void> {
   />
 
   <RestoreVersionDialog
-    v-if="feature.isConfirmingRestore.value"
+    v-if="restoreDialog.showDialog.value"
     :visible="feature.isConfirmingRestore.value"
     :can-save="feature.canSaveBeforeRestore.value"
     :is-busy="feature.isConfirmBusy.value"
     @cancel="feature.cancelRestoreConfirm()"
     @save-and-restore="handleSaveAndRestore"
     @discard-and-restore="handleDiscardAndRestore"
+  />
+  <DialogLoading
+    v-else-if="restoreDialog.showShell.value"
+    visible
+    size-class="tpl:w-md tpl:max-w-full"
+    :rows="2"
+    @close="feature.cancelRestoreConfirm()"
   />
 </template>

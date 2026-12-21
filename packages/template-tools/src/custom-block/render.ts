@@ -21,12 +21,13 @@ export interface RenderedState {
 export async function renderStates(
   def: CustomBlockWorkingFile,
   instances: SpecimenInstance[] = buildSpecimen(def),
+  source: string = def.template,
 ): Promise<RenderedState[]> {
   const liquid = createLiquid();
   return Promise.all(
     instances.map(async (i) => ({
       state: i.state,
-      html: String(await liquid.parseAndRender(def.template, i.fieldValues)),
+      html: String(await liquid.parseAndRender(source, i.fieldValues)),
     })),
   );
 }

@@ -1,25 +1,31 @@
+import type { BlockType } from "@templatical/types";
 import { HERO_PALETTE_TYPE } from "./heroShortcut";
 
-/** Palette entries that insert a section: the Section block and the Hero shortcut. */
-const SECTION_PALETTE_TYPES = new Set(["section", HERO_PALETTE_TYPE]);
+/**
+ * The block type a palette entry inserts, which its button declares as
+ * `data-drag-type`. Entry ids aren't block types: a custom block's is
+ * `custom:<type>`, and the Hero shortcut inserts a section.
+ */
+export function paletteDragType(paletteType: string): BlockType {
+  if (paletteType.startsWith("custom:")) return "custom";
+  if (paletteType === HERO_PALETTE_TYPE) return "section";
+  return paletteType as BlockType;
+}
 
 /**
  * Drop-guard for a section column's VueDraggable `put` predicate.
  *
  * MJML forbids `<mj-section>` inside `<mj-column>`, so a section nested in a
- * column is silently dropped from the exported MJML (issue #292). The editor
- * must reject a section being dropped into a column up front.
+ * column is dropped from the exported MJML (#292), and core refuses the move,
+ * which snaps the block back (#1527). The column must reject a section up front.
  *
- * A dragged element identifies its block type differently depending on source:
- * canvas blocks carry `data-block-type` (set by `BlockWrapper`), palette items
- * carry `data-palette-type` (set by `Sidebar`). The guard must check BOTH —
- * checking only `data-block-type` lets a section dragged from the palette slip
- * through, which was the exact hole behind #292. The Hero shortcut's palette
- * item (`data-palette-type="hero"`) inserts a section too.
+ * Sortable passes the list's own item, never the block inside it, so every
+ * item of a `blocks`-group list declares the block type it is or inserts as
+ * `data-drag-type` (canvas and column items, palette buttons). An item that
+ * declares none is rejected, so a new list that forgets the attribute fails
+ * visibly instead of letting a section through.
  */
 export function canDropInSectionColumn(el: HTMLElement): boolean {
-  return (
-    el.dataset.blockType !== "section" &&
-    !SECTION_PALETTE_TYPES.has(el.dataset.paletteType ?? "")
-  );
+  const type = el.dataset.dragType;
+  return Boolean(type) && type !== "section";
 }

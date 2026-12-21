@@ -105,6 +105,10 @@
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
         },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
+        },
         "columns": {
           "$ref": "#/definitions/ColumnLayout"
         },
@@ -284,6 +288,31 @@
       ],
       "additionalProperties": false,
       "description": "A display condition wraps a block in host-owned before/after markup so the block renders only when the condition holds."
+    },
+    "MobileOverrides": {
+      "type": "object",
+      "properties": {
+        "padding": {
+          "$ref": "#/definitions/SpacingValue",
+          "description": "Replaces `styles.padding`. Every block type that renders its padding (not spacer)."
+        },
+        "fontSize": {
+          "type": "number",
+          "description": "Font size in px. Title, paragraph, button, menu and table. Applies to every run of text in the block, including text sized inline, except an inline `font-size` marked `!important`.",
+          "exclusiveMinimum": 0
+        },
+        "textAlign": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "description": "Horizontal alignment. Title, paragraph, button, image, menu, social, video and table. Replaces `textAlign` on text blocks and `align` on the others."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Phone-only replacements for a block's padding, font size and alignment. Absent fields keep the block's own value on phones."
     },
     "ColumnLayout": {
       "type": "string",
@@ -548,6 +577,10 @@
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
         },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
+        },
         "content": {
           "type": "string"
         },
@@ -615,6 +648,10 @@
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
         },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
+        },
         "content": {
           "type": "string"
         },
@@ -656,6 +693,10 @@
         },
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
+        },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
         },
         "src": {
           "type": "string"
@@ -754,6 +795,10 @@
         },
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
+        },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
         },
         "text": {
           "type": "string"
@@ -872,6 +917,10 @@
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
         },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
+        },
         "lineStyle": {
           "type": "string",
           "enum": [
@@ -942,6 +991,10 @@
         },
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
+        },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
         },
         "url": {
           "type": "string"
@@ -1019,6 +1072,10 @@
         },
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
+        },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
         },
         "icons": {
           "type": "array",
@@ -1202,6 +1259,10 @@
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
         },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
+        },
         "height": {
           "type": "number"
         }
@@ -1240,6 +1301,10 @@
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
         },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
+        },
         "content": {
           "type": "string"
         }
@@ -1277,6 +1342,10 @@
         },
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
+        },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
         },
         "items": {
           "type": "array",
@@ -1388,6 +1457,10 @@
         },
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
+        },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
         },
         "rows": {
           "type": "array",
@@ -1511,6 +1584,10 @@
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
         },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
+        },
         "targetDate": {
           "type": "string",
           "description": "Wall-clock date and time the countdown runs to, `YYYY-MM-DDTHH:mm`, read in `timezone`. `countdownTargetTime` turns it into an instant."
@@ -1632,6 +1709,10 @@
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
         },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
+        },
         "customType": {
           "type": "string"
         },
@@ -1684,6 +1765,10 @@
         },
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
+        },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
         }
       },
       "required": [
@@ -1719,6 +1804,10 @@
         },
         "displayCondition": {
           "$ref": "#/definitions/DisplayCondition"
+        },
+        "mobile": {
+          "$ref": "#/definitions/MobileOverrides",
+          "description": "Values that replace the block's own on screens up to `MOBILE_BREAKPOINT_PX` wide. Which fields a block type takes is `MOBILE_OVERRIDE_FIELDS`; the renderer ignores the others. Shared by every language: a language layer cannot override it."
         },
         "children": {
           "type": "array",

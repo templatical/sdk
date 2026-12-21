@@ -898,6 +898,78 @@ describe("menu inference", () => {
     expect((result.block as ParagraphBlock).content).toBe(input);
   });
 
+  it("converts a Word menu wrapper carrying the renderer's Outlook table", () => {
+    const cell = "font-size:16px;mso-line-height-alt:24px;";
+    const { result } = convert(
+      '<div style="mso-line-height-alt:24px">' +
+        `<!--[if mso]><table role="presentation" border="0" cellpadding="0" cellspacing="0" align="right" dir="ltr"><tr><td style="${cell}"><![endif]-->` +
+        '<a href="/agenda">agenda</a>' +
+        `<!--[if mso]></td><td style="${cell}padding:0 30px;"><![endif]-->` +
+        '<span style="color: #cccccc; padding: 0 30px;">|</span>' +
+        `<!--[if mso]></td><td style="${cell}"><![endif]-->` +
+        '<a href="/contact">contact</a>' +
+        "<!--[if mso]></td></tr></table><![endif]-->" +
+        "</div>",
+    );
+
+    expect(result.block).toMatchObject({
+      type: "menu",
+      items: [
+        { text: "agenda", url: "/agenda" },
+        { text: "contact", url: "/contact" },
+      ],
+      separator: "|",
+      separatorColor: "#cccccc",
+      spacing: 30,
+    });
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "menu",
+      status: "converted",
+    });
+  });
+
+  it("keeps a non-Outlook conditional inside a Word menu wrapper as paragraph content", () => {
+    const input =
+      '<div style="mso-line-height-alt:21px"><!--[if !mso]><!--><a href="/">Home</a><!--<![endif]--></div>';
+    const { result } = convert(input);
+    expect(result.block?.type).toBe("paragraph");
+  });
+
+  it.each([
+    ["font-weight: bold", true],
+    ["font-weight: 700", true],
+    ["font-weight: bold !important; font-weight: normal", true],
+    ["--font-weight: bold; font-weight: normal", false],
+    ["font-weight: bold; font-weight: normal", false],
+    ["font-weight: normal", false],
+    ["font-weight: bold; font-weight: bogus", true],
+    ["font-weight: bogus !important; font-weight: bold", true],
+    ["font-weight: 650", true],
+    ["font-weight: 1200", false],
+    ["font-weight: bold; font-weight: +400", false],
+    ["font-weight: bold; font-weight: 4e2", false],
+    ["font-weight: 7e2", true],
+    ["font-weight: bold; font-weight: 400.", true],
+    ["font-weight: bold; font-weight: -400", true],
+  ])("reads a menu item styled %s as bold: %s", (style, bold) => {
+    const { result } = convert(
+      `<a href="/" style="${style}">Home</a><span>|</span><a href="/b">Blog</a>`,
+    );
+    expect(result.block?.type).toBe("menu");
+    expect((result.block as MenuBlock).items[0].bold).toBe(bold);
+  });
+
+  it("keeps an Outlook conditional that holds content as paragraph content", () => {
+    const input =
+      '<div style="mso-line-height-alt:24px"><a href="/">Home</a>' +
+      "<!--[if mso]><p>Outlook notice</p><![endif]-->" +
+      '<span>|</span><a href="/shop">Shop</a></div>';
+    const { result } = convert(input);
+    expect(result.block?.type).toBe("paragraph");
+    expect((result.block as ParagraphBlock).content).toBe(input);
+  });
+
   it("reads a top-level menu with an adjacent comment", () => {
     const { result } = convert('<!-- note --><a href="/">Home</a>');
     expect(result.block?.type).toBe("menu");

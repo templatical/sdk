@@ -1,5 +1,100 @@
 # @templatical/renderer
 
+## 0.67.5
+
+### Patch Changes
+
+- 05d11c3: Columns of multi-column sections stay side by side on desktop in clients that read `<style>` but skip media queries, such as Outlook on the web (#1572). The rule lifting the inline column width cap now applies only below 480px.
+- @templatical/types@0.67.5
+
+## 0.67.4
+
+### Patch Changes
+
+- Updated dependencies [df11f89]
+  - @templatical/types@0.67.4
+
+## 0.67.3
+
+### Patch Changes
+
+- @templatical/types@0.67.3
+
+## 0.67.2
+
+### Patch Changes
+
+- @templatical/types@0.67.2
+
+## 0.67.1
+
+### Patch Changes
+
+- a8ec75d: Columns of a section that stacks on phones (`stackOnMobile` omitted or `true`, two or more columns) now carry `css-class="tpl-col-<px>"`, the column's desktop width floored to whole pixels, inlined as the column's `max-width`. Without `<style>`, the columns sit side by side on a wide screen and stack at those desktop widths on a narrow one. Before, those clients showed every such section stacked, on desktop too: Gmail with a non-Google account (iOS and Android apps), Gmail's mobile webmail, GMX and WEB.DE webmail, SFR, and LaPoste. A plain rule in the kept `<style>`, `.tpl-col-<px>, … { max-width: 100% !important; }`, lifts the cap at every width, so a client that reads `<style>` never sees the cap and lays the columns out exactly as MJML does. Outlook on Windows uses MJML's conditional tables and is unaffected. A one-column section and a section with `stackOnMobile: false` (an `mj-group`, whose columns already carry inline widths) get no class. Widths are floored, so the caps never exceed the section (#1499).
+
+  The MJML importer does not report the new `tpl-col-*` class as a dropped CSS class when re-importing rendered MJML.
+
+- @templatical/types@0.67.1
+
+## 0.67.0
+
+### Minor Changes
+
+- 3a409bd: Breaking changes:
+
+  - An `updateBlockLocale` operation whose `set` writes `mobile` or a path under it now fails with `invalid_operation`, and `template-tools validate` reports such a layer: `mobile` is shared by every language. Write it with an `updateBlock` operation (`set: { mobile: { … } }`) instead.
+
+  Add mobile overrides: `block.mobile` (`MobileOverrides`) replaces a block's padding, font size or alignment on screens up to `MOBILE_BREAKPOINT_PX` (480px). `MOBILE_OVERRIDE_FIELDS` lists which block types take which field; `resolveMobileOverrides`, `applyMobileOverrides` and `mobileDesktopField` are exported from `@templatical/types`. A font size covers every run of text in the block, inline-sized text included, except a run whose inline `font-size` is marked `!important`. `mobile` is shared by every language: a language layer cannot override it (operations engine and `template-tools validate`).
+
+  The renderer writes each block's overrides as `!important` rules under one `@media (max-width: 480px)` block, on a `tpl-m-*` class added to the block's `css-class`. Templates without `mobile` render unchanged.
+
+  In the editor, a Mobile section in the properties panel edits `mobile`: padding, font size and alignment, whichever the block type takes. Each set field shows a Mobile marker and a reset; the rest of the panel edits the block's own values in either viewport. The canvas shows the mobile values in the Mobile viewport, and the test-email preview once its viewport switch is on Mobile. Core's `updateBlock` refuses a `mobile` change while any language holds a lock on the block.
+
+  New lint rule `structure.mobile-override-ignored` (warning) reports a `mobile` field phones never see: one the block type doesn't take, an unusable value, or a hero section's padding.
+
+  The BeeFree importer now maps a module's `descriptor.mobileStyle` padding, font size and alignment to `mobile` instead of dropping them; anything else it can't carry is named in a "Mobile styles dropped" note and makes the module `approximated` (an HTML fallback keeps its `html-fallback` status).
+
+### Patch Changes
+
+- Updated dependencies [3a409bd]
+  - @templatical/types@0.67.0
+
+## 0.66.4
+
+### Patch Changes
+
+- @templatical/types@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- @templatical/types@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- f6b06a6: Keep the gap around a menu's separator in classic Outlook for Windows (#1515). Outlook ignores horizontal padding on the separator's inline `<span>`, so the items and the separator ran together. A menu with two or more items now also renders, inside `<!--[if mso]>` conditional comments, as a one-row table whose separator cell carries `spacing` as padding; every cell declares the menu's font family, size, line height and colour, falling back to the template's `fontFamily` and `textColor`. Other clients get the same inline markup as before, and a build that strips comments falls back to it.
+
+  `RenderContext` takes an optional `documentText` (`DocumentTextDefaults`: `fontFamily`, `color`) after `contentWidth`; `renderToMjml` fills it from the template settings. The MJML importer reads a rendered menu with these comments back as a menu.
+
+  The MJML importer also keeps a rendered menu's bold items (written as `font-weight: bold`), a space or empty separator, and a spacing of 0, which it used to import as not bold, `|` and 10.
+
+- @templatical/types@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- @templatical/types@0.66.1
+
+## 0.66.0
+
+### Patch Changes
+
+- @templatical/types@0.66.0
+
 ## 0.65.3
 
 ### Patch Changes

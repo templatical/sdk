@@ -145,6 +145,7 @@ describe("cross-package injection audit", () => {
       "onError",
       "popoverTarget",
       "provider",
+      "skipEntrance",
       "templateId",
       "uiTheme",
       "visible",

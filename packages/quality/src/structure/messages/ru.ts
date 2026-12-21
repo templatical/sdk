@@ -70,6 +70,22 @@ const ru: typeof en = {
     suggestion:
       "Укажите положительное число для каждого столбца или удалите значения ширины.",
   },
+  "structure.mobile-override-ignored.type": {
+    message:
+      "Мобильная настройка {fields} не относится к этому типу блока, поэтому телефоны её игнорируют.",
+    suggestion: "Удалите её из мобильных настроек блока.",
+  },
+  "structure.mobile-override-ignored.value": {
+    message:
+      "Мобильная настройка {fields} имеет недопустимое значение, поэтому телефоны показывают значение для компьютера.",
+    suggestion:
+      "Укажите размер шрифта больше нуля, left, center или right либо отступ со всеми четырьмя сторонами.",
+  },
+  "structure.mobile-override-ignored.hero": {
+    message:
+      "Hero-секция сохраняет на телефонах отступ для компьютера, потому что отступ задаёт её размер.",
+    suggestion: "Удалите мобильный отступ или выключите режим hero.",
+  },
   "structure.social-icon-missing-image": {
     message: "Значок {iconIndex} создан пользователем и не имеет изображения.",
     suggestion:

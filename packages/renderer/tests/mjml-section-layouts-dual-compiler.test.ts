@@ -73,7 +73,10 @@ function mjmlColumnWidths(mjml: string): string[] {
   );
 }
 
-/** Column divs MJML emits, in order: class percentage and inline width. */
+/**
+ * Column divs MJML emits, in order: class percentage and inline width. Juice
+ * rewrites a style it inlines into (`width: 100%`), so spacing varies.
+ */
 function columnDivs(html: string): { per: string; inline: string }[] {
   return [
     ...html.matchAll(
@@ -81,8 +84,32 @@ function columnDivs(html: string): { per: string; inline: string }[] {
     ),
   ].map((match) => ({
     per: match[1],
-    inline: /(?:^|;)width:([^;]+)/.exec(match[2])?.[1] ?? "",
+    inline: /(?:^|;)\s*width:\s*([^;]+)/.exec(match[2])?.[1]?.trim() ?? "",
   }));
+}
+
+/**
+ * The widths MJML writes on Outlook's conditional column cells, floored to
+ * whole pixels as the column caps are. A compiler may write a fraction.
+ */
+function outlookColumnWidths(html: string): string[] {
+  return [
+    ...html.matchAll(
+      /<td class="[^"]*" style="vertical-align:top;width:([\d.]+)px;"/g,
+    ),
+  ].map((match) => `${Math.floor(Number(match[1]))}px`);
+}
+
+/** Each column div's inline `max-width`, or "" without one. */
+function columnMaxWidths(html: string): string[] {
+  return [
+    ...html.matchAll(
+      /<div class="mj-column-per-(?!100\b)[^" ]+[^"]*" style="([^"]*)"/g,
+    ),
+  ].map(
+    (match) =>
+      /(?:^|;)\s*max-width:\s*([^;]+)/.exec(match[1])?.[1]?.trim() ?? "",
+  );
 }
 
 /**
@@ -130,6 +157,10 @@ describe("new section layouts through node mjml and mjml-browser", () => {
       expect(nodeDivs.map((column) => `${column.per}%`)).toEqual(
         widths.map((width) => `${parseInt(width, 10)}%`),
       );
+      // Clients without `<style>` keep the columns side by side at their
+      // desktop widths: the widths MJML gives Outlook's column cells.
+      expect(columnMaxWidths(node.html)).toEqual(outlookColumnWidths(node.html));
+      expect(columnMaxWidths(node.html)).toHaveLength(widths.length);
 
       const nodeDesktop = desktopWidths(node.html);
       const browserDesktop = desktopWidths(browser.html);
@@ -159,6 +190,9 @@ describe("new section layouts through node mjml and mjml-browser", () => {
         widths.map((width) => `${parseInt(width, 10)}%`),
       );
       expect(nodeDivs.some((column) => column.per === "100")).toBe(true);
+      // A group writes its widths inline already, so it gets no cap.
+      expect(mjml).not.toContain("tpl-col-");
+      expect(columnMaxWidths(node.html)).toEqual(widths.map(() => ""));
       expect(desktopWidths(browser.html)).toEqual(desktopWidths(node.html));
       expect(desktopWidths(node.html)).toEqual(
         expect.arrayContaining([...new Set(widths)]),

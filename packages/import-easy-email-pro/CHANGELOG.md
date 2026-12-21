@@ -1,5 +1,77 @@
 # @templatical/import-easy-email-pro
 
+## 0.67.5
+
+### Patch Changes
+
+- @templatical/types@0.67.5
+
+## 0.67.4
+
+### Patch Changes
+
+- Updated dependencies [df11f89]
+  - @templatical/types@0.67.4
+
+## 0.67.3
+
+### Patch Changes
+
+- @templatical/types@0.67.3
+
+## 0.67.2
+
+### Patch Changes
+
+- @templatical/types@0.67.2
+
+## 0.67.1
+
+### Patch Changes
+
+- @templatical/types@0.67.1
+
+## 0.67.0
+
+### Patch Changes
+
+- 41df754: The Unlayer importer reads device hiding from `values._override.mobile.hideMobile` and `values._override.desktop.hideDesktop`, where current Unlayer designs keep it, on rows and content blocks. Before, it read only the top-level `hideMobile` and `hideDesktop` flags, so a block hidden on one device in a current design imported as visible on both. A top-level flag still counts in an older design: `hideMobile` when the design's `schemaVersion` is below 3 or missing, `hideDesktop` below 9 or missing, matching when Unlayer's editor moves them into `_override`. Tablet hiding and column hiding, which Templatical can't represent, are dropped with one warning each instead of silently, and a content block hidden on tablets that would be `converted` is `approximated` with a note (an HTML fallback keeps its status and gets the note; a skipped form gets neither).
+
+  The Easy Email Pro importer's warning for dropped `mobileAttributes` no longer says Templatical has no per-viewport padding: it says the importer doesn't map those values, so phones show the desktop values.
+
+- Updated dependencies [3a409bd]
+  - @templatical/types@0.67.0
+
+## 0.66.4
+
+### Patch Changes
+
+- @templatical/types@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- @templatical/types@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- @templatical/types@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- @templatical/types@0.66.1
+
+## 0.66.0
+
+### Patch Changes
+
+- @templatical/types@0.66.0
+
 ## 0.65.3
 
 ### Patch Changes

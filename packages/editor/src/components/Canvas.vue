@@ -97,6 +97,7 @@ const { displayBlock, settings: displaySettings } = useLocalizedDisplay({
   activeLocale: computed(() =>
     props.previewMode ? null : (editor.activeLocale?.value ?? null),
   ),
+  viewport: computed(() => props.viewport),
 });
 const fontsManager = requireInject(FONTS_MANAGER_KEY, "Canvas");
 const conditionPreview = inject(CONDITION_PREVIEW_KEY, null);
@@ -510,6 +511,7 @@ function handleFetchData(
             v-for="block in blocks"
             :key="block.id"
             class="tpl-block-item"
+            :data-drag-type="block.type"
             v-show="
               appliesConditionFilter === false ||
               !conditionPreview?.isHidden(block.id)

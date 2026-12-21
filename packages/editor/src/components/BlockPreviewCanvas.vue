@@ -40,8 +40,10 @@ import {
 } from "../utils/emailFrameWidth";
 import { matchImageBoxWidth } from "../utils/imageRoom";
 import { isEmptyInEmail } from "../utils/emptyInEmail";
+import { mobileTextPresentation } from "../utils/mobileTextPresentation";
 import {
   SYNTAX_PRESETS,
+  applyMobileOverrides,
   resolveContentDirection,
   type Block,
   type TemplateSettings,
@@ -143,11 +145,15 @@ provide(
 // is dropped whole, padding and background included: this canvas is always a
 // preview, and the renderer emits nothing for it.
 const visibleBlocks = computed(() =>
-  props.blocks.filter(
-    (block) =>
-      !isEmptyInEmail(block) &&
-      !(props.applyConditionFilter && conditionPreview?.isHidden(block.id)),
-  ),
+  props.blocks
+    .filter(
+      (block) =>
+        !isEmptyInEmail(block) &&
+        !(props.applyConditionFilter && conditionPreview?.isHidden(block.id)),
+    )
+    .map((block) =>
+      props.viewport === "mobile" ? applyMobileOverrides(block) : block,
+    ),
 );
 
 const previewSettings = computed(
@@ -310,7 +316,11 @@ function previewBlockStyle(block: Block): Record<string, string> {
       <div
         v-for="block in visibleBlocks"
         :key="block.id"
-        :style="previewBlockStyle(block)"
+        :style="{
+          ...previewBlockStyle(block),
+          ...mobileTextPresentation(block, viewport).style,
+        }"
+        :class="mobileTextPresentation(block, viewport).classes"
       >
         <component
           :is="getBlockComponent(block)"

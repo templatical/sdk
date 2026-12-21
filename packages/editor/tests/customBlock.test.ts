@@ -48,7 +48,7 @@ function mountCustom(
     block.dataSourceFetched = opts.dataSourceFetched;
   }
 
-  const renderCustomBlock = vi.fn(
+  const renderCustomBlockForCanvas = vi.fn(
     opts.render ??
       (async (b: { fieldValues: Record<string, unknown> }) =>
         `<p>${String(b.fieldValues.title ?? "")}</p>`),
@@ -61,7 +61,7 @@ function mountCustom(
       [BLOCK_REGISTRY_KEY]: {
         getDefinition: (type: string) =>
           def && type === def.type ? def : undefined,
-        renderCustomBlock,
+        renderCustomBlockForCanvas,
       },
       [USE_MERGE_TAG_SAMPLES_KEY]: computed(() => opts.useSamples === true),
       [MERGE_TAGS_KEY]: ref(
@@ -72,7 +72,7 @@ function mountCustom(
     },
   });
 
-  return { wrapper, block, renderCustomBlock };
+  return { wrapper, block, renderCustomBlockForCanvas };
 }
 
 describe("CustomBlock canvas", () => {
@@ -99,7 +99,7 @@ describe("CustomBlock canvas", () => {
           '<img src="x" onerror="window.__x=1"><a href="javascript:alert(1)">Link</a>',
       },
       render: (block) =>
-        registry.renderCustomBlock({ ...createCustomBlock(def), ...block }),
+        registry.renderCustomBlockForCanvas({ ...createCustomBlock(def), ...block }),
     });
     await vi.waitFor(() => expect(wrapper.find("img").exists()).toBe(true));
     expect(wrapper.find("img").attributes()).toEqual({ src: "x" });
@@ -124,7 +124,7 @@ describe("CustomBlock canvas", () => {
     const { wrapper } = mountCustom(def, {
       fieldValues: { title: payload },
       render: (value) =>
-        registry.renderCustomBlock({ ...createCustomBlock(def), ...value }),
+        registry.renderCustomBlockForCanvas({ ...createCustomBlock(def), ...value }),
     });
     await vi.waitFor(() =>
       expect(wrapper.find("table td").text()).toBe("Cell"),
@@ -143,7 +143,7 @@ describe("CustomBlock canvas", () => {
     const { wrapper } = mountCustom(def, {
       fieldValues: { title },
       render: (block) =>
-        registry.renderCustomBlock({ ...createCustomBlock(def), ...block }),
+        registry.renderCustomBlockForCanvas({ ...createCustomBlock(def), ...block }),
     });
     await vi.waitFor(() => expect(wrapper.text()).toBe(title));
     expect(wrapper.find("script").exists()).toBe(false);
@@ -189,15 +189,33 @@ describe("CustomBlock canvas", () => {
   });
 
   it("substitutes sample values into string fields for the renderer", async () => {
-    const { renderCustomBlock } = mountCustom(definition(), {
+    const { renderCustomBlockForCanvas } = mountCustom(definition(), {
       fieldValues: { title: "{{first_name}}" },
       useSamples: true,
       mergeTags: [{ value: "{{first_name}}", sample: "Ada", label: "First" }],
     });
     await flushPromises();
 
-    expect(renderCustomBlock).toHaveBeenCalled();
-    const handed = renderCustomBlock.mock.calls[0][0];
+    expect(renderCustomBlockForCanvas).toHaveBeenCalled();
+    const handed = renderCustomBlockForCanvas.mock.calls[0][0];
     expect(handed.fieldValues.title).toBe("Ada");
+  });
+
+  it("renders the placeholder with field values and substitutes Sample mode values", async () => {
+    const def = definition({
+      template: '<img src="{{ title }}" alt="email">',
+      placeholderTemplate: '<img src="https://example.test/{{ title }}.png" alt="sample">',
+    });
+    const registry = useBlockRegistry();
+    registry.registerCustom(def, CustomBlock);
+    const { wrapper } = mountCustom(def, {
+      fieldValues: { title: "{{first_name}}" },
+      useSamples: true,
+      mergeTags: [{ value: "{{first_name}}", sample: "Ada", label: "First" }],
+      render: (block) => registry.renderCustomBlockForCanvas({ ...createCustomBlock(def), ...block }),
+    });
+    await vi.waitFor(() => expect(wrapper.find("img").attributes("src")).toBe("https://example.test/Ada.png"));
+    expect(wrapper.find("img").attributes("alt")).toBe("sample");
+    wrapper.unmount();
   });
 });

@@ -50,9 +50,12 @@ describe("side panel motion", () => {
   it("animates Comments around the v-if that mounts it", () => {
     // Inside the sidebar the transition mounted already visible (no enter)
     // and unmounted with the sidebar (no leave).
-    expect(src("components/CommentsSidebar.vue")).not.toContain("<Transition\n");
+    expect(src("components/CommentsSidebar.vue")).not.toContain(
+      "<Transition\n",
+    );
+    // The loading frame shares the transition, so it slides in the same way.
     expect(src("components/CommentsPanel.vue")).toMatch(
-      /<Transition[^>]*>\s*<CommentsSidebar\s+v-if="feature\.isOpen\.value"/,
+      /<Transition[\s\S]*?>\s*(?:<!--[\s\S]*?-->\s*)?<CommentsSidebar\s+v-if="showPanel"[\s\S]*?<CommentsSidebarLoading\s+v-else-if="showShell"/,
     );
   });
 

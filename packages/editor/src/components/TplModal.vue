@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useFocusTrap } from "../composables";
 import { usePopoverRoot } from "../composables/usePopoverRoot";
-import { THEME_STYLES_KEY, UI_THEME_KEY } from "../keys";
+import { MODAL_SETTLED_KEY, THEME_STYLES_KEY, UI_THEME_KEY } from "../keys";
 import { computed, inject, ref } from "vue";
 
 const props = defineProps<{
@@ -30,6 +30,9 @@ const tplUiTheme = inject(UI_THEME_KEY);
 // `tests/theme-token-scope.test.ts` (issue #487).
 const themeStyles = inject(THEME_STYLES_KEY, null);
 const popoverRoot = usePopoverRoot();
+// A dialog that replaces its own loading shell must not replay the panel's
+// scale-in: the shell already played it. See `MODAL_SETTLED_KEY`.
+const settled = inject(MODAL_SETTLED_KEY, null);
 
 function handleKeydown(event: KeyboardEvent): void {
   if (event.key === "Escape") {
@@ -91,6 +94,7 @@ function handleKeydown(event: KeyboardEvent): void {
         v-if="visible"
         :data-tpl-theme="tplUiTheme"
         class="tpl tpl:fixed tpl:inset-0 tpl:z-10 tpl:box-border tpl:flex tpl:items-center tpl:justify-center tpl:p-4"
+        :class="{ 'tpl-modal-settled': settled }"
         style="
           background-color: var(--tpl-overlay);
           backdrop-filter: blur(8px);

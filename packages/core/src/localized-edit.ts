@@ -33,7 +33,24 @@ const SKIP = new Set([
   "columns",
   "l10n",
   "renderedHtml",
+  "mobile",
 ]);
+
+/**
+ * Block fields every language shares. An edit made while a language is active
+ * writes them to the base block, never to that language's layer.
+ */
+const SHARED_FIELDS = ["mobile"] as const;
+
+/** Copy the shared fields of a localized view onto its base block. */
+export function applySharedFields(base: Block, next: Block): void {
+  const target = base as unknown as Json;
+  const view = next as unknown as Json;
+  for (const key of SHARED_FIELDS) {
+    if (view[key] === undefined) delete target[key];
+    else target[key] = safeClone(view[key]);
+  }
+}
 
 /**
  * Implied fields whose whole-object override an edit makes redundant: the edit

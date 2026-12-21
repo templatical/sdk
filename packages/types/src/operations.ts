@@ -364,6 +364,11 @@ const IMMUTABLE_KEYS: ReadonlySet<string> = new Set([
   "children",
   "l10n",
 ]);
+/** A language layer may not override these: every language shares them. */
+const BLOCK_LOCALE_IMMUTABLE_KEYS: ReadonlySet<string> = new Set([
+  ...IMMUTABLE_KEYS,
+  "mobile",
+]);
 const SETTINGS_IMMUTABLE_KEYS: ReadonlySet<string> = new Set([
   "locales",
   "l10n",
@@ -1452,7 +1457,7 @@ function assertLocalePaths(
     const segments = path.split(".");
     const immutable = settings
       ? SETTINGS_LOCALE_IMMUTABLE_KEYS
-      : IMMUTABLE_KEYS;
+      : BLOCK_LOCALE_IMMUTABLE_KEYS;
     const parent =
       segments.length === 1
         ? target

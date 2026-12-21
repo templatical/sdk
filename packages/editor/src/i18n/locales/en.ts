@@ -167,6 +167,13 @@ export default {
     desktop: "Desktop",
     mobile: "Mobile",
   },
+  mobileOverrides: {
+    padding: "Padding on phones",
+    resetToDesktop: "Use the desktop value",
+    fontSize: "Font size on phones",
+    textAlign: "Alignment on phones",
+    sameAsDesktop: "Same as desktop",
+  },
 
   // Dark mode preview
   darkMode: {
@@ -600,6 +607,7 @@ export default {
     content: "HTML Content",
     preview: "Custom HTML block",
     empty: "Add HTML content in the panel",
+    logicOnly: "Logic only — not shown in preview",
     sanitizationHint:
       "HTML is exported as-is and isn't sanitized — make sure the content is safe.",
   },
@@ -1078,6 +1086,11 @@ export default {
     blockToolbar: "Block properties",
     rightSidebar: "Block properties and template settings",
     reorderAnnouncements: "Block reorder announcements",
+  },
+
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Loading...",
   },
 
   // Editor loading and error messages

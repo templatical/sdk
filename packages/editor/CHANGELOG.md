@@ -1,5 +1,120 @@
 # @templatical/editor
 
+## 0.67.5
+
+### Patch Changes
+
+- Updated dependencies [05d11c3]
+  - @templatical/renderer@0.67.5
+  - @templatical/quality@0.67.5
+
+## 0.67.4
+
+### Patch Changes
+
+- df11f89: Add `placeholderTemplate` to custom block definitions for a Liquid canvas stand-in when output depends on a merge tag. Export continues to use `template`. See the [Canvas placeholder](https://docs.templatical.com/guide/custom-blocks#canvas-placeholder) section for the field contract and a self-check.
+- @templatical/quality@0.67.4
+  - @templatical/renderer@0.67.4
+
+## 0.67.3
+
+### Patch Changes
+
+- ea6c0dd: The opt-in HTML block canvas preview omits logic tags recognized by the configured merge-tag syntax, the same tokens the editor shows as logic chips. Values and other text remain. A block with no visible body content after stripping shows a compact placeholder. Blocks longer than 100,000 characters show the static placeholder without syntax matching or HTML parsing in the canvas. Base styles cap wide tables and images at the email column, and the frame shrinks when its content gets shorter. Stored content and export are unchanged.
+- f4b0e5a: Register the editor's color picker under its private `tpl-hex-color-picker` tag so a host's `vanilla-colorful` picker can coexist in either load order. Show an error panel if a properties chunk fails to load.
+- @templatical/quality@0.67.3
+  - @templatical/renderer@0.67.3
+
+## 0.67.2
+
+### Patch Changes
+
+- 7602776: Hosts can set `mobileOverrides: false` to hide the Mobile section in block properties and turn off its ignored-override lint rule. Stored mobile values remain in content and render output.
+- @templatical/quality@0.67.2
+  - @templatical/renderer@0.67.2
+
+## 0.67.1
+
+### Patch Changes
+
+- c817570: Clicking an HTML block's live preview (`htmlBlockPreview: true`) selects the block, and hover and drag work on it as on other blocks. The preview frame takes no pointer events, so links inside it can't be clicked in the editor.
+- Updated dependencies [a8ec75d]
+  - @templatical/renderer@0.67.1
+  - @templatical/quality@0.67.1
+
+## 0.67.0
+
+### Minor Changes
+
+- 3a409bd: Breaking changes:
+
+  - An `updateBlockLocale` operation whose `set` writes `mobile` or a path under it now fails with `invalid_operation`, and `template-tools validate` reports such a layer: `mobile` is shared by every language. Write it with an `updateBlock` operation (`set: { mobile: { … } }`) instead.
+
+  Add mobile overrides: `block.mobile` (`MobileOverrides`) replaces a block's padding, font size or alignment on screens up to `MOBILE_BREAKPOINT_PX` (480px). `MOBILE_OVERRIDE_FIELDS` lists which block types take which field; `resolveMobileOverrides`, `applyMobileOverrides` and `mobileDesktopField` are exported from `@templatical/types`. A font size covers every run of text in the block, inline-sized text included, except a run whose inline `font-size` is marked `!important`. `mobile` is shared by every language: a language layer cannot override it (operations engine and `template-tools validate`).
+
+  The renderer writes each block's overrides as `!important` rules under one `@media (max-width: 480px)` block, on a `tpl-m-*` class added to the block's `css-class`. Templates without `mobile` render unchanged.
+
+  In the editor, a Mobile section in the properties panel edits `mobile`: padding, font size and alignment, whichever the block type takes. Each set field shows a Mobile marker and a reset; the rest of the panel edits the block's own values in either viewport. The canvas shows the mobile values in the Mobile viewport, and the test-email preview once its viewport switch is on Mobile. Core's `updateBlock` refuses a `mobile` change while any language holds a lock on the block.
+
+  New lint rule `structure.mobile-override-ignored` (warning) reports a `mobile` field phones never see: one the block type doesn't take, an unusable value, or a hero section's padding.
+
+  The BeeFree importer now maps a module's `descriptor.mobileStyle` padding, font size and alignment to `mobile` instead of dropping them; anything else it can't carry is named in a "Mobile styles dropped" note and makes the module `approximated` (an HTML fallback keeps its `html-fallback` status).
+
+### Patch Changes
+
+- 60c50ba: Fix moving a section on the canvas by its drag handle: released over another section, it snapped back to where it was instead of moving (#1527). Section columns read the dragged block's type from the list item Sortable passes them, and the canvas item declared none, so every column took the drop line and the move was then refused. Every draggable item now declares the block type it is or inserts as `data-drag-type`, and a column refuses an item that declares no type.
+- Updated dependencies [3a409bd]
+  - @templatical/renderer@0.67.0
+  - @templatical/quality@0.67.0
+
+## 0.66.4
+
+### Patch Changes
+
+- @templatical/quality@0.66.4
+  - @templatical/renderer@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- @templatical/quality@0.66.3
+  - @templatical/renderer@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- Updated dependencies [f6b06a6]
+  - @templatical/renderer@0.66.2
+  - @templatical/quality@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- @templatical/quality@0.66.1
+  - @templatical/renderer@0.66.1
+
+## 0.66.0
+
+### Minor Changes
+
+- eb1f3c5: Lazily loaded editor surfaces show a loading placeholder instead of a blank state while their code downloads.
+
+  - The AI chat and comments panels slide in as their frame (header and close button) over skeleton rows, then the panel replaces it in place.
+  - The test-email, save-block, saved-blocks browser, restore-version and media library dialogs show the backdrop and an empty frame at the dialog's size after 200ms. Escape or a backdrop click closes it. The dialog then replaces it without a second opening animation.
+  - The properties panel's Content, Settings and Issues tabs, the countdown toolbar and the saved-block preview show skeleton rows after 200ms.
+  - A title or paragraph keeps showing its text while the rich-text editor downloads, instead of going blank on double-click. A press outside the block or Escape cancels the pending edit.
+  - Hovering or focusing the button that opens a surface starts its download early: the AI and Comments header buttons, Test email, the saved-blocks rail entry and every media Browse button. Selecting a title or paragraph starts the rich-text editor's download. A version preview starts the restore dialog's, and a pick session the save dialog's.
+
+  `MediaLibraryModal` emits a new `ready` event once its locale's strings have loaded; from then on it renders whenever `visible` is true. Its new `skipEntrance` prop skips the panel's scale-in, for a host that showed its own loading frame first.
+
+### Patch Changes
+
+- @templatical/quality@0.66.0
+  - @templatical/renderer@0.66.0
+
 ## 0.65.3
 
 ### Patch Changes

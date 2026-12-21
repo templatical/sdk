@@ -106,7 +106,7 @@ test.describe("Color presets — Northstage brand-locked palette", () => {
     const popover = await openButtonColorPicker(editorPage, page);
     // Preset grid only — no colour wheel, no hex text field.
     await expect(popover.locator('[role="radiogroup"]')).toBeVisible();
-    await expect(popover.locator("hex-color-picker")).toHaveCount(0);
+    await expect(popover.locator("tpl-hex-color-picker")).toHaveCount(0);
     await expect(popover.locator('input[type="text"]')).toHaveCount(0);
   });
 
@@ -129,7 +129,7 @@ test.describe("Color presets — Northstage brand-locked palette", () => {
     await expect(group.locator('button[aria-label="#7c3aed"]')).toBeVisible();
     await expect(group.locator('button[aria-label="#ec4899"]')).toBeVisible();
     // The editor-wide lock is inherited: still no wheel, still no hex field.
-    await expect(popover.locator("hex-color-picker")).toHaveCount(0);
+    await expect(popover.locator("tpl-hex-color-picker")).toHaveCount(0);
     await expect(popover.locator('input[type="text"]')).toHaveCount(0);
   });
 });
@@ -142,7 +142,7 @@ test.describe("Color presets — unconfigured picker is unchanged", () => {
     page,
   }) => {
     const popover = await openButtonColorPicker(editorPage, page);
-    await expect(popover.locator("hex-color-picker")).toBeVisible();
+    await expect(popover.locator("tpl-hex-color-picker")).toBeVisible();
     await expect(popover.locator('[role="radiogroup"]')).toHaveCount(0);
   });
 });

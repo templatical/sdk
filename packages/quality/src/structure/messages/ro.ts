@@ -67,6 +67,22 @@ const ro: typeof en = {
     suggestion:
       "Folosiți un număr pozitiv pentru fiecare coloană sau eliminați lățimile.",
   },
+  "structure.mobile-override-ignored.type": {
+    message:
+      "Setarea mobilă {fields} nu se aplică acestui tip de bloc, așa că telefoanele o ignoră.",
+    suggestion: "Eliminați-o din setările mobile ale blocului.",
+  },
+  "structure.mobile-override-ignored.value": {
+    message:
+      "Setarea mobilă {fields} nu are o valoare validă, așa că telefoanele afișează valoarea de pe desktop.",
+    suggestion:
+      "Folosiți o dimensiune a fontului mai mare decât zero, left, center sau right, ori o spațiere cu toate cele patru laturi.",
+  },
+  "structure.mobile-override-ignored.hero": {
+    message:
+      "Un hero își păstrează spațierea de pe desktop pe telefoane, deoarece spațierea îi stabilește dimensiunea.",
+    suggestion: "Eliminați spațierea mobilă sau dezactivați modul hero.",
+  },
   "structure.social-icon-missing-image": {
     message: "Pictograma {iconIndex} este personalizată și nu are imagine.",
     suggestion:

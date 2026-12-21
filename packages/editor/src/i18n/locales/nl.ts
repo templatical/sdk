@@ -161,6 +161,13 @@ const nl: typeof en = {
     desktop: "Desktop",
     mobile: "Mobiel",
   },
+  mobileOverrides: {
+    padding: "Binnenmarge op telefoons",
+    resetToDesktop: "Desktopwaarde gebruiken",
+    fontSize: "Lettergrootte op telefoons",
+    textAlign: "Uitlijning op telefoons",
+    sameAsDesktop: "Zelfde als desktop",
+  },
   darkMode: {
     enable: "Voorbeeld in donkere modus",
     disable: "Voorbeeld in lichte modus",
@@ -542,6 +549,7 @@ const nl: typeof en = {
     content: "HTML-inhoud",
     preview: "Aangepast HTML-blok",
     empty: "Voeg HTML-inhoud toe in het paneel",
+    logicOnly: "Alleen logica — niet zichtbaar in het voorbeeld",
     sanitizationHint:
       "HTML wordt ongewijzigd geëxporteerd en niet opgeschoond — zorg dat de inhoud veilig is.",
   },
@@ -1009,6 +1017,11 @@ const nl: typeof en = {
     rightSidebar: "Blokeigenschappen en sjablooninstellingen",
     reorderAnnouncements: "Aankondigingen van blokherschikking",
   },
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Laden...",
+  },
+
   errors: {
     editorLoading: "Editor laden...",
     editorLoadFailed: "Editor laden mislukt.",

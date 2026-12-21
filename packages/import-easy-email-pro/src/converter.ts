@@ -50,7 +50,7 @@ const OSS_MESSAGE =
 const EMPTY_WARNING =
   "No convertible content was found in the Easy Email Pro page. Check that page.children holds at least one standard-section.";
 const MOBILE_WARNING =
-  "mobileAttributes were dropped; Templatical has no per-viewport padding.";
+  "mobileAttributes were dropped: the importer doesn't map Easy Email Pro's mobile values, so phones show the desktop values.";
 
 function varWarning(resolved: number, unresolved: number): string {
   return `Resolved ${resolved} $var() values, ${unresolved} left unresolved.`;
