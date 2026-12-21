@@ -15,6 +15,16 @@ Installing or upgrading is covered in [Installation](/getting-started/installati
 
 ::: v-pre
 
+## 0.67.6
+
+<time datetime="2026-12-21">2026-12-21</time>
+
+### Fixes and improvements
+
+**The Beefree, Chamaileon, Topol and Unlayer importers now refuse an export with a `null` or non-object row, column, block or list item, instead of crashing with a `TypeError` or silently dropping the entry. Chamaileon and Topol throw their usual invalid-template error; Beefree and Unlayer throw a new error that names the malformed entry.**
+
+`@templatical/import-beefree` · `@templatical/import-chamaileon` · `@templatical/import-topol` · `@templatical/import-unlayer`
+
 ## 0.67.5
 
 <time datetime="2026-12-19">2026-12-19</time>
