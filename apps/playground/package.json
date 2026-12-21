@@ -31,7 +31,7 @@
     "codemirror": "^6.0.2",
     "focus-trap": "^8.2.6",
     "mjml-browser": "^5.4.1",
-    "vue": "^3.5.47"
+    "vue": "^3.5.48"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -42,7 +42,7 @@
     "typescript": "^6.0.3",
     "vite": "^8.4.4",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.4.2"
+    "vue-tsc": "^3.4.3"
   },
   "private": true,
   "scripts": {
