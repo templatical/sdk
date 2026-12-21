@@ -103,6 +103,24 @@ afterEach(() => {
 });
 
 describe("OSS init — instance methods", () => {
+  it("exports SdkError and codes lifecycle and container refusals", async () => {
+    const { SdkError } = await import("../src/index");
+    const { instance } = await mountOss(null);
+    await expect(instance.save()).rejects.toMatchObject({
+      code: "not_ready",
+      message: "[Templatical] Editor not ready",
+    });
+    instance.unmount();
+    await expect(instance.save()).rejects.toMatchObject({ code: "unmounted" });
+    expect(
+      await instance.save().catch((error: unknown) => error),
+    ).toBeInstanceOf(SdkError);
+    await expect(
+      initFn({ container: "#missing-a1-container" }),
+    ).rejects.toMatchObject({
+      code: "container_not_found",
+    });
+  });
   async function mountOss(refValue: Record<string, unknown> | null) {
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -533,7 +551,7 @@ describe("top-level unmount()", () => {
   it("tears down the most-recently-created OSS editor and is idempotent", async () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
-    await initFn({
+    const instance = await initFn({
       container,
       shadowDom: false,
     });
@@ -542,6 +560,7 @@ describe("top-level unmount()", () => {
 
     unmountFn();
     expect(fakeApps[0].unmount).toHaveBeenCalledTimes(1);
+    await expect(instance.save()).rejects.toMatchObject({ code: "unmounted" });
 
     // Second call: nothing tracked → no-op (must not throw or double-unmount).
     unmountFn();

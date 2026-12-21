@@ -110,7 +110,7 @@ export async function handle(request: Request): Promise<Response> {
         if (!check.ok) {
           check = checkRewrite(await complete(rewriteInstructions, buildRewriteRepairPrompt(prompt, check.reason), stream.signal), body.html, body.mergeTags);
         }
-        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, 422, 'ai_output_invalid');
+        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, { statusCode: 422, code: 'ai_output_invalid' });
         stream.send({ type: 'done', html: check.html });
       });
     }

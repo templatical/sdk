@@ -63,6 +63,7 @@ const isRewriting = ref(false);
 const streamed = ref("");
 const raw = ref<string | null>(null);
 const failure = ref<unknown>(null);
+const localTooLarge = ref(false);
 let controller: AbortController | null = null;
 let generation = 0;
 let sourceHtml: string | null = null;
@@ -81,7 +82,9 @@ const previewResult = computed(() =>
 const streamingPreview = computed(() => htmlToPlainText(streamed.value));
 const errorText = computed(() =>
   failure.value
-    ? aiErrorMessage(failure.value, t.ai.errors, format, uiLocale)
+    ? localTooLarge.value
+      ? t.ai.rewrite.tooLarge
+      : aiErrorMessage(failure.value, t.ai.errors, format, uiLocale)
     : "",
 );
 
@@ -99,6 +102,7 @@ function reset(): void {
   streamed.value = "";
   raw.value = null;
   failure.value = null;
+  localTooLarge.value = false;
 }
 
 function close(): void {
@@ -122,7 +126,11 @@ async function run(preset: AiRewritePreset | null): Promise<void> {
   reset();
   const html = props.editor.getHTML();
   if (Array.from(html).length > 20_000) {
-    failure.value = new SdkError(t.ai.rewrite.tooLarge, 413);
+    localTooLarge.value = true;
+    failure.value = new SdkError(t.ai.rewrite.tooLarge, {
+      statusCode: 413,
+      code: "content_too_large",
+    });
     return;
   }
   const requestController = new AbortController();

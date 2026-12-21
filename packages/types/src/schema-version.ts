@@ -30,7 +30,7 @@ export class TemplateSchemaVersionError extends SdkError {
     /** The `schemaVersion` found, when there was one. */
     readonly schemaVersion?: unknown,
   ) {
-    super(message, undefined, code);
+    super(message, { code });
     this.name = "TemplateSchemaVersionError";
   }
 }

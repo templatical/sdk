@@ -1599,8 +1599,30 @@ export interface SavedBlocksProvider extends SavedBlocksOptions {
     update: false | ((id: string, patch: SavedBlockPatch) => Promise<SavedBlock>);
 }
 
+// @public (undocumented)
+export class SdkError extends Error {
+    constructor(message: string, options?: SdkErrorOptions);
+    // (undocumented)
+    readonly code?: SdkErrorCode;
+    readonly details?: Readonly<Record<string, unknown>>;
+    // (undocumented)
+    readonly statusCode?: number;
+}
+
 // @public
-export type SdkErrorCode = "limit_reached" | "feature_unavailable" | "not_found" | "content_too_large" | "rate_limited" | "ai_turn_running" | "ai_output_invalid" | "ai_provider_error" | "unknown_locale" | (string & {});
+export type SdkErrorCode = "limit_reached" | "feature_unavailable" | "not_found" | "content_too_large" | "rate_limited" | "ai_turn_running" | "ai_output_invalid" | "ai_provider_error" | "unknown_locale" | "not_ready" | "unmounted" | "container_not_found" | "render_unavailable" | "provider_disabled" | "invalid_config" | "block_missing" | "invalid_operation" | "translation_running" | "invalid_source" | "invalid_request" | "translation_failed" | "schema_version_unsupported" | "schema_version_invalid" | "invalid_template" | "block_exists" | "anchor_missing" | "precondition_failed" | "lock_held" | "locked_by_others" | "lock_lost" | (string & {});
+
+// @public (undocumented)
+export interface SdkErrorOptions {
+    // (undocumented)
+    cause?: unknown;
+    // (undocumented)
+    code?: SdkErrorCode;
+    // (undocumented)
+    details?: Readonly<Record<string, unknown>>;
+    // (undocumented)
+    statusCode?: number;
+}
 
 // @public (undocumented)
 interface SectionBlock extends BaseBlock {

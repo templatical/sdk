@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import { elementIdIssues } from "@templatical/types";
 import { describe, expect, it } from "vitest";
 import type {
@@ -442,4 +443,15 @@ describe("convertTopolTemplate end to end", () => {
       "Dropped the document line-height (1.6) — Templatical has no document-level line-height setting.",
     ]);
   });
+});
+
+it("codes invalid import-topol source input", () => {
+  let refusal: unknown;
+  try {
+    convertTopolTemplate({} as never);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(SdkError);
+  expect(refusal).toMatchObject({ code: "invalid_source" });
 });

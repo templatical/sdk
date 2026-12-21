@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import { load } from "cheerio";
 import type { CheerioAPI, Cheerio } from "cheerio";
 import { isTag } from "domhandler";
@@ -364,13 +365,15 @@ export function convertHtmlTemplate(
   options: ConvertHtmlOptions = {},
 ): ImportResult {
   if (typeof html !== "string") {
-    throw new Error(
+    throw new SdkError(
       "Invalid HTML template: expected a string. Pass the raw HTML source as a string.",
+      { code: "invalid_source" },
     );
   }
   if (html.trim().length === 0) {
-    throw new Error(
+    throw new SdkError(
       "Invalid HTML template: input is empty. Pass the raw HTML source of an email.",
+      { code: "invalid_source" },
     );
   }
 

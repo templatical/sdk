@@ -55,7 +55,7 @@ Aufrufe laufen nacheinander. Bei `content_too_large` halbiert der Editor den Bat
 | `content_too_large` | 413 | Mit weniger Feldern erneut versuchen |
 | `translation_failed` | 502 | Kein gültiges Übersetzungsergebnis |
 
-Lehnen Sie mit verständlicher Nachricht und einem dieser String-`code`-Werte ab, etwa `new SdkError("Translation is unavailable.", 502, "translation_failed")` aus `@templatical/types`. Der Editor erkennt Codes über Bundle-Grenzen hinweg, auch beim eigenen `SdkError` eines Integrators; dieselbe Klasseninstanz ist nicht nötig. Ein Abbruch lehnt mit `AbortError` ab. Der editorlokale Code `translation_running` lehnt einen zweiten parallelen Durchlauf ab; er ist kein `TranslationErrorCode` und kein Wire-Routenfehler. Ungültige Kit-Anfragen ergeben 422 `{ message }` ohne Code.
+Lehnen Sie mit verständlicher Nachricht und einem dieser String-`code`-Werte ab, etwa `new SdkError("Translation is unavailable.", { statusCode: 502, code: "translation_failed" })` aus `@templatical/types`. Der Editor erkennt Codes über Bundle-Grenzen hinweg, auch beim eigenen `SdkError` eines Integrators; dieselbe Klasseninstanz ist nicht nötig. Ein Abbruch lehnt mit `AbortError` ab. Der editorlokale Code `translation_running` lehnt einen zweiten parallelen Durchlauf ab; er ist kein `TranslationErrorCode` und kein Wire-Routenfehler. Ungültige Kit-Anfragen ergeben 422 `{ message }`.
 
 ## HTTP-Protokoll
 

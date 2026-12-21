@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import {
   defaultLocaleOption,
   localeTag,
@@ -60,7 +61,7 @@ export function convertTopolTemplate(
   const root: unknown = typeof design === "string" ? safeParse(design) : design;
 
   if (typeof root !== "object" || root === null || Array.isArray(root)) {
-    throw new Error(INVALID_DESIGN_MESSAGE);
+    throw new SdkError(INVALID_DESIGN_MESSAGE, { code: "invalid_source" });
   }
 
   const topolDesign = root as TopolDesign;
@@ -73,10 +74,11 @@ export function convertTopolTemplate(
     // mistake is named directly instead of falling through to the generic
     // wrong-tagName message below.
     if ("json" in topolDesign || "definition" in topolDesign) {
-      throw new Error(INVALID_DESIGN_MESSAGE);
+      throw new SdkError(INVALID_DESIGN_MESSAGE, { code: "invalid_source" });
     }
-    throw new Error(
+    throw new SdkError(
       `Invalid Topol template: expected a root node with tagName "${ROOT_TAG}".`,
+      { code: "invalid_source" },
     );
   }
 
@@ -250,6 +252,6 @@ function safeParse(source: string): unknown {
   try {
     return JSON.parse(source);
   } catch {
-    throw new Error(INVALID_DESIGN_MESSAGE);
+    throw new SdkError(INVALID_DESIGN_MESSAGE, { code: "invalid_source" });
   }
 }

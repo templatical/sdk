@@ -297,11 +297,10 @@ export function createReferenceHandler(
             );
           }
           if (!check.ok) {
-            throw new SdkError(
-              AI_ERROR_MESSAGES.ai_output_invalid,
-              422,
-              "ai_output_invalid",
-            );
+            throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, {
+              statusCode: 422,
+              code: "ai_output_invalid",
+            });
           }
           stream.send({ type: "done", html: check.html });
         });
@@ -338,11 +337,10 @@ export function createReferenceHandler(
         );
         if (!entry) {
           return aiErrorResponse(
-            new SdkError(
-              "That message isn't in this conversation.",
-              404,
-              "not_found",
-            ),
+            new SdkError("That message isn't in this conversation.", {
+              statusCode: 404,
+              code: "not_found",
+            }),
           );
         }
         if (

@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CollaborationConflict, SdkError, ThrottledError } from "../src";
-import { aiErrorResponse, aiEventStream, aiJsonResponse } from "../src/server";
+import {
+  aiErrorResponse,
+  aiEventStream,
+  aiJsonResponse,
+  readAiRequest,
+} from "../src/server";
 
 afterEach(() => vi.useRealTimers());
 
@@ -61,9 +66,13 @@ describe("aiEventStream (D32)", () => {
 
   it("ends a producer that throws an SdkError with its code, message and details", async () => {
     const response = aiEventStream(async () => {
-      throw new SdkError("You've used this month's AI.", 403, "limit_reached", {
-        limit: "aiMonthly",
-        resetsAt: "2026-11-01T00:00:00Z",
+      throw new SdkError("You've used this month's AI.", {
+        statusCode: 403,
+        code: "limit_reached",
+        details: {
+          limit: "aiMonthly",
+          resetsAt: "2026-11-01T00:00:00Z",
+        },
       });
     });
     expect(await response.text()).toBe(
@@ -143,10 +152,13 @@ describe("aiEventStream (D32)", () => {
   it("stops forwarding external aborts after normal completion", async () => {
     const external = new AbortController();
     let seen!: AbortSignal;
-    const response = aiEventStream(async (stream) => {
-      seen = stream.signal;
-      stream.send({ type: "done", messageId: "m-1" });
-    }, { signal: external.signal });
+    const response = aiEventStream(
+      async (stream) => {
+        seen = stream.signal;
+        stream.send({ type: "done", messageId: "m-1" });
+      },
+      { signal: external.signal },
+    );
     await response.text();
     const aborted = vi.fn();
     seen.addEventListener("abort", aborted);
@@ -160,10 +172,13 @@ describe("aiEventStream (D32)", () => {
   it("stops forwarding external aborts after body cancellation even if the producer stays pending", async () => {
     const external = new AbortController();
     let seen!: AbortSignal;
-    const response = aiEventStream((stream) => {
-      seen = stream.signal;
-      return new Promise<void>(() => {});
-    }, { signal: external.signal });
+    const response = aiEventStream(
+      (stream) => {
+        seen = stream.signal;
+        return new Promise<void>(() => {});
+      },
+      { signal: external.signal },
+    );
     await response.body!.cancel("Client left");
     expect(seen.aborted).toBe(true);
     expect(seen.reason).toBe("Client left");
@@ -189,7 +204,7 @@ describe("errors before the stream", () => {
     "uses the status fallback for code %s when no status was supplied",
     async (code, status) => {
       const response = aiErrorResponse(
-        new SdkError("Please retry.", undefined, code),
+        new SdkError("Please retry.", { code: code }),
       );
       expect(response.status).toBe(status);
       expect(response.headers.get("Templatical-AI-Wire")).toBe("1");
@@ -202,7 +217,10 @@ describe("errors before the stream", () => {
 
   it("answers an AI code with its status, body and headers", async () => {
     const response = aiErrorResponse(
-      new ThrottledError("Too many AI requests. Try again in a moment.", 2500, "rate_limited"),
+      new ThrottledError("Too many AI requests. Try again in a moment.", {
+        retryAfterMs: 2500,
+        code: "rate_limited",
+      }),
     );
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("3");
@@ -215,7 +233,10 @@ describe("errors before the stream", () => {
 
   it("keeps an operation refusal's index for Undo and Redo", async () => {
     const response = aiErrorResponse(
-      new CollaborationConflict("Changed since.", { code: "precondition_failed", opIndex: 2 }),
+      new CollaborationConflict("Changed since.", {
+        code: "precondition_failed",
+        opIndex: 2,
+      }),
     );
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({
@@ -225,11 +246,40 @@ describe("errors before the stream", () => {
     });
   });
 
-  it("answers a validation failure with its 422 and message, and no code", async () => {
-    const response = aiErrorResponse(new SdkError("The message must be 1 to 4,000 characters.", 422));
+  it("codes request validation in process without changing the 422 wire body", async () => {
+    const request = new Request(
+      "https://api.example.com/ai/templates/t-1/ai/rewrite-text",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "not JSON",
+      },
+    );
+    const refusal = await readAiRequest(request).catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(SdkError);
+    expect(refusal).toMatchObject({
+      message: "Send a JSON body.",
+      statusCode: 422,
+      code: "invalid_request",
+    });
+    const response = aiErrorResponse(refusal);
     expect(response.status).toBe(422);
     expect(await response.json()).toEqual({
-      message: "The message must be 1 to 4,000 characters.",
+      message: "Send a JSON body.",
+    });
+  });
+
+  it("keeps a host error's invalid_request code in the response", async () => {
+    const response = aiErrorResponse(
+      new SdkError("Host request failed.", {
+        code: "invalid_request",
+        statusCode: 400,
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      message: "Host request failed.",
+      code: "invalid_request",
     });
   });
 

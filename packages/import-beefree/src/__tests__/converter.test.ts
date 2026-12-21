@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import { elementIdIssues } from "@templatical/types";
 import { describe, it, expect } from "vitest";
 import type {
@@ -20,6 +21,21 @@ describe("convertBeeFreeTemplate", () => {
     expect(() =>
       convertBeeFreeTemplate({ page: {} } as BeeFreeTemplate),
     ).toThrow("missing page.rows");
+  });
+
+  it("rejects a non-array page.rows as invalid source", () => {
+    let refusal: unknown;
+    try {
+      convertBeeFreeTemplate({ page: { rows: {} } } as never);
+    } catch (error) {
+      refusal = error;
+    }
+    expect(refusal).toBeInstanceOf(SdkError);
+    expect(refusal).toMatchObject({
+      code: "invalid_source",
+      message:
+        "Invalid Beefree template: missing page.rows. Ensure you are passing a valid Beefree JSON export.",
+    });
   });
 
   it("names Beefree in the invalid-template error and never BeeFree", () => {
@@ -5507,4 +5523,15 @@ describe("module mobileStyle", () => {
       "Mobile styles dropped (font-size: 9px)",
     );
   });
+});
+
+it("codes invalid import-beefree source input", () => {
+  let refusal: unknown;
+  try {
+    convertBeeFreeTemplate({} as never);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(SdkError);
+  expect(refusal).toMatchObject({ code: "invalid_source" });
 });

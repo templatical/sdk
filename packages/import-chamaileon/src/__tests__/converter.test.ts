@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 /// <reference types="node" />
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -215,6 +216,32 @@ describe("convertChamaileonTemplate input guards", () => {
     expect(() =>
       convertChamaileonTemplate({ body: { rows: [] } } as never),
     ).toThrow(WRONG_BODY_MESSAGE);
+  });
+
+  it("rejects a non-array body.children as invalid source", () => {
+    let refusal: unknown;
+    try {
+      convertChamaileonTemplate('{"body":{"type":"body","children":{}}}');
+    } catch (error) {
+      refusal = error;
+    }
+    expect(refusal).toBeInstanceOf(SdkError);
+    expect(refusal).toMatchObject({
+      code: "invalid_source",
+      message:
+        "Invalid Chamaileon template: expected body.children to be an array.",
+    });
+  });
+
+  it.each([
+    ["absent", '{"body":{"type":"body"}}'],
+    ["null", '{"body":{"type":"body","children":null}}'],
+  ])("accepts an %s body.children", (_label, source) => {
+    const { content, report } = convertChamaileonTemplate(source);
+    expect(content.blocks).toEqual([]);
+    expect(report.warnings).toEqual([
+      "No convertible content was found in the Chamaileon document. Check that body.children holds at least one fullwidth.",
+    ]);
   });
 
   it("accepts a JSON string and parses it", () => {
@@ -724,4 +751,15 @@ describe("convertChamaileonTemplate corpus smoke", () => {
       expect(hero?.borderRadius).toBe(5);
     },
   );
+});
+
+it("codes invalid import-chamaileon source input", () => {
+  let refusal: unknown;
+  try {
+    convertChamaileonTemplate({} as never);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(SdkError);
+  expect(refusal).toMatchObject({ code: "invalid_source" });
 });

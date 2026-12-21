@@ -509,11 +509,9 @@ export function resolveLocale(
   if (locale !== fallback && !locales.includes(locale)) {
     if (options?.missing === "default") locale = fallback;
     else
-      throw new SdkError(
-        `This template has no "${locale}" version.`,
-        undefined,
-        "unknown_locale",
-      );
+      throw new SdkError(`This template has no "${locale}" version.`, {
+        code: "unknown_locale",
+      });
   }
   const project = (blocks: Block[]): Block[] =>
     blocks.flatMap((block) => {

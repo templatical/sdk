@@ -867,4 +867,43 @@ unsubscribe(); // Listener entfernen
 
 `AiProvider`, `AiConversationProvider`, die KI-Anfragen, Handler, Ergebnisse, `AiChatMessage` und `AiMergeTags` bilden den MIT-Provider-Vertrag in `@templatical/types`. [KI](/de/backend/ai#der-vertrag) beschreibt den Vertrag; die [KI-API-Referenz](/de/api/ai-kit) beschreibt HTTP-Client, Server-Kit und Protokoll.
 
-`SdkError(message, statusCode?, code?, details?)` trägt KI-Fehlercodes und optionale `details`. `ThrottledError` erweitert ihn um `retryAfterMs`, Status 429 und den Code `rate_limited`. `invertOperations(content, ops)` liefert die abgesicherte Umkehrung eines Batches; es liegt in `@templatical/types` und wird von `@templatical/core` erneut exportiert.
+## SDK-Fehler
+
+`new SdkError(message: string, options?: SdkErrorOptions)` ist aus `@templatical/types` und als Wert aus `@templatical/editor` verfügbar. `SdkErrorOptions` ist `{ code?: SdkErrorCode; statusCode?: number; details?: Readonly<Record<string, unknown>>; cause?: unknown }`. `code`, `statusCode` und nicht leere `details` sind öffentliche Felder; `cause` steht in `error.cause`. Leere `details` entfallen. `SdkErrorCode` akzeptiert auch Provider-eigene Strings.
+
+`isNotFound`, `isUnauthorized` und `isServerError` wurden entfernt. Vergleichen Sie stattdessen `error.statusCode === 404`, `error.statusCode === 401` beziehungsweise `(error.statusCode ?? 0) >= 500`. `ThrottledError(message, { retryAfterMs, code?, details?, cause? })` hat Status 429 und verwendet standardmäßig `rate_limited`.
+
+| Code | Auslöser |
+|------|----------|
+| `limit_reached` | Ein Provider meldet ein ausgeschöpftes Kontingent. |
+| `feature_unavailable` | Eine angeforderte KI- oder Übersetzungsfunktion ist nicht verfügbar. |
+| `not_found` | Ein angefordertes Konversationselement oder eine Ressource fehlt. |
+| `content_too_large` | Eine KI- oder Übersetzungseingabe überschreitet eine Größenbegrenzung. |
+| `rate_limited` | Ein Provider fordert dazu auf, später erneut zu versuchen. |
+| `ai_turn_running` | Ein KI-Durchlauf läuft bereits. |
+| `ai_output_invalid` | Eine KI-Antwort besteht die Validierung nicht. |
+| `ai_provider_error` | Ein KI-Provider schlägt fehl oder liefert eine unbrauchbare Antwort. |
+| `unknown_locale` | Eine angeforderte Template-Sprachversion ist nicht verfügbar. |
+| `not_ready` | Ein Vorgang benötigt einen eingebundenen Editor oder ein geladenes Template. |
+| `unmounted` | Ein Vorgang wird nach dem Aushängen der Editor-Instanz aufgerufen. |
+| `container_not_found` | Der konfigurierte Einbindungsselektor findet kein Element. |
+| `render_unavailable` | Der benötigte Renderer oder HTML-Render-Provider fehlt. |
+| `provider_disabled` | Ein Provider hat die angeforderte Änderung deaktiviert. |
+| `invalid_config` | Eine init-Option oder eine erforderliche Host-Identität ist ungültig. |
+| `block_missing` | Der Zielblock für KI ist nicht mehr vorhanden. |
+| `invalid_operation` | Eine Änderung verletzt eine Vorgabe für Operationen. |
+| `translation_running` | Eine zweite Übersetzung beginnt während eines laufenden Durchlaufs. |
+| `invalid_source` | Ein Importer erhält unlesbare Eingaben oder Daten im falschen Format. |
+| `invalid_request` | ai-kits `readAiRequest` lehnt die Anfrage ab; der Code wird nicht über das Wire-Protokoll gesendet. |
+| `translation_failed` | Ein Übersetzungs-Provider liefert ein unbrauchbares Ergebnis. |
+| `schema_version_unsupported` | Inhalt wurde mit einem neueren SDK-Schema geschrieben. |
+| `schema_version_invalid` | Inhalt enthält eine ungültige Schemaversion. |
+| `invalid_template` | Template-Inhalt enthält kein lesbares Block-Array. |
+| `block_exists` | Eine Collaboration-Operation würde einen Block duplizieren. |
+| `anchor_missing` | Ein Einfügeanker für Collaboration fehlt. |
+| `precondition_failed` | Eine Collaboration-Operation passt nicht mehr zum aktuellen Inhalt. |
+| `lock_held` | Eine andere Sitzung hält die angeforderte Sperre. |
+| `locked_by_others` | Eine Operation betrifft einen von einer anderen Sitzung gesperrten Block. |
+| `lock_lost` | Eine Collaboration-Sitzung kann ihre Sperre nicht mehr verlängern. |
+
+`invertOperations(content, ops)` liefert die abgesicherte Umkehrung eines Batches; es liegt in `@templatical/types` und wird von `@templatical/core` erneut exportiert.

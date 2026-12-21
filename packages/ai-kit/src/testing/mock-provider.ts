@@ -79,7 +79,10 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 const failure = () =>
-  new SdkError(AI_ERROR_MESSAGES.ai_provider_error, 502, "ai_provider_error");
+  new SdkError(AI_ERROR_MESSAGES.ai_provider_error, {
+    statusCode: 502,
+    code: "ai_provider_error",
+  });
 
 /**
  * An `AiProvider` that plays recorded streams: for integrators' UI tests and
@@ -225,11 +228,10 @@ export function createMockAiProvider(script: AiMockScript): AiProvider {
           item.message.id === messageId && item.message.role === "assistant",
       );
     if (!entry)
-      throw new SdkError(
-        "That message isn't in this conversation.",
-        404,
-        "not_found",
-      );
+      throw new SdkError("That message isn't in this conversation.", {
+        statusCode: 404,
+        code: "not_found",
+      });
     return entry;
   }
 

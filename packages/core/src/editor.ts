@@ -265,11 +265,9 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     const fallback = defaultLocaleOf(state.content);
     if (locale === fallback) locale = null;
     if (locale !== null && !state.content.settings.locales?.includes(locale)) {
-      throw new SdkError(
-        `This template has no "${locale}" version.`,
-        undefined,
-        "unknown_locale",
-      );
+      throw new SdkError(`This template has no "${locale}" version.`, {
+        code: "unknown_locale",
+      });
     }
     activeLocale.value = locale;
   }
@@ -327,11 +325,9 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
         (options.localization &&
           !options.localization.locales.includes(locale)))
     ) {
-      throw new SdkError(
-        `Locale "${locale}" is not enabled.`,
-        undefined,
-        "unknown_locale",
-      );
+      throw new SdkError(`Locale "${locale}" is not enabled.`, {
+        code: "unknown_locale",
+      });
     }
     const draft = safeClone(state.content);
     applyOperationsInPlace(draft, [{ op: method, locale }]);
@@ -630,11 +626,9 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     // Checked here so a refused edit never reaches history.
     if ("mobile" in updates && isBlockLocked(blockId, true)) return false;
     if ("l10n" in updates)
-      throw new SdkError(
-        "l10n is immutable in updateBlock.",
-        undefined,
-        "invalid_operation",
-      );
+      throw new SdkError("l10n is immutable in updateBlock.", {
+        code: "invalid_operation",
+      });
     const next = { ...block, ...updates } as Block;
     const reconciled = safeClone(block);
     const structural = reconcileStructure(reconciled, next, (id) =>
@@ -737,11 +731,9 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   function validateSettingsUpdate(updates: Partial<TemplateSettings>): void {
     if ("locales" in updates || "l10n" in updates)
-      throw new SdkError(
-        "locales and l10n are immutable in updateSettings.",
-        undefined,
-        "invalid_operation",
-      );
+      throw new SdkError("locales and l10n are immutable in updateSettings.", {
+        code: "invalid_operation",
+      });
     if (
       "locale" in updates &&
       updates.locale !== defaultLocaleOf(state.content) &&
@@ -749,8 +741,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     ) {
       throw new SdkError(
         "The default locale can't change while language versions exist.",
-        undefined,
-        "invalid_operation",
+        { code: "invalid_operation" },
       );
     }
   }
@@ -905,7 +896,12 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
    * create affordance to hide at all, so `create()` is reachable by definition.
    */
   function refuse(action: string, reason: string): never {
-    throw new SdkError(`[Templatical] Templates: ${action} ${reason}`);
+    const code = reason.includes("disabled by the provider")
+      ? "provider_disabled"
+      : "not_ready";
+    throw new SdkError(`[Templatical] Templates: ${action} ${reason}`, {
+      code,
+    });
   }
 
   /**

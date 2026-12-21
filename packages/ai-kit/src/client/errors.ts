@@ -64,12 +64,11 @@ function build(
         : AI_ERROR_MESSAGES.ai_provider_error;
   const code = typeof rawCode === "string" ? rawCode : undefined;
   if (status === 429 || code === "rate_limited") {
-    return new ThrottledError(
-      message,
-      retryAfterMs,
-      code ?? "rate_limited",
-      details,
-    );
+    return new ThrottledError(message, {
+      retryAfterMs: retryAfterMs,
+      code: code ?? "rate_limited",
+      details: details,
+    });
   }
   if (code !== undefined && CONFLICT_CODES.has(code)) {
     return new CollaborationConflict(message, {
@@ -80,7 +79,11 @@ function build(
       ...(Array.isArray(holders) ? { holders: holders as never } : {}),
     });
   }
-  return new SdkError(message, status, code, details);
+  return new SdkError(message, {
+    statusCode: status,
+    code: code,
+    details: details,
+  });
 }
 
 /** A refusal before the stream: `{ message, code, …details }` with its status. */
@@ -102,9 +105,8 @@ export function errorFromEvent(event: AiErrorEvent): SdkError {
 
 /** The provider's failure: a cut stream, a network error, a malformed answer. */
 export function providerFailure(): SdkError {
-  return new SdkError(
-    AI_ERROR_MESSAGES.ai_provider_error,
-    502,
-    "ai_provider_error",
-  );
+  return new SdkError(AI_ERROR_MESSAGES.ai_provider_error, {
+    statusCode: 502,
+    code: "ai_provider_error",
+  });
 }

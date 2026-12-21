@@ -535,7 +535,7 @@ export type {
 } from "./config";
 export { SdkError } from "./config";
 export { ThrottledError } from "./config";
-export type { SdkErrorCode } from "./config";
+export type { SdkErrorCode, SdkErrorOptions } from "./config";
 
 // AI (the bring-your-own AI contract)
 export type {

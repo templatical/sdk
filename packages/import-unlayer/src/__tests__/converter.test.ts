@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import { elementIdIssues } from "@templatical/types";
 import { describe, it, expect } from "vitest";
 import { convertUnlayerTemplate } from "../converter";
@@ -1619,4 +1620,15 @@ describe("partly transparent colours", () => {
     expect(section.styles.backgroundColor).toBe("#0a141e");
     expect(section.wrapper).toBeUndefined();
   });
+});
+
+it("codes invalid import-unlayer source input", () => {
+  let refusal: unknown;
+  try {
+    convertUnlayerTemplate({} as never);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(SdkError);
+  expect(refusal).toMatchObject({ code: "invalid_source" });
 });

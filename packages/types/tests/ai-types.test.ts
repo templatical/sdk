@@ -108,15 +108,14 @@ describe("the AI provider contract (BYO contract)", () => {
 
 describe("errors", () => {
   it("carries a refusal's details only when there are some", () => {
-    const limited = new SdkError(
-      "You've used this month's AI.",
-      403,
-      "limit_reached",
-      {
+    const limited = new SdkError("You've used this month's AI.", {
+      statusCode: 403,
+      code: "limit_reached",
+      details: {
         limit: "aiMonthly",
         resetsAt: "2026-11-01T00:00:00Z",
       },
-    );
+    });
     expect(limited.details).toEqual({
       limit: "aiMonthly",
       resetsAt: "2026-11-01T00:00:00Z",
@@ -124,7 +123,7 @@ describe("errors", () => {
     expect(limited.statusCode).toBe(403);
     expect(limited.code).toBe("limit_reached");
 
-    const plain = new SdkError("Nope.", 500);
+    const plain = new SdkError("Nope.", { statusCode: 500 });
     expect("details" in plain).toBe(false);
   });
 
@@ -133,20 +132,18 @@ describe("errors", () => {
       limit: "aiMonthly",
       resetsAt: "2026-11-01T00:00:00Z",
     };
-    const error = new SdkError(
-      "You've used this month's AI.",
-      403,
-      "limit_reached",
-      details,
-    );
+    const error = new SdkError("You've used this month's AI.", {
+      statusCode: 403,
+      code: "limit_reached",
+      details: details,
+    });
     expect(error.details).toEqual(details);
   });
 
   it("a throttled error says when to retry", () => {
     const error = new ThrottledError(
       "Too many AI requests. Try again in a moment.",
-      2000,
-      "rate_limited",
+      { retryAfterMs: 2000, code: "rate_limited" },
     );
     expect(error).toBeInstanceOf(SdkError);
     expect(error.name).toBe("ThrottledError");
@@ -241,5 +238,7 @@ describe("invertOperations, now in @templatical/types", () => {
 });
 
 it("gives a provider's default ThrottledError its rate_limited code", () => {
-  expect(new ThrottledError("Slow down", 1000).code).toBe("rate_limited");
+  expect(new ThrottledError("Slow down", { retryAfterMs: 1000 }).code).toBe(
+    "rate_limited",
+  );
 });

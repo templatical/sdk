@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import {
   defaultLocaleOption,
   localeTag,
@@ -464,8 +465,9 @@ export function convertUnlayerTemplate(
   options: ConvertUnlayerOptions = {},
 ): ImportResult {
   if (!template?.body?.rows) {
-    throw new Error(
+    throw new SdkError(
       "Invalid Unlayer template: missing body.rows. Ensure you are passing a valid Unlayer JSON design (the output of editor.saveDesign).",
+      { code: "invalid_source" },
     );
   }
 

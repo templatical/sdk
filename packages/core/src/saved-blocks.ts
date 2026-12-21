@@ -142,6 +142,7 @@ export function useSavedBlocks(
   function refuse(action: string, reason: string): never {
     throw new SdkError(
       `[Templatical] Saved blocks: ${action} is ${reason}. Check the capability before calling — the editor's own UI hides the action.`,
+      { code: "provider_disabled" },
     );
   }
 

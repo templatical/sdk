@@ -1100,8 +1100,9 @@ function resolveMountTarget(
   }
 
   if (container.shadowRoot && !ownsShadowRoot(container.shadowRoot)) {
-    throw new Error(
+    throw new SdkError(
       "[Templatical] Container shadow root is not owned by the editor.",
+      { code: "invalid_operation" },
     );
   }
   const shadowRoot =
@@ -1148,6 +1149,7 @@ interface OssEntry {
 // produce independent editor instances (multi-instance support). Re-init
 // on the same container still auto-unmounts the previous instance.
 const ossEntries = new Map<Element, OssEntry>();
+const unmountedEditorRefs = new WeakSet<OssEntry["editorRef"]>();
 
 // "Last init'd" container preserves the legacy single-instance behavior
 // of the top-level `unmount()` export — the playground (and other one-
@@ -1180,7 +1182,9 @@ function claimContainer(target: string | HTMLElement): ContainerClaim {
     typeof target === "string" ? document.querySelector(target) : target;
 
   if (!container) {
-    throw new Error(`[Templatical] Container element not found: ${target}`);
+    throw new SdkError(`[Templatical] Container element not found: ${target}`, {
+      code: "container_not_found",
+    });
   }
 
   const token = ++lastClaimToken;
@@ -1201,6 +1205,8 @@ function unmountOssContainer(container: Element, onlyApp?: App): void {
   if (onlyApp && entry.app !== onlyApp) return;
   entry.cleanup();
   entry.app.unmount();
+  entry.editorRef.value = null;
+  unmountedEditorRefs.add(entry.editorRef);
   ossEntries.delete(container);
   if (lastOssContainer === container) {
     lastOssContainer = null;
@@ -1261,10 +1267,13 @@ export async function init(
   )
     throw new SdkError(
       "translation must be an object with a translate function.",
+      { code: "invalid_config" },
     );
   for (const locale of prepared.localization?.locales ?? []) {
     if (!isLocaleTag(locale))
-      throw new SdkError(`Invalid localization locale "${locale}".`);
+      throw new SdkError(`Invalid localization locale "${locale}".`, {
+        code: "invalid_config",
+      });
   }
   const terms = prepared.localization?.doNotTranslate;
   if (
@@ -1280,6 +1289,7 @@ export async function init(
   )
     throw new SdkError(
       "localization.doNotTranslate must be an array of at most 500 terms, each 1–100 characters.",
+      { code: "invalid_config" },
     );
   const languageNames = prepared.localization?.languageNames;
   if (
@@ -1295,6 +1305,7 @@ export async function init(
   )
     throw new SdkError(
       "localization.languageNames must be an object that maps language tags to label strings.",
+      { code: "invalid_config" },
     );
   prepareLayoutAndContent(prepared);
   return mountEditor(prepared, claimContainer(prepared.container));
@@ -1407,6 +1418,14 @@ function createEditorInstance({
   fontsManager: UseFontsReturn;
   unmount: () => void;
 }): { instance: TemplaticalEditor; render: RenderMethods } {
+  let didUnmount = false;
+  const unavailable = () =>
+    new SdkError("[Templatical] Editor not ready", {
+      code:
+        didUnmount || unmountedEditorRefs.has(editorRef)
+          ? "unmounted"
+          : "not_ready",
+    });
   const instance: TemplaticalEditor = {
     getContent() {
       // safeClone (not a naked JSON.stringify): a drag inside a section can
@@ -1437,11 +1456,9 @@ function createEditorInstance({
         locale !== defaultLocaleOf(content) &&
         (!config.localization || !content.settings.locales?.includes(locale))
       ) {
-        throw new SdkError(
-          `This template has no "${locale}" version.`,
-          undefined,
-          "unknown_locale",
-        );
+        throw new SdkError(`This template has no "${locale}" version.`, {
+          code: "unknown_locale",
+        });
       }
       editorRef.value?.setLocale(locale);
     },
@@ -1480,10 +1497,13 @@ function createEditorInstance({
       config.mergeTags = { ...config.mergeTags, tags };
       editorRef.value?.setMergeTags(tags);
     },
-    unmount,
+    unmount() {
+      didUnmount = true;
+      unmount();
+    },
     create(input?: { name?: string; content?: TemplateContent }) {
       if (!editorRef.value) {
-        return Promise.reject(new Error("[Templatical] Editor not ready"));
+        return Promise.reject(unavailable());
       }
       // Supplied content becomes editor state before the provider is called,
       // so it is consumer content arriving in and gets the same treatment as
@@ -1503,13 +1523,13 @@ function createEditorInstance({
     },
     load(templateId: string) {
       if (!editorRef.value) {
-        return Promise.reject(new Error("[Templatical] Editor not ready"));
+        return Promise.reject(unavailable());
       }
       return editorRef.value.load(templateId);
     },
     save() {
       if (!editorRef.value) {
-        return Promise.reject(new Error("[Templatical] Editor not ready"));
+        return Promise.reject(unavailable());
       }
       return editorRef.value.save();
     },
@@ -1520,7 +1540,7 @@ function createEditorInstance({
     },
     renderCustomBlock(block: CustomBlock) {
       if (!editorRef.value) {
-        return Promise.reject(new Error("[Templatical] Editor not ready"));
+        return Promise.reject(unavailable());
       }
       return editorRef.value.renderCustomBlock(block);
     },
@@ -1640,6 +1660,7 @@ export type {
   PreviewSurface,
   ResolvePreview,
   SdkErrorCode,
+  SdkErrorOptions,
   BlockLock,
   BlockLockHolder,
   BlockParent,
@@ -1690,6 +1711,7 @@ export type { LocalStorageMediaProviderOptions } from "@templatical/core";
 export type { ResolveImageUrl } from "./composables/useImageUrlResolver";
 export type { FontOption } from "./composables/useFonts";
 export type { HtmlBlockPreviewConfig } from "./utils/resolveHtmlBlockPreview";
+export { SdkError } from "@templatical/types";
 
 export {
   applyLayout,
