@@ -79,6 +79,7 @@ export function convertTopolTemplate(
       `Invalid Topol template: expected a root node with tagName "${ROOT_TAG}".`,
     );
   }
+  assertNodeChildren(topolDesign);
 
   const container = (topolDesign.children ?? []).find((child) =>
     CONTAINER_TAGS.has(child.tagName),
@@ -251,5 +252,16 @@ function safeParse(source: string): unknown {
     return JSON.parse(source);
   } catch {
     throw new Error(INVALID_DESIGN_MESSAGE);
+  }
+}
+
+/** Every present child in the design tree must be a node object. */
+function assertNodeChildren(node: TopolDesign): void {
+  if (!Array.isArray(node.children)) return;
+  for (const child of node.children) {
+    if (typeof child !== "object" || child === null || Array.isArray(child)) {
+      throw new Error(INVALID_DESIGN_MESSAGE);
+    }
+    assertNodeChildren(child);
   }
 }
