@@ -388,6 +388,7 @@ function normalize(value: unknown): unknown {
 describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
   it("imports stacking two- and three-column sections without treating width classes as foreign", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: { ...buildFixtureTemplate().settings, width: 600 },
       blocks: [
         createSectionBlock({
@@ -500,6 +501,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
       underline: false,
     });
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: buildFixtureTemplate().settings,
       blocks: [
         createSectionBlock({
@@ -548,6 +550,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
     "imports a menu with %s and a bold item back as it was",
     async (_label, separator, spacing) => {
       const original: TemplateContent = {
+        schemaVersion: CURRENT_SCHEMA_VERSION,
         settings: buildFixtureTemplate().settings,
         blocks: [
           createSectionBlock({

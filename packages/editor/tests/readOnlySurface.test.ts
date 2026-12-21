@@ -26,7 +26,6 @@ import TableBlock from '../src/components/blocks/TableBlock.vue';
 import TableCell from '../src/components/blocks/TableCell.vue';
 import BlockPreviewCanvas from '../src/components/BlockPreviewCanvas.vue';
 import { EDITOR_KEY, READ_ONLY_SURFACE_KEY } from '../src/keys';
-import { flushPromises } from '@vue/test-utils';
 import { mountEditor } from './helpers/mount';
 
 vi.mock('../src/components/blocks/ParagraphEditor.vue', () => ({ __esModule: true, name: 'ParagraphEditor', default: { name: 'ParagraphEditor', template: '<div class="paragraph-editor" />' } }));
