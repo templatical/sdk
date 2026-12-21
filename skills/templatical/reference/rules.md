@@ -83,6 +83,14 @@
   and other RTL copy, also set `direction: "rtl"` (or omit it — those locales
   resolve as RTL). That value is the canvas `dir` and the exported
   `<mjml dir>`.
+- **Phone-only padding, font size and alignment go in `mobile`.** When the
+  brief asks for something smaller, tighter or centred on phones, set
+  `block.mobile` (`padding`, `fontSize` in px, `textAlign`) instead of
+  duplicating the block with `visibility`. It applies at 480px and below only. Each
+  block type takes the fields in `MOBILE_OVERRIDE_FIELDS` (spacer none, image
+  no `fontSize`); others are ignored and reported as
+  `structure.mobile-override-ignored`. Leave `mobile` out when phones should
+  match desktop: columns already stack.
 
 ## Pass-through HTML and CSS
 

@@ -43,6 +43,7 @@ import {
   deriveLayer,
   deriveSettingsLayer,
   reconcileStructure,
+  applySharedFields,
   redundantImpliedOverrides,
   resetLocalizedFields,
 } from "./localized-edit";
@@ -625,6 +626,9 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     if (!canEditLocale()) return false;
     const block = findBlockById(state.content.blocks, blockId);
     if (!block) return false;
+    // `mobile` is shared by every language, so a lock in any language holds it.
+    // Checked here so a refused edit never reaches history.
+    if ("mobile" in updates && isBlockLocked(blockId, true)) return false;
     if ("l10n" in updates)
       throw new SdkError(
         "l10n is immutable in updateBlock.",
@@ -683,6 +687,11 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       const pruned = pruneLocaleOrphans({ ...block, ...updates } as Block);
       delete block.l10n;
       Object.assign(block, pruned);
+      // Pruning clones through JSON, which drops a key the update cleared, and
+      // Object.assign never removes one: clear it here.
+      for (const [key, value] of Object.entries(updates))
+        if (value === undefined)
+          delete (block as unknown as Record<string, unknown>)[key];
     } else {
       const view = localizeBlock(block, locale, defaultLocaleOf(state.content));
       const next = { ...view, ...updates } as Block;
@@ -695,6 +704,8 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       const pruned = pruneLocaleOrphans(base);
       delete block.l10n;
       Object.assign(block, pruned);
+      // After the merge: Object.assign never removes a key the view cleared.
+      applySharedFields(block, next);
       const previous = block.l10n?.[locale];
       const resolvedBase = withImpliedLocaleDefaults(block);
       const resolvedNext = withImpliedLocaleDefaults(next, block);

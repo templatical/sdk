@@ -52,7 +52,13 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const editor = requireInject(EDITOR_KEY, "SectionBlock");
-const { displayBlock } = useLocalizedDisplay(editor);
+// The section's own viewport: in the test-email preview it differs from the
+// editor's, and children follow the surface they render on.
+const { displayBlock } = useLocalizedDisplay({
+  content: editor.content,
+  activeLocale: editor.activeLocale,
+  viewport: computed(() => props.viewport),
+});
 const baseBlock = computed(() => props.sourceBlock ?? props.block);
 const ancestorHiddenLocales = inject(
   ANCESTOR_HIDDEN_LOCALES_KEY,
@@ -312,6 +318,7 @@ function handleFetchData(
           <div
             v-for="childBlock in getColumnBlocks(colIndex)"
             :key="childBlock.id"
+            :data-drag-type="childBlock.type"
             v-show="isChildShown(childBlock.id)"
           >
             <BlockWrapper

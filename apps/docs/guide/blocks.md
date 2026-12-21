@@ -214,6 +214,8 @@ interface MenuItemData {
 }
 ```
 
+The export lays a menu with two or more items out a second time for classic Outlook on Windows, in a one-row table inside conditional comments, because Outlook ignores the separator's horizontal padding. The separator's cell carries `spacing` as padding. Other clients ignore that table. In Outlook a menu wider than its column wraps inside its cells rather than between items.
+
 ## Table
 
 A data table with optional header row styling.
@@ -324,6 +326,20 @@ A layout container that holds one or more columns. See [Sections and Columns](/g
 | `backgroundImage` | `BackgroundImage` | Optional image behind the section — `{ url, size, position: { x, y }, repeat }` — rendered as `background-url` plus size, position and repeat on the `mj-section`. `size` is `"cover"`, `"contain"` or `"auto"`; `x` is `"left"`, `"center"` or `"right"`; `y` is `"top"`, `"center"` or `"bottom"`. `styles.backgroundColor` is its fallback. `naturalWidth` / `naturalHeight` (optional) are the image file's own size in px; a hero uses them to match its shape. |
 | `hero` | `SectionHero` | Optional. Renders a one-column section with a background image as an `mj-hero`, the image filling the box behind the content: `{ height, verticalAlign }`. `height` is `"image"` (the box is as tall as the image drawn across its desktop width, from `backgroundImage.naturalWidth` / `naturalHeight`) or a fixed height in px, padding included; `verticalAlign` is `"top"`, `"middle"` or `"bottom"`. The image always fills the box (`size` and `repeat` don't apply) and no `border` is drawn. With more than one column, no image, or `"image"` without the size, the section renders as a regular one, and the `structure.hero-not-applied` warning says why. |
 | `wrapper` | `SectionWrapper` | Optional outer frame — `{ backgroundColor?, padding?, borderRadius?, backgroundImage?, fullWidth? }` — rendered as an `mj-wrapper` band around the section. `fullWidth: true` spans the recipient's window (`full-width` on `mj-wrapper`) while the section stays at `settings.width`; a corner radius is ignored while it is on. Absent or false keeps the band at the email width. An embedder-owned card around the authored sections is a [layout](/guide/layout) overlay. |
+
+### Columns in clients without style support
+
+In email clients that remove `<style>`, a multi-column section that stacks on phones still shows its columns side by side on a wide screen, and stacks them at their desktop widths on a narrow one. Nothing needs configuring.
+
+[caniemail](https://www.caniemail.com/features/html-style/) lists these clients as having no `<style>` support:
+
+- Gmail with a non-Google account (iOS and Android apps)
+- Gmail's mobile webmail
+- GMX and WEB.DE webmail, SFR, and LaPoste
+
+Each column gets `css-class="tpl-col-<px>"`, its desktop width floored to whole pixels, as an inline `max-width`. A rule in the kept `<style>` sets `.tpl-col-<px>, … { max-width: 100% !important; }` inside `@media only screen and (max-width:479px)` and lifts the cap only on narrow screens. On desktop the cap stays on, so clients that read `<style>` but ignore media queries, such as Outlook on the web, keep columns side by side. In clients with media query support, the cap can leave under a pixel of slack per column. Outlook on Windows uses MJML's conditional tables. Widths are floored, so the caps never exceed the section.
+
+A one-column section and a section with `stackOnMobile: false` (an `mj-group`, whose columns already carry inline widths) get no class.
 
 ::: tip Email client note: borders and corners in Outlook
 - Outlook on Windows ignores `border-radius`, including the four-value (per-corner) form.

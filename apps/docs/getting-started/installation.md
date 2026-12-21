@@ -13,10 +13,12 @@ Have a feature request or hit a rough edge? [Open a discussion](https://github.c
 
 ## Requirements
 
-- **Modern browser** -- support depends on which mount mode you use:
-  - **Default mode** (`shadowDom: true`, Shadow DOM) — Chrome 80+, Edge 80+, Firefox 101+, Safari 16.4+. Firefox and Safari minimums are driven by the `adoptedStyleSheets` API the shadow path relies on.
-  - **Opt-out mode** (`shadowDom: false`, light DOM) — Chrome 80+, Edge 80+, Firefox 80+, Safari 14+. Use this if you need to support older Firefox or Safari, or if your integration requires light-DOM access to editor internals. See the [Shadow DOM guide](../guide/shadow-dom) for trade-offs.
+- **Modern browser** -- these minimums cover the default editor, including Title and Paragraph rich-text editing:
+  - **Default mode** (`shadowDom: true`, Shadow DOM) — Chrome 97+, Edge 97+, Firefox 104+, Safari 16.4+.
+  - **Opt-out mode** (`shadowDom: false`, light DOM) — Chrome 97+, Edge 97+, Firefox 104+, Safari 15.4+. Use it for Safari 15.4–16.3 or light-DOM access to editor internals. Chrome and Firefox minimums are unchanged. See the [Shadow DOM guide](../guide/shadow-dom) for trade-offs.
+  - The shared floor is driven by `Array.prototype.findLast` in the bundled rich-text editor and `Object.hasOwn`; default mode also needs `adoptedStyleSheets`.
 - **Container element** -- must have a defined height (the editor fills its container). In default mode, must be an element type that can host a shadow root (e.g. `<div>`, `<section>`, `<article>`). See [container element requirements](../api/editor#container-element-requirements).
+- **Build target** -- Published packages are ES2022 ESM. Set your app's bundler target (Vite: `build.target`) to cover every browser you support, and never below `es2021`. At the default-mode minimum, an unlowered `es2022` target is suitable. For opt-out mode supporting Safari 15.4–16.3, use `es2021` with esbuild 0.28.2 or newer so class static blocks are lowered. A target changes syntax, not built-in APIs such as `Object.hasOwn` and `Array.prototype.findLast`; the host can polyfill those APIs. See [Troubleshooting](./troubleshooting).
 - **No `transform`, and no stacking context, on an ancestor of the container** -- `transform`, `filter`, `perspective`, `will-change`, `opacity` below `1`, `isolation`, `contain`, and positioned elements with a `z-index` each change where the editor's overlays are painted or positioned. These are plain CSS rules, not Templatical-specific limitations, and they affect any library that positions overlays with `position: fixed`. See [Embedding the editor](./embedding) for what each one breaks and how to work around it.
 - **No required peer dependencies** -- Vue, TipTap, and all internal libraries are bundled into the editor. You don't need to install Vue or any framework runtime, regardless of which framework your app uses. `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. It enables the Issues panel and lint badges; `@templatical/renderer` remains an optional peer. See [Optional peers](#optional-peers).
 
@@ -143,7 +145,7 @@ Without the renderer or a rendering provider, `editor.toMjml()` throws a clear e
 
 ### A note on bundler output
 
-The editor works out of the box with every modern bundler — no consumer configuration is required regardless of which optional peers you install. Vite, esbuild, and Rolldown handle the optional dynamic imports silently. Rollup prints an `Unresolved dependencies` warning naming each uninstalled optional peer and leaves it external. Webpack 5 is slightly more verbose: it statically analyzes every `import()` and prints a harmless `Module not found` **warning** for each uninstalled optional peer. The build still succeeds and the editor runs correctly — these warnings are cosmetic only.
+Set the app's [build target](#requirements) before bundling the editor. Vite, esbuild, and Rolldown handle the optional dynamic imports silently. Rollup prints an `Unresolved dependencies` warning naming each uninstalled optional peer and leaves it external. Webpack 5 is slightly more verbose: it statically analyzes every `import()` and prints a harmless `Module not found` **warning** for each uninstalled optional peer. The build still succeeds and the editor runs correctly — these warnings are cosmetic only.
 
 If you'd prefer a clean Webpack log, you can opt into silencing them with `ignoreWarnings`:
 

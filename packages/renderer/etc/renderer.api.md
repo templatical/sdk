@@ -37,6 +37,12 @@ export const DEFAULT_SOCIAL_ICONS_BASE_URL: string;
 export const DEFAULT_TEXT_FONT_SIZE = 14;
 
 // @public
+export interface DocumentTextDefaults {
+    color?: string;
+    fontFamily?: string;
+}
+
+// @public
 export function escapeAttr(text: string | null | undefined): string;
 
 // @public
@@ -72,10 +78,13 @@ export class RenderContext {
     customBlockHtml?: ReadonlyMap<string, string>,
     socialIconsBaseUrl?: string,
     blockRenderers?: BlockRendererMap,
-    contentDirection?: ContentDirection, contentWidth?: number);
+    contentDirection?: ContentDirection, contentWidth?: number,
+    documentText?: DocumentTextDefaults,
+    columnWidths?: Set<number>);
     // (undocumented)
     readonly allowHtmlBlocks: boolean;
     readonly blockRenderers: BlockRendererMap;
+    readonly columnWidths: Set<number>;
     readonly containerWidth: number;
     readonly contentDirection: ContentDirection;
     readonly contentWidth: number;
@@ -84,6 +93,7 @@ export class RenderContext {
     readonly customFonts: CustomFont[];
     // (undocumented)
     readonly defaultFallbackFont: string;
+    readonly documentText: DocumentTextDefaults;
     resolveFontFamily(fontFamily: string): string;
     readonly socialIconsBaseUrl: string;
     withContainerWidth(width: number, contentWidth?: number): RenderContext;

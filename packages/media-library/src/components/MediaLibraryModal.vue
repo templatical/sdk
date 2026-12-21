@@ -54,11 +54,23 @@ const props = defineProps<{
    * stays optional.
    */
   onError?: (error: Error) => void;
+  /**
+   * Skips the panel's scale-in. A host that showed its own loading frame
+   * first sets it, so the panel doesn't play a second opening animation.
+   */
+  skipEntrance?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: "close"): void;
   (e: "select", item: MediaAsset): void;
+  /**
+   * The locale's strings have landed, so the modal renders whenever `visible`
+   * is true; it renders nothing before this. A host that shows its own
+   * placeholder while the modal downloads (the editor does) hides it on this
+   * event. It also fires while `visible` is false.
+   */
+  (e: "ready"): void;
 }>();
 
 const translations = ref<MediaTranslations | null>(null);
@@ -66,6 +78,7 @@ watch(
   () => props.locale,
   async (locale) => {
     translations.value = await loadMediaTranslations(locale ?? "en");
+    emit("ready");
   },
   { immediate: true },
 );
@@ -164,7 +177,8 @@ function handleConfirm(item: MediaAsset): void {
           aria-modal="true"
           aria-labelledby="tpl-media-library-title"
           data-testid="media-library-dialog"
-          class="tpl-media-modal tpl-scale-in tpl:flex tpl:flex-col tpl:overflow-hidden tpl:rounded-[var(--tpl-radius-lg)]"
+          class="tpl-media-modal tpl:flex tpl:flex-col tpl:overflow-hidden tpl:rounded-[var(--tpl-radius-lg)]"
+          :class="{ 'tpl-scale-in': !skipEntrance }"
           style="
             width: 900px;
             height: 650px;

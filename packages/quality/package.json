@@ -1,7 +1,7 @@
 {
   "name": "@templatical/quality",
   "description": "Quality linting for Templatical email templates",
-  "version": "0.65.3",
+  "version": "0.67.5",
   "bugs": "https://github.com/templatical/sdk/issues",
   "dependencies": {
     "@templatical/types": "workspace:*",
@@ -9,7 +9,7 @@
   },
   "devDependencies": {
     "typescript": "^6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "exports": {

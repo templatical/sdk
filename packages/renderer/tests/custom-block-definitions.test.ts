@@ -36,6 +36,12 @@ function content(
 }
 
 describe("renderToMjml customBlocks definitions", () => {
+  it("renders the email template without the canvas placeholder", async () => {
+    const def = { ...definition("card", "<p>email {{ value }}</p>"), placeholderTemplate: "<p>canvas {{ value }}</p>" };
+    const mjml = await renderToMjml(content(def, ["Ada"]), { customBlocks: [def], liquidjs });
+    expect(mjml).toContain("<p>email Ada</p>");
+    expect(mjml).not.toContain("canvas Ada");
+  });
   it("escapes field values in output and echo tags", async () => {
     const def = definition("card", "<p>{{ value }} {% echo value %}</p>");
     const mjml = await renderToMjml(content(def, ["<script>x</script>"]), {

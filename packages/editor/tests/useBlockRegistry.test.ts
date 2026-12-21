@@ -147,6 +147,18 @@ describe('useBlockRegistry', () => {
   });
 
   describe('renderCustomBlock', () => {
+    it('uses the placeholder only for the canvas and falls back on empty sources', async () => {
+      const registry = useBlockRegistry();
+      const def = { ...createCustomBlockDef('hero', 'Hero'), template: '<p>email {{ title }}</p>', placeholderTemplate: '<p>canvas {{ title }}</p>' };
+      registry.registerCustom(def, DummyComponent);
+      const block = { type: 'custom', customType: 'hero', fieldValues: { title: 'Ada' } } as any;
+      expect(await registry.renderCustomBlock(block)).toBe('<p>email Ada</p>');
+      expect(await registry.renderCustomBlockForCanvas(block)).toBe('<p>canvas Ada</p>');
+      for (const placeholderTemplate of [undefined, '', '  \n ']) {
+        registry.registerCustom({ ...def, placeholderTemplate }, DummyComponent);
+        expect(await registry.renderCustomBlockForCanvas(block)).toBe('<p>email Ada</p>');
+      }
+    });
     it('returns fallback HTML when definition not found', async () => {
       const registry = useBlockRegistry();
       const block = {

@@ -1,5 +1,83 @@
 # @templatical/import-mjml
 
+## 0.67.5
+
+### Patch Changes
+
+- @templatical/types@0.67.5
+
+## 0.67.4
+
+### Patch Changes
+
+- Updated dependencies [df11f89]
+  - @templatical/types@0.67.4
+
+## 0.67.3
+
+### Patch Changes
+
+- @templatical/types@0.67.3
+
+## 0.67.2
+
+### Patch Changes
+
+- @templatical/types@0.67.2
+
+## 0.67.1
+
+### Patch Changes
+
+- a8ec75d: Columns of a section that stacks on phones (`stackOnMobile` omitted or `true`, two or more columns) now carry `css-class="tpl-col-<px>"`, the column's desktop width floored to whole pixels, inlined as the column's `max-width`. Without `<style>`, the columns sit side by side on a wide screen and stack at those desktop widths on a narrow one. Before, those clients showed every such section stacked, on desktop too: Gmail with a non-Google account (iOS and Android apps), Gmail's mobile webmail, GMX and WEB.DE webmail, SFR, and LaPoste. A plain rule in the kept `<style>`, `.tpl-col-<px>, … { max-width: 100% !important; }`, lifts the cap at every width, so a client that reads `<style>` never sees the cap and lays the columns out exactly as MJML does. Outlook on Windows uses MJML's conditional tables and is unaffected. A one-column section and a section with `stackOnMobile: false` (an `mj-group`, whose columns already carry inline widths) get no class. Widths are floored, so the caps never exceed the section (#1499).
+
+  The MJML importer does not report the new `tpl-col-*` class as a dropped CSS class when re-importing rendered MJML.
+
+- @templatical/types@0.67.1
+
+## 0.67.0
+
+### Patch Changes
+
+- Updated dependencies [3a409bd]
+  - @templatical/types@0.67.0
+
+## 0.66.4
+
+### Patch Changes
+
+- @templatical/types@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- @templatical/types@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- f6b06a6: Keep the gap around a menu's separator in classic Outlook for Windows (#1515). Outlook ignores horizontal padding on the separator's inline `<span>`, so the items and the separator ran together. A menu with two or more items now also renders, inside `<!--[if mso]>` conditional comments, as a one-row table whose separator cell carries `spacing` as padding; every cell declares the menu's font family, size, line height and colour, falling back to the template's `fontFamily` and `textColor`. Other clients get the same inline markup as before, and a build that strips comments falls back to it.
+
+  `RenderContext` takes an optional `documentText` (`DocumentTextDefaults`: `fontFamily`, `color`) after `contentWidth`; `renderToMjml` fills it from the template settings. The MJML importer reads a rendered menu with these comments back as a menu.
+
+  The MJML importer also keeps a rendered menu's bold items (written as `font-weight: bold`), a space or empty separator, and a spacing of 0, which it used to import as not bold, `|` and 10.
+
+- @templatical/types@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- @templatical/types@0.66.1
+
+## 0.66.0
+
+### Patch Changes
+
+- @templatical/types@0.66.0
+
 ## 0.65.3
 
 ### Patch Changes

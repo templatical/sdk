@@ -65,6 +65,170 @@ describe("convertUnlayerTemplate", () => {
       "converted",
     ]);
   });
+  describe("device hiding in _override", () => {
+    function design(
+      schemaVersion: number | undefined,
+      rowValues: Record<string, unknown>,
+      contentValues: Record<string, unknown>,
+      columnValues: Record<string, unknown> = {},
+    ): UnlayerTemplate {
+      return {
+        ...(schemaVersion === undefined ? {} : { schemaVersion }),
+        body: {
+          values: {},
+          rows: [
+            {
+              cells: [1],
+              columns: [
+                {
+                  values: columnValues,
+                  contents: [
+                    { type: "text", values: { text: "Hi", ...contentValues } },
+                  ],
+                },
+              ],
+              values: rowValues,
+            },
+          ],
+        },
+      } as UnlayerTemplate;
+    }
+    function hidden(template: UnlayerTemplate) {
+      const { content, report } = convertUnlayerTemplate(template);
+      const section = content.blocks[0];
+      if (section.type !== "section") throw new Error("expected a section");
+      return {
+        row: section.visibility,
+        block: section.children[0][0].visibility,
+        warnings: report.warnings,
+      };
+    }
+
+    it("reads hideMobile and hideDesktop from _override on rows and blocks", () => {
+      const result = hidden(
+        design(
+          21,
+          { _override: { mobile: { hideMobile: true } } },
+          { _override: { desktop: { hideDesktop: true } } },
+        ),
+      );
+      expect(result.row).toEqual({ desktop: true, mobile: false });
+      expect(result.block).toEqual({ desktop: false, mobile: true });
+    });
+
+    it("ignores top-level flags a current design no longer applies", () => {
+      const result = hidden(
+        design(21, { hideMobile: true }, { hideDesktop: true }),
+      );
+      expect(result.row).toBeUndefined();
+      expect(result.block).toBeUndefined();
+    });
+
+    it("applies each top-level flag below the version that moved it", () => {
+      // hideMobile moved into _override at schemaVersion 3, hideDesktop at 9.
+      const at8 = hidden(
+        design(8, { hideMobile: true }, { hideDesktop: true }),
+      );
+      expect(at8.row).toBeUndefined();
+      expect(at8.block).toEqual({ desktop: false, mobile: true });
+      const at2 = hidden(design(2, { hideMobile: true }, {}));
+      expect(at2.row).toEqual({ desktop: true, mobile: false });
+      const at9 = hidden(design(9, {}, { hideDesktop: true }));
+      expect(at9.block).toBeUndefined();
+    });
+
+    it("applies top-level flags when the design has no schemaVersion", () => {
+      const result = hidden(
+        design(undefined, { hideMobile: true }, { hideDesktop: true }),
+      );
+      expect(result.row).toEqual({ desktop: true, mobile: false });
+      expect(result.block).toEqual({ desktop: false, mobile: true });
+    });
+
+    it("lets _override win over a top-level flag", () => {
+      const result = hidden(
+        design(
+          undefined,
+          { hideMobile: true, _override: { mobile: { hideMobile: false } } },
+          {},
+        ),
+      );
+      expect(result.row).toBeUndefined();
+    });
+
+    it("warns once about tablet and column hiding it cannot keep", () => {
+      const TABLET =
+        "Tablet hiding was dropped: Templatical shows a block on desktop and mobile only.";
+      const COLUMN =
+        "Column hiding was dropped: Templatical hides sections and blocks, not columns.";
+      const tablet = { _override: { tablet: { hideTablet: true } } };
+      const dropped = (template: UnlayerTemplate) =>
+        hidden(template).warnings.filter((warning) => /hid/i.test(warning));
+
+      const result = hidden(
+        design(21, tablet, tablet, {
+          _override: { mobile: { hideMobile: true } },
+        }),
+      );
+      expect(result.row).toBeUndefined();
+      expect(result.block).toBeUndefined();
+      expect(
+        dropped(
+          design(21, tablet, tablet, {
+            _override: { mobile: { hideMobile: true } },
+          }),
+        ),
+      ).toEqual([TABLET, COLUMN]);
+      expect(dropped(design(21, tablet, {}))).toEqual([TABLET]);
+      expect(dropped(design(21, {}, tablet))).toEqual([TABLET]);
+      expect(dropped(design(21, {}, {}, tablet))).toEqual([TABLET]);
+      expect(
+        dropped(
+          design(21, {}, {}, { _override: { desktop: { hideDesktop: true } } }),
+        ),
+      ).toEqual([COLUMN]);
+      expect(dropped(design(21, {}, {}))).toEqual([]);
+
+      const entry = convertUnlayerTemplate(design(21, {}, tablet)).report
+        .entries[0];
+      expect(entry.status).toBe("approximated");
+      expect(entry.note).toBe(
+        "Tablet hiding was dropped; the block shows on tablets.",
+      );
+      expect(
+        convertUnlayerTemplate(design(21, tablet, {})).report.entries[0].status,
+      ).toBe("converted");
+
+      const timer = convertUnlayerTemplate({
+        schemaVersion: 21,
+        body: {
+          values: {},
+          rows: [
+            {
+              cells: [1],
+              columns: [
+                {
+                  values: {},
+                  contents: [
+                    { type: "timer", values: tablet },
+                    { type: "form", values: tablet },
+                  ],
+                },
+              ],
+              values: {},
+            },
+          ],
+        },
+      } as UnlayerTemplate).report.entries;
+      expect(timer.map((item) => item.status)).toEqual([
+        "html-fallback",
+        "skipped",
+      ]);
+      expect(timer[0].note).toMatch(/Tablet hiding was dropped/);
+      expect(timer[1].note).not.toMatch(/Tablet/);
+    });
+  });
+
   it("imports a content node without values", () => {
     const source = {
       body: {

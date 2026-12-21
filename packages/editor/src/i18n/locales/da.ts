@@ -162,6 +162,13 @@ const da: typeof en = {
     desktop: "Computer",
     mobile: "Mobil",
   },
+  mobileOverrides: {
+    padding: "Indre afstand på telefoner",
+    resetToDesktop: "Brug desktopværdien",
+    fontSize: "Skriftstørrelse på telefoner",
+    textAlign: "Justering på telefoner",
+    sameAsDesktop: "Samme som desktop",
+  },
 
   // Dark mode preview
   darkMode: {
@@ -596,6 +603,7 @@ const da: typeof en = {
     content: "HTML-indhold",
     preview: "Egen HTML-blok",
     empty: "Tilføj HTML-indhold i panelet",
+    logicOnly: "Kun logik — vises ikke i forhåndsvisningen",
     sanitizationHint:
       "HTML'en eksporteres, som den er, og bliver ikke renset — sørg for, at indholdet er sikkert.",
   },
@@ -1069,6 +1077,11 @@ const da: typeof en = {
     blockToolbar: "Blokkens egenskaber",
     rightSidebar: "Blokkens egenskaber og skabelonens indstillinger",
     reorderAnnouncements: "Meddelelser om flytning af blokke",
+  },
+
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Henter...",
   },
 
   // Editor loading and error messages

@@ -25,9 +25,11 @@ import { Ref } from 'vue';
 const __VLS_export: DefineComponent<__VLS_Props, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {} & {
     select: (item: MediaAsset) => any;
     close: () => any;
+    ready: () => any;
 }, string, PublicProps, Readonly<__VLS_Props> & Readonly<{
     onSelect?: ((item: MediaAsset) => any) | undefined;
     onClose?: (() => any) | undefined;
+    onReady?: (() => any) | undefined;
 }>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>;
 
 // @public (undocumented)
@@ -40,6 +42,7 @@ type __VLS_Props = {
     uiTheme?: string;
     templateId?: string;
     onError?: (error: Error) => void;
+    skipEntrance?: boolean;
 };
 
 // @public (undocumented)

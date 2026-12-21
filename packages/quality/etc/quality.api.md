@@ -297,6 +297,18 @@ const en_5: {
         message: string;
         suggestion: string;
     };
+    "structure.mobile-override-ignored.type": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.mobile-override-ignored.value": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.mobile-override-ignored.hero": {
+        message: string;
+        suggestion: string;
+    };
     "structure.social-icon-missing-image": {
         message: string;
         suggestion: string;

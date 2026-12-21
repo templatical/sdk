@@ -4,6 +4,7 @@ import { computed } from "vue";
 import type { UseAiFeatureReturn } from "../../composables/useAiFeature";
 import { useI18n } from "../../composables/useI18n";
 import { secondaryBtnCompactClass } from "../../constants/styleConstants";
+import { aiChatPanelChunk } from "../../lazyChunks";
 
 const props = defineProps<{
   feature: Pick<
@@ -43,6 +44,8 @@ function toggle(): void {
           }
         : undefined
     "
+    @pointerenter="aiChatPanelChunk.prefetch()"
+    @focus="aiChatPanelChunk.prefetch()"
     @click.stop="toggle"
   >
     <Sparkles

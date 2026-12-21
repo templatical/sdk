@@ -55,14 +55,20 @@ function applyMedia(result: MediaResult): void {
 }
 
 const dropZoneRef = ref<HTMLElement>();
-const { canBrowse, dropEnabled, isUploading, showOverlay, openMediaBrowser } =
-  useMediaDropField({
-    target: dropZoneRef,
-    value: () => props.block.src,
-    // A merge-tag src is a deliberate dynamic value — never clobber it via drop.
-    blocked: hasMergeTagSrc,
-    apply: applyMedia,
-  });
+const {
+  canBrowse,
+  dropEnabled,
+  isUploading,
+  showOverlay,
+  openMediaBrowser,
+  prefetchMediaBrowser,
+} = useMediaDropField({
+  target: dropZoneRef,
+  value: () => props.block.src,
+  // A merge-tag src is a deliberate dynamic value — never clobber it via drop.
+  blocked: hasMergeTagSrc,
+  apply: applyMedia,
+});
 
 const containerStyle = computed(() => ({
   textAlign: props.block.align,
@@ -211,6 +217,8 @@ const displayPlaceholderUrl = useResolvedImageSrc(() =>
         type="button"
         :aria-label="t.image.browseMedia"
         class="tpl:flex tpl:items-center tpl:gap-1.5 tpl:rounded-md tpl:border tpl:px-3 tpl:py-2 tpl:text-xs tpl:font-medium tpl:transition-all tpl:cursor-pointer tpl:border-[var(--tpl-border)] tpl:text-[var(--tpl-primary)] tpl:bg-[var(--tpl-bg)]"
+        @pointerenter="prefetchMediaBrowser"
+        @focus="prefetchMediaBrowser"
         @click.stop="openMediaBrowser"
       >
         <Image :size="14" :stroke-width="1.5" />

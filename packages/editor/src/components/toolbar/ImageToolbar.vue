@@ -179,13 +179,18 @@ const dropZoneRef = ref<HTMLElement>();
 const hasMergeTagSrc = computed(() =>
   containsMergeTag(props.block.src, mergeTagSyntax),
 );
-const { canBrowse, isUploading, showOverlay, openMediaBrowser } =
-  useMediaDropField({
-    target: dropZoneRef,
-    value: () => props.block.src,
-    blocked: hasMergeTagSrc,
-    apply: applyMedia,
-  });
+const {
+  canBrowse,
+  isUploading,
+  showOverlay,
+  openMediaBrowser,
+  prefetchMediaBrowser,
+} = useMediaDropField({
+  target: dropZoneRef,
+  value: () => props.block.src,
+  blocked: hasMergeTagSrc,
+  apply: applyMedia,
+});
 
 // Measured only when the block stores no size, and never for a merge-tag
 // `src`, which names no file. The resolved URL is the one the canvas shows.
@@ -246,6 +251,8 @@ function updateLockedHeight(raw: string): void {
           color: var(--tpl-primary);
           background-color: var(--tpl-bg);
         "
+        @pointerenter="prefetchMediaBrowser"
+        @focus="prefetchMediaBrowser"
         @click="openMediaBrowser"
       >
         <Image :size="14" :stroke-width="1.5" />

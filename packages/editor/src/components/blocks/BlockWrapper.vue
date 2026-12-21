@@ -25,6 +25,7 @@ import {
 } from "vue";
 import { useEventListener, useResizeObserver } from "@vueuse/core";
 import { useResolvedBackgroundUrl } from "../../composables/useImageUrlResolver";
+import { mobileTextPresentation } from "../../utils/mobileTextPresentation";
 import {
   backgroundImageHostClass,
   fullWidthFrameStyle,
@@ -48,6 +49,7 @@ import { isMatchImageHero, matchImageBoxWidth } from "../../utils/imageRoom";
 import { readableTextColor } from "../../utils/readableTextColor";
 import { isEmptyInEmail } from "../../utils/emptyInEmail";
 import { usePreviewSurface } from "../../composables/usePreviewSurface";
+import { paragraphEditorChunk, titleEditorChunk } from "../../lazyChunks";
 
 const props = defineProps<{
   block: Block;
@@ -204,6 +206,18 @@ const canSaveAsBlock = computed(
 // The action bar is chrome for editing a single block; during a pick session the
 // canvas is in a different mode and N bars would be noise.
 const showActions = computed(() => props.isSelected && !isPicking.value);
+
+// Selecting a text block usually comes right before editing it: start the
+// rich-text editor's download now so a double-click opens it at once.
+watch(
+  () => props.isSelected,
+  (selected) => {
+    if (!selected) return;
+    if (props.block.type === "title") titleEditorChunk.prefetch();
+    else if (props.block.type === "paragraph") paragraphEditorChunk.prefetch();
+  },
+  { immediate: true },
+);
 
 const blockCommentCount = computed(
   () => caps.comments?.getBlockCount(props.block.id) ?? 0,
@@ -384,6 +398,9 @@ watch(
 );
 const layout = inject(LAYOUT_KEY, undefined);
 
+const mobileText = computed(() =>
+  mobileTextPresentation(display.value, props.viewport),
+);
 const contentStyle = computed(() =>
   getBlockWrapperStyle(display.value, {
     backgroundImageUrl: sectionBackgroundUrl.value,
@@ -655,8 +672,8 @@ function handleConditionToggle(): void {
     <div
       v-else
       class="tpl-block-content tpl-email-surface"
-      :style="contentStyle"
-      :class="backgroundImageHostClass(contentStyle)"
+      :style="[contentStyle, mobileText.style]"
+      :class="[backgroundImageHostClass(contentStyle), mobileText.classes]"
     >
       <slot />
     </div>

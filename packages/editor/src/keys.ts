@@ -224,6 +224,10 @@ export const TEMPLATE_SETTINGS_FIELDS_KEY: InjectionKey<
   ReadonlySet<import("./utils/templateSettingsFields").TemplateSettingsField>
 > = Symbol("templateSettingsFields");
 
+/** Whether the block properties panel shows the Mobile section. */
+export const MOBILE_OVERRIDES_KEY: InjectionKey<boolean> =
+  Symbol("mobileOverrides");
+
 export const CUSTOM_BLOCK_STYLESHEETS_KEY: InjectionKey<ComputedRef<string[]>> =
   Symbol("customBlockStylesheets");
 
@@ -406,6 +410,14 @@ export const CAN_DROP_MEDIA_KEY: InjectionKey<ComputedRef<boolean> | null> =
   Symbol("canDropMedia");
 
 /**
+ * Starts downloading the built-in media library before Browse opens it, for a
+ * Browse button's hover and focus. `null` when Browse does not open the
+ * built-in library (no provider, or a host `onRequestMedia` that wins).
+ */
+export const PREFETCH_MEDIA_KEY: InjectionKey<(() => void) | null> =
+  Symbol("prefetchMedia");
+
+/**
  * Per-editor display-only image URL resolver (`config.resolveImageUrl`),
  * wrapped with a per-src cache by `createImageUrlResolver`. `null` when the
  * host doesn't resolve — the canvas then displays canonical src values
@@ -476,6 +488,15 @@ export const POPOVER_ROOT_KEY: InjectionKey<Ref<HTMLElement | null>> =
  */
 export const SAVED_BLOCKS_KEY: InjectionKey<UseSavedBlocksReturn> =
   Symbol("savedBlocks");
+
+/**
+ * True when a lazily loaded dialog replaces the loading shell that was already
+ * on screen. `TplModal` then skips the panel's scale-in, so the swap reads as
+ * the content arriving rather than a second dialog opening. Provided by the
+ * wrapper that owns the shell; absent everywhere else.
+ */
+export const MODAL_SETTLED_KEY: InjectionKey<Readonly<Ref<boolean>>> =
+  Symbol("modalSettled");
 
 // ---------------------------------------------------------------------------
 // Helper for required injections with explicit null default + throw

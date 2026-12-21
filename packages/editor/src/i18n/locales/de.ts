@@ -161,6 +161,13 @@ const de: typeof en = {
     desktop: "Desktop",
     mobile: "Mobil",
   },
+  mobileOverrides: {
+    padding: "Innenabstand auf Smartphones",
+    resetToDesktop: "Desktop-Wert verwenden",
+    fontSize: "Schriftgröße auf Smartphones",
+    textAlign: "Ausrichtung auf Smartphones",
+    sameAsDesktop: "Wie auf dem Desktop",
+  },
 
   // Dark mode preview
   darkMode: {
@@ -595,6 +602,7 @@ const de: typeof en = {
     content: "HTML-Inhalt",
     preview: "Benutzerdefinierter HTML-Block",
     empty: "HTML-Inhalt im Bereich hinzufügen",
+    logicOnly: "Nur Logik – in der Vorschau nicht sichtbar",
     sanitizationHint:
       "HTML wird unverändert exportiert und nicht bereinigt – stellen Sie sicher, dass der Inhalt sicher ist.",
   },
@@ -1081,6 +1089,11 @@ const de: typeof en = {
     blockToolbar: "Blockeigenschaften",
     rightSidebar: "Blockeigenschaften und Vorlageneinstellungen",
     reorderAnnouncements: "Block-Neuanordnungsmeldungen",
+  },
+
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Wird geladen...",
   },
 
   // Editor loading and error messages

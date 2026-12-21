@@ -21,6 +21,7 @@ import {
   deriveLayer,
   deriveSettingsLayer,
   reconcileStructure,
+  applySharedFields,
   redundantImpliedOverrides,
 } from "./localized-edit";
 
@@ -215,6 +216,7 @@ export function mapLocalizedOperations(
         structuralView,
         (blockId) => indexBlocks(shared.blocks).get(blockId) ?? null,
       );
+      applySharedFields(target, final);
       target = pruneLocaleOrphans(target);
       const previous = target.l10n?.[locale];
       const resolvedTarget = withImpliedLocaleDefaults(target);

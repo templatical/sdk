@@ -146,6 +146,13 @@ const translations: typeof en = {
     desktop: "デスクトップ",
     mobile: "モバイル",
   },
+  mobileOverrides: {
+    padding: "スマートフォンでの内側の余白",
+    resetToDesktop: "デスクトップの値を使用",
+    fontSize: "スマートフォンでのフォントサイズ",
+    textAlign: "スマートフォンでの配置",
+    sameAsDesktop: "デスクトップと同じ",
+  },
   darkMode: {
     enable: "ダークモードでプレビュー",
     disable: "ライトモードでプレビュー",
@@ -525,6 +532,7 @@ const translations: typeof en = {
     content: "HTMLコンテンツ",
     preview: "カスタムHTMLブロック",
     empty: "パネルでHTMLコンテンツを追加してください",
+    logicOnly: "ロジックのみ（プレビューには表示されません）",
     sanitizationHint:
       "HTMLは無加工で出力されます。安全な内容であることを確認してください。",
   },
@@ -986,6 +994,11 @@ const translations: typeof en = {
     rightSidebar: "ブロックのプロパティとテンプレートの設定",
     reorderAnnouncements: "ブロックの並べ替えに関する通知",
   },
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "読み込み中...",
+  },
+
   errors: {
     editorLoading: "エディターを読み込み中...",
     editorLoadFailed: "エディターを読み込めませんでした。",

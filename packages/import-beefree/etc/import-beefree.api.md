@@ -176,6 +176,7 @@ interface BeeFreeeModuleDescriptor {
     // (undocumented)
     list?: BeeFreeeTextContent;
     menuItemsList?: BeeFreeeMenuItemsList;
+    mobileStyle?: Record<string, unknown>;
     // (undocumented)
     paragraph?: BeeFreeeTextContent;
     // (undocumented)
@@ -196,6 +197,7 @@ interface BeeFreeePage {
     body?: BeeFreeeBody;
     // (undocumented)
     description?: string;
+    head?: BeeFreeHead;
     // (undocumented)
     language?: {
         label?: string;
@@ -341,16 +343,23 @@ interface BeeFreeeWebFont {
 }
 
 // @public
+interface BeeFreeHead {
+    // (undocumented)
+    meta?: {
+        preheader?: string;
+        subject?: string;
+        title?: string;
+        description?: string;
+        lang?: string;
+        translations?: BeeFreeTranslations;
+    };
+}
+
+// @public (undocumented)
 export interface BeeFreeTemplate {
     // (undocumented)
     comments?: Record<string, unknown>;
-    // (undocumented)
-    head?: {
-        meta?: {
-            preheader?: string;
-            translations?: BeeFreeTranslations;
-        };
-    };
+    head?: BeeFreeHead;
     // (undocumented)
     language?: {
         label?: string;

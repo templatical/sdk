@@ -53,13 +53,18 @@ function applyMedia(result: MediaResult): void {
   emit("update", next);
 }
 
-const { canBrowse, isUploading, showOverlay, openMediaBrowser } =
-  useMediaDropField({
-    target: dropZoneRef,
-    value: imageUrl,
-    blocked: hasMergeTagSrc,
-    apply: applyMedia,
-  });
+const {
+  canBrowse,
+  isUploading,
+  showOverlay,
+  openMediaBrowser,
+  prefetchMediaBrowser,
+} = useMediaDropField({
+  target: dropZoneRef,
+  value: imageUrl,
+  blocked: hasMergeTagSrc,
+  apply: applyMedia,
+});
 </script>
 
 <template>
@@ -81,6 +86,8 @@ const { canBrowse, isUploading, showOverlay, openMediaBrowser } =
           color: var(--tpl-primary);
           background-color: var(--tpl-bg);
         "
+        @pointerenter="prefetchMediaBrowser"
+        @focus="prefetchMediaBrowser"
         @click="openMediaBrowser"
       >
         <Image :size="14" :stroke-width="1.5" />

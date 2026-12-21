@@ -65,6 +65,22 @@ const pl: typeof en = {
     suggestion:
       "Podaj dodatnią liczbę dla każdej kolumny albo usuń szerokości.",
   },
+  "structure.mobile-override-ignored.type": {
+    message:
+      "Ustawienie mobilne {fields} nie dotyczy tego typu bloku, więc telefony je pomijają.",
+    suggestion: "Usuń je z ustawień mobilnych bloku.",
+  },
+  "structure.mobile-override-ignored.value": {
+    message:
+      "Ustawienie mobilne {fields} ma nieprawidłową wartość, więc telefony pokazują wartość z komputera.",
+    suggestion:
+      "Użyj rozmiaru czcionki większego od zera, wartości left, center lub right albo odstępu ze wszystkimi czterema stronami.",
+  },
+  "structure.mobile-override-ignored.hero": {
+    message:
+      "Sekcja hero zachowuje na telefonach odstęp z komputera, bo odstęp wyznacza jej rozmiar.",
+    suggestion: "Usuń odstęp mobilny albo wyłącz tryb hero.",
+  },
   "structure.social-icon-missing-image": {
     message: "Ikona {iconIndex} jest niestandardowa i nie ma obrazu.",
     suggestion: "Dodaj adres URL obrazu, wybierz platformę albo usuń ikonę.",

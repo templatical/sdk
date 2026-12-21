@@ -164,6 +164,13 @@ const ptBR: typeof en = {
     desktop: "Desktop",
     mobile: "Mobile",
   },
+  mobileOverrides: {
+    padding: "Preenchimento no celular",
+    resetToDesktop: "Usar o valor do desktop",
+    fontSize: "Tamanho da fonte no celular",
+    textAlign: "Alinhamento no celular",
+    sameAsDesktop: "Igual ao desktop",
+  },
 
   // Dark mode preview
   darkMode: {
@@ -596,6 +603,7 @@ const ptBR: typeof en = {
     content: "Conteúdo HTML",
     preview: "Bloco HTML personalizado",
     empty: "Adicione conteúdo HTML no painel",
+    logicOnly: "Somente lógica — não aparece na pré-visualização",
     sanitizationHint:
       "O HTML é exportado como está e não é sanitizado — garanta que o conteúdo seja seguro.",
   },
@@ -1075,6 +1083,11 @@ const ptBR: typeof en = {
     blockToolbar: "Propriedades do bloco",
     rightSidebar: "Propriedades do bloco e configurações do template",
     reorderAnnouncements: "Anúncios de reordenação de blocos",
+  },
+
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Carregando...",
   },
 
   // Editor loading and error messages

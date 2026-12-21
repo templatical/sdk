@@ -1,5 +1,98 @@
 # @templatical/import-beefree
 
+## 0.67.5
+
+### Patch Changes
+
+- @templatical/types@0.67.5
+
+## 0.67.4
+
+### Patch Changes
+
+- Updated dependencies [df11f89]
+  - @templatical/types@0.67.4
+
+## 0.67.3
+
+### Patch Changes
+
+- @templatical/types@0.67.3
+
+## 0.67.2
+
+### Patch Changes
+
+- @templatical/types@0.67.2
+
+## 0.67.1
+
+### Patch Changes
+
+- @templatical/types@0.67.1
+
+## 0.67.0
+
+### Minor Changes
+
+- 3a409bd: Breaking changes:
+
+  - An `updateBlockLocale` operation whose `set` writes `mobile` or a path under it now fails with `invalid_operation`, and `template-tools validate` reports such a layer: `mobile` is shared by every language. Write it with an `updateBlock` operation (`set: { mobile: { … } }`) instead.
+
+  Add mobile overrides: `block.mobile` (`MobileOverrides`) replaces a block's padding, font size or alignment on screens up to `MOBILE_BREAKPOINT_PX` (480px). `MOBILE_OVERRIDE_FIELDS` lists which block types take which field; `resolveMobileOverrides`, `applyMobileOverrides` and `mobileDesktopField` are exported from `@templatical/types`. A font size covers every run of text in the block, inline-sized text included, except a run whose inline `font-size` is marked `!important`. `mobile` is shared by every language: a language layer cannot override it (operations engine and `template-tools validate`).
+
+  The renderer writes each block's overrides as `!important` rules under one `@media (max-width: 480px)` block, on a `tpl-m-*` class added to the block's `css-class`. Templates without `mobile` render unchanged.
+
+  In the editor, a Mobile section in the properties panel edits `mobile`: padding, font size and alignment, whichever the block type takes. Each set field shows a Mobile marker and a reset; the rest of the panel edits the block's own values in either viewport. The canvas shows the mobile values in the Mobile viewport, and the test-email preview once its viewport switch is on Mobile. Core's `updateBlock` refuses a `mobile` change while any language holds a lock on the block.
+
+  New lint rule `structure.mobile-override-ignored` (warning) reports a `mobile` field phones never see: one the block type doesn't take, an unusable value, or a hero section's padding.
+
+  The BeeFree importer now maps a module's `descriptor.mobileStyle` padding, font size and alignment to `mobile` instead of dropping them; anything else it can't carry is named in a "Mobile styles dropped" note and makes the module `approximated` (an HTML fallback keeps its `html-fallback` status).
+
+### Patch Changes
+
+- Updated dependencies [3a409bd]
+  - @templatical/types@0.67.0
+
+## 0.66.4
+
+### Patch Changes
+
+- 6163ffb: Keep a row's full-width band when it is the same colour as the row's content. A row whose `container.style` and `content.style` share a `background-color` lost its band, so the colour covered only the content box and the page background showed either side: a black ticket on a white page had white strips at both edges. The band is now kept as `wrapper.backgroundColor` with `fullWidth: true` whenever the page background differs. A band the colour of both the content and the page is still left off, since it draws nothing. On a row with a content background image, the matching band is left off with a warning, because Outlook on Windows paints a band colour over the row's image.
+- @templatical/types@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- f1c154e: Request bold and italics for a Google Fonts family that names no styles. Beefree lists web fonts as `https://fonts.googleapis.com/css?family=Montserrat`, which serves weight 400 only, so `<strong>` text rendered regular wherever the font loaded. On a `fonts.googleapis.com` `/css` or `/css2` URL, such a family is now returned in `customFonts` with regular, bold and both italics (`css?family=Montserrat:400,400i,700,700i`, or `:ital,wght@0,400;0,700;1,400;1,700` on `css2`), so its URL can differ from the source's `page.body.webFonts[].url`. A family that names its styles, and any other URL, is kept as written.
+
+  Keep a row's own padding. `content.style` `padding-top`, `padding-right`, `padding-bottom` and `padding-left` were dropped, so a footer band that pads its columns collapsed to the height of its text. The padding now becomes the section padding, and modules are sized inside it: a multi-column row lays its columns out within it, and a single-column row adds its column's padding to it.
+
+- @templatical/types@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- @templatical/types@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- 001c8fe: Read the head from `page.head`, where the Beefree editor saves it (#1498). The preheader and its translations under `page.head.meta` were dropped with no warning; a top-level `head` is still read when `page.head` is absent. `head.meta.lang` is now a fallback for the default language, and a non-blank `head.meta.subject`, `title` or `description` is reported with `Dropped metadata "<key>": the host owns this field.`
+
+  Report a module's dropped `descriptor.mobileStyle` (#1500). Templatical has no per-device padding, font size or alignment, so phones use the desktop style; a module whose `mobileStyle` sets a value that differs from its desktop style is now `approximated` with a note naming each dropped declaration, instead of `converted` with no note.
+
+- @templatical/types@0.66.1
+
+## 0.66.0
+
+### Patch Changes
+
+- @templatical/types@0.66.0
+
 ## 0.65.3
 
 ### Patch Changes

@@ -23,6 +23,19 @@ export type BlockRenderer = (block: Block, context: RenderContext) => string;
  */
 export type BlockRendererMap = Partial<Record<BlockType, BlockRenderer>>;
 
+/**
+ * The template's text defaults, as `<mj-attributes>` applies them to every
+ * `mj-text`. Markup that classic Outlook renders in its own table (the menu's
+ * Outlook-only cells) declares them again, because Word doesn't carry a
+ * parent's font or colour into a table cell.
+ */
+export interface DocumentTextDefaults {
+  /** The resolved font stack of `settings.fontFamily`. */
+  fontFamily?: string;
+  /** `settings.textColor`, when set. */
+  color?: string;
+}
+
 export const DEFAULT_SOCIAL_ICONS_BASE_URL = `https://cdn.jsdelivr.net/npm/@templatical/renderer@${pkg.version}/assets/social`;
 
 /**
@@ -74,6 +87,10 @@ export class RenderContext {
      */
     public readonly contentDirection: ContentDirection = "ltr",
     contentWidth?: number,
+    /** See {@link DocumentTextDefaults}. Nested contexts copy it. */
+    public readonly documentText: DocumentTextDefaults = {},
+    /** Column cap widths collected during rendering; nested contexts share this set. */
+    public readonly columnWidths: Set<number> = new Set(),
   ) {
     this.contentWidth = contentWidth ?? containerWidth;
   }
@@ -97,6 +114,8 @@ export class RenderContext {
       this.blockRenderers,
       this.contentDirection,
       contentWidth,
+      this.documentText,
+      this.columnWidths,
     );
   }
 

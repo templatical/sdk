@@ -66,7 +66,7 @@ describe('ColorField presets (field narrows the editor palette)', () => {
 
     expect(popoverPresetLabels(wrapper)).toEqual(['#abcdef']);
     // Inheritance runs in both directions: the editor's free-form entry too.
-    expect(wrapper.find('hex-color-picker').exists()).toBe(true);
+    expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(true);
   });
 
   it('inherits the editor palette for an explicitly empty presets list', async () => {
@@ -104,7 +104,7 @@ describe('ColorField allowCustom (narrowing only)', () => {
       { [COLORS_KEY]: editorPalette },
     );
 
-    expect(wrapper.find('hex-color-picker').exists()).toBe(false);
+    expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(false);
     expect(popoverPresetLabels(wrapper)).toEqual(['#123456']);
   });
 
@@ -113,7 +113,7 @@ describe('ColorField allowCustom (narrowing only)', () => {
       [COLORS_KEY]: lockedEditorPalette,
     });
 
-    expect(wrapper.find('hex-color-picker').exists()).toBe(false);
+    expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(false);
     expect(popoverPresetLabels(wrapper)).toEqual(['#abcdef']);
   });
 
@@ -123,7 +123,7 @@ describe('ColorField allowCustom (narrowing only)', () => {
     });
 
     // The request is ignored: still no wheel, still the editor's palette.
-    expect(wrapper.find('hex-color-picker').exists()).toBe(false);
+    expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(false);
     expect(popoverPresetLabels(wrapper)).toEqual(['#abcdef']);
   });
 
@@ -133,7 +133,7 @@ describe('ColorField allowCustom (narrowing only)', () => {
       { [COLORS_KEY]: lockedEditorPalette },
     );
 
-    expect(wrapper.find('hex-color-picker').exists()).toBe(false);
+    expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(false);
     expect(popoverPresetLabels(wrapper)).toEqual(['#123456']);
   });
 });
@@ -153,7 +153,7 @@ describe('ColorField with no editor colors config', () => {
     expect(radios[0].classes()).toContain('tpl-color-swatch-empty');
     expect(radios[0].attributes('aria-label')).toBe('colorPicker.clear');
     expect(popoverPresetLabels(wrapper)).toEqual(['#111111', '#ffffff']);
-    expect(wrapper.find('hex-color-picker').exists()).toBe(false);
+    expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(false);
   });
 
   it('keeps the wheel when a lock would leave no palette at all', async () => {
@@ -161,7 +161,7 @@ describe('ColorField with no editor colors config', () => {
     // free-form controls so a colour can still be set.
     const wrapper = await openPicker(field({ allowCustom: false }));
 
-    expect(wrapper.find('hex-color-picker').exists()).toBe(true);
+    expect(wrapper.find('tpl-hex-color-picker').exists()).toBe(true);
     expect(popoverPresetLabels(wrapper)).toEqual([]);
   });
 });
@@ -190,7 +190,7 @@ describe('ColorField is presentational — it never warns', () => {
     }
 
     // Scoped to the logger tag — the unit env also emits a benign `[Vue warn]`
-    // for the unregistered `hex-color-picker` custom element, which is not ours.
+    // for the custom element in the unit compiler, which is not our logger.
     expect(warnSpy).not.toHaveBeenCalledWith('[Templatical]', expect.anything());
     warnSpy.mockRestore();
   });

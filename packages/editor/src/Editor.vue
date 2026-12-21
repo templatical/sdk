@@ -536,6 +536,7 @@ const core = useEditorCore({
     sectionWrapper: props.config.sectionWrapper,
     colors: props.config.colors,
     templateSettings: props.config.templateSettings,
+    mobileOverrides: props.config.mobileOverrides,
     mergeTags: props.config.mergeTags,
     logicTags: props.config.logicTags,
     displayConditions: props.config.displayConditions,
@@ -544,6 +545,7 @@ const core = useEditorCore({
     onRequestMedia: mediaFeature?.requestMedia ?? null,
     // Distinct from Browse: a read-only provider still opens the library.
     canDropMedia: mediaFeature?.canDrop ?? null,
+    prefetchMedia: mediaFeature?.prefetch ?? null,
     resolvePreview: props.config.resolvePreview,
     resolveImageUrl: props.config.resolveImageUrl,
     lint: resolveLintOptions(props.config),
@@ -926,6 +928,7 @@ defineExpose({
         "
         :settings="localized.settings.value"
         :shifted-left="rightPanelOpen"
+        :on-error="props.config.onError"
         @update-block="
           (updates) =>
             editor.updateBlock(editor.state.selectedBlockId!, updates)

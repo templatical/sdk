@@ -160,6 +160,13 @@ const fr: typeof en = {
     desktop: "Ordinateur",
     mobile: "Mobile",
   },
+  mobileOverrides: {
+    padding: "Marge intérieure sur téléphone",
+    resetToDesktop: "Utiliser la valeur ordinateur",
+    fontSize: "Taille de police sur téléphone",
+    textAlign: "Alignement sur téléphone",
+    sameAsDesktop: "Comme sur ordinateur",
+  },
   darkMode: {
     enable: "Aperçu en mode sombre",
     disable: "Aperçu en mode clair",
@@ -540,6 +547,7 @@ const fr: typeof en = {
     content: "Contenu HTML",
     preview: "Bloc HTML personnalisé",
     empty: "Ajoutez du contenu HTML dans le panneau",
+    logicOnly: "Logique seule — non affichée dans l'aperçu",
     sanitizationHint:
       "Le HTML est exporté tel quel, sans assainissement — assurez-vous que le contenu est sûr.",
   },
@@ -1007,6 +1015,11 @@ const fr: typeof en = {
     rightSidebar: "Propriétés du bloc et paramètres du modèle",
     reorderAnnouncements: "Annonces de réorganisation des blocs",
   },
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Chargement...",
+  },
+
   errors: {
     editorLoading: "Chargement de l'éditeur...",
     editorLoadFailed: "Échec du chargement de l'éditeur.",

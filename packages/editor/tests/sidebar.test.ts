@@ -644,6 +644,37 @@ describe('Sidebar', () => {
     ).toBe(true);
   });
 
+  it('every palette button declares the block type it inserts as data-drag-type', () => {
+    // Section columns read this to refuse a section (#292, #1527).
+    const { editor } = makeEditor();
+    const customDef = {
+      type: 'callout',
+      name: 'Callout',
+      icon: 'Bell',
+      fields: [],
+      template: '',
+    } as any;
+
+    const wrapper = mountSidebar({
+      [EDITOR_KEY]: editor,
+      [CUSTOM_BLOCK_DEFINITIONS_KEY]: [customDef],
+    });
+    const dragTypes = Object.fromEntries(
+      wrapper
+        .findAll('button[data-palette-type]')
+        .map((b) => [
+          b.attributes('data-palette-type'),
+          b.attributes('data-drag-type'),
+        ]),
+    );
+
+    expect(dragTypes['section']).toBe('section');
+    expect(dragTypes['hero']).toBe('section');
+    expect(dragTypes['paragraph']).toBe('paragraph');
+    expect(dragTypes['custom:callout']).toBe('custom');
+    expect(Object.values(dragTypes).every((type) => Boolean(type))).toBe(true);
+  });
+
   it('clicking a custom block creates a custom block via createCustomBlock', async () => {
     const { editor, addBlock } = makeEditor();
     const customDef = {

@@ -5,14 +5,28 @@ export type BeeFreeTranslations = Record<string, Record<string, unknown>>;
  * Based on the Beefree export format used by the BEE Plugin / BEE Pro editor.
  */
 
+export interface BeeFreeHead {
+  meta?: {
+    preheader?: string;
+    subject?: string;
+    title?: string;
+    description?: string;
+    lang?: string;
+    translations?: BeeFreeTranslations;
+  };
+}
+
 export interface BeeFreeTemplate {
-  head?: { meta?: { preheader?: string; translations?: BeeFreeTranslations } };
+  /** Read only when `page.head` is absent; Beefree saves the head on the page. */
+  head?: BeeFreeHead;
   language?: { label?: string; value: string };
   page: BeeFreeePage;
   comments?: Record<string, unknown>;
 }
 
 export interface BeeFreeePage {
+  /** Where the Beefree editor's saved JSON keeps the preheader and its translations. */
+  head?: BeeFreeHead;
   language?: { label?: string; value: string };
   title?: string;
   description?: string;
@@ -72,6 +86,8 @@ export interface BeeFreeeModule {
 
 export interface BeeFreeeModuleDescriptor {
   style?: Record<string, string>;
+  /** Phone overrides of `style` (padding, font size, alignment); reported as dropped. */
+  mobileStyle?: Record<string, unknown>;
   /**
    * Values Beefree computed for the module. Numbers appear in older exports
    * (`width: 187.5`), and the Icons module nests objects (`iconSpacing`), so
@@ -282,7 +298,10 @@ export interface ImportResult {
   /**
    * Web fonts to load, taken from `page.body.webFonts` entries that carry a
    * URL. A host passes them to the editor's `fonts.customFonts` and to
-   * `render`. System stacks and `inherit` are left out.
+   * `render`. System stacks and `inherit` are left out. On a
+   * `fonts.googleapis.com` `/css` or `/css2` URL, a family that names no
+   * styles is requested with regular, bold and both italics; any other URL
+   * is kept as written.
    */
   customFonts: import("@templatical/types").CustomFont[];
 }

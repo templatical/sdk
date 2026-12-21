@@ -469,7 +469,7 @@ describe('useRichTextEditor', () => {
       await flushAsync();
 
       // Reproduce the real structure: the teleported .tpl-color-popover holds
-      // vanilla-colorful's <hex-color-picker>, which renders its wheel inside
+      // the editor's <tpl-hex-color-picker>, which renders its wheel inside
       // its OWN shadow DOM. A mousedown there has an innerTarget inside that
       // shadow, where closest('.tpl-color-popover') can't reach — the handler
       // must match via the composed path (which crosses shadow boundaries).

@@ -218,6 +218,13 @@ const RICH_TEXT_CSS_CLASS = "tpl-rich-text";
 const RICH_TEXT_GAP_CLASS = /^tpl-rich-text-(\d+(?:[._]\d+)?)$/;
 
 /**
+ * Marks a rendered stacking column's desktop width — mirrors
+ * `COLUMN_WIDTH_CSS_CLASS_PREFIX` in `packages/renderer/src/column-fallback.ts`.
+ * The column's `width` attribute supplies its imported width.
+ */
+const COLUMN_WIDTH_CLASS = /^tpl-col-\d+$/;
+
+/**
  * Marks a rendered full-width button — mirrors `BUTTON_FULL_WIDTH_CSS_CLASS`
  * in `packages/renderer/src/renderers/button.ts`. It carries no meaning of its
  * own: `width="100%"` on the same `mj-button` already says the button is
@@ -284,12 +291,11 @@ export function isRenderedCustomSocialIcon(attrs: Attrs): boolean {
  * differently after import.
  *
  * Excludes the renderer's own rich-text, full-width button and custom social
- * icon markers alongside the two visibility classes, so importing a template
- * the renderer itself produced does not report one of its own classes as
- * foreign. A consumer's own `tpl-`-prefixed class is not one of these markers
- * and is still reported.
+ * icon markers alongside the two visibility classes. The column-width marker
+ * is excluded only on `mj-column`, where the renderer emits it. A consumer's
+ * own `tpl-`-prefixed class is still reported.
  */
-export function readForeignCssClasses(attrs: Attrs): string[] {
+export function readForeignCssClasses(attrs: Attrs, tag?: string): string[] {
   return cssClasses(attrs).filter(
     (name) =>
       name !== HIDE_DESKTOP &&
@@ -297,6 +303,7 @@ export function readForeignCssClasses(attrs: Attrs): string[] {
       name !== RICH_TEXT_CSS_CLASS &&
       name !== BUTTON_FULL_WIDTH_CSS_CLASS &&
       name !== SOCIAL_CUSTOM_ICON_CSS_CLASS &&
-      !RICH_TEXT_GAP_CLASS.test(name),
+      !RICH_TEXT_GAP_CLASS.test(name) &&
+      !(tag === "mj-column" && COLUMN_WIDTH_CLASS.test(name)),
   );
 }

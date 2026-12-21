@@ -14,11 +14,24 @@ export function resolveLintOptions(config: {
   lint?: LintOptions;
   contentLocale?: string;
   content?: Pick<TemplateContent, "settings">;
+  mobileOverrides?: boolean;
 }): LintOptions {
   const contentLocale = config.contentLocale ?? config.content?.settings.locale;
+  const structure = config.lint?.structure;
   return {
     ...config.lint,
     locale: config.locale,
     ...(contentLocale !== undefined ? { contentLocale } : {}),
+    ...(config.mobileOverrides === false && structure !== false
+      ? {
+          structure: {
+            ...structure,
+            rules: {
+              ...structure?.rules,
+              "structure.mobile-override-ignored": "off" as const,
+            },
+          },
+        }
+      : {}),
   };
 }

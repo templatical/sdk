@@ -165,6 +165,13 @@ const ca: typeof en = {
     desktop: "Escriptori",
     mobile: "Mòbil",
   },
+  mobileOverrides: {
+    padding: "Farciment als telèfons",
+    resetToDesktop: "Fes servir el valor d’escriptori",
+    fontSize: "Mida de lletra als telèfons",
+    textAlign: "Alineació als telèfons",
+    sameAsDesktop: "Igual que a l’escriptori",
+  },
 
   // Dark mode preview
   darkMode: {
@@ -598,6 +605,7 @@ const ca: typeof en = {
     content: "Contingut HTML",
     preview: "Bloc HTML personalitzat",
     empty: "Afegeix contingut HTML al panell",
+    logicOnly: "Només lògica — no es mostra a la previsualització",
     sanitizationHint:
       "L'HTML s'exporta tal qual i no es depura — assegura't que el contingut sigui segur.",
   },
@@ -1083,6 +1091,11 @@ const ca: typeof en = {
     blockToolbar: "Propietats del bloc",
     rightSidebar: "Propietats del bloc i configuració de la plantilla",
     reorderAnnouncements: "Avisos de reordenació de blocs",
+  },
+
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Carregant...",
   },
 
   // Editor loading and error messages

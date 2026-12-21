@@ -195,6 +195,13 @@ const ro: typeof en = {
     desktop: "Desktop",
     mobile: "Mobil",
   },
+  mobileOverrides: {
+    padding: "Spațierea interioară pe telefoane",
+    resetToDesktop: "Folosiți valoarea de pe desktop",
+    fontSize: "Dimensiunea fontului pe telefoane",
+    textAlign: "Alinierea pe telefoane",
+    sameAsDesktop: "La fel ca pe desktop",
+  },
 
   // Dark mode preview
   darkMode: {
@@ -631,6 +638,7 @@ const ro: typeof en = {
     content: "Conținut HTML",
     preview: "Bloc HTML personalizat",
     empty: "Adăugați conținut HTML în panou",
+    logicOnly: "Doar logică — nu se afișează în previzualizare",
     sanitizationHint:
       "HTML este exportat ca atare, fără curățare. Asigurați-vă că este sigur.",
   },
@@ -1128,6 +1136,11 @@ const ro: typeof en = {
     blockToolbar: "Proprietățile blocului",
     rightSidebar: "Proprietățile blocului și setările șablonului",
     reorderAnnouncements: "Anunțuri pentru reordonarea blocurilor",
+  },
+
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Se încarcă...",
   },
 
   // Editor loading and error messages

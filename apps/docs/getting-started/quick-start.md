@@ -127,7 +127,7 @@ See [Template Tools](/api/template-tools).
 ::: info Shadow DOM by default
 The editor mounts inside a Shadow DOM, so host page CSS cannot cascade into editor elements. Use a `<div>` — or any [shadow-host-eligible element](/api/editor#container-element-requirements) — as the container; elements like `<table>`, `<form>`, or `<input>` cannot host a shadow root.
 
-Pass `shadowDom: false` to opt out if you need an unusual container, target editor internals from `document.querySelector`, or support Firefox <101 / Safari <16.4. See the [Shadow DOM guide](/guide/shadow-dom) for the full trade-off list and theming via `:host`.
+Pass `shadowDom: false` to opt out if you need an unusual container, target editor internals from `document.querySelector`, or support Safari 15.4–16.3. Chrome 97+, Edge 97+, and Firefox 104+ are required in both modes. See the [Shadow DOM guide](/guide/shadow-dom) for the full trade-off list and theming via `:host`.
 :::
 
 ## Next steps

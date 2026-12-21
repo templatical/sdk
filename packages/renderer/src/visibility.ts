@@ -1,5 +1,6 @@
 import type { Block } from "@templatical/types";
 import { escapeAttr } from "./escape";
+import { mobileClass } from "./mobile";
 
 /**
  * Check if a block is hidden on all viewports.
@@ -38,13 +39,15 @@ export function getCssClassAttr(
 }
 
 /**
- * Get the CSS classes for visibility hiding.
+ * Get the block's own CSS classes: visibility hiding and the class carrying
+ * its `mobile` overrides.
  */
 export function getCssClasses(block: Block): string {
   const visibility = block.visibility;
+  const mobile = mobileClass(block);
 
   if (!visibility) {
-    return "";
+    return mobile;
   }
 
   const classes: string[] = [];
@@ -55,6 +58,10 @@ export function getCssClasses(block: Block): string {
 
   if (!visibility.mobile) {
     classes.push("tpl-hide-mobile");
+  }
+
+  if (mobile !== "") {
+    classes.push(mobile);
   }
 
   return classes.join(" ");

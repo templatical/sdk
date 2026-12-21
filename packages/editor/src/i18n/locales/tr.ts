@@ -174,6 +174,13 @@ const tr: typeof en = {
     desktop: "Masaüstü",
     mobile: "Mobil",
   },
+  mobileOverrides: {
+    padding: "Telefonlarda dolgu",
+    resetToDesktop: "Masaüstü değerini kullan",
+    fontSize: "Telefonlarda yazı tipi boyutu",
+    textAlign: "Telefonlarda hizalama",
+    sameAsDesktop: "Masaüstüyle aynı",
+  },
 
   // Dark mode preview
   darkMode: {
@@ -606,6 +613,7 @@ const tr: typeof en = {
     content: "HTML İçeriği",
     preview: "Özel HTML bloğu",
     empty: "Panele HTML içeriği ekleyin",
+    logicOnly: "Yalnızca mantık — önizlemede gösterilmez",
     sanitizationHint:
       "HTML olduğu gibi dışa aktarılır ve temizlenmez; içeriğin güvenli olduğundan emin olun.",
   },
@@ -1093,6 +1101,11 @@ const tr: typeof en = {
     blockToolbar: "Blok özellikleri",
     rightSidebar: "Blok özellikleri ve şablon ayarları",
     reorderAnnouncements: "Blokları yeniden sıralama duyuruları",
+  },
+
+  // Placeholder shown while a lazily loaded panel or dialog downloads
+  loading: {
+    status: "Yükleniyor...",
   },
 
   // Editor loading and error messages

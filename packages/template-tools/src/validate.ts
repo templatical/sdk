@@ -284,7 +284,7 @@ function validateLocalization(
       typed.l10n,
       path,
       translatableFields(typed, definitions),
-      ["id", "type", "children", "l10n"],
+      ["id", "type", "children", "l10n", "mobile"],
     );
     if (!holdsSlot(typed)) continue;
     for (const [locale, layer] of Object.entries(typed.l10n ?? {})) {

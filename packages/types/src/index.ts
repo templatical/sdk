@@ -25,6 +25,7 @@ export type {
   ImageBlock,
   MenuBlock,
   MenuItemData,
+  MobileOverrides,
   SectionBlock,
   SectionWrapper,
   SlotBlock,
@@ -50,6 +51,9 @@ export type {
 } from "./blocks";
 export {
   HEADING_LEVEL_FONT_SIZE,
+  MOBILE_BREAKPOINT_PX,
+  MOBILE_OVERRIDE_FIELDS,
+  mobileOverrideFields,
   BUTTON_LINE_HEIGHT,
   buttonLineHeight,
   TITLE_FONT_WEIGHT,
@@ -107,6 +111,15 @@ export type {
   SectionHero,
 } from "./hero";
 export { HERO_VERTICAL_ALIGNS, imageAspectRatio, resolveHero } from "./hero";
+export type {
+  MobileOverrideIgnoredReason,
+  ResolvedMobileOverrides,
+} from "./mobile";
+export {
+  applyMobileOverrides,
+  mobileDesktopField,
+  resolveMobileOverrides,
+} from "./mobile";
 
 // Social icon glyphs (shared by the editor's inline SVG + the renderer's PNG rasterizer)
 export type { SocialIconGlyph } from "./social";

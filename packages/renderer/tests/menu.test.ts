@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createMenuBlock } from '@templatical/types';
-import { renderBlock, RenderContext } from '../src';
+import { createDefaultTemplateContent, createMenuBlock } from '@templatical/types';
+import { renderBlock, renderToMjml, RenderContext } from '../src';
 
 const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
 
@@ -181,5 +181,89 @@ describe('renderMenu', () => {
       const separatorCount = (result.match(/\|/g) || []).length;
       expect(separatorCount).toBe(0);
     });
+  });
+});
+
+describe('renderMenu classic Outlook layout', () => {
+  const item = (id: string, text: string) => ({
+    id,
+    text,
+    url: `/${text}`,
+    openInNewTab: false,
+    bold: true,
+    underline: false,
+  });
+
+  function menu(overrides: Parameters<typeof createMenuBlock>[0] = {}) {
+    return createMenuBlock({
+      items: [item('1', 'agenda'), item('2', 'contact')],
+      separator: '|',
+      separatorColor: '#cccccc',
+      spacing: 30,
+      fontSize: 16,
+      textAlign: 'right',
+      ...overrides,
+    });
+  }
+
+  it('lays the items out in Outlook-only cells with the gap as cell padding', () => {
+    const result = renderBlock(menu(), ctx);
+    const cell = 'font-size:16px;mso-line-height-alt:24px;';
+    expect(result).toContain(
+      '<div style="mso-line-height-alt:24px">' +
+        `<!--[if mso]><table role="presentation" border="0" cellpadding="0" cellspacing="0" align="right" dir="ltr"><tr><td style="${cell}"><![endif]-->` +
+        '<a href="/agenda" style="text-decoration: none; font-weight: bold">agenda</a>' +
+        `<!--[if mso]></td><td style="${cell}padding:0 30px;"><![endif]-->` +
+        '<span style="color: #cccccc; padding: 0 30px;">|</span>' +
+        `<!--[if mso]></td><td style="${cell}"><![endif]-->` +
+        '<a href="/contact" style="text-decoration: none; font-weight: bold">contact</a>' +
+        '<!--[if mso]></td></tr></table><![endif]-->' +
+        '</div>',
+    );
+  });
+
+  it('gives every gap its own padded cell', () => {
+    const result = renderBlock(
+      menu({ items: [item('1', 'a'), item('2', 'b'), item('3', 'c')], spacing: 12 }),
+      ctx,
+    );
+    expect(result.match(/padding:0 12px;"><!\[endif\]-->/g)).toHaveLength(2);
+    expect(result.match(/<!--\[if mso\]><table /g)).toHaveLength(1);
+  });
+
+  it('keeps a one-item menu free of Outlook markup', () => {
+    const result = renderBlock(menu({ items: [item('1', 'only')] }), ctx);
+    expect(result).not.toContain('[if mso]');
+    expect(result).toContain('<div style="mso-line-height-alt:24px"><a href="/only"');
+  });
+
+  it("declares the block's own font and colour on each cell", () => {
+    const result = renderBlock(menu({ fontFamily: 'Georgia', color: '#112233' }), ctx);
+    expect(result).toContain(
+      '<td style="font-family:Georgia, serif;font-size:16px;mso-line-height-alt:24px;color:#112233;">',
+    );
+  });
+
+  it("declares the template's text defaults when the block sets none", async () => {
+    const content = {
+      ...createDefaultTemplateContent(),
+      blocks: [menu()],
+    };
+    content.settings = { ...content.settings, fontFamily: 'Verdana', textColor: '#445566' };
+    const mjml = await renderToMjml(content);
+    expect(mjml).toContain(
+      '<td style="font-family:Verdana, sans-serif;font-size:16px;mso-line-height-alt:24px;color:#445566;padding:0 30px;">',
+    );
+  });
+
+  it('orders the cells right to left in an RTL email', () => {
+    const rtl = new RenderContext(600, [], 'Arial, sans-serif', true, new Map(), undefined, {}, 'rtl');
+    expect(renderBlock(menu(), rtl)).toContain('align="right" dir="rtl"');
+  });
+
+  it('escapes cell values so nothing closes the conditional comment', () => {
+    const result = renderBlock(menu({ color: 'red--><b>x' }), ctx);
+    expect(result).toContain('color:red--&gt;&lt;b&gt;x;');
+    expect(result).not.toContain('red--><b>');
   });
 });

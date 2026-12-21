@@ -224,7 +224,7 @@ it("disables the block toolbar when the selected view becomes read-only", async 
       [LOCALIZATION_KEY]: { locales: ["ar"] },
       [TRANSLATIONS_KEY]: en,
     },
-    global: { stubs: { "hex-color-picker": true } },
+    global: { stubs: { "tpl-hex-color-picker": true } },
   });
   activeLocale.value = "fr";
   await flushPromises();
@@ -275,7 +275,7 @@ describe("open popovers follow locale editability", () => {
       await flushPromises();
       editor.commands.selectAll();
       await picker.get("button").trigger("click");
-      const wheel = popovers.querySelector("hex-color-picker")!;
+      const wheel = popovers.querySelector("tpl-hex-color-picker")!;
       expect(wheel).not.toBeNull();
       wheel.dispatchEvent(
         new CustomEvent("color-changed", { detail: { value: "#654321" } }),

@@ -15,6 +15,166 @@ Installing or upgrading is covered in [Installation](/getting-started/installati
 
 ::: v-pre
 
+## 0.67.5
+
+<time datetime="2026-12-19">2026-12-19</time>
+
+### Fixes and improvements
+
+**Columns of multi-column sections stay side by side on desktop in clients that read `<style>` but skip media queries, such as Outlook on the web (#1572). The rule lifting the inline column width cap now applies only below 480px.**
+
+`@templatical/renderer`
+
+## 0.67.4
+
+<time datetime="2026-12-18">2026-12-18</time>
+
+### Fixes and improvements
+
+**Add `placeholderTemplate` to custom block definitions for a Liquid canvas stand-in when output depends on a merge tag. Export continues to use `template`. See the [Canvas placeholder](https://docs.templatical.com/guide/custom-blocks#canvas-placeholder) section for the field contract and a self-check.**
+
+`@templatical/editor` · `@templatical/template-tools` · `@templatical/types`
+
+## 0.67.3
+
+<time datetime="2026-12-16">2026-12-16</time>
+
+### Fixes and improvements
+
+**The opt-in HTML block canvas preview omits logic tags recognized by the configured merge-tag syntax, the same tokens the editor shows as logic chips. Values and other text remain. A block with no visible body content after stripping shows a compact placeholder. Blocks longer than 100,000 characters show the static placeholder without syntax matching or HTML parsing in the canvas. Base styles cap wide tables and images at the email column, and the frame shrinks when its content gets shorter. Stored content and export are unchanged.**
+
+`@templatical/editor`
+
+**Register the editor's color picker under its private `tpl-hex-color-picker` tag so a host's `vanilla-colorful` picker can coexist in either load order. Show an error panel if a properties chunk fails to load.**
+
+`@templatical/editor`
+
+## 0.67.2
+
+<time datetime="2026-12-16">2026-12-16</time>
+
+### Fixes and improvements
+
+**Hosts can set `mobileOverrides: false` to hide the Mobile section in block properties and turn off its ignored-override lint rule. Stored mobile values remain in content and render output.**
+
+`@templatical/editor`
+
+## 0.67.1
+
+<time datetime="2026-12-16">2026-12-16</time>
+
+### Fixes and improvements
+
+**Columns of a section that stacks on phones (`stackOnMobile` omitted or `true`, two or more columns) now carry `css-class="tpl-col-<px>"`, the column's desktop width floored to whole pixels, inlined as the column's `max-width`. Without `<style>`, the columns sit side by side on a wide screen and stack at those desktop widths on a narrow one. Before, those clients showed every such section stacked, on desktop too: Gmail with a non-Google account (iOS and Android apps), Gmail's mobile webmail, GMX and WEB.DE webmail, SFR, and LaPoste. A plain rule in the kept `<style>`, `.tpl-col-<px>, … { max-width: 100% !important; }`, lifts the cap at every width, so a client that reads `<style>` never sees the cap and lays the columns out exactly as MJML does. Outlook on Windows uses MJML's conditional tables and is unaffected. A one-column section and a section with `stackOnMobile: false` (an `mj-group`, whose columns already carry inline widths) get no class. Widths are floored, so the caps never exceed the section (#1499).**
+
+`@templatical/import-mjml` · `@templatical/renderer`
+
+The MJML importer does not report the new `tpl-col-*` class as a dropped CSS class when re-importing rendered MJML.
+
+**Clicking an HTML block's live preview (`htmlBlockPreview: true`) selects the block, and hover and drag work on it as on other blocks. The preview frame takes no pointer events, so links inside it can't be clicked in the editor.**
+
+`@templatical/editor`
+
+## 0.67.0
+
+<time datetime="2026-12-16">2026-12-16</time>
+
+### Features
+
+**Breaking changes:**
+
+`@templatical/ai-kit` · `@templatical/core` · `@templatical/editor` · `@templatical/import-beefree` · `@templatical/quality` · `@templatical/renderer` · `@templatical/template-tools` · `@templatical/types`
+
+- An `updateBlockLocale` operation whose `set` writes `mobile` or a path under it now fails with `invalid_operation`, and `template-tools validate` reports such a layer: `mobile` is shared by every language. Write it with an `updateBlock` operation (`set: { mobile: { … } }`) instead.
+
+Add mobile overrides: `block.mobile` (`MobileOverrides`) replaces a block's padding, font size or alignment on screens up to `MOBILE_BREAKPOINT_PX` (480px). `MOBILE_OVERRIDE_FIELDS` lists which block types take which field; `resolveMobileOverrides`, `applyMobileOverrides` and `mobileDesktopField` are exported from `@templatical/types`. A font size covers every run of text in the block, inline-sized text included, except a run whose inline `font-size` is marked `!important`. `mobile` is shared by every language: a language layer cannot override it (operations engine and `template-tools validate`).
+
+The renderer writes each block's overrides as `!important` rules under one `@media (max-width: 480px)` block, on a `tpl-m-*` class added to the block's `css-class`. Templates without `mobile` render unchanged.
+
+In the editor, a Mobile section in the properties panel edits `mobile`: padding, font size and alignment, whichever the block type takes. Each set field shows a Mobile marker and a reset; the rest of the panel edits the block's own values in either viewport. The canvas shows the mobile values in the Mobile viewport, and the test-email preview once its viewport switch is on Mobile. Core's `updateBlock` refuses a `mobile` change while any language holds a lock on the block.
+
+New lint rule `structure.mobile-override-ignored` (warning) reports a `mobile` field phones never see: one the block type doesn't take, an unusable value, or a hero section's padding.
+
+The BeeFree importer now maps a module's `descriptor.mobileStyle` padding, font size and alignment to `mobile` instead of dropping them; anything else it can't carry is named in a "Mobile styles dropped" note and makes the module `approximated` (an HTML fallback keeps its `html-fallback` status).
+
+### Fixes and improvements
+
+**The Unlayer importer reads device hiding from `values._override.mobile.hideMobile` and `values._override.desktop.hideDesktop`, where current Unlayer designs keep it, on rows and content blocks. Before, it read only the top-level `hideMobile` and `hideDesktop` flags, so a block hidden on one device in a current design imported as visible on both. A top-level flag still counts in an older design: `hideMobile` when the design's `schemaVersion` is below 3 or missing, `hideDesktop` below 9 or missing, matching when Unlayer's editor moves them into `_override`. Tablet hiding and column hiding, which Templatical can't represent, are dropped with one warning each instead of silently, and a content block hidden on tablets that would be `converted` is `approximated` with a note (an HTML fallback keeps its status and gets the note; a skipped form gets neither).**
+
+`@templatical/import-easy-email-pro` · `@templatical/import-unlayer`
+
+The Easy Email Pro importer's warning for dropped `mobileAttributes` no longer says Templatical has no per-viewport padding: it says the importer doesn't map those values, so phones show the desktop values.
+
+**Fix moving a section on the canvas by its drag handle: released over another section, it snapped back to where it was instead of moving (#1527). Section columns read the dragged block's type from the list item Sortable passes them, and the canvas item declared none, so every column took the drop line and the move was then refused. Every draggable item now declares the block type it is or inserts as `data-drag-type`, and a column refuses an item that declares no type.**
+
+`@templatical/editor`
+
+## 0.66.4
+
+<time datetime="2026-12-15">2026-12-15</time>
+
+### Fixes and improvements
+
+**Keep a row's full-width band when it is the same colour as the row's content. A row whose `container.style` and `content.style` share a `background-color` lost its band, so the colour covered only the content box and the page background showed either side: a black ticket on a white page had white strips at both edges. The band is now kept as `wrapper.backgroundColor` with `fullWidth: true` whenever the page background differs. A band the colour of both the content and the page is still left off, since it draws nothing. On a row with a content background image, the matching band is left off with a warning, because Outlook on Windows paints a band colour over the row's image.**
+
+`@templatical/import-beefree`
+
+## 0.66.3
+
+<time datetime="2026-12-15">2026-12-15</time>
+
+### Fixes and improvements
+
+**Request bold and italics for a Google Fonts family that names no styles. Beefree lists web fonts as `https://fonts.googleapis.com/css?family=Montserrat`, which serves weight 400 only, so `<strong>` text rendered regular wherever the font loaded. On a `fonts.googleapis.com` `/css` or `/css2` URL, such a family is now returned in `customFonts` with regular, bold and both italics (`css?family=Montserrat:400,400i,700,700i`, or `:ital,wght@0,400;0,700;1,400;1,700` on `css2`), so its URL can differ from the source's `page.body.webFonts[].url`. A family that names its styles, and any other URL, is kept as written.**
+
+`@templatical/import-beefree`
+
+Keep a row's own padding. `content.style` `padding-top`, `padding-right`, `padding-bottom` and `padding-left` were dropped, so a footer band that pads its columns collapsed to the height of its text. The padding now becomes the section padding, and modules are sized inside it: a multi-column row lays its columns out within it, and a single-column row adds its column's padding to it.
+
+## 0.66.2
+
+<time datetime="2026-12-15">2026-12-15</time>
+
+### Fixes and improvements
+
+**Keep the gap around a menu's separator in classic Outlook for Windows (#1515). Outlook ignores horizontal padding on the separator's inline `<span>`, so the items and the separator ran together. A menu with two or more items now also renders, inside `<!--[if mso]>` conditional comments, as a one-row table whose separator cell carries `spacing` as padding; every cell declares the menu's font family, size, line height and colour, falling back to the template's `fontFamily` and `textColor`. Other clients get the same inline markup as before, and a build that strips comments falls back to it.**
+
+`@templatical/import-mjml` · `@templatical/renderer`
+
+`RenderContext` takes an optional `documentText` (`DocumentTextDefaults`: `fontFamily`, `color`) after `contentWidth`; `renderToMjml` fills it from the template settings. The MJML importer reads a rendered menu with these comments back as a menu.
+
+The MJML importer also keeps a rendered menu's bold items (written as `font-weight: bold`), a space or empty separator, and a spacing of 0, which it used to import as not bold, `|` and 10.
+
+## 0.66.1
+
+<time datetime="2026-12-14">2026-12-14</time>
+
+### Fixes and improvements
+
+**Read the head from `page.head`, where the Beefree editor saves it (#1498). The preheader and its translations under `page.head.meta` were dropped with no warning; a top-level `head` is still read when `page.head` is absent. `head.meta.lang` is now a fallback for the default language, and a non-blank `head.meta.subject`, `title` or `description` is reported with `Dropped metadata "<key>": the host owns this field.`**
+
+`@templatical/import-beefree`
+
+Report a module's dropped `descriptor.mobileStyle` (#1500). Templatical has no per-device padding, font size or alignment, so phones use the desktop style; a module whose `mobileStyle` sets a value that differs from its desktop style is now `approximated` with a note naming each dropped declaration, instead of `converted` with no note.
+
+## 0.66.0
+
+<time datetime="2026-12-11">2026-12-11</time>
+
+### Features
+
+**Lazily loaded editor surfaces show a loading placeholder instead of a blank state while their code downloads.**
+
+`@templatical/editor` · `@templatical/media-library`
+
+- The AI chat and comments panels slide in as their frame (header and close button) over skeleton rows, then the panel replaces it in place.
+- The test-email, save-block, saved-blocks browser, restore-version and media library dialogs show the backdrop and an empty frame at the dialog's size after 200ms. Escape or a backdrop click closes it. The dialog then replaces it without a second opening animation.
+- The properties panel's Content, Settings and Issues tabs, the countdown toolbar and the saved-block preview show skeleton rows after 200ms.
+- A title or paragraph keeps showing its text while the rich-text editor downloads, instead of going blank on double-click. A press outside the block or Escape cancels the pending edit.
+- Hovering or focusing the button that opens a surface starts its download early: the AI and Comments header buttons, Test email, the saved-blocks rail entry and every media Browse button. Selecting a title or paragraph starts the rich-text editor's download. A version preview starts the restore dialog's, and a pick session the save dialog's.
+
+`MediaLibraryModal` emits a new `ready` event once its locale's strings have loaded; from then on it renders whenever `visible` is true. Its new `skipEntrance` prop skips the panel's scale-in, for a host that showed its own loading frame first.
+
 ## 0.65.3
 
 <time datetime="2026-12-09">2026-12-09</time>

@@ -80,6 +80,7 @@ import {
   BLOCK_REGISTRY_KEY,
   CUSTOM_BLOCK_DEFINITIONS_KEY,
   PALETTE_BLOCKS_KEY,
+  MOBILE_OVERRIDES_KEY,
   COUNTDOWN_PROVIDER_KEY,
   HTML_BLOCK_PREVIEW_KEY,
   LAYOUT_KEY,
@@ -104,6 +105,7 @@ import {
   LOGIC_TAG_REQUESTING_KEY,
   ON_REQUEST_LOGIC_TAG_KEY,
   ON_REQUEST_MEDIA_KEY,
+  PREFETCH_MEDIA_KEY,
   CAN_DROP_MEDIA_KEY,
   IMAGE_URL_RESOLVER_KEY,
   DISPLAY_CONDITIONS_KEY,
@@ -279,11 +281,13 @@ export interface UseEditorCoreOptions {
     sectionWrapper?: boolean;
     colors?: ColorsConfig;
     templateSettings?: TemplateSettingsConfig;
+    mobileOverrides?: boolean;
     mergeTags?: MergeTagsConfig;
     logicTags?: LogicTagsConfig;
     displayConditions?: DisplayConditionsConfig;
     onRequestMedia?: OnRequestMedia | null;
     canDropMedia?: ComputedRef<boolean> | null;
+    prefetchMedia?: (() => void) | null;
     resolvePreview?: ResolvePreview;
     resolveImageUrl?: ResolveImageUrl | null;
     lint?: LintOptions;
@@ -715,6 +719,7 @@ export function useEditorCore(
   // above). Read by `TemplateSettings.vue` for its cards and by
   // `RightSidebar.vue` for the tab that opens them.
   provide(TEMPLATE_SETTINGS_FIELDS_KEY, resolvedSettingsFields.fields);
+  provide(MOBILE_OVERRIDES_KEY, config.mobileOverrides !== false);
   // Reactive deduped list of custom-block stylesheets currently in use. The
   // `<CustomBlockStylesheets>` component reads this and renders `<style>` tags
   // into the editor root so authored CSS previews live in the canvas. The
@@ -878,6 +883,7 @@ export function useEditorCore(
 
   provide(ON_REQUEST_MEDIA_KEY, config.onRequestMedia ?? null);
   provide(CAN_DROP_MEDIA_KEY, config.canDropMedia ?? null);
+  provide(PREFETCH_MEDIA_KEY, config.prefetchMedia ?? null);
 
   // Display-only image src resolver (#415). Created once per editor so the
   // per-src cache spans all image-displaying blocks of the instance.

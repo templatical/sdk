@@ -250,15 +250,28 @@ export function run({ update = false, filter, root = packagesDir } = {}) {
   return ok;
 }
 
+/**
+ * The command line's options. A `--filter` with no value is refused: read as
+ * no filter, `--update` would rewrite and delete every report.
+ */
+export function parseArgs(args) {
+  const filterIndex = args.indexOf("--filter");
+  const filter = filterIndex >= 0 ? args[filterIndex + 1] : undefined;
+  if (filterIndex >= 0 && (!filter || filter.startsWith("--")))
+    throw new Error("--filter needs a package or report name.");
+  return { update: args.includes("--update"), filter };
+}
+
 if (
   process.argv[1] &&
   pathToFileURL(resolve(process.argv[1])).href === import.meta.url
 ) {
-  const args = process.argv.slice(2);
-  const filterIndex = args.indexOf("--filter");
-  const ok = run({
-    update: args.includes("--update"),
-    filter: filterIndex >= 0 ? args[filterIndex + 1] : undefined,
-  });
-  process.exit(ok ? 0 : 1);
+  let options;
+  try {
+    options = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(2);
+  }
+  process.exit(run(options) ? 0 : 1);
 }

@@ -7,7 +7,11 @@ import {
   type MaybeRefOrGetter,
 } from "vue";
 import type { MediaResult } from "@templatical/types";
-import { CAN_DROP_MEDIA_KEY, ON_REQUEST_MEDIA_KEY } from "../keys";
+import {
+  CAN_DROP_MEDIA_KEY,
+  ON_REQUEST_MEDIA_KEY,
+  PREFETCH_MEDIA_KEY,
+} from "../keys";
 import { useAliveFlag } from "./useAliveFlag";
 import { useImageDrop } from "./useImageDrop";
 
@@ -50,6 +54,12 @@ export interface UseMediaDropFieldReturn {
   showOverlay: ComputedRef<boolean>;
   /** Opens the host's media browser and applies the picked image. */
   openMediaBrowser: () => Promise<void>;
+  /**
+   * Bind to the Browse button's `pointerenter` and `focus`: starts
+   * downloading the built-in library so it opens without a loading frame.
+   * A no-op when Browse opens a host's own picker.
+   */
+  prefetchMediaBrowser: () => void;
 }
 
 /**
@@ -72,6 +82,7 @@ export function useMediaDropField(
   const { target, value, blocked, apply } = options;
   const onRequestMedia = inject(ON_REQUEST_MEDIA_KEY, null);
   const canDropMedia = inject(CAN_DROP_MEDIA_KEY, null);
+  const prefetchMedia = inject(PREFETCH_MEDIA_KEY, null);
   const aliveFlag = useAliveFlag();
 
   // The latest drop's upload and the value it was dropped onto. Once the value
@@ -142,5 +153,6 @@ export function useMediaDropField(
     isUploading,
     showOverlay,
     openMediaBrowser,
+    prefetchMediaBrowser: () => prefetchMedia?.(),
   };
 }

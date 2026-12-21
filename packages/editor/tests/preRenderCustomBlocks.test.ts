@@ -12,6 +12,9 @@ import {
 } from '@templatical/types';
 import { preRenderCustomBlocks } from '../src/utils/preRenderCustomBlocks';
 import type { CustomBlockResolver } from '../src/utils/preRenderCustomBlocks';
+import { useBlockRegistry } from '../src/composables/useBlockRegistry';
+import { toMjmlForInstance } from '../src/utils/toMjml';
+import { createCustomBlock, createDefaultTemplateContent } from '@templatical/types';
 
 function createCustom(customType: string, id = 'c1'): CustomBlock {
   return {
@@ -40,6 +43,31 @@ function registry(
 }
 
 describe('preRenderCustomBlocks', () => {
+  it('stores email HTML and exports it without the canvas placeholder', async () => {
+    const def = {
+      type: 'sample', name: 'Sample',
+      fields: [{ key: 'name', label: 'Name', type: 'text' as const }],
+      template: '<p>email {{ name }}</p>',
+      placeholderTemplate: '<p>canvas {{ name }}</p>',
+    };
+    const block = createCustomBlock(def);
+    block.fieldValues.name = 'Ada';
+    const registry = useBlockRegistry();
+    registry.registerCustom(def, {} as never);
+    const saved = createDefaultTemplateContent();
+    saved.blocks = [block];
+    await preRenderCustomBlocks(saved, {
+      renderCustomBlock: registry.renderCustomBlock,
+      getCustomBlockStylesheet: () => undefined,
+    });
+    expect(block.renderedHtml).toBe('<p>email Ada</p>');
+    const mjml = await toMjmlForInstance({
+      getContent: () => saved,
+      renderCustomBlock: registry.renderCustomBlock,
+    });
+    expect(mjml).toContain('<p>email Ada</p>');
+    expect(mjml).not.toContain('canvas Ada');
+  });
   it("copies the definition's stylesheet onto each custom block, nested ones included", async () => {
     const top = createCustom('banner', 'top');
     const nested = createCustom('banner', 'nested');

@@ -304,6 +304,9 @@ export function applyLocaleStrings(content: TemplateContent, locale: string, val
 };
 
 // @public
+export function applyMobileOverrides<T extends Block>(block: T): T;
+
+// @public
 export function applyOperations(content: TemplateContent, ops: readonly Operation[], context?: OperationContext): TemplateContent;
 
 // @public
@@ -356,6 +359,7 @@ export interface BaseBlock {
     // (undocumented)
     id: string;
     l10n?: Record<string, BlockLocaleLayer>;
+    mobile?: MobileOverrides;
     // (undocumented)
     styles: BlockStyles;
     // (undocumented)
@@ -966,6 +970,7 @@ export interface CustomBlockDefinition {
     icon?: string;
     // (undocumented)
     name: string;
+    placeholderTemplate?: string;
     stylesheet?: string;
     // (undocumented)
     template: string;
@@ -1802,6 +1807,28 @@ export function migrateBlocks(blocks: unknown, schemaVersion: unknown): Block[];
 export function migrateTemplate(input: unknown): TemplateMigration;
 
 // @public
+export const MOBILE_BREAKPOINT_PX = 480;
+
+// @public
+export const MOBILE_OVERRIDE_FIELDS: Readonly<Record<string, readonly (keyof MobileOverrides)[]>>;
+
+// @public
+export function mobileDesktopField(type: string, field: keyof MobileOverrides): string | null;
+
+// @public
+export function mobileOverrideFields(type: string): readonly (keyof MobileOverrides)[];
+
+// @public
+export type MobileOverrideIgnoredReason = "type" | "value" | "hero";
+
+// @public
+export interface MobileOverrides {
+    fontSize?: number;
+    padding?: SpacingValue;
+    textAlign?: "left" | "center" | "right";
+}
+
+// @public
 export interface MoveBlockOperation {
     // (undocumented)
     after: string | null;
@@ -1998,6 +2025,15 @@ export type ResolvedHero = AppliedHero | {
     reason: HeroNotAppliedReason;
 };
 
+// @public (undocumented)
+export interface ResolvedMobileOverrides {
+    applied: MobileOverrides;
+    ignored: {
+        field: string;
+        reason: MobileOverrideIgnoredReason;
+    }[];
+}
+
 // @public
 export function resolveFontStack(value: string, fonts: {
     customFonts: readonly CustomFont[];
@@ -2017,6 +2053,9 @@ export function resolveHtmlMergeTagLabels(html: string, mergeTags: MergeTag[]): 
 export function resolveLocale(content: TemplateContent, locale: string, options?: {
     missing?: "throw" | "default";
 }): TemplateContent;
+
+// @public
+export function resolveMobileOverrides(block: Block): ResolvedMobileOverrides;
 
 // @public
 export function resolveParagraphGap(spacing: unknown): number;

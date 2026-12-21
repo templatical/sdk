@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -21,6 +21,60 @@ const SRC = join(import.meta.dirname, "..", "src");
 
 function read(relPath: string): string {
   return readFileSync(join(SRC, relPath), "utf8");
+}
+
+/** Where an opening tag that starts at `start` ends, skipping `>` in quotes. */
+function openTagEnd(source: string, start: number): number {
+  let quote: string | null = null;
+  for (let i = start; i < source.length; i++) {
+    const ch = source[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ">") {
+      return i;
+    }
+  }
+  throw new Error("unterminated tag");
+}
+
+/**
+ * Every `<VueDraggable>` in the `blocks` group, with the opening tag of the
+ * element its `v-for` renders (the item Sortable drags).
+ */
+function blocksGroupLists(): { file: string; itemTag: string }[] {
+  const lists: { file: string; itemTag: string }[] = [];
+  const walk = (dir: string): string[] =>
+    readdirSync(join(SRC, dir), { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory()
+        ? walk(`${dir}/${entry.name}`)
+        : entry.name.endsWith(".vue")
+          ? [`${dir}/${entry.name}`]
+          : [],
+    );
+  for (const file of walk("components")) {
+    const source = read(file);
+    let from = 0;
+    for (;;) {
+      const open = source.indexOf("<VueDraggable", from);
+      if (open < 0) break;
+      const openEnd = openTagEnd(source, open);
+      const close = source.indexOf("</VueDraggable>", openEnd);
+      from = close;
+      const draggable = source.slice(open, openEnd + 1);
+      if (!/group="blocks"|name:\s*'blocks'/.test(draggable)) continue;
+      const body = source.slice(openEnd + 1, close);
+      const vFor = body.search(/\sv-for=/);
+      if (vFor < 0) throw new Error(`${file}: blocks list without a v-for`);
+      const tagStart = body.lastIndexOf("<", vFor);
+      lists.push({
+        file,
+        itemTag: body.slice(tagStart, openTagEnd(body, tagStart) + 1),
+      });
+    }
+  }
+  return lists;
 }
 
 describe("block chrome structure", () => {
@@ -333,12 +387,11 @@ describe("section drag + cycle defenses", () => {
     // Section blocks must never accept another section as a child — a
     // nested section would create a column-inside-column layout that
     // MJML rejects (`mj-section` inside `mj-column`), so the renderer
-    // silently drops it on export (#292), and it's a hazard for the
-    // history cycle defender. The `put` callback delegates to
-    // `canDropInSectionColumn`, which rejects a section dragged from
-    // EITHER the canvas (`data-block-type`) or the sidebar palette
-    // (`data-palette-type`). The palette case is the hole that shipped
-    // #292; behavioral coverage lives in tests/sectionColumnDrop.test.ts.
+    // drops it on export (#292), and core refuses the move, which snaps
+    // the block back (#1527). The `put` callback delegates to
+    // `canDropInSectionColumn`, which reads the dragged item's
+    // `data-drag-type`; the next case holds every list to declaring it.
+    // Behavioral coverage lives in tests/sectionColumnDrop.test.ts.
     // Don't change this without updating the renderer + history defenses.
     expect(sectionBlock).toMatch(
       /import\s*\{\s*canDropInSectionColumn\s*\}\s*from\s*["']\.\.\/\.\.\/utils\/sectionColumnDrop["']/,
@@ -346,6 +399,22 @@ describe("section drag + cycle defenses", () => {
     expect(sectionBlock).toMatch(
       /put:\s*\([^)]*\)\s*=>\s*\n?\s*canDropInSectionColumn\(el\)/,
     );
+  });
+
+  it("every item of a `blocks`-group list declares `data-drag-type`", () => {
+    // Sortable hands the column guard the list's own item, not the block
+    // inside it. #1527: the canvas item had no type of its own, so the guard
+    // saw nothing and every column accepted a dragged section. Walks every
+    // component, so a list added later is held to the same rule.
+    const lists = blocksGroupLists();
+    expect(lists.map((list) => list.file).sort()).toEqual([
+      "components/Canvas.vue",
+      "components/Sidebar.vue",
+      "components/blocks/SectionBlock.vue",
+    ]);
+    for (const { file, itemTag } of lists) {
+      expect(itemTag, file).toMatch(/:data-drag-type="[^"]+"/);
+    }
   });
 
   it('canvas + section Sortables wire `ghost-class="tpl-ghost"`; the source-only palette does NOT', () => {
@@ -457,18 +526,21 @@ describe("saved blocks: pick session stays lazily loaded", () => {
   });
 
   it("every saved-blocks surface is async and gated on its own state", () => {
-    for (const name of [
-      "SavedBlocksPickBar",
-      "SaveBlockDialog",
-      "SavedBlocksBrowserModal",
-    ]) {
-      expect(panels).toContain(`import("./${name}.vue")`);
+    // The pick bar imports here; the two dialogs through the shared chunk
+    // registry, which their triggers prefetch from.
+    const chunks = read("lazyChunks.ts");
+    expect(panels).toContain('import("./SavedBlocksPickBar.vue")');
+    for (const name of ["SaveBlockDialog", "SavedBlocksBrowserModal"]) {
+      expect(chunks).toContain(`import("./components/${name}.vue")`);
+      expect(panels).not.toMatch(new RegExp(`import ${name}\\b`));
     }
     // Rendered only while a session runs / a dialog is open, so the chunk fetch
-    // is deferred to first actual use rather than to mount.
+    // is deferred to first actual use (or a prefetch) rather than to mount.
     expect(panels).toContain('v-if="feature.isPicking.value"');
-    expect(panels).toContain('v-if="feature.isSaveDialogOpen.value"');
-    expect(panels).toContain('v-if="feature.isBrowserOpen.value"');
+    expect(panels).toContain("() => props.feature.isSaveDialogOpen.value");
+    expect(panels).toContain("() => props.feature.isBrowserOpen.value");
+    expect(panels).toContain('v-if="saveDialog.showDialog.value"');
+    expect(panels).toContain('v-if="browser.showDialog.value"');
   });
 
   /* The save dialog's preview rows pull in the block preview components, which

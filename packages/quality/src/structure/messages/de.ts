@@ -67,6 +67,23 @@ const de: typeof en = {
     suggestion:
       "Verwende für jede Spalte eine positive Zahl oder entferne die Breiten.",
   },
+  "structure.mobile-override-ignored.type": {
+    message:
+      "Die mobile Einstellung {fields} gilt für diesen Blocktyp nicht, deshalb ignorieren Smartphones sie.",
+    suggestion: "Entferne sie aus den mobilen Einstellungen des Blocks.",
+  },
+  "structure.mobile-override-ignored.value": {
+    message:
+      "Die mobile Einstellung {fields} hat keinen gültigen Wert, deshalb zeigen Smartphones den Desktop-Wert.",
+    suggestion:
+      "Verwende eine Schriftgröße über 0, left, center oder right oder einen Innenabstand mit allen vier Seiten.",
+  },
+  "structure.mobile-override-ignored.hero": {
+    message:
+      "Ein Hero behält auf Smartphones seinen Desktop-Innenabstand, weil der Innenabstand die Größe des Heros bestimmt.",
+    suggestion:
+      "Entferne den mobilen Innenabstand oder schalte den Hero-Modus aus.",
+  },
   "structure.social-icon-missing-image": {
     message: "Symbol {iconIndex} ist ein benutzerdefiniertes Symbol ohne Bild.",
     suggestion:

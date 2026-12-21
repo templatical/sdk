@@ -36,6 +36,10 @@ type SchemaNode = {
 // only block types the skill can emit.
 const NEVER_EMITTED = new Set(["custom", "slot", "wrapper"]);
 
+// Block fields documented once under "Common block fields" rather than per
+// block; the generator leaves them out of each block's list for the same reason.
+const COMMON_BLOCK_FIELDS = new Set(["mobile"]);
+
 /** Heading text -> that section's body, ending at the next heading. */
 function sections(): Map<string, string> {
   const lines = guide.split("\n");
@@ -145,7 +149,12 @@ function enumSites(): EnumSite[] {
     }
     if (!definition.properties) return;
     seen.add(definition);
+    const blockHeading = heading;
     for (const [field, spec] of Object.entries(definition.properties)) {
+      const heading =
+        path === blockHeading && COMMON_BLOCK_FIELDS.has(field)
+          ? "Common block fields"
+          : blockHeading;
       if (Array.isArray(spec.enum)) {
         found.push({
           heading,

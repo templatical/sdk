@@ -332,6 +332,9 @@ describe('read-only block surfaces', () => {
       } as never);
 
       await wrapper.trigger('dblclick');
+      // The text stays until the editor chunk lands, then the editor replaces it.
+      await vi.dynamicImportSettled();
+      await flushPromises();
       expect(wrapper.find('.tpl-text-content').exists()).toBe(false);
     });
   }

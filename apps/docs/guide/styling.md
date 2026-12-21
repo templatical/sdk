@@ -1,11 +1,11 @@
 ---
 title: Styling
-description: Block styles, spacing, visibility, and template-level settings in Templatical.
+description: Block styles, spacing, visibility, mobile overrides, and template-level settings in Templatical.
 ---
 
 # Styling
 
-Every block in Templatical carries a `styles` property for layout and appearance, plus `visibility` for per-viewport control.
+Every block in Templatical carries a `styles` property for layout and appearance, plus `visibility` and `mobile` for per-viewport control.
 
 ## BlockStyles
 
@@ -89,6 +89,51 @@ block.visibility = {
 ```
 
 This is useful for showing different content at different screen sizes -- for example, a detailed table on desktop and a simplified list on mobile.
+
+## Mobile overrides {#mobile-overrides}
+
+`block.mobile` replaces a block's padding, font size or alignment on screens up to `MOBILE_BREAKPOINT_PX` (480px) wide. Desktop keeps the block's own values, and a field left out keeps them on phones too.
+
+```ts
+interface MobileOverrides {
+  padding?: SpacingValue; // replaces styles.padding
+  fontSize?: number; // px, every run of text in the block
+  textAlign?: "left" | "center" | "right"; // replaces textAlign or align
+}
+```
+
+```ts
+import { createTitleBlock } from "@templatical/types";
+
+// A heading that is smaller, tighter and centred on phones
+const heading = createTitleBlock({
+  content: "<p>Spring sale</p>",
+  mobile: {
+    fontSize: 26,
+    padding: { top: 8, right: 16, bottom: 8, left: 16 },
+    textAlign: "center",
+  },
+});
+```
+
+Which block types take which field is `MOBILE_OVERRIDE_FIELDS` in `@templatical/types`:
+
+| Field | Block types |
+|---|---|
+| `padding` | title, paragraph, button, menu, table, image, social, video, section, divider, html, countdown, custom |
+| `fontSize` | title, paragraph, button, menu, table |
+| `textAlign` | title, paragraph, button, menu, table, image, social, video |
+
+- **Font size covers every run of text.** On a title or paragraph it also replaces sizes set inline in the rich text, so a paragraph that mixes sizes renders all of it at the mobile size on phones. A run whose inline `font-size` is marked `!important` keeps its own size, because an inline `!important` declaration beats the `@media` rule.
+- **One value for every language.** `mobile` is shared by all languages of a template; a language layer can't override it (`invalid_operation` from the operations engine, an error from `template-tools validate`).
+- **In the editor.** The properties panel has a Mobile section that edits `mobile`: padding, font size and alignment, whichever the block type takes. The rest of the panel edits the block's own values in both viewports, and the Mobile viewport shows the result. A field with a mobile value shows a Mobile marker and a reset button that removes it. An unset field shows the desktop padding, or is empty for font size and alignment. A section shown as a hero has no mobile padding field, and a block hidden on mobile has no Mobile section.
+  Hosts without a phone viewport can [hide the Mobile section](/api/editor#mobile-overrides).
+- **What is ignored.** A field the block type doesn't take, an unusable value (a `fontSize` that isn't a finite number above 0, a `textAlign` other than `left`, `center` or `right`, a `padding` without four finite numbers), the padding of a section shown as a hero, and every override on a block hidden on mobile. The renderer leaves them out, and the `structure` linter reports them as [`structure.mobile-override-ignored`](/quality/structure/rule-catalog#mobile-overrides), one warning per block naming the fields that share the first reason it finds (fix those and lint again to see the rest). It doesn't report a block hidden on mobile.
+- **Where it doesn't apply.** The renderer writes the overrides as `@media` rules with `!important`. A client that ignores `@media` (Outlook on Windows) or strips `<style>` (Gmail with a non-Google account) shows the desktop values. A mobile padding doesn't change whether an image fills the phone's column: that is decided from the desktop padding.
+
+### Check it
+
+Render the template with `renderToMjml`, compile it, and open the HTML in a browser window 375px wide: each block that renders an element and has at least one override that applies (see what is ignored above) carries a `tpl-m-*` class, and its values apply at 480px and below and not above. A countdown with no image URL and an empty custom block render no element, so they carry none. `template-tools validate` reports a value the schema rejects (a `fontSize` of 0 or less, a `textAlign` other than `left`, `center` or `right`, a `padding` missing a side) as a schema error, and the other ignored overrides as `structure.mobile-override-ignored` warnings.
 
 ## Template-level settings
 

@@ -948,7 +948,7 @@ unmount();
 | Property             | Type                                                              | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | -------------------- | ----------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `container`          | `string \| HTMLElement`                                           | Yes      | CSS selector or DOM element to mount the editor into. In default (shadow DOM) mode, must be an element that can host a Shadow DOM — `<div>` is recommended. See [Container element requirements](#container-element-requirements) below                                                                                                                                                                                                                                                                                        |
-| `shadowDom`          | `boolean`                                                         | No       | Mount inside a Shadow DOM for CSS isolation from the host page. Defaults to `true`. Set to `false` to mount in light DOM instead (e.g. for `document.querySelector` access to editor internals or Firefox <101 / Safari <16.4 support). See [Shadow DOM](/guide/shadow-dom) for trade-offs                                                                                                                                                                                                                                     |
+| `shadowDom`          | `boolean`                                                         | No       | Mount inside a Shadow DOM for CSS isolation from the host page. Defaults to `true`. Set to `false` to mount in light DOM instead (e.g. for `document.querySelector` access to editor internals or Safari 15.4–16.3 support). Chrome 97+, Edge 97+, and Firefox 104+ are required in both modes. See [Shadow DOM](/guide/shadow-dom) for trade-offs                                                                                                                                                                                                                                     |
 | `content`            | `TemplateContent`                                                 | No       | Initial template content. Defaults to empty template. The editor works on a copy, so edits never change the object you pass                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `layout`             | `TemplateContent`                                                 | No       | Embedder-owned shell applied at preview and `toMjml()` / `toHtml()`. Never written into `getContent()`, save, history, or the editing canvas. A `TemplateContent` with exactly one `slot`. May carry its own `settings.locales`, block `l10n` and `settings.l10n`, including wrapper children; projected for the requested language with `missing: "default"`, falling back to the layout’s default. Throws if the slot sits in a wrapper and the template emits `mj-wrapper`. See [Layout](/guide/layout)                                                                                                                                                                                                                               |
 | `sectionWrapper`     | `boolean`                                                         | No       | Whether the section toolbar offers Add wrapper. Omitted / `true` is on. `false` hides the control, including where a wrapper is legal. Already-on wrappers stay reachable. Presentation only: hiding never strips `section.wrapper`. Independent of `layout`. See [Layout](/guide/layout)                                                                                                                                                                                                                                     |
@@ -982,6 +982,7 @@ unmount();
 | `socialIconsBaseUrl` | `string`                                                          | No       | Base URL for the social-icon PNGs in exported MJML, forwarded to the renderer’s [`socialIconsBaseUrl`](/api/renderer-typescript#social-icons). Set it to self-host the icons, mirroring every folder, including the `{style}-{tone}` folders for an `iconTone` of `dark` or `light`; omit to use the version-pinned jsDelivr default. Applies to the local `toMjml()` / `toHtml()` (via `compileMjml`) path only — a `render.toMjml` provider passes the URL to its own `renderToMjml`                                                                                                                                                |
 | `colors`             | `ColorsConfig`                                                    | No       | Color-picker palette. `presets` render as a clickable grid in every picker; `allowCustom: false` locks authors to them. See [Preset colors](#preset-colors)                                                                                                                                                                                                                                                                                                                                                                    |
 | `templateSettings`   | `TemplateSettingsConfig`                                          | No       | Which template settings the Settings panel exposes. `fields` is an allowlist over `Exclude<keyof TemplateSettings, "locales" \| "l10n">`, or `false` for none (which removes the tab). Omit for every setting. See [Restricting the settings panel](#restricting-the-settings-panel)                                                                                                                                                                                                                                                                |
+| `mobileOverrides` | `boolean` | No | Show the Mobile section in block properties. Defaults to `true`; `false` hides it and turns off `structure.mobile-override-ignored`. See [Hiding mobile overrides](#mobile-overrides). |
 | `theme`              | `ThemeOverrides`                                                  | No       | Color token overrides. Supports a `dark` key for dark mode overrides. See [Theming](/guide/theming)                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `uiTheme`            | `'light' \| 'dark' \| 'auto'`                                     | No       | UI color scheme. `'auto'` follows system preference. Defaults to `'auto'`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `localization` | `{ locales: string[]; doNotTranslate?: string[]; languageNames?: Record<string, string> }` | No | Enables template language versions. Omitted: no language UI; existing layers survive. Upgrade renderer, validator and collaboration backend first. See [Localized templates](/guide/localized-templates). `doNotTranslate` accepts at most 500 terms, each 1–100 characters after trimming; matching terms survive Translate byte for byte. Invalid lists reject with `SdkError`: `localization.doNotTranslate must be an array of at most 500 terms, each 1–100 characters.` `languageNames` sets a label per language tag exactly as written; a missing or blank label keeps the default name. An invalid map rejects with `SdkError`: `localization.languageNames must be an object that maps language tags to label strings.` See [masking](/backend/translation#provider-contract). |
@@ -1070,8 +1071,11 @@ const editor = await init({
 ```
 
 - **Off by default.** Omit the option (or pass `false` / `{ enabled: false }`) to keep the static placeholder.
-- **Rendered in a sandboxed iframe.** The content is shown verbatim inside an `<iframe sandbox="allow-same-origin">` with **no** `allow-scripts` — scripts and inline event handlers never execute, and the fragment's styles can't leak into the rest of the editor. This keeps arbitrary or collaborator-authored HTML from running in your app's origin.
+- **Content limit.** An HTML block with more than 100,000 characters shows the static placeholder without syntax matching or HTML parsing in the canvas.
+- **Rendered in a sandboxed iframe.** Visible markup is shown inside an `<iframe sandbox="allow-same-origin">` with **no** `allow-scripts` — scripts and inline event handlers do not execute, and the fragment's styles stay inside the frame. Logic tags recognized by the configured merge-tag syntax, the same tokens the editor shows as logic chips, are omitted from the preview. All other text, including value tokens, stays intact, although Sample mode can replace configured value tokens with sample values. A block with no visible body content after stripping shows a compact logic placeholder. The frame's base styles cap wide tables and images at the email column, and the frame shrinks when its content gets shorter. Stored content and export are unchanged.
 - **Preview-only.** This setting controls the editor canvas, not output — `renderToMjml()` / `editor.toMjml()` render HTML blocks regardless.
+
+Check it: enable `htmlBlockPreview` with an HTML block containing `{% if enabled %}<table></table>{% endif %}`. The canvas shows the empty table without the logic tags; `editor.getContent()` still contains the original HTML.
 
 ### Preset colors {#preset-colors}
 
@@ -1128,8 +1132,14 @@ The fields are `width`, `backgroundColor`, `textColor`, `linkColor`, `linkUnderl
 - **Excluding `preheaderText` leaves one linter rule unactionable.** `a11y.missing-preheader` (severity `info`) reports a template with no preheader, and with the field gone the author cannot act on it. Either set a preheader in the content you load, or turn the rule off: `lint: { accessibility: { rules: { 'a11y.missing-preheader': 'off' } } }`. No other rule reads a template setting.
 
 ::: tip Related restrictions
-Other parts of the editor's chrome have their own keys: [`paletteBlocks`](#customizing-the-block-palette) for the block palette, [`fonts.builtIns`](/guide/fonts) for the font picker, [`colors.allowCustom`](#preset-colors) for free-form colours, and `templates.nameField` for the header's name field.
+Other parts of the editor's chrome have their own keys: [`paletteBlocks`](#customizing-the-block-palette) for the block palette, [`mobileOverrides`](#mobile-overrides) for the Mobile section, [`fonts.builtIns`](/guide/fonts) for the font picker, [`colors.allowCustom`](#preset-colors) for free-form colours, and `templates.nameField` for the header's name field.
 :::
+
+### Hiding mobile overrides {#mobile-overrides}
+
+Set `mobileOverrides: false` when the host has no phone viewport, such as a printed PDF ticket. This hides the Mobile section of every block's properties and turns off the editor lint rule `structure.mobile-override-ignored`.
+
+Stored `block.mobile` values still render and round-trip through `getContent()`; hiding the controls never strips them. Clear those values from the content you load if you do not want them. This option is independent of `header.viewportToggle`: hide that control too when a phone preview means nothing for the host. This client-side setting is not a security boundary.
 
 ## Preview resolution types {#preview-resolution-types}
 
@@ -9390,10 +9400,12 @@ Have a feature request or hit a rough edge? [Open a discussion](https://github.c
 
 ## Requirements
 
-- **Modern browser** -- support depends on which mount mode you use:
-  - **Default mode** (`shadowDom: true`, Shadow DOM) — Chrome 80+, Edge 80+, Firefox 101+, Safari 16.4+. Firefox and Safari minimums are driven by the `adoptedStyleSheets` API the shadow path relies on.
-  - **Opt-out mode** (`shadowDom: false`, light DOM) — Chrome 80+, Edge 80+, Firefox 80+, Safari 14+. Use this if you need to support older Firefox or Safari, or if your integration requires light-DOM access to editor internals. See the [Shadow DOM guide](../guide/shadow-dom) for trade-offs.
+- **Modern browser** -- these minimums cover the default editor, including Title and Paragraph rich-text editing:
+  - **Default mode** (`shadowDom: true`, Shadow DOM) — Chrome 97+, Edge 97+, Firefox 104+, Safari 16.4+.
+  - **Opt-out mode** (`shadowDom: false`, light DOM) — Chrome 97+, Edge 97+, Firefox 104+, Safari 15.4+. Use it for Safari 15.4–16.3 or light-DOM access to editor internals. Chrome and Firefox minimums are unchanged. See the [Shadow DOM guide](../guide/shadow-dom) for trade-offs.
+  - The shared floor is driven by `Array.prototype.findLast` in the bundled rich-text editor and `Object.hasOwn`; default mode also needs `adoptedStyleSheets`.
 - **Container element** -- must have a defined height (the editor fills its container). In default mode, must be an element type that can host a shadow root (e.g. `<div>`, `<section>`, `<article>`). See [container element requirements](../api/editor#container-element-requirements).
+- **Build target** -- Published packages are ES2022 ESM. Set your app's bundler target (Vite: `build.target`) to cover every browser you support, and never below `es2021`. At the default-mode minimum, an unlowered `es2022` target is suitable. For opt-out mode supporting Safari 15.4–16.3, use `es2021` with esbuild 0.28.2 or newer so class static blocks are lowered. A target changes syntax, not built-in APIs such as `Object.hasOwn` and `Array.prototype.findLast`; the host can polyfill those APIs. See [Troubleshooting](./troubleshooting).
 - **No `transform`, and no stacking context, on an ancestor of the container** -- `transform`, `filter`, `perspective`, `will-change`, `opacity` below `1`, `isolation`, `contain`, and positioned elements with a `z-index` each change where the editor's overlays are painted or positioned. These are plain CSS rules, not Templatical-specific limitations, and they affect any library that positions overlays with `position: fixed`. See [Embedding the editor](./embedding) for what each one breaks and how to work around it.
 - **No required peer dependencies** -- Vue, TipTap, and all internal libraries are bundled into the editor. You don't need to install Vue or any framework runtime, regardless of which framework your app uses. `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. It enables the Issues panel and lint badges; `@templatical/renderer` remains an optional peer. See [Optional peers](#optional-peers).
 
@@ -9520,7 +9532,7 @@ Without the renderer or a rendering provider, `editor.toMjml()` throws a clear e
 
 ### A note on bundler output
 
-The editor works out of the box with every modern bundler — no consumer configuration is required regardless of which optional peers you install. Vite, esbuild, and Rolldown handle the optional dynamic imports silently. Rollup prints an `Unresolved dependencies` warning naming each uninstalled optional peer and leaves it external. Webpack 5 is slightly more verbose: it statically analyzes every `import()` and prints a harmless `Module not found` **warning** for each uninstalled optional peer. The build still succeeds and the editor runs correctly — these warnings are cosmetic only.
+Set the app's [build target](#requirements) before bundling the editor. Vite, esbuild, and Rolldown handle the optional dynamic imports silently. Rollup prints an `Unresolved dependencies` warning naming each uninstalled optional peer and leaves it external. Webpack 5 is slightly more verbose: it statically analyzes every `import()` and prints a harmless `Module not found` **warning** for each uninstalled optional peer. The build still succeeds and the editor runs correctly — these warnings are cosmetic only.
 
 If you'd prefer a clean Webpack log, you can opt into silencing them with `ignoreWarnings`:
 
@@ -9991,7 +10003,7 @@ See [Template Tools](/api/template-tools).
 ::: info Shadow DOM by default
 The editor mounts inside a Shadow DOM, so host page CSS cannot cascade into editor elements. Use a `<div>` — or any [shadow-host-eligible element](/api/editor#container-element-requirements) — as the container; elements like `<table>`, `<form>`, or `<input>` cannot host a shadow root.
 
-Pass `shadowDom: false` to opt out if you need an unusual container, target editor internals from `document.querySelector`, or support Firefox <101 / Safari <16.4. See the [Shadow DOM guide](/guide/shadow-dom) for the full trade-off list and theming via `:host`.
+Pass `shadowDom: false` to opt out if you need an unusual container, target editor internals from `document.querySelector`, or support Safari 15.4–16.3. Chrome 97+, Edge 97+, and Firefox 104+ are required in both modes. See the [Shadow DOM guide](/guide/shadow-dom) for the full trade-off list and theming via `:host`.
 :::
 
 ## Next steps
@@ -10014,6 +10026,7 @@ Match the symptom to the row before changing anything. Several of these look lik
 |---|---|---|
 | No Issues tab or lint badges | `@templatical/quality` is missing or was left out. | Add `@templatical/quality` to your dependencies. If it is present, check `lint.disabled` and per-tool settings. |
 | Editor renders in a fallback font, or has no layout with `shadowDom: false` | `@templatical/editor/style.css` was not imported. It loads the editor's Geist font, and with `shadowDom: false` it is the editor's only stylesheet. The default shadow mount carries its own copy of the editor's CSS. The `exports` map resolves that subpath to `dist/style.css`. | Import the stylesheet next to `init()`. Do not install `tailwindcss` as a peer — it is compiled into that file. |
+| Rich-text blocks do not open; the console shows `Failed to initialize TipTap editor: ReferenceError: <name> is not defined` | esbuild before 0.28.2 can mis-minify logical assignment when it lowers the editor's ES2022 output below ES2021, for example in a Vite 6 production build at Vite's default target. | At the default shadow-mode browser minimum, an unlowered `es2022` target is suitable. For light DOM supporting Safari 15.4–16.3, set Vite's `build.target` to `es2021` with esbuild 0.28.2 or newer. The target does not polyfill `Object.hasOwn` or TipTap's `Array.prototype.findLast`; see [Installation](/getting-started/installation#requirements). |
 | Dialogs clipped, painted under host chrome, or a drag ghost that drifts | An ancestor of the container is a containing block for `position: fixed`: `transform`, `filter`, `backdrop-filter`, `perspective`, `will-change`, `contain`, `isolation`, `opacity` below `1`, or a positioned element with `z-index`. | Remove that property from ancestors, or mount outside that stacking context. |
 | Sidebar last items / footer clip, no scroll | The container has no definite height. The editor fills its parent; without one it uses a small anti-collapse floor and chrome still assumes real height. | Give the container a real height (`100%` of a sized parent, or a `px`/`vh` value). |
 | `Cmd`/`Ctrl`+`S` and `Cmd`/`Ctrl`+`Z` stay intercepted after leaving the editor's page, or a remounted editor ignores them until clicked | `init()` is async. A component that unmounts while `init()` is pending, on a route change or a conditional render, runs its cleanup before the instance exists. The call still mounts its editor, into the removed container, and a cleanup that unmounts only the stored editor never reaches it: its `document` `keydown` listener stays registered and takes the shortcuts until a click lands in another editor. In 0.44.0 and earlier, React StrictMode's development re-run does the same. | Unmount an instance that resolves after the cleanup ran, as the framework snippets in [Installation](/getting-started/installation) do. |
@@ -10494,6 +10507,8 @@ interface MenuItemData {
 }
 ```
 
+The export lays a menu with two or more items out a second time for classic Outlook on Windows, in a one-row table inside conditional comments, because Outlook ignores the separator's horizontal padding. The separator's cell carries `spacing` as padding. Other clients ignore that table. In Outlook a menu wider than its column wraps inside its cells rather than between items.
+
 ## Table
 
 A data table with optional header row styling.
@@ -10604,6 +10619,20 @@ A layout container that holds one or more columns. See [Sections and Columns](/g
 | `backgroundImage` | `BackgroundImage` | Optional image behind the section — `{ url, size, position: { x, y }, repeat }` — rendered as `background-url` plus size, position and repeat on the `mj-section`. `size` is `"cover"`, `"contain"` or `"auto"`; `x` is `"left"`, `"center"` or `"right"`; `y` is `"top"`, `"center"` or `"bottom"`. `styles.backgroundColor` is its fallback. `naturalWidth` / `naturalHeight` (optional) are the image file's own size in px; a hero uses them to match its shape. |
 | `hero` | `SectionHero` | Optional. Renders a one-column section with a background image as an `mj-hero`, the image filling the box behind the content: `{ height, verticalAlign }`. `height` is `"image"` (the box is as tall as the image drawn across its desktop width, from `backgroundImage.naturalWidth` / `naturalHeight`) or a fixed height in px, padding included; `verticalAlign` is `"top"`, `"middle"` or `"bottom"`. The image always fills the box (`size` and `repeat` don't apply) and no `border` is drawn. With more than one column, no image, or `"image"` without the size, the section renders as a regular one, and the `structure.hero-not-applied` warning says why. |
 | `wrapper` | `SectionWrapper` | Optional outer frame — `{ backgroundColor?, padding?, borderRadius?, backgroundImage?, fullWidth? }` — rendered as an `mj-wrapper` band around the section. `fullWidth: true` spans the recipient's window (`full-width` on `mj-wrapper`) while the section stays at `settings.width`; a corner radius is ignored while it is on. Absent or false keeps the band at the email width. An embedder-owned card around the authored sections is a [layout](/guide/layout) overlay. |
+
+### Columns in clients without style support
+
+In email clients that remove `<style>`, a multi-column section that stacks on phones still shows its columns side by side on a wide screen, and stacks them at their desktop widths on a narrow one. Nothing needs configuring.
+
+[caniemail](https://www.caniemail.com/features/html-style/) lists these clients as having no `<style>` support:
+
+- Gmail with a non-Google account (iOS and Android apps)
+- Gmail's mobile webmail
+- GMX and WEB.DE webmail, SFR, and LaPoste
+
+Each column gets `css-class="tpl-col-<px>"`, its desktop width floored to whole pixels, as an inline `max-width`. A rule in the kept `<style>` sets `.tpl-col-<px>, … { max-width: 100% !important; }` inside `@media only screen and (max-width:479px)` and lifts the cap only on narrow screens. On desktop the cap stays on, so clients that read `<style>` but ignore media queries, such as Outlook on the web, keep columns side by side. In clients with media query support, the cap can leave under a pixel of slack per column. Outlook on Windows uses MJML's conditional tables. Widths are floored, so the caps never exceed the section.
+
+A one-column section and a section with `stackOnMobile: false` (an `mj-group`, whose columns already carry inline widths) get no class.
 
 ::: tip Email client note: borders and corners in Outlook
 - Outlook on Windows ignores `border-radius`, including the four-value (per-corner) form.
@@ -11732,6 +11761,7 @@ interface CustomBlockDefinition {
   description?: string;
   fields: CustomBlockField[];
   template: string;
+  placeholderTemplate?: string;
   dataSource?: DataSourceConfig;
   defaultStyles?: Partial<BlockStyles>;
   stylesheet?: string;
@@ -11746,6 +11776,7 @@ interface CustomBlockDefinition {
 | `description` | No | Tooltip or subtitle in the palette |
 | `fields` | Yes | Array of field definitions |
 | `template` | Yes | Liquid template string for rendering |
+| `placeholderTemplate` | No | Liquid canvas placeholder with the same field values; never exported — see [Canvas placeholder](#canvas-placeholder) |
 | `dataSource` | No | External data fetching configuration |
 | `defaultStyles` | No | Default block styles (padding, backgroundColor) — see [Default styles](#default-styles) |
 | `stylesheet` | No | Definition-level CSS emitted once into the rendered MJML's `<mj-head>` and mirrored in the editor canvas — see [Stylesheets](#stylesheets) |
@@ -12091,6 +12122,26 @@ The editor canvas also sanitizes each rendered block. It removes `script`, `styl
 A merge tag whose text contains `"` or `'` reaches the output entity-encoded as `&#34;` or `&#39;`. If your ESP needs literal quotes in that field, use `| raw` for it.
 
 **Check it:** Set a text field to `<b>Hello</b>` and render it with <code v-pre>{{ body }}</code>: the canvas shows the literal text `<b>Hello</b>`. Change the template to <code v-pre>{{ body | raw }}</code>: the canvas shows **Hello** in bold.
+
+## Canvas placeholder
+
+`placeholderTemplate` is an optional Liquid template rendered only on the editor canvas; exported MJML and HTML, `renderedHtml`, and headless or CLI renders use `template`. Use it when a field can contain a merge tag, such as a QR-code image URL that has no value on the canvas.
+
+```ts
+import type { CustomBlockDefinition } from '@templatical/types';
+
+const qrCode: CustomBlockDefinition = {
+  type: 'qr-code',
+  name: 'QR code',
+  fields: [{ key: 'qrUrl', label: 'QR URL', type: 'text', default: '{{ contact.qr_code_url }}' }],
+  template: '{% if qrUrl != blank %}<img src="{{ qrUrl }}" width="150" alt="QR code">{% endif %}',
+  placeholderTemplate: '<img src="https://placehold.co/150x150.png?text=QR" width="150" alt="QR code">',
+};
+```
+
+The canvas uses `placeholderTemplate` whenever it contains non-whitespace content, including in Sample mode: the SDK cannot determine whether output depends on a merge tag. An empty or whitespace-only value falls back to `template`. Both templates receive the same `fieldValues`, including Sample-mode substitutions and values written by a data source. The editor sanitizes the canvas output from either template. This is the custom-block counterpart of `placeholderUrl` on image and video blocks.
+
+**Check it:** Add the block with its default field value. The canvas shows the fixed sample image; `custom-block render` emits the `template` image with the merge tag and omits the sample URL.
 
 ## Data sources {#data-sources}
 
@@ -14811,7 +14862,7 @@ The JSON Beefree's editor persists (`page.rows`) is the input. A compiled HTML e
 
 ## Languages {#languages}
 
-The default comes from `language.value` at `page.body.language`, `page.language`, then the root, in that order. Translations in module descriptor payloads (or on the module) become `l10n` text: heading `text`, paragraph/list `html`, button `label`, image `alt`, video `thumbAlt`, and menu item `text` by position, from `menuItemsList.translations` or the module's `translations`. A menu item-count mismatch drops that menu translation with a warning. `head.meta.preheader` supplies the default preheader; `head.meta.translations[locale].preheader` supplies its translation.
+The default comes from `language.value` at `page.body.language`, `page.language`, then the root, then `head.meta.lang`, in that order. Translations in module descriptor payloads (or on the module) become `l10n` text: heading `text`, paragraph/list `html`, button `label`, image `alt`, video `thumbAlt`, and menu item `text` by position, from `menuItemsList.translations` or the module's `translations`. A menu item-count mismatch drops that menu translation with a warning. The head is read from `page.head`, where the Beefree editor saves it, or from a top-level `head` when `page.head` is absent. `head.meta.preheader` supplies the default preheader; `head.meta.translations[locale].preheader` supplies its translation. A non-blank `head.meta.subject`, `title` or `description` is dropped with the warning `Dropped metadata "<key>": the host owns this field.`
 
 Translated `subject`, `title` and `description` stay host-owned and produce warnings. Unknown translation keys, including URL or image-source keys, warn once per key and language. A translation targeting an HTML fallback is dropped with a warning. A translation of a blank paragraph module that imports as a spacer is dropped with one warning per locale: `Dropped language "<locale>" on module "<module type>": the default paragraph is blank and imported as a spacer.` That drop is an approximation: the module's report entry is `approximated`, and its note names the dropped languages, appended to any existing note (`Translations de, fr dropped: the default paragraph is blank and imported as a spacer.`). A blank translation of a paragraph that has text is kept as that locale's content.
 
@@ -14894,7 +14945,7 @@ The button's place in the column is the module's `text-align` (`left`, `center` 
 | no `computedStyle.width`                                       | `image.width`, by the same rule                      | Converted    |
 | no width at all                                                | `"full"`                                             | Converted    |
 
-`image.width` and `image.height` are the image file's size, and `computedStyle.width` is the width Beefree shows it at, for both of Beefree's sizing classes: a `fixedwidth` image at the width set in the editor, and an `autowidth` image at its file's width, capped at the column. Older exports write `computedStyle.width` as a number of pixels (`187.5`) and class an image that fills its column `fullwidth`. Their computed width leaves out the column's padding, so the class decides. The image's room is its column's width in px less the image's left and right padding. That width is the column's share of `settings.width`: the preset's px, or `columnWidths` when the row sets them. Column padding is added to the module after the width is chosen. A percentage width is the exception: it is a share of the column's content box: the section's width less its side borders, split by the column's share, less the column's own side padding. The image's own padding is then taken off that room once. In a 600px section with 10px side borders, each of two equal columns is 290px. `ImageBlock` stores px, which keeps its size on a phone where a percentage would shrink with the column, so a percentage width is reported `approximated`. `image.height` is not imported, so the image keeps the file's aspect ratio at the width it is shown at. An image with no `text-align` takes its alignment from `computedStyle.class` (`left`, `center` or `right`).
+`image.width` and `image.height` are the image file's size, and `computedStyle.width` is the width Beefree shows it at, for both of Beefree's sizing classes: a `fixedwidth` image at the width set in the editor, and an `autowidth` image at its file's width, capped at the column. Older exports write `computedStyle.width` as a number of pixels (`187.5`) and class an image that fills its column `fullwidth`. Their computed width leaves out the column's padding, so the class decides. The image's room is its column's width in px less the image's left and right padding. That width is the column's share of `settings.width`: the preset's px, or `columnWidths` when the row sets them. The share is taken of `settings.width` less the row's left and right padding. Column padding is added to the module after the width is chosen. A percentage width is the exception: it is a share of the column's content box: the section's width less its side borders and the row's side padding, split by the column's share, less the column's own side padding. The image's own padding is then taken off that room once. In a 600px section with 10px side borders, each of two equal columns is 290px. `ImageBlock` stores px, which keeps its size on a phone where a percentage would shrink with the column, so a percentage width is reported `approximated`. `image.height` is not imported, so the image keeps the file's aspect ratio at the width it is shown at. An image with no `text-align` takes its alignment from `computedStyle.class` (`left`, `center` or `right`).
 
 Beefree keeps an image at its desktop width on a phone when that image sits in a column narrower than the email. The import sets `fluidOnMobile` to `false` on such an image when it fills that column, so it does not grow to the stacked column. An image in a full-width row, and one that does not fill its column, leaves `fluidOnMobile` unset. See [Width on phones](/guide/images#width-on-phones).
 
@@ -14922,7 +14973,7 @@ A Beefree dynamic image keeps a merge tag in `image.dynamicSrc`, such as <code v
 | a negative px width                                | `0`                                          | Approximated |
 | any other value                                    | `"full"`                                     | Approximated |
 
-A column's content width is its share of `settings.width`, by the section's column layout or by `columnWidths` when the row sets them, less the divider's left and right padding. A row of five or more columns is flattened, and its modules span the whole `settings.width`. A four-column row keeps four columns. The warning names a row of five or more columns.
+A column's content width is its share of `settings.width` less the row's left and right padding, by the section's column layout or by `columnWidths` when the row sets them, less the divider's left and right padding. A row of five or more columns is flattened, and its modules span `settings.width` less the row's left and right padding. With a 600px email and 50px of row padding on each side, a single-column divider has 500px of room, so a 550px divider becomes full width. A four-column row keeps four columns. The warning names a row of five or more columns.
 
 Templatical centres every divider. A partial-width divider that Beefree aligns left or right (`computedStyle.align`) is approximated, and its `note` names the alignment.
 
@@ -15022,7 +15073,7 @@ Beefree organizes content into rows with columns. These map to Templatical's `Se
 
 A ratio that matches a preset keeps that layout and sets no `columnWidths`. `6-6` is `2`, an even `4-4-4` is `3`, an even `3-3-3-3` is `4`, `8-4` is `2-1`, `4-8` is `1-2`, `9-3` is `3-1`, `3-9` is `1-3` and `3-6-3` is `1-2-1`. Any other ratio of two, three or four columns keeps the even layout of that count (`2`, `3` or `4`) and sets `columnWidths` to the shares scaled to 100. `6-4-2` is `[50, 33.33, 16.67]`, `3-3-6` is `[25, 25, 50]`, `6-2-2-2` is `[50, 16.67, 16.67, 16.66]`, `5-7` is `[41.67, 58.33]`, `7-5` is `[58.33, 41.67]`, `4-3-5` is `[33.33, 25, 41.67]` and `2-8-2` is `[16.67, 66.67, 16.66]`. The import adds no warning for that ratio. A share that is not above 0 leaves the even layout with no `columnWidths`. When those shares total more than 0, one warning names the ratio: `Row with 3 columns (6-0-6) was kept as an even split. A share that is not above 0 cannot be stored as column widths.` A row whose shares total 0 or less adds no warning. A row of five or more columns is flattened to one column; the warning names that ratio (`3-3-3-3-3`).
 
-A column's padding, background and border live on the column. A single-column row folds that padding into the section padding (added to the row's own padding, which is not imported, so it starts at 0), uses the column `background-color` when it is set and otherwise the row's content background, and maps `border-top` / `border-right` / `border-bottom` / `border-left` onto the section border. The row is wrapped in a one-column section when any of those is set. A non-px or negative padding is ignored. A border style other than `solid`, `dashed` or `dotted` is imported as `solid`.
+A column's padding, background and border live on the column. A single-column row folds that padding into the section padding, added to the row's own padding, uses the column `background-color` when it is set and otherwise the row's content background, and maps `border-top` / `border-right` / `border-bottom` / `border-left` onto the section border. The row is wrapped in a one-column section when any of those is set. A non-px or negative padding is ignored. A border style other than `solid`, `dashed` or `dotted` is imported as `solid`.
 
 A multi-column row, including one flattened from five or more columns, adds each column's padding to its modules: left and right on every module, top on the first, bottom on the last.
 
@@ -15033,11 +15084,12 @@ In a row with two to four columns, the first column's drawn left border and the 
 Global template settings are converted where possible:
 
 - **Width** -- `page.body.content.computedStyle.messageWidth` maps to `settings.width`, with `page.body.content.style.width` as the fallback and 600 when neither is set
-- **Background color** -- `page.body.content.style.background-color` maps to `settings.backgroundColor`, with `page.body.container.style.background-color` as the fallback and `#ffffff` when neither is set. A row's `content.style.background-color` becomes its section's `backgroundColor` (the inner box); a single-column row with one is wrapped in a one-column section so the color survives. A single column's own `background-color` replaces it when set. A row's `container.style.background-color` — the band outside that box — becomes `section.wrapper.backgroundColor` with `wrapper.fullWidth: true`. The band runs to the window edge and the section fill stays the content color, so the copy stays in the content box. The wrapper is omitted when the band is transparent, or the same color as the section fill and the container has no image.
+- **Background color** -- `page.body.content.style.background-color` maps to `settings.backgroundColor`, with `page.body.container.style.background-color` as the fallback and `#ffffff` when neither is set. A row's `content.style.background-color` becomes its section's `backgroundColor` (the inner box); a single-column row with one is wrapped in a one-column section so the color survives. A single column's own `background-color` replaces it when set. A row's `container.style.background-color` — the band outside that box — becomes `section.wrapper.backgroundColor` with `wrapper.fullWidth: true`. The band runs to the window edge and the section fill stays the content color, so the copy stays in the content box. The section fill covers only the content box, so a band the same color as the fill is still kept when the page background differs: a black row on a white page stays black to the window edge. On a row with a content background image, that matching band is left off with a warning, because Outlook on Windows paints a wrapper color over the section's image; the margins then show the page background. The wrapper is omitted only when the container has no image and its color is transparent or the same as both the section fill and the page background.
 - **Row visibility** -- `content.computedStyle.hideContentOnMobile` and `hideContentOnDesktop` set the section's `visibility` (`{ desktop, mobile }`). Either flag wraps the row in a section. Both unset or false leaves `visibility` unset.
 - **Module visibility** -- `descriptor.computedStyle.hideContentOnMobile` and `hideContentOnDesktop` set `visibility` (`{ desktop: !hideContentOnDesktop, mobile: !hideContentOnMobile }`) on the module's block and on every extra block that module produces. `true` or `"true"` hides that side. Both unset or false leaves `visibility` unset. `hideContentOnAmp` and `hideContentOnHtml` are ignored.
 - **Mobile stacking** -- `content.computedStyle.rowColStackOnMobile: false` sets `stackOnMobile: false` on a multi-column section, so the columns stay side by side on a phone. `true` or an omitted flag leaves `stackOnMobile` unset, and the columns stack. On a one-column row, or a row flattened from five or more columns, the flag is dropped with one warning: `rowColStackOnMobile false was dropped; Templatical keeps columns side by side only on a multi-column section.`
 - **Row width** -- `content.style.width` is the content box. A px width other than `settings.width`, or a non-px width, adds one warning naming both and leaves the section at the email width. A section has no width of its own.
+- **Row padding** -- `content.style` `padding-top`, `padding-right`, `padding-bottom` and `padding-left` become the section padding, inside the section background. A multi-column row keeps it on its section and lays the columns out inside it; a single-column row adds the column's padding to it. A row with padding is wrapped in a section. A non-px or negative padding is ignored.
 - **Row border** -- `content.style` `border-top`, `border-right`, `border-bottom` and `border-left` map onto the section border with the same rules as a column border. On a single-column row the column border wins when both paint and they differ, with one warning: `Row border was dropped; the column border is kept on the section.` In a multi-column row, drawn row-border sides merge with promoted column sides when they do not overlap, without a warning. If they overlap, the row border stays and the column borders are dropped with the column-box warning.
 - **Background images** -- A row's `content.style` `background-image` becomes its section's `backgroundImage`, with `background-size`, `background-position` and `background-repeat` (CSS's initial values where unset), and wraps a single-column row in a section as a color does. The `container.style` band's image becomes `wrapper.backgroundImage` with `wrapper.fullWidth: true`, including behind a painted content area. A content image stays on the section. A size that fills a side (`100%`, or a px width at least the email's) becomes `cover` and any other length or percentage `auto`; a percentage position snaps to the nearest of left, center and right (top, center and bottom); `repeat-x` and `repeat-y` become `repeat`. `report.warnings` names every value with no exact keyword.
 - **Text color** -- `page.body.content.style.color` maps to `settings.textColor`, `#1a1a1a` when it is unset. Text, paragraph, list, heading, menu and table modules with no color of their own follow it.
@@ -15048,12 +15100,13 @@ Global template settings are converted where possible:
 
 ## Known Limitations
 
-- **Custom fonts** -- `customFonts` on the result lists every Beefree web font that has a URL. Pass that array to the editor `fonts.customFonts` option and to `renderToMjml`, or the face falls back. A font the template uses that has no URL, other than a system stack, is named in `report.warnings`.
+- **Custom fonts** -- `customFonts` on the result lists every Beefree web font that has a URL. Pass that array to the editor `fonts.customFonts` option and to `renderToMjml`, or the face falls back. A Google Fonts family that names no styles, such as Beefree's `https://fonts.googleapis.com/css?family=Montserrat`, serves weight 400 only, and bold or italic text then renders regular. Such a family is requested with regular, bold and both italics: `css?family=Montserrat:400,400i,700,700i`, or `:ital,wght@0,400;0,700;1,400;1,700` on a `css2` URL. A family that names its styles, and any other URL, is kept as written. A font the template uses that has no URL, other than a system stack, is named in `report.warnings`.
 - **Conditional display** -- Beefree dynamic content rules do not have a direct equivalent and are dropped during conversion.
 - **Icons** -- An Icons module becomes an HTML table, edited as HTML, unless it is one icon with no text, a non-empty image and positive px file width and height ([Icons](#icons)). In a Social module, the platform is read from the icon id, then its name, alt text, title, or the link host. Xing (`xing`, including a `xing.com` host) maps to the `xing` platform. A `type` `custom` icon, or an icon whose network is not recognised, becomes a custom icon in that same social block when its image file can be kept: its own image, link (the prefix included, dropped when `isSafeHtmlUrl` rejects it) and alt text (alt, then title, then name). A custom upload keeps that image even when its name is a known platform. Without a usable image it becomes the recognised platform, or a `website` icon, and is reported approximated; the note names it by title, then alt, then name. The row's `text-align` becomes `align`. The gap between icons is the left and right of `computedStyle.padding` added together. `iconsDefaultWidth` picks the nearest of small (24px), medium (32px) and large (48px). An icon set in the icon file URL maps when the shape matches (`circle`, `rounded` or `square`); a black or white set sets the dark or light tone, and `circle-dark-gray` uses the dark tone. A set with no matching shape stays the solid brand icons and is reported approximated. An unknown `circle-*`, `rounded-*` or `square-*`/`squared-*` set takes that shape in brand colours and is reported approximated. The social block's bottom padding gains 4px, because Beefree's inline-block icon table leaves a 4px line-box strut under the icons and MJML's column cell sets `font-size:0px`.
 - **Forms** -- Beefree form modules have no Templatical equivalent. Each becomes an `html-fallback` HTML block, and the form's fields and submit action are not reproduced.
 - **Column box on multi-column rows** -- Padding is folded into the modules. A painted background or a drawn border that cannot be promoted to the section border is dropped with one warning per row (see [Column Layout Conversion](#column-layout-conversion)). A spacer ignores `styles.padding`, so column padding folded onto a spacer does not render.
 - **Mobile breakpoint** -- Beefree stacks at `messageWidth + 20` (620px when the email is 600px). Templatical keeps MJML's 480px breakpoint. Import does not change it.
+- **Mobile styles** -- A module's `descriptor.mobileStyle` becomes the block's [`mobile`](/guide/styling#mobile-overrides) values: `padding-top`, `-right`, `-bottom` and `-left` (sides it doesn't set keep the module's padding), `font-size` in px, and `text-align` `left`, `center` or `right`, where the block type takes them. A value equal to every desktop style that sets that key (the module `style`, or for anything but padding also a payload `style` such as the heading, button or table one) is left out. Templatical applies them at its 480px breakpoint, not Beefree's. Anything else (`width`, `class`, `justify`, a unit other than px, a field the block type doesn't take) is dropped and makes the module `approximated`, except an HTML fallback, which keeps its status. The `note` names each dropped declaration: `Mobile styles dropped (width: 100%): Templatical's mobile overrides cover padding, font size and alignment, so phones use the desktop values for these.`
 
 ## Verifying Converted Templates
 
@@ -15505,7 +15558,7 @@ A `standard-hero`'s `background-url` becomes its section's `backgroundImage`, pa
 ## Lossy conversions
 
 - **`$var` unresolved leftovers** — `$var(name)` resolves against widget `data.input`, then page `variables[]`. A replacement is made only while the attribute, with the text still after the reference, stays within 65,536 characters; a reference that would take it past that stays verbatim and counts as unresolved. Literal text in the attribute is never cut. A name with no value is unset (`""` / leftover `$var(…)` do not become merge tags). One document-level warning names how many values resolved and how many were left unresolved.
-- **`mobileAttributes`** — a second attribute bag for the mobile viewport. Templatical has no per-viewport padding. Dropped. One document-level warning when any node carried them.
+- **`mobileAttributes`** — a second attribute bag for the mobile viewport. The importer doesn't map it to `block.mobile` yet, so phones show the desktop values. Dropped. One document-level warning when any node carried them.
 - **Outlined buttons** — `border-enabled: true` plus an unset fill has no Templatical equivalent. After `createButtonBlock`, fill is written `#ffffff` so the factory `#333333` does not turn a ghost button into a dark pill. The outline is dropped; the entry is `approximated`.
 - **5+ columns** — Templatical supports these column layouts (`1`, `2`, `3`, `4`, `2-1`, `1-2`, `3-1`, `1-3`, `1-2-1`). Four equal columns stay `"4"`. A section of five or more columns folds onto `"4"`; overflow children append onto the last slot, `approximated`, and the note names the four-column limit.
 - **Nested group flatten** — a `standard-group` inside a column cannot become a nested `SectionBlock`. Inner column children splice into the parent column in document order, `approximated`, note `"nested group flattened (N columns)"`. Leaves convert; geometry is the loss.
@@ -16675,7 +16728,7 @@ Unlayer content types map to Templatical equivalents:
 
 Unknown content types are converted to HTML blocks as a fallback.
 
-`hideDesktop` and `hideMobile` on a content block or a row map to `Block.visibility` (`{ desktop: false, mobile: true }` / `{ desktop: true, mobile: false }`). A Lexical link whose URL fails the editor's link check (`javascript:`, for example) keeps its text without the link, and its entry is `approximated` with a warning naming the URL. An ordered list keeps its `start` number.
+Device hiding on a content block or a row maps to `Block.visibility` (`{ desktop: false, mobile: true }` / `{ desktop: true, mobile: false }`). The importer reads `values._override.mobile.hideMobile` and `values._override.desktop.hideDesktop`, where current designs keep them. A top-level `hideMobile` counts only when the design's `schemaVersion` is below 3 or missing, and a top-level `hideDesktop` only below 9 or missing, matching when Unlayer's editor moves them into `_override`; in a newer design the editor ignores them too. Tablet hiding (`_override.tablet.hideTablet`) and column hiding are dropped with one warning each: Templatical has no tablet view and no per-column visibility. A content block hidden on tablets that would be `converted` is `approximated` instead, with a note; an HTML fallback keeps `html-fallback` and gets the note, and a skipped form gets neither. A Lexical link whose URL fails the editor's link check (`javascript:`, for example) keeps its text without the link, and its entry is `approximated` with a warning naming the URL. An ordered list keeps its `start` number.
 
 ### Image width {#image-width}
 
@@ -17633,7 +17686,7 @@ Shadow DOM guarantees no style leaks between the host page and the editor UI —
 What you give up by mounting inside a shadow root:
 
 - **Host-side `document.querySelector` cannot see editor internals.** Walk the shadow root: `container.shadowRoot.querySelector(...)`.
-- **Browser minimums bump up.** The adopted-stylesheet path needs Chrome 80+, Edge 80+, Firefox 101+, and Safari 16.4+. If you need older Firefox or Safari, [opt out](#opt-out-shadowdom-false).
+- **Browser minimums.** The default editor, including rich-text editing, needs Chrome 97+, Edge 97+, Firefox 104+, and Safari 16.4+ in this mode. `Array.prototype.findLast` and `Object.hasOwn` drive the shared floor; `adoptedStyleSheets` raises Safari's minimum here. See [Installation](/getting-started/installation#requirements).
 - **The container must be eligible to host a shadow root.** The HTML spec restricts `attachShadow()` to a specific element list — `<div>`, `<span>`, `<section>`, `<article>`, `<aside>`, `<header>`, `<footer>`, `<main>`, `<nav>`, `<p>`, `<blockquote>`, and custom elements with a hyphenated name. `<table>`, `<tr>`, `<td>`, `<form>`, `<input>`, `<button>`, `<select>`, list elements (`<ul>`, `<ol>`, `<li>`), `<iframe>`, and replaced elements (`<img>`, `<video>`, etc.) are not allowed. Use a `<div>`.
 - **Fonts are the one intentional global escape.** Web fonts inside shadow roots are unreliable across browsers (Safari's `@font-face` resolution from inside a shadow root has historically been broken). Templatical's font loader still appends `<link>` tags to `document.head` so font requests resolve at document level. This is the only side effect on the host page.
 
@@ -17662,7 +17715,7 @@ See the [theming guide](./theming) for the full token list and dark-mode handlin
 When you'd opt out:
 
 - Your host integration relies on light-DOM `document.querySelector` to reach into the editor (for testing harnesses, third-party widget wiring on custom blocks, etc.).
-- You need to support Firefox 80–100 or Safari 14–16.3 — the `adoptedStyleSheets` API is missing there.
+- You need to support Safari 15.4–16.3, which lacks `adoptedStyleSheets`. Light DOM still needs Chrome 97+, Edge 97+, and Firefox 104+.
 - Your container is locked to an element type that cannot host a shadow root (table cell, form field, etc.).
 
 ```ts
@@ -17778,7 +17831,7 @@ Same answer — anything in `document.head` (or `document.body` `<style>` tags) 
 
 Source: https://docs.templatical.com/guide/styling
 
-Every block in Templatical carries a `styles` property for layout and appearance, plus `visibility` for per-viewport control.
+Every block in Templatical carries a `styles` property for layout and appearance, plus `visibility` and `mobile` for per-viewport control.
 
 ## BlockStyles
 
@@ -17862,6 +17915,51 @@ block.visibility = {
 ```
 
 This is useful for showing different content at different screen sizes -- for example, a detailed table on desktop and a simplified list on mobile.
+
+## Mobile overrides {#mobile-overrides}
+
+`block.mobile` replaces a block's padding, font size or alignment on screens up to `MOBILE_BREAKPOINT_PX` (480px) wide. Desktop keeps the block's own values, and a field left out keeps them on phones too.
+
+```ts
+interface MobileOverrides {
+  padding?: SpacingValue; // replaces styles.padding
+  fontSize?: number; // px, every run of text in the block
+  textAlign?: "left" | "center" | "right"; // replaces textAlign or align
+}
+```
+
+```ts
+import { createTitleBlock } from "@templatical/types";
+
+// A heading that is smaller, tighter and centred on phones
+const heading = createTitleBlock({
+  content: "<p>Spring sale</p>",
+  mobile: {
+    fontSize: 26,
+    padding: { top: 8, right: 16, bottom: 8, left: 16 },
+    textAlign: "center",
+  },
+});
+```
+
+Which block types take which field is `MOBILE_OVERRIDE_FIELDS` in `@templatical/types`:
+
+| Field | Block types |
+|---|---|
+| `padding` | title, paragraph, button, menu, table, image, social, video, section, divider, html, countdown, custom |
+| `fontSize` | title, paragraph, button, menu, table |
+| `textAlign` | title, paragraph, button, menu, table, image, social, video |
+
+- **Font size covers every run of text.** On a title or paragraph it also replaces sizes set inline in the rich text, so a paragraph that mixes sizes renders all of it at the mobile size on phones. A run whose inline `font-size` is marked `!important` keeps its own size, because an inline `!important` declaration beats the `@media` rule.
+- **One value for every language.** `mobile` is shared by all languages of a template; a language layer can't override it (`invalid_operation` from the operations engine, an error from `template-tools validate`).
+- **In the editor.** The properties panel has a Mobile section that edits `mobile`: padding, font size and alignment, whichever the block type takes. The rest of the panel edits the block's own values in both viewports, and the Mobile viewport shows the result. A field with a mobile value shows a Mobile marker and a reset button that removes it. An unset field shows the desktop padding, or is empty for font size and alignment. A section shown as a hero has no mobile padding field, and a block hidden on mobile has no Mobile section.
+  Hosts without a phone viewport can [hide the Mobile section](/api/editor#mobile-overrides).
+- **What is ignored.** A field the block type doesn't take, an unusable value (a `fontSize` that isn't a finite number above 0, a `textAlign` other than `left`, `center` or `right`, a `padding` without four finite numbers), the padding of a section shown as a hero, and every override on a block hidden on mobile. The renderer leaves them out, and the `structure` linter reports them as [`structure.mobile-override-ignored`](/quality/structure/rule-catalog#mobile-overrides), one warning per block naming the fields that share the first reason it finds (fix those and lint again to see the rest). It doesn't report a block hidden on mobile.
+- **Where it doesn't apply.** The renderer writes the overrides as `@media` rules with `!important`. A client that ignores `@media` (Outlook on Windows) or strips `<style>` (Gmail with a non-Google account) shows the desktop values. A mobile padding doesn't change whether an image fills the phone's column: that is decided from the desktop padding.
+
+### Check it
+
+Render the template with `renderToMjml`, compile it, and open the HTML in a browser window 375px wide: each block that renders an element and has at least one override that applies (see what is ignored above) carries a `tpl-m-*` class, and its values apply at 480px and below and not above. A countdown with no image URL and an empty custom block render no element, so they carry none. `template-tools validate` reports a value the schema rejects (a `fontSize` of 0 or less, a `textAlign` other than `left`, `center` or `right`, a `padding` missing a side) as a schema error, and the other ignored overrides as `structure.mobile-override-ignored` warnings.
 
 ## Template-level settings
 
@@ -19932,6 +20030,12 @@ The rules `lintStructure` ships. Each rule lives in `packages/quality/src/struct
 | `structure.empty-column` | warning | — | A multi-column section has at least one column with no blocks. Renders awkwardly (uneven gaps, collapsed columns on mobile) and almost always means the author intended fewer columns. No auto-fix because the right answer (merge into a sibling vs. drop the section vs. change the `columns` layout) depends on intent. |
 | `structure.hero-not-applied` | warning | — | A section has `hero` set but renders as a regular section: it has more than one column, no background image, or `height: "image"` without the image's size (a merge-tag URL, or an image added outside the editor). The message names which. Switch to one column, add the image, set a fixed height, or give the image its `naturalWidth` and `naturalHeight`. |
 | `structure.column-widths-ignored` | warning | — | A section's `columnWidths` is ignored and the layout's split renders. `count`: the list length differs from the column count. `value`: a share is not a finite number above 0. The message names which. Give one positive number per column, or remove the widths. |
+
+## Mobile overrides {#mobile-overrides}
+
+| Rule | Default severity | Auto-fix | What it checks |
+|---|---|---|---|
+| `structure.mobile-override-ignored` | warning | — | A block's [`mobile`](/guide/styling#mobile-overrides) sets a field phones never see. `type`: the block type doesn't take it (see `MOBILE_OVERRIDE_FIELDS`). `value`: the value is unusable (a `fontSize` that isn't a finite number above 0, a `textAlign` other than `left`, `center` or `right`, a `padding` whose `top`, `right`, `bottom` and `left` aren't all finite numbers). `hero`: a hero section's padding, which keeps its desktop value because it sizes the hero. One warning per block names the fields that share the first reason found; the rest show once those are fixed. A block hidden on mobile is not reported. |
 
 ## Email client compatibility
 

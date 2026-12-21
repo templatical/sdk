@@ -310,6 +310,7 @@ interface BaseBlock {
     // (undocumented)
     id: string;
     l10n?: Record<string, BlockLocaleLayer>;
+    mobile?: MobileOverrides;
     // (undocumented)
     styles: BlockStyles;
     // (undocumented)
@@ -785,6 +786,7 @@ export interface CustomBlockDefinition {
     icon?: string;
     // (undocumented)
     name: string;
+    placeholderTemplate?: string;
     stylesheet?: string;
     // (undocumented)
     template: string;
@@ -1409,6 +1411,13 @@ export interface MergeTagsConfig {
 }
 
 // @public
+interface MobileOverrides {
+    fontSize?: number;
+    padding?: SpacingValue;
+    textAlign?: "left" | "center" | "right";
+}
+
+// @public
 interface MoveBlockOperation {
     // (undocumented)
     after: string | null;
@@ -1948,6 +1957,7 @@ export interface TemplaticalEditorConfig {
     media?: MediaProvider_2;
     // (undocumented)
     mergeTags?: MergeTagsConfig;
+    mobileOverrides?: boolean;
     // (undocumented)
     onChange?: (content: TemplateContent) => void;
     onDirtyChange?: (isDirty: boolean) => void;
