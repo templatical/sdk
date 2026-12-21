@@ -222,8 +222,11 @@ import type { TemplateContent } from '@templatical/types';
 export function renderWithCountdownPlaceholder(content: TemplateContent) {
   return renderToMjml(content, {
     blockRenderers: {
-      countdown: (_block, context) =>
-        renderBlock(createSpacerBlock({ height: 24 }), context),
+      countdown: (block, context) =>
+        renderBlock(
+          createSpacerBlock({ height: 24, visibility: block.visibility }),
+          context,
+        ),
     },
   });
 }
