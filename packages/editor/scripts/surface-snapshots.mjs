@@ -33,7 +33,7 @@ export function themeTokens(css) {
   const names = new Set();
   for (const match of css
     .replaceAll(/\/\*[\s\S]*?\*\//g, "")
-    .matchAll(/var\(\s*(--tpl-user-[a-z0-9-]*[a-z0-9])\b/g))
+    .matchAll(/var\(\s*(--tpl-user-[\w-]+)/g))
     names.add(match[1]);
   return [...names].sort();
 }
@@ -147,8 +147,11 @@ const CLI_CASES = [
   { name: "list", args: ["list"] },
 ];
 
-// custom-block fetch needs a network request. live stop/reload without a
-// server report an error on stderr and leave stdout empty, even with --json.
+// Not covered: custom-block fetch needs a network request. live stop/reload
+// without a server report an error on stderr and leave stdout empty, even
+// with --json. live itself (its readiness line with url and workingFile, and
+// the alreadyRunning reply) starts a long-running server, so its JSON is held
+// by template-tools' tests/cli-live-control.test.ts, not by this snapshot.
 // Commands that write to --out likewise have no JSON result (apart from
 // strings export, which emits a separate summary).
 
@@ -337,7 +340,7 @@ export async function run({
     console.error(
       `A public surface changed: ${stale.join(", ")}.\n` +
         "If the change is intended, run `pnpm run api:update` and commit the files. " +
-        "A removed or changed entry is a breaking change and needs a major changeset.",
+        "A removed token, rule or field, a changed field type or exit code, or a raised rule severity is breaking and needs a major changeset; an addition or a lowered severity is not.",
     );
     return false;
   }

@@ -156,6 +156,7 @@ describe("CI runs the check", () => {
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toContain("Checked 1 API reports.");
     expect(result.stdout).toContain("Skipped surface snapshots (--filter).");
+    expect(result.stdout).not.toContain("Checked the surface snapshots.");
   });
 
   it("runs api:check in the build job, after the build", () => {

@@ -55,6 +55,14 @@ describe("themeTokens", () => {
   });
 });
 
+it("reads the full name of any valid custom property", () => {
+  expect(
+    themeTokens(
+      ".a { color: var(--tpl-user-Foo); x: var(--tpl-user-foo_bar); y: var(--tpl-user-a-); }",
+    ),
+  ).toEqual(["--tpl-user-Foo", "--tpl-user-a-", "--tpl-user-foo_bar"]);
+});
+
 describe("jsonShape", () => {
   it("records each path with its type, merging array elements", () => {
     expect(
