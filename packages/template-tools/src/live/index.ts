@@ -47,7 +47,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 //
 // Kept in step automatically by scripts/sync-pins.mjs at release time.
 // tests/cdn-pin.test.ts is the safety net that fails CI if it ever drifts.
-export const EDITOR_VERSION = "0.67.5";
+// Typed `string`, not the literal, so the public API report stays the same
+// across releases (sync-pins rewrites the value on every version bump).
+export const EDITOR_VERSION: string = "0.67.5";
 
 export const DEFAULT_PORT = 4747;
 export const WORKING_DIR = ".templatical";

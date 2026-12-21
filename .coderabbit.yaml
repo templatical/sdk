@@ -144,6 +144,12 @@ reviews:
         - Block drags use the page object's `dragBlockByGrip` and palette helpers. Playwright's `dragTo` cannot drive the fallback-mode Sortables.
         - A page-object method that changes state waits for the resulting state before it returns.
 
+    - path: "packages/*/etc/*.api.md"
+      instructions: |
+        - These are API Extractor reports of each package's public types, regenerated with `pnpm run api:update`; never review them as hand-written code.
+        - Read the diff as the PR's public API change. An added line is a new API. A removed or changed line (a renamed export, a narrowed type, a newly required field or parameter) is breaking: the PR needs a changeset that starts `Breaking changes:` and names the replacement, bumping `major` on the `v1` branch and from 1.0, `minor` on `main` before 1.0.
+        - A report change with no source change in the PR, or a source change to a public type with no report change, means the reports were not regenerated.
+
     - path: ".changeset/*.md"
       instructions: |
         - Bump levels are honest: `patch` for fixes, `minor` for features and for any breaking change before 1.0. A PR into the `v1` branch is part of the 1.0 release: its breaking changes bump `major`.

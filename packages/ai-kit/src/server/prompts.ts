@@ -27,10 +27,10 @@ import { flattenMergeTags } from "./merge-tags";
  * and the content schema (`schema/template-content.schema.json`), joined as
  * below. Static, so a provider can cache it with the tool definition.
  */
-export const editingInstructions = `${EDITING_RULES}\n\n# Operations\n\n${OPERATIONS_GUIDE}\n\n# Template content schema\n\n${TEMPLATE_CONTENT_SCHEMA}`;
+export const editingInstructions: string = `${EDITING_RULES}\n\n# Operations\n\n${OPERATIONS_GUIDE}\n\n# Template content schema\n\n${TEMPLATE_CONTENT_SCHEMA}`;
 
 /** The rewrite system prompt (`prompts/rewrite.md`). */
-export const rewriteInstructions = REWRITE_INSTRUCTIONS;
+export const rewriteInstructions: string = REWRITE_INSTRUCTIONS;
 /** What each rewrite preset asks for (`prompts/rewrite-presets.json`). */
 export const REWRITE_PRESET_INSTRUCTIONS: Readonly<
   Record<AiRewritePreset, string>

@@ -67,7 +67,13 @@ export async function buildAssetsModule() {
     lines.push(`export const ${name} = ${JSON.stringify(value)};`, "");
   }
   lines.push(
-    `export const FIX_RULE_GUIDANCE = ${JSON.stringify(json("prompts/fix-rules.json"))} as const;`,
+    // The keys are a union and the values plain strings, so a wording change
+    // in a prompt is not a change to ai-kit's public types.
+    `export type FixRuleId = ${Object.keys(json("prompts/fix-rules.json"))
+      .map((id) => JSON.stringify(id))
+      .join(" | ")};`,
+    "",
+    `export const FIX_RULE_GUIDANCE: Readonly<Record<FixRuleId, string>> = ${JSON.stringify(json("prompts/fix-rules.json"))};`,
     "",
     `export const REWRITE_PRESETS = ${JSON.stringify(json("prompts/rewrite-presets.json"))} as const;`,
     "",
