@@ -44,13 +44,17 @@ type PrefixedCompatFeatures = {
  * `<id>.<variant>` when the rule has `messageVariants`. Compatibility's
  * nested `hand` and `features` are flattened onto those ids.
  */
-type QualityMessages = MessageMap &
+export type QualityMessages = MessageMap &
   StructureMessageMap &
   LinkMessageMap &
   DeliverabilityMessageMap &
   LocalizationMessageMap &
-  CompatHand &
-  PrefixedCompatFeatures;
+  CompatibilityMessageMap["hand"] & {
+    [
+      Slug in keyof CompatibilityMessageMap["features"] &
+        string as `compat.${Slug}`
+    ]: CompatibilityMessageMap["features"][Slug];
+  };
 
 function compatibilityRuleMessages(
   map: CompatibilityMessageMap,

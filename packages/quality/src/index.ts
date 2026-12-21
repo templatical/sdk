@@ -23,9 +23,16 @@ export {
 } from "./accessibility/dictionaries";
 export type { Dictionary } from "./accessibility/dictionaries";
 export { SUPPORTED_MESSAGE_LOCALES } from "./accessibility/messages";
+export type { MessageMap } from "./accessibility/messages";
 export { SUPPORTED_STRUCTURE_MESSAGE_LOCALES } from "./structure/messages";
+export type { StructureMessageMap } from "./structure/messages";
 export { SUPPORTED_LINK_MESSAGE_LOCALES } from "./links/messages";
+export type { LinkMessageMap } from "./links/messages";
+export type { CompatibilityMessageMap } from "./compatibility/messages";
+export type { DeliverabilityMessageMap } from "./deliverability/messages";
+export type { LocalizationMessageMap } from "./localization/messages";
 export { formatIssueMessage, getMessages } from "./format-issue";
+export type { QualityMessages } from "./format-issue";
 export { isLintFullyDisabled } from "./util";
 export type {
   AccessibilityLintOptions,

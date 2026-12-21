@@ -36,12 +36,6 @@ export interface ClientSupport {
 }
 
 // @public (undocumented)
-type CompatFeatures = CompatibilityMessageMap["features"];
-
-// @public (undocumented)
-type CompatHand = CompatibilityMessageMap["hand"];
-
-// @public (undocumented)
 export interface CompatibilityLintOptions {
     // (undocumented)
     rules?: RuleOverrides;
@@ -50,7 +44,7 @@ export interface CompatibilityLintOptions {
 }
 
 // @public (undocumented)
-type CompatibilityMessageMap = typeof en_7;
+export type CompatibilityMessageMap = typeof en_5;
 
 // @public (undocumented)
 export interface CompatibilityThresholds {
@@ -80,7 +74,7 @@ export interface DeliverabilityLintOptions {
 }
 
 // @public (undocumented)
-type DeliverabilityMessageMap = typeof en_5;
+export type DeliverabilityMessageMap = typeof en_6;
 
 // @public (undocumented)
 export interface DeliverabilityThresholds {
@@ -291,42 +285,6 @@ const en_4: {
 
 // @public (undocumented)
 const en_5: {
-    "deliverability.link-text-domain-mismatch": {
-        message: string;
-        suggestion: string;
-    };
-    "deliverability.url-shortener": {
-        message: string;
-        suggestion: string;
-    };
-    "deliverability.ip-address-url": {
-        message: string;
-        suggestion: string;
-    };
-    "deliverability.low-text": {
-        message: PluralString;
-        suggestion: string;
-    };
-};
-
-// @public (undocumented)
-const en_6: {
-    "localization.untranslated": {
-        message: string;
-        suggestion: string;
-    };
-    "localization.stale": {
-        message: string;
-        suggestion: string;
-    };
-    "localization.merge-tags-differ": {
-        message: string;
-        suggestion: string;
-    };
-};
-
-// @public (undocumented)
-const en_7: {
     templates: {
         unsupported: string;
         partial: string;
@@ -419,6 +377,42 @@ const en_7: {
     };
 };
 
+// @public (undocumented)
+const en_6: {
+    "deliverability.link-text-domain-mismatch": {
+        message: string;
+        suggestion: string;
+    };
+    "deliverability.url-shortener": {
+        message: string;
+        suggestion: string;
+    };
+    "deliverability.ip-address-url": {
+        message: string;
+        suggestion: string;
+    };
+    "deliverability.low-text": {
+        message: PluralString;
+        suggestion: string;
+    };
+};
+
+// @public (undocumented)
+const en_7: {
+    "localization.untranslated": {
+        message: string;
+        suggestion: string;
+    };
+    "localization.stale": {
+        message: string;
+        suggestion: string;
+    };
+    "localization.merge-tags-differ": {
+        message: string;
+        suggestion: string;
+    };
+};
+
 // @public
 export function formatIssueMessage(ruleId: string, params?: Record<string, string | number>, locale?: string): {
     message: string;
@@ -448,7 +442,7 @@ export interface HtmlFragmentOptions {
 export function isLintFullyDisabled(options: LintOptions | undefined): boolean;
 
 // @public (undocumented)
-type LinkMessageMap = typeof en_4;
+export type LinkMessageMap = typeof en_4;
 
 // @public
 export interface LinksLintOptions {
@@ -558,18 +552,15 @@ export interface LocalizationLintOptions {
 }
 
 // @public (undocumented)
-type LocalizationMessageMap = typeof en_6;
+export type LocalizationMessageMap = typeof en_7;
 
 // @public (undocumented)
-type MessageMap = typeof en_2;
+export type MessageMap = typeof en_2;
 
 // @public
-type PrefixedCompatFeatures = {
-    [Slug in keyof CompatFeatures & string as `compat.${Slug}`]: CompatFeatures[Slug];
+export type QualityMessages = MessageMap & StructureMessageMap & LinkMessageMap & DeliverabilityMessageMap & LocalizationMessageMap & CompatibilityMessageMap["hand"] & {
+    [Slug in keyof CompatibilityMessageMap["features"] & string as `compat.${Slug}`]: CompatibilityMessageMap["features"][Slug];
 };
-
-// @public
-type QualityMessages = MessageMap & StructureMessageMap & LinkMessageMap & DeliverabilityMessageMap & LocalizationMessageMap & CompatHand & PrefixedCompatFeatures;
 
 // @public
 export type RuleOverrides = Record<string, Severity>;
@@ -584,7 +575,7 @@ export interface StructureLintOptions {
 }
 
 // @public (undocumented)
-type StructureMessageMap = typeof en_3;
+export type StructureMessageMap = typeof en_3;
 
 // @public (undocumented)
 export const SUPPORTED_DELIVERABILITY_MESSAGE_LOCALES: string[];
