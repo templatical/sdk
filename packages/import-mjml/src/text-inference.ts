@@ -142,7 +142,13 @@ function titleOwn(
   const stated = local?.trim().toLowerCase() === "inherit" ? undefined : local;
   const normalizedLocal = stated ? normalize(stated) : "";
   const normalizedAmbient = normalize(ambient);
-  if (normalizedLocal && normalizedLocal !== normalizedAmbient) {
+  // The heading's own declaration is what shows, so it wins over a wrapper
+  // attribute; with no wrapper attribute it only counts when it differs from
+  // the document default.
+  if (
+    normalizedLocal &&
+    (normalizedLocal !== normalizedAmbient || elementValue !== undefined)
+  ) {
     return normalizedLocal;
   }
   if (elementValue === undefined) return "";
