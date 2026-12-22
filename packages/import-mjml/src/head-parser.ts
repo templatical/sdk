@@ -54,11 +54,23 @@ interface AnchorRule {
 }
 
 /**
- * Read the `a { … }` declarations out of the concatenated `mj-style` blocks.
+ * The document's `a { … }` rule: `settings.linkColor` and `settings.linkUnderline`.
  *
- * This is the reverse of how the renderer emits `settings.linkColor` and
- * `settings.linkUnderline` — as a global anchor rule — so a template that
- * round-trips keeps both. A stylesheet with no anchor rule leaves both unset.
+ * This is the reverse of how the renderer emits those settings — as a global
+ * anchor rule — so a template that round-trips keeps both. A stylesheet with
+ * no anchor rule leaves both unset.
+ */
+export function readHeadAnchor($: CheerioAPI): AnchorRule {
+  const styleCss = findByTag($, "mj-style")
+    .toArray()
+    .map((el) => $(el).text())
+    .join("\n");
+  return readAnchorRule(styleCss);
+}
+
+/**
+ * Read the `a { … }` declarations out of the concatenated `mj-style` blocks.
+ * A stylesheet with no anchor rule leaves both unset.
  */
 function readAnchorRule(css: string): AnchorRule {
   const rule: AnchorRule = {};
@@ -170,17 +182,12 @@ export function extractSettings(
 
   const previewText = findByTag($, "mj-preview").first().text().trim();
 
-  // Every <mj-style> block in the document is pooled into one stylesheet before
-  // the anchor rule is read, so a bare `a { … }` rule in any of them contributes.
-  // Against the renderer's own output that is unambiguous: every other rule it
-  // emits is scoped under a class (`.tpl-rich-text-8 p`, `.tpl-button-full a`),
-  // so the one bare `a { … }` rule present is the document-level rule this
-  // function reads back.
-  const styleCss = findByTag($, "mj-style")
-    .toArray()
-    .map((el) => $(el).text())
-    .join("\n");
-  const anchor = readAnchorRule(styleCss);
+  // Every <mj-style> block is pooled before the anchor rule is read, so a bare
+  // `a { … }` rule in any of them contributes. Against the renderer's own
+  // output that is unambiguous: every other rule it emits is scoped under a
+  // class (`.tpl-rich-text-8 p`, `.tpl-button-full a`), so the one bare
+  // `a { … }` rule present is the document-level rule this function reads back.
+  const anchor = readHeadAnchor($);
 
   const locale = defaultLanguage(
     $root.attr("lang")?.trim(),

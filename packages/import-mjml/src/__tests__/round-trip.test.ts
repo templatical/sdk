@@ -978,6 +978,190 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
     expect(withBreak?.content).toBe("<p>Line one<br>Line two</p>");
   });
+
+  it("imports renderer-derived heading and link styles as inheritance (#1608)", async () => {
+    const original: TemplateContent = {
+      settings: {
+        width: 600,
+        backgroundColor: "#ffffff",
+        textColor: "#202224",
+        linkUnderline: true,
+        fontFamily: "Arial",
+        locale: "en",
+      },
+      blocks: [
+        createSectionBlock({
+          columns: "1",
+          children: [
+            [
+              createTitleBlock({
+                content: '<a href="https://example.com/title">Launch</a>',
+                level: 1,
+                color: "#ff3549",
+                fontFamily: "Times New Roman",
+              }),
+              createMenuBlock({
+                items: [
+                  {
+                    id: "home",
+                    text: "Home",
+                    url: "https://example.com/",
+                    openInNewTab: false,
+                    bold: false,
+                    underline: false,
+                  },
+                  {
+                    id: "shop",
+                    text: "Shop",
+                    url: "https://example.com/shop",
+                    openInNewTab: false,
+                    bold: false,
+                    underline: false,
+                  },
+                ],
+              }),
+              createParagraphBlock({
+                content:
+                  '<p><span style="color:#00aa00"><a href="https://example.com/green">Green</a></span></p>',
+              }),
+            ],
+          ],
+        }),
+      ],
+    };
+
+    const mjml = await renderToMjml(original);
+    const { content, report } = convertMjmlTemplate(mjml);
+    const section = content.blocks[0] as SectionBlock;
+    const title = section.children[0][0];
+    const menu = section.children[0][1] as MenuBlock;
+    const paragraph = section.children[0][2] as ParagraphBlock;
+
+    expect(normalize(content)).toEqual(normalize(original));
+    expect(title).toMatchObject({
+      type: "title",
+      color: "#ff3549",
+      fontFamily: "Times New Roman",
+      content: '<a href="https://example.com/title">Launch</a>',
+    });
+    expect(menu.items.map((item) => "color" in item)).toEqual([false, false]);
+    expect(paragraph.content).toBe(
+      '<p><span style="color:#00aa00"><a href="https://example.com/green">Green</a></span></p>',
+    );
+    expect(report.entries.every((entry) => entry.status === "converted")).toBe(
+      true,
+    );
+    expect(report.summary.approximated).toBe(0);
+  });
+
+  it("keeps a title colour that equals the document text colour (#1608)", async () => {
+    const original: TemplateContent = {
+      settings: {
+        width: 600,
+        backgroundColor: "#ffffff",
+        textColor: "#202224",
+        linkUnderline: true,
+        fontFamily: "Arial",
+        locale: "en",
+      },
+      blocks: [
+        createSectionBlock({
+          columns: "1",
+          children: [
+            [
+              createTitleBlock({
+                content: "Owned colour",
+                level: 1,
+                color: "#202224",
+              }),
+            ],
+          ],
+        }),
+      ],
+    };
+
+    const mjml = await renderToMjml(original);
+    const { content, report } = convertMjmlTemplate(mjml);
+    const title = (content.blocks[0] as SectionBlock).children[0][0];
+
+    expect(normalize(content)).toEqual(normalize(original));
+    expect(title).toMatchObject({ type: "title", color: "#202224" });
+    expect(title).not.toHaveProperty("fontFamily");
+    expect(report.summary.approximated).toBe(0);
+  });
+
+  it("keeps a title font that equals the document font (#1608)", async () => {
+    const original: TemplateContent = {
+      settings: {
+        width: 600,
+        backgroundColor: "#ffffff",
+        textColor: "#202224",
+        linkUnderline: true,
+        fontFamily: "Arial",
+        locale: "en",
+      },
+      blocks: [
+        createSectionBlock({
+          columns: "1",
+          children: [
+            [
+              createTitleBlock({
+                content: "Owned font",
+                level: 1,
+                fontFamily: "Arial",
+              }),
+            ],
+          ],
+        }),
+      ],
+    };
+
+    const mjml = await renderToMjml(original);
+    const { content, report } = convertMjmlTemplate(mjml);
+    const title = (content.blocks[0] as SectionBlock).children[0][0];
+
+    expect(normalize(content)).toEqual(normalize(original));
+    expect(title).toMatchObject({ type: "title", fontFamily: "Arial" });
+    expect(title).not.toHaveProperty("color");
+    expect(report.summary.approximated).toBe(0);
+  });
+
+  it("drops a link colour copied from an ancestor colour marked important (#1608)", async () => {
+    const original: TemplateContent = {
+      settings: {
+        width: 600,
+        backgroundColor: "#ffffff",
+        textColor: "#202224",
+        linkUnderline: true,
+        fontFamily: "Arial",
+        locale: "en",
+      },
+      blocks: [
+        createSectionBlock({
+          columns: "1",
+          children: [
+            [
+              createParagraphBlock({
+                content:
+                  '<p><span style="color:#ff3549 !important"><a href="https://example.com">Go</a></span></p>',
+              }),
+            ],
+          ],
+        }),
+      ],
+    };
+
+    const mjml = await renderToMjml(original);
+    const { content, report } = convertMjmlTemplate(mjml);
+    const paragraph = (content.blocks[0] as SectionBlock)
+      .children[0][0] as ParagraphBlock;
+
+    expect(paragraph.content).toBe(
+      '<p><span style="color:#ff3549 !important"><a href="https://example.com">Go</a></span></p>',
+    );
+    expect(normalize(content)).toEqual(normalize(original));
+    expect(report.summary.approximated).toBe(0);
+  });
 });
 
 /**
