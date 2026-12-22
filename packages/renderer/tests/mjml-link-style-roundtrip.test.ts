@@ -546,6 +546,21 @@ describe("document link styling — round-trip through MJML compiler", () => {
     );
   });
 
+  it.each([
+    ["'Ma\\'am; Display', Arial, sans-serif", true],
+    ["Ma\\;am, Arial, sans-serif", true],
+    ["'Ma\\'am', Arial; color: red", false],
+  ])("reads CSS escapes in the heading font stack %s", async (stack, kept) => {
+    const content = makeContent([
+      createTitleBlock({ content: "Sale", level: 2 }),
+    ]);
+    content.settings.fontFamily = stack;
+    const style = /<h2 style="([^"]*)"/.exec(await renderToMjml(content))?.[1];
+
+    expect(style?.includes("font-family")).toBe(kept);
+    expect(style).not.toContain("color: red");
+  });
+
   it("copies no font stack that would add another declaration to a heading", async () => {
     const content = makeContent([
       createTitleBlock({ content: "Sale", level: 2 }),

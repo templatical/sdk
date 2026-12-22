@@ -176,8 +176,14 @@ function cappedFontStack(stack: string | undefined): string | undefined {
  */
 function endsDeclaration(stack: string): boolean {
   let quote: string | null = null;
+  let escaped = false;
   for (const char of stack) {
-    if (quote) {
+    // A backslash escapes the next character: it neither ends a quote nor a declaration.
+    if (escaped) {
+      escaped = false;
+    } else if (char === "\\") {
+      escaped = true;
+    } else if (quote) {
       if (char === quote) quote = null;
     } else if (char === '"' || char === "'") {
       quote = char;
