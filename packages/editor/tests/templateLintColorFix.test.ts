@@ -7,6 +7,7 @@ import {
   createSectionBlock,
   createTitleBlock,
   createWrapperBlock,
+  sourceHash,
   type ButtonBlock,
 } from "@templatical/types";
 import { lintStructure } from "@templatical/quality";
@@ -53,6 +54,62 @@ describe("colour lint fixes", () => {
       "red",
     );
     expect((content.value.blocks[0] as ButtonBlock).textColor).toBe("#ffffff");
+    lint.destroy();
+  });
+
+  it("hands a fix the block in the language being edited", async () => {
+    const content = ref(createDefaultTemplateContent());
+    content.value.settings.locales = ["de"];
+    content.value.blocks = [
+      {
+        id: "m1",
+        type: "menu",
+        items: [
+          { id: "i1", text: "Shop", url: "https://example.com", color: "red" },
+        ],
+        styles: {},
+        l10n: {
+          de: {
+            text: {
+              "items.i1.text": {
+                value: "Laden",
+                sourceHash: sourceHash("Shop"),
+              },
+            },
+          },
+        },
+      } as never,
+    ];
+    const patches: unknown[] = [];
+    const lint = useTemplateLint({
+      content,
+      options: { contentLocale: "de" },
+      updateBlock: (_id, patch) => patches.push(patch),
+      updateSettings: () => undefined,
+      removeBlock: () => undefined,
+      debounce: 0,
+    });
+    for (let i = 0; i < 200 && !lint.ready.value; i++)
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    const issue = lint.issues.value.find(
+      (candidate) =>
+        candidate.ruleId === "structure.color-non-canonical" &&
+        candidate.blockId === "m1",
+    );
+    expect(issue?.fix?.fieldPath).toBe("items.0.color");
+    lint.applyFix(issue!);
+    expect(patches).toEqual([
+      {
+        items: [
+          {
+            id: "i1",
+            text: "Laden",
+            url: "https://example.com",
+            color: "#ff0000",
+          },
+        ],
+      },
+    ]);
     lint.destroy();
   });
 

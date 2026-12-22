@@ -9,7 +9,12 @@ import type {
   TemplateContent,
   TemplateSettings,
 } from "@templatical/types";
-import { isSection, isWrapper } from "@templatical/types";
+import {
+  defaultLocaleOf,
+  isSection,
+  isWrapper,
+  resolveLocale,
+} from "@templatical/types";
 // Type-only import — runtime is dynamically loaded.
 import type {
   LintIssue,
@@ -184,8 +189,15 @@ export function useTemplateLint(
       issue = fresh;
     }
     issue.fix!.apply({
+      // The block as the linted language shows it, so a whole-field fix
+      // carries that language's text rather than the default language's.
       getBlock: (blockId) => {
-        const pending = [...opts.content.value.blocks];
+        const content = opts.content.value;
+        const view = resolveLocale(
+          content,
+          opts.options.contentLocale ?? defaultLocaleOf(content),
+        );
+        const pending = [...view.blocks];
         while (pending.length > 0) {
           const block = pending.pop()!;
           if (block.id === blockId) return block;
