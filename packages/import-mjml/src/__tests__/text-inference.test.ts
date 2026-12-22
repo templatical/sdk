@@ -401,14 +401,24 @@ describe("title inference", () => {
     expect(block.fontFamily).toBe("Georgia");
   });
 
-  it("keeps a heading color from mj-all when settings use the text default", () => {
+  it("inherits a heading color supplied by mj-all settings", () => {
     const { result } = convertWithHead(
       '<mj-attributes><mj-all color="#ff0000" /></mj-attributes>',
       '<h2 style="color:#ff0000">Sale</h2>',
     );
     const block = result.block as TitleBlock;
 
-    expect(block.color).toBe("#ff0000");
+    expect("color" in block).toBe(false);
+  });
+
+  it("keeps a heading color that differs from the mj-all settings colour", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-all color="#ff0000" /></mj-attributes>',
+      '<h2 style="color:#00aa00">Sale</h2>',
+    );
+    const block = result.block as TitleBlock;
+
+    expect(block.color).toBe("#00aa00");
   });
 
   it("inherits a heading font supplied by mj-all settings", () => {

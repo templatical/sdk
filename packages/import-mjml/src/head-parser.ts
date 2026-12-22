@@ -156,6 +156,7 @@ export function readDocumentTextDefaults(
   return {
     textColor:
       parseColor(cascade.byTag["mj-text"]?.color) ||
+      parseColor(cascade.all.color) ||
       REQUIRED_TEMPLATE_DEFAULTS.textColor,
     fontFamily:
       fontFromCascade ||
