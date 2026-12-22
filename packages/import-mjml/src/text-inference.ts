@@ -39,7 +39,7 @@ import {
   type ConvertContext,
   type Converted,
 } from "./block-base";
-import { readHeadAnchor } from "./head-parser";
+import { readDocumentTextDefaults, readHeadAnchor } from "./head-parser";
 import { stripOutlookLineHeight } from "./outlook-line-height";
 import { CELL_MARKUP_DROPPED_NOTE, tableCellText } from "./table-cell";
 
@@ -98,6 +98,7 @@ interface DocumentTextLink {
   color: string;
   underline: boolean;
   textColor: string;
+  fontFamily: string;
 }
 
 const documentTextLinkCache = new WeakMap<ConvertContext, DocumentTextLink>();
@@ -107,24 +108,13 @@ function documentTextLink(ctx: ConvertContext): DocumentTextLink {
   if (cached) return cached;
   const anchor = readHeadAnchor(ctx.$);
   const link: DocumentTextLink = {
+    ...readDocumentTextDefaults(ctx.$, ctx.cascade),
     color: anchor.color ?? "",
     underline:
       anchor.underline ?? DEFAULT_TEMPLATE_DEFAULTS.linkUnderline ?? true,
-    textColor:
-      parseColor(ctx.cascade.byTag["mj-text"]?.color) ||
-      DEFAULT_TEMPLATE_DEFAULTS.textColor ||
-      "#1a1a1a",
   };
   documentTextLinkCache.set(ctx, link);
   return link;
-}
-
-/** The `<mj-attributes>` value that reaches an `mj-text` before its own attributes. */
-function cascadeAttr(
-  cascade: AttributeCascade,
-  key: string,
-): string | undefined {
-  return cascade.byTag["mj-text"]?.[key] ?? cascade.all[key];
 }
 
 /**
@@ -138,8 +128,8 @@ interface StatedTextAttrs {
 
 /**
  * A heading's local colour or font is the title's own when it differs from
- * the cascade value reaching this `mj-text`. An explicit attribute on the
- * `mj-text` is the block's own even when it equals that cascade: the renderer
+ * the imported document setting. An explicit attribute on the
+ * `mj-text` is the block's own even when it equals that setting: the renderer
  * writes the attribute only for a value the block sets. The same heading
  * value with no attribute is inherited and stays off the block.
  */
@@ -484,14 +474,13 @@ function convertTitle(
   ctx: ConvertContext,
   elementAttrs: StatedTextAttrs,
 ): Converted {
-  const cascade = ctx.cascade;
   const doc = documentTextLink(ctx);
   const $inner = parseInner(html);
   const $heading = $inner("body").children().first();
   const level = Math.min(sourceLevel, 4) as HeadingLevel;
   // The heading's colour and font are the renderer's copy of the document
-  // default unless they differ from that cascade. An attribute on this
-  // mj-text is the block's own value even when it repeats the cascade.
+  // default unless they differ from the imported settings. An attribute on
+  // this mj-text is the block's own value even when it repeats a setting.
   const localColor = $heading.css("color");
   const localAlign = $heading.css("text-align");
   const localFont = $heading.css("font-family");
@@ -500,13 +489,13 @@ function convertTitle(
   const color = titleOwn(
     localColor,
     elementAttrs.color,
-    cascadeAttr(cascade, "color"),
+    doc.textColor,
     parseColor,
   );
   const fontFamily = titleOwn(
     localFont,
     elementAttrs.fontFamily,
-    cascadeAttr(cascade, "font-family"),
+    doc.fontFamily,
     (value) => canonicalFontStack(value),
   );
   const textAlign = parseAlignment(
