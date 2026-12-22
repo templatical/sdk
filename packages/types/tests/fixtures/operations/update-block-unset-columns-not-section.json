@@ -1,6 +1,7 @@
 {
   "name": "unsetting columns is only refused on a section",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "t1",
@@ -50,6 +51,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "t1",
