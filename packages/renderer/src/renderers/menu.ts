@@ -38,8 +38,7 @@ export function renderMenu(block: MenuBlock, context: RenderContext): string {
   const fontFamilyAttr = renderFontFamilyAttr(block.fontFamily, context);
   const align = escapeAttr(block.textAlign);
   const fontSize = block.fontSize;
-  // Emit the color only when set; otherwise the `mj-text` inherits the
-  // document `textColor` and the item anchors below inherit it in turn.
+  // The cell keeps the block color and item anchors carry their own color.
   const colorAttr = block.color
     ? `\n  color="${escapeCssValue(block.color)}"`
     : "";
@@ -64,7 +63,11 @@ function renderMenuItems(block: MenuBlock, context: RenderContext): string {
   const separator = escapeHtml(block.separator);
   const separatorColor = escapeCssValue(block.separatorColor);
   const spacing = escapeCssValue(String(block.spacing));
-  const linkColor = block.linkColor ?? block.color;
+  const linkColor =
+    block.linkColor ??
+    context.documentLink.color ??
+    block.color ??
+    context.documentText.color;
   const itemCount = items.length;
 
   // One item has no gap to lay out, so it keeps the plain inline markup.
@@ -133,12 +136,13 @@ function renderMenuItem(
 ): string {
   const text = escapeHtml(item.text);
   const url = escapeAttr(item.url);
-  // Item color, else the menu link color; when neither is set the anchor omits
-  // an explicit color and inherits the mj-text color (the document `textColor`).
+  // Item color wins over menu and document link defaults.
   const resolvedColor = item.color ?? linkColor;
   const target = item.openInNewTab ? ' target="_blank" rel="noopener"' : "";
 
-  const styles: string[] = ["text-decoration: none"];
+  const styles: string[] = [
+    `text-decoration: ${item.underline ? "underline" : "none"}`,
+  ];
 
   if (resolvedColor) {
     styles.unshift(`color: ${escapeCssValue(resolvedColor)}`);
@@ -146,10 +150,6 @@ function renderMenuItem(
 
   if (item.bold) {
     styles.push("font-weight: bold");
-  }
-
-  if (item.underline) {
-    styles.push("text-decoration: underline");
   }
 
   const styleAttr = styles.join("; ");

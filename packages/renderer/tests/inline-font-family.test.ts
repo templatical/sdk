@@ -362,7 +362,7 @@ describe("inline rich-text font fallbacks", () => {
       { customFonts },
     );
     expect(mjml).toContain(
-      `style="margin:0;font-size:inherit;color:inherit;line-height:inherit;font-weight:700;`,
+      `style="margin:0;font-size:28px;color:#1a1a1a;line-height:1.3;font-weight:700;`,
     );
     const compiled = await mjml2html(mjml);
     expect(compiled.errors).toEqual([]);
