@@ -20,6 +20,7 @@ import {
   decodeStyleReferences,
   inlineLinkStyles,
   inlineableColor,
+  MAX_INLINE_FONT_STACK_LENGTH,
   effectiveInlineFontFamily,
   resolveInlineFontFamilies,
   richTextGapClass,
@@ -88,10 +89,11 @@ export function renderTitle(block: TitleBlock, context: RenderContext): string {
   const tag = `h${safeLevel}`;
   const resolvedHeadingFamily =
     paragraphFontFamily ??
-    (block.fontFamily
-      ? context.resolveFontFamily(block.fontFamily)
-      : undefined) ??
-    context.documentText.fontFamily;
+    cappedFontStack(
+      (block.fontFamily
+        ? context.resolveFontFamily(block.fontFamily)
+        : undefined) ?? context.documentText.fontFamily,
+    );
   const headingFontFamily = resolvedHeadingFamily
     ? `;font-family: ${escapeAttr(resolvedHeadingFamily)}`
     : "";
@@ -154,4 +156,14 @@ function renderFontFamilyAttr(
   const resolved = context.resolveFontFamily(fontFamily);
 
   return ` font-family="${escapeFontFamily(resolved)}"`;
+}
+
+/**
+ * A block or document font stack copied onto the heading, or undefined when it
+ * is too long to repeat per heading; the cell still carries it.
+ */
+function cappedFontStack(stack: string | undefined): string | undefined {
+  return stack && stack.length <= MAX_INLINE_FONT_STACK_LENGTH
+    ? stack
+    : undefined;
 }

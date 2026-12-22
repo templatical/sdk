@@ -504,10 +504,17 @@ export const MAX_INLINE_LINK_COLOR_LENGTH = 128;
 
 /** `color` when it is short enough to copy onto many elements, else undefined. */
 export function inlineableColor(color: string | undefined): string | undefined {
-  return color && color.length <= MAX_INLINE_LINK_COLOR_LENGTH
-    ? color
+  const trimmed = color?.trim();
+  return trimmed && trimmed.length <= MAX_INLINE_LINK_COLOR_LENGTH
+    ? trimmed
     : undefined;
 }
+
+/**
+ * The longest font stack copied onto every heading, the BeeFree importer's
+ * limit for a stack. A longer one is left to the cell's font.
+ */
+export const MAX_INLINE_FONT_STACK_LENGTH = 256;
 
 /**
  * `[_, property, value]` for one declaration, split at its first colon with

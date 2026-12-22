@@ -499,6 +499,40 @@ describe("document link styling — round-trip through MJML compiler", () => {
     );
   });
 
+  it("keeps a valid menu link colour whose raw value has trailing whitespace", async () => {
+    const content = makeContent([
+      createMenuBlock({
+        linkColor: `#ff0000${" ".repeat(130)}`,
+        items: [
+          {
+            id: generateId(),
+            text: "One",
+            url: "/one",
+            openInNewTab: false,
+            bold: false,
+            underline: false,
+          },
+        ],
+      }),
+    ]);
+    content.settings.linkColor = "#0000ff";
+    const mjml = await renderToMjml(content);
+
+    expect(mjml).toContain(
+      '<a href="/one" style="color: #ff0000; text-decoration: none">One</a>',
+    );
+  });
+
+  it("writes no over-long document font stack on a heading", async () => {
+    const content = makeContent([
+      createTitleBlock({ content: "Sale", level: 2 }),
+    ]);
+    content.settings.fontFamily = `Inter, ${"A, ".repeat(100)}sans-serif`;
+    const mjml = await renderToMjml(content);
+
+    expect(/<h2 style="([^"]*)"/.exec(mjml)?.[1]).not.toContain("font-family");
+  });
+
   it("walks deeply nested and malformed rich text in linear time", () => {
     expectLinear((n) => {
       const html =
