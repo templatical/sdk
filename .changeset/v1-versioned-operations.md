@@ -2,6 +2,7 @@
 "@templatical/types": major
 "@templatical/core": major
 "@templatical/editor": major
+"@templatical/ai-kit": major
 ---
 
 Breaking changes:

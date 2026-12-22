@@ -168,7 +168,7 @@ Ein abgelehnter Batch wirft einen `OperationError` mit `code` und `opIndex`, dem
 
 Verletzt eine Operation mehrere Regeln, entscheidet die erste fehlschlagende Prüfung:
 
-Vor den Operationsprüfungen prüft `applyOperations` die `schemaVersion` des Batches; eine neuere Version wird mit `schema_version_unsupported` abgelehnt, bevor das Dokument untersucht wird. Danach bereitet es das gespeicherte Dokument vor und lehnt eine nicht unterstützte Dokumentversion ab. Bei einem älteren Batch wird ein partielles `updateBlock` oder `updateBlockLocale` auf einen von einer dazwischenliegenden Migration betroffenen Blocktyp oder eine Einstellungsänderung bei einer Migration der Einstellungen mit `schema_version_unsupported` abgelehnt, bevor die Form der Operation geprüft wird. Darauf folgen die nachstehenden Prüfungen.
+Vor den Operationsprüfungen prüft `applyOperations` die `schemaVersion` des Batches; eine neuere Version wird mit `schema_version_unsupported` abgelehnt, bevor das Dokument untersucht wird. Danach bereitet es das gespeicherte Dokument vor und lehnt eine nicht unterstützte Dokumentversion ab. Bei einem älteren Batch wird ein partielles `updateBlock` (oder sein Gegenstück für Sprachschichten) auf einen von einer dazwischenliegenden Migration betroffenen Blocktyp oder eine Einstellungsänderung bei einer Migration der Einstellungen mit `schema_version_unsupported` abgelehnt, bevor die Form der Operation geprüft wird. Darauf folgen die nachstehenden Prüfungen.
 
 1. Ihre Form (`invalid_operation`): eine fehlerhafte Operation, ein fehlender Pflichtschlüssel, eine neue Sektion mit Eltern, `id`/`type`/`children` in `set` oder `unset`, `columns` einer Sektion in `unset`.
 2. Die Blöcke, die sie nennt (`block_missing`, `block_exists`).
