@@ -21,6 +21,7 @@ import type {
   SectionBlock,
   TemplateContent,
   TemplateSettings,
+  TitleBlock,
 } from "@templatical/types";
 import { readForeignCssClasses } from "../attribute-resolver";
 import { convertMjmlTemplate } from "../converter";
@@ -1052,6 +1053,39 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
       true,
     );
     expect(report.summary.approximated).toBe(0);
+  });
+
+  it("converts a title whose first paragraph has a uniform span size", async () => {
+    const original: TemplateContent = {
+      settings: {
+        width: 600,
+        backgroundColor: "#ffffff",
+        textColor: "#202224",
+        linkUnderline: true,
+        fontFamily: "Arial",
+        locale: "en",
+      },
+      blocks: [
+        createTitleBlock({
+          content: '<p><span style="font-size:24px">Sale</span></p>',
+          level: 1,
+        }),
+      ],
+    };
+
+    const mjml = await renderToMjml(original);
+    expect(mjml).toContain('<h1 style="margin:0;font-size:24px;');
+    const { content, report } = convertMjmlTemplate(mjml);
+    const title = (content.blocks[0] as SectionBlock)
+      .children[0][0] as TitleBlock;
+    expect(title.content).toBe(
+      '<p><span style="font-size:24px">Sale</span></p>',
+    );
+    expect(report.entries[0]?.status).toBe("converted");
+    expect(report.summary.approximated).toBe(0);
+    expect(await renderToMjml(content)).toContain(
+      '<h1 style="margin:0;font-size:24px;',
+    );
   });
 
   it("keeps a title colour that equals the document text colour (#1608)", async () => {

@@ -202,6 +202,106 @@ describe("document link styling — round-trip through MJML compiler", () => {
     ).toBe(`color:${LINK};text-decoration:underline`);
   });
 
+  it("reads an unquoted ancestor style through MJML compilation", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        color: "#111111",
+        content:
+          '<p><span style=color:red><a href="/">UnquotedParent</a></span></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    expect(anchorStyle(html, "UnquotedParent")).toBe(
+      "color:red;text-decoration:underline",
+    );
+  });
+
+  it("merges additions into an unquoted anchor style", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content: '<p><a href="/" style=color:red>UnquotedAnchor</a></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    const anchor = /<a\b[^>]*>UnquotedAnchor<\/a>/i.exec(html)?.[0];
+    expect(anchor).toContain('style="text-decoration:underline;color:red"');
+    expect(anchor?.match(/\bstyle=/g)).toHaveLength(1);
+  });
+
+  it("uses a font color attribute for an enclosed link", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        color: "#111111",
+        content: '<p><font color="#f00"><a href="/">FontColor</a></font></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    expect(anchorStyle(html, "FontColor")).toBe(
+      "color:#f00;text-decoration:underline",
+    );
+  });
+
+  it("reads an unquoted font color through MJML compilation", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content: '<p><font color=#f00><a href="/">FontUnquoted</a></font></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    expect(anchorStyle(html, "FontUnquoted")).toBe(
+      "color:#f00;text-decoration:underline",
+    );
+  });
+
+  it("lets a font style override its color attribute", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content:
+          '<p><font color="#f00" style="color:#00aa00"><a href="/">FontStyled</a></font></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    expect(anchorStyle(html, "FontStyled")).toBe(
+      "color:#00aa00;text-decoration:underline",
+    );
+  });
+
+  it("merges additions into an empty or single quoted anchor style", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content:
+          '<p><a href="/" style="">EmptyStyle</a><a href="/" style=\'color:#f00\'>SingleStyle</a></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    expect(anchorStyle(html, "EmptyStyle")).toBe(
+      "color:#1a1a1a;text-decoration:underline",
+    );
+    expect(anchorStyle(html, "SingleStyle")).toBe(
+      "text-decoration:underline;color:#f00",
+    );
+  });
+
+  it("reads whitespace around an anchor style attribute value", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content: '<p><a href="/" style = "color:red">SpacedStyle</a></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    expect(anchorStyle(html, "SpacedStyle")).toBe(
+      "text-decoration:underline;color:red",
+    );
+  });
+
+  it("skips malformed attributes while retaining other anchor attributes", () => {
+    expect(
+      inlineLinkStyles('<a =bad disabled href="/">Go</a>', { underline: true }),
+    ).toBe(
+      '<a =bad disabled href="/" style="text-decoration:underline">Go</a>',
+    );
+  });
+
   it("preserves an anchor's own color and decoration through compilation", async () => {
     const content = makeContent([
       createParagraphBlock({

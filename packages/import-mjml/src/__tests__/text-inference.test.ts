@@ -419,6 +419,76 @@ describe("title inference", () => {
     });
   });
 
+  it("reports a heading size that differs from its rendered level", () => {
+    const { result } = convert(
+      '<h1 style="font-size:24px">Sale</h1>',
+      'font-size="24px"',
+    );
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "approximated",
+      note: "Heading styles font-size cannot be represented by a title.",
+    });
+  });
+
+  it("accepts the renderer's level size and a uniform inline span size", () => {
+    const standard = convert(
+      '<h1 style="font-size:36px">Sale</h1>',
+      'font-size="36px"',
+    ).result;
+    expect(standard.entry.status).toBe("converted");
+
+    const inline = convert(
+      '<h1 style="font-size:24px"><span style="font-size:24px">Sale</span></h1>',
+      'font-size="36px"',
+    ).result;
+    expect(inline.entry.status).toBe("converted");
+    expect((inline.block as TitleBlock).content).toBe(
+      '<p><span style="font-size:24px">Sale</span></p>',
+    );
+  });
+
+  it("reports heading size loss when inline text sizes differ", () => {
+    const mixed = convert(
+      '<h1 style="font-size:24px"><span style="font-size:24px">Sale</span> now</h1>',
+      'font-size="36px"',
+    ).result;
+    expect(mixed.entry.status).toBe("approximated");
+    expect(mixed.entry.note).toBe(
+      "Heading styles font-size cannot be represented by a title.",
+    );
+
+    const empty = convert('<h1 style="font-size:24px"><br></h1>').result;
+    expect(empty.entry.status).toBe("approximated");
+    expect(empty.entry.note).toBe(
+      "Heading styles font-size cannot be represented by a title.",
+    );
+
+    const conflicting = convert(
+      '<h1 style="font-size:24px"><span style="font-size:24px">Sale</span><span style="font-size:28px"> now</span></h1>',
+    ).result;
+    expect(conflicting.entry.status).toBe("approximated");
+    expect(conflicting.entry.note).toBe(
+      "Heading styles font-size cannot be represented by a title.",
+    );
+
+    const whitespace = convert(
+      '<h1 style="font-size:24px"> <span style="font-size:24px">Sale</span></h1>',
+    ).result;
+    expect(whitespace.entry.status).toBe("converted");
+  });
+
+  it("keeps translucent anchor color in a title", () => {
+    const { result } = convertWithHead(
+      "<mj-style>a { color: #ff0000; text-decoration: underline; }</mj-style>",
+      '<h1><a href="/" style="color:rgba(255,0,0,0.5)">Sale</a></h1>',
+    );
+    expect((result.block as TitleBlock).content).toBe(
+      '<a href="/" style="color:rgba(255,0,0,0.5)">Sale</a>',
+    );
+  });
+
   it("keeps an mj-text color attribute that equals the document default", () => {
     const { result } = convertWithHead(
       '<mj-attributes><mj-all font-family="Georgia, serif" /><mj-text color="#202224" font-size="36px" /></mj-attributes>',
@@ -1715,6 +1785,93 @@ describe("inherited anchor scan", () => {
   const link = { color: "#0055ff", underline: true };
   const run = (html: string) =>
     stripInheritedAnchorStyles(html, "#202224", link);
+
+  it("keeps translucent anchor color in paragraph content", () => {
+    const { result } = convertWithHead(
+      "<mj-style>a { color: #ff0000; text-decoration: underline; }</mj-style>",
+      '<p><a href="/" style="color:rgba(255,0,0,0.5)">Sale</a></p>',
+    );
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p><a href="/" style="color:rgba(255,0,0,0.5)">Sale</a></p>',
+    );
+  });
+
+  it("keeps a matching decoration shorthand alongside longhands", () => {
+    expect(
+      run(
+        '<a style="text-decoration:underline;text-decoration-color:red">x</a>',
+      ),
+    ).toBe(
+      '<a style="text-decoration:underline;text-decoration-color:red">x</a>',
+    );
+    expect(
+      run(
+        '<a style="text-decoration:underline;text-decoration-line:none">x</a>',
+      ),
+    ).toBe(
+      '<a style="text-decoration:underline;text-decoration-line:none">x</a>',
+    );
+    expect(
+      run(
+        '<a style="text-decoration:underline;text-decoration-style:wavy">x</a>',
+      ),
+    ).toBe(
+      '<a style="text-decoration:underline;text-decoration-style:wavy">x</a>',
+    );
+  });
+
+  it("keeps authored declarations while removing only inherited anchor values", () => {
+    expect(run('<a title="x" disabled style = "color:#0055ff">x</a>')).toBe(
+      '<a title="x" disabled>x</a>',
+    );
+    expect(run('<a data-x=one style="color:#0055ff">x</a>')).toBe(
+      "<a data-x=one>x</a>",
+    );
+    expect(run('<a style="color/* x */:#0055ff">x</a>')).toBe("<a>x</a>");
+    expect(run('<a style=bad><a style="color:#0055ff">x</a>')).toBe(
+      "<a style=bad><a>x</a>",
+    );
+  });
+
+  it("keeps semicolons and escapes in non-inherited CSS values", () => {
+    expect(run("<a style='data:\"a;b\";color:#0055ff'>x</a>")).toBe(
+      "<a style='data:\"a;b\"'>x</a>",
+    );
+    expect(run('<a style="data:var(--x;1);color:#0055ff">x</a>')).toBe(
+      '<a style="data:var(--x;1)">x</a>',
+    );
+    expect(run('<a style="data:a\\;b;color:#0055ff">x</a>')).toBe(
+      '<a style="data:a\\;b">x</a>',
+    );
+    expect(run('<a style=\'data:"a\\";b";color:#0055ff\'>x</a>')).toBe(
+      '<a style=\'data:"a\\";b"\'>x</a>',
+    );
+  });
+
+  it("handles malformed CSS and markup without changing it", () => {
+    expect(run('<a style="data:/*oops;color:#0055ff">x</a>')).toBe(
+      '<a style="data:/*oops;color:#0055ff">x</a>',
+    );
+    expect(run('<a style="bad name:1;color:#0055ff">x</a>')).toBe(
+      '<a style="bad name:1">x</a>',
+    );
+    expect(run('<1><a style="color:#ff00aa">x</a>')).toBe(
+      '<1><a style="color:#ff00aa">x</a>',
+    );
+    expect(run("<a/>")).toBe("<a/>");
+    expect(run("<a")).toBe("<a");
+    expect(run('<a style="color:#0055ff">x</a><')).toBe("<a>x</a><");
+  });
+
+  it("uses the nearest concrete ancestor color after inherit", () => {
+    expect(
+      stripInheritedAnchorStyles(
+        '<span style="color:inherit;color:#ff0000"><a style="color:#ff0000">x</a></span>',
+        "#202224",
+        { color: "", underline: true },
+      ),
+    ).toBe('<span style="color:inherit;color:#ff0000"><a>x</a></span>');
+  });
 
   it("scans nested coloured spans in linear time", () => {
     expectLinear((n) => {

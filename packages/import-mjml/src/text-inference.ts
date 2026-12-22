@@ -11,6 +11,7 @@ import {
   DEFAULT_TEMPLATE_DEFAULTS,
   findOpenTagEnd,
   generateId,
+  HEADING_LEVEL_FONT_SIZE,
   RICH_TEXT_SPACING,
   roundHundredths,
   TITLE_FONT_WEIGHT,
@@ -110,8 +111,7 @@ function documentTextLink(ctx: ConvertContext): DocumentTextLink {
   const link: DocumentTextLink = {
     ...readDocumentTextDefaults(ctx.$, ctx.cascade),
     color: anchor.color ?? "",
-    underline:
-      anchor.underline ?? DEFAULT_TEMPLATE_DEFAULTS.linkUnderline ?? true,
+    underline: anchor.underline ?? DEFAULT_TEMPLATE_DEFAULTS.linkUnderline!,
   };
   documentTextLinkCache.set(ctx, link);
   return link;
@@ -233,7 +233,6 @@ function styleSpan(
     }
     const valueStart = i + 1;
     const valueEnd = tag.indexOf(quote, valueStart);
-    if (valueEnd === -1) return null;
     if (name === "style") return { nameStart, valueStart, valueEnd };
     i = valueEnd + 1;
   }
@@ -343,24 +342,33 @@ function inheritedAnchorStyle(
   const parts = splitStyleParts(style);
   let colorCount = 0;
   let decorationCount = 0;
+  let hasDecorationLonghand = false;
   const decls = parts.map((part) => {
     const decl = declOf(part);
     if (decl?.name === "color") colorCount++;
     else if (decl?.name === "text-decoration") decorationCount++;
+    else if (
+      decl?.name === "text-decoration-line" ||
+      decl?.name === "text-decoration-color" ||
+      decl?.name === "text-decoration-style"
+    )
+      hasDecorationLonghand = true;
     return decl;
   });
   let dropped = false;
   const kept: string[] = [];
   for (let index = 0; index < parts.length; index++) {
-    const part = parts[index] ?? "";
+    const part = parts[index];
     const decl = decls[index];
     const dropColor =
       colorCount === 1 &&
       decl?.name === "color" &&
       derivedColor !== "" &&
-      parseColor(withoutImportant(decl.value)) === derivedColor;
+      parseColor(withoutImportant(decl.value)) === derivedColor &&
+      colorOpacity(withoutImportant(decl.value)) === 1;
     const dropDecoration =
       decorationCount === 1 &&
+      !hasDecorationLonghand &&
       decl?.name === "text-decoration" &&
       decl.value.toLowerCase() === decoration;
     if (dropColor || dropDecoration) {
@@ -473,6 +481,35 @@ function declaredColor(style: string | undefined): string {
   return value;
 }
 
+/** A uniform inline span size also sets the heading size in the renderer. */
+function uniformHeadingSpanSize(heading: Element): number | null {
+  const pending: { node: AnyNode; size: number | null }[] =
+    heading.children.map((node) => ({ node, size: null }));
+  let uniform: number | null = null;
+  let sawText = false;
+  while (pending.length > 0) {
+    const { node, size } = pending.pop()!;
+    if (isText(node)) {
+      if (!node.data.trim()) continue;
+      if (size === null || (sawText && uniform !== size)) return null;
+      uniform = size;
+      sawText = true;
+    } else if (isTag(node)) {
+      const spanSize =
+        node.name === "span"
+          ? [...styleDeclarations(node.attribs.style)]
+              .filter((match) => match[1].toLowerCase() === "font-size")
+              .map((match) => parsePxValue(match[2]))
+              .at(-1)
+          : undefined;
+      for (const child of node.children) {
+        pending.push({ node: child, size: spanSize || size });
+      }
+    }
+  }
+  return sawText ? uniform : null;
+}
+
 function convertTitle(
   html: string,
   attrs: Attrs,
@@ -484,6 +521,9 @@ function convertTitle(
   const $inner = parseInner(html);
   const $heading = $inner("body").children().first();
   const level = Math.min(sourceLevel, 4) as HeadingLevel;
+  const inlineHeadingSize = uniformHeadingSpanSize($heading[0]!);
+  const renderedHeadingSize =
+    inlineHeadingSize ?? HEADING_LEVEL_FONT_SIZE[level];
   // The heading's colour and font are the renderer's copy of the document
   // default unless they differ from the imported settings. An attribute on
   // this mj-text is the block's own value even when it repeats a setting.
@@ -515,17 +555,16 @@ function convertTitle(
     if (name === "margin") return value === "0";
     if (name === "font-size") {
       if (value === "inherit") return true;
-      const declared = parsePxValue(attrs["font-size"]);
-      return declared > 0 && parsePxValue(value) === declared;
+      return parsePxValue(value) === renderedHeadingSize;
     }
     if (name === "line-height") {
       return value === "inherit" || Number(value) === TITLE_LINE_HEIGHT;
     }
     if (name === "font-weight") return value === String(TITLE_FONT_WEIGHT);
     if (name === "mso-line-height-alt") {
-      const size = parsePxValue(attrs["font-size"]);
       return (
-        size > 0 && value === `${roundHundredths(size * TITLE_LINE_HEIGHT)}px`
+        value ===
+        `${roundHundredths(renderedHeadingSize * TITLE_LINE_HEIGHT)}px`
       );
     }
     return false;
@@ -555,12 +594,18 @@ function convertTitle(
     })
     .map(({ name }) => name);
 
+  const headingContent = stripInheritedAnchorStyles(
+    stripOutlookLineHeight($heading.html()!, rendererRichText(attrs)),
+    color || doc.textColor,
+    doc,
+  );
   const block = createTitleBlock({
-    content: stripInheritedAnchorStyles(
-      stripOutlookLineHeight($heading.html()!, rendererRichText(attrs)),
-      color || doc.textColor,
-      doc,
-    ),
+    // Keep the paragraph that lets the renderer recover a uniform span size.
+    content:
+      inlineHeadingSize !== null &&
+      inlineHeadingSize !== HEADING_LEVEL_FONT_SIZE[level]
+        ? `<p>${headingContent}</p>`
+        : headingContent,
     level,
     textAlign,
     ...(color ? { color } : {}),

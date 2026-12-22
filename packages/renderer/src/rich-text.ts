@@ -383,6 +383,7 @@ export function inlineLinkStyles(
     let styleStart = -1;
     let styleEnd = -1;
     let quote = "";
+    let fontColor: string | undefined;
     let i = nameEnd - open;
     while (i < tag.length - 1) {
       while (HTML_SPACE.test(tag.charAt(i)) || tag[i] === "/") i++;
@@ -400,16 +401,26 @@ export function inlineLinkStyles(
       const delimiter = tag[i];
       if (delimiter === '"' || delimiter === "'") {
         const valueEnd = tag.indexOf(delimiter, i + 1);
-        if (valueEnd === -1) break;
         if (attribute === "style") {
           styleStart = i + 1;
           styleEnd = valueEnd;
           quote = delimiter;
         }
+        if (name === "font" && attribute === "color") {
+          fontColor = tag.slice(i + 1, valueEnd);
+        }
         i = valueEnd + 1;
       } else {
+        const valueStart = i;
         while (i < tag.length - 1 && !HTML_SPACE.test(tag[i]) && tag[i] !== ">")
           i++;
+        if (attribute === "style") {
+          styleStart = valueStart;
+          styleEnd = i;
+        }
+        if (name === "font" && attribute === "color") {
+          fontColor = tag.slice(valueStart, i);
+        }
       }
     }
 
@@ -455,6 +466,8 @@ export function inlineLinkStyles(
           const updated = `${additions.join(";")}${original ? ";" : ""}${original}`;
           if (quote === "'") {
             changed = `${tag.slice(0, styleStart - 1)}"${updated.replace(/"/g, "&quot;")}"${tag.slice(styleEnd + 1)}`;
+          } else if (quote === "") {
+            changed = `${tag.slice(0, styleStart)}"${updated.replace(/"/g, "&quot;")}"${tag.slice(styleEnd)}`;
           } else {
             changed = `${tag.slice(0, styleStart)}${updated}${tag.slice(styleEnd)}`;
           }
@@ -469,7 +482,13 @@ export function inlineLinkStyles(
       const indexes = openings.get(name) ?? [];
       indexes.push(stack.length);
       openings.set(name, indexes);
-      stack.push({ name, color: ownColor ?? parentColor });
+      stack.push({
+        name,
+        color:
+          ownColor ??
+          (name === "font" && !hasColor ? fontColor : undefined) ??
+          parentColor,
+      });
     }
     open = html.indexOf("<", end + 1);
   }
