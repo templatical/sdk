@@ -10,6 +10,7 @@ import type { RenderContext } from "../render-context";
 import {
   convertMergeTagsToValues,
   escapeAttr,
+  escapeCssValue,
   escapeFontFamily,
 } from "../escape";
 import { toPaddingString } from "../padding";
@@ -17,6 +18,7 @@ import { bgAttr } from "../utils";
 import {
   RICH_TEXT_CSS_CLASS,
   decodeStyleReferences,
+  inlineLinkStyles,
   effectiveInlineFontFamily,
   resolveInlineFontFamilies,
   richTextGapClass,
@@ -40,11 +42,15 @@ export function renderTitle(block: TitleBlock, context: RenderContext): string {
   const bgColor = bgAttr(block.styles.backgroundColor, "container");
   // Blank lines between a title's paragraphs are filled as the canvas fills
   // them; a single paragraph is unwrapped into the heading.
-  const decoded = decodeStyleReferences(
-    resolveInlineFontFamilies(
-      fillEmptyParagraphs(convertMergeTagsToValues(block.content ?? "")),
-      (family) => context.resolveFontFamily(family),
+  const decoded = inlineLinkStyles(
+    decodeStyleReferences(
+      resolveInlineFontFamilies(
+        fillEmptyParagraphs(convertMergeTagsToValues(block.content ?? "")),
+        (family) => context.resolveFontFamily(family),
+      ),
     ),
+    context.documentLink,
+    block.color ?? context.documentText.color,
   );
   // Clamp out-of-range levels to a defined entry so we never interpolate
   // `undefined` into `font-size="${...}px"` (mjml@5 rejects "undefinedpx").
@@ -63,8 +69,8 @@ export function renderTitle(block: TitleBlock, context: RenderContext): string {
       ? fontSize
       : (richText.firstParagraphFontSizePx ?? fontSize);
   const alt = outlookLineHeightPx(TITLE_LINE_HEIGHT, headingFontSize);
-  // Emit the color only when the block sets one; otherwise the `mj-text`
-  // inherits the document `textColor` default from `<mj-attributes>`.
+  // The cell keeps its block attribute; the heading carries the resolved
+  // value for clients that do not inherit styles through MJML's wrapper.
   const colorAttr = block.color ? `\n  color="${escapeAttr(block.color)}"` : "";
   const align = escapeAttr(block.textAlign);
   const fontFamilyAttr = renderFontFamilyAttr(block.fontFamily, context);
@@ -79,8 +85,18 @@ export function renderTitle(block: TitleBlock, context: RenderContext): string {
   // produces a valid heading element.
   const safeLevel = HEADING_LEVEL_FONT_SIZE[block.level] ? block.level : 2;
   const tag = `h${safeLevel}`;
-  const headingFontFamily = paragraphFontFamily
-    ? `;font-family: ${escapeAttr(paragraphFontFamily)}`
+  const resolvedHeadingFamily =
+    paragraphFontFamily ??
+    (block.fontFamily
+      ? context.resolveFontFamily(block.fontFamily)
+      : undefined) ??
+    context.documentText.fontFamily;
+  const headingFontFamily = resolvedHeadingFamily
+    ? `;font-family: ${escapeAttr(resolvedHeadingFamily)}`
+    : "";
+  const headingColor = block.color ?? context.documentText.color;
+  const headingColorStyle = headingColor
+    ? `color:${escapeCssValue(headingColor)};`
     : "";
 
   return `<mj-text
@@ -88,7 +104,7 @@ export function renderTitle(block: TitleBlock, context: RenderContext): string {
   align="${align}"
   line-height="${TITLE_LINE_HEIGHT}"
   padding="${padding}"${bgColor}${fontFamilyAttr}${cssClassAttr}
-><${tag} style="margin:0;font-size:inherit;color:inherit;line-height:inherit;font-weight:${TITLE_FONT_WEIGHT};mso-line-height-alt:${alt}${headingFontFamily}">${content}</${tag}></mj-text>`;
+><${tag} style="margin:0;font-size:${headingFontSize}px;${headingColorStyle}line-height:${TITLE_LINE_HEIGHT};font-weight:${TITLE_FONT_WEIGHT};mso-line-height-alt:${alt}${headingFontFamily}">${content}</${tag}></mj-text>`;
 }
 
 /**

@@ -9,6 +9,8 @@ import {
   quoteFontFamily,
 } from "@templatical/types";
 import type { Block, ContentDirection } from "@templatical/types";
+import { escapeCssValue } from "./escape";
+import type { DocumentLinkDefaults } from "./render-context";
 
 /**
  * Marks the `mj-text` of a block whose content is editor-authored rich text
@@ -306,6 +308,170 @@ export function decodeStyleReferences(html: string): string {
     append(value.slice(end));
     return out;
   });
+}
+
+/** Elements with no closing tag never keep a color frame open. */
+const VOID_RICH_TEXT_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
+
+/**
+ * Give links the resolved styles on the anchor itself. The tag and attribute
+ * scans respect quoted `>` characters, while the stack carries the closest
+ * inline text color through nested rich-text elements.
+ */
+export function inlineLinkStyles(
+  html: string,
+  link: DocumentLinkDefaults,
+  blockColor?: string,
+): string {
+  const stack: { name: string; color: string | undefined }[] = [];
+  const openings = new Map<string, number[]>();
+  const popThrough = (name: string): void => {
+    const index = openings.get(name)?.at(-1);
+    if (index === undefined) return;
+    while (stack.length > index) {
+      const frame = stack.pop()!;
+      openings.get(frame.name)!.pop();
+    }
+  };
+  const output: string[] = [];
+  let copied = 0;
+  let open = html.indexOf("<");
+  while (open !== -1) {
+    if (html.startsWith("<!--", open)) {
+      const end = html.indexOf("-->", open + 4);
+      if (end === -1) break;
+      open = html.indexOf("<", end + 3);
+      continue;
+    }
+    const closing = html[open + 1] === "/";
+    const nameStart = open + (closing ? 2 : 1);
+    if (!TAG_NAME_START.test(html.charAt(nameStart))) {
+      open = html.indexOf("<", open + 1);
+      continue;
+    }
+    let nameEnd = nameStart;
+    while (/[a-z\d:-]/i.test(html.charAt(nameEnd)) && nameEnd < html.length)
+      nameEnd++;
+    const name = html.slice(nameStart, nameEnd).toLowerCase();
+    const end = findOpenTagEnd(html, nameEnd);
+    if (end === -1) break;
+    if (closing) {
+      popThrough(name);
+      open = html.indexOf("<", end + 1);
+      continue;
+    }
+
+    // HTML closes a paragraph when another paragraph starts.
+    if (name === "p") popThrough("p");
+
+    const tag = html.slice(open, end + 1);
+    let styleStart = -1;
+    let styleEnd = -1;
+    let quote = "";
+    let i = nameEnd - open;
+    while (i < tag.length - 1) {
+      while (HTML_SPACE.test(tag.charAt(i)) || tag[i] === "/") i++;
+      const attributeStart = i;
+      while (i < tag.length - 1 && !/[\s=/>]/.test(tag[i])) i++;
+      if (i === attributeStart) {
+        i++;
+        continue;
+      }
+      const attribute = tag.slice(attributeStart, i).toLowerCase();
+      while (HTML_SPACE.test(tag.charAt(i))) i++;
+      if (tag[i] !== "=") continue;
+      i++;
+      while (HTML_SPACE.test(tag.charAt(i))) i++;
+      const delimiter = tag[i];
+      if (delimiter === '"' || delimiter === "'") {
+        const valueEnd = tag.indexOf(delimiter, i + 1);
+        if (valueEnd === -1) break;
+        if (attribute === "style") {
+          styleStart = i + 1;
+          styleEnd = valueEnd;
+          quote = delimiter;
+        }
+        i = valueEnd + 1;
+      } else {
+        while (i < tag.length - 1 && !HTML_SPACE.test(tag[i]) && tag[i] !== ">")
+          i++;
+      }
+    }
+
+    const parentColor = stack.at(-1)?.color ?? blockColor;
+    let ownColor: string | undefined;
+    let hasColor = false;
+    let hasDecoration = false;
+    if (styleStart !== -1) {
+      transformStyleDeclarations(
+        tag.slice(styleStart, styleEnd),
+        quote,
+        (declaration) => {
+          const match = /^\s*([\w-]+)\s*:\s*([\s\S]*?)\s*$/.exec(
+            withoutCssComments(declaration),
+          );
+          if (match?.[1].toLowerCase() === "color") {
+            hasColor = true;
+            const value = match[2].replace(/\s*!\s*important\s*$/i, "").trim();
+            if (value && !/^(?:inherit|unset)$/i.test(value)) ownColor = value;
+          }
+          if (match?.[1].toLowerCase() === "text-decoration")
+            hasDecoration = true;
+          return declaration;
+        },
+      );
+    }
+    if (name === "a") {
+      const color = link.color ?? parentColor;
+      const additions: string[] = [];
+      if (!hasColor && color) additions.push(`color:${escapeCssValue(color)}`);
+      if (!hasDecoration)
+        additions.push(
+          `text-decoration:${link.underline ? "underline" : "none"}`,
+        );
+      if (additions.length > 0) {
+        let changed: string;
+        if (styleStart !== -1) {
+          const original = tag.slice(styleStart, styleEnd);
+          const prefix =
+            original.trimEnd().endsWith(";") || original === "" ? "" : ";";
+          if (quote === "'") {
+            changed = `${tag.slice(0, styleStart - 1)}"${original.replace(/"/g, "&quot;")}${prefix}${additions.join(";")}"${tag.slice(styleEnd + 1)}`;
+          } else {
+            changed = `${tag.slice(0, styleEnd)}${prefix}${additions.join(";")}${tag.slice(styleEnd)}`;
+          }
+        } else {
+          changed = `${tag.slice(0, -1)} style="${additions.join(";")}">`;
+        }
+        output.push(html.slice(copied, open), changed);
+        copied = end + 1;
+      }
+    }
+    if (!tag.endsWith("/>") && !VOID_RICH_TEXT_TAGS.has(name)) {
+      const indexes = openings.get(name) ?? [];
+      indexes.push(stack.length);
+      openings.set(name, indexes);
+      stack.push({ name, color: ownColor ?? parentColor });
+    }
+    open = html.indexOf("<", end + 1);
+  }
+  output.push(html.slice(copied));
+  return output.join("");
 }
 
 function decodeCssEscapes(value: string): string {
