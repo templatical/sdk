@@ -9,6 +9,8 @@ import {
   quoteFontFamily,
 } from "@templatical/types";
 import type { Block, ContentDirection } from "@templatical/types";
+import { escapeCssValue } from "./escape";
+import type { DocumentLinkDefaults } from "./render-context";
 
 /**
  * Marks the `mj-text` of a block whose content is editor-authored rich text
@@ -306,6 +308,257 @@ export function decodeStyleReferences(html: string): string {
     append(value.slice(end));
     return out;
   });
+}
+
+/** Elements with no closing tag never keep a color frame open. */
+const VOID_RICH_TEXT_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
+
+/**
+ * Give links the resolved styles on the anchor itself. The tag and attribute
+ * scans respect quoted `>` characters, while the stack carries the closest
+ * inline text color through nested rich-text elements.
+ */
+export function inlineLinkStyles(
+  html: string,
+  link: DocumentLinkDefaults,
+  blockColor?: string,
+): string {
+  const stack: { name: string; color: string | undefined }[] = [];
+  const openings = new Map<string, number[]>();
+  const popThrough = (name: string): void => {
+    const index = openings.get(name)?.at(-1);
+    if (index === undefined) return;
+    while (stack.length > index) {
+      const frame = stack.pop()!;
+      openings.get(frame.name)!.pop();
+    }
+  };
+  const output: string[] = [];
+  let copied = 0;
+  let open = html.indexOf("<");
+  while (open !== -1) {
+    if (html.startsWith("<!--", open)) {
+      const end = html.indexOf("-->", open + 4);
+      if (end === -1) break;
+      open = html.indexOf("<", end + 3);
+      continue;
+    }
+    const closing = html[open + 1] === "/";
+    const nameStart = open + (closing ? 2 : 1);
+    if (!TAG_NAME_START.test(html.charAt(nameStart))) {
+      open = html.indexOf("<", open + 1);
+      continue;
+    }
+    let nameEnd = nameStart;
+    while (/[a-z\d:-]/i.test(html.charAt(nameEnd)) && nameEnd < html.length)
+      nameEnd++;
+    const name = html.slice(nameStart, nameEnd).toLowerCase();
+    const end = findOpenTagEnd(html, nameEnd);
+    if (end === -1) break;
+    if (closing) {
+      popThrough(name);
+      open = html.indexOf("<", end + 1);
+      continue;
+    }
+
+    // HTML closes a paragraph when another paragraph starts.
+    if (name === "p") popThrough("p");
+
+    const tag = html.slice(open, end + 1);
+    let styleStart = -1;
+    let styleEnd = -1;
+    let quote = "";
+    let fontColor: string | undefined;
+    let i = nameEnd - open;
+    while (i < tag.length - 1) {
+      while (HTML_SPACE.test(tag.charAt(i)) || tag[i] === "/") i++;
+      const attributeStart = i;
+      while (i < tag.length - 1 && !/[\s=/>]/.test(tag[i])) i++;
+      if (i === attributeStart) {
+        i++;
+        continue;
+      }
+      const attribute = tag.slice(attributeStart, i).toLowerCase();
+      while (HTML_SPACE.test(tag.charAt(i))) i++;
+      if (tag[i] !== "=") continue;
+      i++;
+      while (HTML_SPACE.test(tag.charAt(i))) i++;
+      const delimiter = tag[i];
+      if (delimiter === '"' || delimiter === "'") {
+        const valueEnd = tag.indexOf(delimiter, i + 1);
+        if (attribute === "style") {
+          styleStart = i + 1;
+          styleEnd = valueEnd;
+          quote = delimiter;
+        }
+        if (name === "font" && attribute === "color") {
+          fontColor = decodeAttributeReferences(tag.slice(i + 1, valueEnd));
+        }
+        i = valueEnd + 1;
+      } else {
+        const valueStart = i;
+        while (i < tag.length - 1 && !HTML_SPACE.test(tag[i]) && tag[i] !== ">")
+          i++;
+        if (attribute === "style") {
+          styleStart = valueStart;
+          styleEnd = i;
+        }
+        if (name === "font" && attribute === "color") {
+          fontColor = decodeAttributeReferences(tag.slice(valueStart, i));
+        }
+      }
+    }
+
+    const parentColor = stack.at(-1)?.color ?? blockColor;
+    let ownColor: string | undefined;
+    let hasColor = false;
+    let hasDecoration = false;
+    if (styleStart !== -1) {
+      transformStyleDeclarations(
+        tag.slice(styleStart, styleEnd),
+        quote,
+        (declaration) => {
+          const match = splitDeclaration(withoutCssComments(declaration));
+          if (match?.[1].toLowerCase() === "color") {
+            hasColor = true;
+            const value = withoutImportant(match[2]);
+            if (value && !/^(?:inherit|unset)$/i.test(value)) ownColor = value;
+          }
+          if (
+            match?.[1].toLowerCase() === "text-decoration" ||
+            match?.[1].toLowerCase() === "text-decoration-line"
+          )
+            hasDecoration = true;
+          return declaration;
+        },
+      );
+    }
+    if (name === "a") {
+      const color = link.color ?? parentColor;
+      const additions: string[] = [];
+      if (!hasColor && color && color.length <= MAX_INLINE_LINK_COLOR_LENGTH)
+        additions.push(`color:${escapeCssValue(color)}`);
+      if (!hasDecoration && link.underline !== undefined)
+        additions.push(
+          `text-decoration:${link.underline ? "underline" : "none"}`,
+        );
+      if (additions.length > 0) {
+        let changed: string;
+        if (styleStart !== -1) {
+          const original = tag.slice(styleStart, styleEnd);
+          // Author declarations follow the defaults so decoration longhands win.
+          const updated = `${additions.join(";")}${original ? ";" : ""}${original}`;
+          if (quote === "'") {
+            changed = `${tag.slice(0, styleStart - 1)}"${updated.replace(/"/g, "&quot;")}"${tag.slice(styleEnd + 1)}`;
+          } else if (quote === "") {
+            changed = `${tag.slice(0, styleStart)}"${updated.replace(/"/g, "&quot;")}"${tag.slice(styleEnd)}`;
+          } else {
+            changed = `${tag.slice(0, styleStart)}${updated}${tag.slice(styleEnd)}`;
+          }
+        } else {
+          changed = `${tag.slice(0, -1)} style="${additions.join(";")}">`;
+        }
+        output.push(html.slice(copied, open), changed);
+        copied = end + 1;
+      }
+    }
+    if (!tag.endsWith("/>") && !VOID_RICH_TEXT_TAGS.has(name)) {
+      const indexes = openings.get(name) ?? [];
+      indexes.push(stack.length);
+      openings.set(name, indexes);
+      stack.push({
+        name,
+        color:
+          ownColor ??
+          (name === "font" && !hasColor ? fontColor : undefined) ??
+          parentColor,
+      });
+    }
+    open = html.indexOf("<", end + 1);
+  }
+  output.push(html.slice(copied));
+  return output.join("");
+}
+
+/**
+ * The longest colour copied onto a link. Real CSS colours are far shorter;
+ * a longer one is left to CSS inheritance, so one long value on a wrapper
+ * isn't repeated on every link inside it.
+ */
+export const MAX_INLINE_LINK_COLOR_LENGTH = 128;
+
+/** `color` when it is short enough to copy onto many elements, else undefined. */
+export function inlineableColor(color: string | undefined): string | undefined {
+  const trimmed = color?.trim();
+  return trimmed && trimmed.length <= MAX_INLINE_LINK_COLOR_LENGTH
+    ? trimmed
+    : undefined;
+}
+
+/**
+ * The longest font stack copied onto every heading, the BeeFree importer's
+ * limit for a stack. A longer one is left to the cell's font.
+ */
+export const MAX_INLINE_FONT_STACK_LENGTH = 256;
+
+/**
+ * `[_, property, value]` for one declaration, split at its first colon with
+ * both parts trimmed; null when there is no colon or the property is not a
+ * name. A regex with a lazy value and a trailing `\s*` backtracks
+ * quadratically on a long whitespace run.
+ */
+function splitDeclaration(
+  declaration: string,
+): [string, string, string] | null {
+  const colon = declaration.indexOf(":");
+  if (colon === -1) return null;
+  const property = declaration.slice(0, colon).trim();
+  if (!/^[\w-]+$/.test(property)) return null;
+  return [declaration, property, declaration.slice(colon + 1).trim()];
+}
+
+/** A trimmed declaration value without a trailing `!important`. */
+function withoutImportant(value: string): string {
+  const trimmed = value.trimEnd();
+  const bang = trimmed.lastIndexOf("!");
+  if (bang !== -1 && /^!\s*important$/i.test(trimmed.slice(bang))) {
+    return trimmed.slice(0, bang).trim();
+  }
+  return trimmed.trim();
+}
+
+/**
+ * Decode the numeric character references in an attribute value read as raw
+ * markup (`&#35;f00` is `#f00`). A colour needs no named reference, so those
+ * stay as written.
+ */
+function decodeAttributeReferences(value: string): string {
+  return value.replace(
+    /&#(?:(\d+)|x([0-9a-f]+));/gi,
+    (reference, decimal, hex) => {
+      const codePoint = Number(decimal ?? `0x${hex}`);
+      return codePoint > 0 &&
+        codePoint <= 0x10ffff &&
+        !(codePoint >= 0xd800 && codePoint <= 0xdfff)
+        ? String.fromCodePoint(codePoint)
+        : reference;
+    },
+  );
 }
 
 function decodeCssEscapes(value: string): string {

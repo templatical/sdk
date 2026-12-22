@@ -3,24 +3,16 @@ import mjml2html from "mjml";
 import {
   createParagraphBlock,
   createMenuBlock,
+  createTitleBlock,
   createDefaultTemplateContent,
   generateId,
 } from "@templatical/types";
 import type { TemplateContent } from "@templatical/types";
 import { renderToMjml } from "../src";
+import { inlineLinkStyles } from "../src/rich-text";
+import { expectLinear } from "./helpers/expectLinear";
 
-/**
- * Document-level link styling (issue #352), verified through the real MJML
- * compiler. The renderer emits a single global `<mj-style>` rule —
- * `a { color: <linkColor|inherit>; text-decoration: <underline|none> }` — that
- * MJML places in the compiled `<head>`, so it governs every link (rich-text
- * and menu). A string check on the MJML alone can't prove the rule survives
- * compilation, nor that an unset menu item actually defers to it rather than
- * carrying its own inline color.
- *
- * Cascade: an inline per-link/per-item `color` (highest specificity) > the
- * document `a { color }` rule > `inherit` (follow the surrounding text color).
- */
+/** Link defaults survive MJML compilation on both the anchor and in the head. */
 
 const LINK = "#ff6600"; // a custom document link color
 const MENU_ITEM = "#0055ff"; // an explicit per-item override
@@ -60,7 +52,9 @@ describe("document link styling — round-trip through MJML compiler", () => {
       await renderToMjml(makeContent(paragraphWithLink())),
     );
     expect(html).toContain("a { color: inherit; text-decoration: underline; }");
-    expect(anchorStyle(html, "Link")).toBe("");
+    expect(anchorStyle(html, "Link")).toBe(
+      "color:#1a1a1a;text-decoration:underline",
+    );
   });
 
   it("emits the document link color when linkColor is set", async () => {
@@ -68,6 +62,9 @@ describe("document link styling — round-trip through MJML compiler", () => {
     content.settings.linkColor = LINK;
     const html = await compile(await renderToMjml(content));
     expect(html).toContain(`a { color: ${LINK}; text-decoration: underline; }`);
+    expect(anchorStyle(html, "Link")).toBe(
+      `color:${LINK};text-decoration:underline`,
+    );
   });
 
   it("renders no underline when linkUnderline is false", async () => {
@@ -75,6 +72,9 @@ describe("document link styling — round-trip through MJML compiler", () => {
     content.settings.linkUnderline = false;
     const html = await compile(await renderToMjml(content));
     expect(html).toContain("a { color: inherit; text-decoration: none; }");
+    expect(anchorStyle(html, "Link")).toBe(
+      "color:#1a1a1a;text-decoration:none",
+    );
   });
 
   it("combines a custom link color with no underline", async () => {
@@ -83,9 +83,12 @@ describe("document link styling — round-trip through MJML compiler", () => {
     content.settings.linkUnderline = false;
     const html = await compile(await renderToMjml(content));
     expect(html).toContain(`a { color: ${LINK}; text-decoration: none; }`);
+    expect(anchorStyle(html, "Link")).toBe(
+      `color:${LINK};text-decoration:none`,
+    );
   });
 
-  it("cascades the document link color to an unset menu item, while a per-item color overrides", async () => {
+  it("writes the document link color on an unset menu item, while a per-item color overrides", async () => {
     const content = makeContent([
       createMenuBlock({
         items: [
@@ -102,12 +105,13 @@ describe("document link styling — round-trip through MJML compiler", () => {
     content.settings.linkColor = LINK;
     const html = await compile(await renderToMjml(content));
 
-    // The global rule carries the document link color…
+    // The global rule and each anchor carry the resolved color.
     expect(html).toContain(`a { color: ${LINK};`);
-    // …the unset item's anchor omits an inline color, so the global rule
-    // governs it (it renders at the document link color).
-    expect(anchorStyle(html, "Inherit")).not.toContain("color:");
-    // …and an explicit per-item color still wins via its inline style.
+    // The unset item carries the document link color on the anchor.
+    expect(anchorStyle(html, "Inherit")).toBe(
+      `color: ${LINK}; text-decoration: none`,
+    );
+    // An explicit per-item color wins via its inline style.
     expect(anchorStyle(html, "Override")).toContain(`color: ${MENU_ITEM}`);
   });
 
@@ -121,11 +125,484 @@ describe("document link styling — round-trip through MJML compiler", () => {
     content.settings.linkColor = LINK; // document link color (#ff6600)
     const html = await compile(await renderToMjml(content));
 
-    // The document rule still carries the document link color + underline…
+    // The document rule still carries the document link color and underline.
     expect(html).toContain(`a { color: ${LINK}; text-decoration: underline; }`);
-    // …but the per-link color lives inline on the <a>, so it wins — and because
-    // it's on the anchor (not an inner span), the underline follows currentColor,
-    // keeping the link's text and underline the same color.
+    // The per-link color stays on the anchor, so it wins and the underline
+    // follows the same currentColor.
     expect(anchorStyle(html, "L")).toMatch(/color:\s*#e11d48/i);
+    expect(anchorStyle(html, "L")).toBe(
+      "text-decoration:underline;color: #e11d48",
+    );
+  });
+
+  it("puts concrete title typography and link style on compiled elements", async () => {
+    const content = makeContent([
+      createTitleBlock({
+        content: '<p><a href="https://example.com">TitleLink</a></p>',
+        level: 1,
+        color: "#FF3549",
+        fontFamily: "Times New Roman",
+        mobile: { fontSize: 24 },
+      }),
+      createTitleBlock({ content: "<p>Second</p>", level: 2 }),
+    ]);
+    content.settings.textColor = "#202224";
+    content.settings.linkUnderline = true;
+    const mjml = await renderToMjml(content);
+    const html = await compile(mjml);
+    expect(html).toMatch(
+      /<h1 style="[^"]*font-size:36px;color:#FF3549;line-height:1\.3;[^"]*font-family: 'Times New Roman'/,
+    );
+    expect(html).toMatch(
+      /<h2 style="[^"]*font-size:28px;color:#202224;line-height:1\.3;/,
+    );
+    expect(anchorStyle(html, "TitleLink")).toBe(
+      "color:#FF3549;text-decoration:underline",
+    );
+    const mobileClass = /<td[^>]*class="(tpl-m-[\w-]+)/.exec(html)?.[1];
+    expect(mobileClass).toBe(`tpl-m-${content.blocks[0].id}`);
+    expect(html).toContain(`.${mobileClass} * { font-size: 24px !important; }`);
+    expect(html).toMatch(
+      /<td[^>]*class="tpl-m-[\w-]+[^>]*>[\s\S]*?<h1 style="margin:0;font-size:36px;/,
+    );
+  });
+
+  it("puts the document text color on colorless menu items", async () => {
+    const content = makeContent([
+      createMenuBlock({
+        items: [
+          { id: generateId(), text: "One", url: "https://example.com" },
+          { id: generateId(), text: "Two", url: "https://example.com" },
+        ],
+      } as Parameters<typeof createMenuBlock>[0]),
+    ]);
+    content.settings.textColor = "#202224";
+    const html = await compile(await renderToMjml(content));
+    expect(anchorStyle(html, "One")).toBe(
+      "color: #202224; text-decoration: none",
+    );
+    expect(anchorStyle(html, "Two")).toBe(
+      "color: #202224; text-decoration: none",
+    );
+  });
+
+  it("uses the nearest surrounding color unless the document link color is set", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content:
+          '<p><span style="color:#00aa00"><a href="https://example.com">Green</a></span></p>',
+      }),
+    ]);
+    expect(
+      anchorStyle(await compile(await renderToMjml(content)), "Green"),
+    ).toBe("color:#00aa00;text-decoration:underline");
+    content.settings.linkColor = LINK;
+    expect(
+      anchorStyle(await compile(await renderToMjml(content)), "Green"),
+    ).toBe(`color:${LINK};text-decoration:underline`);
+  });
+
+  it("reads an unquoted ancestor style through MJML compilation", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        color: "#111111",
+        content:
+          '<p><span style=color:red><a href="/">UnquotedParent</a></span></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    expect(anchorStyle(html, "UnquotedParent")).toBe(
+      "color:red;text-decoration:underline",
+    );
+  });
+
+  it("merges additions into an unquoted anchor style", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content: '<p><a href="/" style=color:red>UnquotedAnchor</a></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    const anchor = /<a\b[^>]*>UnquotedAnchor<\/a>/i.exec(html)?.[0];
+    expect(anchor).toContain('style="text-decoration:underline;color:red"');
+    expect(anchor?.match(/\bstyle=/g)).toHaveLength(1);
+  });
+
+  it("uses a font color attribute for an enclosed link", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        color: "#111111",
+        content: '<p><font color="#f00"><a href="/">FontColor</a></font></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    expect(anchorStyle(html, "FontColor")).toBe(
+      "color:#f00;text-decoration:underline",
+    );
+  });
+
+  it("reads an unquoted font color through MJML compilation", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content: '<p><font color=#f00><a href="/">FontUnquoted</a></font></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    expect(anchorStyle(html, "FontUnquoted")).toBe(
+      "color:#f00;text-decoration:underline",
+    );
+  });
+
+  it("lets a font style override its color attribute", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content:
+          '<p><font color="#f00" style="color:#00aa00"><a href="/">FontStyled</a></font></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    expect(anchorStyle(html, "FontStyled")).toBe(
+      "color:#00aa00;text-decoration:underline",
+    );
+  });
+
+  it("merges additions into an empty or single quoted anchor style", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content:
+          '<p><a href="/" style="">EmptyStyle</a><a href="/" style=\'color:#f00\'>SingleStyle</a></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    expect(anchorStyle(html, "EmptyStyle")).toBe(
+      "color:#1a1a1a;text-decoration:underline",
+    );
+    expect(anchorStyle(html, "SingleStyle")).toBe(
+      "text-decoration:underline;color:#f00",
+    );
+  });
+
+  it("reads whitespace around an anchor style attribute value", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content: '<p><a href="/" style = "color:red">SpacedStyle</a></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+    expect(anchorStyle(html, "SpacedStyle")).toBe(
+      "text-decoration:underline;color:red",
+    );
+  });
+
+  it("skips malformed attributes while retaining other anchor attributes", () => {
+    expect(
+      inlineLinkStyles('<a =bad disabled href="/">Go</a>', { underline: true }),
+    ).toBe(
+      '<a =bad disabled href="/" style="text-decoration:underline">Go</a>',
+    );
+  });
+
+  it("preserves an anchor's own color and decoration through compilation", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content:
+          '<p><a href="https://example.com" style="color:#abc; text-decoration:line-through">Own</a></p>',
+      }),
+    ]);
+    content.settings.linkColor = LINK;
+    expect(anchorStyle(await compile(await renderToMjml(content)), "Own")).toBe(
+      "color:#abc; text-decoration:line-through",
+    );
+  });
+
+  it("keeps an anchor's text-decoration-line without adding a shorthand", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content:
+          '<p><a href="https://example.com" style="text-decoration-line:none">NoLine</a></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+
+    expect(anchorStyle(html, "NoLine")).toBe(
+      "color:#1a1a1a;text-decoration-line:none",
+    );
+  });
+
+  it("puts the default underline before an anchor's decoration color", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content:
+          '<p><a href="https://example.com" style="text-decoration-color:#ff0000">RedLine</a></p>',
+      }),
+    ]);
+    content.settings.linkUnderline = true;
+    const html = await compile(await renderToMjml(content));
+
+    expect(anchorStyle(html, "RedLine")).toBe(
+      "color:#1a1a1a;text-decoration:underline;text-decoration-color:#ff0000",
+    );
+  });
+
+  it("reads quoted tag values and the nearest nested inline color", () => {
+    expect(
+      inlineLinkStyles(
+        '<span style="color:#f00"><span title="x > y" style="color:#00aa00"><a title="style=\'color:red\' >" href="/">Go</a></span></span>',
+        { underline: true },
+      ),
+    ).toBe(
+      '<span style="color:#f00"><span title="x > y" style="color:#00aa00"><a title="style=\'color:red\' >" href="/" style="color:#00aa00;text-decoration:underline">Go</a></span></span>',
+    );
+  });
+
+  it.each([
+    '<p style="color:#f00">one<p></p><a href="/">two</a></p>',
+    '<p><span style="color:#f00">one</p><p><a href="/">two</a></p>',
+    '<span style="color:#f00"><source>x</span><a href="/">two</a>',
+  ])("uses the block color after malformed rich text: %s", (html) => {
+    expect(inlineLinkStyles(html, { underline: true }, "#111111")).toBe(
+      html.replace(
+        '<a href="/">',
+        '<a href="/" style="color:#111111;text-decoration:underline">',
+      ),
+    );
+  });
+
+  it("ignores an unmatched end tag without dropping the surrounding color", () => {
+    expect(
+      inlineLinkStyles(
+        '<span style="color:#f00"></em><a href="/">two</a></span>',
+        { underline: true },
+        "#111111",
+      ),
+    ).toBe(
+      '<span style="color:#f00"></em><a href="/" style="color:#f00;text-decoration:underline">two</a></span>',
+    );
+  });
+
+  it("keeps quoted heading values inside the style attribute", async () => {
+    const content = makeContent([
+      createTitleBlock({
+        content: "<p>Quoted</p>",
+        color: 'red" data-unsafe="yes',
+        fontFamily: 'A" B',
+      }),
+    ]);
+    const mjml = await renderToMjml(content);
+    expect(mjml).toContain(
+      'style="margin:0;font-size:28px;color:red&quot; data-unsafe=&quot;yes;line-height:1.3;',
+    );
+    expect(mjml).not.toContain('color:red" data-unsafe="yes');
+    expect(mjml).toContain("font-family: A&quot; B");
+  });
+
+  it("omits an unresolved color from headings and anchors", async () => {
+    const content = makeContent([
+      createTitleBlock({
+        content: '<p><a href="https://example.com">Bare</a></p>',
+      }),
+    ]);
+    content.settings.textColor = undefined as unknown as string;
+    const html = await compile(await renderToMjml(content));
+    expect(/<h2 style="([^"]*)"/.exec(html)?.[1]).toBe(
+      "margin:0;font-size:28px;line-height:1.3;font-weight:700;mso-line-height-alt:36.4px;font-family: Arial, sans-serif",
+    );
+    expect(anchorStyle(html, "Bare")).toBe("text-decoration:underline");
+  });
+
+  it("reads a declaration with a long whitespace run in linear time", () => {
+    expectLinear((n) => {
+      const html = `<span style="color:rgb(1,${" ".repeat(n)}2,3)${" ".repeat(n)}"><a href="/">Go</a></span>`;
+      return () => inlineLinkStyles(html, { underline: true });
+    }, 4000);
+  });
+
+  it.each([
+    ['<font color="&#35;f00"><a href="/">Go</a></font>'],
+    ['<font color=&#x23;f00><a href="/">Go</a></font>'],
+  ])("decodes a character reference in a font color: %s", (html) => {
+    expect(inlineLinkStyles(html, { underline: true }, "#111111")).toContain(
+      'style="color:#f00;text-decoration:underline"',
+    );
+  });
+
+  it.each([
+    // No colon, and a property that is not a name: neither sets a colour.
+    ['<span style="color"><a href="/">Go</a></span>', "color:#111111"],
+    ['<span style="1x:#f00"><a href="/">Go</a></span>', "color:#111111"],
+    // `!important` is stripped from the value the link inherits.
+    [
+      '<span style="color:#00aa00 ! important"><a href="/">Go</a></span>',
+      "color:#00aa00",
+    ],
+    // A named reference or an invalid code point stays as written.
+    ['<font color="&zzz;"><a href="/">Go</a></font>', "color:&amp;zzz"],
+    ['<font color="&#0;"><a href="/">Go</a></font>', "color:&amp;#0"],
+  ])("reads the enclosing colour from %s", (html, expected) => {
+    expect(inlineLinkStyles(html, { underline: true }, "#111111")).toContain(
+      `style="${expected};text-decoration:underline"`,
+    );
+  });
+
+  it("copies no over-long colour onto links, leaving it to CSS inheritance", () => {
+    const long = `#${"f".repeat(200)}`;
+    const links = '<a href="/">Go</a>'.repeat(3);
+    expect(
+      inlineLinkStyles(`<span style="color:${long}">${links}</span>`, {
+        underline: true,
+      }),
+    ).toBe(
+      `<span style="color:${long}">${'<a href="/" style="text-decoration:underline">Go</a>'.repeat(3)}</span>`,
+    );
+    expect(inlineLinkStyles(links, { underline: true }, long)).toBe(
+      '<a href="/" style="text-decoration:underline">Go</a>'.repeat(3),
+    );
+  });
+
+  it("writes no over-long document colour on headings or menu items", async () => {
+    const long = `#${"f".repeat(200)}`;
+    const content = makeContent([
+      createTitleBlock({ content: "Sale", level: 2 }),
+      createMenuBlock({
+        items: [
+          {
+            id: generateId(),
+            text: "One",
+            url: "/one",
+            openInNewTab: false,
+            bold: false,
+            underline: false,
+          },
+          {
+            id: generateId(),
+            text: "Two",
+            url: "/two",
+            openInNewTab: false,
+            bold: false,
+            underline: false,
+          },
+        ],
+      }),
+    ]);
+    content.settings.textColor = long;
+    content.settings.linkColor = long;
+    const mjml = await renderToMjml(content);
+
+    expect(mjml).toContain(
+      '<h2 style="margin:0;font-size:28px;line-height:1.3;',
+    );
+    expect(mjml).toContain(
+      '<a href="/one" style="text-decoration: none">One</a>',
+    );
+    expect(mjml).toContain(
+      '<a href="/two" style="text-decoration: none">Two</a>',
+    );
+  });
+
+  it("keeps a valid menu link colour whose raw value has trailing whitespace", async () => {
+    const content = makeContent([
+      createMenuBlock({
+        linkColor: `#ff0000${" ".repeat(130)}`,
+        items: [
+          {
+            id: generateId(),
+            text: "One",
+            url: "/one",
+            openInNewTab: false,
+            bold: false,
+            underline: false,
+          },
+        ],
+      }),
+    ]);
+    content.settings.linkColor = "#0000ff";
+    const mjml = await renderToMjml(content);
+
+    expect(mjml).toContain(
+      '<a href="/one" style="color: #ff0000; text-decoration: none">One</a>',
+    );
+  });
+
+  it("writes no over-long document font stack on a heading", async () => {
+    const content = makeContent([
+      createTitleBlock({ content: "Sale", level: 2 }),
+    ]);
+    content.settings.fontFamily = `Inter, ${"A, ".repeat(100)}sans-serif`;
+    const mjml = await renderToMjml(content);
+
+    expect(/<h2 style="([^"]*)"/.exec(mjml)?.[1]).not.toContain("font-family");
+    expect(mjml).toContain('<mj-all font-family="Inter, A, A, ');
+  });
+
+  it.each([
+    ["'A;B', Arial, sans-serif"],
+    ["'Ma\\'am; Display', Arial, sans-serif"],
+    ["'Ma\\'am', Arial; color: red"],
+    ['Arial /* " */; color: red'],
+    ["'Ma\\'\n; color: red', Arial"],
+    ["Arial, {color: red}"],
+  ])(
+    "copies no stack with CSS syntax characters onto a heading: %s",
+    async (stack) => {
+      const content = makeContent([
+        createTitleBlock({ content: "Sale", level: 2 }),
+      ]);
+      content.settings.fontFamily = stack;
+      const style = /<h2 style="([^"]*)"/.exec(
+        await renderToMjml(content),
+      )?.[1];
+
+      expect(style).toBe(
+        "margin:0;font-size:28px;color:#1a1a1a;line-height:1.3;font-weight:700;mso-line-height-alt:36.4px",
+      );
+    },
+  );
+
+  it("copies no paragraph font stack with CSS syntax onto a heading", async () => {
+    const content = makeContent([
+      createTitleBlock({
+        content: `<p style="font-family: 'A\n; color: red">Sale</p>`,
+        level: 2,
+      }),
+    ]);
+    const style = /<h2 style="([^"]*)"/.exec(await renderToMjml(content))?.[1];
+
+    expect(style).toBe(
+      "margin:0;font-size:28px;color:#1a1a1a;line-height:1.3;font-weight:700;mso-line-height-alt:36.4px",
+    );
+  });
+
+  it("copies a plain quoted stack onto a heading", async () => {
+    const content = makeContent([
+      createTitleBlock({ content: "Sale", level: 2 }),
+    ]);
+    content.settings.fontFamily = "'Open Sans', Arial, sans-serif";
+    const style = /<h2 style="([^"]*)"/.exec(await renderToMjml(content))?.[1];
+
+    expect(style).toContain("font-family: 'Open Sans', Arial, sans-serif");
+  });
+
+  it("copies no font stack that would add another declaration to a heading", async () => {
+    const content = makeContent([
+      createTitleBlock({ content: "Sale", level: 2 }),
+    ]);
+    content.settings.fontFamily = "Arial, sans-serif; background: red";
+    const mjml = await renderToMjml(content);
+
+    expect(/<h2 style="([^"]*)"/.exec(mjml)?.[1]).toBe(
+      "margin:0;font-size:28px;color:#1a1a1a;line-height:1.3;font-weight:700;mso-line-height-alt:36.4px",
+    );
+  });
+
+  it("walks deeply nested and malformed rich text in linear time", () => {
+    expectLinear((n) => {
+      const html =
+        '<span style="color:#00aa00">'.repeat(n) +
+        "</em>".repeat(n) +
+        '<a href="https://example.com">Link</a>' +
+        "</span>".repeat(n) +
+        '<span title="unterminated';
+      return () => inlineLinkStyles(html, { underline: true });
+    }, 80);
   });
 });

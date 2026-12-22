@@ -61,12 +61,12 @@ describe("document text color cascade — round-trip through MJML compiler", () 
 
   it("title inherits the document color when unset, and overrides when set", async () => {
     const content = makeContent([
-      createTitleBlock({ content: "<p>Inherits</p>" }), // no color → inherit
+      createTitleBlock({ content: "<p>Inherits</p>" }), // heading carries document color
       createTitleBlock({ content: "<p>Overrides</p>", color: OVERRIDE }),
     ]);
     content.settings.textColor = DOC;
     const html = await compile(await renderToMjml(content));
-    expect(htmlContainsColor(html, DOC)).toBe(true); // first title inherits
+    expect(htmlContainsColor(html, DOC)).toBe(true); // first title uses document color
     expect(htmlContainsColor(html, OVERRIDE)).toBe(true); // second overrides
   });
 

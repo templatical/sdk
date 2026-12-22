@@ -8,7 +8,10 @@ import {
   createParagraphBlock,
   createTableBlock,
   createTitleBlock,
+  DEFAULT_TEMPLATE_DEFAULTS,
+  findOpenTagEnd,
   generateId,
+  HEADING_LEVEL_FONT_SIZE,
   RICH_TEXT_SPACING,
   roundHundredths,
   TITLE_FONT_WEIGHT,
@@ -37,6 +40,7 @@ import {
   type ConvertContext,
   type Converted,
 } from "./block-base";
+import { readDocumentTextDefaults, readHeadAnchor } from "./head-parser";
 import { stripOutlookLineHeight } from "./outlook-line-height";
 import { CELL_MARKUP_DROPPED_NOTE, tableCellText } from "./table-cell";
 
@@ -86,46 +90,525 @@ const HEADING_LEVELS: Record<string, number> = {
   h6: 6,
 };
 
+/**
+ * Document text and link defaults the renderer copies onto headings and anchors.
+ * Read once per conversion: the head rule does not change between blocks.
+ */
+interface DocumentTextLink {
+  /** Parsed `settings.linkColor`, or "" when the head anchor rule sets none. */
+  color: string;
+  underline: boolean;
+  textColor: string;
+  fontFamily: string;
+}
+
+// Keyed by the cascade, which every column's cloned context shares, so one
+// import resolves the document defaults once.
+const documentTextLinkCache = new WeakMap<
+  ConvertContext["cascade"],
+  DocumentTextLink
+>();
+
+/** A px size exactly as written; `parsePxValue` rounds, which hides a 36.4px heading. */
+function exactPxValue(value: string): number | null {
+  const trimmed = value.trim();
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)px$/i.test(trimmed)) return null;
+  return Number(trimmed.slice(0, -2));
+}
+
+function documentTextLink(ctx: ConvertContext): DocumentTextLink {
+  const cached = documentTextLinkCache.get(ctx.cascade);
+  if (cached) return cached;
+  const anchor = readHeadAnchor(ctx.$);
+  const link: DocumentTextLink = {
+    ...readDocumentTextDefaults(ctx.$, ctx.cascade),
+    color: anchor.color ?? "",
+    underline: anchor.underline ?? DEFAULT_TEMPLATE_DEFAULTS.linkUnderline!,
+  };
+  documentTextLinkCache.set(ctx.cascade, link);
+  return link;
+}
+
+/**
+ * Attributes written on the source `mj-text`. Each is `undefined` when the
+ * element omits it, which is different from a value that equals the cascade.
+ */
+interface StatedTextAttrs {
+  color: string | undefined;
+  fontFamily: string | undefined;
+}
+
+/**
+ * A heading's local colour or font is the title's own when it differs from
+ * the imported document setting. An explicit attribute on the
+ * `mj-text` is the block's own even when it equals that setting: the renderer
+ * writes the attribute only for a value the block sets. The same heading
+ * value with no attribute is inherited and stays off the block.
+ */
+function titleOwn(
+  local: string | undefined,
+  elementValue: string | undefined,
+  ambient: string | undefined,
+  normalize: (value: string | undefined) => string,
+): string {
+  const stated = local?.trim().toLowerCase() === "inherit" ? undefined : local;
+  const normalizedLocal = stated ? normalize(stated) : "";
+  const normalizedAmbient = normalize(ambient);
+  // The heading's own declaration is what shows, so it wins over a wrapper
+  // attribute; with no wrapper attribute it only counts when it differs from
+  // the document default.
+  if (
+    normalizedLocal &&
+    (normalizedLocal !== normalizedAmbient || elementValue !== undefined)
+  ) {
+    return normalizedLocal;
+  }
+  if (elementValue === undefined) return "";
+  return normalize(elementValue);
+}
+
+/** Elements that never keep a colour frame open for the links inside them. */
+const VOID_RICH_TEXT_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
+
+function isHtmlSpace(char: string): boolean {
+  return (
+    char === " " ||
+    char === "\t" ||
+    char === "\n" ||
+    char === "\r" ||
+    char === "\f"
+  );
+}
+
+function hasAnchorTag(html: string): boolean {
+  let open = html.indexOf("<");
+  while (open !== -1) {
+    const name = html[open + 1];
+    if (name === "a" || name === "A") {
+      const after = html[open + 2];
+      if (
+        after === undefined ||
+        isHtmlSpace(after) ||
+        after === ">" ||
+        after === "/"
+      ) {
+        return true;
+      }
+    }
+    open = html.indexOf("<", open + 1);
+  }
+  return false;
+}
+
+/** Style-attribute value span inside one open tag, quotes excluded. */
+function styleSpan(
+  tag: string,
+  wanted = "style",
+): { nameStart: number; valueStart: number; valueEnd: number } | null {
+  let i = 0;
+  while (i < tag.length && !isHtmlSpace(tag[i]) && tag[i] !== ">") i++;
+  while (i < tag.length) {
+    while (i < tag.length && isHtmlSpace(tag[i])) i++;
+    if (tag[i] === ">" || tag[i] === "/") break;
+    const nameStart = i;
+    while (
+      i < tag.length &&
+      !isHtmlSpace(tag[i]) &&
+      tag[i] !== "=" &&
+      tag[i] !== ">"
+    ) {
+      i++;
+    }
+    const name = tag.slice(nameStart, i).toLowerCase();
+    while (i < tag.length && isHtmlSpace(tag[i])) i++;
+    if (tag[i] !== "=") continue;
+    i++;
+    while (i < tag.length && isHtmlSpace(tag[i])) i++;
+    const quote = tag[i];
+    if (quote !== '"' && quote !== "'") {
+      const valueStart = i;
+      while (i < tag.length && !isHtmlSpace(tag[i]) && tag[i] !== ">") i++;
+      if (name === wanted && wanted === "color") {
+        return { nameStart, valueStart, valueEnd: i };
+      }
+      continue;
+    }
+    const valueStart = i + 1;
+    const valueEnd = tag.indexOf(quote, valueStart);
+    if (name === wanted) return { nameStart, valueStart, valueEnd };
+    i = valueEnd + 1;
+  }
+  return null;
+}
+
+/** Semicolon-separated style parts, keeping a quoted or commented `;`. */
+function splitStyleParts(style: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let quote = "";
+  let depth = 0;
+  for (let i = 0; i < style.length; i++) {
+    const char = style[i];
+    if (quote) {
+      if (char === "\\" && i + 1 < style.length) i++;
+      else if (char === quote) quote = "";
+      continue;
+    }
+    if (char === "/" && style[i + 1] === "*") {
+      const end = style.indexOf("*/", i + 2);
+      if (end === -1) break;
+      i = end + 1;
+      continue;
+    }
+    if (char === "\\" && i + 1 < style.length) {
+      i++;
+      continue;
+    }
+    if (char === '"' || char === "'") quote = char;
+    else if (char === "(") depth++;
+    else if (char === ")" && depth > 0) depth--;
+    else if (char === ";" && depth === 0) {
+      parts.push(style.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(style.slice(start));
+  return parts;
+}
+
+function withoutCssComments(value: string): string {
+  let out = "";
+  let quote = "";
+  for (let i = 0; i < value.length; i++) {
+    const char = value[i];
+    if (!quote && char === "/" && value[i + 1] === "*") {
+      const end = value.indexOf("*/", i + 2);
+      if (end === -1) break;
+      out += " ";
+      i = end + 1;
+      continue;
+    }
+    out += char;
+    if (char === "\\" && i + 1 < value.length) {
+      out += value[++i];
+      continue;
+    }
+    if (quote) {
+      if (char === quote) quote = "";
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    }
+  }
+  return out;
+}
+
+function declOf(part: string): { name: string; value: string } | null {
+  const text = withoutCssComments(part);
+  const colon = text.indexOf(":");
+  if (colon === -1) return null;
+  const name = text.slice(0, colon).trim().toLowerCase();
+  if (!/^[-\w]+$/.test(name)) return null;
+  return { name, value: text.slice(colon + 1).trim() };
+}
+
+/** A trailing `!important`, as the renderer reads a colour. */
+function withoutImportant(value: string): string {
+  // A suffix check, not a regex: `\s*!` retried over a whitespace run is quadratic.
+  const trimmed = value.trimEnd();
+  const bang = trimmed.lastIndexOf("!");
+  if (bang !== -1 && /^!\s*important$/i.test(trimmed.slice(bang))) {
+    return trimmed.slice(0, bang).trim();
+  }
+  return trimmed.trim();
+}
+
+/** The last non-inherited `color` in a style, parsed, or "". */
+function inlineColor(style: string): string {
+  let color = "";
+  for (const part of splitStyleParts(style)) {
+    const decl = declOf(part);
+    if (!decl || decl.name !== "color") continue;
+    const value = withoutImportant(decl.value);
+    if (/^(?:inherit|unset)$/i.test(value)) continue;
+    const parsed = parseColor(value);
+    if (parsed) color = parsed;
+  }
+  return color;
+}
+
+/**
+ * Drop an anchor's `color` when it is the colour the renderer derives, and
+ * `text-decoration` when it is the document underline. A property declared
+ * more than once stays as written. `null` means nothing matched, so the
+ * style stays as written. `""` means the style is now empty.
+ */
+function inheritedAnchorStyle(
+  style: string,
+  derivedColor: string,
+  decoration: string,
+): string | null {
+  const parts = splitStyleParts(style);
+  let colorCount = 0;
+  let decorationCount = 0;
+  let hasDecorationLonghand = false;
+  const decls = parts.map((part) => {
+    const decl = declOf(part);
+    if (decl?.name === "color") colorCount++;
+    else if (decl?.name === "text-decoration") decorationCount++;
+    else if (
+      decl?.name === "text-decoration-line" ||
+      decl?.name === "text-decoration-color" ||
+      decl?.name === "text-decoration-style"
+    )
+      hasDecorationLonghand = true;
+    return decl;
+  });
+  let dropped = false;
+  const kept: string[] = [];
+  for (let index = 0; index < parts.length; index++) {
+    const part = parts[index];
+    const decl = decls[index];
+    const dropColor =
+      colorCount === 1 &&
+      decl?.name === "color" &&
+      derivedColor !== "" &&
+      parseColor(withoutImportant(decl.value)) === derivedColor &&
+      colorOpacity(withoutImportant(decl.value)) === 1;
+    const dropDecoration =
+      decorationCount === 1 &&
+      !hasDecorationLonghand &&
+      decl?.name === "text-decoration" &&
+      decl.value.toLowerCase() === decoration;
+    if (dropColor || dropDecoration) {
+      dropped = true;
+      continue;
+    }
+    if (part.trim() !== "") kept.push(part.trim());
+  }
+  if (!dropped) return null;
+  return kept.join(";");
+}
+
+interface ColorFrame {
+  name: string;
+  color: string;
+}
+
+/**
+ * Remove renderer-derived anchor colour and underline from rich text.
+ *
+ * `fallbackColor` is the colour an anchor with no enclosing inline colour
+ * takes: the title's own colour, else the document text colour. Markup with
+ * nothing to remove is returned as it came.
+ */
+export function stripInheritedAnchorStyles(
+  html: string,
+  fallbackColor: string,
+  link: Pick<DocumentTextLink, "color" | "underline">,
+): string {
+  if (!hasAnchorTag(html)) return html;
+  const decoration = link.underline ? "underline" : "none";
+  const stack: ColorFrame[] = [];
+  const openings = new Map<string, number[]>();
+  const popThrough = (name: string): void => {
+    const index = openings.get(name)?.at(-1);
+    if (index === undefined) return;
+    while (stack.length > index) {
+      const frame = stack.pop();
+      if (frame) openings.get(frame.name)?.pop();
+    }
+  };
+
+  let output = "";
+  let copied = 0;
+  let open = html.indexOf("<");
+  while (open !== -1) {
+    if (html.startsWith("<!--", open)) {
+      const end = html.indexOf("-->", open + 4);
+      if (end === -1) break;
+      open = html.indexOf("<", end + 3);
+      continue;
+    }
+    const closing = html[open + 1] === "/";
+    const nameStart = open + (closing ? 2 : 1);
+    if (!/[a-z]/i.test(html[nameStart] ?? "")) {
+      open = html.indexOf("<", open + 1);
+      continue;
+    }
+    let nameEnd = nameStart;
+    while (/[a-z\d:-]/i.test(html[nameEnd] ?? "")) nameEnd++;
+    const name = html.slice(nameStart, nameEnd).toLowerCase();
+    const end = findOpenTagEnd(html, nameEnd);
+    if (end === -1) break;
+    if (closing) {
+      popThrough(name);
+      open = html.indexOf("<", end + 1);
+      continue;
+    }
+
+    if (name === "p") popThrough("p");
+    const tag = html.slice(open, end + 1);
+    const span = styleSpan(tag);
+    const style = span ? tag.slice(span.valueStart, span.valueEnd) : "";
+    const parentColor =
+      stack.length > 0 ? stack[stack.length - 1].color : fallbackColor;
+    if (name === "a" && span) {
+      const next = inheritedAnchorStyle(
+        style,
+        link.color || parentColor,
+        decoration,
+      );
+      if (next !== null) {
+        const rebuilt =
+          next === ""
+            ? tag.slice(0, span.nameStart).replace(/[ \t\n\f\r]+$/, "") +
+              tag.slice(span.valueEnd + 1)
+            : tag.slice(0, span.valueStart) + next + tag.slice(span.valueEnd);
+        output += html.slice(copied, open) + rebuilt;
+        copied = end + 1;
+      }
+    }
+    if (!tag.endsWith("/>") && !VOID_RICH_TEXT_TAGS.has(name)) {
+      const indexes = openings.get(name) ?? [];
+      indexes.push(stack.length);
+      openings.set(name, indexes);
+      const fontColor =
+        name === "font" &&
+        ![...styleDeclarations(style)].some(
+          (match) => match[1].toLowerCase() === "color",
+        )
+          ? styleSpan(tag, "color")
+          : null;
+      const ownColor = inlineColor(style);
+      stack.push({
+        name,
+        color:
+          ownColor ||
+          (fontColor
+            ? parseColor(tag.slice(fontColor.valueStart, fontColor.valueEnd))
+            : "") ||
+          parentColor,
+      });
+    }
+    open = html.indexOf("<", end + 1);
+  }
+  if (copied === 0) return html;
+  return output + html.slice(copied);
+}
+
+/** The last `color` declaration in a style attribute. */
+function declaredColor(style: string | undefined): string {
+  let value = "";
+  for (const [, name, raw] of styleDeclarations(style)) {
+    if (name.toLowerCase() === "color") value = raw.trim();
+  }
+  return value;
+}
+
+/** A uniform inline size also sets the heading size in the renderer. */
+function uniformHeadingSpanSize(heading: Element): number | null {
+  const pending: { node: AnyNode; size: number | null }[] =
+    heading.children.map((node) => ({ node, size: null }));
+  let uniform: number | null = null;
+  let sawText = false;
+  while (pending.length > 0) {
+    const { node, size } = pending.pop()!;
+    if (isText(node)) {
+      if (!node.data.trim()) continue;
+      if (size === null || (sawText && uniform !== size)) return null;
+      uniform = size;
+      sawText = true;
+    } else if (isTag(node)) {
+      const ownSize = [...styleDeclarations(node.attribs.style)]
+        .filter((match) => match[1].toLowerCase() === "font-size")
+        .map((match) => exactPxValue(match[2]))
+        .at(-1);
+      // As in the renderer, tracking starts at a sized span; inside one,
+      // any element's own size applies.
+      const next =
+        size === null
+          ? node.name === "span" && ownSize
+            ? ownSize
+            : null
+          : ownSize || size;
+      for (const child of node.children) {
+        pending.push({ node: child, size: next });
+      }
+    }
+  }
+  return sawText ? uniform : null;
+}
+
 function convertTitle(
   html: string,
   attrs: Attrs,
   sourceLevel: number,
-  cascade: AttributeCascade,
+  ctx: ConvertContext,
+  elementAttrs: StatedTextAttrs,
 ): Converted {
+  const doc = documentTextLink(ctx);
   const $inner = parseInner(html);
   const $heading = $inner("body").children().first();
   const level = Math.min(sourceLevel, 4) as HeadingLevel;
-  // Read via ownAttr, not attrs directly: title.ts emits color/font-family
-  // only when the block sets its own, so a value that only reached this
-  // element through the document-wide `<mj-attributes>` cascade (§7) is not
-  // this title's own and must not be read back onto it.
+  const inlineHeadingSize = uniformHeadingSpanSize($heading[0]!);
+  const renderedHeadingSize =
+    inlineHeadingSize ?? HEADING_LEVEL_FONT_SIZE[level];
+  // The heading's colour and font are the renderer's copy of the document
+  // default unless they differ from the imported settings. An attribute on
+  // this mj-text is the block's own value even when it repeats a setting.
   const localColor = $heading.css("color");
   const localAlign = $heading.css("text-align");
   const localFont = $heading.css("font-family");
   const inherited = (value: string | undefined) =>
     value?.trim().toLowerCase() === "inherit" ? undefined : value;
-  const color = parseColor(
-    inherited(localColor) || ownAttr(attrs, "color", "mj-text", cascade),
+  const color = titleOwn(
+    localColor,
+    elementAttrs.color,
+    doc.textColor,
+    parseColor,
   );
-  const fontFamily = canonicalFontStack(
-    inherited(localFont) || ownAttr(attrs, "font-family", "mj-text", cascade),
+  const fontFamily = titleOwn(
+    localFont,
+    elementAttrs.fontFamily,
+    doc.fontFamily,
+    (value) => canonicalFontStack(value),
   );
   const textAlign = parseAlignment(
     inherited(localAlign) || attrs.align,
     "left",
   );
-  // The renderer writes these fixed declarations on every title. They are
-  // already reproduced by the title block, so they do not imply style loss.
+  // The renderer writes these declarations on every title. They are already
+  // reproduced by the title block, so they do not imply style loss. `inherit`
+  // is the same declaration and still imports with no style-loss note.
   const rendererStyle = (name: string, value: string): boolean => {
     if (name === "margin") return value === "0";
-    if (name === "font-size" || name === "line-height") {
-      return value === "inherit";
+    if (name === "font-size") {
+      if (value === "inherit") return true;
+      return exactPxValue(value) === renderedHeadingSize;
+    }
+    if (name === "line-height") {
+      return value === "inherit" || Number(value) === TITLE_LINE_HEIGHT;
     }
     if (name === "font-weight") return value === String(TITLE_FONT_WEIGHT);
     if (name === "mso-line-height-alt") {
-      const size = parsePxValue(attrs["font-size"]);
       return (
-        size > 0 && value === `${roundHundredths(size * TITLE_LINE_HEIGHT)}px`
+        value ===
+        `${roundHundredths(renderedHeadingSize * TITLE_LINE_HEIGHT)}px`
       );
     }
     return false;
@@ -155,8 +638,18 @@ function convertTitle(
     })
     .map(({ name }) => name);
 
+  const headingContent = stripInheritedAnchorStyles(
+    stripOutlookLineHeight($heading.html()!, rendererRichText(attrs)),
+    color || doc.textColor,
+    doc,
+  );
   const block = createTitleBlock({
-    content: stripOutlookLineHeight($heading.html()!, rendererRichText(attrs)),
+    // Keep the paragraph that lets the renderer recover a uniform span size.
+    content:
+      inlineHeadingSize !== null &&
+      inlineHeadingSize !== HEADING_LEVEL_FONT_SIZE[level]
+        ? `<p>${headingContent}</p>`
+        : headingContent,
     level,
     textAlign,
     ...(color ? { color } : {}),
@@ -521,18 +1014,26 @@ function looksLikeMenu(html: string, requireRenderedSequence = false): boolean {
 function convertMenu(
   html: string,
   attrs: Attrs,
-  cascade: AttributeCascade,
+  ctx: ConvertContext,
 ): Converted {
+  const cascade = ctx.cascade;
+  const doc = documentTextLink(ctx);
   const $inner = parseInner(html);
+  // ownAttr, not attrs directly — menu.ts emits color only when the block
+  // sets its own. An item colour is stored only when it differs from the
+  // colour the renderer derives for an item that sets none: the document link
+  // colour, else this menu's colour, else the document text colour.
+  const color = parseColor(ownAttr(attrs, "color", "mj-text", cascade));
+  const derivedItemColor = doc.color || color || doc.textColor;
 
   const items: MenuItemData[] = $inner("body")
     .children("a")
     .toArray()
     .map((el) => {
       const $a = $inner(el);
-      const itemColor = parseColor(
-        $a.attr("style")?.match(/color\s*:\s*([^;]+)/i)?.[1],
-      );
+      const itemColor = parseColor(declaredColor($a.attr("style")));
+      const ownItemColor =
+        itemColor && itemColor !== derivedItemColor ? itemColor : "";
       return {
         id: generateId(),
         text: ($a.text() ?? "").trim(),
@@ -541,7 +1042,7 @@ function convertMenu(
         // menu.ts writes bold as a style; hand-written MJML may use a tag.
         bold: $a.find("strong, b").length > 0 || isBoldStyle($a.attr("style")),
         underline: ($a.attr("style") ?? "").includes("underline"),
-        ...(itemColor ? { color: itemColor } : {}),
+        ...(ownItemColor ? { color: ownItemColor } : {}),
       };
     });
 
@@ -558,10 +1059,6 @@ function convertMenu(
   // A stated 0px is a value; only a missing padding leaves the default.
   const spacing = spacingPx === undefined ? undefined : parsePxValue(spacingPx);
 
-  // ownAttr, not attrs directly — same cascade-vs-own distinction as
-  // convertTitle above: menu.ts also emits color/font-family only when the
-  // block sets its own (renderers/menu.ts:29,24).
-  const color = parseColor(ownAttr(attrs, "color", "mj-text", cascade));
   const fontSize = parsePxValue(attrs["font-size"]);
   const fontFamily = canonicalFontStack(
     ownAttr(attrs, "font-family", "mj-text", cascade),
@@ -743,12 +1240,17 @@ function convertParagraph(
   const paragraphSpacing =
     gap !== null && gap !== RICH_TEXT_SPACING.paragraphGap ? gap : undefined;
 
+  const doc = documentTextLink(ctx);
   const block = createParagraphBlock({
-    content: styleParagraphs(
-      ensureParagraphWrapped(
-        stripOutlookLineHeight(html, rendererRichText(attrs)),
+    content: stripInheritedAnchorStyles(
+      styleParagraphs(
+        ensureParagraphWrapped(
+          stripOutlookLineHeight(html, rendererRichText(attrs)),
+        ),
+        readParagraphStyle(attrs, ctx),
       ),
-      readParagraphStyle(attrs, ctx),
+      doc.textColor,
+      doc,
     ),
     ...(paragraphSpacing !== undefined ? { paragraphSpacing } : {}),
     ...baseFields(attrs),
@@ -894,12 +1396,38 @@ export function convertTextElement(
   ctx: ConvertContext,
 ): Converted[] {
   const html = $el.html() ?? "";
+  const documentText = documentTextLink(ctx);
+  const classNames = ($el.attr("mj-class") ?? "").trim().split(/\s+/);
+  const classValue = (key: "color" | "font-family") =>
+    classNames.some((name) => ctx.cascade.byClass[name]?.[key] !== undefined)
+      ? attrs[key]
+      : undefined;
+  // Named classes can supply block typography, while document defaults do not.
+  const elementAttrs: StatedTextAttrs = {
+    color:
+      $el.attr("color") ??
+      (parseColor(classValue("color")) !== documentText.textColor
+        ? classValue("color")
+        : undefined),
+    fontFamily:
+      $el.attr("font-family") ??
+      (canonicalFontStack(classValue("font-family")) !==
+      canonicalFontStack(documentText.fontFamily)
+        ? classValue("font-family")
+        : undefined),
+  };
   const mixed = mixedHeadingOrTable(html);
   if (mixed) {
     return mixed.map((part, index) => {
       const partAttrs = attrsForSplitPart(attrs, index, mixed.length);
       if (part.kind === "title") {
-        return convertTitle(part.html, partAttrs, part.level, ctx.cascade);
+        return convertTitle(
+          part.html,
+          partAttrs,
+          part.level,
+          ctx,
+          elementAttrs,
+        );
       }
       if (part.kind === "table") {
         return convertTable(part.html, partAttrs, ctx.cascade);
@@ -917,7 +1445,7 @@ export function convertTextElement(
         : paragraph;
     });
   }
-  return [inferTextElement(html, attrs, ctx)];
+  return [inferTextElement(html, attrs, ctx, elementAttrs)];
 }
 
 /**
@@ -943,11 +1471,18 @@ function inferTextElement(
   html: string,
   attrs: Attrs,
   ctx: ConvertContext,
+  elementAttrs: StatedTextAttrs,
 ): Converted {
   const root = rootElements(html);
 
   if (root.count === 1 && HEADING_LEVELS[root.tag]) {
-    return convertTitle(html, attrs, HEADING_LEVELS[root.tag], ctx.cascade);
+    return convertTitle(
+      html,
+      attrs,
+      HEADING_LEVELS[root.tag],
+      ctx,
+      elementAttrs,
+    );
   }
 
   if (root.count === 1 && root.tag === "table") {
@@ -974,13 +1509,13 @@ function inferTextElement(
     ) {
       const menuHtml = $div.html()!;
       if (looksLikeMenu(menuHtml, true)) {
-        return convertMenu(menuHtml, attrs, ctx.cascade);
+        return convertMenu(menuHtml, attrs, ctx);
       }
     }
   }
 
   if (looksLikeMenu(html)) {
-    return convertMenu(html, attrs, ctx.cascade);
+    return convertMenu(html, attrs, ctx);
   }
 
   return convertParagraph(html, attrs, ctx);

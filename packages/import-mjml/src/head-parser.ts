@@ -54,11 +54,23 @@ interface AnchorRule {
 }
 
 /**
- * Read the `a { … }` declarations out of the concatenated `mj-style` blocks.
+ * The document's `a { … }` rule: `settings.linkColor` and `settings.linkUnderline`.
  *
- * This is the reverse of how the renderer emits `settings.linkColor` and
- * `settings.linkUnderline` — as a global anchor rule — so a template that
- * round-trips keeps both. A stylesheet with no anchor rule leaves both unset.
+ * This is the reverse of how the renderer emits those settings — as a global
+ * anchor rule — so a template that round-trips keeps both. A stylesheet with
+ * no anchor rule leaves both unset.
+ */
+export function readHeadAnchor($: CheerioAPI): AnchorRule {
+  const styleCss = findByTag($, "mj-style")
+    .toArray()
+    .map((el) => $(el).text())
+    .join("\n");
+  return readAnchorRule(styleCss);
+}
+
+/**
+ * Read the `a { … }` declarations out of the concatenated `mj-style` blocks.
+ * A stylesheet with no anchor rule leaves both unset.
  */
 function readAnchorRule(css: string): AnchorRule {
   const rule: AnchorRule = {};
@@ -131,6 +143,28 @@ function defaultLanguage(
   return locale;
 }
 
+/** Text settings reproduced by the renderer as document-level typography. */
+export function readDocumentTextDefaults(
+  $: CheerioAPI,
+  cascade: AttributeCascade,
+): Pick<TemplateSettings, "textColor" | "fontFamily"> {
+  const fontFromCascade =
+    canonicalFontStack(cascade.all["font-family"]) ||
+    canonicalFontStack(cascade.byTag["mj-text"]?.["font-family"]);
+  const fontFromDeclaration =
+    findByTag($, "mj-font").first().attr("name") ?? "";
+  return {
+    textColor:
+      parseColor(cascade.byTag["mj-text"]?.color) ||
+      parseColor(cascade.all.color) ||
+      REQUIRED_TEMPLATE_DEFAULTS.textColor,
+    fontFamily:
+      fontFromCascade ||
+      fontFromDeclaration ||
+      REQUIRED_TEMPLATE_DEFAULTS.fontFamily,
+  };
+}
+
 /**
  * Build `TemplateSettings` from the `mjml` and `mj-body` attributes, the
  * attribute cascade and the remaining `mj-head` children.
@@ -154,33 +188,16 @@ export function extractSettings(
     parseColor($body.attr("background-color")) ||
     REQUIRED_TEMPLATE_DEFAULTS.backgroundColor;
 
-  const fontFromCascade =
-    canonicalFontStack(cascade.all["font-family"]) ||
-    canonicalFontStack(cascade.byTag["mj-text"]?.["font-family"]);
-  const fontFromDeclaration =
-    findByTag($, "mj-font").first().attr("name") ?? "";
-  const fontFamily =
-    fontFromCascade ||
-    fontFromDeclaration ||
-    REQUIRED_TEMPLATE_DEFAULTS.fontFamily;
-
-  const textColor =
-    parseColor(cascade.byTag["mj-text"]?.color) ||
-    REQUIRED_TEMPLATE_DEFAULTS.textColor;
+  const { textColor, fontFamily } = readDocumentTextDefaults($, cascade);
 
   const previewText = findByTag($, "mj-preview").first().text().trim();
 
-  // Every <mj-style> block in the document is pooled into one stylesheet before
-  // the anchor rule is read, so a bare `a { … }` rule in any of them contributes.
-  // Against the renderer's own output that is unambiguous: every other rule it
-  // emits is scoped under a class (`.tpl-rich-text-8 p`, `.tpl-button-full a`),
-  // so the one bare `a { … }` rule present is the document-level rule this
-  // function reads back.
-  const styleCss = findByTag($, "mj-style")
-    .toArray()
-    .map((el) => $(el).text())
-    .join("\n");
-  const anchor = readAnchorRule(styleCss);
+  // Every <mj-style> block is pooled before the anchor rule is read, so a bare
+  // `a { … }` rule in any of them contributes. Against the renderer's own
+  // output that is unambiguous: every other rule it emits is scoped under a
+  // class (`.tpl-rich-text-8 p`, `.tpl-button-full a`), so the one bare
+  // `a { … }` rule present is the document-level rule this function reads back.
+  const anchor = readHeadAnchor($);
 
   const locale = defaultLanguage(
     $root.attr("lang")?.trim(),

@@ -86,6 +86,25 @@ describe("extractSettings", () => {
     expect(settings.textColor).toBe("#222222");
   });
 
+  it("falls back to the mj-all colour when mj-text sets none", () => {
+    const { settings } = settingsOf(`
+      <mjml><mj-head><mj-attributes>
+        <mj-all color="#ff0000" />
+      </mj-attributes></mj-head><mj-body /></mjml>`);
+
+    expect(settings.textColor).toBe("#ff0000");
+  });
+
+  it("prefers the mj-text colour over the mj-all colour", () => {
+    const { settings } = settingsOf(`
+      <mjml><mj-head><mj-attributes>
+        <mj-all color="#ff0000" />
+        <mj-text color="#222222" />
+      </mj-attributes></mj-head><mj-body /></mjml>`);
+
+    expect(settings.textColor).toBe("#222222");
+  });
+
   it("reads the preheader from mj-preview", () => {
     const { settings } = settingsOf(
       "<mjml><mj-head><mj-preview>  Your order shipped  </mj-preview></mj-head><mj-body /></mjml>",
