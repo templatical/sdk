@@ -534,31 +534,38 @@ describe("document link styling — round-trip through MJML compiler", () => {
     expect(mjml).toContain('<mj-all font-family="Inter, A, A, ');
   });
 
-  it("keeps a quoted family that contains a semicolon on the heading", async () => {
-    const content = makeContent([
-      createTitleBlock({ content: "Sale", level: 2 }),
-    ]);
-    content.settings.fontFamily = "'A;B', Arial, sans-serif";
-    const mjml = await renderToMjml(content);
-
-    expect(/<h2 style="([^"]*)"/.exec(mjml)?.[1]).toContain(
-      "font-family: 'A;B', Arial, sans-serif",
-    );
-  });
-
   it.each([
-    ["'Ma\\'am; Display', Arial, sans-serif", true],
-    ["Ma\\;am, Arial, sans-serif", true],
-    ["'Ma\\'am', Arial; color: red", false],
-  ])("reads CSS escapes in the heading font stack %s", async (stack, kept) => {
+    ["'A;B', Arial, sans-serif"],
+    ["'Ma\\'am; Display', Arial, sans-serif"],
+    ["'Ma\\'am', Arial; color: red"],
+    ['Arial /* " */; color: red'],
+    ["'Ma\\'\n; color: red', Arial"],
+    ["Arial, {color: red}"],
+  ])(
+    "copies no stack with CSS syntax characters onto a heading: %s",
+    async (stack) => {
+      const content = makeContent([
+        createTitleBlock({ content: "Sale", level: 2 }),
+      ]);
+      content.settings.fontFamily = stack;
+      const style = /<h2 style="([^"]*)"/.exec(
+        await renderToMjml(content),
+      )?.[1];
+
+      expect(style).toBe(
+        "margin:0;font-size:28px;color:#1a1a1a;line-height:1.3;font-weight:700;mso-line-height-alt:36.4px",
+      );
+    },
+  );
+
+  it("copies a plain quoted stack onto a heading", async () => {
     const content = makeContent([
       createTitleBlock({ content: "Sale", level: 2 }),
     ]);
-    content.settings.fontFamily = stack;
+    content.settings.fontFamily = "'Open Sans', Arial, sans-serif";
     const style = /<h2 style="([^"]*)"/.exec(await renderToMjml(content))?.[1];
 
-    expect(style?.includes("font-family")).toBe(kept);
-    expect(style).not.toContain("color: red");
+    expect(style).toContain("font-family: 'Open Sans', Arial, sans-serif");
   });
 
   it("copies no font stack that would add another declaration to a heading", async () => {

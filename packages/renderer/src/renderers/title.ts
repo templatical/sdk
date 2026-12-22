@@ -171,25 +171,11 @@ function cappedFontStack(stack: string | undefined): string | undefined {
 }
 
 /**
- * Whether a font stack has a `;`, `{` or `}` outside a quoted family, which
- * would end the heading's `font-family` and start another declaration.
+ * Whether a font stack holds a character that CSS could read as more than a
+ * font list: a declaration or block separator, an escape, a comment or a line
+ * break. Font names never need one, so such a stack is left to the cell rather
+ * than parsed.
  */
 function endsDeclaration(stack: string): boolean {
-  let quote: string | null = null;
-  let escaped = false;
-  for (const char of stack) {
-    // A backslash escapes the next character: it neither ends a quote nor a declaration.
-    if (escaped) {
-      escaped = false;
-    } else if (char === "\\") {
-      escaped = true;
-    } else if (quote) {
-      if (char === quote) quote = null;
-    } else if (char === '"' || char === "'") {
-      quote = char;
-    } else if (char === ";" || char === "{" || char === "}") {
-      return true;
-    }
-  }
-  return false;
+  return /[;{}\\/*\n\r\f]/.test(stack);
 }
