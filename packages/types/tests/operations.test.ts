@@ -263,6 +263,58 @@ describe("versioned operation batches", () => {
       ).settings.width,
     ).toBe(640);
   });
+
+  it("reports a malformed block id in an older update", () => {
+    expect(() =>
+      applyOperations(
+        content,
+        [{ op: "updateBlock", blockId: 7, set: { content: "after" } } as never],
+        { schemaVersion: 0 },
+      ),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "invalid_operation",
+        opIndex: 0,
+        message: "blockId must be a block id.",
+      }),
+    );
+  });
+
+  it("reports a malformed older setContent payload", () => {
+    expect(() =>
+      applyOperations(content, [{ op: "setContent", content: null } as never], {
+        schemaVersion: 0,
+      }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "invalid_operation",
+        opIndex: 0,
+        message:
+          "setContent needs content with a blocks array and a settings object.",
+      }),
+    );
+  });
+
+  it("refuses an older batch with a newer explicit setContent version", () => {
+    expect(() =>
+      applyOperations(
+        content,
+        [
+          {
+            op: "setContent",
+            content: { schemaVersion: 2, blocks: [], settings: {} },
+          } as never,
+        ],
+        { schemaVersion: 0 },
+      ),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "schema_version_unsupported",
+        opIndex: 0,
+        message: "Content schemaVersion 2 is unsupported.",
+      }),
+    );
+  });
 });
 
 describe("applyOperationsInPlace", () => {
