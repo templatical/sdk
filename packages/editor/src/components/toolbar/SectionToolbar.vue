@@ -17,7 +17,6 @@ import {
   COLUMN_LAYOUT_PERCENTS,
   columnWidthsIssue,
   layoutWrapsSlot,
-  resolveHero,
   roundHundredths,
   sectionColumnPercents,
   type BorderRadiusValue,
@@ -26,6 +25,7 @@ import {
   type SectionWrapper,
   type SpacingValue,
 } from "@templatical/types";
+import { resolveHero } from "@templatical/types/internal";
 import { computed, inject } from "vue";
 import { LAYOUT_KEY, SECTION_WRAPPER_KEY } from "../../keys";
 import { rebalanceColumnChildren } from "../../utils/rebalanceColumnChildren";

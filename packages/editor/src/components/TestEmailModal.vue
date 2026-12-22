@@ -34,10 +34,10 @@ import { computed, inject, onScopeDispose, ref, watch } from "vue";
 import {
   applyLayout,
   resolveLocale,
-  hasMergeTagSamples,
   type ViewportSize,
   CURRENT_SCHEMA_VERSION,
 } from "@templatical/types";
+import { hasMergeTagSamples } from "@templatical/types/internal";
 import {
   EDITOR_KEY,
   LAYOUT_KEY,

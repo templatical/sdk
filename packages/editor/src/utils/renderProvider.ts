@@ -10,10 +10,12 @@ import {
   SdkError,
   resolveLocale,
   applyLayout,
-  assertNoSlotInContent,
-  assertNoWrapperInContent,
   safeClone,
 } from "@templatical/types";
+import {
+  assertNoSlotInContent,
+  assertNoWrapperInContent,
+} from "@templatical/types/internal";
 import { preRenderCustomBlocks } from "./preRenderCustomBlocks";
 
 /** The fonts half of a {@link RenderPayload}, as the editor resolves it. */

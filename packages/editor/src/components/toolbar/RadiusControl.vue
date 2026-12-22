@@ -4,11 +4,11 @@ import NumberWithSuffix from "./NumberWithSuffix.vue";
 import LinkToggle from "./LinkToggle.vue";
 import { useI18n } from "../../composables/useI18n";
 import type {
-  BorderCorner,
   BorderRadiusValue,
   CornerRadius,
+  BorderCorner,
 } from "@templatical/types";
-import { BORDER_CORNERS } from "@templatical/types";
+import { BORDER_CORNERS } from "@templatical/types/internal";
 import { computed, ref, watch } from "vue";
 
 const props = defineProps<{

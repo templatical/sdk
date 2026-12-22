@@ -39,14 +39,27 @@ export default defineConfig({
     // silently dies). Vue re-exports the entire @vue/reactivity surface, so
     // when both are bundled together the bundler emits one shared module.
     dedupe: ['vue', '@vue/reactivity'],
-    alias: {
-      // Compile media-library source against this Vue, not the published
-      // dist (which externalizes `vue`). Same alias the CDN config uses.
-      '@templatical/media-library': resolve(
-        import.meta.dirname,
-        '../media-library/src/editor-modal.ts',
-      ),
-    },
+    alias: [
+      // Exact: a string alias for `@templatical/types` is a prefix and would
+      // resolve `@templatical/types/internal` to `index.ts/internal`.
+      {
+        find: /^@templatical\/types\/internal$/,
+        replacement: resolve(import.meta.dirname, '../types/src/internal.ts'),
+      },
+      {
+        find: /^@templatical\/types$/,
+        replacement: resolve(import.meta.dirname, '../types/src/index.ts'),
+      },
+      {
+        // Compile media-library source against this Vue, not the published
+        // dist (which externalizes `vue`). Same alias the CDN config uses.
+        find: '@templatical/media-library',
+        replacement: resolve(
+          import.meta.dirname,
+          '../media-library/src/editor-modal.ts',
+        ),
+      },
+    ],
   },
   build: {
     cssMinify: 'esbuild',

@@ -9,11 +9,10 @@ import {
   defaultLocaleOf,
   isSection,
   isWrapper,
-  resolveHero,
   resolveLocale,
   sectionColumnPercents,
-  toBorderCss,
 } from "@templatical/types";
+import { resolveHero, toBorderCss } from "@templatical/types/internal";
 import { getEmailFrameWidth } from "./emailFrameWidth";
 
 /**

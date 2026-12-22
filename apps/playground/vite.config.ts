@@ -43,67 +43,93 @@ export default defineConfig({
         // Deduplicate vue and @vue/reactivity so they share one reactive system.
         // Core package imports from @vue/reactivity; editor components import from vue.
         dedupe: ['vue', '@vue/reactivity'],
-        alias: {
-            '@': resolve(import.meta.dirname, 'src'),
+        alias: [
+            // Exact: a string alias for `@templatical/types` is a prefix and
+            // resolves `@templatical/types/internal` to `index.ts/internal`.
+            {
+                find: /^@templatical\/types\/internal$/,
+                replacement: resolve(packagesDir, 'types/src/internal.ts'),
+            },
+            {
+                find: /^@templatical\/types$/,
+                replacement: resolve(packagesDir, 'types/src/index.ts'),
+            },
+            {
+                find: /^@templatical\/quality\/internal$/,
+                replacement: resolve(packagesDir, 'quality/src/internal.ts'),
+            },
+            {
+                find: /^@templatical\/quality$/,
+                replacement: resolve(packagesDir, 'quality/src/index.ts'),
+            },
             // Resolve workspace packages to source for dev — avoids needing pre-built dist
-            '@templatical/editor/src': resolve(packagesDir, 'editor/src'),
-            '@templatical/editor': resolve(packagesDir, 'editor/src/index.ts'),
-            '@templatical/core': resolve(packagesDir, 'core/src/index.ts'),
-            '@templatical/types': resolve(packagesDir, 'types/src/index.ts'),
-            '@templatical/ai-kit/client': resolve(
-                packagesDir,
-                'ai-kit/src/client/index.ts',
-            ),
-            '@templatical/ai-kit/testing': resolve(
-                packagesDir,
-                'ai-kit/src/testing/index.ts',
-            ),
-            '@templatical/ai-kit': resolve(packagesDir, 'ai-kit/src/index.ts'),
-            '@templatical/renderer': resolve(
-                packagesDir,
-                'renderer/src/index.ts',
-            ),
-            '@templatical/import-beefree': resolve(
-                packagesDir,
-                'import-beefree/src/index.ts',
-            ),
-            '@templatical/import-unlayer': resolve(
-                packagesDir,
-                'import-unlayer/src/index.ts',
-            ),
-            '@templatical/import-html': resolve(
-                packagesDir,
-                'import-html/src/index.ts',
-            ),
-            '@templatical/import-mjml': resolve(
-                packagesDir,
-                'import-mjml/src/index.ts',
-            ),
-            '@templatical/import-topol': resolve(
-                packagesDir,
-                'import-topol/src/index.ts',
-            ),
-            '@templatical/import-stripo': resolve(
-                packagesDir,
-                'import-stripo/src/index.ts',
-            ),
-            '@templatical/import-chamaileon': resolve(
-                packagesDir,
-                'import-chamaileon/src/index.ts',
-            ),
-            '@templatical/import-easy-email-pro': resolve(
-                packagesDir,
-                'import-easy-email-pro/src/index.ts',
-            ),
-            '@templatical/media-library': resolve(
-                packagesDir,
-                'media-library/src/index.ts',
-            ),
-            '@templatical/quality': resolve(
-                packagesDir,
-                'quality/src/index.ts',
-            ),
-        },
+            {
+                find: '@templatical/editor/src',
+                replacement: resolve(packagesDir, 'editor/src'),
+            },
+            {
+                find: '@templatical/editor',
+                replacement: resolve(packagesDir, 'editor/src/index.ts'),
+            },
+            {
+                find: '@templatical/core',
+                replacement: resolve(packagesDir, 'core/src/index.ts'),
+            },
+            {
+                find: '@templatical/ai-kit/client',
+                replacement: resolve(packagesDir, 'ai-kit/src/client/index.ts'),
+            },
+            {
+                find: '@templatical/ai-kit/testing',
+                replacement: resolve(packagesDir, 'ai-kit/src/testing/index.ts'),
+            },
+            {
+                find: '@templatical/ai-kit',
+                replacement: resolve(packagesDir, 'ai-kit/src/index.ts'),
+            },
+            {
+                find: '@templatical/renderer',
+                replacement: resolve(packagesDir, 'renderer/src/index.ts'),
+            },
+            {
+                find: '@templatical/import-beefree',
+                replacement: resolve(packagesDir, 'import-beefree/src/index.ts'),
+            },
+            {
+                find: '@templatical/import-unlayer',
+                replacement: resolve(packagesDir, 'import-unlayer/src/index.ts'),
+            },
+            {
+                find: '@templatical/import-html',
+                replacement: resolve(packagesDir, 'import-html/src/index.ts'),
+            },
+            {
+                find: '@templatical/import-mjml',
+                replacement: resolve(packagesDir, 'import-mjml/src/index.ts'),
+            },
+            {
+                find: '@templatical/import-topol',
+                replacement: resolve(packagesDir, 'import-topol/src/index.ts'),
+            },
+            {
+                find: '@templatical/import-stripo',
+                replacement: resolve(packagesDir, 'import-stripo/src/index.ts'),
+            },
+            {
+                find: '@templatical/import-chamaileon',
+                replacement: resolve(packagesDir, 'import-chamaileon/src/index.ts'),
+            },
+            {
+                find: '@templatical/import-easy-email-pro',
+                replacement: resolve(packagesDir, 'import-easy-email-pro/src/index.ts'),
+            },
+            {
+                find: '@templatical/media-library',
+                replacement: resolve(packagesDir, 'media-library/src/index.ts'),
+            },
+            // Last: `@` is a prefix, so it must follow the package aliases.
+            { find: '@', replacement: resolve(import.meta.dirname, 'src') },
+        ],
     },
     build: {
         outDir: 'dist',

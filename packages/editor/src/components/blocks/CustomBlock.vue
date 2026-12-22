@@ -8,7 +8,7 @@ import type {
   CustomBlock as CustomBlockType,
   ViewportSize,
 } from "@templatical/types";
-import { substituteTextMergeTagSamples } from "@templatical/types";
+import { substituteTextMergeTagSamples } from "@templatical/types/internal";
 import { useDebounceFn } from "@vueuse/core";
 import { TriangleAlert, Puzzle } from "@lucide/vue";
 import { computed, inject, onMounted, ref, watch } from "vue";

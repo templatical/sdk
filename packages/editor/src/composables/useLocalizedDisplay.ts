@@ -1,6 +1,6 @@
 import { computed, type Ref } from "vue";
+import { applyMobileOverrides } from "@templatical/types/internal";
 import {
-  applyMobileOverrides,
   defaultLocaleOf,
   localeCoverage,
   localizeBlock,

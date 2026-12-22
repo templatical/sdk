@@ -23,7 +23,6 @@ import {
   unmaskTags,
   type Block,
   type CustomBlockDefinition,
-  type LocaleCoverage,
   type LocaleString,
   type Operation,
   type SyntaxPreset,
@@ -31,6 +30,7 @@ import {
   type TranslationProvider,
   type TranslationResult,
 } from "@templatical/types";
+import type { LocaleCoverage } from "@templatical/types";
 import type { UseCollaborationFeatureReturn } from "./useCollaborationFeature";
 import { sanitizeHtmlForStorage } from "../utils/sanitizeHtml";
 
