@@ -558,6 +558,20 @@ describe("document link styling — round-trip through MJML compiler", () => {
     },
   );
 
+  it("copies no paragraph font stack with CSS syntax onto a heading", async () => {
+    const content = makeContent([
+      createTitleBlock({
+        content: `<p style="font-family: 'A\n; color: red">Sale</p>`,
+        level: 2,
+      }),
+    ]);
+    const style = /<h2 style="([^"]*)"/.exec(await renderToMjml(content))?.[1];
+
+    expect(style).toBe(
+      "margin:0;font-size:28px;color:#1a1a1a;line-height:1.3;font-weight:700;mso-line-height-alt:36.4px",
+    );
+  });
+
   it("copies a plain quoted stack onto a heading", async () => {
     const content = makeContent([
       createTitleBlock({ content: "Sale", level: 2 }),

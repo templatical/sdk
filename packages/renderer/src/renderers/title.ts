@@ -87,13 +87,16 @@ export function renderTitle(block: TitleBlock, context: RenderContext): string {
   // produces a valid heading element.
   const safeLevel = HEADING_LEVEL_FONT_SIZE[block.level] ? block.level : 2;
   const tag = `h${safeLevel}`;
+  // A rejected paragraph font stays unset: the paragraph's own style still
+  // carries it, and the block font would not be the font it showed.
   const resolvedHeadingFamily =
-    paragraphFontFamily ??
-    cappedFontStack(
-      (block.fontFamily
-        ? context.resolveFontFamily(block.fontFamily)
-        : undefined) ?? context.documentText.fontFamily,
-    );
+    paragraphFontFamily !== undefined
+      ? cappedFontStack(paragraphFontFamily)
+      : cappedFontStack(
+          (block.fontFamily
+            ? context.resolveFontFamily(block.fontFamily)
+            : undefined) ?? context.documentText.fontFamily,
+        );
   const headingFontFamily = resolvedHeadingFamily
     ? `;font-family: ${escapeAttr(resolvedHeadingFamily)}`
     : "";
