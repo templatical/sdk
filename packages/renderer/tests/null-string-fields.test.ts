@@ -11,8 +11,10 @@ import {
   createTableBlock,
   createTitleBlock,
   createVideoBlock,
-  HEADING_LEVEL_FONT_SIZE,
 } from '@templatical/types';
+import {
+  HEADING_LEVEL_FONT_SIZE,
+} from "@templatical/types/internal";
 import type {
   Block,
   ButtonBlock,
@@ -27,7 +29,8 @@ import type {
   TitleBlock,
   VideoBlock,
 } from '@templatical/types';
-import { renderBlock, renderToMjml, RenderContext } from '../src';
+import { renderBlock, renderToMjml } from '../src';
+import { RenderContext } from '../src/render-context';
 
 // Stored JSON can hold null (or nothing) where a block type says string: a
 // backend that turns every "" into null writes `"alt": null`. The renderer

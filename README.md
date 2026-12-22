@@ -81,7 +81,7 @@ Things that are usually paid features in commercial editors — free in Templati
 
 ### And more
 
-- **Drop-in mount** — one `init()` call, one `unmount()`. No framework lock-in.
+- **Drop-in mount** — one `init()` call; the editor it returns tears itself down with `editor.unmount()`. No framework lock-in.
 - **Style-isolated, both directions** — Shadow DOM by default keeps host CSS out of the editor; `tpl:` Tailwind prefix and no preflight reset keep editor styles out of your app. Drops into any page, any framework, any CMS — no resets, no conflicts. [Learn more →](https://docs.templatical.com/guide/shadow-dom)
 - **Built-in blocks** — Title, Paragraph, Image, Button, Section, Divider, Spacer, Social Icons, Menu, Table, HTML, Video, Countdown, Custom.
 - **JSON templates** — portable, versionable, store anywhere, render anywhere.

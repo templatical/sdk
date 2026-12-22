@@ -152,7 +152,6 @@ import {
   getWidthPixels,
   fluidOnMobileAttr,
   DEFAULT_SOCIAL_ICONS_BASE_URL,
-  RenderContext,
 } from '@templatical/renderer';
 ```
 
@@ -213,11 +212,29 @@ toPaddingString({ top: 10, right: 20, bottom: 10, left: 20 });
 
 ### `renderBlock(block, context)`
 
-Rendert einen einzelnen Block in seine MJML-Darstellung. Wird intern von `renderToMjml()` verwendet, aber für fortgeschrittene Anwendungsfälle exportiert, in denen Sie einzelne Blöcke rendern müssen.
+Rendert einen einzelnen Block in seine MJML-Darstellung. Rufen Sie die Funktion innerhalb eines `blockRenderers`-Callbacks mit dem Kontext auf, den dieses Callback erhält:
+
+```ts
+import { renderBlock, renderToMjml } from '@templatical/renderer';
+import { createSpacerBlock } from '@templatical/types';
+import type { TemplateContent } from '@templatical/types';
+
+export function renderWithCountdownPlaceholder(content: TemplateContent) {
+  return renderToMjml(content, {
+    blockRenderers: {
+      countdown: (block, context) =>
+        renderBlock(
+          createSpacerBlock({ height: 24, visibility: block.visibility }),
+          context,
+        ),
+    },
+  });
+}
+```
 
 ### `RenderContext`
 
-Das an Block-Renderer übergebene Kontextobjekt. Enthält Rendering-Optionen, Schriftart-Konfiguration und zwei Breiten:
+Der Typ des an Block-Renderer übergebenen Kontexts. Er ist nur als Typ exportiert; es gibt keinen eigenständigen Konstruktor. Er enthält Rendering-Optionen, Schriftart-Konfiguration und zwei Breiten:
 
 | Feld | Wert |
 |---|---|

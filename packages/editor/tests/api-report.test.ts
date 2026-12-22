@@ -21,6 +21,14 @@ import {
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const packagesDir = join(repoRoot, "packages");
+const unexportedBaselines = JSON.parse(
+  readFileSync(
+    join(repoRoot, "packages/editor/tests/fixtures/api-report-unexported.json"),
+    "utf8",
+  ),
+) as Record<string, number>;
+const unexportedDeclaration =
+  /^(?:declare )?(?:type|interface|class|function|const|enum|namespace) /;
 
 interface Manifest {
   name: string;
@@ -117,20 +125,30 @@ describe("the committed reports match the packages' exports", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("contains zero ae-forgotten-export lines in every committed report", () => {
-    const offenders = packageDirs.flatMap((dir) => {
-      const etc = join(packagesDir, dir, "etc");
-      if (!existsSync(etc)) return [];
-      return readdirSync(etc)
-        .filter((file) => file.endsWith(".api.md"))
-        .flatMap((file) => {
-          const count = readFileSync(join(etc, file), "utf8")
-            .split("\n")
-            .filter((line) => line.includes("ae-forgotten-export")).length;
-          return count === 0 ? [] : [`${dir}/etc/${file} (${count})`];
-        });
-    });
-    expect(offenders).toEqual([]);
+  it("does not increase unexported declarations in public signatures", () => {
+    const reportPaths = entries.map(
+      (entry) =>
+        `packages/${entry.packageDir.slice(packagesDir.length + 1)}/etc/${entry.reportName}.api.md`,
+    );
+    expect(Object.keys(unexportedBaselines).sort()).toEqual(
+      reportPaths.slice().sort(),
+    );
+    for (const reportPath of reportPaths) {
+      const declarations = readFileSync(join(repoRoot, reportPath), "utf8")
+        .split("\n")
+        .filter((line) => unexportedDeclaration.test(line));
+      const baseline = unexportedBaselines[reportPath];
+      expect(
+        declarations.length,
+        `${reportPath}: ${declarations.length} unexported declarations exceed baseline ${baseline}.\n` +
+          `Declarations in this report (including new entries):\n${declarations.join("\n")}`,
+      ).toBeLessThanOrEqual(baseline);
+      if (declarations.length < baseline) {
+        console.info(
+          `${reportPath}: lower the baseline in api-report-unexported.json from ${baseline} to ${declarations.length}.`,
+        );
+      }
+    }
   });
 
   it("keeps the reports out of the published tarballs", () => {

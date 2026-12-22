@@ -24,7 +24,6 @@ const fakeApps: Array<{
 }> = [];
 
 let initFn: typeof import("../src/index").init;
-let unmountFn: typeof import("../src/index").unmount;
 
 // Builds template content shaped like the #203 repro: a paragraph nested in
 // a section column whose data carries a Sortable expando cycle — a fake DOM
@@ -95,7 +94,6 @@ beforeEach(async () => {
 
   const mod = await import("../src/index");
   initFn = mod.init;
-  unmountFn = mod.unmount;
 });
 
 afterEach(() => {
@@ -547,8 +545,8 @@ describe("OSS init — instance methods", () => {
   });
 });
 
-describe("top-level unmount()", () => {
-  it("tears down the most-recently-created OSS editor and is idempotent", async () => {
+describe("instance.unmount()", () => {
+  it("tears down that OSS editor and is idempotent", async () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
     const instance = await initFn({
@@ -558,12 +556,12 @@ describe("top-level unmount()", () => {
 
     expect(fakeApps[0].unmount).not.toHaveBeenCalled();
 
-    unmountFn();
+    instance.unmount();
     expect(fakeApps[0].unmount).toHaveBeenCalledTimes(1);
     await expect(instance.save()).rejects.toMatchObject({ code: "unmounted" });
 
     // Second call: nothing tracked → no-op (must not throw or double-unmount).
-    unmountFn();
+    instance.unmount();
     expect(fakeApps[0].unmount).toHaveBeenCalledTimes(1);
   });
 });

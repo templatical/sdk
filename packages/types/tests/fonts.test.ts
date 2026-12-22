@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   BUILT_IN_FONT_STACKS,
-  canonicalFontStack,
   firstFontFamily,
+  formatFontFamilies,
   isGenericFontFamily,
-  normalizeFontStack,
   parseFontFamilies,
   quoteFontFamily,
   resolveFontStack,
+} from "../src/internal";
+import {
+  canonicalFontStack,
 } from "../src";
 
 describe("parseFontFamilies", () => {
@@ -78,27 +80,29 @@ describe("parseFontFamilies", () => {
   });
 });
 
-describe("quoteFontFamily / normalizeFontStack", () => {
+describe("quoteFontFamily / formatFontFamilies(parseFontFamilies())", () => {
   it("re-quotes every quoted family with single quotes and leaves unquoted ones", () => {
-    expect(normalizeFontStack(`"Helvetica Neue", Arial,sans-serif`)).toBe(
-      "'Helvetica Neue', Arial, sans-serif",
-    );
+    expect(
+      formatFontFamilies(parseFontFamilies(`"Helvetica Neue", Arial,sans-serif`)),
+    ).toBe("'Helvetica Neue', Arial, sans-serif");
   });
 
   it("escapes a single quote and backslash inside a name", () => {
     expect(quoteFontFamily("O'Neil\\Sans")).toBe("'O\\'Neil\\\\Sans'");
-    expect(normalizeFontStack(`"O'Neil Sans", serif`)).toBe(
-      "'O\\'Neil Sans', serif",
-    );
+    expect(
+      formatFontFamilies(parseFontFamilies(`"O'Neil Sans", serif`)),
+    ).toBe("'O\\'Neil Sans', serif");
   });
 
   it("never emits a double quote", () => {
-    expect(normalizeFontStack(`"A", "B", C`)).toBe("'A', 'B', C");
+    expect(formatFontFamilies(parseFontFamilies(`"A", "B", C`))).toBe(
+      "'A', 'B', C",
+    );
   });
 
   it("escapes a double quote inside a family so the stack stays one attribute value", () => {
     const attack = `'Foo" onmouseover="alert(1)'`;
-    const normalized = normalizeFontStack(attack);
+    const normalized = formatFontFamilies(parseFontFamilies(attack));
 
     expect(normalized).toBe("'Foo\\22  onmouseover=\\22 alert(1)'");
     expect(normalized.includes('"')).toBe(false);
@@ -117,8 +121,8 @@ describe("quoteFontFamily / normalizeFontStack", () => {
   });
 
   it("returns an empty string for no font", () => {
-    expect(normalizeFontStack("inherit")).toBe("");
-    expect(normalizeFontStack(undefined)).toBe("");
+    expect(formatFontFamilies(parseFontFamilies("inherit"))).toBe("");
+    expect(formatFontFamilies(parseFontFamilies(undefined))).toBe("");
   });
 });
 

@@ -5,7 +5,7 @@ description: Complete reference for @templatical/types — shared TypeScript typ
 
 # Types Reference
 
-`@templatical/types` provides all shared TypeScript types, block factory functions, and utilities.
+`@templatical/types` provides all shared TypeScript types, block factory functions, and utilities. `@templatical/types/internal` serves Templatical's own packages and is not covered by semver.
 
 ::: code-group
 

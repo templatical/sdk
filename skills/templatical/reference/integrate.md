@@ -31,7 +31,7 @@ misbehaves · [docs.md](docs.md) for anything not covered here
 other required runtime dependencies. `@templatical/quality` is an optional
 dependency installed separately by default. There is **no** framework component —
 no `<TemplaticalEditor />`, no Vue SFC export, no `@templatical/react`. The
-public API is `init()` / `unmount()` in every stack, including
+public API is `init()` and `editor.unmount()` in every stack, including
 React. The `useRef` + `useEffect` wrapper below is that API used
 idiomatically, not a missing-component workaround.
 

@@ -118,7 +118,7 @@ Wählt die von `lintTemplate` geprüfte Template-Sprachversion, standardmäßig 
 
 ## `localization`
 
-Für Nichtstandardversionen standardmäßig aktiv. `localization: false` unterdrückt diese Prüfungen; `localization.rules` überschreibt mit vollständigen Regel-IDs den Schweregrad (`"error"`, `"warning"`, `"info"`, `"off"`). `lintLocalization(content, options?)` und `LOCALIZATION_RULES` sind für gezielte Prüfungen exportiert; bevorzugen Sie `lintTemplate` für die Projektion und alle Kategorien.
+Für Nichtstandardversionen standardmäßig aktiv. `localization: false` unterdrückt diese Prüfungen; `localization.rules` überschreibt mit vollständigen Regel-IDs den Schweregrad (`"error"`, `"warning"`, `"info"`, `"off"`). `lintLocalization(content, options?)` ist für gezielte Prüfungen exportiert. `LOCALIZATION_RULES` liegt in `@templatical/quality/internal` und ist nicht durch Semver abgedeckt. Bevorzugen Sie `lintTemplate` für die Projektion und alle Kategorien.
 
 | Regel | Standard | Bedeutung |
 | --- | --- | --- |

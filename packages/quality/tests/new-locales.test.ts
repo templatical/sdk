@@ -4,7 +4,7 @@ import {
   createDefaultTemplateContent,
   createParagraphBlock,
 } from "@templatical/types";
-import { formatStructureMessage, lintTemplate } from "../src";
+import { formatIssueMessage, lintTemplate } from "../src";
 import { messageMapParityErrors } from "./helpers/messageParity";
 
 const modules = import.meta.glob<{ default: unknown }>(
@@ -104,14 +104,14 @@ describe("localized lint output", () => {
       "25 de apariții ale aceluiași ID de bloc în arbore.",
     );
     expect(
-      formatStructureMessage("ro", "structure.duplicate-block-id", { count: 2 })
+      formatIssueMessage("structure.duplicate-block-id", { count: 2 }, "ro")
         .suggestion,
     ).toBe("Atribuiți fiecărui bloc un ID unic.");
   });
 
   it("uses an unchanged Turkish noun with counts 1 and 5", () => {
     expect(
-      formatStructureMessage("tr", "structure.duplicate-block-id", { count: 1 })
+      formatIssueMessage("structure.duplicate-block-id", { count: 1 }, "tr")
         .message,
     ).toBe("Blok kimliği ağaçta 1 kez görünüyor.");
     expect(duplicateIdMessage("tr", 5)).toBe(

@@ -5,7 +5,7 @@ description: Vollständige Referenz für @templatical/types — gemeinsame TypeS
 
 # Typen-Referenz
 
-`@templatical/types` stellt alle gemeinsamen TypeScript-Typen, Block-Factory-Funktionen und Hilfsfunktionen bereit.
+`@templatical/types` stellt alle gemeinsamen TypeScript-Typen, Block-Factory-Funktionen und Hilfsfunktionen bereit. `@templatical/types/internal` dient Templaticals eigenen Paketen und ist nicht durch Semver abgedeckt.
 
 ::: code-group
 

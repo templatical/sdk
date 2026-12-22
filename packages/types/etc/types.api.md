@@ -271,17 +271,6 @@ export interface AiTurnResult {
 }
 
 // @public
-export interface AppliedHero {
-    // (undocumented)
-    applied: true;
-    aspectRatio: number | null;
-    height: "image" | number;
-    image: ResolvedBackgroundImage;
-    // (undocumented)
-    verticalAlign: HeroVerticalAlign;
-}
-
-// @public
 export function applyLayout(layout: TemplateContent, content: TemplateContent): TemplateContent;
 
 // @public
@@ -304,28 +293,10 @@ export function applyLocaleStrings(content: TemplateContent, locale: string, val
 };
 
 // @public
-export function applyMobileOverrides<T extends Block>(block: T): T;
-
-// @public
 export function applyOperations(content: TemplateContent, ops: readonly Operation[], context?: OperationContext): TemplateContent;
 
 // @public
 export function applyOperationsInPlace(content: TemplateContent, ops: readonly Operation[], context?: OperationContext): void;
-
-// @public (undocumented)
-export function assertNoSlotInContent(content: TemplateContent): void;
-
-// @public (undocumented)
-export function assertNoWrapperInContent(content: TemplateContent): void;
-
-// @public (undocumented)
-export const BACKGROUND_POSITIONS_X: readonly BackgroundPositionX[];
-
-// @public (undocumented)
-export const BACKGROUND_POSITIONS_Y: readonly BackgroundPositionY[];
-
-// @public (undocumented)
-export const BACKGROUND_SIZES: readonly BackgroundSize[];
 
 // @public
 export interface BackgroundImage {
@@ -405,9 +376,6 @@ export interface BlockDefaults {
 type BlockDefaultsFor<T> = Partial<Omit<T, "id" | "type">>;
 
 // @public
-export function blockIdsOf(block: unknown): string[];
-
-// @public
 export interface BlockLocaleLayer {
     hidden?: true;
     set?: Record<string, unknown>;
@@ -464,20 +432,11 @@ export interface BlockVisibility {
     mobile: boolean;
 }
 
-// @public
-export const BORDER_CORNERS: readonly BorderCorner[];
-
-// @public (undocumented)
-export const BORDER_SIDES: readonly BorderSide[];
-
 // @public (undocumented)
 export type BorderCorner = "topLeft" | "topRight" | "bottomRight" | "bottomLeft";
 
 // @public
 export type BorderRadiusValue = number | CornerRadius;
-
-// @public (undocumented)
-export type BorderSide = "top" | "right" | "bottom" | "left";
 
 // @public
 export interface BorderSideValue {
@@ -502,12 +461,6 @@ export interface BorderValue {
     // (undocumented)
     top: BorderSideValue;
 }
-
-// @public
-export const BUILT_IN_FONT_STACKS: Readonly<Record<string, string>>;
-
-// @public
-export function builtInPresetOf(syntax: SyntaxPreset): SyntaxPresetName | undefined;
 
 // @public
 export interface BuiltInSocialIcon {
@@ -560,16 +513,7 @@ export interface ButtonBlock extends BaseBlock {
 export function buttonLineHeight(block: Pick<ButtonBlock, "lineHeight">): number;
 
 // @public
-export function canMergeTableCell(rows: readonly TableRowData[], rowId: string, cellId: string): boolean;
-
-// @public
 export function canonicalFontStack(value: unknown): string;
-
-// @public
-export function canSplitTableCell(rows: readonly TableRowData[], rowId: string, cellId: string): boolean;
-
-// @public
-export function cellColSpan(cell: Pick<TableCellData, "colSpan">): number;
 
 // @public
 export function changeTableSpan(block: TableBlock, rowId: string, cellId: string, change: TableSpanChange, defaultLocale: string): TableBlock | null;
@@ -789,9 +733,6 @@ export function convertMergeTagsToValues(html: string): string;
 // @public
 export type CornerRadius = Record<BorderCorner, number>;
 
-// @public
-export const COUNTDOWN_ALT_LOCALES: readonly string[];
-
 // @public (undocumented)
 export const COUNTDOWN_BLOCK_DEFAULTS: BlockDefaultsFor<CountdownBlock>;
 
@@ -996,9 +937,6 @@ export interface CustomBlockFieldBase {
 }
 
 // @public (undocumented)
-export type CustomBlockFieldType = "text" | "textarea" | "image" | "color" | "number" | "select" | "boolean" | "repeatable";
-
-// @public (undocumented)
 export interface CustomBlockImageField extends CustomBlockFieldBase {
     // (undocumented)
     default?: string;
@@ -1110,15 +1048,6 @@ export interface DataSourceFetchContext {
     fieldValues: Record<string, unknown>;
 }
 
-// @public
-export function decodeHtmlEntities(value: string): string;
-
-// @public
-export function deepEqual(a: unknown, b: unknown): boolean;
-
-// @public (undocumented)
-export function deepMergeDefaults<T extends object>(base: T, overrides: Partial<T>): T;
-
 // @public (undocumented)
 export const DEFAULT_BLOCK_DEFAULTS: Required<BlockDefaults>;
 
@@ -1201,9 +1130,6 @@ export function elementIdIssues(content: TemplateContent): {
     id: string;
 }[];
 
-// @public
-export function encodeCssUrl(url: string): string;
-
 // @public (undocumented)
 export class EventEmitter<TEvents extends Record<string, unknown> = Record<string, unknown>> {
     // (undocumented)
@@ -1218,31 +1144,8 @@ export class EventEmitter<TEvents extends Record<string, unknown> = Record<strin
     removeAllListeners(event?: keyof TEvents): void;
 }
 
-// @public (undocumented)
-export interface ExportResult {
-    // (undocumented)
-    html: string;
-    // (undocumented)
-    mjml: string;
-}
-
 // @public
 export function extractUrlScheme(value: string): string | null;
-
-// @public
-export function fillEmptyParagraphs(html: string): string;
-
-// @public
-export function findOpenTagEnd(html: string, from: number): number;
-
-// @public
-export function firstFontFamily(value: unknown): string;
-
-// @public (undocumented)
-export interface FontFamily {
-    name: string;
-    quoted: boolean;
-}
 
 // @public (undocumented)
 export interface FontsConfig {
@@ -1258,9 +1161,6 @@ export interface FontsConfig {
 // @public (undocumented)
 type Format = "html" | "text";
 
-// @public
-export function formatFontFamilies(families: readonly FontFamily[]): string;
-
 // @public (undocumented)
 export function generateId(): string;
 
@@ -1274,44 +1174,16 @@ export function getLogicMergeTagKeyword(value: string, syntax: SyntaxPreset): st
 export function getMergeTagLabel(value: string, mergeTags: MergeTag[]): string;
 
 // @public
-export function getMergeTagSample(value: string, mergeTags: MergeTag[]): string | undefined;
-
-// @public
 export function getSyntaxClosingChar(syntax: SyntaxPreset): string | null;
 
 // @public
 export function getSyntaxTriggerChar(syntax: SyntaxPreset): string | null;
 
 // @public
-export function getTagAttrValue(attrs: string, name: string): string | null;
-
-// @public
 export function getVideoThumbnail(url: string | null | undefined, customThumbnail?: string | null): string | null;
-
-// @public
-export function hasMergeTagSamples(mergeTags: MergeTag[]): boolean;
-
-// @public (undocumented)
-export const HEADING_LEVEL_FONT_SIZE: Record<HeadingLevel, number>;
 
 // @public (undocumented)
 export type HeadingLevel = 1 | 2 | 3 | 4;
-
-// @public (undocumented)
-export const HERO_VERTICAL_ALIGNS: readonly HeroVerticalAlign[];
-
-// @public
-export interface HeroCandidate {
-    // (undocumented)
-    backgroundImage?: BackgroundImage;
-    // (undocumented)
-    columns: string;
-    // (undocumented)
-    hero?: SectionHero;
-}
-
-// @public
-export type HeroNotAppliedReason = "columns" | "image" | "size";
 
 // @public
 export type HeroVerticalAlign = "top" | "middle" | "bottom";
@@ -1335,9 +1207,6 @@ export interface HtmlBlock extends BaseBlock {
 
 // @public (undocumented)
 export const IMAGE_BLOCK_DEFAULTS: BlockDefaultsFor<ImageBlock>;
-
-// @public
-export function imageAspectRatio(bg: BackgroundImage | undefined): number | null;
 
 // @public (undocumented)
 export interface ImageBlock extends BaseBlock {
@@ -1389,9 +1258,6 @@ export function isCustomBlock(block: Block): block is CustomBlock;
 // @public (undocumented)
 export function isDivider(block: Block): block is DividerBlock;
 
-// @public
-export function isGenericFontFamily(family: FontFamily): boolean;
-
 // @public (undocumented)
 export function isHtml(block: Block): block is HtmlBlock;
 
@@ -1413,14 +1279,8 @@ export function isMergeTagValue(value: string, syntax: SyntaxPreset): boolean;
 // @public (undocumented)
 export function isParagraph(block: Block): block is ParagraphBlock;
 
-// @public (undocumented)
-export function isPluralString(value: unknown): value is PluralString;
-
 // @public
 export function isRenderableTemplateContent(value: unknown): value is TemplateContent;
-
-// @public
-export function isRtlLanguageTag(tag: string | undefined): boolean;
 
 // @public
 export function isSafeHtmlUrl(value: string, attribute: string): boolean;
@@ -1451,9 +1311,6 @@ export function isTable(block: Block): block is TableBlock;
 
 // @public (undocumented)
 export function isTitle(block: Block): block is TitleBlock;
-
-// @public
-export function isTranslatablePath(blockType: string, path: string): boolean;
 
 // @public (undocumented)
 export function isVideo(block: Block): block is VideoBlock;
@@ -1801,25 +1658,10 @@ export interface MergeTagsConfig {
 }
 
 // @public
-export function migrateBlocks(blocks: unknown, schemaVersion: unknown): Block[];
-
-// @public
 export function migrateTemplate(input: unknown): TemplateMigration;
 
 // @public
 export const MOBILE_BREAKPOINT_PX = 480;
-
-// @public
-export const MOBILE_OVERRIDE_FIELDS: Readonly<Record<string, readonly (keyof MobileOverrides)[]>>;
-
-// @public
-export function mobileDesktopField(type: string, field: keyof MobileOverrides): string | null;
-
-// @public
-export function mobileOverrideFields(type: string): readonly (keyof MobileOverrides)[];
-
-// @public
-export type MobileOverrideIgnoredReason = "type" | "value" | "hero";
 
 // @public
 export interface MobileOverrides {
@@ -1843,9 +1685,6 @@ export interface MoveBlockOperation {
     // (undocumented)
     parent: BlockParent;
 }
-
-// @public
-export function normalizeFontStack(value: unknown): string;
 
 // @public
 export function normalizeUrlForSchemeCheck(value: string): string;
@@ -1902,9 +1741,6 @@ export type OperationsAfterResult = {
 // @public (undocumented)
 export const PARAGRAPH_BLOCK_DEFAULTS: BlockDefaultsFor<ParagraphBlock>;
 
-// @public
-export const PARAGRAPH_LINE_HEIGHT = 1.5;
-
 // @public (undocumented)
 export interface ParagraphBlock extends BaseBlock {
     // (undocumented)
@@ -1913,12 +1749,6 @@ export interface ParagraphBlock extends BaseBlock {
     // (undocumented)
     type: "paragraph";
 }
-
-// @public
-export function parseFontFamilies(value: unknown): FontFamily[];
-
-// @public
-export function parseHtmlSpan(value: string | null | undefined): number;
 
 // @public
 export function parsePercentWidth(value: unknown): number | null;
@@ -1961,13 +1791,7 @@ export function pruneLocaleOrphans(block: Block): Block;
 export function pruneSettingsLocaleOrphans(settings: TemplateSettings): TemplateSettings;
 
 // @public
-export function quoteFontFamily(name: string): string;
-
-// @public
 export function readPath(target: unknown, path: string): unknown;
-
-// @public
-export function readSchemaVersion(value: unknown): number;
 
 // @public (undocumented)
 export interface RemoveLocaleOperation {
@@ -1998,56 +1822,10 @@ export interface RenderProvider {
 }
 
 // @public
-export function replaceMergeTagSpans(html: string, replace: (value: string) => string): string;
-
-// @public
-export function resolveBackgroundImage(bg: BackgroundImage | undefined): ResolvedBackgroundImage | null;
-
-// @public
 export function resolveContentDirection(settings: {
     locale: string;
     direction?: ContentDirection;
 }): ContentDirection;
-
-// @public
-export interface ResolvedBackgroundImage {
-    position: string;
-    // (undocumented)
-    repeat: "repeat" | "no-repeat";
-    // (undocumented)
-    size: BackgroundSize;
-    url: string;
-}
-
-// @public (undocumented)
-export type ResolvedHero = AppliedHero | {
-    applied: false;
-    reason: HeroNotAppliedReason;
-};
-
-// @public (undocumented)
-export interface ResolvedMobileOverrides {
-    applied: MobileOverrides;
-    ignored: {
-        field: string;
-        reason: MobileOverrideIgnoredReason;
-    }[];
-}
-
-// @public
-export function resolveFontStack(value: string, fonts: {
-    customFonts: readonly CustomFont[];
-    defaultFallback: string;
-}): string;
-
-// @public
-export function resolveHero(section: HeroCandidate): ResolvedHero | null;
-
-// @public (undocumented)
-export function resolveHtmlLogicMergeTagLabels(html: string, syntax: SyntaxPreset): string;
-
-// @public (undocumented)
-export function resolveHtmlMergeTagLabels(html: string, mergeTags: MergeTag[]): string;
 
 // @public
 export function resolveLocale(content: TemplateContent, locale: string, options?: {
@@ -2055,16 +1833,7 @@ export function resolveLocale(content: TemplateContent, locale: string, options?
 }): TemplateContent;
 
 // @public
-export function resolveMobileOverrides(block: Block): ResolvedMobileOverrides;
-
-// @public
-export function resolveParagraphGap(spacing: unknown): number;
-
-// @public
 export type ResolvePreview = (context: PreviewResolveContext) => Promise<TemplateContent>;
-
-// @public (undocumented)
-export function resolveSyntax(syntax?: SyntaxPresetName | SyntaxPreset): SyntaxPreset;
 
 // @public
 export interface RevisionedBatch {
@@ -2090,12 +1859,6 @@ export const RICH_TEXT_SPACING: {
 
 // @public
 export function roundHundredths(value: number): number;
-
-// @public
-export function rowSpanTotal(cells: readonly unknown[]): number;
-
-// @public
-export const RTL_LANGUAGE_PRIMARY_SUBTAGS: readonly string[];
 
 // @public
 export const SAFE_LINK_SCHEMES: readonly ["http", "https", "mailto", "tel", "ftp", "ftps", "sms", "xmpp", "cid"];
@@ -2165,19 +1928,6 @@ export interface SavedBlocksProvider extends SavedBlocksOptions {
     listCategories?: () => Promise<string[]>;
     update: false | ((id: string, patch: SavedBlockPatch) => Promise<SavedBlock>);
 }
-
-// @public
-export function scanCombinedSyntaxMatches(text: string, syntax: SyntaxPreset): SyntaxMatch[];
-
-// @public
-export function scanMergeTagSpans(html: string): {
-    start: number;
-    end: number;
-    markup: string;
-}[];
-
-// @public
-export function scanSyntaxMatches(text: string, syntax: SyntaxPreset, kind: "value" | "logic", from?: number, limit?: number): SyntaxMatch[];
 
 // @public (undocumented)
 export class SdkError extends Error {
@@ -2288,47 +2038,10 @@ export interface SlotBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-export const SOCIAL_ICON_GLYPHS: Record<BuiltInSocialPlatform, SocialIconGlyph>;
-
-// @public (undocumented)
-export const SOCIAL_ICON_STYLES: readonly SocialIconStyle[];
-
-// @public
-export const SOCIAL_ICON_TONE_COLORS: Record<Exclude<SocialIconTone, "brand">, string>;
-
-// @public (undocumented)
-export const SOCIAL_ICON_TONES: readonly SocialIconTone[];
-
-// @public (undocumented)
 export const SOCIAL_ICONS_BLOCK_DEFAULTS: BlockDefaultsFor<SocialIconsBlock>;
 
 // @public
 export type SocialIcon = BuiltInSocialIcon | CustomSocialIcon;
-
-// @public
-export function socialIconAssetDir(style: SocialIconStyle, tone: SocialIconTone | undefined): string;
-
-// @public
-export function socialIconColors(platform: BuiltInSocialPlatform, tone: SocialIconTone | undefined): {
-    fill: string;
-    onFill: string;
-};
-
-// @public
-export interface SocialIconGlyph {
-    color: string;
-    path: string;
-}
-
-// @public
-export function socialIconGlyphScale(style: SocialIconStyle): number;
-
-// @public
-export function socialIconHalo(style: SocialIconStyle, tone: SocialIconTone | undefined): {
-    color: string;
-    opacity: number;
-    width: number;
-} | undefined;
 
 // @public (undocumented)
 export interface SocialIconsBlock extends BaseBlock {
@@ -2386,21 +2099,7 @@ export interface SpacingValue {
 }
 
 // @public
-export function substituteHtmlMergeTagSamples(html: string, mergeTags: MergeTag[]): string;
-
-// @public
-export function substituteTextMergeTagSamples(text: string, mergeTags: MergeTag[]): string;
-
-// @public
 export const SYNTAX_PRESETS: Record<SyntaxPresetName, Required<SyntaxPreset>>;
-
-// @public (undocumented)
-export interface SyntaxMatch {
-    // (undocumented)
-    index: number;
-    // (undocumented)
-    value: string;
-}
 
 // @public (undocumented)
 export interface SyntaxPreset {
@@ -2449,12 +2148,6 @@ export interface TableCellData {
     content: string;
     // (undocumented)
     id: string;
-}
-
-// @public (undocumented)
-export interface TableCellHtml {
-    flattened: boolean;
-    html: string;
 }
 
 // @public
@@ -2668,12 +2361,6 @@ export class ThrottledError extends SdkError {
 // @public (undocumented)
 export const TITLE_BLOCK_DEFAULTS: BlockDefaultsFor<TitleBlock>;
 
-// @public
-export const TITLE_FONT_WEIGHT = 700;
-
-// @public
-export const TITLE_LINE_HEIGHT = 1.3;
-
 // @public (undocumented)
 export interface TitleBlock extends BaseBlock {
     color?: string;
@@ -2688,21 +2375,6 @@ export interface TitleBlock extends BaseBlock {
     // (undocumented)
     type: "title";
 }
-
-// @public
-export function toBorderCss(side: BorderSideValue | undefined): string | null;
-
-// @public
-export function toBorderDeclarations(border: BorderValue | undefined): Partial<Record<"border" | `border-${BorderSide}`, string>>;
-
-// @public
-export function toBorderRadiusCss(radius: BorderRadiusValue | undefined): string | null;
-
-// @public
-export function toCurrentTemplate<T>(content: T): T;
-
-// @public
-export function toTableCellHtml(html: string): TableCellHtml;
 
 // @public
 export const TRANSLATABLE_FIELDS: Readonly<Record<string, readonly string[]>>;
@@ -2760,13 +2432,7 @@ export interface TranslationResult {
 export type UiTheme = "light" | "dark" | "auto";
 
 // @public
-export function uniformBorder(side: BorderSideValue): BorderValue;
-
-// @public
 export function unmaskTags(text: string, tokens: string[]): string | null;
-
-// @public
-export function unwrapHtmlResolvedMergeTags(html: string, mergeTags: MergeTag[], syntax: SyntaxPreset): string;
 
 // @public (undocumented)
 export interface UpdateBlockLocaleOperation {

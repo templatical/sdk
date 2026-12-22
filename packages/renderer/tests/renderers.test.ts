@@ -13,12 +13,15 @@ import {
   createSectionBlock,
   createCountdownBlock,
   createVideoBlock,
+} from '@templatical/types';
+import {
   HEADING_LEVEL_FONT_SIZE,
   TITLE_FONT_WEIGHT,
   TITLE_LINE_HEIGHT,
-} from '@templatical/types';
+} from "@templatical/types/internal";
 import type { Block, CustomBlock } from '@templatical/types';
-import { renderBlock, RenderContext } from '../src';
+import { renderBlock } from '../src';
+import { RenderContext } from '../src/render-context';
 
 const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
 
