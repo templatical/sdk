@@ -531,6 +531,31 @@ describe("document link styling — round-trip through MJML compiler", () => {
     const mjml = await renderToMjml(content);
 
     expect(/<h2 style="([^"]*)"/.exec(mjml)?.[1]).not.toContain("font-family");
+    expect(mjml).toContain('<mj-all font-family="Inter, A, A, ');
+  });
+
+  it("keeps a quoted family that contains a semicolon on the heading", async () => {
+    const content = makeContent([
+      createTitleBlock({ content: "Sale", level: 2 }),
+    ]);
+    content.settings.fontFamily = "'A;B', Arial, sans-serif";
+    const mjml = await renderToMjml(content);
+
+    expect(/<h2 style="([^"]*)"/.exec(mjml)?.[1]).toContain(
+      "font-family: 'A;B', Arial, sans-serif",
+    );
+  });
+
+  it("copies no font stack that would add another declaration to a heading", async () => {
+    const content = makeContent([
+      createTitleBlock({ content: "Sale", level: 2 }),
+    ]);
+    content.settings.fontFamily = "Arial, sans-serif; background: red";
+    const mjml = await renderToMjml(content);
+
+    expect(/<h2 style="([^"]*)"/.exec(mjml)?.[1]).toBe(
+      "margin:0;font-size:28px;color:#1a1a1a;line-height:1.3;font-weight:700;mso-line-height-alt:36.4px",
+    );
   });
 
   it("walks deeply nested and malformed rich text in linear time", () => {

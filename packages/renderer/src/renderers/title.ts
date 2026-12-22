@@ -163,7 +163,27 @@ function renderFontFamilyAttr(
  * is too long to repeat per heading; the cell still carries it.
  */
 function cappedFontStack(stack: string | undefined): string | undefined {
-  return stack && stack.length <= MAX_INLINE_FONT_STACK_LENGTH
+  return stack &&
+    stack.length <= MAX_INLINE_FONT_STACK_LENGTH &&
+    !endsDeclaration(stack)
     ? stack
     : undefined;
+}
+
+/**
+ * Whether a font stack has a `;`, `{` or `}` outside a quoted family, which
+ * would end the heading's `font-family` and start another declaration.
+ */
+function endsDeclaration(stack: string): boolean {
+  let quote: string | null = null;
+  for (const char of stack) {
+    if (quote) {
+      if (char === quote) quote = null;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === ";" || char === "{" || char === "}") {
+      return true;
+    }
+  }
+  return false;
 }
