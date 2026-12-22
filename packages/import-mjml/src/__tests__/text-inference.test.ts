@@ -337,6 +337,41 @@ describe("title inference", () => {
     expect(block.fontFamily).toBe("Verdana");
   });
 
+  it("reads title typography supplied by a named mj-class", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-class name="hero" color="#ff0000" font-family="Georgia" /></mj-attributes>',
+      "<h2>Sale</h2>",
+      'mj-class="hero"',
+    );
+    const block = result.block as TitleBlock;
+    expect(block.color).toBe("#ff0000");
+    expect(block.fontFamily).toBe("Georgia");
+    expect(result.entry.status).toBe("converted");
+  });
+
+  it("does not turn a class repeating document typography into title overrides", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-text color="#202224" font-family="Georgia" /><mj-class name="hero" color="#202224" font-family="Georgia" /></mj-attributes>',
+      "<h2>Sale</h2>",
+      'mj-class="hero"',
+    );
+    const block = result.block as TitleBlock;
+    expect(block).not.toHaveProperty("color");
+    expect(block).not.toHaveProperty("fontFamily");
+    expect(result.entry.status).toBe("converted");
+  });
+
+  it("lets literal title typography override its named classes", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-class name="hero" color="#ff0000" font-family="Georgia" /></mj-attributes>',
+      "<h2>Sale</h2>",
+      'mj-class="hero" color="#123456" font-family="Verdana"',
+    );
+    const block = result.block as TitleBlock;
+    expect(block.color).toBe("#123456");
+    expect(block.fontFamily).toBe("Verdana");
+  });
+
   it("does not keep a heading colour that repeats the document default", () => {
     const { result } = convertWithHead(
       '<mj-attributes><mj-all font-family="Georgia, serif" /><mj-text color="#202224" font-size="36px" /></mj-attributes>',
@@ -477,6 +512,28 @@ describe("title inference", () => {
       '<h1 style="font-size:24px"> <span style="font-size:24px">Sale</span></h1>',
     ).result;
     expect(whitespace.entry.status).toBe("converted");
+  });
+
+  it("reports a strong size override inside a uniform span as heading style loss", () => {
+    const { result } = convert(
+      '<h1 style="font-size:18px"><span style="font-size:18px">A<strong style="font-size:24px">B</strong></span></h1>',
+      'font-size="36px"',
+    );
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      "Heading styles font-size cannot be represented by a title.",
+    );
+  });
+
+  it("inherits a span size through a strong with no size override", () => {
+    const { result } = convert(
+      '<h1 style="font-size:18px"><span style="font-size:18px">A<strong>B</strong></span></h1>',
+      'font-size="36px"',
+    );
+    expect(result.entry.status).toBe("converted");
+    expect((result.block as TitleBlock).content).toBe(
+      '<p><span style="font-size:18px">A<strong>B</strong></span></p>',
+    );
   });
 
   it("keeps translucent anchor color in a title", () => {
@@ -1785,6 +1842,59 @@ describe("inherited anchor scan", () => {
   const link = { color: "#0055ff", underline: true };
   const run = (html: string) =>
     stripInheritedAnchorStyles(html, "#202224", link);
+
+  it("keeps an anchor color that differs from its font color in paragraph content", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-text color="#202224" /></mj-attributes>',
+      '<p><font color="#f00"><a href="/" style="color:#202224">Go</a></font></p>',
+    );
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p><font color="#f00"><a href="/" style="color:#202224">Go</a></font></p>',
+    );
+  });
+
+  it("keeps an anchor color that differs from its font color in title content", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-text color="#202224" /></mj-attributes>',
+      '<h2><font color="#f00"><a href="/" style="color:#202224">Go</a></font></h2>',
+    );
+    expect((result.block as TitleBlock).content).toBe(
+      '<font color="#f00"><a href="/" style="color:#202224">Go</a></font>',
+    );
+  });
+
+  it("uses font color unless its style supplies a color", () => {
+    const html = '<font color="#f00"><a style="color:#f00">Go</a></font>';
+    expect(
+      stripInheritedAnchorStyles(html, "#202224", {
+        color: "",
+        underline: true,
+      }),
+    ).toBe('<font color="#f00"><a>Go</a></font>');
+    expect(
+      stripInheritedAnchorStyles(
+        '<font color="#f00" style="color:#0000ff"><a style="color:#0000ff">Go</a></font>',
+        "#202224",
+        { color: "", underline: true },
+      ),
+    ).toBe('<font color="#f00" style="color:#0000ff"><a>Go</a></font>');
+    expect(
+      stripInheritedAnchorStyles(
+        '<font color="#f00" style="color:"><a style="color:#f00">Go</a></font>',
+        "#202224",
+        { color: "", underline: true },
+      ),
+    ).toBe(
+      '<font color="#f00" style="color:"><a style="color:#f00">Go</a></font>',
+    );
+    expect(
+      stripInheritedAnchorStyles(
+        '<font color=#f00><a style="color:#f00">Go</a></font>',
+        "#202224",
+        { color: "", underline: true },
+      ),
+    ).toBe("<font color=#f00><a>Go</a></font>");
+  });
 
   it("keeps translucent anchor color in paragraph content", () => {
     const { result } = convertWithHead(

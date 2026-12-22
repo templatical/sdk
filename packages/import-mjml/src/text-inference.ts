@@ -206,6 +206,7 @@ function hasAnchorTag(html: string): boolean {
 /** Style-attribute value span inside one open tag, quotes excluded. */
 function styleSpan(
   tag: string,
+  wanted = "style",
 ): { nameStart: number; valueStart: number; valueEnd: number } | null {
   let i = 0;
   while (i < tag.length && !isHtmlSpace(tag[i]) && tag[i] !== ">") i++;
@@ -228,12 +229,16 @@ function styleSpan(
     while (i < tag.length && isHtmlSpace(tag[i])) i++;
     const quote = tag[i];
     if (quote !== '"' && quote !== "'") {
+      const valueStart = i;
       while (i < tag.length && !isHtmlSpace(tag[i]) && tag[i] !== ">") i++;
+      if (name === wanted && wanted === "color") {
+        return { nameStart, valueStart, valueEnd: i };
+      }
       continue;
     }
     const valueStart = i + 1;
     const valueEnd = tag.indexOf(quote, valueStart);
-    if (name === "style") return { nameStart, valueStart, valueEnd };
+    if (name === wanted) return { nameStart, valueStart, valueEnd };
     i = valueEnd + 1;
   }
   return null;
@@ -464,7 +469,23 @@ export function stripInheritedAnchorStyles(
       const indexes = openings.get(name) ?? [];
       indexes.push(stack.length);
       openings.set(name, indexes);
-      stack.push({ name, color: inlineColor(style) || parentColor });
+      const fontColor =
+        name === "font" &&
+        ![...styleDeclarations(style)].some(
+          (match) => match[1].toLowerCase() === "color",
+        )
+          ? styleSpan(tag, "color")
+          : null;
+      const ownColor = inlineColor(style);
+      stack.push({
+        name,
+        color:
+          ownColor ||
+          (fontColor
+            ? parseColor(tag.slice(fontColor.valueStart, fontColor.valueEnd))
+            : "") ||
+          parentColor,
+      });
     }
     open = html.indexOf("<", end + 1);
   }
@@ -481,7 +502,7 @@ function declaredColor(style: string | undefined): string {
   return value;
 }
 
-/** A uniform inline span size also sets the heading size in the renderer. */
+/** A uniform inline size also sets the heading size in the renderer. */
 function uniformHeadingSpanSize(heading: Element): number | null {
   const pending: { node: AnyNode; size: number | null }[] =
     heading.children.map((node) => ({ node, size: null }));
@@ -495,15 +516,12 @@ function uniformHeadingSpanSize(heading: Element): number | null {
       uniform = size;
       sawText = true;
     } else if (isTag(node)) {
-      const spanSize =
-        node.name === "span"
-          ? [...styleDeclarations(node.attribs.style)]
-              .filter((match) => match[1].toLowerCase() === "font-size")
-              .map((match) => parsePxValue(match[2]))
-              .at(-1)
-          : undefined;
+      const ownSize = [...styleDeclarations(node.attribs.style)]
+        .filter((match) => match[1].toLowerCase() === "font-size")
+        .map((match) => parsePxValue(match[2]))
+        .at(-1);
       for (const child of node.children) {
-        pending.push({ node: child, size: spanSize || size });
+        pending.push({ node: child, size: ownSize || size });
       }
     }
   }
@@ -1352,12 +1370,25 @@ export function convertTextElement(
   ctx: ConvertContext,
 ): Converted[] {
   const html = $el.html() ?? "";
-  // Presence on the element, not the cascade-resolved attributes: `ownAttr`
-  // drops a value equal to the cascade, and the renderer writes `color` and
-  // `font-family` here only when the block sets them.
+  const documentText = readDocumentTextDefaults(ctx.$, ctx.cascade);
+  const classNames = ($el.attr("mj-class") ?? "").trim().split(/\s+/);
+  const classValue = (key: "color" | "font-family") =>
+    classNames.some((name) => ctx.cascade.byClass[name]?.[key] !== undefined)
+      ? attrs[key]
+      : undefined;
+  // Named classes can supply block typography, while document defaults do not.
   const elementAttrs: StatedTextAttrs = {
-    color: $el.attr("color"),
-    fontFamily: $el.attr("font-family"),
+    color:
+      $el.attr("color") ??
+      (parseColor(classValue("color")) !== documentText.textColor
+        ? classValue("color")
+        : undefined),
+    fontFamily:
+      $el.attr("font-family") ??
+      (canonicalFontStack(classValue("font-family")) !==
+      canonicalFontStack(documentText.fontFamily)
+        ? classValue("font-family")
+        : undefined),
   };
   const mixed = mixedHeadingOrTable(html);
   if (mixed) {
