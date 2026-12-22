@@ -992,6 +992,7 @@ export function useCollaboration(
           return;
         }
         for (const batch of result.batches) {
+          if (batch.revision <= session.revision) continue;
           if (batch.schemaVersion > CURRENT_SCHEMA_VERSION) {
             await reload(session);
             break;

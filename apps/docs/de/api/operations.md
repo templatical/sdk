@@ -84,6 +84,8 @@ Ein Backend übergibt die Sperren, die es hält, und die handelnde Sitzung: `app
 
 `addLocale`, `removeLocale`, `setDefaultLocale`, `updateBlockLocale` und `updateSettingsLocale` verwalten Sprachversionen im gemeinsamen Baum des SDK. Aktualisieren Sie Renderer, Validator und Collaboration-Backend, bevor Sie lokalisierte Inhalte speichern.
 
+Der `removeLocale`-Guard eines älteren Batches wird mit `schema_version_unsupported` abgelehnt, wenn `expect.blocks` einen Blocktyp vergleicht, den eine dazwischenliegende Migration verändert hat. Erstellen Sie den Guard aus aktuellem Inhalt neu. Guards, die nur unveränderte Blocktypen abdecken, bleiben anwendbar.
+
 Der folgende Batch beginnt mit Absatz `b1` mit `<p>Original</p>`, Standardsprache `en`, Richtung `ltr` und ohne Sprachversionen. Er fügt Deutsch hinzu, schreibt einen deutschen Wert, blendet den Block auf Deutsch aus, überschreibt die Richtung und entfernt dann Deutsch samt seinen Ebenen. `sourceHash` ist `sourceHash("<p>Original</p>")`.
 
 ```json

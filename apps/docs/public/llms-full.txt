@@ -1800,6 +1800,8 @@ A backend passes the locks it holds and the acting session: `applyOperations(con
 
 `addLocale`, `removeLocale`, `setDefaultLocale`, `updateBlockLocale` and `updateSettingsLocale` manage language versions in the SDK's shared tree. Upgrade the renderer, validator and collaboration backend before storing localized content.
 
+An older batch's `removeLocale` guard is refused with `schema_version_unsupported` if its `expect.blocks` compares a block type changed by an intervening migration. Rebuild the guard from current content. Guards covering only untouched block types still apply.
+
 The following batch starts with paragraph `b1` containing `<p>Original</p>`, default locale `en`, direction `ltr` and no language versions. It adds German, writes a German value, hides the block in German, overrides the direction, then removes German and its layers. `sourceHash` is `sourceHash("<p>Original</p>")`.
 
 ```json
@@ -4485,11 +4487,19 @@ export function applySubmittedOperations(
   | { content: TemplateContent }
   | {
       refusal: {
-        status: 409;
-        code: "schema_version_unsupported";
+        status: 409 | 422;
+        code: "schema_version_unsupported" | "invalid_operation";
         message: string;
       };
     } {
+  const fieldRefusal = submittedBatchFieldRefusal(batch);
+  if (fieldRefusal)
+    return {
+      refusal: {
+        status: fieldRefusal.code === "schema_version_unsupported" ? 409 : 422,
+        ...fieldRefusal,
+      },
+    };
   try {
     return {
       content: applyOperations(content, batch.ops, {
@@ -4746,6 +4756,8 @@ With a collaboration provider, `templates.load` must return the template's `revi
 ### Applying a batch
 
 When a batch carries `origin: 'ai'`, broadcast it with `actor.type: 'ai'`, the same `id`, `name` and `sessionId`; the editors name it as the AI's. The playground's host does this.
+
+During a rolling deploy, editors before 1.0 send no `schemaVersion` and send `origin` only as `"ai"`. Until every editor runs 1.0, a backend may read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` so older editors keep saving. Afterward, refuse batches missing either field. 1.0 editors always send both.
 
 ```ts
 import { applyOperations, OperationError, TemplateSchemaVersionError } from '@templatical/types';

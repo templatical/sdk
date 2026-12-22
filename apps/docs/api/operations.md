@@ -82,6 +82,8 @@ A backend passes the locks it holds and the acting session: `applyOperations(con
 
 `addLocale`, `removeLocale`, `setDefaultLocale`, `updateBlockLocale` and `updateSettingsLocale` manage language versions in the SDK's shared tree. Upgrade the renderer, validator and collaboration backend before storing localized content.
 
+An older batch's `removeLocale` guard is refused with `schema_version_unsupported` if its `expect.blocks` compares a block type changed by an intervening migration. Rebuild the guard from current content. Guards covering only untouched block types still apply.
+
 The following batch starts with paragraph `b1` containing `<p>Original</p>`, default locale `en`, direction `ltr` and no language versions. It adds German, writes a German value, hides the block in German, overrides the direction, then removes German and its layers. `sourceHash` is `sourceHash("<p>Original</p>")`.
 
 ```json

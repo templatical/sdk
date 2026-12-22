@@ -76,6 +76,47 @@ async function runSnippet(
 }
 
 describe("docs pages include the runnable samples", () => {
+  it("the contract helper validates submitted batch fields", async () => {
+    const { submittedBatchFieldRefusal, applySubmittedOperations } =
+      await runSnippet(
+        "collaboration-contract.ts",
+        "submittedBatchFieldRefusal, applySubmittedOperations",
+        async () => undefined,
+        {},
+        true,
+      );
+    const valid = {
+      batchId: "b1",
+      baseRevision: 0,
+      schemaVersion: 1,
+      origin: "edit",
+      ops: [],
+    };
+    expect(
+      submittedBatchFieldRefusal({ ...valid, schemaVersion: 1.5 }),
+    ).toEqual({
+      code: "schema_version_unsupported",
+      message: "Batch schemaVersion must be an integer.",
+    });
+    expect(submittedBatchFieldRefusal({ ...valid, origin: "typo" })).toEqual({
+      code: "invalid_operation",
+      message: "Batch origin is invalid.",
+    });
+    expect(submittedBatchFieldRefusal(valid)).toBeNull();
+    expect(
+      applySubmittedOperations(
+        { schemaVersion: 1, blocks: [], settings: {} },
+        { ...valid, origin: "typo" },
+      ),
+    ).toEqual({
+      refusal: {
+        status: 422,
+        code: "invalid_operation",
+        message: "Batch origin is invalid.",
+      },
+    });
+  });
+
   it("the contract helper refuses a newer stored document", async () => {
     const { applySubmittedOperations } = await runSnippet(
       "collaboration-contract.ts",

@@ -97,6 +97,8 @@ With a collaboration provider, `templates.load` must return the template's `revi
 
 When a batch carries `origin: 'ai'`, broadcast it with `actor.type: 'ai'`, the same `id`, `name` and `sessionId`; the editors name it as the AI's. The playground's host does this.
 
+During a rolling deploy, editors before 1.0 send no `schemaVersion` and send `origin` only as `"ai"`. Until every editor runs 1.0, a backend may read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` so older editors keep saving. Afterward, refuse batches missing either field. 1.0 editors always send both.
+
 ```ts
 import { applyOperations, OperationError, TemplateSchemaVersionError } from '@templatical/types';
 

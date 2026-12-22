@@ -17,6 +17,71 @@ import {
 
 const FIXTURES = join(import.meta.dirname, "fixtures/operations");
 
+describe("older removeLocale guards", () => {
+  const table = {
+    id: "tb1",
+    type: "table",
+    rows: [{ id: "r1", cells: [{ id: "c1", content: "A &amp; B" }] }],
+    l10n: { de: { hidden: true } },
+  };
+  const paragraph = {
+    id: "p1",
+    type: "paragraph",
+    content: "<p>Hello</p>",
+    l10n: { de: { hidden: true } },
+  };
+  const content = (block: typeof table | typeof paragraph) =>
+    ({
+      schemaVersion: 1,
+      blocks: [block],
+      settings: { locale: "en", locales: ["de"] },
+    }) as unknown as TemplateContent;
+  const remove = (id: string) =>
+    ({
+      op: "removeLocale",
+      locale: "de",
+      expect: { blocks: { [id]: { hidden: true } } },
+    }) as const;
+
+  it("refuses a v0 guard comparing a migrated table layer", () => {
+    expect(() =>
+      applyOperations(content(table), [remove("tb1")], { schemaVersion: 0 }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "schema_version_unsupported",
+        opIndex: 0,
+        blockId: "tb1",
+        message:
+          "An older batch cannot compare the locale guard for table block tb1. Rebuild the guard from current content.",
+      }),
+    );
+  });
+
+  it("applies a v0 guard comparing only an untouched paragraph layer", () => {
+    const result = applyOperations(content(paragraph), [remove("p1")], {
+      schemaVersion: 0,
+    });
+    expect(result.settings).toEqual({ locale: "en" });
+    expect(result.blocks).toEqual([
+      { id: "p1", type: "paragraph", content: "<p>Hello</p>" },
+    ]);
+  });
+
+  it("applies a current guard comparing a table layer", () => {
+    const result = applyOperations(content(table), [remove("tb1")], {
+      schemaVersion: 1,
+    });
+    expect(result.settings).toEqual({ locale: "en" });
+    expect(result.blocks).toEqual([
+      {
+        id: "tb1",
+        type: "table",
+        rows: [{ id: "r1", cells: [{ id: "c1", content: "A &amp; B" }] }],
+      },
+    ]);
+  });
+});
+
 describe("older delete guards", () => {
   it.each(["table", "section"] as const)(
     "migrates a matching v0 %s guard and refuses a mismatch",

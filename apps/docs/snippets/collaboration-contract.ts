@@ -44,11 +44,19 @@ export function applySubmittedOperations(
   | { content: TemplateContent }
   | {
       refusal: {
-        status: 409;
-        code: "schema_version_unsupported";
+        status: 409 | 422;
+        code: "schema_version_unsupported" | "invalid_operation";
         message: string;
       };
     } {
+  const fieldRefusal = submittedBatchFieldRefusal(batch);
+  if (fieldRefusal)
+    return {
+      refusal: {
+        status: fieldRefusal.code === "schema_version_unsupported" ? 409 : 422,
+        ...fieldRefusal,
+      },
+    };
   try {
     return {
       content: applyOperations(content, batch.ops, {

@@ -1042,6 +1042,28 @@ function applyOne(
       }
     }
     if (
+      op.op === "removeLocale" &&
+      isRecord(op.expect) &&
+      isRecord(op.expect.blocks)
+    ) {
+      for (const blockId of Object.keys(op.expect.blocks)) {
+        const location = locate(content, blockId);
+        if (
+          location &&
+          steps.some((step) =>
+            step.blockTypes.includes(String(location.block.type)),
+          )
+        ) {
+          fail(
+            "schema_version_unsupported",
+            index,
+            `An older batch cannot compare the locale guard for ${String(location.block.type)} block ${blockId}. Rebuild the guard from current content.`,
+            blockId,
+          );
+        }
+      }
+    }
+    if (
       (op.op === "updateSettings" || op.op === "updateSettingsLocale") &&
       steps.some((step) => step.settings)
     ) {

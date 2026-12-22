@@ -32,6 +32,40 @@ function v0Server(): FakeCollaborationServer {
 }
 
 describe("collaboration: a template migrated on load", () => {
+  it("skips a covered newer batch when reload advances revision during catch-up", async () => {
+    const server = new FakeCollaborationServer(BASE);
+    const provider = server.provider("ada");
+    let answer!: (result: {
+      revision: number;
+      batches: typeof server.log;
+    }) => void;
+    provider.operationsAfter = vi.fn(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    const loadTemplate = vi.fn(async () => server.template());
+    const client = await openClient(server, "ada", { provider, loadTemplate });
+    client.handlers().onResync(1);
+    await settle();
+    expect(provider.operationsAfter).toHaveBeenCalledTimes(1);
+
+    const covered = server.pushAs(
+      { type: "user", id: "bob", name: "Bob", sessionId: "s-bob" },
+      [{ op: "deleteBlock", blockId: "d1" }],
+    );
+    client.handlers().onBatch({ ...covered, schemaVersion: 2 });
+    await settle();
+    expect(client.collaboration.revision.value).toBe(1);
+    expect(loadTemplate).toHaveBeenCalledTimes(1);
+
+    answer({ revision: 1, batches: [{ ...covered, schemaVersion: 2 }] });
+    await settle();
+    expect(loadTemplate).toHaveBeenCalledTimes(1);
+    expect(client.editor.content.value.blocks.map((block) => block.id)).toEqual(
+      ["t1", "s1"],
+    );
+    client.scope.stop();
+  });
+
   it("reloads once for two newer batches in one catch-up response", async () => {
     const server = new FakeCollaborationServer(BASE);
     const provider = server.provider("ada");
