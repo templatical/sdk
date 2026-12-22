@@ -1,4 +1,5 @@
-import { decodeHtmlEntities, isParagraph } from "@templatical/types";
+import { decodeHtmlEntities } from "@templatical/types/internal";
+import { isParagraph } from "@templatical/types";
 import type { Block } from "@templatical/types";
 import type { LintPatchContext, Rule, RuleMeta } from "../../types";
 import {

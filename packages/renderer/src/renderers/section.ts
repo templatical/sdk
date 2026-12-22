@@ -1,10 +1,11 @@
-import type { AppliedHero, Block, SectionBlock } from "@templatical/types";
+import type { AppliedHero } from "@templatical/types/internal";
+import type { Block, SectionBlock } from "@templatical/types";
 import {
   columnWidthsIssue,
   isSection,
-  resolveHero,
   sectionColumnPercents,
 } from "@templatical/types";
+import { resolveHero } from "@templatical/types/internal";
 import type { BlockRenderer, RenderContext } from "../render-context";
 import { getWidthPixels } from "../columns";
 import { columnWidthClass } from "../column-fallback";

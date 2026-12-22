@@ -5,8 +5,8 @@ import {
   createImageBlock,
   createSectionBlock,
   getColumnCount,
-  uniformBorder,
 } from "@templatical/types";
+import { uniformBorder } from "@templatical/types/internal";
 import type {
   Block,
   ImageBlock,

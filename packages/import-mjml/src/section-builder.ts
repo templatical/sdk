@@ -5,9 +5,9 @@ import {
   columnWidthsIssue,
   createSectionBlock,
   getColumnCount,
-  resolveHero,
   sectionColumnPercents,
 } from "@templatical/types";
+import { resolveHero } from "@templatical/types/internal";
 import type {
   Block,
   ColumnLayout,

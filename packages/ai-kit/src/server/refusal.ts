@@ -3,7 +3,8 @@ import type {
   OperationError,
   TemplateContent,
 } from "@templatical/types";
-import { applyOperations, deepEqual } from "@templatical/types";
+import { applyOperations } from "@templatical/types";
+import { deepEqual } from "@templatical/types/internal";
 
 /** "updateBlock b-1", "addBlock b-9", "updateSettings", or "unknown". */
 export function describeOp(op: unknown): string {

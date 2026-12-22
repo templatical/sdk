@@ -8,8 +8,10 @@ import {
   type ColumnLayout,
   type SectionBlock,
   type TemplateContent,
-  uniformBorder,
 } from "@templatical/types";
+import {
+  uniformBorder,
+} from "@templatical/types/internal";
 import { renderToMjml } from "../src";
 import {
   COLUMN_RESET_MAX_WIDTH_PX,

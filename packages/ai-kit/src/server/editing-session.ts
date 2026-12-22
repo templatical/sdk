@@ -11,8 +11,8 @@ import {
   OperationError,
   resolveLocale,
   safeClone,
-  toCurrentTemplate,
 } from "@templatical/types";
+import { toCurrentTemplate } from "@templatical/types/internal";
 import { AI_LIMITS } from "../wire";
 import {
   contentRuleRefusal,

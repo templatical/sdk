@@ -1,5 +1,5 @@
 import type { CustomSocialIcon, SocialIconsBlock } from "@templatical/types";
-import { socialIconAssetDir } from "@templatical/types";
+import { socialIconAssetDir } from "@templatical/types/internal";
 import type { RenderContext } from "../render-context";
 import { escapeAttr } from "../escape";
 import { toPaddingString } from "../padding";

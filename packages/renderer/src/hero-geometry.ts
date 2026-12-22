@@ -1,4 +1,5 @@
-import type { AppliedHero, SpacingValue } from "@templatical/types";
+import type { AppliedHero } from "@templatical/types/internal";
+import type { SpacingValue } from "@templatical/types";
 
 /** The sizing attributes of an `mj-hero`. */
 export interface HeroGeometry {

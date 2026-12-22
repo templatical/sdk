@@ -12,10 +12,10 @@ import {
   createSocialIconsBlock,
   createMenuBlock,
   createVideoBlock,
-  findOpenTagEnd,
   generateId,
   roundHundredths,
 } from "@templatical/types";
+import { findOpenTagEnd } from "@templatical/types/internal";
 import type {
   Block,
   ButtonBlock,

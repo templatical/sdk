@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { AppliedHero, SpacingValue } from "@templatical/types";
+import type {
+  AppliedHero,
+} from "@templatical/types/internal";
+import type {
+  SpacingValue,
+} from "@templatical/types";
 import { heroGeometry } from "../src/hero-geometry";
 
 function hero(overrides: Partial<AppliedHero>): AppliedHero {

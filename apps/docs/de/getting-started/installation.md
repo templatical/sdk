@@ -358,7 +358,7 @@ Lauffähige Beispiel-Apps, in CI bei jeder SDK-Änderung getestet: [React (Vite)
 Alle Pakete werden mit vollständigen TypeScript-Typdefinitionen ausgeliefert. Konfigurationsoptionen, Callback-Payloads, Blocktypen und Instanzmethoden sind vollständig typisiert:
 
 ```ts
-import { init, unmount } from "@templatical/editor";
+import { init } from "@templatical/editor";
 import type {
   TemplaticalEditor,
   TemplaticalEditorConfig,

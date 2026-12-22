@@ -1,18 +1,19 @@
 import type { Cheerio, CheerioAPI } from "cheerio";
 import type { AnyNode, Element } from "domhandler";
-import { BORDER_SIDES, createHtmlBlock } from "@templatical/types";
+import { BORDER_SIDES } from "@templatical/types/internal";
+import { createHtmlBlock } from "@templatical/types";
 import type {
   Block,
   BlockStyles,
   BlockVisibility,
   BorderRadiusValue,
-  BorderSide,
   BorderSideValue,
   BorderValue,
   ContentDirection,
   DividerBlock,
   SpacingValue,
 } from "@templatical/types";
+import type { BorderSide } from "@templatical/types/internal";
 import {
   isTransparentColor,
   parseBorderDeclaration,

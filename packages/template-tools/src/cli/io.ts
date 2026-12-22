@@ -15,10 +15,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import {
-  TemplateSchemaVersionError,
-  toCurrentTemplate,
-} from "@templatical/types";
+import { TemplateSchemaVersionError } from "@templatical/types";
+import { toCurrentTemplate } from "@templatical/types/internal";
 
 export const EXIT = {
   ok: 0,

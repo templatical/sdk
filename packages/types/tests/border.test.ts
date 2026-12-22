@@ -4,7 +4,7 @@ import {
   toBorderDeclarations,
   toBorderRadiusCss,
   uniformBorder,
-} from "../src";
+} from "../src/internal";
 import type { BorderSideValue, BorderValue } from "../src";
 
 const SIDE: BorderSideValue = { width: 1, style: "solid", color: "#000000" };

@@ -25,7 +25,7 @@ import {
   toBorderCss,
   toBorderDeclarations,
   toBorderRadiusCss,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 import { escapeAttr, escapeCssValue } from "./escape";
 import type { RenderContext } from "./render-context";
 

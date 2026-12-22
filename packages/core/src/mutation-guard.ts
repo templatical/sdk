@@ -3,6 +3,8 @@ import {
   assertNoSlotInContent,
   assertNoWrapperInContent,
   blockIdsOf,
+} from "@templatical/types/internal";
+import {
   getColumnCount,
   type Block,
   type TemplateContent,

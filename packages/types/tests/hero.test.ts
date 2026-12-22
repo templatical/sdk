@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   createBackgroundImage,
   createSectionBlock,
+} from "../src";
+import {
   imageAspectRatio,
   resolveHero,
-} from "../src";
+} from "../src/internal";
 import type { BackgroundImage, SectionHero } from "../src";
 
 const URL = "https://cdn.test/hero.jpg";

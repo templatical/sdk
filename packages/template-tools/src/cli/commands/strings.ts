@@ -7,7 +7,6 @@ import {
   localeStrings,
   readPath,
   resolveLocale,
-  resolveSyntax,
   SYNTAX_PRESETS,
   SETTINGS_TRANSLATABLE_FIELDS,
   sourceHash,
@@ -19,6 +18,7 @@ import {
   type SyntaxPresetName,
   type TemplateContent,
 } from "@templatical/types";
+import { resolveSyntax } from "@templatical/types/internal";
 import { validateTemplate } from "../../validate";
 import { flagValue, type ParsedArgs } from "../args";
 import { readDefinitions, readDoNotTranslate } from "../definitions";

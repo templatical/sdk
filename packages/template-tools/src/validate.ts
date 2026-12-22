@@ -31,9 +31,9 @@ import {
   type SettingsLocaleLayer,
   type TemplateContent,
   CURRENT_SCHEMA_VERSION,
-  readSchemaVersion,
   TemplateSchemaVersionError,
 } from "@templatical/types";
+import { readSchemaVersion } from "@templatical/types/internal";
 import rawSchema from "../schema.json";
 
 interface SchemaDefinition {

@@ -7,12 +7,14 @@ import {
   TemplateSchemaVersionError,
   applyOperations,
   invertOperations,
-  toCurrentTemplate,
   createDefaultTemplateContent,
-  migrateBlocks,
   migrateTemplate,
-  readSchemaVersion,
 } from "../src";
+import {
+  toCurrentTemplate,
+  migrateBlocks,
+  readSchemaVersion,
+} from "../src/internal";
 import { MIGRATION_STEPS } from "../src/migrations";
 
 const FIXTURES = join(import.meta.dirname, "fixtures/migrations");

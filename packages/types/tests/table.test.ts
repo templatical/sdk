@@ -3,13 +3,15 @@ import {
   canMergeTableCell,
   canSplitTableCell,
   cellColSpan,
+  parseHtmlSpan,
+  rowSpanTotal,
+} from "../src/internal";
+import {
   changeTableSpan,
   isStructuralLocalePath,
   localizeBlock,
   sourceHash,
   MAX_TABLE_COL_SPAN,
-  parseHtmlSpan,
-  rowSpanTotal,
   tableColumnCount,
 } from "../src";
 import type { TableBlock, TableRowData as Row } from "../src";
