@@ -131,7 +131,7 @@ describe("document link styling — round-trip through MJML compiler", () => {
     // follows the same currentColor.
     expect(anchorStyle(html, "L")).toMatch(/color:\s*#e11d48/i);
     expect(anchorStyle(html, "L")).toBe(
-      "color: #e11d48;text-decoration:underline",
+      "text-decoration:underline;color: #e11d48",
     );
   });
 
@@ -212,6 +212,35 @@ describe("document link styling — round-trip through MJML compiler", () => {
     content.settings.linkColor = LINK;
     expect(anchorStyle(await compile(await renderToMjml(content)), "Own")).toBe(
       "color:#abc; text-decoration:line-through",
+    );
+  });
+
+  it("keeps an anchor's text-decoration-line without adding a shorthand", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content:
+          '<p><a href="https://example.com" style="text-decoration-line:none">NoLine</a></p>',
+      }),
+    ]);
+    const html = await compile(await renderToMjml(content));
+
+    expect(anchorStyle(html, "NoLine")).toBe(
+      "color:#1a1a1a;text-decoration-line:none",
+    );
+  });
+
+  it("puts the default underline before an anchor's decoration color", async () => {
+    const content = makeContent([
+      createParagraphBlock({
+        content:
+          '<p><a href="https://example.com" style="text-decoration-color:#ff0000">RedLine</a></p>',
+      }),
+    ]);
+    content.settings.linkUnderline = true;
+    const html = await compile(await renderToMjml(content));
+
+    expect(anchorStyle(html, "RedLine")).toBe(
+      "color:#1a1a1a;text-decoration:underline;text-decoration-color:#ff0000",
     );
   });
 

@@ -430,7 +430,10 @@ export function inlineLinkStyles(
             const value = match[2].replace(/\s*!\s*important\s*$/i, "").trim();
             if (value && !/^(?:inherit|unset)$/i.test(value)) ownColor = value;
           }
-          if (match?.[1].toLowerCase() === "text-decoration")
+          if (
+            match?.[1].toLowerCase() === "text-decoration" ||
+            match?.[1].toLowerCase() === "text-decoration-line"
+          )
             hasDecoration = true;
           return declaration;
         },
@@ -448,12 +451,12 @@ export function inlineLinkStyles(
         let changed: string;
         if (styleStart !== -1) {
           const original = tag.slice(styleStart, styleEnd);
-          const prefix =
-            original.trimEnd().endsWith(";") || original === "" ? "" : ";";
+          // Author declarations follow the defaults so decoration longhands win.
+          const updated = `${additions.join(";")}${original ? ";" : ""}${original}`;
           if (quote === "'") {
-            changed = `${tag.slice(0, styleStart - 1)}"${original.replace(/"/g, "&quot;")}${prefix}${additions.join(";")}"${tag.slice(styleEnd + 1)}`;
+            changed = `${tag.slice(0, styleStart - 1)}"${updated.replace(/"/g, "&quot;")}"${tag.slice(styleEnd + 1)}`;
           } else {
-            changed = `${tag.slice(0, styleEnd)}${prefix}${additions.join(";")}${tag.slice(styleEnd)}`;
+            changed = `${tag.slice(0, styleStart)}${updated}${tag.slice(styleEnd)}`;
           }
         } else {
           changed = `${tag.slice(0, -1)} style="${additions.join(";")}">`;

@@ -355,6 +355,26 @@ describe("title inference", () => {
     });
   });
 
+  it("keeps a heading color from mj-all when settings use the text default", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-all color="#ff0000" /></mj-attributes>',
+      '<h2 style="color:#ff0000">Sale</h2>',
+    );
+    const block = result.block as TitleBlock;
+
+    expect(block.color).toBe("#ff0000");
+  });
+
+  it("inherits a heading font supplied by mj-all settings", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-all font-family="Georgia, serif" /></mj-attributes>',
+      '<h2 style="font-family:Georgia, serif">Sale</h2>',
+    );
+    const block = result.block as TitleBlock;
+
+    expect("fontFamily" in block).toBe(false);
+  });
+
   it("keeps a heading colour that differs from the document default", () => {
     const { result } = convertWithHead(
       '<mj-attributes><mj-text color="#202224" /></mj-attributes>',

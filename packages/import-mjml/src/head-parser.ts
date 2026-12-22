@@ -143,6 +143,27 @@ function defaultLanguage(
   return locale;
 }
 
+/** Text settings reproduced by the renderer as document-level typography. */
+export function readDocumentTextDefaults(
+  $: CheerioAPI,
+  cascade: AttributeCascade,
+): Pick<TemplateSettings, "textColor" | "fontFamily"> {
+  const fontFromCascade =
+    canonicalFontStack(cascade.all["font-family"]) ||
+    canonicalFontStack(cascade.byTag["mj-text"]?.["font-family"]);
+  const fontFromDeclaration =
+    findByTag($, "mj-font").first().attr("name") ?? "";
+  return {
+    textColor:
+      parseColor(cascade.byTag["mj-text"]?.color) ||
+      REQUIRED_TEMPLATE_DEFAULTS.textColor,
+    fontFamily:
+      fontFromCascade ||
+      fontFromDeclaration ||
+      REQUIRED_TEMPLATE_DEFAULTS.fontFamily,
+  };
+}
+
 /**
  * Build `TemplateSettings` from the `mjml` and `mj-body` attributes, the
  * attribute cascade and the remaining `mj-head` children.
@@ -166,19 +187,7 @@ export function extractSettings(
     parseColor($body.attr("background-color")) ||
     REQUIRED_TEMPLATE_DEFAULTS.backgroundColor;
 
-  const fontFromCascade =
-    canonicalFontStack(cascade.all["font-family"]) ||
-    canonicalFontStack(cascade.byTag["mj-text"]?.["font-family"]);
-  const fontFromDeclaration =
-    findByTag($, "mj-font").first().attr("name") ?? "";
-  const fontFamily =
-    fontFromCascade ||
-    fontFromDeclaration ||
-    REQUIRED_TEMPLATE_DEFAULTS.fontFamily;
-
-  const textColor =
-    parseColor(cascade.byTag["mj-text"]?.color) ||
-    REQUIRED_TEMPLATE_DEFAULTS.textColor;
+  const { textColor, fontFamily } = readDocumentTextDefaults($, cascade);
 
   const previewText = findByTag($, "mj-preview").first().text().trim();
 
