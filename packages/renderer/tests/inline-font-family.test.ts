@@ -63,6 +63,41 @@ describe("inline rich-text font fallbacks", () => {
     }, 4000);
   });
 
+  it("reads a font shorthand with a long size digit run in linear time", () => {
+    const makeTag = (n: number) => `<p style="font:${"1".repeat(n)}x Arial">`;
+    expect(effectiveInlineFontFamily(makeTag(4000), (family) => family)).toBe(
+      undefined,
+    );
+    expectLinear((n) => {
+      const tag = makeTag(n);
+      return () => effectiveInlineFontFamily(tag, (family) => family);
+    }, 4000);
+  });
+
+  it("reads a font shorthand with a long line-height digit run in linear time", () => {
+    const makeTag = (n: number) =>
+      `<p style="font:12px/${"1".repeat(n)}@ Arial">`;
+    expect(effectiveInlineFontFamily(makeTag(4000), (family) => family)).toBe(
+      undefined,
+    );
+    expectLinear((n) => {
+      const tag = makeTag(n);
+      return () => effectiveInlineFontFamily(tag, (family) => family);
+    }, 4000);
+  });
+
+  it.each(["12.5px/1.5", ".5em/1.5", "12.5px/.8", ".5em/.8"])(
+    "reads the family after a decimal size and line-height: %s",
+    (sizeAndLineHeight) => {
+      expect(
+        effectiveInlineFontFamily(
+          `<p style="font: ${sizeAndLineHeight} Georgia">`,
+          (family) => family,
+        ),
+      ).toBe("Georgia");
+    },
+  );
+
   it("preserves a font declaration's prefix and trailing whitespace", () => {
     expect(
       resolveInlineFontFamilies(

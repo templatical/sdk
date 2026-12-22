@@ -747,7 +747,7 @@ function withoutCssComments(value: string): string {
 const FONT_SIZE_UNIT =
   "(?:px|cm|mm|q|in|pc|pt|em|ex|ch|rem|lh|rlh|cap|ic|(?:s|l|d)?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max)|%)";
 const FONT_SHORTHAND_FAMILY = new RegExp(
-  `(?:^|\\s)(?:\\d*\\.?\\d+${FONT_SIZE_UNIT}|xx-small|x-small|small|medium|large|x-large|xx-large|smaller|larger)(?:\\s*\\/\\s*(?:normal|\\d*\\.?\\d+(?:[a-z]+|%)?))?\\s+(.+)$`,
+  `(?:^|\\s)(?:(?:\\d+(?:\\.\\d+)?|\\.\\d+)${FONT_SIZE_UNIT}|xx-small|x-small|small|medium|large|x-large|xx-large|smaller|larger)(?:\\s*\\/\\s*(?:normal|(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[a-z]+|%)?))?\\s+(.+)$`,
   "i",
 );
 
