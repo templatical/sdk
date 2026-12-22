@@ -39,7 +39,8 @@ export interface DocumentTextDefaults {
 /** Link defaults carried into built-in text renderers. */
 export interface DocumentLinkDefaults {
   color?: string;
-  underline: boolean;
+  /** Unset leaves a link's decoration to the host stylesheet, for fragment callers. */
+  underline?: boolean;
 }
 
 export const DEFAULT_SOCIAL_ICONS_BASE_URL = `https://cdn.jsdelivr.net/npm/@templatical/renderer@${pkg.version}/assets/social`;
@@ -97,7 +98,7 @@ export class RenderContext {
     public readonly documentText: DocumentTextDefaults = {},
     /** Column cap widths collected during rendering; nested contexts share this set. */
     public readonly columnWidths: Set<number> = new Set(),
-    public readonly documentLink: DocumentLinkDefaults = { underline: true },
+    public readonly documentLink: DocumentLinkDefaults = {},
   ) {
     this.contentWidth = contentWidth ?? containerWidth;
   }

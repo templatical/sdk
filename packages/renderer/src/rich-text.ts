@@ -454,7 +454,7 @@ export function inlineLinkStyles(
       const color = link.color ?? parentColor;
       const additions: string[] = [];
       if (!hasColor && color) additions.push(`color:${escapeCssValue(color)}`);
-      if (!hasDecoration)
+      if (!hasDecoration && link.underline !== undefined)
         additions.push(
           `text-decoration:${link.underline ? "underline" : "none"}`,
         );
