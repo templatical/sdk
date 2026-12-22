@@ -1,6 +1,7 @@
 {
   "name": "Operations other than setContent apply to a document of any version and leave schemaVersion alone",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "p1",
@@ -24,6 +25,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "p1",

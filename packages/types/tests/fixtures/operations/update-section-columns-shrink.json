@@ -1,6 +1,7 @@
 {
   "name": "set.columns on a section drops empty trailing columns",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "t1",
@@ -43,6 +44,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "t1",

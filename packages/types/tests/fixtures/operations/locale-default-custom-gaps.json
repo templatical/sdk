@@ -1,6 +1,7 @@
 {
   "name": "locale-default-custom-gaps",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "custom",
@@ -32,6 +33,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "custom",

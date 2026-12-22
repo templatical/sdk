@@ -1,6 +1,7 @@
 {
   "name": "move block wrapper expect holds",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "A",
@@ -54,6 +55,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "A",

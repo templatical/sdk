@@ -1,6 +1,7 @@
 {
   "name": "moveBlock into a section another session holds applies; only the moved block counts",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "t1",
@@ -59,6 +60,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "s1",
