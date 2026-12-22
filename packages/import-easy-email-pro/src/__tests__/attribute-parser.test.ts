@@ -58,6 +58,11 @@ describe("parseColor", () => {
     expect(parseColor("#00000000")).toBe("transparent");
     expect(parseColor("rgb(0 0 0 / 0)")).toBe("transparent");
   });
+  it("handles valid, invalid and unset source values", () => {
+    expect(parseColor("red")).toBe("#ff0000");
+    expect(parseColor("hsl(0 100% 50%)")).toBe("hsl(0 100% 50%)");
+    expect(parseColor("inherit")).toBeUndefined();
+  });
 });
 
 describe("readPadding", () => {

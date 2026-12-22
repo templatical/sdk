@@ -114,6 +114,19 @@ describe("parseColor", () => {
       expect(parseColor(input)).toEqual({ kind: "invalid", value: input });
   });
 
+  it("rejects malformed channels, alpha and component counts", () => {
+    for (const input of [
+      42,
+      "rgb(nope, 2, 3)",
+      "rgba(1, 2, 3, nope)",
+      "rgb(1, 2)",
+      "rgb(1, 2, 3, 4, 5)",
+      "rgb(1,,3)",
+    ])
+      expect(parseColor(input)).toEqual({ kind: "invalid", value: input });
+    expect(parseColor("#123456")).toEqual({ kind: "color", value: "#123456" });
+  });
+
   it("scans adversarial input in linear time", () => {
     expect(parseColor(`rgb(${"1 ".repeat(2000)}!`)).toEqual({
       kind: "invalid",

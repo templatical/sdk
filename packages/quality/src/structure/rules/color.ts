@@ -36,13 +36,13 @@ function fieldsAt(
 
 function collect(content: TemplateContent): ColorField[] {
   const result: ColorField[] = [];
-  for (const field of COLOR_FIELDS.settings ?? [])
+  for (const field of COLOR_FIELDS.settings)
     fieldsAt(content.settings, field.path.split("."), "", (path, value) =>
       result.push({ block: null, path, value }),
     );
   walkBlocks(content, (block) => {
     for (const field of [
-      ...(COLOR_FIELDS["*"] ?? []),
+      ...COLOR_FIELDS["*"],
       ...(COLOR_FIELDS[block.type] ?? []),
     ])
       fieldsAt(block, field.path.split("."), "", (path, value) =>
@@ -56,10 +56,7 @@ function setAt(value: unknown, parts: string[], replacement: string): unknown {
   if (Array.isArray(value)) {
     const copy = [...value];
     const index = Number(parts[0]);
-    copy[index] =
-      parts.length === 1
-        ? replacement
-        : setAt(copy[index], parts.slice(1), replacement);
+    copy[index] = setAt(copy[index], parts.slice(1), replacement);
     return copy;
   }
   const copy = { ...(value as Record<string, unknown>) };

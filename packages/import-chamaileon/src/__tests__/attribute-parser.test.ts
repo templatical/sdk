@@ -95,6 +95,13 @@ describe("parsePadding", () => {
 });
 
 describe("parseLineStyle / parseBorderShorthand", () => {
+  it("keeps an explicit transparent border", () => {
+    expect(parseBorderShorthand("2px dashed rgba(1, 2, 3, 0)")).toEqual({
+      width: 2,
+      style: "dashed",
+      color: "transparent",
+    });
+  });
   it("parses a 2.0 divider lineStyle", () => {
     expect(parseLineStyle("2px solid #00a591")).toEqual({
       thickness: 2,

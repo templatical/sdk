@@ -107,7 +107,7 @@ function normalizeColorPath(
 }
 
 function normalizeColorPatch<T extends object>(type: string, patch: T): T {
-  const fields = [...(COLOR_FIELDS["*"] ?? []), ...(COLOR_FIELDS[type] ?? [])];
+  const fields = [...COLOR_FIELDS["*"], ...(COLOR_FIELDS[type] ?? [])];
   let result: unknown = patch;
   for (const field of fields)
     result = normalizeColorPath(result, field.path.split("."), field.required);

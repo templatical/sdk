@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createDefaultTemplateContent,
   createButtonBlock,
+  createHtmlBlock,
   createTitleBlock,
 } from "@templatical/types";
 import { useEditor } from "../src/editor";
@@ -51,5 +52,40 @@ describe("core colour writes", () => {
     expect(editor.state.content.settings.backgroundColor).toBe("");
     expect(editor.state.content.settings.textColor).toBe("");
     expect(validateTemplate(editor.state.content).valid).toBe(true);
+  });
+
+  it("normalizes border maps and nested optional colours", () => {
+    const content = createDefaultTemplateContent();
+    const button = createButtonBlock();
+    content.blocks = [button];
+    const editor = useEditor({ content });
+    editor.updateBlock(button.id, {
+      border: {
+        top: { width: 1, style: "solid", color: "RED" },
+        right: { width: 0, style: "solid", color: "#000000" },
+        bottom: { width: 0, style: "solid", color: "#000000" },
+        left: { width: 0, style: "solid", color: "#000000" },
+      },
+      styles: { ...button.styles, backgroundColor: "" },
+    });
+    const updated = editor.state.content.blocks[0] as typeof button;
+    expect(updated.border.top.color).toBe("#ff0000");
+    expect(Object.hasOwn(updated.styles, "backgroundColor")).toBe(false);
+  });
+
+  it("accepts primitive nested values and block types with no colour fields", () => {
+    const content = createDefaultTemplateContent();
+    const title = createTitleBlock();
+    const html = createHtmlBlock();
+    content.blocks = [title, html];
+    const editor = useEditor({ content });
+    editor.updateBlock(title.id, {
+      styles: null as unknown as typeof title.styles,
+    });
+    expect(editor.state.content.blocks[0].styles).toBeNull();
+    editor.updateBlock(html.id, { content: "<p>hello</p>" });
+    expect((editor.state.content.blocks[1] as typeof html).content).toBe(
+      "<p>hello</p>",
+    );
   });
 });
