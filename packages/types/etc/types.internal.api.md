@@ -86,7 +86,6 @@ interface BlockLocaleLayer {
 
 // @public (undocumented)
 interface BlockStyles {
-    // (undocumented)
     backgroundColor?: string;
     // (undocumented)
     padding: SpacingValue;
@@ -117,7 +116,6 @@ export type BorderSide = "top" | "right" | "bottom" | "left";
 
 // @public
 interface BorderSideValue {
-    // (undocumented)
     color: string;
     // (undocumented)
     style: BorderStyle;
@@ -161,7 +159,6 @@ type BuiltInSocialPlatform = Exclude<SocialPlatform, "custom">;
 // @public (undocumented)
 interface ButtonBlock extends BaseBlock {
     align: "left" | "center" | "right";
-    // (undocumented)
     backgroundColor: string;
     border?: BorderValue;
     borderRadius: BorderRadiusValue;
@@ -177,7 +174,6 @@ interface ButtonBlock extends BaseBlock {
     openInNewTab?: boolean;
     // (undocumented)
     text: string;
-    // (undocumented)
     textColor: string;
     // (undocumented)
     type: "button";
@@ -195,6 +191,13 @@ export function canSplitTableCell(rows: readonly TableRowData[], rowId: string, 
 // @public
 export function cellColSpan(cell: Pick<TableCellData, "colSpan">): number;
 
+// @public
+export const COLOR_FIELDS: Readonly<Record<string, readonly {
+    path: string;
+    schema: string;
+    required: boolean;
+}[]>>;
+
 // @public (undocumented)
 type ColumnLayout = "1" | "2" | "3" | "4" | "2-1" | "1-2" | "3-1" | "1-3" | "1-2-1";
 
@@ -206,9 +209,7 @@ type CornerRadius = Record<BorderCorner, number>;
 
 // @public
 interface CountdownBlock extends BaseBlock {
-    // (undocumented)
     backgroundColor: string;
-    // (undocumented)
     digitColor: string;
     // (undocumented)
     digitFontSize: number;
@@ -220,7 +221,6 @@ interface CountdownBlock extends BaseBlock {
     fontFamily?: string;
     // (undocumented)
     hideOnExpiry: boolean;
-    // (undocumented)
     labelColor: string;
     // (undocumented)
     labelDays: string;
@@ -314,7 +314,6 @@ interface DisplayCondition {
 
 // @public (undocumented)
 interface DividerBlock extends BaseBlock {
-    // (undocumented)
     color: string;
     // (undocumented)
     lineStyle: "solid" | "dashed" | "dotted";
@@ -445,11 +444,9 @@ interface MenuBlock extends BaseBlock {
     fontSize: number;
     // (undocumented)
     items: MenuItemData[];
-    // (undocumented)
     linkColor?: string;
     // (undocumented)
     separator: string;
-    // (undocumented)
     separatorColor: string;
     // (undocumented)
     spacing: number;
@@ -463,7 +460,6 @@ interface MenuBlock extends BaseBlock {
 interface MenuItemData {
     // (undocumented)
     bold: boolean;
-    // (undocumented)
     color?: string;
     // (undocumented)
     id: string;
@@ -521,6 +517,22 @@ interface ParagraphBlock extends BaseBlock {
     // (undocumented)
     type: "paragraph";
 }
+
+// @public
+export function parseColor(input: unknown): ParsedColor;
+
+// @public (undocumented)
+export type ParsedColor = {
+    kind: "color";
+    value: string;
+} | {
+    kind: "transparent";
+} | {
+    kind: "unset";
+} | {
+    kind: "invalid";
+    value: unknown;
+};
 
 // @public
 export function parseFontFamilies(value: unknown): FontFamily[];
@@ -635,7 +647,6 @@ interface SectionHero {
 
 // @public
 interface SectionWrapper {
-    // (undocumented)
     backgroundColor?: string;
     backgroundImage?: BackgroundImage;
     borderRadius?: BorderRadiusValue;
@@ -773,7 +784,6 @@ type SyntaxPresetName = "liquid" | "handlebars" | "mailchimp" | "ampscript";
 
 // @public (undocumented)
 interface TableBlock extends BaseBlock {
-    // (undocumented)
     borderColor: string;
     // (undocumented)
     borderWidth: number;
@@ -786,7 +796,6 @@ interface TableBlock extends BaseBlock {
     fontSize: number;
     // (undocumented)
     hasHeaderRow: boolean;
-    // (undocumented)
     headerBackgroundColor?: string;
     // (undocumented)
     rows: TableRowData[];
@@ -829,7 +838,6 @@ interface TemplateContent {
 
 // @public (undocumented)
 interface TemplateSettings {
-    // (undocumented)
     backgroundColor: string;
     direction?: ContentDirection;
     // (undocumented)

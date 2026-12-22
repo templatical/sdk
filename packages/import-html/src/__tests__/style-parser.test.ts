@@ -104,6 +104,12 @@ describe("parseWidthPercent", () => {
 });
 
 describe("parseColor", () => {
+  it("treats alpha rounded to zero as transparent", () => {
+    expect(isTransparentColor("rgba(255,0,0,0.0004)")).toBe(true);
+  });
+  it("uses the canonical colour contract", () => {
+    expect(parseColor("rebeccapurple")).toBe("#663399");
+  });
   it("normalizes 6-digit hex to lowercase", () => {
     expect(parseColor("#AABBCC")).toBe("#aabbcc");
   });

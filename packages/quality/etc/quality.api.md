@@ -185,6 +185,18 @@ const en_2: {
 
 // @public (undocumented)
 const en_3: {
+    "structure.color-invalid": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.color-non-canonical": {
+        message: string;
+        suggestion: string;
+    };
+    "structure.color-alpha": {
+        message: string;
+        suggestion: string;
+    };
     "structure.duplicate-block-id": {
         message: PluralString;
         suggestion: string;

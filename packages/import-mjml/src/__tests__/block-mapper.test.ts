@@ -54,6 +54,20 @@ function convert(
   return { result: oneBlock(convertElement($el, ctx)), warnings: ctx.warnings };
 }
 
+it("keeps alpha rounded to zero transparent on a button and divider", () => {
+  const fill = "rgba(255,0,0,0.0004)";
+  const button = convert(
+    `<mj-button background-color="${fill}">Go</mj-button>`,
+    "mj-button",
+  ).result;
+  const divider = convert(
+    `<mj-divider border-color="${fill}" />`,
+    "mj-divider",
+  ).result;
+  expect((button?.block as ButtonBlock).backgroundColor).toBe("transparent");
+  expect((divider?.block as DividerBlock).color).toBe("transparent");
+});
+
 describe("mj-image", () => {
   it("converts src, alt and align", () => {
     const { result } = convert(

@@ -32,6 +32,7 @@ import { readColumnWidth, resolveColumnRatio } from "./column-ratio";
 import type { ColumnRatio, ColumnWidth } from "./column-ratio";
 import {
   backgroundShorthandColor,
+  buttonFill,
   parseColor,
   parseLegacyColor,
   parsePxValue,
@@ -227,11 +228,11 @@ function buildCellButton(
     openInNewTab: target === "_blank" || undefined,
     // The cell's `bgcolor` is the button's colour, not the section's, which
     // is why a section's background skips a button cell.
-    backgroundColor:
-      parseColor(merged["background-color"]) ||
-      parseColor(merged.background) ||
-      parseLegacyColor($cell.attr("bgcolor")) ||
-      "#4f46e5",
+    backgroundColor: buttonFill(
+      merged["background-color"],
+      merged.background,
+      $cell.attr("bgcolor"),
+    ),
     textColor: parseColor(merged.color) || "#ffffff",
     borderRadius: parsePxValue(merged["border-radius"]),
     fontSize,

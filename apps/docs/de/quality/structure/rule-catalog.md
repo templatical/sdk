@@ -24,6 +24,14 @@ Die Regeln, die `lintStructure` mitliefert. Jede Regel liegt in `packages/qualit
 | `structure.hero-not-applied` | warning | — | Eine Sektion hat `hero` gesetzt, wird aber als normale Sektion dargestellt: sie hat mehr als eine Spalte, kein Hintergrundbild oder `height: "image"` ohne die Größe des Bilds (eine Merge-Tag-URL oder ein Bild, das außerhalb des Editors hinzugefügt wurde). Die Meldung nennt den Grund. Stelle auf eine Spalte um, füge das Bild hinzu, setze eine feste Höhe oder gib dem Bild `naturalWidth` und `naturalHeight`. |
 | `structure.column-widths-ignored` | warning | — | Die `columnWidths` einer Sektion werden ignoriert und die Aufteilung des Layouts gilt. `count`: die Länge der Liste weicht von der Spaltenzahl ab. `value`: ein Anteil ist keine endliche Zahl über 0. Die Meldung nennt den Grund. Gib eine positive Zahl pro Spalte an oder entferne die Breiten. |
 
+## Farben
+
+| Regel | Standardschweregrad | Auto-Fix | Was geprüft wird |
+|---|---|---|---|
+| `structure.color-invalid` | warning | — | Ein Farbfeld kann nicht als Hex, RGB oder benannte CSS-Farbe gelesen werden. Merge-Tag-Werte werden übersprungen. Ersetze den Wert durch eine unterstützte Farbe oder entferne das Feld. |
+| `structure.color-non-canonical` | info | ja | Eine lesbare Farbe hat eine nicht kanonische Schreibweise wie `#abc` oder `rgb(1, 2, 3)`. Der Fix schreibt ein kleingeschriebenes `#rrggbb` oder ein `rgba(r, g, b, a)` mit teilweise transparentem Alpha. |
+| `structure.color-alpha` | info | — | Eine Farbe hat teilweise transparentes Alpha. Sie wird nur dort einheitlich dargestellt, wo der E-Mail-Client Alpha unterstützt; wähle für eine einheitliche Darstellung ein deckendes Hex. |
+
 ## Mobile Einstellungen {#mobile-overrides}
 
 | Regel | Standardschweregrad | Auto-Fix | Was geprüft wird |

@@ -35,6 +35,10 @@
   `rows[].cells[].id`) are path segments in language versions, so
   these ids must not contain `.` or `/`: validation refuses them, and operations
   refuse adding one. Use ids like `nav-shop`.
+- **Write colours in canonical form.** Use lowercase `#rrggbb` for an opaque
+  colour or `rgba(r, g, b, a)` for partial alpha (integer channels, at most
+  three decimals). Use `"transparent"` only to override an inherited colour;
+  omit an optional colour field to leave it unset; store `""` for a required colour. A stored `""` reads as unset.
 - **Structure content in sections.** A `section` has `children`: an array of
   columns, each column an array of blocks. `columns` is `"1"`, `"2"`, `"3"`,
   `"4"`, `"2-1"`, `"1-2"`, `"3-1"`, `"1-3"`, or `"1-2-1"`, and the column count
@@ -58,7 +62,7 @@
   substituted when the email is sent.
 - **No extra fields** — the schema rejects unknown properties. If unsure a field
   exists, check `reference/schema.json`.
-- **Colors** are hex strings (`"#4CBB17"`). **Images**: use a real URL when
+- **Colors** are hex strings (`"#4cbb17"`). **Images**: use a real URL when
   given, else a placeholder like `https://placehold.co/600x300`, and always write
   meaningful `alt` text.
 - **Use destination URLs, not shortened links.** `deliverability.url-shortener`

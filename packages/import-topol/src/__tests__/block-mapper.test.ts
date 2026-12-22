@@ -489,6 +489,19 @@ describe("mj-text", () => {
 });
 
 describe("mj-button", () => {
+  it("keeps alpha rounded to zero transparent on a button and divider", () => {
+    const fill = "rgba(255,0,0,0.0004)";
+    const button = convertLeaf(
+      node("mj-button", { "background-color": fill }, "Go"),
+      ctx(),
+    )!;
+    const divider = convertLeaf(
+      node("mj-divider", { "border-color": fill }, ""),
+      ctx(),
+    )!;
+    expect((button.block as ButtonBlock).backgroundColor).toBe("transparent");
+    expect((divider.block as DividerBlock).color).toBe("transparent");
+  });
   it("keeps a fully transparent fill transparent and a partial alpha intact", () => {
     const transparent = convertLeaf(
       node("mj-button", { "background-color": "rgba(0,0,0,0)" }, "Go"),
@@ -519,7 +532,7 @@ describe("mj-button", () => {
       ctx(),
     )!;
     expect((partial.block as ButtonBlock).backgroundColor).toBe(
-      "rgba(255,0,0,0.5)",
+      "rgba(255, 0, 0, 0.5)",
     );
     expect(partial.entry.status).toBe("converted");
 

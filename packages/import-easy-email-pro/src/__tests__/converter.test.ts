@@ -180,7 +180,7 @@ describe("settings and walk", () => {
       attributes: { "background-color": "$var(primary-color)", width: "600px" },
       children: [],
     });
-    expect(content.settings.backgroundColor).toBe("#8C9A80");
+    expect(content.settings.backgroundColor).toBe("#8c9a80");
     expect(content.settings.width).toBe(600);
     expect(report.warnings).toEqual([
       "Resolved 1 $var() values, 0 left unresolved.",
@@ -222,7 +222,7 @@ describe("settings and walk", () => {
     );
     const section = content.blocks[0] as SectionBlock;
     const para = section.children[0][0] as ParagraphBlock;
-    expect(para.content).toBe('<p style="color: #FFFFFF">Hi</p>');
+    expect(para.content).toBe('<p style="color: #ffffff">Hi</p>');
   });
 
   it("does not swap content-background-color onto settings.backgroundColor", () => {
@@ -490,13 +490,13 @@ describe("settings and walk", () => {
     const leaves = section.children.flat();
     const filled = leaves.find(
       (b): b is ButtonBlock =>
-        b.type === "button" && b.backgroundColor === "#C5900C",
+        b.type === "button" && b.backgroundColor === "#c5900c",
     );
     const outlined = leaves.find(
       (b): b is ButtonBlock =>
         b.type === "button" && b.backgroundColor === "#ffffff",
     );
-    expect(filled?.backgroundColor).toBe("#C5900C");
+    expect(filled?.backgroundColor).toBe("#c5900c");
     expect(outlined?.backgroundColor).toBe("#ffffff");
   });
 });
@@ -671,7 +671,7 @@ describe("page-header and page-footer", () => {
     expect((header.children[0][0] as ImageBlock).src).toBe(
       "https://cdn.test/logo.png",
     );
-    expect(header.wrapper?.backgroundColor).toBe("#FFFFFF");
+    expect(header.wrapper?.backgroundColor).toBe("#ffffff");
     expect(report.entries).toEqual([
       {
         sourceTag: "standard-image",
@@ -1689,7 +1689,7 @@ describe.skipIf(!existsSync(corpus))("corpus template1", () => {
     const { content } = convertEasyEmailProTemplate(
       readFileSync(corpus, "utf8"),
     );
-    expect(content.settings.backgroundColor).toBe("#8C9A80");
+    expect(content.settings.backgroundColor).toBe("#8c9a80");
     expect(content.blocks.some((b) => b.type === "countdown")).toBe(false);
     expect(content.blocks.length).toBeGreaterThan(0);
   });

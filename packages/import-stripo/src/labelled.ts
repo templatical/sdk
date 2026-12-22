@@ -20,7 +20,7 @@ import type {
 } from "@templatical/types";
 import { hasAnyToken, hasToken, isHidden } from "./classes";
 import {
-  colorFromPaint,
+  buttonFillFromPaint,
   parseColor,
   parsePxValue,
   parseStyleAttribute,
@@ -177,8 +177,8 @@ export function buttonFrom(
   const own = parseStyleAttribute($a.attr("style"));
   const parent = parseStyleAttribute($a.parent().attr("style"));
   const backgroundColor =
-    colorFromPaint($a.attr("style")) ||
-    colorFromPaint($a.parent().attr("style"));
+    buttonFillFromPaint($a.attr("style")) ||
+    buttonFillFromPaint($a.parent().attr("style"));
   const textColor = parseColor(own.color) || parseColor(parent.color);
   const borderRadius =
     parsePxValue(own["border-radius"]) || parsePxValue(parent["border-radius"]);

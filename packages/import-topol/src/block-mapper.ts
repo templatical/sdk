@@ -592,7 +592,12 @@ function convertSpacer(node: TopolNode, ctx: MapContext): Converted {
 }
 
 function convertDivider(node: TopolNode, ctx: MapContext): Converted {
-  const color = parseColor(attr(node, "border-color"));
+  const rawColor = attr(node, "border-color");
+  const color =
+    rawColor?.trim().toLowerCase() === "transparent" ||
+    isZeroAlphaRgba(rawColor)
+      ? "transparent"
+      : parseColor(rawColor);
   const thickness = attr(node, "border-width");
   return {
     block: createDividerBlock({

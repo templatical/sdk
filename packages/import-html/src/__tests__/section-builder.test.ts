@@ -1052,6 +1052,28 @@ describe("extractCellBlocks — inline formatting stays in the text around it", 
 });
 
 describe("extractCellBlocks — a button cell is one whose whole content is the link", () => {
+  it("keeps a transparent whole-cell button fill from CSS or bgcolor", () => {
+    for (const fill of ["rgba(255,0,0,0.0004)", "rgba(0,0,0,0)"]) {
+      for (const cellAttrs of [
+        `style="background-color:${fill};padding:10px"`,
+        `style="background:${fill};padding:10px"`,
+        `bgcolor="${fill}"`,
+      ]) {
+        const { blocks, entries } = runCell(
+          '<a href="https://example.test" style="padding:10px">Go</a>',
+          cellAttrs,
+        );
+        expect(blocks.map((block) => block.type)).toEqual(["button"]);
+        const button = blocks[0];
+        if (button.type !== "button") throw new Error("expected button");
+        expect(button.backgroundColor).toBe("transparent");
+        expect(
+          entries.find((entry) => entry.templaticalBlockType === "button")
+            ?.note,
+        ).toBeUndefined();
+      }
+    }
+  });
   it("keeps a drawn divider inside a button link out of skipped entries and reports its loss", () => {
     const { content, report } = convertHtmlTemplate(
       '<table width="600"><tr><td style="background:#0b7285;padding:14px"><a href="https://x.test/buy">Buy<hr style="border-top:2px solid #000">Now</a></td></tr></table>',

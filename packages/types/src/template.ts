@@ -8,6 +8,7 @@ import type { SettingsLocaleLayer } from "./localization";
 
 export interface TemplateSettings {
   width: number;
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   backgroundColor: string;
   /**
    * Document-level default text color: the `<mj-text>` default in the rendered
@@ -16,6 +17,7 @@ export interface TemplateSettings {
    * `DEFAULT_TEMPLATE_DEFAULTS`); customize the default per-consumer via
    * `templateDefaults`. A block's explicit `color` or an inline text-color
    * mark overrides it.
+   * Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`.
    */
   textColor: string;
   /**
@@ -25,6 +27,7 @@ export interface TemplateSettings {
    * (`color: inherit`), preserving the pre-#352 default. A per-block or
    * per-item color (a Menu item's `color`, `MenuBlock.linkColor`) still
    * overrides it.
+   * Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`.
    */
   linkColor?: string;
   /**

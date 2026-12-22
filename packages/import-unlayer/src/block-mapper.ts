@@ -621,22 +621,16 @@ function convertButton(values: UnlayerContentValues): {
   const width = buttonWidth(values.size, notes);
   const fontSize = parsePxValue(values.fontSize) || 16;
   const lineHeight = readButtonLineHeight(values.lineHeight, fontSize, notes);
-  for (const note of [
-    hiddenColorNote(colors.color, "label colour", "white text"),
-    hiddenColorNote(
-      colors.backgroundColor,
-      "button fill",
-      "the default fill #4f46e5",
-    ),
-  ]) {
-    if (note) notes.push(note);
-  }
+  const labelNote = hiddenColorNote(colors.color, "label colour", "white text");
+  if (labelNote) notes.push(labelNote);
 
   const block = createButtonBlock({
     text: label,
     url: linkValues?.href || "#",
     openInNewTab: linkValues?.target === "_blank" || undefined,
-    backgroundColor: parseColor(colors.backgroundColor) || "#4f46e5",
+    backgroundColor: isTransparentColor(colors.backgroundColor)
+      ? "transparent"
+      : parseColor(colors.backgroundColor) || "#4f46e5",
     textColor: parseColor(colors.color) || "#ffffff",
     borderRadius: parsePxValue(values.borderRadius),
     fontSize,

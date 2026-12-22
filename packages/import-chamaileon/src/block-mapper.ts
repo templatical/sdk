@@ -22,6 +22,7 @@ import {
   fontStack,
   parseAlignment,
   parseColor,
+  isTransparentColor,
   parseLineStyle,
   parsePadding,
   parsePx,
@@ -268,7 +269,10 @@ function readButtonLineHeight(
 
 function convertButton(node: ChamaileonNode, ctx: MapContext): Converted {
   const { style, attrs } = readNode(node, ctx);
-  const fill = parseColor(styleValue(style, "backgroundColor"));
+  const rawFill = styleValue(style, "backgroundColor");
+  const fill = isTransparentColor(rawFill)
+    ? "transparent"
+    : parseColor(rawFill);
   const textColor = parseColor(styleValue(style, "color"));
   const borderRadius = parsePx(styleValue(style, "borderRadius"));
   const fontSize = parsePx(styleValue(style, "fontSize"));
@@ -354,7 +358,10 @@ function convertDivider(node: ChamaileonNode, ctx: MapContext): Converted {
   // 4.x `style.width` is line thickness, not DividerBlock.width.
   const thickness = fromLine?.thickness ?? parsePx(styleValue(style, "width"));
   const lineStyle = fromLine?.lineStyle ?? asLineStyle(style.type);
-  const color = fromLine?.color ?? parseColor(styleValue(style, "color"));
+  const rawColor = styleValue(style, "color");
+  const color =
+    fromLine?.color ??
+    (isTransparentColor(rawColor) ? "transparent" : parseColor(rawColor));
 
   return finish(
     createDividerBlock({

@@ -16,6 +16,7 @@ import {
   parseAlignment,
   parseBorderStyle,
   parseColor,
+  isTransparentColor,
   parsePaddingShorthand,
   parsePxValue,
 } from "./attribute-parser";
@@ -267,7 +268,9 @@ function convertButton(
     };
   }
 
-  const backgroundColor = parseColor(attrs["background-color"]);
+  const backgroundColor = isTransparentColor(attrs["background-color"])
+    ? "transparent"
+    : parseColor(attrs["background-color"]);
   const textColor = parseColor(attrs.color);
   const parsedFontSize = parsePxValue(attrs["font-size"]);
   // The defaults type marks every field optional. `fontSize` is 15, and
@@ -363,7 +366,9 @@ function convertCarousel(
  * note.
  */
 function convertDivider(attrs: Attrs, ctx: ConvertContext): Converted {
-  const color = parseColor(attrs["border-color"]);
+  const color = isTransparentColor(attrs["border-color"])
+    ? "transparent"
+    : parseColor(attrs["border-color"]);
   const thickness = parsePxValue(attrs["border-width"]);
   const base = baseFields(attrs);
   const { left, right } = base.styles.padding;

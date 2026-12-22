@@ -44,11 +44,19 @@ describe("parsePercent", () => {
 });
 
 describe("parseColor", () => {
+  it("uses the canonical colour contract", () => {
+    expect(parseColor("#8C9A80")).toBe("#8c9a80");
+  });
   it("keeps a hex colour", () => {
-    expect(parseColor("#8C9A80")).toBe("#8C9A80");
+    expect(parseColor("#8C9A80")).toBe("#8c9a80");
   });
   it("returns undefined for unset", () => {
     expect(parseColor("transparent")).toBe(undefined);
+  });
+  it("preserves alpha-zero colours as transparent", () => {
+    expect(parseColor("rgba(0,0,0,0)")).toBe("transparent");
+    expect(parseColor("#00000000")).toBe("transparent");
+    expect(parseColor("rgb(0 0 0 / 0)")).toBe("transparent");
   });
 });
 

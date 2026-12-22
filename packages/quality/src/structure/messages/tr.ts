@@ -1,6 +1,20 @@
 import type en from "./en";
 
 const tr: typeof en = {
+  "structure.color-invalid": {
+    message: "Renk alanı {field} okunamıyor.",
+    suggestion:
+      "Onaltılık, RGB veya adlandırılmış CSS rengi kullanın ya da alanı kaldırın.",
+  },
+  "structure.color-non-canonical": {
+    message: "Renk alanı {field} kanonik biçimde değil.",
+    suggestion: "Kanonik rengi saklamak için düzeltmeyi uygulayın.",
+  },
+  "structure.color-alpha": {
+    message:
+      "Renk alanı {field} kısmi alfa içeriyor. Yalnızca e-posta istemcisi alfayı desteklediğinde tutarlı görüntülenir.",
+    suggestion: "Tutarlı görünüm için düz onaltılık renk seçin.",
+  },
   "structure.duplicate-block-id": {
     message: {
       one: "Blok kimliği ağaçta {count} kez görünüyor.",

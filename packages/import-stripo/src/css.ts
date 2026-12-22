@@ -1,3 +1,4 @@
+import { parseColor as parseSharedColor } from "@templatical/types/internal";
 /**
  * Tiny CSS readers for paint, padding and divider width.
  * Hex (3/6), a bare bgcolor hex, and rgb()/rgba(): opaque as hex, partly
@@ -82,47 +83,18 @@ function splitTokens(value: string): string[] {
   return splitTopLevel(value.trim().replace(/\s+/g, " "), " ").filter(Boolean);
 }
 
-function channelHex(value: number): string {
-  const clamped = Math.max(0, Math.min(255, Math.round(value)));
-  return clamped.toString(16).padStart(2, "0");
+export function parseColor(value: string | undefined): string {
+  const trimmed = value?.trim();
+  const source =
+    trimmed && /^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(trimmed)
+      ? `#${trimmed}`
+      : value;
+  const parsed = parseSharedColor(source);
+  return parsed.kind === "color" ? parsed.value : "";
 }
 
-export function parseColor(value: string | undefined): string {
-  if (!value) return "";
-  const trimmed = value.trim().toLowerCase();
-  if (trimmed === "transparent" || trimmed === "inherit" || trimmed === "none")
-    return "";
-  const hex = trimmed.startsWith("#")
-    ? trimmed
-    : /^[0-9a-f]{3}$|^[0-9a-f]{6}$/.test(trimmed)
-      ? `#${trimmed}`
-      : "";
-  if (/^#[0-9a-f]{6}$/.test(hex)) return hex;
-  if (/^#[0-9a-f]{3}$/.test(hex)) {
-    return `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
-  }
-  const rgb = trimmed.match(
-    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+%?)\s*)?\)$/,
-  );
-  if (rgb) {
-    const raw = rgb[4];
-    const alpha =
-      raw === undefined
-        ? 1
-        : raw.endsWith("%")
-          ? Number(raw.slice(0, -1)) / 100
-          : Number(raw);
-    if (!Number.isFinite(alpha) || alpha === 0) return "";
-    // One spelling per colour, so two writings of it compare equal.
-    if (alpha < 1) {
-      const [r, g, b] = [rgb[1], rgb[2], rgb[3]].map((c) =>
-        Math.min(255, Number(c)),
-      );
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
-    return `#${channelHex(Number(rgb[1]))}${channelHex(Number(rgb[2]))}${channelHex(Number(rgb[3]))}`;
-  }
-  return "";
+export function isTransparentColor(value: string | undefined): boolean {
+  return parseSharedColor(value).kind === "transparent";
 }
 
 export function parsePxValue(value: string | undefined): number {
@@ -146,6 +118,20 @@ export function colorFromPaint(
     parseColor(bgcolor) ||
     ""
   );
+}
+
+/** A button fill preserves a transparent colour instead of using its factory fill. */
+export function buttonFillFromPaint(styleAttr: string | undefined): string {
+  const styles = parseStyleAttribute(styleAttr);
+  const shorthand = styles.background
+    ? splitTokens(styles.background)[0]
+    : undefined;
+  for (const raw of [styles["background-color"], shorthand]) {
+    if (isTransparentColor(raw)) return "transparent";
+    const color = parseColor(raw);
+    if (color) return color;
+  }
+  return "";
 }
 
 export function parsePaddingShorthand(value: string | undefined): SpacingValue {
@@ -441,6 +427,7 @@ export function parseBorderShorthand(value: string | undefined): ParsedBorder {
     } else {
       const color = parseColor(lower);
       if (color) parsed.color = color;
+      else if (isTransparentColor(lower)) parsed.color = "transparent";
     }
   }
   return parsed;
@@ -455,7 +442,8 @@ export function visibleLineBorder(
     if (
       parsed.width > 0 &&
       parsed.style !== "none" &&
-      parsed.style !== "hidden"
+      parsed.style !== "hidden" &&
+      parsed.color !== "transparent"
     ) {
       return parsed;
     }

@@ -16,6 +16,26 @@ function makeModule(
   return { type, descriptor };
 }
 
+it("keeps alpha rounded to zero transparent on a button and divider", () => {
+  const fill = "rgba(255,0,0,0.0004)";
+  const button = convertModule(
+    makeModule("mailup-bee-newsletter-modules-button", {
+      button: { label: "Go", style: { "background-color": fill } },
+    }),
+    [],
+  );
+  const divider = convertModule(
+    makeModule("mailup-bee-newsletter-modules-divider", {
+      divider: { style: { "border-top": `1px solid ${fill}` } },
+    }),
+    [],
+  );
+  expect(button.block.type).toBe("button");
+  if (button.block.type === "button")
+    expect(button.block.backgroundColor).toBe("transparent");
+  expect(divider.block.type).toBe("spacer");
+});
+
 /** The first `<tag …>` in `html`. A quoted value is not split on `>`. */
 function firstOpenTag(html: string, tag: string): string {
   const start = html.indexOf(`<${tag}`);

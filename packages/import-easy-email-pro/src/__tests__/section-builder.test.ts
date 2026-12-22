@@ -302,7 +302,7 @@ describe("buildTopLevel", () => {
       },
       p,
     );
-    expect((blocks[0] as SectionBlock).styles.backgroundColor).toBe("#263D29");
+    expect((blocks[0] as SectionBlock).styles.backgroundColor).toBe("#263d29");
   });
 
   it("folds wrapper paint onto the inner section", () => {
@@ -363,7 +363,7 @@ describe("buildTopLevel", () => {
       p,
     );
     const section = blocks[0] as SectionBlock;
-    expect(section.styles.backgroundColor).toBe("#263D29");
+    expect(section.styles.backgroundColor).toBe("#263d29");
     expect(section.backgroundImage).toBeUndefined();
     expect(section.wrapper?.fullWidth).toBe(true);
     expect(section.wrapper?.backgroundImage?.url).toBe(
@@ -538,7 +538,7 @@ describe("buildTopLevel", () => {
       painted,
     );
     const section = blocks[0] as SectionBlock;
-    expect(section.styles.backgroundColor).toBe("#263D29");
+    expect(section.styles.backgroundColor).toBe("#263d29");
     expect(section.backgroundImage).toBeUndefined();
     expect(section.wrapper).toBeUndefined();
   });
@@ -638,7 +638,7 @@ describe("buildTopLevel", () => {
       },
       p,
     );
-    expect((blocks[0] as SectionBlock).styles.backgroundColor).toBe("#263D29");
+    expect((blocks[0] as SectionBlock).styles.backgroundColor).toBe("#263d29");
   });
 
   it("flattens a nested group inside a column", () => {

@@ -21,6 +21,23 @@ const ctx = (): MapContext => ({
 const node = (partial: ChamaileonNode): ChamaileonNode => partial;
 
 describe("button", () => {
+  it("keeps alpha rounded to zero transparent on a button and divider", () => {
+    const fill = "rgba(255,0,0,0.0004)";
+    const button = convertLeaf(
+      node({
+        type: "button",
+        attrs: { text: "Go" },
+        style: { backgroundColor: fill },
+      }),
+      ctx(),
+    );
+    const divider = convertLeaf(
+      node({ type: "divider", attrs: {}, style: { color: fill, width: 1 } }),
+      ctx(),
+    );
+    expect((button.block as ButtonBlock).backgroundColor).toBe("transparent");
+    expect((divider.block as DividerBlock).color).toBe("transparent");
+  });
   it("keeps a partly transparent fill without treating it as an outline", () => {
     const { block, entry } = convertLeaf(
       node({
@@ -30,7 +47,7 @@ describe("button", () => {
       }),
       ctx(),
     );
-    expect((block as ButtonBlock).backgroundColor).toBe("rgba(0,0,0,0.5)");
+    expect((block as ButtonBlock).backgroundColor).toBe("rgba(0, 0, 0, 0.5)");
     expect(entry.status).toBe("converted");
     expect(entry.note).toBeUndefined();
   });

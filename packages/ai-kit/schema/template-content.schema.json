@@ -211,7 +211,8 @@
           "$ref": "#/definitions/SpacingValue"
         },
         "backgroundColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         }
       },
       "required": [
@@ -400,7 +401,8 @@
           "$ref": "#/definitions/BorderStyle"
         },
         "color": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         }
       },
       "required": [
@@ -530,7 +532,8 @@
       "type": "object",
       "properties": {
         "backgroundColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "padding": {
           "$ref": "#/definitions/SpacingValue"
@@ -589,7 +592,7 @@
         },
         "color": {
           "type": "string",
-          "description": "Text color. Unset = inherit the document-level `textColor`."
+          "description": "Text color. Unset = inherit the document-level `textColor`. Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "textAlign": {
           "type": "string",
@@ -810,10 +813,12 @@
           "type": "boolean"
         },
         "backgroundColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "textColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "borderRadius": {
           "$ref": "#/definitions/BorderRadiusValue",
@@ -930,7 +935,8 @@
           ]
         },
         "color": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "thickness": {
           "type": "number"
@@ -1361,10 +1367,11 @@
         },
         "color": {
           "type": "string",
-          "description": "Base text/link color. Unset = inherit the document-level `textColor`."
+          "description": "Base text/link color. Unset = inherit the document-level `textColor`. Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "linkColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "textAlign": {
           "type": "string",
@@ -1378,7 +1385,8 @@
           "type": "string"
         },
         "separatorColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "spacing": {
           "type": "number"
@@ -1419,7 +1427,8 @@
           "type": "boolean"
         },
         "color": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         }
       },
       "required": [
@@ -1472,10 +1481,12 @@
           "type": "boolean"
         },
         "headerBackgroundColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "borderColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "borderWidth": {
           "type": "number"
@@ -1491,7 +1502,7 @@
         },
         "color": {
           "type": "string",
-          "description": "Text color. Unset = inherit the document-level `textColor`."
+          "description": "Text color. Unset = inherit the document-level `textColor`. Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "textAlign": {
           "type": "string",
@@ -1620,16 +1631,19 @@
           "type": "number"
         },
         "digitColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "labelColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "labelFontSize": {
           "type": "number"
         },
         "backgroundColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "fontFamily": {
           "type": "string"
@@ -1844,15 +1858,16 @@
           "type": "number"
         },
         "backgroundColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "textColor": {
           "type": "string",
-          "description": "Document-level default text color: the `<mj-text>` default in the rendered MJML, inherited by every text block (Title, Paragraph, Menu, Table) that doesn't set its own `color`. Required, defaulting to `#1a1a1a` (see `DEFAULT_TEMPLATE_DEFAULTS`); customize the default per-consumer via `templateDefaults`. A block's explicit `color` or an inline text-color mark overrides it."
+          "description": "Document-level default text color: the `<mj-text>` default in the rendered MJML, inherited by every text block (Title, Paragraph, Menu, Table) that doesn't set its own `color`. Required, defaulting to `#1a1a1a` (see `DEFAULT_TEMPLATE_DEFAULTS`); customize the default per-consumer via `templateDefaults`. A block's explicit `color` or an inline text-color mark overrides it. Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "linkColor": {
           "type": "string",
-          "description": "Document-level link color: emitted as the global `a { color }` rule in the rendered MJML, so it cascades to every link — rich-text and menu alike. Optional: when unset, links inherit the surrounding text color (`color: inherit`), preserving the pre-#352 default. A per-block or per-item color (a Menu item's `color`, `MenuBlock.linkColor`) still overrides it."
+          "description": "Document-level link color: emitted as the global `a { color }` rule in the rendered MJML, so it cascades to every link — rich-text and menu alike. Optional: when unset, links inherit the surrounding text color (`color: inherit`), preserving the pre-#352 default. A per-block or per-item color (a Menu item's `color`, `MenuBlock.linkColor`) still overrides it. Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "linkUnderline": {
           "type": "boolean",

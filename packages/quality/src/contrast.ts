@@ -1,7 +1,9 @@
+import { parseColor } from "@templatical/types/internal";
+
 /**
  * WCAG 2.1 sRGB relative-luminance contrast.
  *
- * Inputs are hex strings (`#rgb`, `#rrggbb`, optional leading `#`).
+ * Inputs are opaque CSS RGB, hex, or named colours.
  * Returns the contrast ratio (1–21) per WCAG, or `NaN` if either input
  * cannot be parsed as an opaque solid hex color.
  *
@@ -9,8 +11,8 @@
  * sRGB-defined; mixing the two gives incorrect results.
  */
 export function getContrastRatio(fg: string, bg: string): number {
-  const fgRgb = parseHex(fg);
-  const bgRgb = parseHex(bg);
+  const fgRgb = parseOpaqueColor(fg);
+  const bgRgb = parseOpaqueColor(bg);
 
   if (!fgRgb || !bgRgb) {
     return Number.NaN;
@@ -28,6 +30,12 @@ export interface Rgb {
   r: number;
   g: number;
   b: number;
+}
+
+function parseOpaqueColor(value: string | undefined | null): Rgb | null {
+  const parsed = parseColor(value);
+  if (parsed.kind !== "color" || !parsed.value.startsWith("#")) return null;
+  return parseHex(parsed.value);
 }
 
 const HEX3 = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i;
@@ -75,7 +83,7 @@ export function parseHex(input: string | undefined | null): Rgb | null {
 }
 
 export function isOpaqueHex(input: string | undefined | null): boolean {
-  return parseHex(input ?? "") !== null;
+  return parseOpaqueColor(input) !== null;
 }
 
 function relativeLuminance({ r, g, b }: Rgb): number {

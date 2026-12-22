@@ -27,6 +27,12 @@ bun add @templatical/types
 
 :::
 
+## Farben
+
+Farbfelder verwenden `string`. Speichere deckende Farben als kleingeschriebenes sechsstelliges Hex (`#rrggbb`) und teilweise transparente Farben als `rgba(r, g, b, a)` mit ganzzahligen Kanälen und höchstens drei Nachkommastellen für Alpha. `"transparent"` überschreibt eine geerbte Farbe mit Transparenz. Eine nicht gesetzte optionale Farbe wird weggelassen; eine nicht gesetzte erforderliche Farbe wird als `""` gespeichert. Ein älterer gespeicherter Wert `""` wird ebenfalls als nicht gesetzt gelesen. Der Editor-Kern normalisiert bekannte Farbfelder bei `updateBlock` und `updateSettings`. Andere CSS-Farbschreibweisen wie `hsl()` und `currentColor` werden nicht normalisiert und können von Lint-Regeln nicht gelesen werden. Ein nicht lesbarer Wert wird unverändert gerendert.
+
+`@templatical/types/internal` exportiert `parseColor(input)` für SDK-interne Pakete. Das Ergebnis ist `{ kind: "color", value }`, `{ kind: "transparent" }`, `{ kind: "unset" }` oder `{ kind: "invalid", value }`. Der Parser liest Hex, CSS `rgb()`/`rgba()` und benannte Farben. Prüfe ein gespeichertes Template mit `template-tools validate` und finde nicht lesbare oder nicht kanonische Farbwerte mit `lintStructure`.
+
 ## Template-Struktur
 
 ### TemplateContent

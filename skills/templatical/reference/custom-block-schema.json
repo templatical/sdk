@@ -38,7 +38,8 @@
               "$ref": "#/definitions/SpacingValue"
             },
             "backgroundColor": {
-              "type": "string"
+              "type": "string",
+              "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
             }
           },
           "additionalProperties": false,
