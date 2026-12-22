@@ -444,6 +444,21 @@ describe("document link styling — round-trip through MJML compiler", () => {
     );
   });
 
+  it("copies no over-long colour onto links, leaving it to CSS inheritance", () => {
+    const long = `#${"f".repeat(200)}`;
+    const links = '<a href="/">Go</a>'.repeat(3);
+    expect(
+      inlineLinkStyles(`<span style="color:${long}">${links}</span>`, {
+        underline: true,
+      }),
+    ).toBe(
+      `<span style="color:${long}">${'<a href="/" style="text-decoration:underline">Go</a>'.repeat(3)}</span>`,
+    );
+    expect(inlineLinkStyles(links, { underline: true }, long)).toBe(
+      '<a href="/" style="text-decoration:underline">Go</a>'.repeat(3),
+    );
+  });
+
   it("walks deeply nested and malformed rich text in linear time", () => {
     expectLinear((n) => {
       const html =

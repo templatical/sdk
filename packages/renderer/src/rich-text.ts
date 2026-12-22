@@ -451,7 +451,8 @@ export function inlineLinkStyles(
     if (name === "a") {
       const color = link.color ?? parentColor;
       const additions: string[] = [];
-      if (!hasColor && color) additions.push(`color:${escapeCssValue(color)}`);
+      if (!hasColor && color && color.length <= MAX_INLINE_LINK_COLOR_LENGTH)
+        additions.push(`color:${escapeCssValue(color)}`);
       if (!hasDecoration && link.underline !== undefined)
         additions.push(
           `text-decoration:${link.underline ? "underline" : "none"}`,
@@ -493,6 +494,13 @@ export function inlineLinkStyles(
   output.push(html.slice(copied));
   return output.join("");
 }
+
+/**
+ * The longest colour copied onto a link. Real CSS colours are far shorter;
+ * a longer one is left to CSS inheritance, so one long value on a wrapper
+ * isn't repeated on every link inside it.
+ */
+const MAX_INLINE_LINK_COLOR_LENGTH = 128;
 
 /**
  * `[_, property, value]` for one declaration, split at its first colon with
