@@ -520,8 +520,16 @@ function uniformHeadingSpanSize(heading: Element): number | null {
         .filter((match) => match[1].toLowerCase() === "font-size")
         .map((match) => parsePxValue(match[2]))
         .at(-1);
+      // As in the renderer, tracking starts at a sized span; inside one,
+      // any element's own size applies.
+      const next =
+        size === null
+          ? node.name === "span" && ownSize
+            ? ownSize
+            : null
+          : ownSize || size;
       for (const child of node.children) {
-        pending.push({ node: child, size: ownSize || size });
+        pending.push({ node: child, size: next });
       }
     }
   }
@@ -1370,7 +1378,7 @@ export function convertTextElement(
   ctx: ConvertContext,
 ): Converted[] {
   const html = $el.html() ?? "";
-  const documentText = readDocumentTextDefaults(ctx.$, ctx.cascade);
+  const documentText = documentTextLink(ctx);
   const classNames = ($el.attr("mj-class") ?? "").trim().split(/\s+/);
   const classValue = (key: "color" | "font-family") =>
     classNames.some((name) => ctx.cascade.byClass[name]?.[key] !== undefined)

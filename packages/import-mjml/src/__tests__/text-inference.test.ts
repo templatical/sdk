@@ -536,6 +536,17 @@ describe("title inference", () => {
     );
   });
 
+  it("reports a sized element with no sized span as heading style loss", () => {
+    const { result } = convert(
+      '<h1 style="font-size:18px"><strong style="font-size:18px">Sale</strong></h1>',
+      'font-size="36px"',
+    );
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      "Heading styles font-size cannot be represented by a title.",
+    );
+  });
+
   it("keeps translucent anchor color in a title", () => {
     const { result } = convertWithHead(
       "<mj-style>a { color: #ff0000; text-decoration: underline; }</mj-style>",
