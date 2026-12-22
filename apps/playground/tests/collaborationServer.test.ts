@@ -169,6 +169,33 @@ describe("SharedCollaborationServer", () => {
     });
   });
 
+  it("refuses a newer stored document with a non-retryable 409", () => {
+    const newer = new SharedCollaborationServer(() => {});
+    newer.load("newer", {
+      schemaVersion: 2,
+      blocks: [],
+      settings: {},
+    } as unknown as TemplateContent);
+    newer.join("newer", ADA);
+    expect(
+      refusalOf(() =>
+        newer.submit("newer", ADA, {
+          batchId: "newer-doc",
+          baseRevision: 0,
+          schemaVersion: 1,
+          origin: "edit",
+          ops: [
+            {
+              op: "setContent",
+              content: { blocks: [], settings: {} } as unknown as TemplateContent,
+            },
+          ],
+        }),
+      ),
+    ).toMatchObject({ status: 409, code: "schema_version_unsupported" });
+    expect(newer.load("newer", SEED).revision).toBe(0);
+  });
+
   it("names a batch an AI turn made, and its re-sync, with the ai actor (BY9)", () => {
     server.submit("tpl", ADA, {
       batchId: "b-ai",

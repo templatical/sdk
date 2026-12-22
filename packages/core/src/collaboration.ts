@@ -991,7 +991,13 @@ export function useCollaboration(
           await reload(session);
           return;
         }
-        for (const batch of result.batches) receive(session, batch);
+        for (const batch of result.batches) {
+          if (batch.schemaVersion > CURRENT_SCHEMA_VERSION) {
+            await reload(session);
+            break;
+          }
+          receive(session, batch);
+        }
       } catch (error) {
         reportError(error);
       } finally {

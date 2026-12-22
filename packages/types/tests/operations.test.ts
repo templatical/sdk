@@ -17,6 +17,57 @@ import {
 
 const FIXTURES = join(import.meta.dirname, "fixtures/operations");
 
+describe("older delete guards", () => {
+  it.each(["table", "section"] as const)(
+    "migrates a matching v0 %s guard and refuses a mismatch",
+    (kind) => {
+      const table = {
+        id: "tb1",
+        type: "table",
+        rows: [{ id: "r1", cells: [{ id: "c1", content: "A & B" }] }],
+      };
+      const block =
+        kind === "table"
+          ? table
+          : {
+              id: "s1",
+              type: "section",
+              columns: "1",
+              children: [[table]],
+            };
+      const content = {
+        schemaVersion: 0,
+        blocks: [block],
+        settings: {},
+      } as unknown as TemplateContent;
+      const op = {
+        op: "deleteBlock" as const,
+        blockId: block.id,
+        expect: { block },
+      };
+      expect(applyOperations(content, [op], { schemaVersion: 0 })).toEqual({
+        schemaVersion: 1,
+        blocks: [],
+        settings: {},
+      });
+      const mismatch = structuredClone(block);
+      const nested =
+        kind === "table"
+          ? mismatch
+          : (mismatch as typeof block & { children: (typeof table)[][] })
+              .children[0][0];
+      (nested as typeof table).rows[0].cells[0].content = "Different";
+      expect(() =>
+        applyOperations(content, [{ ...op, expect: { block: mismatch } }], {
+          schemaVersion: 0,
+        }),
+      ).toThrowError(
+        expect.objectContaining({ code: "precondition_failed", opIndex: 0 }),
+      );
+    },
+  );
+});
+
 interface Fixture {
   name: string;
   content: TemplateContent;

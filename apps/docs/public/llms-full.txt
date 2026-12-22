@@ -1871,19 +1871,22 @@ Run `pnpm --filter @templatical/types exec vitest run tests/operations.test.ts t
 
 A refused batch throws an `OperationError` with `code` and `opIndex`, the 0-based index of the refused operation.
 
-| Code                  | When                                                                               |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| `block_exists`        | A new block's id, or an id inside it, is already in the template                   |
-| `block_missing`       | The block, parent section, or parent wrapper isn't there                           |
-| `anchor_missing`      | The `after` block isn't in the target container                                    |
-| `precondition_failed` | `expect` doesn't hold                                                              |
-| `lock_held`           | Another session holds the block                                                    |
-| `locked_by_others`    | Another session holds a lock, for `setContent` or a change of the default language |
-| `invalid_operation`   | The operation is malformed or can never apply                                      |
+| Code                         | When                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `block_exists`               | A new block's id, or an id inside it, is already in the template                                 |
+| `block_missing`              | The block, parent section, or parent wrapper isn't there                                         |
+| `anchor_missing`             | The `after` block isn't in the target container                                                  |
+| `precondition_failed`        | `expect` doesn't hold                                                                            |
+| `lock_held`                  | Another session holds the block                                                                  |
+| `locked_by_others`           | Another session holds a lock, for `setContent` or a change of the default language               |
+| `invalid_operation`          | The operation is malformed or can never apply                                                    |
+| `schema_version_unsupported` | The batch version is newer than this SDK, or an older batch patches a field changed by migration |
 
 ### Which error wins
 
 When one operation breaks several rules, the first failing check decides:
+
+Before operation checks, `applyOperations` checks the batch's `schemaVersion`; a newer version is refused with `schema_version_unsupported` before it examines the document. It then prepares the stored document, refusing an unsupported document version. For an older batch, a partial `updateBlock` or `updateBlockLocale` patch to a block type changed by an intervening migration, or a settings patch when a migration changed settings, is refused with `schema_version_unsupported` before the operation's shape is validated. The checks below follow that refusal.
 
 1. Its shape (`invalid_operation`): a malformed operation, a missing required key, a new section with a parent, `id`/`type`/`children` in `set` or `unset`, a section's `columns` in `unset`.
 2. The blocks it names (`block_missing`, `block_exists`).
@@ -4436,7 +4439,13 @@ The backend combines `X-Session-Id` with the authenticated user to identify the 
 ## The contract
 
 ```ts
-import type { Operation, OperationErrorCode } from "@templatical/types";
+import {
+  applyOperations,
+  TemplateSchemaVersionError,
+  type Operation,
+  type OperationErrorCode,
+  type TemplateContent,
+} from "@templatical/types";
 
 export type BatchOrigin = "edit" | "undo" | "redo" | "ai" | "migration";
 
@@ -4454,9 +4463,7 @@ export interface OperationBatch {
 }
 
 /** A backend checks these wire fields before applying or echoing a batch. */
-export function submittedBatchFieldRefusal(
-  batch: OperationBatch,
-): {
+export function submittedBatchFieldRefusal(batch: OperationBatch): {
   code: "schema_version_unsupported" | "invalid_operation";
   message: string;
 } | null {
@@ -4468,6 +4475,37 @@ export function submittedBatchFieldRefusal(
   if (!["edit", "undo", "redo", "ai", "migration"].includes(batch.origin))
     return { code: "invalid_operation", message: "Batch origin is invalid." };
   return null;
+}
+
+/** Apply a submitted batch; a newer stored document is a non-retryable refusal. */
+export function applySubmittedOperations(
+  content: TemplateContent,
+  batch: OperationBatch,
+):
+  | { content: TemplateContent }
+  | {
+      refusal: {
+        status: 409;
+        code: "schema_version_unsupported";
+        message: string;
+      };
+    } {
+  try {
+    return {
+      content: applyOperations(content, batch.ops, {
+        schemaVersion: batch.schemaVersion,
+      }),
+    };
+  } catch (error) {
+    if (!(error instanceof TemplateSchemaVersionError)) throw error;
+    return {
+      refusal: {
+        status: 409,
+        code: "schema_version_unsupported",
+        message: error.message,
+      },
+    };
+  }
 }
 
 export interface CollaborationActor {
@@ -4710,7 +4748,7 @@ With a collaboration provider, `templates.load` must return the template's `revi
 When a batch carries `origin: 'ai'`, broadcast it with `actor.type: 'ai'`, the same `id`, `name` and `sessionId`; the editors name it as the AI's. The playground's host does this.
 
 ```ts
-import { applyOperations, OperationError } from '@templatical/types';
+import { applyOperations, OperationError, TemplateSchemaVersionError } from '@templatical/types';
 
 app.post('/api/templates/:id/operations', async (req, res) => {
   const { batchId, baseRevision, schemaVersion, origin, ops } = req.body;
@@ -4740,6 +4778,9 @@ app.post('/api/templates/:id/operations', async (req, res) => {
       session: sessionId ? ownerOf(req.user, sessionId) : null,
     });
   } catch (error) {
+    if (error instanceof TemplateSchemaVersionError) {
+      return res.status(409).json({ message: error.message, code: 'schema_version_unsupported' });
+    }
     if (!(error instanceof OperationError)) throw error;
     return res.status(error.code === 'invalid_operation' ? 422 : 409).json({
       message: error.message,

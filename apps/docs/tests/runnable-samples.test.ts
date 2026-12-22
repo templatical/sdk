@@ -21,6 +21,7 @@ async function runSnippet(
   results: string,
   init: (config: any) => Promise<unknown>,
   globals: Record<string, unknown>,
+  stripExport = false,
 ) {
   const source = read(`apps/docs/snippets/${name}`);
   const file = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true);
@@ -54,7 +55,11 @@ async function runSnippet(
   }
   const body = file.statements
     .filter((node) => !ts.isImportDeclaration(node))
-    .map((node) => node.getText(file))
+    .map((node) =>
+      stripExport
+        ? node.getText(file).replace(/^export /, "")
+        : node.getText(file),
+    )
     .join("\n");
   const js = ts.transpileModule(body, {
     compilerOptions: {
@@ -71,6 +76,34 @@ async function runSnippet(
 }
 
 describe("docs pages include the runnable samples", () => {
+  it("the contract helper refuses a newer stored document", async () => {
+    const { applySubmittedOperations } = await runSnippet(
+      "collaboration-contract.ts",
+      "applySubmittedOperations",
+      async () => undefined,
+      {},
+      true,
+    );
+    expect(
+      applySubmittedOperations(
+        { schemaVersion: 2, blocks: [], settings: {} } as types.TemplateContent,
+        {
+          batchId: "b1",
+          baseRevision: 0,
+          schemaVersion: 1,
+          origin: "edit",
+          ops: [
+            {
+              op: "setContent",
+              content: { blocks: [], settings: {} } as types.TemplateContent,
+            },
+          ],
+        },
+      ),
+    ).toMatchObject({
+      refusal: { status: 409, code: "schema_version_unsupported" },
+    });
+  });
   it.each([
     ["guide/layout.md", "layout-headless.ts"],
     ["backend/collaboration.md", "collaboration-client.ts"],

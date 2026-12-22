@@ -153,19 +153,22 @@ Führen Sie `pnpm --filter @templatical/types exec vitest run tests/operations.t
 
 Ein abgelehnter Batch wirft einen `OperationError` mit `code` und `opIndex`, dem 0-basierten Index der abgelehnten Operation.
 
-| Code                  | Wann                                                                                          |
-| --------------------- | --------------------------------------------------------------------------------------------- |
-| `block_exists`        | Die ID eines neuen Blocks oder eine ID darin gibt es im Template schon                        |
-| `block_missing`       | Der Block, die Eltern-Sektion oder der Eltern-Wrapper fehlt                                   |
-| `anchor_missing`      | Der `after`-Block ist nicht im Zielcontainer                                                  |
-| `precondition_failed` | `expect` gilt nicht                                                                           |
-| `lock_held`           | Eine andere Sitzung hält den Block                                                            |
-| `locked_by_others`    | Eine andere Sitzung hält eine Sperre, bei `setContent` oder einem Wechsel der Standardsprache |
-| `invalid_operation`   | Die Operation ist fehlerhaft oder kann nie gelten                                             |
+| Code                         | Wann                                                                                                            |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `block_exists`               | Die ID eines neuen Blocks oder eine ID darin gibt es im Template schon                                          |
+| `block_missing`              | Der Block, die Eltern-Sektion oder der Eltern-Wrapper fehlt                                                     |
+| `anchor_missing`             | Der `after`-Block ist nicht im Zielcontainer                                                                    |
+| `precondition_failed`        | `expect` gilt nicht                                                                                             |
+| `lock_held`                  | Eine andere Sitzung hält den Block                                                                              |
+| `locked_by_others`           | Eine andere Sitzung hält eine Sperre, bei `setContent` oder einem Wechsel der Standardsprache                   |
+| `invalid_operation`          | Die Operation ist fehlerhaft oder kann nie gelten                                                               |
+| `schema_version_unsupported` | Die Batch-Version ist neuer als dieses SDK oder ein älterer Batch ändert ein von der Migration betroffenes Feld |
 
 ### Welcher Fehler gewinnt
 
 Verletzt eine Operation mehrere Regeln, entscheidet die erste fehlschlagende Prüfung:
+
+Vor den Operationsprüfungen prüft `applyOperations` die `schemaVersion` des Batches; eine neuere Version wird mit `schema_version_unsupported` abgelehnt, bevor das Dokument untersucht wird. Danach bereitet es das gespeicherte Dokument vor und lehnt eine nicht unterstützte Dokumentversion ab. Bei einem älteren Batch wird ein partielles `updateBlock` oder `updateBlockLocale` auf einen von einer dazwischenliegenden Migration betroffenen Blocktyp oder eine Einstellungsänderung bei einer Migration der Einstellungen mit `schema_version_unsupported` abgelehnt, bevor die Form der Operation geprüft wird. Darauf folgen die nachstehenden Prüfungen.
 
 1. Ihre Form (`invalid_operation`): eine fehlerhafte Operation, ein fehlender Pflichtschlüssel, eine neue Sektion mit Eltern, `id`/`type`/`children` in `set` oder `unset`, `columns` einer Sektion in `unset`.
 2. Die Blöcke, die sie nennt (`block_missing`, `block_exists`).

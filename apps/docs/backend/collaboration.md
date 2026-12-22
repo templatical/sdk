@@ -98,7 +98,7 @@ With a collaboration provider, `templates.load` must return the template's `revi
 When a batch carries `origin: 'ai'`, broadcast it with `actor.type: 'ai'`, the same `id`, `name` and `sessionId`; the editors name it as the AI's. The playground's host does this.
 
 ```ts
-import { applyOperations, OperationError } from '@templatical/types';
+import { applyOperations, OperationError, TemplateSchemaVersionError } from '@templatical/types';
 
 app.post('/api/templates/:id/operations', async (req, res) => {
   const { batchId, baseRevision, schemaVersion, origin, ops } = req.body;
@@ -128,6 +128,9 @@ app.post('/api/templates/:id/operations', async (req, res) => {
       session: sessionId ? ownerOf(req.user, sessionId) : null,
     });
   } catch (error) {
+    if (error instanceof TemplateSchemaVersionError) {
+      return res.status(409).json({ message: error.message, code: 'schema_version_unsupported' });
+    }
     if (!(error instanceof OperationError)) throw error;
     return res.status(error.code === 'invalid_operation' ? 422 : 409).json({
       message: error.message,

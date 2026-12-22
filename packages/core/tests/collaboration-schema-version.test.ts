@@ -32,6 +32,34 @@ function v0Server(): FakeCollaborationServer {
 }
 
 describe("collaboration: a template migrated on load", () => {
+  it("reloads once for two newer batches in one catch-up response", async () => {
+    const server = new FakeCollaborationServer(BASE);
+    const provider = server.provider("ada");
+    provider.operationsAfter = vi.fn(async () => ({
+      revision: 2,
+      batches: [1, 2].map((revision) => ({
+        revision,
+        batchId: `future-${revision}`,
+        schemaVersion: 2,
+        origin: "edit" as const,
+        actor: {
+          type: "user" as const,
+          id: "grace",
+          name: "Grace",
+          sessionId: "grace",
+        },
+        ops: [{ op: "deleteBlock" as const, blockId: "t1" }],
+      })),
+    }));
+    const loadTemplate = vi.fn(async () => server.template());
+    const client = await openClient(server, "ada", { provider, loadTemplate });
+    client.handlers().onResync(2);
+    await settle();
+    expect(provider.operationsAfter).toHaveBeenCalledTimes(1);
+    expect(loadTemplate).toHaveBeenCalledTimes(1);
+    expect(client.editor.content.value.blocks[0].id).toBe("t1");
+    client.scope.stop();
+  });
   it("reports a CollaborationConflict schema refusal with its own code", async () => {
     const server = new FakeCollaborationServer(BASE);
     const provider = server.provider("ada");

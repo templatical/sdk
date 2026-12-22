@@ -1,6 +1,7 @@
 import {
   applyOperations,
   OperationError,
+  TemplateSchemaVersionError,
   safeClone,
   type Block,
   type BlockLock,
@@ -355,6 +356,13 @@ export class SharedCollaborationServer {
         session: owner,
       });
     } catch (error) {
+      if (error instanceof TemplateSchemaVersionError) {
+        return refuse({
+          status: 409,
+          code: "schema_version_unsupported",
+          message: error.message,
+        });
+      }
       if (!(error instanceof OperationError)) throw error;
       const others = locks.filter((held) => held.owner !== owner);
       return refuse({

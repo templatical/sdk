@@ -1286,7 +1286,13 @@ function deleteBlock(
     );
   }
   assertUnlocked(engine, blockIdsOf(location.block), index);
-  if (expect && !deepEqual(location.block, expect.block ?? null)) {
+  const expectedBlock =
+    expect &&
+    expect.block !== undefined &&
+    engine.schemaVersion < CURRENT_SCHEMA_VERSION
+      ? migrateBlocks([expect.block], engine.schemaVersion)[0]
+      : expect?.block;
+  if (expect && !deepEqual(location.block, expectedBlock ?? null)) {
     fail(
       "precondition_failed",
       index,
