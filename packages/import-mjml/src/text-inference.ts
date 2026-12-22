@@ -102,10 +102,22 @@ interface DocumentTextLink {
   fontFamily: string;
 }
 
-const documentTextLinkCache = new WeakMap<ConvertContext, DocumentTextLink>();
+// Keyed by the cascade, which every column's cloned context shares, so one
+// import resolves the document defaults once.
+const documentTextLinkCache = new WeakMap<
+  ConvertContext["cascade"],
+  DocumentTextLink
+>();
+
+/** A px size exactly as written; `parsePxValue` rounds, which hides a 36.4px heading. */
+function exactPxValue(value: string): number | null {
+  const trimmed = value.trim();
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)px$/i.test(trimmed)) return null;
+  return Number(trimmed.slice(0, -2));
+}
 
 function documentTextLink(ctx: ConvertContext): DocumentTextLink {
-  const cached = documentTextLinkCache.get(ctx);
+  const cached = documentTextLinkCache.get(ctx.cascade);
   if (cached) return cached;
   const anchor = readHeadAnchor(ctx.$);
   const link: DocumentTextLink = {
@@ -113,7 +125,7 @@ function documentTextLink(ctx: ConvertContext): DocumentTextLink {
     color: anchor.color ?? "",
     underline: anchor.underline ?? DEFAULT_TEMPLATE_DEFAULTS.linkUnderline!,
   };
-  documentTextLinkCache.set(ctx, link);
+  documentTextLinkCache.set(ctx.cascade, link);
   return link;
 }
 
@@ -518,7 +530,7 @@ function uniformHeadingSpanSize(heading: Element): number | null {
     } else if (isTag(node)) {
       const ownSize = [...styleDeclarations(node.attribs.style)]
         .filter((match) => match[1].toLowerCase() === "font-size")
-        .map((match) => parsePxValue(match[2]))
+        .map((match) => exactPxValue(match[2]))
         .at(-1);
       // As in the renderer, tracking starts at a sized span; inside one,
       // any element's own size applies.
@@ -581,7 +593,7 @@ function convertTitle(
     if (name === "margin") return value === "0";
     if (name === "font-size") {
       if (value === "inherit") return true;
-      return parsePxValue(value) === renderedHeadingSize;
+      return exactPxValue(value) === renderedHeadingSize;
     }
     if (name === "line-height") {
       return value === "inherit" || Number(value) === TITLE_LINE_HEIGHT;

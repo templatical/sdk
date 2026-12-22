@@ -536,6 +536,28 @@ describe("title inference", () => {
     );
   });
 
+  it("reports a fractional heading size with no span as heading style loss", () => {
+    const { result } = convert(
+      '<h1 style="font-size:36.4px">Sale</h1>',
+      'font-size="36px"',
+    );
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      "Heading styles font-size cannot be represented by a title.",
+    );
+  });
+
+  it("keeps a fractional uniform span size, which the renderer reproduces", () => {
+    const { result } = convert(
+      '<h1 style="font-size:36.4px"><span style="font-size:36.4px">Sale</span></h1>',
+      'font-size="36px"',
+    );
+    expect(result.entry.status).toBe("converted");
+    expect((result.block as TitleBlock).content).toBe(
+      '<p><span style="font-size:36.4px">Sale</span></p>',
+    );
+  });
+
   it("reports a sized element with no sized span as heading style loss", () => {
     const { result } = convert(
       '<h1 style="font-size:18px"><strong style="font-size:18px">Sale</strong></h1>',
