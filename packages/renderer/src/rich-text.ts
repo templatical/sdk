@@ -424,7 +424,7 @@ export function inlineLinkStyles(
       }
     }
 
-    const parentColor = stack.at(-1)?.color ?? blockColor;
+    const parentColor = firstSetColor(stack.at(-1)?.color, blockColor);
     let ownColor: string | undefined;
     let hasColor = false;
     let hasDecoration = false;
@@ -449,7 +449,7 @@ export function inlineLinkStyles(
       );
     }
     if (name === "a") {
-      const color = link.color ?? parentColor;
+      const color = firstSetColor(link.color, parentColor);
       const additions: string[] = [];
       if (!hasColor && color && color.length <= MAX_INLINE_LINK_COLOR_LENGTH)
         additions.push(`color:${escapeCssValue(color)}`);
@@ -483,10 +483,11 @@ export function inlineLinkStyles(
       openings.set(name, indexes);
       stack.push({
         name,
-        color:
-          ownColor ??
-          (name === "font" && !hasColor ? fontColor : undefined) ??
+        color: firstSetColor(
+          ownColor,
+          name === "font" && !hasColor ? fontColor : undefined,
           parentColor,
+        ),
       });
     }
     open = html.indexOf("<", end + 1);
@@ -501,6 +502,17 @@ export function inlineLinkStyles(
  * isn't repeated on every link inside it.
  */
 export const MAX_INLINE_LINK_COLOR_LENGTH = 128;
+
+/** The first colour that is set, trimmed. Empty and whitespace-only mean unset. */
+export function firstSetColor(
+  ...colors: (string | null | undefined)[]
+): string | undefined {
+  for (const color of colors) {
+    const trimmed = color?.trim();
+    if (trimmed) return trimmed;
+  }
+  return undefined;
+}
 
 /** `color` when it is short enough to copy onto many elements, else undefined. */
 export function inlineableColor(color: string | undefined): string | undefined {
