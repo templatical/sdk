@@ -9,7 +9,7 @@ import {
 } from "@templatical/types";
 import type { TemplateContent } from "@templatical/types";
 import { renderToMjml } from "../src";
-import { inlineLinkStyles } from "../src/rich-text";
+import { firstSetColor, inlineLinkStyles } from "../src/rich-text";
 import { expectLinear } from "./helpers/expectLinear";
 
 /** Link defaults survive MJML compilation on both the anchor and in the head. */
@@ -604,5 +604,178 @@ describe("document link styling — round-trip through MJML compiler", () => {
         '<span title="unterminated';
       return () => inlineLinkStyles(html, { underline: true });
     }, 80);
+  });
+});
+
+/**
+ * The colour pickers store a cleared colour as `""`, and a value of only
+ * whitespace sets nothing either. Both mean unset: the heading and link
+ * colours fall back to the next level instead of being dropped.
+ */
+describe("cleared colours fall back — round-trip through MJML compiler", () => {
+  const TEXT = "#202224";
+  const BLOCK = "#123456";
+
+  function menuWith(
+    overrides: Partial<Parameters<typeof createMenuBlock>[0]>,
+    itemColor?: string,
+  ): TemplateContent["blocks"] {
+    return [
+      createMenuBlock({
+        ...overrides,
+        items: [
+          {
+            id: generateId(),
+            text: "One",
+            url: "/one",
+            openInNewTab: false,
+            bold: false,
+            underline: false,
+            ...(itemColor === undefined ? {} : { color: itemColor }),
+          },
+          {
+            id: generateId(),
+            text: "Two",
+            url: "/two",
+            openInNewTab: false,
+            bold: false,
+            underline: false,
+          },
+        ],
+      }),
+    ];
+  }
+
+  it.each(["", "   "])(
+    "gives a title with colour %j the document text colour on the heading and its link",
+    async (cleared) => {
+      const content = makeContent([
+        createTitleBlock({
+          content: '<p><a href="https://example.com">TitleLink</a></p>',
+          level: 2,
+          color: cleared,
+        }),
+      ]);
+      content.settings.textColor = TEXT;
+      const html = await compile(await renderToMjml(content));
+
+      expect(/<h2 style="([^"]*)"/.exec(html)?.[1]).toBe(
+        `margin:0;font-size:28px;color:${TEXT};line-height:1.3;font-weight:700;mso-line-height-alt:36.4px;font-family: Arial, sans-serif`,
+      );
+      expect(anchorStyle(html, "TitleLink")).toBe(
+        `color:${TEXT};text-decoration:underline`,
+      );
+    },
+  );
+
+  it.each(["", "   "])(
+    "gives menu links the document link colour when the menu link colour is %j",
+    async (cleared) => {
+      const content = makeContent(menuWith({ linkColor: cleared }));
+      content.settings.linkColor = LINK;
+      const html = await compile(await renderToMjml(content));
+
+      expect(anchorStyle(html, "One")).toBe(
+        `color: ${LINK}; text-decoration: none`,
+      );
+      expect(anchorStyle(html, "Two")).toBe(
+        `color: ${LINK}; text-decoration: none`,
+      );
+    },
+  );
+
+  it("gives menu links the block colour when the link colours are cleared", async () => {
+    const content = makeContent(menuWith({ linkColor: "", color: BLOCK }));
+    content.settings.linkColor = "";
+    const html = await compile(await renderToMjml(content));
+
+    expect(anchorStyle(html, "One")).toBe(
+      `color: ${BLOCK}; text-decoration: none`,
+    );
+  });
+
+  it.each(["", "   "])(
+    "gives menu links and the Outlook cells the document text colour when the menu colours are %j",
+    async (cleared) => {
+      const content = makeContent(
+        menuWith({ linkColor: cleared, color: cleared }),
+      );
+      content.settings.textColor = TEXT;
+      const html = await compile(await renderToMjml(content));
+
+      expect(anchorStyle(html, "One")).toBe(
+        `color: ${TEXT}; text-decoration: none`,
+      );
+      expect(html).toContain(
+        `<!--[if mso]><table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" dir="ltr"><tr><td style="font-family:Arial, sans-serif;font-size:15px;mso-line-height-alt:22.5px;color:${TEXT};">`,
+      );
+    },
+  );
+
+  it.each(["", "   "])(
+    "gives a menu item with colour %j the menu link colour",
+    async (cleared) => {
+      const content = makeContent(menuWith({ linkColor: BLOCK }, cleared));
+      const html = await compile(await renderToMjml(content));
+
+      expect(anchorStyle(html, "One")).toBe(
+        `color: ${BLOCK}; text-decoration: none`,
+      );
+    },
+  );
+
+  it.each(['<font color="">', '<font color="  ">'])(
+    "gives a link inside %s the enclosing colour",
+    async (font) => {
+      const content = makeContent([
+        createParagraphBlock({
+          content: `<p><span style="color:${BLOCK}">${font}<a href="/">FontCleared</a></font></span></p>`,
+        }),
+      ]);
+      const html = await compile(await renderToMjml(content));
+
+      expect(anchorStyle(html, "FontCleared")).toBe(
+        `color:${BLOCK};text-decoration:underline`,
+      );
+    },
+  );
+
+  it.each(["", "   "])(
+    "reads a link default colour of %j as unset",
+    (cleared) => {
+      expect(
+        inlineLinkStyles(
+          '<a href="/">Go</a>',
+          { color: cleared, underline: true },
+          BLOCK,
+        ),
+      ).toBe(
+        `<a href="/" style="color:${BLOCK};text-decoration:underline">Go</a>`,
+      );
+    },
+  );
+
+  it.each(["", "   "])("adds no colour for a block colour of %j", (cleared) => {
+    expect(
+      inlineLinkStyles('<a href="/">Go</a>', { underline: true }, cleared),
+    ).toBe('<a href="/" style="text-decoration:underline">Go</a>');
+  });
+});
+
+describe("firstSetColor", () => {
+  it("skips empty and whitespace-only colours", () => {
+    expect(firstSetColor("", "  ", "#abc")).toBe("#abc");
+  });
+
+  it("trims a set colour", () => {
+    expect(firstSetColor(" #abc ")).toBe("#abc");
+  });
+
+  it("returns undefined when every colour is unset", () => {
+    expect(firstSetColor("", "  ", undefined)).toBeUndefined();
+  });
+
+  it("tolerates null", () => {
+    expect(firstSetColor(null, "#abc")).toBe("#abc");
   });
 });

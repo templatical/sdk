@@ -18,6 +18,7 @@ import { bgAttr } from "../utils";
 import {
   RICH_TEXT_CSS_CLASS,
   decodeStyleReferences,
+  firstSetColor,
   inlineLinkStyles,
   inlineableColor,
   MAX_INLINE_FONT_STACK_LENGTH,
@@ -52,7 +53,7 @@ export function renderTitle(block: TitleBlock, context: RenderContext): string {
       ),
     ),
     context.documentLink,
-    block.color ?? context.documentText.color,
+    firstSetColor(block.color, context.documentText.color),
   );
   // Clamp out-of-range levels to a defined entry so we never interpolate
   // `undefined` into `font-size="${...}px"` (mjml@5 rejects "undefinedpx").
@@ -73,7 +74,8 @@ export function renderTitle(block: TitleBlock, context: RenderContext): string {
   const alt = outlookLineHeightPx(TITLE_LINE_HEIGHT, headingFontSize);
   // The cell keeps its block attribute; the heading carries the resolved
   // value for clients that do not inherit styles through MJML's wrapper.
-  const colorAttr = block.color ? `\n  color="${escapeAttr(block.color)}"` : "";
+  const blockColor = firstSetColor(block.color);
+  const colorAttr = blockColor ? `\n  color="${escapeAttr(blockColor)}"` : "";
   const align = escapeAttr(block.textAlign);
   const fontFamilyAttr = renderFontFamilyAttr(block.fontFamily, context);
   // `unwrapParagraph` strips only a *single* outer `<p>`, so a title the user
@@ -102,7 +104,7 @@ export function renderTitle(block: TitleBlock, context: RenderContext): string {
     : "";
   // An over-long colour is left to the cell, as on a link.
   const headingColor = inlineableColor(
-    block.color ?? context.documentText.color,
+    firstSetColor(block.color, context.documentText.color),
   );
   const headingColorStyle = headingColor
     ? `color:${escapeCssValue(headingColor)};`
