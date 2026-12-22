@@ -65,6 +65,7 @@ const REFUSAL_CODES: ReadonlySet<string> = new Set<CollaborationConflictCode>([
   "invalid_operation",
   "lock_lost",
   "content_too_large",
+  "schema_version_unsupported",
 ]);
 
 /** The template fields the controller reads, as the editor's readonly state holds them. */

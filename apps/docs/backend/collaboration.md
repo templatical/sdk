@@ -46,7 +46,7 @@ The declarations give every field, optional value and nullability. `OperationBat
 - `ai`: an AI provider edit; the backend may broadcast it with `actor.type: "ai"`.
 - `migration`: the editor saves migrated template content.
 
-Pass `batch.schemaVersion` to `applyOperations(content, ops, { schemaVersion })`. The engine first migrates an older document, treating a missing document version as 0, and stamps it current. A newer batch is refused in full with `schema_version_unsupported`. For an older batch, the engine migrates whole blocks in `addBlock` and whole content in `setContent`; it refuses partial patches to block types or settings touched by an intervening migration step. Patches to untouched types still apply. A newer or refused remote batch makes the editor reload. For an older batch, an explicit `setContent.content.schemaVersion` determines which migration steps its content needs; without it, the batch version governs payload migration and the now-current document keeps its version. A current batch keeps the existing `setContent` rule: an explicit content version is used as written, and an absent one preserves the document version.
+Pass `batch.schemaVersion` to `applyOperations(content, ops, { schemaVersion })`. The engine first migrates an older document, treating a missing document version as 0. Every successful result is stamped `CURRENT_SCHEMA_VERSION`. A newer batch is refused in full with `schema_version_unsupported`. For an older batch, the engine migrates whole blocks in `addBlock`; it refuses partial patches to block types or settings touched by an intervening migration step. Patches to untouched types still apply. A newer or refused remote batch makes the editor reload. For `setContent`, an explicit `content.schemaVersion` determines the snapshot's migration starting point, even in a current batch. Without one, the batch version governs payload migration. An explicit current snapshot is not migrated.
 
 ### `join`
 
@@ -107,6 +107,13 @@ app.post('/api/templates/:id/operations', async (req, res) => {
 
   const known = await db.batches.find(template.id, batchId);
   if (known) return res.json({ revision: known.revision });
+
+  if (!Number.isInteger(schemaVersion)) {
+    return res.status(409).json({ message: 'Batch schemaVersion must be an integer.', code: 'schema_version_unsupported' });
+  }
+  if (!['edit', 'undo', 'redo', 'ai', 'migration'].includes(origin)) {
+    return res.status(422).json({ message: 'Batch origin is invalid.', code: 'invalid_operation' });
+  }
 
   if (ops.some((op) => op.op === 'setContent') && baseRevision !== template.revision) {
     return res.status(409).json({ message: 'The template changed since this replacement was made.', code: 'precondition_failed' });

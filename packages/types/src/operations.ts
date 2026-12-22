@@ -107,14 +107,15 @@ export interface UpdateSettingsOperation {
 }
 
 /**
- * Replace `blocks` and `settings` wholesale, and `schemaVersion` when the
- * content has one. The engine checks only that `blocks` is an array,
+ * Replace `blocks` and `settings` wholesale. An explicit older
+ * `schemaVersion` is migrated; the resulting document is always current.
+ * The engine checks only that `blocks` is an array,
  * `settings` an object, element ids contain no "." or "/", and a
  * `schemaVersion` is an integer from 0 to `CURRENT_SCHEMA_VERSION`.
  */
 export interface SetContentOperation {
   op: "setContent";
-  /** `schemaVersion` may be left out: the document keeps its own. */
+  /** Without `schemaVersion`, payload migration starts at the batch version. */
   content: Omit<TemplateContent, "schemaVersion"> & { schemaVersion?: number };
 }
 
@@ -332,8 +333,9 @@ export function applyOperations(
   ops: readonly Operation[],
   context: OperationContext = {},
 ): TemplateContent {
+  const schemaVersion = batchSchemaVersion(context);
   const current = prepareOperationsContent(content);
-  applyOperationsInPlace(current, ops, context);
+  applyPreparedOperationsInPlace(current, ops, context, schemaVersion);
   return current;
 }
 
@@ -348,16 +350,51 @@ export function prepareOperationsContent(
 }
 
 /**
- * {@link applyOperations} without the copy: `content` itself changes. When an
- * operation throws, the ones before it have already applied, so use this only
- * on a draft you can throw away, or with operations known to apply.
+ * {@link applyOperations} without the copy: `content` itself changes, and an
+ * older document is migrated and stamped current first. When an operation
+ * throws, the ones before it have already applied, so use this only on a
+ * draft you can throw away, or with operations known to apply.
  */
 export function applyOperationsInPlace(
   content: TemplateContent,
   ops: readonly Operation[],
   context: OperationContext = {},
 ): void {
-  const schemaVersion = context.schemaVersion ?? CURRENT_SCHEMA_VERSION;
+  const schemaVersion = batchSchemaVersion(context);
+  if (readSchemaVersion(content.schemaVersion) < CURRENT_SCHEMA_VERSION) {
+    reconcilePreparedValue(content, prepareOperationsContent(content));
+  }
+  applyPreparedOperationsInPlace(content, ops, context, schemaVersion);
+}
+
+/** Copy migration changes into the supplied tree, retaining unchanged references. */
+function reconcilePreparedValue(current: unknown, prepared: unknown): unknown {
+  if (Array.isArray(current) && Array.isArray(prepared)) {
+    for (let index = 0; index < prepared.length; index++) {
+      const value = reconcilePreparedValue(current[index], prepared[index]);
+      if (value !== current[index]) current[index] = value;
+    }
+    if (current.length !== prepared.length) current.length = prepared.length;
+    return current;
+  }
+  if (isRecord(current) && isRecord(prepared)) {
+    for (const key of Object.keys(current)) {
+      if (!Object.hasOwn(prepared, key)) delete current[key];
+    }
+    for (const [key, next] of Object.entries(prepared)) {
+      const value = reconcilePreparedValue(current[key], next);
+      if (value !== current[key]) current[key] = value;
+    }
+    return current;
+  }
+  return prepared;
+}
+
+function batchSchemaVersion(context: OperationContext): number {
+  const schemaVersion =
+    context.schemaVersion === undefined
+      ? CURRENT_SCHEMA_VERSION
+      : context.schemaVersion;
   if (
     !Number.isInteger(schemaVersion) ||
     schemaVersion < 0 ||
@@ -369,6 +406,15 @@ export function applyOperationsInPlace(
       `Batch schemaVersion ${schemaVersion} is unsupported; this SDK reads up to ${CURRENT_SCHEMA_VERSION}.`,
     );
   }
+  return schemaVersion;
+}
+
+function applyPreparedOperationsInPlace(
+  content: TemplateContent,
+  ops: readonly Operation[],
+  context: OperationContext,
+  schemaVersion: number,
+): void {
   const engine: EngineContext = {
     schemaVersion,
     locks: context.locks ?? [],
@@ -1027,9 +1073,6 @@ function applyOne(
     case "updateSettings":
       return updateSettings(content, op, index);
     case "setContent":
-      if (engine.schemaVersion === CURRENT_SCHEMA_VERSION) {
-        return setContent(content, op, index, engine);
-      }
       if (!isRecord(op.content) || !Array.isArray(op.content.blocks))
         return setContent(content, op, index, engine);
       {
@@ -1041,18 +1084,23 @@ function applyOne(
           from < 0 ||
           from > CURRENT_SCHEMA_VERSION
         ) {
+          if (engine.schemaVersion === CURRENT_SCHEMA_VERSION)
+            return setContent(content, op, index, engine);
           fail(
             "schema_version_unsupported",
             index,
             `Content schemaVersion ${String(from)} is unsupported.`,
           );
         }
-        const migrated = migrateTemplate({
-          ...op.content,
-          schemaVersion: from,
-        }).content;
-        const replacement = { ...migrated } as Record<string, unknown>;
-        if (!explicit) delete replacement.schemaVersion;
+        const replacement =
+          from < CURRENT_SCHEMA_VERSION
+            ? ({
+                ...migrateTemplate({ ...op.content, schemaVersion: from })
+                  .content,
+              } as Record<string, unknown>)
+            : op.content;
+        if (!explicit && from < CURRENT_SCHEMA_VERSION)
+          delete replacement.schemaVersion;
         return setContent(
           content,
           { ...op, content: replacement },
@@ -1831,8 +1879,7 @@ function setContent(
       held.blockId,
     );
   }
-  // A content without schemaVersion keeps the document's own: the engine
-  // applies operations to stored content of any version.
+  // A versionless content keeps the document's now-current stamp.
   if (schemaVersion !== undefined) content.schemaVersion = schemaVersion;
   content.blocks = safeClone(next.blocks) as Block[];
   content.settings = safeClone(next.settings) as unknown as TemplateSettings;

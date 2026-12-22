@@ -182,6 +182,21 @@ export class FakeCollaborationServer {
         }
         const known = this.batchIds.get(batch.batchId);
         if (known !== undefined) return { revision: known };
+        if (!Number.isInteger(batch.schemaVersion)) {
+          throw new CollaborationConflict(
+            "Batch schemaVersion must be an integer.",
+            {
+              code: "schema_version_unsupported",
+            },
+          );
+        }
+        if (
+          !["edit", "undo", "redo", "ai", "migration"].includes(batch.origin)
+        ) {
+          throw new CollaborationConflict("Batch origin is invalid.", {
+            code: "invalid_operation",
+          });
+        }
         if (
           !Array.isArray(batch.ops) ||
           batch.ops.length === 0 ||

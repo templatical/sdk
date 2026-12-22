@@ -46,7 +46,7 @@ Die Deklarationen geben alle Felder, optionale Werte und Nullbarkeit an. `Operat
 - `ai`: Bearbeitung durch den KI-Provider; der Broadcast darf `actor.type: "ai"` haben.
 - `migration`: der Editor speichert migrierten Template-Inhalt.
 
-Übergeben Sie `batch.schemaVersion` an `applyOperations(content, ops, { schemaVersion })`. Die Engine migriert zuerst ein älteres Dokument; eine fehlende Dokumentversion gilt als 0. Danach trägt es die aktuelle Version. Ein neuerer Batch wird vollständig mit `schema_version_unsupported` abgelehnt. Bei einem älteren Batch migriert die Engine ganze Blöcke in `addBlock` und ganzen Inhalt in `setContent`; partielle Änderungen an einem Blocktyp oder an Einstellungen, die ein dazwischenliegender Migrationsschritt verändert, werden vollständig abgelehnt. Änderungen an unberührten Typen bleiben anwendbar. Ein neuerer oder abgelehnter Remote-Batch veranlasst den Editor zum erneuten Laden. Bei einem älteren Batch bestimmt ein explizites `setContent.content.schemaVersion`, welche Migrationsschritte der Inhalt benötigt; fehlt es, gilt die Batch-Version für die Migration der Nutzdaten und die inzwischen aktuelle Dokumentversion bleibt erhalten. Bei einem aktuellen Batch gilt die bestehende `setContent`-Regel: Eine explizite Inhaltsversion wird unverändert übernommen, ohne Angabe bleibt die Dokumentversion erhalten.
+Übergeben Sie `batch.schemaVersion` an `applyOperations(content, ops, { schemaVersion })`. Die Engine migriert zuerst ein älteres Dokument; eine fehlende Dokumentversion gilt als 0. Jedes erfolgreiche Ergebnis trägt `CURRENT_SCHEMA_VERSION`. Ein neuerer Batch wird vollständig mit `schema_version_unsupported` abgelehnt. Bei einem älteren Batch migriert die Engine ganze Blöcke in `addBlock`; partielle Änderungen an einem Blocktyp oder an Einstellungen, die ein dazwischenliegender Migrationsschritt verändert, werden vollständig abgelehnt. Änderungen an unberührten Typen bleiben anwendbar. Ein neuerer oder abgelehnter Remote-Batch veranlasst den Editor zum erneuten Laden. Bei `setContent` bestimmt eine explizite `content.schemaVersion` den Beginn der Snapshot-Migration, auch in einem aktuellen Batch. Ohne Inhaltsversion bestimmt die Batch-Version die Migration der Nutzdaten. Ein explizit aktueller Snapshot wird nicht migriert.
 
 ### `join`
 
@@ -107,6 +107,13 @@ app.post('/api/templates/:id/operations', async (req, res) => {
 
   const known = await db.batches.find(template.id, batchId);
   if (known) return res.json({ revision: known.revision });
+
+  if (!Number.isInteger(schemaVersion)) {
+    return res.status(409).json({ message: 'Batch schemaVersion must be an integer.', code: 'schema_version_unsupported' });
+  }
+  if (!['edit', 'undo', 'redo', 'ai', 'migration'].includes(origin)) {
+    return res.status(422).json({ message: 'Batch origin is invalid.', code: 'invalid_operation' });
+  }
 
   if (ops.some((op) => op.op === 'setContent') && baseRevision !== template.revision) {
     return res.status(409).json({ message: 'The template changed since this replacement was made.', code: 'precondition_failed' });

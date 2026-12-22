@@ -106,6 +106,33 @@ describe("SharedCollaborationServer", () => {
     ]);
   });
 
+  it("refuses malformed schema stamps and origins before applying operations", () => {
+    for (const [schemaVersion, origin, code] of [
+      [null, "edit", "schema_version_unsupported"],
+      [1.5, "edit", "schema_version_unsupported"],
+      [1, "typo", "invalid_operation"],
+    ] as const) {
+      expect(
+        refusalOf(() =>
+          server.submit("tpl", ADA, {
+            batchId: `bad-${String(schemaVersion)}-${origin}`,
+            baseRevision: 0,
+            schemaVersion: schemaVersion as number,
+            origin: origin as "edit",
+            ops: [
+              { op: "updateBlock", blockId: "t1", set: { content: "Changed" } },
+            ],
+          }),
+        ).code,
+      ).toBe(code);
+      expect(server.load("tpl", SEED).content.blocks[0]).toMatchObject({
+        content: "Hi",
+      });
+      expect(server.load("tpl", SEED).revision).toBe(0);
+      expect(events).toEqual([]);
+    }
+  });
+
   it("stamps an older document when accepting an older table batch", () => {
     const old = new SharedCollaborationServer(() => {});
     old.load("old", {

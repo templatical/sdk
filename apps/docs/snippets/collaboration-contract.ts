@@ -15,6 +15,23 @@ export interface OperationBatch {
   origin: BatchOrigin;
 }
 
+/** A backend checks these wire fields before applying or echoing a batch. */
+export function submittedBatchFieldRefusal(
+  batch: OperationBatch,
+): {
+  code: "schema_version_unsupported" | "invalid_operation";
+  message: string;
+} | null {
+  if (!Number.isInteger(batch.schemaVersion))
+    return {
+      code: "schema_version_unsupported",
+      message: "Batch schemaVersion must be an integer.",
+    };
+  if (!["edit", "undo", "redo", "ai", "migration"].includes(batch.origin))
+    return { code: "invalid_operation", message: "Batch origin is invalid." };
+  return null;
+}
+
 export interface CollaborationActor {
   type: "user" | "guest" | "mcp" | "api" | "ai";
   /**

@@ -301,6 +301,20 @@ export class SharedCollaborationServer {
     this.sweepState(state);
     const known = state.batchRevisions.get(batch.batchId);
     if (known !== undefined) return { revision: known };
+    if (!Number.isInteger(batch.schemaVersion)) {
+      refuse({
+        status: 409,
+        code: "schema_version_unsupported",
+        message: "Batch schemaVersion must be an integer.",
+      });
+    }
+    if (!["edit", "undo", "redo", "ai", "migration"].includes(batch.origin)) {
+      refuse({
+        status: 422,
+        code: "invalid_operation",
+        message: "Batch origin is invalid.",
+      });
+    }
     if (
       !Array.isArray(batch.ops) ||
       batch.ops.length === 0 ||
