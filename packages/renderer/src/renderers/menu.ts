@@ -7,7 +7,7 @@ import {
   escapeFontFamily,
 } from "../escape";
 import { toPaddingString } from "../padding";
-import { inlineableColor } from "../rich-text";
+import { firstSetColor, inlineableColor } from "../rich-text";
 import { bgAttr } from "../utils";
 import { isHiddenOnAll, getCssClassAttr } from "../visibility";
 import { PARAGRAPH_LINE_HEIGHT } from "@templatical/types";
@@ -40,8 +40,9 @@ export function renderMenu(block: MenuBlock, context: RenderContext): string {
   const align = escapeAttr(block.textAlign);
   const fontSize = block.fontSize;
   // The cell keeps the block color and item anchors carry their own color.
-  const colorAttr = block.color
-    ? `\n  color="${escapeCssValue(block.color)}"`
+  const blockColor = firstSetColor(block.color);
+  const colorAttr = blockColor
+    ? `\n  color="${escapeCssValue(blockColor)}"`
     : "";
 
   const content = renderMenuItems(block, context);
@@ -66,10 +67,12 @@ function renderMenuItems(block: MenuBlock, context: RenderContext): string {
   const spacing = escapeCssValue(String(block.spacing));
   // Copied onto every item, so an over-long colour is left to the cell.
   const linkColor = inlineableColor(
-    block.linkColor ??
-      context.documentLink.color ??
-      block.color ??
+    firstSetColor(
+      block.linkColor,
+      context.documentLink.color,
+      block.color,
       context.documentText.color,
+    ),
   );
   const itemCount = items.length;
 
@@ -117,7 +120,7 @@ function outlookCellStyle(block: MenuBlock, context: RenderContext): string {
   const fontFamily = block.fontFamily
     ? context.resolveFontFamily(block.fontFamily)
     : context.documentText.fontFamily;
-  const color = block.color ?? context.documentText.color;
+  const color = firstSetColor(block.color, context.documentText.color);
   const declarations: string[] = [];
   if (fontFamily) {
     declarations.push(`font-family:${escapeCssValue(fontFamily)};`);
@@ -140,7 +143,7 @@ function renderMenuItem(
   const text = escapeHtml(item.text);
   const url = escapeAttr(item.url);
   // Item color wins over menu and document link defaults.
-  const resolvedColor = item.color ?? linkColor;
+  const resolvedColor = firstSetColor(item.color, linkColor);
   const target = item.openInNewTab ? ' target="_blank" rel="noopener"' : "";
 
   const styles: string[] = [
