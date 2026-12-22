@@ -554,6 +554,13 @@ function withoutImportant(value: string): string {
   return trimmed.trim();
 }
 
+/** A trailing `!important`, including the whitespace before it. */
+function importantSuffix(value: string): string {
+  const bang = value.lastIndexOf("!");
+  if (bang === -1 || !/^!\s*important$/i.test(value.slice(bang))) return "";
+  return value.slice(value.slice(0, bang).trimEnd().length);
+}
+
 /**
  * Decode the numeric character references in an attribute value read as raw
  * markup (`&#35;f00` is `#f00`). A colour needs no named reference, so those
@@ -594,15 +601,22 @@ function resolveFontDeclaration(
   quote: string,
   resolveFontFamily: (family: string, important: boolean) => string,
 ): string {
-  const match = /^(\s*font-family\s*:\s*)([\s\S]*?)\s*$/i.exec(declaration);
-  if (!match) return declaration;
+  const match = splitDeclaration(declaration);
+  if (!match || match[1].toLowerCase() !== "font-family") return declaration;
+  const colon = declaration.indexOf(":");
+  const afterColon = declaration.slice(colon + 1);
+  const prefix = declaration.slice(
+    0,
+    colon + 1 + afterColon.length - afterColon.trimStart().length,
+  );
   const value = match[2];
+  const suffix = declaration.slice(prefix.length + value.length);
   const decoded = value.replace(
     STYLE_REFERENCE,
     (reference, decimal, hex, named) =>
       decodeStyleReference(reference, "", decimal, hex, named),
   );
-  const priority = /\s*!\s*important$/i.exec(decoded)?.[0] ?? "";
+  const priority = importantSuffix(decoded);
   const familyValue = priority ? decoded.slice(0, -priority.length) : decoded;
   const unescaped = /^[\s]*['"]/.test(familyValue)
     ? familyValue
@@ -640,7 +654,7 @@ function resolveFontDeclaration(
       : needsQuoting
         ? formatFontFamilies(families).replace(/"/g, "\\22 ")
         : resolved;
-  return `${match[1]}${safe}${priority}${declaration.slice(match[1].length + value.length)}`;
+  return `${prefix}${safe}${priority}${suffix}`;
 }
 
 /** Walk declarations with the same CSS separator rules used for font expansion. */
@@ -758,15 +772,16 @@ export function effectiveInlineFontFamily(
   let important = false;
   transformStyleAttributes(openTag, (style, quote) => {
     transformStyleDeclarations(style, quote, (declaration) => {
-      const match = /^\s*(font-family|font)\s*:\s*([\s\S]*?)\s*$/i.exec(
-        withoutCssComments(declaration),
-      );
-      if (!match) return declaration;
-      const priority = /\s*!\s*important\s*$/i.exec(match[2]);
+      const match = splitDeclaration(withoutCssComments(declaration));
+      const property = match?.[1].toLowerCase();
+      if (!match || (property !== "font-family" && property !== "font")) {
+        return declaration;
+      }
+      const priority = importantSuffix(match[2]);
       const value = priority
-        ? match[2].slice(0, priority.index).trim()
-        : match[2].trim();
-      const isShorthand = match[1].toLowerCase() === "font";
+        ? match[2].slice(0, -priority.length).trim()
+        : match[2];
+      const isShorthand = property === "font";
       const wideValue = /^(?:inherit|initial|unset|revert|revert-layer)$/i.test(
         value,
       );
