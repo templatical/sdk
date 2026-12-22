@@ -46,17 +46,47 @@ Im Editor läuft `apply` über den bestehenden `editor.updateBlock` / `editor.up
 Headless-Aufrufer können einen eigenen `LintPatchContext` konstruieren und Patches programmatisch anwenden:
 
 ```ts
-import { lintTemplate } from "@templatical/quality";
+import { lintTemplate, walkBlocks } from "@templatical/quality";
+import type { Block, TemplateContent } from "@templatical/types";
 
-const fixable = lintTemplate(content).filter((i) => i.fix);
-
-for (const issue of fixable) {
-  issue.fix!.apply({
-    getBlock: (id) => findBlockInTree(content, id),
-    updateBlock: (id, patch) => mutateBlock(content, id, patch),
-    updateSettings: (patch) => Object.assign(content.settings, patch),
-    removeBlock: (id) => removeBlockFromTree(content, id),
+function findBlock(content: TemplateContent, id: string): Block | undefined {
+  let found: Block | undefined;
+  walkBlocks(content, (block) => {
+    if (block.id === id) found = block;
   });
+  return found;
+}
+
+// Sections hold columns (Block[][]); wrappers hold blocks (Block[]).
+function removeFrom(list: Block[], id: string): boolean {
+  const index = list.findIndex((block) => block.id === id);
+  if (index >= 0) {
+    list.splice(index, 1);
+    return true;
+  }
+  return list.some((block) => {
+    const children = (block as { children?: unknown }).children;
+    if (!Array.isArray(children)) return false;
+    return Array.isArray(children[0])
+      ? (children as Block[][]).some((column) => removeFrom(column, id))
+      : removeFrom(children as Block[], id);
+  });
+}
+
+export function applyFixes(content: TemplateContent): void {
+  for (const issue of lintTemplate(content)) {
+    issue.fix?.apply({
+      getBlock: (id) => findBlock(content, id),
+      updateBlock: (id, patch) => {
+        const block = findBlock(content, id);
+        if (block) Object.assign(block, patch);
+      },
+      updateSettings: (patch) => Object.assign(content.settings, patch),
+      removeBlock: (id) => {
+        removeFrom(content.blocks, id);
+      },
+    });
+  }
 }
 ```
 
