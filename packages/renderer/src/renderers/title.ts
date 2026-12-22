@@ -19,6 +19,7 @@ import {
   RICH_TEXT_CSS_CLASS,
   decodeStyleReferences,
   inlineLinkStyles,
+  inlineableColor,
   effectiveInlineFontFamily,
   resolveInlineFontFamilies,
   richTextGapClass,
@@ -94,7 +95,10 @@ export function renderTitle(block: TitleBlock, context: RenderContext): string {
   const headingFontFamily = resolvedHeadingFamily
     ? `;font-family: ${escapeAttr(resolvedHeadingFamily)}`
     : "";
-  const headingColor = block.color ?? context.documentText.color;
+  // An over-long colour is left to the cell, as on a link.
+  const headingColor = inlineableColor(
+    block.color ?? context.documentText.color,
+  );
   const headingColorStyle = headingColor
     ? `color:${escapeCssValue(headingColor)};`
     : "";

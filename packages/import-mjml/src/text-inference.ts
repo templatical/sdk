@@ -328,7 +328,13 @@ function declOf(part: string): { name: string; value: string } | null {
 
 /** A trailing `!important`, as the renderer reads a colour. */
 function withoutImportant(value: string): string {
-  return value.replace(/\s*!\s*important\s*$/i, "").trim();
+  // A suffix check, not a regex: `\s*!` retried over a whitespace run is quadratic.
+  const trimmed = value.trimEnd();
+  const bang = trimmed.lastIndexOf("!");
+  if (bang !== -1 && /^!\s*important$/i.test(trimmed.slice(bang))) {
+    return trimmed.slice(0, bang).trim();
+  }
+  return trimmed.trim();
 }
 
 /** The last non-inherited `color` in a style, parsed, or "". */

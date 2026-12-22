@@ -7,6 +7,7 @@ import {
   escapeFontFamily,
 } from "../escape";
 import { toPaddingString } from "../padding";
+import { inlineableColor } from "../rich-text";
 import { bgAttr } from "../utils";
 import { isHiddenOnAll, getCssClassAttr } from "../visibility";
 import { PARAGRAPH_LINE_HEIGHT } from "@templatical/types";
@@ -63,11 +64,13 @@ function renderMenuItems(block: MenuBlock, context: RenderContext): string {
   const separator = escapeHtml(block.separator);
   const separatorColor = escapeCssValue(block.separatorColor);
   const spacing = escapeCssValue(String(block.spacing));
-  const linkColor =
+  // Copied onto every item, so an over-long colour is left to the cell.
+  const linkColor = inlineableColor(
     block.linkColor ??
-    context.documentLink.color ??
-    block.color ??
-    context.documentText.color;
+      context.documentLink.color ??
+      block.color ??
+      context.documentText.color,
+  );
   const itemCount = items.length;
 
   // One item has no gap to lay out, so it keeps the plain inline markup.

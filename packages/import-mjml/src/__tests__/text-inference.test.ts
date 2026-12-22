@@ -2026,6 +2026,13 @@ describe("inherited anchor scan", () => {
     ).toBe('<span style="color:inherit;color:#ff0000"><a>x</a></span>');
   });
 
+  it("reads a colour with a long whitespace run in linear time", () => {
+    expectLinear((n) => {
+      const input = `<span style="color:#ff0000${" ".repeat(n)}x"><a style="color:#ff0000${" ".repeat(n)}y">x</a></span>`;
+      return () => run(input);
+    }, 4_000);
+  });
+
   it("scans nested coloured spans in linear time", () => {
     expectLinear((n) => {
       const open = '<span style="color:#ff0000">';

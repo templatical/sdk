@@ -500,7 +500,14 @@ export function inlineLinkStyles(
  * a longer one is left to CSS inheritance, so one long value on a wrapper
  * isn't repeated on every link inside it.
  */
-const MAX_INLINE_LINK_COLOR_LENGTH = 128;
+export const MAX_INLINE_LINK_COLOR_LENGTH = 128;
+
+/** `color` when it is short enough to copy onto many elements, else undefined. */
+export function inlineableColor(color: string | undefined): string | undefined {
+  return color && color.length <= MAX_INLINE_LINK_COLOR_LENGTH
+    ? color
+    : undefined;
+}
 
 /**
  * `[_, property, value]` for one declaration, split at its first colon with

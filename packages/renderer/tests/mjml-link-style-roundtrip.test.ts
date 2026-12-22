@@ -459,6 +459,46 @@ describe("document link styling — round-trip through MJML compiler", () => {
     );
   });
 
+  it("writes no over-long document colour on headings or menu items", async () => {
+    const long = `#${"f".repeat(200)}`;
+    const content = makeContent([
+      createTitleBlock({ content: "Sale", level: 2 }),
+      createMenuBlock({
+        items: [
+          {
+            id: generateId(),
+            text: "One",
+            url: "/one",
+            openInNewTab: false,
+            bold: false,
+            underline: false,
+          },
+          {
+            id: generateId(),
+            text: "Two",
+            url: "/two",
+            openInNewTab: false,
+            bold: false,
+            underline: false,
+          },
+        ],
+      }),
+    ]);
+    content.settings.textColor = long;
+    content.settings.linkColor = long;
+    const mjml = await renderToMjml(content);
+
+    expect(mjml).toContain(
+      '<h2 style="margin:0;font-size:28px;line-height:1.3;',
+    );
+    expect(mjml).toContain(
+      '<a href="/one" style="text-decoration: none">One</a>',
+    );
+    expect(mjml).toContain(
+      '<a href="/two" style="text-decoration: none">Two</a>',
+    );
+  });
+
   it("walks deeply nested and malformed rich text in linear time", () => {
     expectLinear((n) => {
       const html =
