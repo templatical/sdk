@@ -28,12 +28,12 @@
 // assert all committed copies are fresh and identical
 // (tests/schema-freshness.test.ts, tests/schema-parity.test.ts) — that guard
 // makes a stale or diverged schema impossible to merge.
-import ts from "typescript";
 import {
   DEFAULT_CONFIG,
   SchemaGenerator,
   createFormatter,
   createParser,
+  tsApi,
 } from "ts-json-schema-generator";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -213,9 +213,9 @@ const config = {
 // a cold CI runner, where the test that regenerates this schema was landing at
 // 4902ms against vitest's 5000ms default.
 const COMPILER_OPTIONS = {
-  target: ts.ScriptTarget.ES2022,
-  module: ts.ModuleKind.ESNext,
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
+  target: tsApi.ScriptTarget.ES2022,
+  module: tsApi.ModuleKind.ESNext,
+  moduleResolution: tsApi.ModuleResolutionKind.Bundler,
   lib: ["lib.es5.d.ts"],
   types: [],
   skipLibCheck: true,
@@ -223,20 +223,28 @@ const COMPILER_OPTIONS = {
   noEmit: true,
 };
 
-/** The TypeScript program the schema is derived from. */
-export function createSchemaProgram() {
-  return ts.createProgram([config.path], COMPILER_OPTIONS);
+// The generator accepts only programs built by its own TypeScript (7.x, through
+// `tsApi`), never the repo's `typescript`. Each build opens a native compiler
+// session and closes it, so importing this module starts no process.
+function withSchemaProgram(path, build) {
+  const api = new tsApi.API();
+  try {
+    return build(api.createProgram([path], COMPILER_OPTIONS));
+  } finally {
+    api.close();
+  }
 }
 
 /** Build the JSON Schema for TemplateContent from the canonical types. */
 export function buildSchema() {
-  const program = createSchemaProgram();
-  return new SchemaGenerator(
-    program,
-    createParser(program, config),
-    createFormatter(config),
-    config,
-  ).createSchema(config.type);
+  return withSchemaProgram(config.path, (program) =>
+    new SchemaGenerator(
+      program,
+      createParser(program, config),
+      createFormatter(config),
+      config,
+    ).createSchema(config.type),
+  );
 }
 
 // A custom block definition is consumer code, not template data, and its
@@ -287,14 +295,15 @@ export function forbidNestedRepeatables(schema) {
 
 /** Build the JSON Schema for CustomBlockDefinition (minus dataSource). */
 export function buildCustomBlockSchema() {
-  const program = ts.createProgram([customBlockConfig.path], COMPILER_OPTIONS);
-  return forbidNestedRepeatables(
-    new SchemaGenerator(
-      program,
-      createParser(program, customBlockConfig),
-      createFormatter(customBlockConfig),
-      customBlockConfig,
-    ).createSchema(customBlockConfig.type),
+  return withSchemaProgram(customBlockConfig.path, (program) =>
+    forbidNestedRepeatables(
+      new SchemaGenerator(
+        program,
+        createParser(program, customBlockConfig),
+        createFormatter(customBlockConfig),
+        customBlockConfig,
+      ).createSchema(customBlockConfig.type),
+    ),
   );
 }
 
