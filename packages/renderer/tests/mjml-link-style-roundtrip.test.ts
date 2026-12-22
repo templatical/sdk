@@ -410,6 +410,40 @@ describe("document link styling — round-trip through MJML compiler", () => {
     expect(anchorStyle(html, "Bare")).toBe("text-decoration:underline");
   });
 
+  it("reads a declaration with a long whitespace run in linear time", () => {
+    expectLinear((n) => {
+      const html = `<span style="color:rgb(1,${" ".repeat(n)}2,3)${" ".repeat(n)}"><a href="/">Go</a></span>`;
+      return () => inlineLinkStyles(html, { underline: true });
+    }, 4000);
+  });
+
+  it.each([
+    ['<font color="&#35;f00"><a href="/">Go</a></font>'],
+    ['<font color=&#x23;f00><a href="/">Go</a></font>'],
+  ])("decodes a character reference in a font color: %s", (html) => {
+    expect(inlineLinkStyles(html, { underline: true }, "#111111")).toContain(
+      'style="color:#f00;text-decoration:underline"',
+    );
+  });
+
+  it.each([
+    // No colon, and a property that is not a name: neither sets a colour.
+    ['<span style="color"><a href="/">Go</a></span>', "color:#111111"],
+    ['<span style="1x:#f00"><a href="/">Go</a></span>', "color:#111111"],
+    // `!important` is stripped from the value the link inherits.
+    [
+      '<span style="color:#00aa00 ! important"><a href="/">Go</a></span>',
+      "color:#00aa00",
+    ],
+    // A named reference or an invalid code point stays as written.
+    ['<font color="&zzz;"><a href="/">Go</a></font>', "color:&amp;zzz"],
+    ['<font color="&#0;"><a href="/">Go</a></font>', "color:&amp;#0"],
+  ])("reads the enclosing colour from %s", (html, expected) => {
+    expect(inlineLinkStyles(html, { underline: true }, "#111111")).toContain(
+      `style="${expected};text-decoration:underline"`,
+    );
+  });
+
   it("walks deeply nested and malformed rich text in linear time", () => {
     expectLinear((n) => {
       const html =

@@ -407,7 +407,7 @@ export function inlineLinkStyles(
           quote = delimiter;
         }
         if (name === "font" && attribute === "color") {
-          fontColor = tag.slice(i + 1, valueEnd);
+          fontColor = decodeAttributeReferences(tag.slice(i + 1, valueEnd));
         }
         i = valueEnd + 1;
       } else {
@@ -419,7 +419,7 @@ export function inlineLinkStyles(
           styleEnd = i;
         }
         if (name === "font" && attribute === "color") {
-          fontColor = tag.slice(valueStart, i);
+          fontColor = decodeAttributeReferences(tag.slice(valueStart, i));
         }
       }
     }
@@ -433,12 +433,10 @@ export function inlineLinkStyles(
         tag.slice(styleStart, styleEnd),
         quote,
         (declaration) => {
-          const match = /^\s*([\w-]+)\s*:\s*([\s\S]*?)\s*$/.exec(
-            withoutCssComments(declaration),
-          );
+          const match = splitDeclaration(withoutCssComments(declaration));
           if (match?.[1].toLowerCase() === "color") {
             hasColor = true;
-            const value = match[2].replace(/\s*!\s*important\s*$/i, "").trim();
+            const value = withoutImportant(match[2]);
             if (value && !/^(?:inherit|unset)$/i.test(value)) ownColor = value;
           }
           if (
@@ -494,6 +492,51 @@ export function inlineLinkStyles(
   }
   output.push(html.slice(copied));
   return output.join("");
+}
+
+/**
+ * `[_, property, value]` for one declaration, split at its first colon with
+ * both parts trimmed; null when there is no colon or the property is not a
+ * name. A regex with a lazy value and a trailing `\s*` backtracks
+ * quadratically on a long whitespace run.
+ */
+function splitDeclaration(
+  declaration: string,
+): [string, string, string] | null {
+  const colon = declaration.indexOf(":");
+  if (colon === -1) return null;
+  const property = declaration.slice(0, colon).trim();
+  if (!/^[\w-]+$/.test(property)) return null;
+  return [declaration, property, declaration.slice(colon + 1).trim()];
+}
+
+/** A trimmed declaration value without a trailing `!important`. */
+function withoutImportant(value: string): string {
+  const trimmed = value.trimEnd();
+  const bang = trimmed.lastIndexOf("!");
+  if (bang !== -1 && /^!\s*important$/i.test(trimmed.slice(bang))) {
+    return trimmed.slice(0, bang).trim();
+  }
+  return trimmed.trim();
+}
+
+/**
+ * Decode the numeric character references in an attribute value read as raw
+ * markup (`&#35;f00` is `#f00`). A colour needs no named reference, so those
+ * stay as written.
+ */
+function decodeAttributeReferences(value: string): string {
+  return value.replace(
+    /&#(?:(\d+)|x([0-9a-f]+));/gi,
+    (reference, decimal, hex) => {
+      const codePoint = Number(decimal ?? `0x${hex}`);
+      return codePoint > 0 &&
+        codePoint <= 0x10ffff &&
+        !(codePoint >= 0xd800 && codePoint <= 0xdfff)
+        ? String.fromCodePoint(codePoint)
+        : reference;
+    },
+  );
 }
 
 function decodeCssEscapes(value: string): string {
