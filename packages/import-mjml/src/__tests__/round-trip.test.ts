@@ -1271,3 +1271,55 @@ describe.each([
     expect(report.warnings).toEqual([]);
   });
 });
+
+describe("round trip: an explicit link colour inside <font color> (#1608)", () => {
+  const anchorStyles = (mjml: string): string[] =>
+    [...mjml.matchAll(/<a href="\/go"[^>]*style="([^"]*)"/g)].map(
+      (match) => match[1],
+    );
+
+  it.each([
+    {
+      kind: "paragraph",
+      block: () =>
+        createParagraphBlock({
+          content:
+            '<p><font color="#f00"><a href="/go" style="color:#202224">Go</a></font></p>',
+        }),
+    },
+    {
+      kind: "title",
+      block: () =>
+        createTitleBlock({
+          content:
+            '<font color="#f00"><a href="/go" style="color:#202224">Go</a></font>',
+          level: 2,
+        }),
+    },
+  ])(
+    "keeps the anchor's #202224 after re-export in $kind content",
+    async ({ block }) => {
+      const original: TemplateContent = {
+        settings: {
+          width: 600,
+          backgroundColor: "#ffffff",
+          textColor: "#202224",
+          linkUnderline: true,
+          fontFamily: "Arial",
+          locale: "en",
+        },
+        blocks: [createSectionBlock({ columns: "1", children: [[block()]] })],
+      };
+
+      const firstMjml = await renderToMjml(original);
+      expect(anchorStyles(firstMjml)).toEqual([
+        "text-decoration:underline;color:#202224",
+      ]);
+
+      const { content } = convertMjmlTemplate(firstMjml);
+      const secondMjml = await renderToMjml(content);
+
+      expect(anchorStyles(secondMjml)).toEqual(anchorStyles(firstMjml));
+    },
+  );
+});
