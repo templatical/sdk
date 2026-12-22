@@ -355,6 +355,17 @@ describe("title inference", () => {
     });
   });
 
+  it("keeps a heading font that differs from the mj-text font even when it is the document default", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-all font-family="Georgia, serif" /></mj-attributes>',
+      '<h2 style="font-family:Georgia, serif">Sale</h2>',
+      'font-family="Arial, sans-serif"',
+    );
+    const block = result.block as TitleBlock;
+
+    expect(block.fontFamily).toBe("Georgia");
+  });
+
   it("keeps a heading color from mj-all when settings use the text default", () => {
     const { result } = convertWithHead(
       '<mj-attributes><mj-all color="#ff0000" /></mj-attributes>',
