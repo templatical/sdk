@@ -6,6 +6,36 @@ const root = join(import.meta.dirname, "../../..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 describe("colour contract migration guidance", () => {
+  it("names the installed CLI command in both API guides", () => {
+    for (const prefix of ["", "de/"])
+      expect(read(`apps/docs/${prefix}api/types.md`)).toContain(
+        "npx -y @templatical/template-tools validate <file>",
+      );
+  });
+
+  for (const importer of ["html", "stripo", "unlayer"]) {
+    it(`documents transparent button fills for ${importer} in both languages`, () => {
+      const english = read(`apps/docs/guide/migration-from-${importer}.md`);
+      expect(english).toContain('stored as `"transparent"`');
+      expect(english).toContain("overrides the");
+      const german = read(`apps/docs/de/guide/migration-from-${importer}.md`);
+      expect(german).toContain('als `"transparent"` gespeichert');
+      expect(german).toContain("überschreibt den");
+    });
+  }
+
+  for (const importer of ["chamaileon", "easy-email-pro", "mjml", "topol"]) {
+    it(`documents undrawn ${importer} dividers in both languages`, () => {
+      for (const prefix of ["", "de/"]) {
+        const guide = read(
+          `apps/docs/${prefix}guide/migration-from-${importer}.md`,
+        );
+        expect(guide).toContain("`SpacerBlock`");
+        expect(guide).toContain("0px");
+        expect(guide).toContain("`skipped`");
+      }
+    });
+  }
   for (const importer of ["beefree", "unlayer", "stripo", "html"]) {
     it(`describes alpha rounding for ${importer} in both languages`, () => {
       expect(read(`apps/docs/guide/migration-from-${importer}.md`)).toContain(

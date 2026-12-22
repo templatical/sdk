@@ -31,7 +31,7 @@ bun add @templatical/types
 
 Colour fields use `string`. Store opaque colours as lowercase six-digit hex (`#rrggbb`), and partial alpha as `rgba(r, g, b, a)` with integer channels and at most three alpha decimals. Use `"transparent"` to override an inherited colour with transparency. An unset optional colour is omitted; an unset required colour is stored as `""`. An older stored `""` also reads as unset. The editor core normalizes known colour fields on `updateBlock` and `updateSettings`. Other CSS colour syntax, such as `hsl()` and `currentColor`, is not normalized and may not be understood by lint rules. A value the parser cannot read is rendered as written.
 
-`@templatical/types/internal` exports `parseColor(input)` for the SDK's own packages. It returns `{ kind: "color", value }`, `{ kind: "transparent" }`, `{ kind: "unset" }`, or `{ kind: "invalid", value }`. It reads hex, CSS `rgb()`/`rgba()` and named colours. Use `template-tools validate` to check a stored template and `lintStructure` to find unreadable or non-canonical colour values.
+`@templatical/types/internal` exports `parseColor(input)` for the SDK's own packages. It returns `{ kind: "color", value }`, `{ kind: "transparent" }`, `{ kind: "unset" }`, or `{ kind: "invalid", value }`. It reads hex, CSS `rgb()`/`rgba()` and named colours. Use `npx -y @templatical/template-tools validate <file>` to check a stored template and `lintStructure` to find unreadable or non-canonical colour values.
 
 ## Template Structure
 

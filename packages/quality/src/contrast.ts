@@ -34,8 +34,14 @@ export interface Rgb {
 
 function parseOpaqueColor(value: string | undefined | null): Rgb | null {
   const parsed = parseColor(value);
-  if (parsed.kind !== "color" || !parsed.value.startsWith("#")) return null;
-  return parseHex(parsed.value);
+  if (parsed.kind === "color" && parsed.value.startsWith("#"))
+    return parseHex(parsed.value);
+  if (
+    typeof value === "string" &&
+    /^(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.test(value.trim())
+  )
+    return parseHex(`#${value.trim()}`);
+  return null;
 }
 
 const HEX3 = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i;

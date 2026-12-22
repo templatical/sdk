@@ -79,8 +79,7 @@ export function parseImageBorderRadius(
 export function parseColor(value: string | undefined): string {
   const parsed = parseSharedColor(value);
   if (parsed.kind === "color") return parsed.value;
-  if (parsed.kind === "invalid" && value && !/^rgba?\(/i.test(value.trim()))
-    return value.trim();
+  if (parsed.kind === "invalid" && value) return value.trim();
   return "";
 }
 

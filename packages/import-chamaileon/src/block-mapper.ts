@@ -7,6 +7,7 @@ import {
   createHtmlBlock,
   createImageBlock,
   createParagraphBlock,
+  createSpacerBlock,
   createTitleBlock,
   createVideoBlock,
   roundHundredths,
@@ -269,7 +270,10 @@ function readButtonLineHeight(
 
 function convertButton(node: ChamaileonNode, ctx: MapContext): Converted {
   const { style, attrs } = readNode(node, ctx);
-  const rawFill = styleValue(style, "backgroundColor");
+  const rawFill =
+    styleValue(style, "backgroundColor") ??
+    node.style?.backgroundColor ??
+    node.style?.["background-color"];
   const fill = isTransparentColor(rawFill)
     ? "transparent"
     : parseColor(rawFill);
@@ -358,10 +362,34 @@ function convertDivider(node: ChamaileonNode, ctx: MapContext): Converted {
   // 4.x `style.width` is line thickness, not DividerBlock.width.
   const thickness = fromLine?.thickness ?? parsePx(styleValue(style, "width"));
   const lineStyle = fromLine?.lineStyle ?? asLineStyle(style.type);
-  const rawColor = styleValue(style, "color");
+  const rawColor = styleValue(style, "color") ?? node.style?.color;
   const color =
     fromLine?.color ??
     (isTransparentColor(rawColor) ? "transparent" : parseColor(rawColor));
+  const hidden = style.type === "none" || style.type === "hidden";
+  const zeroLegacyLine =
+    typeof attrs.lineStyle === "string" &&
+    /^0(?:\.0+)?(?:px)?\s+/.test(attrs.lineStyle.trim());
+  if (color === "transparent" || thickness === 0 || hidden || zeroLegacyLine) {
+    const padding = parsePadding(style);
+    const height =
+      Math.max(0, padding.top) +
+      Math.max(0, padding.bottom) +
+      (color === "transparent" && !hidden && !zeroLegacyLine
+        ? Math.max(0, thickness ?? 1)
+        : 0);
+    const entry = report(
+      "divider",
+      height > 0 ? "spacer" : null,
+      height > 0 ? "converted" : "skipped",
+      height > 0
+        ? `Undrawn divider imported as a ${height}px spacer.`
+        : undefined,
+    );
+    return height > 0
+      ? finish(createSpacerBlock({ height }), attrs, entry)
+      : { block: null, entry };
+  }
 
   return finish(
     createDividerBlock({
@@ -483,7 +511,7 @@ function readVisibility(
 
 function report(
   sourceTag: string,
-  templaticalBlockType: string,
+  templaticalBlockType: string | null,
   status: ConversionStatus,
   note?: string,
 ): ImportReportEntry {

@@ -593,12 +593,48 @@ function convertSpacer(node: TopolNode, ctx: MapContext): Converted {
 
 function convertDivider(node: TopolNode, ctx: MapContext): Converted {
   const rawColor = attr(node, "border-color");
-  const color =
+  const transparent =
     rawColor?.trim().toLowerCase() === "transparent" ||
-    isZeroAlphaRgba(rawColor)
-      ? "transparent"
-      : parseColor(rawColor);
+    isZeroAlphaRgba(rawColor);
+  const color = parseColor(rawColor);
   const thickness = attr(node, "border-width");
+  const borderStyle = attr(node, "border-style")?.trim().toLowerCase();
+  const thicknessPx = thickness === undefined ? 1 : parsePxValue(thickness);
+  const styles = baseStyles(node, ctx);
+  if (
+    transparent ||
+    (thickness !== undefined && thicknessPx === 0) ||
+    borderStyle === "none" ||
+    borderStyle === "hidden"
+  ) {
+    const { top, bottom } = styles.styles.padding;
+    const height =
+      Math.max(0, top) +
+      Math.max(0, bottom) +
+      (transparent && borderStyle !== "none" && borderStyle !== "hidden"
+        ? Math.max(0, thicknessPx)
+        : 0);
+    return {
+      block:
+        height > 0
+          ? createSpacerBlock({
+              height,
+              styles: {
+                ...styles.styles,
+                padding: { top: 0, right: 0, bottom: 0, left: 0 },
+              },
+            })
+          : null,
+      entry: {
+        sourceTag: "mj-divider",
+        templaticalBlockType: height > 0 ? "spacer" : null,
+        status: height > 0 ? "converted" : "skipped",
+        ...(height > 0
+          ? { note: `Undrawn divider imported as a ${height}px spacer.` }
+          : {}),
+      },
+    };
+  }
   return {
     block: createDividerBlock({
       lineStyle: parseBorderStyle(attr(node, "border-style")),
@@ -606,7 +642,7 @@ function convertDivider(node: TopolNode, ctx: MapContext): Converted {
       ...(thickness === undefined
         ? {}
         : { thickness: parsePxValue(thickness) }),
-      ...baseStyles(node, ctx),
+      ...styles,
     }),
     entry: {
       sourceTag: "mj-divider",

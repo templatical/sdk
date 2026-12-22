@@ -154,6 +154,8 @@ export function parseColor(input: unknown): ParsedColor {
     parts = body.split(",").map((part) => part.trim());
   } else {
     const slash = body.indexOf("/");
+    if (slash !== -1 && body.slice(0, slash).trim().split(/\s+/).length !== 3)
+      return { kind: "invalid", value: input };
     parts =
       slash === -1
         ? body.split(/\s+/)
@@ -165,6 +167,13 @@ export function parseColor(input: unknown): ParsedColor {
   if (parts.length < 3 || parts.length > 4 || parts.some((part) => !part))
     return { kind: "invalid", value: input };
   if (!comma && parts.length === 4 && !body.includes("/"))
+    return { kind: "invalid", value: input };
+  if (
+    comma &&
+    parts
+      .slice(0, 3)
+      .some((part) => part.endsWith("%") !== parts[0].endsWith("%"))
+  )
     return { kind: "invalid", value: input };
   const rgb = parts.slice(0, 3).map(channel);
   const alpha = parts.length === 4 ? opacity(parts[3]) : 1;

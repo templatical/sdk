@@ -798,6 +798,7 @@ export function buttonFill(
   backgroundColor: string | undefined,
   background: string | undefined,
   bgcolor?: string,
+  fallback = "#4f46e5",
 ): string {
   for (const raw of [backgroundColor, backgroundShorthandColor(background)]) {
     if (isTransparentColor(raw)) return "transparent";
@@ -805,7 +806,7 @@ export function buttonFill(
     if (color) return color;
   }
   if (isTransparentColor(bgcolor)) return "transparent";
-  return parseLegacyColor(bgcolor) || "#4f46e5";
+  return parseLegacyColor(bgcolor) || fallback;
 }
 
 /**

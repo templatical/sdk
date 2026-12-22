@@ -667,6 +667,13 @@ describe("readCssBackground position overrides and the position note", () => {
 });
 
 describe("parseBorderShorthand", () => {
+  it("retains unknown border paint as an undrawn-independent width", () => {
+    expect(parseBorderShorthand("1px solid unknown")).toEqual({
+      width: 1,
+      style: "solid",
+      color: "",
+    });
+  });
   it("keeps a spaced colour function together", () => {
     expect(parseBorderShorthand("2px  solid\trgba(0, 0, 255, 0.4)")).toEqual({
       width: 2,

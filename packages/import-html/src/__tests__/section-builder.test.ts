@@ -1052,6 +1052,35 @@ describe("extractCellBlocks — inline formatting stays in the text around it", 
 });
 
 describe("extractCellBlocks — a button cell is one whose whole content is the link", () => {
+  it("shows a painted cell through a transparent anchor fill", () => {
+    const { blocks, entries } = runCell(
+      '<a href="https://example.test" style="background-color:transparent;padding:10px">Go</a>',
+      'bgcolor="#ff0000"',
+    );
+    expect(blocks.map((block) => block.type)).toEqual(["button"]);
+    expect(
+      (blocks[0] as import("@templatical/types").ButtonBlock).backgroundColor,
+    ).toBe("#ff0000");
+    expect(
+      entries.find((entry) => entry.templaticalBlockType === "button")?.status,
+    ).toBe("converted");
+  });
+  it("keeps transparent only when no button paint layer draws", () => {
+    const transparent = runCell(
+      '<a href="https://example.test" style="background-color:transparent;padding:10px">Go</a>',
+    );
+    expect(
+      (transparent.blocks[0] as import("@templatical/types").ButtonBlock)
+        .backgroundColor,
+    ).toBe("transparent");
+    const defaultFill = runCell(
+      '<a href="https://example.test" style="padding:10px">Go</a>',
+    );
+    expect(
+      (defaultFill.blocks[0] as import("@templatical/types").ButtonBlock)
+        .backgroundColor,
+    ).toBe("#4f46e5");
+  });
   it("keeps a transparent whole-cell button fill from CSS or bgcolor", () => {
     for (const fill of ["rgba(255,0,0,0.0004)", "rgba(0,0,0,0)"]) {
       for (const cellAttrs of [

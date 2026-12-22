@@ -1,6 +1,10 @@
 import { SYNTAX_PRESETS } from "@templatical/types";
 import type { Block, TemplateContent } from "@templatical/types";
-import { COLOR_FIELDS, parseColor } from "@templatical/types/internal";
+import {
+  COLOR_FIELDS,
+  parseColor,
+  scanSyntaxMatches,
+} from "@templatical/types/internal";
 import type { Rule, RuleHit, RuleMeta } from "../../types";
 import { walkBlocks } from "../../walk";
 
@@ -9,10 +13,6 @@ interface ColorField {
   path: string;
   value: unknown;
 }
-
-const mergeValues = Object.values(SYNTAX_PRESETS).map(
-  ({ value }) => new RegExp(value.source, value.flags.replace(/[gy]/g, "")),
-);
 
 function fieldsAt(
   value: unknown,
@@ -68,18 +68,28 @@ function setAt(value: unknown, parts: string[], replacement: string): unknown {
   return copy;
 }
 
-function canonicalFix(field: ColorField, canonical: string): RuleHit["fix"] {
+function canonicalFix(
+  field: ColorField,
+  canonical: string,
+  content: TemplateContent,
+): RuleHit["fix"] {
   return {
     description: `Store ${field.path} as ${canonical}`,
+    fieldPath: field.path,
     apply(ctx) {
       if (field.block === null) {
         ctx.updateSettings({ [field.path]: canonical });
         return;
       }
+      let current: Block | undefined;
+      walkBlocks(content, (block) => {
+        if (block.id === field.block!.id) current = block;
+      });
+      if (!current) return;
       const [root, ...rest] = field.path.split(".");
       const replacement = rest.length
         ? setAt(
-            (field.block as unknown as Record<string, unknown>)[root],
+            (current as unknown as Record<string, unknown>)[root],
             rest,
             canonical,
           )
@@ -106,7 +116,9 @@ function colourHits(
       const raw = field.value;
       if (
         typeof raw === "string" &&
-        mergeValues.some((pattern) => pattern.test(raw))
+        Object.values(SYNTAX_PRESETS).some(
+          (preset) => scanSyntaxMatches(raw, preset, "value", 0, 1).length > 0,
+        )
       )
         return [];
       return [base];
@@ -119,7 +131,7 @@ function colourHits(
             ? "transparent"
             : null;
       if (canonical === null || field.value === canonical) return [];
-      return [{ ...base, fix: canonicalFix(field, canonical) }];
+      return [{ ...base, fix: canonicalFix(field, canonical, content) }];
     }
     return parsed.kind === "color" && parsed.value.startsWith("rgba(")
       ? [base]

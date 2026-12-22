@@ -70,6 +70,52 @@ it("keeps alpha rounded to zero transparent on a button and divider", () => {
   expect(dividers(content.blocks)).toHaveLength(0);
 });
 
+it("keeps transparent border width as spacer height", () => {
+  const { content, report } = convertStripoTemplate(
+    compiled(
+      contentBody(`<tr><td>${line("100%", "3px solid transparent")}</td></tr>`),
+    ),
+  );
+  const spacer = flat(content.blocks).find((block) => block.type === "spacer");
+  expect(spacer?.type).toBe("spacer");
+  if (spacer?.type === "spacer") expect(spacer.height).toBe(3);
+  expect(
+    report.entries.find((entry) => entry.templaticalBlockType === "spacer")
+      ?.status,
+  ).toBe("converted");
+});
+
+it("shows a painted parent through a transparent anchor fill", () => {
+  for (const [outer, expected] of [
+    ["background-color:#ff0000", "#ff0000"],
+    ["", "transparent"],
+  ]) {
+    const { content } = convertStripoTemplate(
+      compiled(
+        contentBody(
+          `<tr><td><span style="${outer}"><a class="es-button" style="background-color:transparent">Go</a></span></td></tr>`,
+        ),
+      ),
+    );
+    const button = flat(content.blocks).find(
+      (block) => block.type === "button",
+    );
+    expect(button?.type).toBe("button");
+    if (button?.type === "button")
+      expect(button.backgroundColor).toBe(expected);
+  }
+  const { content } = convertStripoTemplate(
+    compiled(
+      contentBody(
+        '<tr><td><span style="background-color:#0000ff"><a class="es-button" style="background-color:#ff0000">Go</a></span></td></tr>',
+      ),
+    ),
+  );
+  const button = flat(content.blocks).find((block) => block.type === "button");
+  expect(button?.type).toBe("button");
+  if (button?.type === "button") expect(button.backgroundColor).toBe("#ff0000");
+});
+
 it("keeps a transparent button fill from shorthand or the parent cell", () => {
   for (const fill of ["rgba(255,0,0,0.0004)", "rgba(0,0,0,0)"]) {
     for (const [anchorStyle, cellStyle] of [

@@ -127,6 +127,25 @@ describe("parseColor", () => {
     expect(parseColor("#123456")).toEqual({ kind: "color", value: "#123456" });
   });
 
+  it("requires three channels before a slash", () => {
+    expect(parseColor("rgb(255 0 / 0)")).toEqual({
+      kind: "invalid",
+      value: "rgb(255 0 / 0)",
+    });
+    expect(parseColor("rgb(255 0 0 / 0)")).toEqual({ kind: "transparent" });
+  });
+
+  it("requires uniform units in comma RGB syntax", () => {
+    expect(parseColor("rgb(100%, 0, 0)")).toEqual({
+      kind: "invalid",
+      value: "rgb(100%, 0, 0)",
+    });
+    expect(parseColor("rgb(100% 0 0)")).toEqual({
+      kind: "color",
+      value: "#ff0000",
+    });
+  });
+
   it("scans adversarial input in linear time", () => {
     expect(parseColor(`rgb(${"1 ".repeat(2000)}!`)).toEqual({
       kind: "invalid",

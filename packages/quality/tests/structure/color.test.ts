@@ -8,8 +8,110 @@ import {
 } from "@templatical/types";
 import { lintStructure } from "../../src";
 import { colorInvalid } from "../../src/structure/rules/color";
+import { expectLinear } from "../helpers/expectLinear";
 
 describe("structure colour rules", () => {
+  it("scans unmatched braces linearly and still exempts merge tags", () => {
+    const content = createDefaultTemplateContent();
+    const title = createTitleBlock({ color: "{{ brand.color }}" });
+    content.blocks = [title];
+    expect(colorInvalid.template!(content, {} as never)).toEqual([]);
+    title.color = "{".repeat(20_000);
+    expect(colorInvalid.template!(content, {} as never)).toEqual([
+      { blockId: title.id, params: { field: "color" } },
+    ]);
+    expectLinear((n) => {
+      const raw = "{".repeat(n);
+      return () => {
+        title.color = raw;
+        return colorInvalid.template!(content, {} as never);
+      };
+    }, 3_000);
+  });
+
+  it("identifies each button colour field", () => {
+    const content = createDefaultTemplateContent();
+    const button = createButtonBlock({
+      backgroundColor: "red",
+      textColor: "white",
+    });
+    content.blocks = [button];
+    const issues = lintStructure(content).filter(
+      (issue) =>
+        issue.ruleId === "structure.color-non-canonical" &&
+        issue.blockId === button.id,
+    );
+    expect(issues.map((issue) => issue.fix?.fieldPath)).toEqual([
+      "backgroundColor",
+      "textColor",
+    ]);
+  });
+
+  it("composes two menu item fixes from one lint pass", () => {
+    const content = createDefaultTemplateContent();
+    const menu = createMenuBlock({
+      items: [
+        {
+          id: "one",
+          text: "One",
+          url: "#",
+          openInNewTab: false,
+          bold: false,
+          underline: false,
+          color: "red",
+        },
+        {
+          id: "two",
+          text: "Two",
+          url: "#",
+          openInNewTab: false,
+          bold: false,
+          underline: false,
+          color: "blue",
+        },
+      ],
+    });
+    content.blocks = [menu];
+    const issues = lintStructure(content).filter(
+      (issue) =>
+        issue.ruleId === "structure.color-non-canonical" &&
+        issue.blockId === menu.id,
+    );
+    expect(issues.map((issue) => issue.fix?.fieldPath)).toEqual([
+      "items.0.color",
+      "items.1.color",
+    ]);
+    for (const issue of issues)
+      issue.fix!.apply({
+        updateBlock: (_id, patch) => {
+          content.blocks[0] = { ...content.blocks[0], ...patch } as never;
+        },
+        updateSettings: () => undefined,
+        removeBlock: () => undefined,
+      });
+    expect(
+      (content.blocks[0] as typeof menu).items.map((item) => item.color),
+    ).toEqual(["#ff0000", "#0000ff"]);
+  });
+
+  it("does not write a colour fix after its block is removed", () => {
+    const content = createDefaultTemplateContent();
+    const title = createTitleBlock({ color: "red" });
+    content.blocks = [title];
+    const issue = lintStructure(content).find(
+      (candidate) =>
+        candidate.ruleId === "structure.color-non-canonical" &&
+        candidate.blockId === title.id,
+    )!;
+    content.blocks = [];
+    const patches: unknown[] = [];
+    issue.fix!.apply({
+      updateBlock: (_id, patch) => patches.push(patch),
+      updateSettings: () => undefined,
+      removeBlock: () => undefined,
+    });
+    expect(patches).toEqual([]);
+  });
   it("reports unreadable, non-canonical and alpha colours and fixes canonical spelling", () => {
     const content = createDefaultTemplateContent();
     content.blocks = [

@@ -39,6 +39,8 @@ export interface LintPatchContext {
 
 export interface LintPatch {
   description: string;
+  /** Field path for distinguishing fixes from the same rule on one block. */
+  fieldPath?: string;
   /** Removal fixes change the shared tree and are omitted in language views. */
   removesBlock?: boolean;
   apply: (ctx: LintPatchContext) => void;

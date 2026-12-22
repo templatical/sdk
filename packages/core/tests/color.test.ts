@@ -3,12 +3,24 @@ import {
   createDefaultTemplateContent,
   createButtonBlock,
   createHtmlBlock,
+  createDividerBlock,
   createTitleBlock,
 } from "@templatical/types";
 import { useEditor } from "../src/editor";
 import { validateTemplate } from "../../template-tools/src/validate";
 
 describe("core colour writes", () => {
+  it("normalizes unset colour against the resulting block type", () => {
+    const title = createTitleBlock();
+    const divider = createDividerBlock();
+    const content = createDefaultTemplateContent();
+    content.blocks = [title, divider];
+    const editor = useEditor({ content });
+    editor.updateBlock(title.id, { type: "divider", color: "" } as never);
+    editor.updateBlock(divider.id, { type: "title", color: "" } as never);
+    expect((editor.state.content.blocks[0] as typeof divider).color).toBe("");
+    expect(Object.hasOwn(editor.state.content.blocks[1], "color")).toBe(false);
+  });
   it("canonicalizes block and settings colours and deletes unset fields", () => {
     const content = createDefaultTemplateContent();
     const title = createTitleBlock();

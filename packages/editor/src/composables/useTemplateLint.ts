@@ -178,6 +178,7 @@ export function useTemplateLint(
         (candidate) =>
           candidate.ruleId === issue.ruleId &&
           candidate.blockId === issue.blockId &&
+          candidate.fix?.fieldPath === issue.fix?.fieldPath &&
           candidate.fix,
       );
       if (!fresh) return;

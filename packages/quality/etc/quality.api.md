@@ -526,6 +526,7 @@ export interface LintPatch {
     apply: (ctx: LintPatchContext) => void;
     // (undocumented)
     description: string;
+    fieldPath?: string;
     removesBlock?: boolean;
 }
 

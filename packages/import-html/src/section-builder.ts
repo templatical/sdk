@@ -222,17 +222,33 @@ function buildCellButton(
     notes,
   );
 
+  const anchorFill = buttonFill(
+    aStyles["background-color"],
+    aStyles.background,
+    undefined,
+    "",
+  );
+  const cellFill = buttonFill(
+    cellStyles["background-color"],
+    cellStyles.background,
+    $cell.attr("bgcolor"),
+    "",
+  );
+  const paintedFill = [anchorFill, cellFill].find(
+    (fill) => fill && fill !== "transparent",
+  );
+  const fill =
+    paintedFill ??
+    (anchorFill === "transparent" || cellFill === "transparent"
+      ? "transparent"
+      : "#4f46e5");
   const block = createButtonBlock({
     text,
     url,
     openInNewTab: target === "_blank" || undefined,
     // The cell's `bgcolor` is the button's colour, not the section's, which
     // is why a section's background skips a button cell.
-    backgroundColor: buttonFill(
-      merged["background-color"],
-      merged.background,
-      $cell.attr("bgcolor"),
-    ),
+    backgroundColor: fill,
     textColor: parseColor(merged.color) || "#ffffff",
     borderRadius: parsePxValue(merged["border-radius"]),
     fontSize,

@@ -722,7 +722,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
   function updateBlock(blockId: string, updates: Partial<Block>): void {
     const block = findBlockById(state.content.blocks, blockId);
     if (!block) return;
-    updates = normalizeColorPatch(block.type, updates);
+    updates = normalizeColorPatch(updates.type ?? block.type, updates);
     if (!canUpdateBlock(blockId, updates)) return;
     const locale = activeLocale.value;
     if (!locale) {
