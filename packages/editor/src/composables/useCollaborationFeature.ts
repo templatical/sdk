@@ -357,8 +357,8 @@ export function useCollaborationFeature(
   const core = useCollaboration({
     provider: options.provider,
     loadTemplate: options.loadTemplate,
-    normalizeRemoteOperations: (ops, content) =>
-      normalizeRemoteOperations(ops, content, options.mergeTags),
+    normalizeRemoteOperations: (ops, content, schemaVersion) =>
+      normalizeRemoteOperations(ops, content, options.mergeTags, schemaVersion),
     normalizeMigrated: (content) =>
       normalizeContentForConfig(content, options.mergeTags),
     // The consumer's callback runs whatever happens to the notice: an

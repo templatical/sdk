@@ -2,7 +2,13 @@ import { elementIdIssues } from "./element-ids";
 import type { Block } from "./blocks";
 import type { CustomBlockDefinition } from "./custom-blocks";
 import { safeClone } from "./clone";
-import { CURRENT_SCHEMA_VERSION } from "./schema-version";
+import {
+  CURRENT_SCHEMA_VERSION,
+  migrateBlocks,
+  migrateTemplate,
+  readSchemaVersion,
+} from "./schema-version";
+import { MIGRATION_STEPS } from "./migrations";
 import { deepEqual } from "./deep-equal";
 import {
   defaultLocaleOf,
@@ -229,7 +235,8 @@ export type OperationErrorCode =
   | "precondition_failed"
   | "lock_held"
   | "locked_by_others"
-  | "invalid_operation";
+  | "invalid_operation"
+  | "schema_version_unsupported";
 
 /**
  * A refused batch. `opIndex` is the 0-based index of the operation that
@@ -270,6 +277,8 @@ export interface OperationLock {
  * locks at all, which is how an editor applies a batch the server accepted.
  */
 export interface OperationContext {
+  /** Schema version in which this batch's payloads were written. */
+  schemaVersion?: number;
   /** Unexpired locks only. */
   locks?: readonly OperationLock[];
   /** The acting session; `null` (headless) treats every lock as another's. */
@@ -299,6 +308,12 @@ export function getColumnCount(layout: unknown): number {
  * language locks; the membership and settings-layer operations ignore locks.
  * `setDefaultLocale` promotes a version to the base and checks every lock.
  *
+ * Pass the writer's `schemaVersion` in `context` when applying a received
+ * batch. Newer batches are refused. Older whole-block and whole-content
+ * payloads migrate; partial patches to fields a migration step changed are
+ * refused. Without the option, payloads are treated as current.
+ * An older document is migrated on the returned copy before the batch runs.
+ *
  * Each operation is checked in a fixed order, and the first failing check
  * decides the error:
  *
@@ -317,9 +332,19 @@ export function applyOperations(
   ops: readonly Operation[],
   context: OperationContext = {},
 ): TemplateContent {
+  const current = prepareOperationsContent(content);
+  applyOperationsInPlace(current, ops, context);
+  return current;
+}
+
+/** Copy a document into the shape operations run against. */
+export function prepareOperationsContent(
+  content: TemplateContent,
+): TemplateContent {
   const draft = safeClone(content);
-  applyOperationsInPlace(draft, ops, context);
-  return draft;
+  return readSchemaVersion(draft.schemaVersion) < CURRENT_SCHEMA_VERSION
+    ? migrateTemplate(draft).content
+    : draft;
 }
 
 /**
@@ -332,7 +357,20 @@ export function applyOperationsInPlace(
   ops: readonly Operation[],
   context: OperationContext = {},
 ): void {
+  const schemaVersion = context.schemaVersion ?? CURRENT_SCHEMA_VERSION;
+  if (
+    !Number.isInteger(schemaVersion) ||
+    schemaVersion < 0 ||
+    schemaVersion > CURRENT_SCHEMA_VERSION
+  ) {
+    fail(
+      "schema_version_unsupported",
+      0,
+      `Batch schemaVersion ${schemaVersion} is unsupported; this SDK reads up to ${CURRENT_SCHEMA_VERSION}.`,
+    );
+  }
   const engine: EngineContext = {
+    schemaVersion,
     locks: context.locks ?? [],
     session: context.session ?? null,
   };
@@ -344,6 +382,7 @@ export function applyOperationsInPlace(
 // ---------------------------------------------------------------------------
 
 interface EngineContext {
+  schemaVersion: number;
   locks: readonly OperationLock[];
   session: string | null;
 }
@@ -934,9 +973,51 @@ function applyOne(
       'Each operation must be an object with an "op".',
     );
   }
+  const steps = MIGRATION_STEPS.slice(engine.schemaVersion);
+  if (steps.length) {
+    if (
+      (op.op === "updateBlock" && op.set !== undefined) ||
+      op.op === "updateBlockLocale"
+    ) {
+      const location =
+        typeof op.blockId === "string" ? locate(content, op.blockId) : null;
+      if (
+        location &&
+        steps.some((step) =>
+          step.blockTypes.includes(String(location.block.type)),
+        )
+      ) {
+        fail(
+          "schema_version_unsupported",
+          index,
+          `An older batch cannot patch ${String(location.block.type)} block ${op.blockId}.`,
+          op.blockId as string,
+        );
+      }
+    }
+    if (
+      (op.op === "updateSettings" || op.op === "updateSettingsLocale") &&
+      steps.some((step) => step.settings)
+    ) {
+      fail(
+        "schema_version_unsupported",
+        index,
+        "An older batch cannot patch settings.",
+      );
+    }
+  }
   switch (op.op) {
     case "addBlock":
-      return addBlock(content, op, index);
+      return addBlock(
+        content,
+        engine.schemaVersion === CURRENT_SCHEMA_VERSION
+          ? op
+          : {
+              ...op,
+              block: migrateBlocks([op.block], engine.schemaVersion)[0],
+            },
+        index,
+      );
     case "moveBlock":
       return moveBlock(content, op, index, engine);
     case "deleteBlock":
@@ -946,7 +1027,39 @@ function applyOne(
     case "updateSettings":
       return updateSettings(content, op, index);
     case "setContent":
-      return setContent(content, op, index, engine);
+      if (engine.schemaVersion === CURRENT_SCHEMA_VERSION) {
+        return setContent(content, op, index, engine);
+      }
+      if (!isRecord(op.content) || !Array.isArray(op.content.blocks))
+        return setContent(content, op, index, engine);
+      {
+        const explicit = op.content.schemaVersion !== undefined;
+        const from = explicit ? op.content.schemaVersion : engine.schemaVersion;
+        if (
+          typeof from !== "number" ||
+          !Number.isInteger(from) ||
+          from < 0 ||
+          from > CURRENT_SCHEMA_VERSION
+        ) {
+          fail(
+            "schema_version_unsupported",
+            index,
+            `Content schemaVersion ${String(from)} is unsupported.`,
+          );
+        }
+        const migrated = migrateTemplate({
+          ...op.content,
+          schemaVersion: from,
+        }).content;
+        const replacement = { ...migrated } as Record<string, unknown>;
+        if (!explicit) delete replacement.schemaVersion;
+        return setContent(
+          content,
+          { ...op, content: replacement },
+          index,
+          engine,
+        );
+      }
     case "setDefaultLocale":
       return setDefaultLocale(content, op, index, engine);
     case "addLocale":

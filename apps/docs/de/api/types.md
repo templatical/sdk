@@ -861,7 +861,7 @@ unsubscribe(); // Listener entfernen
 
 ## Operationen und Zusammenarbeit
 
-`Operation`, einschließlich der Locale-Operationen, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` und `getColumnCount` beschreibt die [Operations-Referenz](/de/api/operations). Der Collaboration-Vertrag — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` und `CollaborationRemoteChange` — steht unter [Zusammenarbeit](/de/backend/collaboration). `Template` trägt `revision` und `locks` für einen Speicher, der zusammenarbeitet.
+`Operation`, einschließlich der Locale-Operationen, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` und `getColumnCount` beschreibt die [Operations-Referenz](/de/api/operations). Der Collaboration-Vertrag — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `BatchOrigin`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` und `CollaborationRemoteChange` — steht unter [Zusammenarbeit](/de/backend/collaboration). `Template` trägt `revision` und `locks` für einen Speicher, der zusammenarbeitet.
 
 ## KI
 
@@ -907,3 +907,5 @@ unsubscribe(); // Listener entfernen
 | `lock_lost` | Eine Collaboration-Sitzung kann ihre Sperre nicht mehr verlängern. |
 
 `invertOperations(content, ops)` liefert die abgesicherte Umkehrung eines Batches; es liegt in `@templatical/types` und wird von `@templatical/core` erneut exportiert.
+
+`OperationBatch` und `RevisionedBatch` verlangen `schemaVersion: number` (Version der Operationsdaten) und `origin: BatchOrigin` (`"edit" | "undo" | "redo" | "ai" | "migration"`). Ein Backend übernimmt beide Werte in Broadcasts und Catch-up-Batches.

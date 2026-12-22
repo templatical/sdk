@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import type { Operation, TemplateContent } from "@templatical/types";
-import { applyOperations } from "@templatical/types";
+import { applyOperations, migrateTemplate } from "@templatical/types";
 import { diffContent } from "../src/diff-content";
 
 interface Case {
@@ -42,7 +42,7 @@ for (const entry of cases) {
       JSON.stringify(entry.operations),
     );
     expect(applyOperations(entry.before, entry.operations)).toEqual(
-      entry.after,
+      migrateTemplate(entry.after).content,
     );
   });
 }

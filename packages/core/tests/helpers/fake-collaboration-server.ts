@@ -108,6 +108,8 @@ export class FakeCollaborationServer {
     const entry: RevisionedBatch = {
       revision: this.revision,
       batchId: `pushed-${this.revision}`,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      origin: "edit",
       actor,
       ops,
     };
@@ -126,6 +128,8 @@ export class FakeCollaborationServer {
     const entry: RevisionedBatch = {
       revision: this.revision,
       batchId: `resynced-${this.revision}`,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      origin: "edit",
       actor,
       ops,
     };
@@ -204,6 +208,7 @@ export class FakeCollaborationServer {
         }
         try {
           this.content = applyOperations(this.content, batch.ops, {
+            schemaVersion: batch.schemaVersion,
             locks: [...this.locks.values()].map((lock) => ({
               blockId: lock.blockId,
               sessionId: lock.holder.sessionId,
@@ -228,6 +233,8 @@ export class FakeCollaborationServer {
         const entry: RevisionedBatch = {
           revision: this.revision,
           batchId: batch.batchId,
+          schemaVersion: batch.schemaVersion,
+          origin: batch.origin,
           // A backend honouring `origin` (BY9) names an AI turn's batch so.
           actor: {
             type: batch.origin === "ai" ? "ai" : "user",

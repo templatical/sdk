@@ -1,19 +1,18 @@
 import type { Operation, OperationErrorCode } from "@templatical/types";
 
+export type BatchOrigin = "edit" | "undo" | "redo" | "ai" | "migration";
+
 export interface OperationBatch {
   /** A UUID the editor generates; resubmitting the same id applies it once. */
   batchId: string;
   /** The last revision the editor had confirmed when it sent the batch. */
   baseRevision: number;
+  /** Template schema version in which the operation payloads were written. */
+  schemaVersion: number;
   /** 1–100 operations, applied in order and all or nothing. */
   ops: Operation[];
-  /**
-   * `"ai"` when an AI turn produced the batch: the editor applied the
-   * operations an `AiProvider` handed it. A backend may broadcast the batch
-   * with `actor.type: "ai"` (the same user and session), and the other
-   * editors then name it "AI (for Ada)". Absent on every other batch.
-   */
-  origin?: "ai";
+  /** Why the batch was written. */
+  origin: BatchOrigin;
 }
 
 export interface CollaborationActor {
@@ -42,6 +41,8 @@ export interface CollaborationActor {
 export interface RevisionedBatch {
   revision: number;
   batchId: string;
+  schemaVersion: number;
+  origin: BatchOrigin;
   actor: CollaborationActor;
   ops: Operation[];
   createdAt?: string;

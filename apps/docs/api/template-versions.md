@@ -36,7 +36,7 @@ Stored JSON without `schemaVersion` is read as version `0`: every template and s
 | `validate`, `render`, `edit`, `strings` | `@templatical/template-tools` |
 | `createEditingSession({ content })` | `@templatical/ai-kit` |
 
-An operation's `setContent` may leave `schemaVersion` out; the document keeps its own. `applyOperations` copies an explicit `schemaVersion` as given, from `0` to `CURRENT_SCHEMA_VERSION`, without migrating the snapshot: run `migrateTemplate` on it first when it is older. The editor does that for snapshots that reach it from other sessions.
+`applyOperations` first migrates an older document (missing `schemaVersion` means 0) to the current schema and stamps it. A current-version batch copies an explicit `setContent.content.schemaVersion` without migrating that snapshot; when it is absent, `setContent` keeps the document's version. For an older batch, the engine migrates an explicit snapshot from its own content version and stamps it current. If the snapshot has no content version, the engine migrates its payload from the batch version and keeps the document's now-current version. The editor follows the same order for snapshots from other sessions.
 
 ## Upgrading stored templates
 

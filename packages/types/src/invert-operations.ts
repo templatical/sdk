@@ -4,6 +4,7 @@ import type { BlockLocaleLayer, LocalizedText } from "./localization";
 import {
   applyOperationsInPlace,
   OperationError,
+  prepareOperationsContent,
   type BlockParent,
   type Operation,
   type LocaleLayerExpect,
@@ -359,7 +360,7 @@ function invertOne(
       return {
         op: "setContent",
         content: {
-          // Only a snapshot that set the version changed it.
+          // An explicit snapshot restores the stamp of the document it ran on.
           ...(op.op === "setContent" && op.content.schemaVersion !== undefined
             ? { schemaVersion: state.schemaVersion ?? 0 }
             : {}),
@@ -373,7 +374,8 @@ function invertOne(
 /**
  * The batch that undoes `ops`, given the content they apply to. Each operation
  * is inverted against the content just before it, and the inverses run in
- * reverse order.
+ * reverse order. Older content is migrated on the working copy first, as in
+ * `applyOperations`, so inverses restore the shape the operations saw.
  *
  * Every inverse that can be guarded is: it expects what its operation left
  * behind, so an undo that a later edit by someone else has overtaken is refused
@@ -391,7 +393,7 @@ export function invertOperations(
   before: TemplateContent,
   ops: readonly Operation[],
 ): Operation[] {
-  const state = safeClone(before);
+  const state = prepareOperationsContent(before);
   const inverses: Operation[] = [];
   ops.forEach((op, index) => {
     try {

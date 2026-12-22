@@ -653,7 +653,13 @@ describe("the collaboration client sample", () => {
     const { collaboration, requests } = await mount(() => ok());
     await joinOpen(collaboration, "tpl_123", session(), handlers());
     requests.length = 0;
-    const batch = { batchId: "b", baseRevision: 4, ops: [] };
+    const batch = {
+      batchId: "b",
+      baseRevision: 4,
+      schemaVersion: 1,
+      origin: "edit",
+      ops: [],
+    };
     await collaboration.submit("tpl_123", batch);
     await collaboration.operationsAfter("tpl_123", 4);
     await collaboration.acquireLock("tpl_123", "b1", "de");
@@ -739,7 +745,13 @@ describe("the collaboration client sample", () => {
       holder,
     });
     const failure = await collaboration
-      .submit("tpl_123", { batchId: "b", baseRevision: 0, ops: [] })
+      .submit("tpl_123", {
+        batchId: "b",
+        baseRevision: 0,
+        schemaVersion: 1,
+        origin: "edit",
+        ops: [],
+      })
       .catch((error: Error) => error);
     expect(failure).toMatchObject({ message: "HTTP 502", statusCode: 502 });
   });

@@ -1,21 +1,21 @@
 import { SdkError } from "./config";
 import type { Operation, OperationErrorCode } from "./operations";
 
+/** Why a writer produced a batch. */
+export type BatchOrigin = "edit" | "undo" | "redo" | "ai" | "migration";
+
 /** A batch an editor submits. */
 export interface OperationBatch {
   /** A UUID the editor generates; resubmitting the same id applies it once. */
   batchId: string;
   /** The last revision the editor had confirmed when it sent the batch. */
   baseRevision: number;
+  /** Template schema version in which the operation payloads were written. */
+  schemaVersion: number;
   /** 1–100 operations, applied in order and all or nothing. */
   ops: Operation[];
-  /**
-   * `"ai"` when an AI turn produced the batch: the editor applied the
-   * operations an `AiProvider` handed it. A backend may broadcast the batch
-   * with `actor.type: "ai"` (the same user and session), and the other
-   * editors then name it "AI (for Ada)". Absent on every other batch.
-   */
-  origin?: "ai";
+  /** Why the batch was written. An `ai` batch may be broadcast with an AI actor. */
+  origin: BatchOrigin;
 }
 
 /** Who made a change. */
@@ -46,6 +46,8 @@ export interface CollaborationActor {
 export interface RevisionedBatch {
   revision: number;
   batchId: string;
+  schemaVersion: number;
+  origin: BatchOrigin;
   actor: CollaborationActor;
   ops: Operation[];
   createdAt?: string;

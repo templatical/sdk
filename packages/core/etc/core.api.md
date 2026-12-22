@@ -279,7 +279,7 @@ export interface UseCollaborationOptions {
     loadTemplate: (templateId: string) => Promise<Template>;
     maxUndo?: number;
     normalizeMigrated?: (content: TemplateContent) => TemplateContent;
-    normalizeRemoteOperations?: (ops: readonly Operation[], content: TemplateContent) => Operation[];
+    normalizeRemoteOperations?: (ops: readonly Operation[], content: TemplateContent, schemaVersion: number) => Operation[];
     // (undocumented)
     onError?: (error: Error) => void;
     // (undocumented)

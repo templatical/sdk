@@ -246,6 +246,8 @@ describe("Editor.vue with an agent's batch", () => {
     handlers.onBatch({
       revision: 1,
       batchId: "agent-1",
+      schemaVersion: 1,
+      origin: "edit",
       actor: AGENT,
       ops: [{ op: "addBlock", block, parent: null, after: mounted.title.id }],
     });

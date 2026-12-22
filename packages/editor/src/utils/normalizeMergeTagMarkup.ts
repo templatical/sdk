@@ -696,6 +696,7 @@ export function normalizeRemoteOperations(
   ops: readonly Operation[],
   content: TemplateContent,
   mergeTags: MergeTagsConfig | undefined,
+  schemaVersion = CURRENT_SCHEMA_VERSION,
 ): Operation[] {
   const tags = mergeTags?.tags ?? [];
   const syntax = resolveSyntax(mergeTags?.syntax);
@@ -711,10 +712,13 @@ export function normalizeRemoteOperations(
     index: number,
   ): TemplateContent => {
     try {
-      if (!("expect" in op)) return applyOperations(state, [op]);
+      if (!("expect" in op))
+        return applyOperations(state, [op], { schemaVersion });
       // The backend already checked guards against its raw representation.
       const { expect: _expect, ...unguarded } = op;
-      return applyOperations(state, [unguarded as Operation]);
+      return applyOperations(state, [unguarded as Operation], {
+        schemaVersion,
+      });
     } catch (error) {
       if (!(error instanceof OperationError)) throw error;
       throw new OperationError(error.code, index, error.message, error.blockId);
@@ -772,7 +776,12 @@ export function normalizeRemoteOperations(
     if (op.op === "addBlock") {
       if (!op.block || typeof op.block !== "object") return op;
       collectBlockTypes(op.block, added);
-      const block = normalizeBlock(op.block, tags, syntax);
+      const block = normalizeBlock(
+        op.block,
+        tags,
+        syntax,
+        schemaVersion >= CURRENT_SCHEMA_VERSION,
+      );
       if (block === op.block) return op;
       changed = true;
       return { ...op, block };
@@ -873,7 +882,11 @@ export function normalizeRemoteOperations(
         if (error instanceof TemplateSchemaVersionError) return op;
         throw error;
       }
-      const normalized = normalizeMergeTagMarkup(current, tags, syntax);
+      const normalized = normalizeMergeTagMarkup(current, tags, syntax, {
+        tableCells:
+          op.content.schemaVersion !== undefined ||
+          schemaVersion >= CURRENT_SCHEMA_VERSION,
+      });
       if (normalized === op.content) return op;
       changed = true;
       return { ...op, content: normalized };

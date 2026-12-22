@@ -15,5 +15,9 @@ export interface MigrationDocument {
 export interface MigrationStep {
   from: number;
   to: number;
+  /** Block types whose stored fields this step changes. */
+  blockTypes: readonly string[];
+  /** Whether this step changes stored settings fields. */
+  settings: boolean;
   migrate(document: MigrationDocument): void;
 }

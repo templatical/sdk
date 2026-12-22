@@ -1,0 +1,75 @@
+{
+  "name": "old document and current addBlock share current stamp",
+  "content": {
+    "schemaVersion": 0,
+    "blocks": [],
+    "settings": {}
+  },
+  "schemaVersion": 1,
+  "ops": [
+    {
+      "op": "addBlock",
+      "block": {
+        "id": "tb1",
+        "type": "table",
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "A &amp; B"
+              }
+            ]
+          }
+        ]
+      },
+      "parent": null,
+      "after": null
+    }
+  ],
+  "result": {
+    "content": {
+      "schemaVersion": 1,
+      "blocks": [
+        {
+          "id": "tb1",
+          "type": "table",
+          "rows": [
+            {
+              "id": "r1",
+              "cells": [
+                {
+                  "id": "c1",
+                  "content": "A &amp; B"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "settings": {}
+    }
+  },
+  "reloadResult": {
+    "schemaVersion": 1,
+    "blocks": [
+      {
+        "id": "tb1",
+        "type": "table",
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "A &amp; B"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {}
+  }
+}

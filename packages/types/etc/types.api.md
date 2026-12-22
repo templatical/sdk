@@ -339,6 +339,9 @@ export interface BaseBlock {
     visibility?: BlockVisibility;
 }
 
+// @public
+export type BatchOrigin = "edit" | "undo" | "redo" | "ai" | "migration";
+
 // @public (undocumented)
 export type Block = SectionBlock | TitleBlock | ParagraphBlock | ImageBlock | ButtonBlock | DividerBlock | VideoBlock | SocialIconsBlock | SpacerBlock | HtmlBlock | MenuBlock | TableBlock | CountdownBlock | CustomBlock | SlotBlock | WrapperBlock;
 
@@ -1697,12 +1700,14 @@ export interface OperationBatch {
     baseRevision: number;
     batchId: string;
     ops: Operation[];
-    origin?: "ai";
+    origin: BatchOrigin;
+    schemaVersion: number;
 }
 
 // @public
 export interface OperationContext {
     locks?: readonly OperationLock[];
+    schemaVersion?: number;
     session?: string | null;
 }
 
@@ -1718,7 +1723,7 @@ export class OperationError extends Error {
 }
 
 // @public
-export type OperationErrorCode = "block_exists" | "block_missing" | "anchor_missing" | "precondition_failed" | "lock_held" | "locked_by_others" | "invalid_operation";
+export type OperationErrorCode = "block_exists" | "block_missing" | "anchor_missing" | "precondition_failed" | "lock_held" | "locked_by_others" | "invalid_operation" | "schema_version_unsupported";
 
 // @public
 export interface OperationLock {
@@ -1846,7 +1851,11 @@ export interface RevisionedBatch {
     // (undocumented)
     ops: Operation[];
     // (undocumented)
+    origin: BatchOrigin;
+    // (undocumented)
     revision: number;
+    // (undocumented)
+    schemaVersion: number;
 }
 
 // @public

@@ -7,6 +7,7 @@ import {
   applyOperationsInPlace,
   invertOperations,
   getColumnCount,
+  migrateTemplate,
   OperationError,
   type Block,
   type Operation,
@@ -21,6 +22,8 @@ interface Fixture {
   content: TemplateContent;
   locks?: OperationLock[];
   session?: string;
+  schemaVersion?: number;
+  reloadResult?: TemplateContent;
   ops: Operation[];
   result:
     | { content: TemplateContent }
@@ -94,6 +97,7 @@ describe("operation fixtures", () => {
       "lock_held",
       "locked_by_others",
       "precondition_failed",
+      "schema_version_unsupported",
     ]);
   });
 
@@ -124,12 +128,19 @@ describe("operation fixtures", () => {
     const context = {
       locks: fixture.locks ?? [],
       session: fixture.session ?? null,
+      ...(fixture.schemaVersion !== undefined
+        ? { schemaVersion: fixture.schemaVersion }
+        : {}),
     };
 
     if ("content" in fixture.result) {
-      expect(applyOperations(fixture.content, fixture.ops, context)).toEqual(
-        fixture.result.content,
-      );
+      const applied = applyOperations(fixture.content, fixture.ops, context);
+      expect(applied).toEqual(fixture.result.content);
+      if (fixture.reloadResult) {
+        const once = migrateTemplate(applied).content;
+        expect(once).toEqual(fixture.reloadResult);
+        expect(migrateTemplate(once).content).toEqual(once);
+      }
       if (file.startsWith("locale-default")) {
         const after = applyOperations(fixture.content, fixture.ops, context);
         expect(
@@ -138,7 +149,7 @@ describe("operation fixtures", () => {
             invertOperations(fixture.content, fixture.ops),
             context,
           ),
-        ).toEqual(fixture.content);
+        ).toEqual(migrateTemplate(fixture.content).content);
       }
     } else {
       let thrown: unknown = null;
@@ -161,6 +172,96 @@ describe("operation fixtures", () => {
     }
     // All or nothing, on success and failure alike: the input never changes.
     expect(JSON.stringify(fixture.content)).toBe(before);
+  });
+});
+
+describe("versioned operation batches", () => {
+  const content = {
+    schemaVersion: 1,
+    blocks: [{ id: "p1", type: "paragraph", content: "before" }],
+    settings: {},
+  } as TemplateContent;
+
+  it("refuses a newer batch without changing the document", () => {
+    const ops: Operation[] = [
+      { op: "updateBlock", blockId: "p1", set: { content: "after" } },
+    ];
+    expect(() =>
+      applyOperations(content, ops, { schemaVersion: 2 }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "schema_version_unsupported",
+        opIndex: 0,
+      }),
+    );
+    expect(content.blocks[0]).toMatchObject({ content: "before" });
+  });
+
+  it("migrates an older versionless setContent payload and keeps the document version", () => {
+    const before = { ...content, blocks: [] } as TemplateContent;
+    const after = applyOperations(
+      before,
+      [
+        {
+          op: "setContent",
+          content: {
+            blocks: [
+              {
+                id: "tb1",
+                type: "table",
+                rows: [{ id: "r1", cells: [{ id: "c1", content: "A & B" }] }],
+              },
+            ] as never,
+            settings: {},
+          },
+        },
+      ],
+      { schemaVersion: 0 },
+    );
+    expect(after.schemaVersion).toBe(1);
+    expect(after.blocks[0]).toMatchObject({
+      rows: [{ cells: [{ content: "A &amp; B" }] }],
+    });
+    expect(before.blocks).toEqual([]);
+  });
+
+  it("refuses an older locale patch on a table but accepts an untouched settings patch", () => {
+    const table = {
+      ...content,
+      blocks: [{ id: "tb1", type: "table", rows: [] }],
+    } as TemplateContent;
+    expect(() =>
+      applyOperations(
+        table,
+        [
+          {
+            op: "updateBlockLocale",
+            blockId: "tb1",
+            locale: "de",
+            hidden: true,
+          },
+        ],
+        { schemaVersion: 0 },
+      ),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "schema_version_unsupported",
+        opIndex: 0,
+        blockId: "tb1",
+      }),
+    );
+    expect(
+      applyOperations(
+        table,
+        [
+          {
+            op: "updateSettings",
+            set: { width: 640 },
+          },
+        ],
+        { schemaVersion: 0 },
+      ).settings.width,
+    ).toBe(640);
   });
 });
 
@@ -711,6 +812,7 @@ describe("applyOperations section layouts", () => {
 describe("locale operation validation and ordering", () => {
   const base = (): TemplateContent =>
     ({
+      schemaVersion: 1,
       blocks: [
         { id: "t1", type: "title", content: "Hi", styles: { padding: 0 } },
       ],
@@ -1021,6 +1123,7 @@ describe("removeLocale guards for a block named settings", () => {
         settings: { set: { direction: "rtl" } },
       }),
     ).toEqual({
+      schemaVersion: 1,
       blocks: [{ id: "settings", type: "title", content: "Hi" }],
       settings: { width: 600, locale: "en" },
     });
@@ -1074,6 +1177,7 @@ describe("locale unset path safety", () => {
       { op: "updateSettingsLocale", locale: "de", unset: ["deleted.color"] },
     ]);
     expect(result).toEqual({
+      schemaVersion: 1,
       blocks: [{ id: "t1", type: "title", content: "Hi" }],
       settings: { width: 600, locale: "en", locales: ["de"] },
     });
