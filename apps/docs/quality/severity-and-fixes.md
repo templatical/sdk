@@ -38,6 +38,7 @@ interface LintPatch {
 }
 
 interface LintPatchContext {
+  getBlock: (blockId: string) => Block | undefined;
   updateBlock: (blockId: string, patch: Partial<Block>) => void;
   updateSettings: (patch: Partial<TemplateSettings>) => void;
   removeBlock: (blockId: string) => void;
@@ -55,6 +56,7 @@ const fixable = lintTemplate(content).filter((i) => i.fix);
 
 for (const issue of fixable) {
   issue.fix!.apply({
+    getBlock: (id) => findBlockInTree(content, id),
     updateBlock: (id, patch) => mutateBlock(content, id, patch),
     updateSettings: (patch) => Object.assign(content.settings, patch),
     removeBlock: (id) => removeBlockFromTree(content, id),

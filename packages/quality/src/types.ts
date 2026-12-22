@@ -32,6 +32,7 @@ export interface ClientSupport {
 }
 
 export interface LintPatchContext {
+  getBlock: (blockId: string) => Block | undefined;
   updateBlock: (blockId: string, patch: Partial<Block>) => void;
   updateSettings: (patch: Partial<TemplateSettings>) => void;
   removeBlock: (blockId: string) => void;

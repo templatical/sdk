@@ -425,8 +425,15 @@ export function spacerFrom(
   const border = lineBorder($el, $spacer, $);
   if (!border) {
     const undrawnWidth = undrawnBorderWidth($el, $spacer, $);
+    const padding = dividerPadding($el, $spacer);
+    const innerOwnsPadding =
+      declaresPadding($spacer) &&
+      ($el[0] === $spacer[0] || !declaresPadding($el));
+    const outerHeight = innerOwnsPadding ? 0 : padding.top + padding.bottom;
     const height =
-      spacerHeight($spacer, undrawnWidth > 0 ? 0 : 24) + undrawnWidth;
+      spacerHeight($spacer, undrawnWidth > 0 ? 0 : 24) +
+      outerHeight +
+      undrawnWidth;
     pushEntry(ctx, sourceTag, "spacer", "converted");
     return createSpacerBlock({ height });
   }

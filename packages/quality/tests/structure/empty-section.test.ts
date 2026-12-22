@@ -85,6 +85,7 @@ describe("structure.empty-section", () => {
     const removed: string[] = [];
     issue?.fix?.apply({
       updateBlock: () => {},
+      getBlock: (id) => (section.id === id ? section : undefined),
       updateSettings: () => {},
       removeBlock: (id: string) => removed.push(id),
     });

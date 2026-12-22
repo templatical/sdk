@@ -1,6 +1,8 @@
 ---
 "@templatical/types": major
 "@templatical/core": major
+"@templatical/editor": major
+"@templatical/ai-kit": major
 "@templatical/quality": major
 "@templatical/import-beefree": major
 "@templatical/import-unlayer": major
@@ -18,5 +20,6 @@ Breaking changes:
 - Core editor updates omit an unset optional colour field and store an unset required colour as `""`; treat both as unset and use `"transparent"` to override inheritance.
 - Importers store recognized colours in canonical form: for example, `red` becomes `#ff0000`, `chartreuse` becomes `#7fff00`, and uppercase hex becomes lowercase. The MJML importer now retains partial alpha as `rgba()`. Update comparisons against imported colour strings.
 - Easy Email Pro preserves an explicit alpha-zero button fill or divider colour as `"transparent"` instead of using a factory colour. Treat it as transparent in imported templates.
-- Importers treat an alpha that rounds to zero at three decimals as transparent. Button fills store `"transparent"`; dividers do not draw. Account for this when comparing imported blocks or reports.
+- Importers treat an alpha that rounds to zero at three decimals as transparent. Button fills store `"transparent"`. An undrawn divider (alpha that rounds to 0, a `none` or `hidden` style, or zero width) now imports as a `SpacerBlock` whose height is its vertical padding plus any transparent border width, reported `converted`; at 0px it produces no block and is `skipped`. Callers match on `SpacerBlock`, not `DividerBlock`.
 - Quality checks `rgb()` and named colours for contrast and adds `structure.color-invalid`, `structure.color-non-canonical`, and `structure.color-alpha`. Review lint severities and apply the canonical spelling fix where appropriate.
+- `LintPatchContext` gains a required `getBlock`; callers that apply fixes themselves supply it by returning the block with that id from their current content.

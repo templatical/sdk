@@ -58,9 +58,7 @@ describe("a11y.text-all-caps", () => {
 
   it("does not fire for Arabic — the script has no case", () => {
     expect(
-      lint(
-        "<p>مرحبًا نتشرف بدعوتك لحضور الحدث أكّد حضورك بالزر أدناه اليوم</p>",
-      ),
+      lint("<p>مرحبًا نتشرف بدعوتك لحضور الحدث أكّد حضورك بالزر أدناه اليوم</p>"),
     ).toEqual([]);
   });
 
@@ -101,6 +99,7 @@ describe("a11y.text-justified", () => {
       updateBlock: (_id, patch) => {
         patched = (patch as { content: string }).content;
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
       removeBlock: () => {},
     });

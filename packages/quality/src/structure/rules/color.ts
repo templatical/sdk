@@ -68,11 +68,7 @@ function setAt(value: unknown, parts: string[], replacement: string): unknown {
   return copy;
 }
 
-function canonicalFix(
-  field: ColorField,
-  canonical: string,
-  content: TemplateContent,
-): RuleHit["fix"] {
+function canonicalFix(field: ColorField, canonical: string): RuleHit["fix"] {
   return {
     description: `Store ${field.path} as ${canonical}`,
     fieldPath: field.path,
@@ -81,10 +77,7 @@ function canonicalFix(
         ctx.updateSettings({ [field.path]: canonical });
         return;
       }
-      let current: Block | undefined;
-      walkBlocks(content, (block) => {
-        if (block.id === field.block!.id) current = block;
-      });
+      const current = ctx.getBlock(field.block.id);
       if (!current) return;
       const [root, ...rest] = field.path.split(".");
       const replacement = rest.length
@@ -131,7 +124,7 @@ function colourHits(
             ? "transparent"
             : null;
       if (canonical === null || field.value === canonical) return [];
-      return [{ ...base, fix: canonicalFix(field, canonical, content) }];
+      return [{ ...base, fix: canonicalFix(field, canonical) }];
     }
     return parsed.kind === "color" && parsed.value.startsWith("rgba(")
       ? [base]

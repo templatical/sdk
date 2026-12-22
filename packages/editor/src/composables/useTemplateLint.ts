@@ -9,6 +9,7 @@ import type {
   TemplateContent,
   TemplateSettings,
 } from "@templatical/types";
+import { isSection, isWrapper } from "@templatical/types";
 // Type-only import — runtime is dynamically loaded.
 import type {
   LintIssue,
@@ -167,9 +168,7 @@ export function useTemplateLint(
 
   function applyFix(issue: LintIssue): void {
     if (!issue.fix) return;
-    // A fix rewrites fields from the content it was linted against, so an
-    // issue from before the last edit would write that edit back. Relint the
-    // current content and apply the same rule's fix on the same block, if it
+    // Relint the current content and apply the same rule's fix on the same block, if it
     // still applies. Always: an edit made in the same task as this call has
     // not reached the version counters yet.
     if (loaded.value) {
@@ -185,6 +184,16 @@ export function useTemplateLint(
       issue = fresh;
     }
     issue.fix!.apply({
+      getBlock: (blockId) => {
+        const pending = [...opts.content.value.blocks];
+        while (pending.length > 0) {
+          const block = pending.pop()!;
+          if (block.id === blockId) return block;
+          if (isSection(block)) pending.push(...block.children.flat());
+          else if (isWrapper(block)) pending.push(...block.children);
+        }
+        return undefined;
+      },
       updateBlock: opts.updateBlock,
       updateSettings: opts.updateSettings,
       removeBlock: (blockId) => {

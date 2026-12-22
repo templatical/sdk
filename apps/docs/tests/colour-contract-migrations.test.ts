@@ -24,17 +24,30 @@ describe("colour contract migration guidance", () => {
     });
   }
 
-  for (const importer of ["chamaileon", "easy-email-pro", "mjml", "topol"]) {
-    it(`documents undrawn ${importer} dividers in both languages`, () => {
-      for (const prefix of ["", "de/"]) {
+  for (const [importer, source] of [
+    ["chamaileon", "divider"],
+    ["easy-email-pro", "standard-divider"],
+    ["mjml", "mj-divider"],
+    ["topol", "mj-divider"],
+  ]) {
+    for (const [prefix, language] of [
+      ["", "English"],
+      ["de/", "German"],
+    ]) {
+      it(`documents undrawn ${importer} divider outcomes in ${language}`, () => {
         const guide = read(
           `apps/docs/${prefix}guide/migration-from-${importer}.md`,
         );
-        expect(guide).toContain("`SpacerBlock`");
-        expect(guide).toContain("0px");
-        expect(guide).toContain("`skipped`");
-      }
-    });
+        const row = guide
+          .split("\n")
+          .find((line) => line.startsWith(`| \`${source}\` |`));
+        expect(row).toBeDefined();
+        expect(row).toContain("`SpacerBlock`");
+        expect(row).toContain("`converted`");
+        expect(row).toContain("0px");
+        expect(row).toContain("`skipped`");
+      });
+    }
   }
   for (const importer of ["beefree", "unlayer", "stripo", "html"]) {
     it(`describes alpha rounding for ${importer} in both languages`, () => {

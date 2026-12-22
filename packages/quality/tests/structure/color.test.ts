@@ -81,16 +81,21 @@ describe("structure colour rules", () => {
       "items.0.color",
       "items.1.color",
     ]);
+    const callerContent = structuredClone(content);
     for (const issue of issues)
       issue.fix!.apply({
         updateBlock: (_id, patch) => {
-          content.blocks[0] = { ...content.blocks[0], ...patch } as never;
+          callerContent.blocks[0] = {
+            ...callerContent.blocks[0],
+            ...patch,
+          } as never;
         },
+        getBlock: (id) => callerContent.blocks.find((block) => block.id === id),
         updateSettings: () => undefined,
         removeBlock: () => undefined,
       });
     expect(
-      (content.blocks[0] as typeof menu).items.map((item) => item.color),
+      (callerContent.blocks[0] as typeof menu).items.map((item) => item.color),
     ).toEqual(["#ff0000", "#0000ff"]);
   });
 
@@ -107,6 +112,7 @@ describe("structure colour rules", () => {
     const patches: unknown[] = [];
     issue.fix!.apply({
       updateBlock: (_id, patch) => patches.push(patch),
+      getBlock: (id) => content.blocks.find((block) => block.id === id),
       updateSettings: () => undefined,
       removeBlock: () => undefined,
     });
@@ -131,6 +137,7 @@ describe("structure colour rules", () => {
     const patches: unknown[] = [];
     issues[1].fix?.apply({
       updateBlock: (_id, patch) => patches.push(patch),
+      getBlock: (id) => content.blocks.find((block) => block.id === id),
       updateSettings: () => undefined,
       removeBlock: () => undefined,
     });
@@ -174,6 +181,7 @@ describe("structure colour rules", () => {
     for (const issue of issues)
       issue.fix?.apply({
         updateBlock: (id, patch) => patches.push([id, patch]),
+        getBlock: (id) => content.blocks.find((block) => block.id === id),
         updateSettings: (patch) => patches.push([null, patch]),
         removeBlock: () => undefined,
       });

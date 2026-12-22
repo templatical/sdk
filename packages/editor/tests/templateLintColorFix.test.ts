@@ -4,8 +4,12 @@ import { ref } from "vue";
 import {
   createButtonBlock,
   createDefaultTemplateContent,
+  createSectionBlock,
+  createTitleBlock,
+  createWrapperBlock,
   type ButtonBlock,
 } from "@templatical/types";
+import { lintStructure } from "@templatical/quality";
 import { useTemplateLint } from "../src/composables/useTemplateLint";
 
 describe("colour lint fixes", () => {
@@ -49,6 +53,38 @@ describe("colour lint fixes", () => {
       "red",
     );
     expect((content.value.blocks[0] as ButtonBlock).textColor).toBe("#ffffff");
+    lint.destroy();
+  });
+
+  it("reads a nested block from current content and ignores a removed block", () => {
+    const title = createTitleBlock({ color: "red" });
+    const section = createSectionBlock({ children: [[title]] });
+    const wrapper = createWrapperBlock({
+      children: [section, createTitleBlock({ color: "#000000" })],
+    });
+    const content = ref(createDefaultTemplateContent());
+    content.value.blocks = [wrapper];
+    const issue = lintStructure(content.value).find(
+      (candidate) =>
+        candidate.ruleId === "structure.color-non-canonical" &&
+        candidate.blockId === title.id,
+    )!;
+    const updates: string[] = [];
+    const lint = useTemplateLint({
+      content,
+      options: { disabled: true },
+      updateBlock: (_id, patch) => {
+        title.color = patch.color as string;
+        updates.push(title.color);
+      },
+      updateSettings: () => undefined,
+      removeBlock: () => undefined,
+    });
+    lint.applyFix(issue);
+    expect(title.color).toBe("#ff0000");
+    section.children = [[]];
+    lint.applyFix(issue);
+    expect(updates).toEqual(["#ff0000"]);
     lint.destroy();
   });
 });

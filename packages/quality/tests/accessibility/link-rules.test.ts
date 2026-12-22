@@ -151,6 +151,7 @@ describe("a11y.link-target-blank-no-rel", () => {
       updateBlock: (id, patch) => {
         if (id === block.id) patched = patch;
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
     expect(patched).not.toBeNull();
@@ -171,6 +172,7 @@ describe("a11y.link-target-blank-no-rel", () => {
       updateBlock: (id, patch) => {
         if (id === block.id) patched = patch as { content: string };
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
     expect(patched!.content).toContain('rel="external noopener"');
@@ -188,6 +190,7 @@ describe("a11y.link-target-blank-no-rel", () => {
       updateBlock: (id, patch) => {
         if (id === block.id) patched = patch as { content: string };
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
     const matches = patched!.content.match(/\brel\s*=/gi) ?? [];
@@ -211,6 +214,7 @@ describe("a11y.link-target-blank-no-rel", () => {
       updateBlock: (id, patch) => {
         if (id === block.id) patched = patch as { content: string };
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
     // data-x value preserved verbatim.
@@ -232,6 +236,7 @@ describe("a11y.link-target-blank-no-rel", () => {
       updateBlock: (id, patch) => {
         if (id === block.id) patched = patch as { content: string };
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
     expect(patched).not.toBeNull();
@@ -249,6 +254,7 @@ describe("a11y.link-target-blank-no-rel", () => {
       updateBlock: (id, patch) => {
         if (id === block.id) patched = patch as { content: string };
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
     const content = patched?.content;
