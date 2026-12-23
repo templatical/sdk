@@ -62,8 +62,10 @@ Unknown or partially-supported modules are flagged in `result.report` so you can
 
 - `convertBeeFreeTemplate(template)` — `template` is a Beefree JSON object or JSON text. Returns `{ content, report, customFonts }`. Text that is not JSON throws `SdkError` with code `invalid_source`.
 
-Types (defined in `@templatical/types` and re-exported here):
-- `BeeFreeTemplate` — input shape (see source for full structure)
+Types:
+- `BeeFreeTemplate` — input shape, defined in this package (see source for full structure)
+
+Defined in `@templatical/types` and re-exported here:
 - `ImportResult` — `{ content: TemplateContent, report: ImportReport, customFonts: CustomFont[] }`
 - `ImportReport` — `{ entries: ImportReportEntry[], warnings: string[], summary: { total, converted, approximated, htmlFallback, skipped } }`
 - `ImportReportEntry` — `{ sourceType, blockType, status, note? }`

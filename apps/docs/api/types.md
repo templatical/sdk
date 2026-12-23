@@ -881,7 +881,7 @@ unsubscribe(); // Remove listener
 | --- | --- |
 | `ConversionStatus` | `"converted" \| "approximated" \| "html-fallback" \| "skipped"` |
 | `ImportReportEntry` | `{ sourceType: string; blockType: string \| null; status: ConversionStatus; note?: string }` |
-| `ImportReport` | `{ entries: ImportReportEntry[]; warnings: string[]; summary: { total, converted, approximated, htmlFallback, skipped } }` |
+| `ImportReport` | `{ entries: ImportReportEntry[]; warnings: string[]; summary: { total: number; converted: number; approximated: number; htmlFallback: number; skipped: number } }` |
 | `ImportResult` | `{ content: TemplateContent; report: ImportReport; customFonts: CustomFont[] }` |
 
 `sourceType` is the source module, content type or tag. `blockType` is the block produced, or `null` when the item was skipped. `customFonts` is required. It is `[]` when the source names no web fonts. `convertBeeFreeTemplate` and `convertUnlayerTemplate` accept a JSON object or JSON text. Text that is not JSON throws `SdkError` with code `invalid_source`.
