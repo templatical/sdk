@@ -1171,6 +1171,20 @@ describe("menu inference", () => {
     expect((result.block as MenuBlock).items[0].color).toBe(color);
   });
 
+  it("reports an item colour it can't read as approximated", () => {
+    const { result } = convert(
+      '<div style="mso-line-height-alt:21px"><a href="/" style="color:#ff0000;color:hsl(120,100%,50%)">Home</a></div>',
+    );
+
+    expect((result.block as MenuBlock).items[0].color).toBe("#ff0000");
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "menu",
+      status: "approximated",
+      note: "A menu link colour could not be read; the last readable colour was kept.",
+    });
+  });
+
   it("unwraps a Word menu wrapper with one anchor", () => {
     const { result } = convert(
       '<div style="mso-line-height-alt:21px"><a href="/">Home</a></div>',
@@ -1984,6 +1998,12 @@ describe("inherited anchor scan", () => {
     ['<span style="color:#ff0000;color:bogus">', "span"],
     ['<span style="color:hsl(120,100%,50%)">', "span"],
     ['<font color="#ff0000" style="color:hsl(120,100%,50%)">', "font"],
+    // A translucent colour reads as opaque, so it matches no anchor colour.
+    ['<span style="color:rgba(255,0,0,0.5)">', "span"],
+    [
+      '<span style="color:rgba(255,0,0,0.5)"><span style="color:#00aa00;color:inherit">',
+      "span></span",
+    ],
   ])(
     "keeps anchor colours under an enclosing colour it can't read: %s",
     (opener, tag) => {
