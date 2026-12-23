@@ -458,8 +458,8 @@ describe("mj-navbar", () => {
     ]);
     expect(block.items[0].color).toBe("#112233");
     expect(result.entry).toEqual({
-      sourceTag: "mj-navbar",
-      templaticalBlockType: "menu",
+      sourceType: "mj-navbar",
+      blockType: "menu",
       status: "converted",
     });
   });
@@ -593,8 +593,8 @@ describe("mj-table", () => {
       ["Mug", "2"],
     ]);
     expect(result.entry).toEqual({
-      sourceTag: "mj-table",
-      templaticalBlockType: "table",
+      sourceType: "mj-table",
+      blockType: "table",
       status: "converted",
     });
   });

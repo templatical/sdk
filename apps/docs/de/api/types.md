@@ -873,6 +873,19 @@ unsubscribe(); // Listener entfernen
 
 `AiProvider`, `AiConversationProvider`, die KI-Anfragen, Handler, Ergebnisse, `AiChatMessage` und `AiMergeTags` bilden den MIT-Provider-Vertrag in `@templatical/types`. [KI](/de/backend/ai#der-vertrag) beschreibt den Vertrag; die [KI-API-Referenz](/de/api/ai-kit) beschreibt HTTP-Client, Server-Kit und Protokoll.
 
+## Import-Berichte
+
+`ConversionStatus`, `ImportReportEntry`, `ImportReport` und `ImportResult` leben in `@templatical/types`. Jedes `@templatical/import-*`-Paket re-exportiert sie.
+
+| Typ | Form |
+| --- | --- |
+| `ConversionStatus` | `"converted" \| "approximated" \| "html-fallback" \| "skipped"` |
+| `ImportReportEntry` | `{ sourceType: string; blockType: string \| null; status: ConversionStatus; note?: string }` |
+| `ImportReport` | `{ entries: ImportReportEntry[]; warnings: string[]; summary: { total, converted, approximated, htmlFallback, skipped } }` |
+| `ImportResult` | `{ content: TemplateContent; report: ImportReport; customFonts: CustomFont[] }` |
+
+`sourceType` ist das Quellmodul, der Inhaltstyp oder das Tag. `blockType` ist der erzeugte Block, oder `null`, wenn der Eintrag übersprungen wurde. `customFonts` ist erforderlich. Es ist `[]`, wenn die Quelle keine Webfonts nennt. `convertBeeFreeTemplate` und `convertUnlayerTemplate` akzeptieren ein JSON-Objekt oder JSON-Text. Text, der kein JSON ist, wirft `SdkError` mit dem Code `invalid_source`.
+
 ## SDK-Fehler
 
 `new SdkError(message: string, options?: SdkErrorOptions)` ist aus `@templatical/types` und als Wert aus `@templatical/editor` verfügbar. `SdkErrorOptions` ist `{ code?: SdkErrorCode; statusCode?: number; details?: Readonly<Record<string, unknown>>; cause?: unknown }`. `code`, `statusCode` und nicht leere `details` sind öffentliche Felder; `cause` steht in `error.cause`. Leere `details` entfallen. `SdkErrorCode` akzeptiert auch Provider-eigene Strings.

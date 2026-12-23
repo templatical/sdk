@@ -489,7 +489,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
       ["Home", "/"],
     ]);
     expect(
-      report.entries.find(({ sourceTag }) => sourceTag === "mj-text")?.status,
+      report.entries.find(({ sourceType }) => sourceType === "mj-text")?.status,
     ).toBe("converted");
   });
 
@@ -541,7 +541,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
       ["contact", "/contact"],
     ]);
     expect(
-      report.entries.find(({ sourceTag }) => sourceTag === "mj-text")?.status,
+      report.entries.find(({ sourceType }) => sourceType === "mj-text")?.status,
     ).toBe("converted");
   });
 
@@ -728,7 +728,9 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
       )
       .find((block) => block.type === "button");
     expect(button).toMatchObject({ type: "button", width: "40%" });
-    const entry = report.entries.find((item) => item.sourceTag === "mj-button");
+    const entry = report.entries.find(
+      (item) => item.sourceType === "mj-button",
+    );
     expect(entry).toMatchObject({ status: "converted" });
     expect(entry?.note).toBeUndefined();
     expect(JSON.stringify(report)).not.toContain("tpl-button-full");
@@ -808,7 +810,8 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
       expect(button.type).toBe("button");
       expect((button as ReturnType<typeof createButtonBlock>).text).toBe(text);
       expect(
-        report.entries.find((entry) => entry.sourceTag === "mj-button")?.status,
+        report.entries.find((entry) => entry.sourceType === "mj-button")
+          ?.status,
       ).toBe("converted");
     },
   );
@@ -843,7 +846,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
         ...(stackOnMobile === false ? { stackOnMobile: false } : {}),
       });
       const entry = report.entries.find(
-        (item) => item.sourceTag === "mj-section",
+        (item) => item.sourceType === "mj-section",
       );
       expect(entry).toMatchObject({ status: "converted" });
       expect(entry?.note).toBeUndefined();
@@ -860,7 +863,9 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
         (block): block is SectionBlock => block.type === "section",
       );
     const sectionEntries = (result: ReturnType<typeof convertMjmlTemplate>) =>
-      result.report.entries.filter((entry) => entry.sourceTag === "mj-section");
+      result.report.entries.filter(
+        (entry) => entry.sourceType === "mj-section",
+      );
 
     const imported = convertMjmlTemplate(mjml);
     const sections = sectionsOf(imported.content);

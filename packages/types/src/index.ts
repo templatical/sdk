@@ -261,6 +261,14 @@ export {
 } from "./localization";
 export { createDefaultTemplateContent } from "./template";
 
+// Import reports (one contract for every @templatical/import-* package)
+export type {
+  ConversionStatus,
+  ImportReport,
+  ImportReportEntry,
+  ImportResult,
+} from "./import-report";
+
 export {
   CURRENT_SCHEMA_VERSION,
   TemplateSchemaVersionError,

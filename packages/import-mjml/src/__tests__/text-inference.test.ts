@@ -70,8 +70,8 @@ describe("title inference", () => {
     expect(block.level).toBe(3);
     expect(block.content).toBe("Big news");
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: "converted",
     });
   });
@@ -101,13 +101,13 @@ describe("title inference", () => {
     ]);
     expect(results.map((item) => item.entry)).toEqual([
       {
-        sourceTag: "mj-text",
-        templaticalBlockType: "title",
+        sourceType: "mj-text",
+        blockType: "title",
         status: "converted",
       },
       {
-        sourceTag: "mj-text",
-        templaticalBlockType: "title",
+        sourceType: "mj-text",
+        blockType: "title",
         status: "converted",
       },
     ]);
@@ -131,13 +131,13 @@ describe("title inference", () => {
     });
     expect(results.map((item) => item.entry)).toEqual([
       {
-        sourceTag: "mj-text",
-        templaticalBlockType: "title",
+        sourceType: "mj-text",
+        blockType: "title",
         status: "converted",
       },
       {
-        sourceTag: "mj-text",
-        templaticalBlockType: "paragraph",
+        sourceType: "mj-text",
+        blockType: "paragraph",
         status: "converted",
       },
     ]);
@@ -157,8 +157,8 @@ describe("title inference", () => {
       fontFamily: "Georgia",
     });
     expect(results[0]!.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: "converted",
     });
     expect(results[1]!.block).toMatchObject({
@@ -175,8 +175,8 @@ describe("title inference", () => {
 
     expect((results[0]!.block as TitleBlock).color).toBe("#ff0000");
     expect(results[0]!.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: "approximated",
       note: "Heading styles background-color, margin cannot be represented by a title.",
     });
@@ -187,8 +187,8 @@ describe("title inference", () => {
       convert(`<h2 style="color:${color}">Offer</h2>Details`).results[0]!.entry;
 
     expect(status("rgba(255,0,0,0)")).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: "approximated",
       note: "Heading styles color cannot be represented by a title.",
     });
@@ -302,8 +302,8 @@ describe("title inference", () => {
     expect(block.level).toBe(2);
     expect(block.content).toBe("Offer");
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: "converted",
     });
   });
@@ -385,8 +385,8 @@ describe("title inference", () => {
     expect("fontFamily" in block).toBe(false);
     expect(block.content).toBe("Sale");
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: "converted",
     });
   });
@@ -442,8 +442,8 @@ describe("title inference", () => {
 
     expect(block.color).toBe("#ff3549");
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: "converted",
     });
   });
@@ -459,8 +459,8 @@ describe("title inference", () => {
     expect("fontFamily" in block).toBe(false);
     expect(block.content).toBe("T");
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: "converted",
     });
   });
@@ -471,8 +471,8 @@ describe("title inference", () => {
       'font-size="24px"',
     );
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: "approximated",
       note: "Heading styles font-size cannot be represented by a title.",
     });
@@ -601,8 +601,8 @@ describe("title inference", () => {
     expect(block.color).toBe("#202224");
     expect("fontFamily" in block).toBe(false);
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: "converted",
     });
   });
@@ -618,8 +618,8 @@ describe("title inference", () => {
     expect(block.fontFamily).toBe("Arial");
     expect("color" in block).toBe(false);
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: "converted",
     });
   });
@@ -747,8 +747,8 @@ describe("table inference", () => {
       content: '<p><span style="font-size: 12px;">Prices</span></p>',
     });
     expect(results[1]!.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "paragraph",
+      sourceType: "mj-text",
+      blockType: "paragraph",
       status: "approximated",
       note: "Caption styles background-color cannot be represented by a paragraph.",
     });
@@ -775,8 +775,8 @@ describe("table inference", () => {
     );
 
     expect(results[1]!.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "table",
+      sourceType: "mj-text",
+      blockType: "table",
       status: "approximated",
       note: "Table styles background-color, color cannot be represented by a table block.",
     });
@@ -788,8 +788,8 @@ describe("table inference", () => {
     );
     expect(results[1]!.block).toMatchObject({ type: "table", fontSize: 14 });
     expect(results[1]!.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "table",
+      sourceType: "mj-text",
+      blockType: "table",
       status: "approximated",
       note: "Table font-size 13.5px rounded to 14px.",
     });
@@ -805,8 +805,8 @@ describe("table inference", () => {
       color: "#123456",
     });
     expect(results[1]!.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "table",
+      sourceType: "mj-text",
+      blockType: "table",
       status: "converted",
     });
   });
@@ -824,8 +824,8 @@ describe("table inference", () => {
     });
     expect((results[1]!.block as TableBlock).fontFamily).toBe("Arial");
     expect(results[1]!.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "table",
+      sourceType: "mj-text",
+      blockType: "table",
       status: "approximated",
       note: "Table styles background-color cannot be represented by a table block.",
     });
@@ -842,8 +842,8 @@ describe("table inference", () => {
       textAlign: "right",
     });
     expect(results[1]!.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "table",
+      sourceType: "mj-text",
+      blockType: "table",
       status: "converted",
     });
   });
@@ -865,8 +865,8 @@ describe("table inference", () => {
       '<h2>Offer</h2><table style="font-size:12px;font-size:1cm;text-align:right;text-align:var(--align, center)"><tr><td>10</td></tr></table>',
     );
     expect(results[1]!.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "table",
+      sourceType: "mj-text",
+      blockType: "table",
       status: "approximated",
       note: "Table styles font-size, text-align cannot be represented by a table block.",
     });
@@ -1017,13 +1017,13 @@ describe("table inference", () => {
     });
     expect(results.map((item) => item.entry)).toEqual([
       {
-        sourceTag: "mj-text",
-        templaticalBlockType: "table",
+        sourceType: "mj-text",
+        blockType: "table",
         status: "converted",
       },
       {
-        sourceTag: "mj-text",
-        templaticalBlockType: "paragraph",
+        sourceType: "mj-text",
+        blockType: "paragraph",
         status: "converted",
       },
     ]);
@@ -1057,7 +1057,7 @@ describe("table inference", () => {
 
     expect(block.type).toBe("table");
     expect(block.rows[0].cells.map((cell) => cell.content)).toEqual(["A"]);
-    expect(result.entry.templaticalBlockType).toBe("table");
+    expect(result.entry.blockType).toBe("table");
   });
 
   it("reads a single table root as a table block", () => {
@@ -1071,7 +1071,7 @@ describe("table inference", () => {
     expect(block.rows).toHaveLength(2);
     expect(block.rows[0].cells.map((c) => c.content)).toEqual(["H1", "H2"]);
     expect(block.rows[1].cells.map((c) => c.content)).toEqual(["a", "b"]);
-    expect(result.entry.templaticalBlockType).toBe("table");
+    expect(result.entry.blockType).toBe("table");
   });
 
   it("reads hasHeaderRow false when the first row has no th", () => {
@@ -1119,7 +1119,7 @@ describe("menu inference", () => {
     });
     expect(result.entry).toMatchObject({
       status: "converted",
-      templaticalBlockType: "menu",
+      blockType: "menu",
     });
   });
 
@@ -1135,7 +1135,7 @@ describe("menu inference", () => {
     });
     expect(result.entry).toMatchObject({
       status: "converted",
-      templaticalBlockType: "paragraph",
+      blockType: "paragraph",
     });
   });
 
@@ -1150,7 +1150,7 @@ describe("menu inference", () => {
     });
     expect(result.entry).toMatchObject({
       status: "converted",
-      templaticalBlockType: "paragraph",
+      blockType: "paragraph",
     });
   });
 
@@ -1162,8 +1162,8 @@ describe("menu inference", () => {
     expect(result.block?.type).toBe("paragraph");
     expect((result.block as ParagraphBlock).content).toBe(input);
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "paragraph",
+      sourceType: "mj-text",
+      blockType: "paragraph",
       status: "converted",
     });
   });
@@ -1178,8 +1178,8 @@ describe("menu inference", () => {
       { text: "Home", url: "/" },
     ]);
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "menu",
+      sourceType: "mj-text",
+      blockType: "menu",
       status: "converted",
     });
   });
@@ -1235,8 +1235,8 @@ describe("menu inference", () => {
       spacing: 30,
     });
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "menu",
+      sourceType: "mj-text",
+      blockType: "menu",
       status: "converted",
     });
   });
@@ -1311,7 +1311,7 @@ describe("menu inference", () => {
 
     expect(result.block?.type).toBe("paragraph");
     expect((result.block as ParagraphBlock).content).toBe(input);
-    expect(result.entry.templaticalBlockType).toBe("paragraph");
+    expect(result.entry.blockType).toBe("paragraph");
   });
 
   it("keeps a Word wrapper with a block inside a link as paragraph content", () => {
@@ -1356,8 +1356,8 @@ describe("menu inference", () => {
     expect(result.block?.type).toBe("paragraph");
     expect((result.block as ParagraphBlock).content).toBe(input);
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "paragraph",
+      sourceType: "mj-text",
+      blockType: "paragraph",
       status: "converted",
     });
   });
@@ -1409,7 +1409,7 @@ describe("menu inference", () => {
     ]);
     expect(block.separator).toBe("|");
     expect(block.separatorColor).toBe("#cccccc");
-    expect(result.entry.templaticalBlockType).toBe("menu");
+    expect(result.entry.blockType).toBe("menu");
   });
 
   it.each([
@@ -1446,7 +1446,7 @@ describe("menu inference", () => {
       ["Beta", "/b"],
     ]);
     expect(block.separator).toBe("|");
-    expect(result.entry.templaticalBlockType).toBe("menu");
+    expect(result.entry.blockType).toBe("menu");
   });
 
   it("keeps a leading span as prose instead of a menu separator", () => {
@@ -1460,8 +1460,8 @@ describe("menu inference", () => {
     expect(block.type).toBe("paragraph");
     expect(block.content).toBe(`<p>${input}</p>`);
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "paragraph",
+      sourceType: "mj-text",
+      blockType: "paragraph",
       status: "converted",
     });
   });
@@ -1474,8 +1474,8 @@ describe("menu inference", () => {
     expect(block.type).toBe("paragraph");
     expect(block.content).toBe(`<p>${input}</p>`);
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "paragraph",
+      sourceType: "mj-text",
+      blockType: "paragraph",
       status: "converted",
     });
   });
@@ -1493,8 +1493,8 @@ describe("menu inference", () => {
       '<p>No longer want to receive these emails? You can <a href="https://example.com/unsub">unsubscribe here</a>.</p>',
     );
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "paragraph",
+      sourceType: "mj-text",
+      blockType: "paragraph",
       status: "converted",
     });
   });
@@ -1510,8 +1510,8 @@ describe("menu inference", () => {
       "<p><a>View in browser</a> &#xa0;|&#xa0; <a>Unsubscribe</a></p>",
     );
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "paragraph",
+      sourceType: "mj-text",
+      blockType: "paragraph",
       status: "converted",
     });
   });
@@ -1577,8 +1577,8 @@ describe("paragraph fallback", () => {
     expect(block.type).toBe("paragraph");
     expect(block.content).toBe("<p>Hello <strong>world</strong></p>");
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "paragraph",
+      sourceType: "mj-text",
+      blockType: "paragraph",
       status: "converted",
     });
   });
@@ -1594,8 +1594,8 @@ describe("paragraph fallback", () => {
       '<p>See <a href="https://example.com" style="color:#ff00aa">this</a>.</p>',
     );
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "paragraph",
+      sourceType: "mj-text",
+      blockType: "paragraph",
       status: "converted",
     });
   });
@@ -1685,8 +1685,8 @@ describe("paragraph alignment, colour and size", () => {
       '<p style="text-align: center;"><span style="color: #4b5563; font-size: 15px;">Hello <strong>world</strong></span></p>',
     );
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "paragraph",
+      sourceType: "mj-text",
+      blockType: "paragraph",
       status: "converted",
     });
   });

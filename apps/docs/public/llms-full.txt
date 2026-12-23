@@ -3776,6 +3776,19 @@ unsubscribe(); // Remove listener
 
 `AiProvider`, `AiConversationProvider`, the AI requests, handlers, results, `AiChatMessage` and `AiMergeTags` form the MIT provider contract in `@templatical/types`. [AI](/backend/ai#the-contract) describes the contract; the [AI API reference](/api/ai-kit) covers the HTTP client, server kit and wire.
 
+## Import reports
+
+`ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` live in `@templatical/types`. Every `@templatical/import-*` package re-exports them.
+
+| Type | Shape |
+| --- | --- |
+| `ConversionStatus` | `"converted" \| "approximated" \| "html-fallback" \| "skipped"` |
+| `ImportReportEntry` | `{ sourceType: string; blockType: string \| null; status: ConversionStatus; note?: string }` |
+| `ImportReport` | `{ entries: ImportReportEntry[]; warnings: string[]; summary: { total, converted, approximated, htmlFallback, skipped } }` |
+| `ImportResult` | `{ content: TemplateContent; report: ImportReport; customFonts: CustomFont[] }` |
+
+`sourceType` is the source module, content type or tag. `blockType` is the block produced, or `null` when the item was skipped. `customFonts` is required. It is `[]` when the source names no web fonts. `convertBeeFreeTemplate` and `convertUnlayerTemplate` accept a JSON object or JSON text. Text that is not JSON throws `SdkError` with code `invalid_source`.
+
 ## SDK errors
 
 `new SdkError(message: string, options?: SdkErrorOptions)` is available from `@templatical/types` and as a value from `@templatical/editor`. `SdkErrorOptions` is `{ code?: SdkErrorCode; statusCode?: number; details?: Readonly<Record<string, unknown>>; cause?: unknown }`. The `code`, `statusCode` and non-empty `details` are public fields; `cause` reaches `error.cause`. Empty `details` are omitted. `SdkErrorCode` also accepts provider-defined strings.
@@ -15002,12 +15015,14 @@ The function returns an `ImportResult` with:
 - `report` — a conversion report with the status of each block (`converted`, `approximated`, `html-fallback`, or `skipped`)
 - `customFonts` — `{ name, url }[]` from `page.body.webFonts` entries that have a URL. Pass the array to `init({ fonts: { customFonts } })` and to `renderToMjml`. System stacks (`Arial`, `Helvetica Neue`, …) and `inherit` are omitted. A font the template uses that has no URL, and is not one of those stacks, is named in `report.warnings`.
 
+`ImportReportEntry.beeFreeModuleType` is now `sourceType`, and `templaticalBlockType` is now `blockType`. `convertBeeFreeTemplate` accepts the Beefree JSON object or the same value as JSON text. Text that is not JSON throws `SdkError` with code `invalid_source`. `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` are defined in `@templatical/types` and re-exported by this package.
+
 | Status          | Meaning                                                                                                                                                                                                                                                                                                                                  |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `converted`     | Mapped to a Templatical block with no loss of fidelity.                                                                                                                                                                                                                                                                                  |
 | `approximated`  | A lossy mapping. The `note`, when set, names the exact change, such as a clamp, a button letter-spacing that is not carried, or an image percentage width stored as px. Table-cell markup a cell can't hold, flattened to line breaks or dropped, is reported here and named in `report.warnings`.                                                       |
 | `html-fallback` | No block equivalent — an unknown module type (forms included), an [Icons](#icons) module with icons other than one icon with no text, a non-empty image and positive px file width and height, or an [addon](#addons) with no payload the importer reads. Output is an `HtmlBlock`; see [Block Mapping](#block-mapping) for its content. |
-| `skipped`       | No output, and `templaticalBlockType` is `null`: an empty module, an Icons module with no icons, a spacer that is 0px tall, or a [divider that draws no line](#undrawn-dividers) and takes no space.                                                                                                                                     |
+| `skipped`       | No output, and `blockType` is `null`: an empty module, an Icons module with no icons, a spacer that is 0px tall, or a [divider that draws no line](#undrawn-dividers) and takes no space.                                                                                                                                     |
 
 The JSON Beefree's editor persists (`page.rows`) is the input. A compiled HTML export is a different envelope — use [`@templatical/import-html`](/guide/migration-from-html).
 
@@ -15158,7 +15173,7 @@ Both results drop an icon's `href` or `image` when the editor's HTML URL policy 
 
 ### Addons {#addons}
 
-An addon module (`mailup-bee-newsletter-modules-addon`) keeps the payload of the module it stands in for, so it converts as that module: the payload decides the block and its status. Its report entry keeps `beeFreeModuleType: "mailup-bee-newsletter-modules-addon"`. The importer looks for these payloads in the descriptor, in this order:
+An addon module (`mailup-bee-newsletter-modules-addon`) keeps the payload of the module it stands in for, so it converts as that module: the payload decides the block and its status. Its report entry keeps `sourceType: "mailup-bee-newsletter-modules-addon"`. The importer looks for these payloads in the descriptor, in this order:
 
 | Payload               | Converts as |
 | --------------------- | ----------- |
@@ -15335,6 +15350,8 @@ console.log(report);
 - `content` — the converted `TemplateContent` ready for the editor
 - `report` — a conversion report with the status of each produced block (`converted`, `approximated`, `html-fallback`, or `skipped`)
 
+`ImportReportEntry.sourceTag` is now `sourceType`, and `templaticalBlockType` is now `blockType`. `customFonts` is required and is `[]`, because this importer does not read web fonts from the source. `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` are defined in `@templatical/types` and re-exported by this package.
+
 It also accepts the document serialized as a JSON string, for callers that store or transmit it that way.
 
 ::: tip
@@ -15372,7 +15389,7 @@ console.log(report.summary);
 
 for (const entry of report.entries) {
   if (entry.status === 'approximated') {
-    console.warn(`${entry.sourceTag} approximated:`, entry.note);
+    console.warn(`${entry.sourceType} approximated:`, entry.note);
   }
 }
 ```
@@ -15561,6 +15578,8 @@ console.log(report);
 - `content` — the converted `TemplateContent` ready for the editor
 - `report` — a conversion report with the status of each produced block (`converted`, `approximated`, `html-fallback`, or `skipped`)
 
+`ImportReportEntry.sourceTag` is now `sourceType`, and `templaticalBlockType` is now `blockType`. `customFonts` is required and is `[]`, because this importer does not read web fonts from the source. `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` are defined in `@templatical/types` and re-exported by this package.
+
 It accepts:
 
 - the persist envelope `{ subject, content }` where `content.type === "page"`
@@ -15606,7 +15625,7 @@ console.log(report.summary);
 
 for (const entry of report.entries) {
   if (entry.status === 'approximated') {
-    console.warn(`${entry.sourceTag} approximated:`, entry.note);
+    console.warn(`${entry.sourceType} approximated:`, entry.note);
   }
 }
 ```
@@ -15811,6 +15830,8 @@ console.log(report);
 The function returns an `ImportResult` with:
 - `content` — the converted `TemplateContent` ready for the editor
 - `report` — a conversion report with the status of each element (`converted`, `approximated`, `html-fallback`, or `skipped`)
+
+`ImportReportEntry.sourceTag` is now `sourceType`, and `templaticalBlockType` is now `blockType`. `customFonts` is required and is `[]`, because this importer does not read web fonts from the source. `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` are defined in `@templatical/types` and re-exported by this package.
 
 ## Options {#options}
 
@@ -16059,7 +16080,7 @@ console.log(report.summary);
 for (const entry of report.entries) {
   if (entry.status === 'html-fallback') {
     console.warn(
-      `Element <${entry.sourceTag}> preserved as HTML:`,
+      `Element <${entry.sourceType}> preserved as HTML:`,
       entry.note,
     );
   }
@@ -16074,14 +16095,14 @@ for (const warning of report.warnings) {
 
 `report.entries` accounts for the sections alongside the leaf blocks, so the entries reconcile against `content.blocks`:
 
-- One entry per section, with `sourceTag: 'tr'` and `templaticalBlockType: 'section'`. Its status is `converted` when every cell kept its own column and its fill, and `approximated` with a note when cells were merged, when the ratio had no equivalent, or when its cells rendered on different fills.
-- One entry with `sourceTag: 'body'` and a note when loose top-level content is grouped into a synthetic single-column section.
-- One entry with `templaticalBlockType: null` and a note for a nested row whose columns were dropped.
+- One entry per section, with `sourceType: 'tr'` and `blockType: 'section'`. Its status is `converted` when every cell kept its own column and its fill, and `approximated` with a note when cells were merged, when the ratio had no equivalent, or when its cells rendered on different fills.
+- One entry with `sourceType: 'body'` and a note when loose top-level content is grouped into a synthetic single-column section.
+- One entry with `blockType: null` and a note for a nested row whose columns were dropped.
 
 A wrapper the importer descends through contributes no entry of its own: nothing is created and nothing lost. So a heading lifted out of a `<div>` is reported under its own tag, and a cell's column containers appear nowhere.
 
 ::: warning Entry counts changed
-Sections and lost layouts are reported where they previously were not, so `report.summary.total` is higher for the same document, and `approximated` now covers cases that raised only a `warnings` string or went unreported. Code that asserts on exact totals needs updating; code that filters by `status` or `templaticalBlockType` does not.
+Sections and lost layouts are reported where they previously were not, so `report.summary.total` is higher for the same document, and `approximated` now covers cases that raised only a `warnings` string or went unreported. Code that asserts on exact totals needs updating. A filter on `status` or `blockType` still matches this report; `sourceTag` is `sourceType` and `templaticalBlockType` is `blockType`.
 :::
 
 HTML fallback blocks remain pass-through content. Check their client support with the [compatibility linter](/quality/compatibility/) and [caniemail](https://www.caniemail.com/) after import.
@@ -16155,6 +16176,8 @@ console.log(report);
 - `content` — the converted `TemplateContent` ready for the editor
 - `report` — a conversion report with the status of each source element (`converted`, `approximated`, `html-fallback`, or `skipped`)
 
+`ImportReportEntry.sourceTag` is now `sourceType`, and `templaticalBlockType` is now `blockType`. `customFonts` is required and is `[]`, because this importer does not read web fonts from the source. `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` are defined in `@templatical/types` and re-exported by this package.
+
 ## Options {#options}
 
 `convertMjmlTemplate` accepts a second argument of type `ConvertMjmlOptions`. `defaultLocale?: string` supplies `settings.locale` when the source declares no default language; the fallback is `"en"`. A declared default wins. Locale codes normalize `_` to `-`. A declared default or `defaultLocale` that still isn't a language tag, such as a templated <code v-pre>{{lang}}</code>, is ignored with a `report.warnings` entry naming it, and the next valid value or `"en"` applies.
@@ -16176,7 +16199,7 @@ Each `report.entries` item describes one source element:
 | `converted` | Every attribute with a Templatical home was carried across. |
 | `approximated` | Mapped to the right block, but a value was coerced to fit a closed range — `note` states the original value. |
 | `html-fallback` | No block equivalent exists; the element becomes an `HtmlBlock` holding the HTML its markup draws. Nested MJML tags are flattened into HTML (an `mj-image` into a linked `<img>`, an `mj-button` into a link, an `mj-divider` into `<hr>`), and the note names the tags that were flattened. |
-| `skipped` | Nothing was produced (`templaticalBlockType: null`). |
+| `skipped` | Nothing was produced (`blockType: null`). |
 
 ```ts
 console.log(report.summary);
@@ -16184,7 +16207,7 @@ console.log(report.summary);
 
 for (const entry of report.entries) {
   if (entry.status === 'approximated') {
-    console.warn(`<${entry.sourceTag}> approximated:`, entry.note);
+    console.warn(`<${entry.sourceType}> approximated:`, entry.note);
   }
 }
 // <mj-section> approximated: Column widths 20%, 20%, 20%, 20%, 20% have no exact Templatical layout; resolved to "4". Templatical supports up to four columns.
@@ -16416,6 +16439,8 @@ const editor = await init({
 - `content` — the converted `TemplateContent` ready for the editor
 - `report` — a conversion report with the status of each source element (`converted`, `approximated`, `html-fallback`, or `skipped`)
 
+`ImportReportEntry.sourceTag` is now `sourceType`, and `templaticalBlockType` is now `blockType`. `customFonts` is required and is `[]`, because this importer does not read web fonts from the source. `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` are defined in `@templatical/types` and re-exported by this package.
+
 Pass `options.css` with plugin storage (`getTemplateData().css`). Those rules apply to each cell the HTML importer converts. A compiled File → HTML export already inlines the same rules.
 
 Unrecognized HTML (no Stripo class attributes) is converted through `@templatical/import-html` and the report carries a warning naming that fallback.
@@ -16452,7 +16477,7 @@ console.log(report.summary);
 
 for (const entry of report.entries) {
   if (entry.status === 'approximated') {
-    console.warn(`<${entry.sourceTag}> approximated:`, entry.note);
+    console.warn(`<${entry.sourceType}> approximated:`, entry.note);
   }
 }
 ```
@@ -16612,6 +16637,8 @@ console.log(report);
 - `content` — the converted `TemplateContent` ready for the editor
 - `report` — a conversion report with the status of each source node (`converted`, `approximated`, `html-fallback`, or `skipped`)
 
+`ImportReportEntry.sourceTag` is now `sourceType`, and `templaticalBlockType` is now `blockType`. `customFonts` is required and is `[]`, because this importer does not read web fonts from the source. `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` are defined in `@templatical/types` and re-exported by this package.
+
 It also accepts the design serialized as a JSON string, for callers that store or transmit it that way.
 
 ::: tip
@@ -16655,7 +16682,7 @@ console.log(report.summary);
 
 for (const entry of report.entries) {
   if (entry.status === 'approximated') {
-    console.warn(`<${entry.sourceTag}> approximated:`, entry.note);
+    console.warn(`<${entry.sourceType}> approximated:`, entry.note);
   }
 }
 // <mj-social> approximated: Icon size 35px is not one of 24/32/48px; resolved to "medium".
@@ -16835,6 +16862,8 @@ The design JSON Unlayer's hosted editor and `editor.saveDesign()` emit is the in
 The function returns an `ImportResult` with:
 - `content` — the converted `TemplateContent` ready for the editor
 - `report` — a conversion report with the status of each content node (`converted`, `approximated`, `html-fallback`, or `skipped`)
+
+`ImportReportEntry.unlayerContentType` is now `sourceType`, and `templaticalBlockType` is now `blockType`. `customFonts` is required and is `[]`, because this importer does not read web fonts from the source. `convertUnlayerTemplate` accepts the Unlayer design object or the same value as JSON text. Text that is not JSON throws `SdkError` with code `invalid_source`. `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` are defined in `@templatical/types` and re-exported by this package.
 
 ## Languages {#languages}
 

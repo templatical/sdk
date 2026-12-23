@@ -1,7 +1,13 @@
 import type { BeeFreeTemplate } from "@templatical/import-beefree";
 import type { UnlayerTemplate } from "@templatical/import-unlayer";
-import type { TemplateContent } from "@templatical/types";
+import type {
+  ImportReportEntry,
+  ImportResult,
+  TemplateContent,
+} from "@templatical/types";
 import type { ImportKind } from "../scenes/import/shared";
+
+export type { ImportReportEntry, ImportResult };
 
 function parseJson(raw: string): unknown {
   return JSON.parse(raw);
@@ -18,31 +24,6 @@ function parseStripo(raw: string): { html: string; css?: string } {
     }
   }
   return { html: raw };
-}
-
-/** The fields shared by every converter's report entries. */
-export interface ImportReportEntry {
-  sourceTag?: string;
-  unlayerContentType?: string;
-  beeFreeModuleType?: string;
-  templaticalBlockType: string | null;
-  status: "converted" | "approximated" | "html-fallback" | "skipped";
-  note?: string;
-}
-
-export interface ImportResult {
-  content: TemplateContent;
-  report: {
-    entries: ImportReportEntry[];
-    summary: {
-      total: number;
-      converted: number;
-      approximated: number;
-      htmlFallback: number;
-      skipped: number;
-    };
-    warnings: string[];
-  };
 }
 
 export async function convertImportSourceWithReport(

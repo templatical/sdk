@@ -47,8 +47,8 @@ describe("mj-text", () => {
     expect(block.content).toBe("Welcome");
     expect(block.textAlign).toBe("center");
     expect(r.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: "converted",
     });
   });
@@ -70,7 +70,7 @@ describe("mj-text", () => {
     expect((r.block as ParagraphBlock).content).toBe(
       "<p>Hello <strong>you</strong></p>",
     );
-    expect(r.entry.templaticalBlockType).toBe("paragraph");
+    expect(r.entry.blockType).toBe("paragraph");
   });
 
   it("uses the mj-text padding default and lets local sides override it", () => {
@@ -929,8 +929,8 @@ describe("mj-gif", () => {
     )!;
     expect(r.block!.type).toBe("image");
     expect(r.entry).toEqual({
-      sourceTag: "mj-gif",
-      templaticalBlockType: "image",
+      sourceType: "mj-gif",
+      blockType: "image",
       status: "approximated",
       note: "<mj-gif> imported as an image block; Templatical has no dedicated GIF block.",
     });
@@ -1013,8 +1013,8 @@ describe("the unknown-tag fallback", () => {
     expect(r.block!.type).toBe("html");
     expect((r.block as { content: string }).content).toContain("mj-carousel");
     expect(r.entry).toEqual({
-      sourceTag: "mj-carousel",
-      templaticalBlockType: "html",
+      sourceType: "mj-carousel",
+      blockType: "html",
       status: "html-fallback",
       note: "<mj-carousel> has no Templatical block equivalent; the original node is preserved as JSON.",
     });

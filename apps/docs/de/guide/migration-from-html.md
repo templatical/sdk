@@ -72,6 +72,8 @@ Die Funktion gibt ein `ImportResult` zurück mit:
 - `content` — das konvertierte `TemplateContent`, bereit für den Editor
 - `report` — ein Konvertierungsbericht mit dem Status jedes Elements (`converted`, `approximated`, `html-fallback` oder `skipped`)
 
+`ImportReportEntry.sourceTag` heißt jetzt `sourceType`, und `templaticalBlockType` heißt jetzt `blockType`. `customFonts` ist erforderlich und hier `[]`, weil dieser Importer keine Webfonts aus der Quelle liest. `ConversionStatus`, `ImportReportEntry`, `ImportReport` und `ImportResult` sind in `@templatical/types` definiert und werden von diesem Paket re-exportiert.
+
 ## Optionen {#options}
 
 `convertHtmlTemplate` akzeptiert als zweites Argument `ConvertHtmlOptions`. `defaultLocale?: string` setzt `settings.locale`, wenn die Quelle keine Standardsprache angibt; andernfalls gilt `"en"`. Eine deklarierte Standardsprache hat Vorrang. Sprachcodes werden von `_` nach `-` normalisiert. Eine deklarierte Standardsprache oder ein `defaultLocale`, das danach kein Sprach-Tag ist, etwa ein Platzhalter <code v-pre>{{lang}}</code>, wird mit einem `report.warnings`-Eintrag ignoriert, der den Wert nennt; dann gilt der nächste gültige Wert oder `"en"`.
@@ -319,7 +321,7 @@ console.log(report.summary);
 for (const entry of report.entries) {
   if (entry.status === 'html-fallback') {
     console.warn(
-      `Element <${entry.sourceTag}> als HTML erhalten:`,
+      `Element <${entry.sourceType}> als HTML erhalten:`,
       entry.note,
     );
   }
@@ -334,14 +336,14 @@ for (const warning of report.warnings) {
 
 `report.entries` weist neben den Blattblöcken auch die Sections aus, sodass sich die Einträge gegen `content.blocks` abgleichen lassen:
 
-- Ein Eintrag pro Section, mit `sourceTag: 'tr'` und `templaticalBlockType: 'section'`. Der Status ist `converted`, wenn jede Zelle ihre eigene Spalte und ihre Füllfarbe behalten hat, und `approximated` mit einer Notiz, wenn Zellen zusammengefasst wurden, das Verhältnis keine Entsprechung hatte oder die Zellen auf verschiedenen Füllfarben lagen.
-- Ein Eintrag mit `sourceTag: 'body'` und einer Notiz, wenn freistehender Inhalt der obersten Ebene in einer synthetischen einspaltigen Section gruppiert wird.
-- Ein Eintrag mit `templaticalBlockType: null` und einer Notiz für eine verschachtelte Zeile, deren Spalten entfallen sind.
+- Ein Eintrag pro Section, mit `sourceType: 'tr'` und `blockType: 'section'`. Der Status ist `converted`, wenn jede Zelle ihre eigene Spalte und ihre Füllfarbe behalten hat, und `approximated` mit einer Notiz, wenn Zellen zusammengefasst wurden, das Verhältnis keine Entsprechung hatte oder die Zellen auf verschiedenen Füllfarben lagen.
+- Ein Eintrag mit `sourceType: 'body'` und einer Notiz, wenn freistehender Inhalt der obersten Ebene in einer synthetischen einspaltigen Section gruppiert wird.
+- Ein Eintrag mit `blockType: null` und einer Notiz für eine verschachtelte Zeile, deren Spalten entfallen sind.
 
 Ein Wrapper, den der Importer durchläuft, liefert keinen eigenen Eintrag: Es entsteht nichts und es geht nichts verloren. Eine Überschrift, die aus einem `<div>` gehoben wurde, wird daher unter ihrem eigenen Tag gemeldet, und die Spalten-Container einer Zelle tauchen nirgends auf.
 
 ::: warning Anzahl der Einträge geändert
-Sections und verlorene Layouts werden jetzt gemeldet, wo das vorher nicht der Fall war. `report.summary.total` ist für dasselbe Dokument also höher, und `approximated` umfasst nun Fälle, die zuvor nur einen `warnings`-String erzeugten oder gar nicht gemeldet wurden. Code, der auf exakte Summen prüft, muss angepasst werden; Code, der nach `status` oder `templaticalBlockType` filtert, nicht.
+Sections und verlorene Layouts werden jetzt gemeldet, wo das vorher nicht der Fall war. `report.summary.total` ist für dasselbe Dokument also höher, und `approximated` umfasst nun Fälle, die zuvor nur einen `warnings`-String erzeugten oder gar nicht gemeldet wurden. Code, der auf exakte Summen prüft, muss angepasst werden. Ein Filter auf `status` oder `blockType` trifft diesen Bericht weiterhin; `sourceTag` ist `sourceType` und `templaticalBlockType` ist `blockType`.
 :::
 
 HTML-Fallback-Blöcke bleiben durchgereichter Inhalt. Prüfen Sie nach dem Import den Client-Support mit dem [Kompatibilitäts-Linter](/de/quality/compatibility/) und [caniemail](https://www.caniemail.com/).

@@ -255,8 +255,8 @@ export function buildSection(
     ...(background?.notes ?? []),
   ];
   entries.push({
-    sourceTag: "mj-section",
-    templaticalBlockType: "section",
+    sourceType: "mj-section",
+    blockType: "section",
     status: notes.length > 0 ? "approximated" : "converted",
     ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
   });

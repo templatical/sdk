@@ -76,11 +76,11 @@ describe("editor pipeline", () => {
     expect(section.children[0][0]).toMatchObject({ type: "image", width: 150 });
     expect(section.children[0][1].type).toBe("button");
     expect(
-      report.entries.filter((entry) => entry.templaticalBlockType === "image"),
+      report.entries.filter((entry) => entry.blockType === "image"),
     ).toEqual([
       {
-        sourceTag: "img",
-        templaticalBlockType: "image",
+        sourceType: "img",
+        blockType: "image",
         status: "approximated",
         note: "Image width 50% imported as 150px, which keeps its size on a phone.",
       },
@@ -94,12 +94,12 @@ describe("editor pipeline", () => {
     expect(JSON.stringify(content.blocks)).not.toContain("Secret");
     expect(
       report.entries.filter(
-        (entry) => entry.sourceTag === "esd-container-frame",
+        (entry) => entry.sourceType === "esd-container-frame",
       ),
     ).toEqual([
       {
-        sourceTag: "esd-container-frame",
-        templaticalBlockType: null,
+        sourceType: "esd-container-frame",
+        blockType: null,
         status: "skipped",
         note: "Hidden frame omitted.",
       },
@@ -114,12 +114,12 @@ describe("editor pipeline", () => {
     expect(sections(content.blocks)[0].children).toEqual([[]]);
     expect(
       report.entries.filter(
-        (entry) => entry.sourceTag === "esd-container-frame",
+        (entry) => entry.sourceType === "esd-container-frame",
       ),
     ).toEqual([
       {
-        sourceTag: "esd-container-frame",
-        templaticalBlockType: null,
+        sourceType: "esd-container-frame",
+        blockType: null,
         status: "skipped",
         note: "Hidden frame omitted.",
       },
@@ -142,12 +142,12 @@ describe("editor pipeline", () => {
       textColor: "#ffffff",
       borderRadius: 30,
     });
-    expect(report.entries.some((e) => e.sourceTag === "esd-structure")).toBe(
+    expect(report.entries.some((e) => e.sourceType === "esd-structure")).toBe(
       true,
     );
-    expect(report.entries.some((e) => e.sourceTag === "esd-block-button")).toBe(
-      true,
-    );
+    expect(
+      report.entries.some((e) => e.sourceType === "esd-block-button"),
+    ).toBe(true);
   });
 
   it("keeps four container-frames as four columns", () => {
@@ -169,10 +169,10 @@ ${frame("Frame One")}${frame("Frame Two")}${frame("Frame Three")}${frame("Frame 
       report.warnings.some((w) => w.includes("flattened to a single column")),
     ).toBe(false);
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       expect.objectContaining({
-        templaticalBlockType: "section",
+        blockType: "section",
         status: "converted",
       }),
     ]);
@@ -219,7 +219,7 @@ ${frame("Frame One")}${frame("Frame Two")}${frame("Frame Three")}${frame("Frame 
     });
     expect(
       report.entries
-        .filter((e) => e.sourceTag === "esd-block-button")
+        .filter((e) => e.sourceType === "esd-block-button")
         .map(({ status, note }) => ({ status, note })),
     ).toEqual([{ status: "converted", note: undefined }]);
   });
@@ -240,7 +240,8 @@ ${frame("Frame One")}${frame("Frame Two")}${frame("Frame Three")}${frame("Frame 
     expect(JSON.stringify(htmlBlocks)).toContain("Raw Widget");
     expect(
       report.entries.some(
-        (e) => e.sourceTag === "esd-block-html" && e.status === "html-fallback",
+        (e) =>
+          e.sourceType === "esd-block-html" && e.status === "html-fallback",
       ),
     ).toBe(true);
   });
@@ -256,7 +257,9 @@ ${frame("Frame One")}${frame("Frame Two")}${frame("Frame Three")}${frame("Frame 
     expect(secs).toHaveLength(1);
     expect(secs[0].columns).toBe("1");
     expect(JSON.stringify(secs[0])).toContain("Stripe Copy");
-    expect(report.entries.some((e) => e.sourceTag === "esd-stripe")).toBe(true);
+    expect(report.entries.some((e) => e.sourceType === "esd-stripe")).toBe(
+      true,
+    );
   });
 
   it("maps three container-frames to layout 3", () => {
@@ -289,11 +292,11 @@ ${frame("Col A")}${frame("Col B")}${frame("Col C")}
     expect(secs[0].columnWidths).toEqual([30, 36.67, 16.67, 16.66]);
     expect(secs[0].children).toHaveLength(4);
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -318,11 +321,11 @@ ${frame("Col A")}${frame("Col B")}${frame("Col C")}
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("2");
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -348,11 +351,11 @@ ${frame("Col A")}${frame("Col B")}${frame("Col C")}
     expect(sections(content.blocks)[0].columns).toBe("2");
     expect(sections(content.blocks)[0].columnWidths).toEqual([30, 70]);
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -378,11 +381,11 @@ ${frame("Col A")}${frame("Col B")}${frame("Col C")}
     expect(sections(content.blocks)[0].columns).toBe("1-2");
     expect(sections(content.blocks)[0].columnWidths).toBeUndefined();
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -403,11 +406,11 @@ ${frame("Col A")}${frame("Col B")}${frame("Col C")}
     expect(sections(content.blocks)[0].columns).toBe("2");
     expect(sections(content.blocks)[0].columnWidths).toEqual([30, 70]);
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -424,11 +427,11 @@ ${frame("Col A")}${frame("Col B")}${frame("Col C")}
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("3");
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -448,11 +451,11 @@ ${frame("Col A")}${frame("Col B")}${frame("Col C")}
       33.33, 33.17, 33.5,
     ]);
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -466,11 +469,11 @@ ${frame("Col A")}${frame("Col B")}${frame("Col C")}
     );
     expect(sections(content.blocks)[0].columns).toBe("2");
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -487,11 +490,11 @@ ${frame("Col A")}${frame("Col B")}${frame("Col C")}
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("3");
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "approximated",
         note: "Columns of 200px, 400px and an unstated width became three equal columns.",
       },
@@ -509,11 +512,11 @@ ${frame("Col A")}${frame("Col B")}${frame("Col C")}
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("3");
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "approximated",
         note: "Columns of 200px, an unstated width and 400px became three equal columns.",
       },
@@ -531,11 +534,11 @@ ${frame("Col A")}${frame("Col B")}${frame("Col C")}
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("3");
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -552,11 +555,11 @@ ${frame("Col A")}${frame("Col B")}${frame("Col C")}
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("3");
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -576,11 +579,11 @@ ${frame("Col A")}${frame("Col B")}${frame("Col C")}
     );
     const { report } = convertStripoTemplate(html);
     expect(
-      report.entries.filter((e) => e.sourceTag === "esd-structure"),
+      report.entries.filter((e) => e.sourceType === "esd-structure"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "approximated",
         note: "Columns of 200px, 400px and an unstated width became three equal columns.",
       },

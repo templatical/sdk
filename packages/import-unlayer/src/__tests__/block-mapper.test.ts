@@ -94,8 +94,8 @@ describe("convertContent", () => {
       if (block.type !== "paragraph") throw new Error("expected a paragraph");
       expect(block.content).toBe("<p>Unsafe</p>");
       expect(entry).toEqual({
-        unlayerContentType: "text",
-        templaticalBlockType: "paragraph",
+        sourceType: "text",
+        blockType: "paragraph",
         status: "approximated",
         note: "An unsafe Lexical link URL was dropped; its text was kept.",
       });
@@ -173,7 +173,7 @@ describe("convertContent", () => {
         });
       }
       expect(entry.status).toBe("converted");
-      expect(entry.templaticalBlockType).toBe("paragraph");
+      expect(entry.blockType).toBe("paragraph");
       expect(warnings).toHaveLength(0);
     });
 
@@ -1296,7 +1296,7 @@ describe("convertContent", () => {
         expect(block.content).toContain("timer");
       }
       expect(entry.status).toBe("html-fallback");
-      expect(entry.templaticalBlockType).toBe("html");
+      expect(entry.blockType).toBe("html");
     });
   });
 
@@ -1313,8 +1313,8 @@ describe("convertContent", () => {
 
       expect(result.block).toBeUndefined();
       expect(result.entry).toEqual({
-        unlayerContentType: "form",
-        templaticalBlockType: null,
+        sourceType: "form",
+        blockType: null,
         status: "skipped",
         note: "Unlayer forms have no Templatical equivalent and are skipped. Most email clients block form submission anyway.",
       });
@@ -1392,8 +1392,8 @@ describe("convertContent", () => {
         left: 0,
       });
       expect(entry).toEqual({
-        unlayerContentType: "divider",
-        templaticalBlockType: "spacer",
+        sourceType: "divider",
+        blockType: "spacer",
         status: "converted",
         note: "The divider draws no line; imported as a 30px spacer.",
       });
@@ -1481,8 +1481,8 @@ describe("convertContent", () => {
       );
       expect(mobile.block.visibility).toEqual({ desktop: true, mobile: false });
       expect(mobile.entry).toEqual({
-        unlayerContentType: "text",
-        templaticalBlockType: "paragraph",
+        sourceType: "text",
+        blockType: "paragraph",
         status: "converted",
       });
 
@@ -1932,7 +1932,7 @@ describe("convertContent", () => {
           expect(block.content).toBe("<p>Unclosed");
         }
         expect(entry.status).toBe("converted");
-        expect(entry.templaticalBlockType).toBe("paragraph");
+        expect(entry.blockType).toBe("paragraph");
         expect(warnings).toHaveLength(0);
       });
 
@@ -1997,7 +1997,7 @@ describe("convertContent", () => {
           expect(block.linkUrl).toBeUndefined();
         }
         expect(entry.status).toBe("converted");
-        expect(entry.templaticalBlockType).toBe("image");
+        expect(entry.blockType).toBe("image");
       });
     });
 
@@ -2026,7 +2026,7 @@ describe("convertContent", () => {
           });
         }
         expect(entry.status).toBe("converted");
-        expect(entry.templaticalBlockType).toBe("button");
+        expect(entry.blockType).toBe("button");
       });
     });
 

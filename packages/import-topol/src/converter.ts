@@ -246,7 +246,7 @@ export function convertTopolTemplate(
 
   const report: ImportReport = { entries, warnings, summary };
 
-  return { content, report };
+  return { content, report, customFonts: [] };
 }
 
 function safeParse(source: string): unknown {

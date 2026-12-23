@@ -259,49 +259,13 @@ export interface BeeFreeeTableCell {
 }
 
 /**
- * Conversion status for each module in the import report.
+ * The report types are the shared contract in `@templatical/types`,
+ * re-exported here for callers and for this package's own imports.
+ * `customFonts` lists web fonts from `page.body.webFonts` that carry a URL.
  */
-export type ConversionStatus =
-  "converted" | "approximated" | "html-fallback" | "skipped";
-
-/**
- * A single entry in the import report.
- */
-export interface ImportReportEntry {
-  beeFreeModuleType: string;
-  templaticalBlockType: string | null;
-  status: ConversionStatus;
-  note?: string;
-}
-
-/**
- * The full import report returned alongside the converted template.
- */
-export interface ImportReport {
-  entries: ImportReportEntry[];
-  warnings: string[];
-  summary: {
-    total: number;
-    converted: number;
-    approximated: number;
-    htmlFallback: number;
-    skipped: number;
-  };
-}
-
-/**
- * The result of a Beefree import operation.
- */
-export interface ImportResult {
-  content: import("@templatical/types").TemplateContent;
-  report: ImportReport;
-  /**
-   * Web fonts to load, taken from `page.body.webFonts` entries that carry a
-   * URL. A host passes them to the editor's `fonts.customFonts` and to
-   * `render`. System stacks and `inherit` are left out. On a
-   * `fonts.googleapis.com` `/css` or `/css2` URL, a family that names no
-   * styles is requested with regular, bold and both italics; any other URL
-   * is kept as written.
-   */
-  customFonts: import("@templatical/types").CustomFont[];
-}
+export type {
+  ConversionStatus,
+  ImportReport,
+  ImportReportEntry,
+  ImportResult,
+} from "@templatical/types";

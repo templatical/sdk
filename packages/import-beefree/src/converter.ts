@@ -1080,10 +1080,28 @@ function extractSettings(
   };
 }
 
+function parseBeeFreeTemplate(
+  input: BeeFreeTemplate | string,
+): BeeFreeTemplate {
+  const parsed: unknown = typeof input === "string" ? safeParse(input) : input;
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new SdkError(INVALID_TEMPLATE_MESSAGE, { code: "invalid_source" });
+  }
+  return parsed as BeeFreeTemplate;
+}
+
+function safeParse(source: string): unknown {
+  try {
+    return JSON.parse(source);
+  } catch {
+    throw new SdkError(INVALID_TEMPLATE_MESSAGE, { code: "invalid_source" });
+  }
+}
+
 /**
  * Converts a Beefree template JSON to Templatical TemplateContent.
  *
- * @param template - The parsed Beefree JSON object
+ * @param template - A Beefree JSON export, as an object or as JSON text
  * @returns An ImportResult with the converted content and a detailed report
  *
  * @example
@@ -1091,10 +1109,10 @@ function extractSettings(
  * import { convertBeeFreeTemplate } from '@templatical/import-beefree';
  *
  * const beeFreeJson = JSON.parse(fileContent);
- * const { content, report } = convertBeeFreeTemplate(beeFreeJson);
+ * const { content, report, customFonts } = convertBeeFreeTemplate(beeFreeJson);
  *
  * // Use the content with the editor
- * const editor = init({ container: '#editor', content });
+ * const editor = init({ container: '#editor', content, fonts: { customFonts } });
  *
  * // Check the report for any issues
  * console.log(report.summary);
@@ -1102,8 +1120,15 @@ function extractSettings(
  * ```
  */
 export function convertBeeFreeTemplate(
-  template: BeeFreeTemplate,
+  template: BeeFreeTemplate | string,
   options: ConvertBeeFreeOptions = {},
+): ImportResult {
+  return convertParsedBeeFreeTemplate(parseBeeFreeTemplate(template), options);
+}
+
+function convertParsedBeeFreeTemplate(
+  template: BeeFreeTemplate,
+  options: ConvertBeeFreeOptions,
 ): ImportResult {
   // Validate structure
   if (!Array.isArray(template?.page?.rows)) {

@@ -37,6 +37,9 @@ omitted, writes the result to a working file `.templatical/<name>.json` (same
 as a generated template — `--out <name>` overrides the default, which is the
 source file's own name), and reports how many blocks converted cleanly vs.
 were approximated vs. fell back to `html` vs. were skipped, plus warnings.
+The CLI `--json` report is those counts and warnings, not the per-block entries.
+
+The library converters return `ImportResult` from `@templatical/types`: `content`, `report` and `customFonts`. Each `report.entries` item is `{ sourceType, blockType, status, note? }`. `customFonts` is `[]` unless the source names web fonts, which the Beefree converter does. `convertBeeFreeTemplate` and `convertUnlayerTemplate` accept a JSON object or JSON text.
 
 One detail worth knowing, because it changes which file you point at: some
 builders export a stylesheet beside the HTML rather than inlining it. If a

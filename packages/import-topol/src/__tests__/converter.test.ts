@@ -236,7 +236,7 @@ describe("convertTopolTemplate end to end", () => {
     ]);
     expect(
       report.entries
-        .filter((entry) => entry.sourceTag === "mj-button")
+        .filter((entry) => entry.sourceType === "mj-button")
         .map(({ status, note }) => ({ status, note })),
     ).toEqual([
       { status: "converted", note: undefined },
@@ -286,7 +286,7 @@ describe("convertTopolTemplate end to end", () => {
     ]);
     expect(
       report.entries
-        .filter((entry) => entry.sourceTag === "mj-section")
+        .filter((entry) => entry.sourceType === "mj-section")
         .map(({ status, note }) => ({ status, note })),
     ).toEqual([
       { status: "converted", note: undefined },
@@ -395,7 +395,7 @@ describe("convertTopolTemplate end to end", () => {
     expect(
       report.entries.some(
         (entry) =>
-          entry.status === "approximated" && entry.sourceTag === "mj-section",
+          entry.status === "approximated" && entry.sourceType === "mj-section",
       ),
     ).toBe(false);
   });
@@ -415,14 +415,14 @@ describe("convertTopolTemplate end to end", () => {
 
   it("summarises the report with no entry for containers or columns", () => {
     const { report } = convertTopolTemplate(NEWSLETTER);
-    expect(report.entries.filter((e) => e.sourceTag === "mj-column")).toEqual(
+    expect(report.entries.filter((e) => e.sourceType === "mj-column")).toEqual(
       [],
     );
     expect(
-      report.entries.filter((e) => e.sourceTag === "mj-container"),
+      report.entries.filter((e) => e.sourceType === "mj-container"),
     ).toEqual([]);
     expect(
-      report.entries.filter((e) => e.sourceTag === "mj-global-style"),
+      report.entries.filter((e) => e.sourceType === "mj-global-style"),
     ).toEqual([]);
     // Three sections + 3 + 3 + 2 leaves. Counted by hand from the fixture —
     // never assert `summary.total === entries.length`, which is how `total` is

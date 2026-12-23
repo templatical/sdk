@@ -1,7 +1,7 @@
 import { SdkError } from "@templatical/types";
 import { load, type CheerioAPI } from "cheerio";
 import { convertHtmlTemplate } from "@templatical/import-html";
-import type { ImportReport, ImportResult } from "@templatical/import-html";
+import type { ImportReport, ImportResult } from "@templatical/types";
 import { createDefaultTemplateContent, isLocaleTag } from "@templatical/types";
 import { convertCompiled } from "./compiled";
 import { colorFromPaint, imageFromPaint } from "./css";
@@ -153,6 +153,7 @@ export function convertStripoTemplate(
           ...fallback.report.warnings,
         ],
       },
+      customFonts: [],
     };
   }
 
@@ -193,5 +194,6 @@ export function convertStripoTemplate(
       },
     },
     report: summarize(ctx),
+    customFonts: [],
   };
 }

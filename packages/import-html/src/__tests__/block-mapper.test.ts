@@ -40,8 +40,8 @@ describe("convertElement — headings", () => {
     const r = convertElement($el, $);
     expect(r).not.toBeNull();
     expect(r!.entry).toEqual({
-      sourceTag: "h1",
-      templaticalBlockType: "title",
+      sourceType: "h1",
+      blockType: "title",
       status: "converted",
     });
     if (r!.block.type !== "title") throw new Error("expected title block");
@@ -71,7 +71,7 @@ describe("convertElement — paragraphs", () => {
   it("converts p to paragraph block", () => {
     const { $, $el } = firstEl("<p>hello world</p>", "p");
     const r = convertElement($el, $)!;
-    expect(r.entry.templaticalBlockType).toBe("paragraph");
+    expect(r.entry.blockType).toBe("paragraph");
     expect(r.entry.status).toBe("converted");
     if (r.block.type !== "paragraph")
       throw new Error("expected paragraph block");
@@ -113,8 +113,8 @@ describe("convertElement — paragraphs", () => {
     );
     const r = convertElement($el, $)!;
     expect(r.entry).toEqual({
-      sourceTag: "div",
-      templaticalBlockType: "paragraph",
+      sourceType: "div",
+      blockType: "paragraph",
       status: "converted",
     });
     if (r.block.type !== "paragraph")
@@ -518,8 +518,8 @@ describe("convertElement — images", () => {
       if (result.block.type !== "spacer") throw new Error("expected spacer");
       expect(result.block.height).toBe(40);
       expect(result.entry).toEqual({
-        sourceTag: "img",
-        templaticalBlockType: "spacer",
+        sourceType: "img",
+        blockType: "spacer",
         status: "approximated",
         note: "The image's max-width 40px draws it at no width; its 40px height imported as a spacer.",
       });
@@ -549,8 +549,8 @@ describe("convertElement — images", () => {
       expect(full.block.width).toBe("full");
       expect(full.block.styles.padding.left).toBe(20);
       expect(full.entry).toEqual({
-        sourceTag: "img",
-        templaticalBlockType: "image",
+        sourceType: "img",
+        blockType: "image",
         status: "approximated",
         note: "Image side border 4px is not carried; the full-width image draws 560px wide where the source drew 556px.",
       });
@@ -591,8 +591,8 @@ describe("convertElement — images", () => {
       const lifted = image('<img src="x" style="width:0%;min-width:100px" />');
       expect(lifted.block.width).toBe(100);
       expect(lifted.entry).toEqual({
-        sourceTag: "img",
-        templaticalBlockType: "image",
+        sourceType: "img",
+        blockType: "image",
         status: "approximated",
         note: "Image width 0% raised by min-width 100px; imported as 100px, which keeps its size on a phone.",
       });
@@ -658,8 +658,8 @@ describe("convertElement — images", () => {
       );
       expect(block.width).toBe(300);
       expect(entry).toEqual({
-        sourceTag: "img",
-        templaticalBlockType: "image",
+        sourceType: "img",
+        blockType: "image",
         status: "approximated",
         note: "Image width +50% imported as 300px, which keeps its size on a phone.",
       });
@@ -678,8 +678,8 @@ describe("convertElement — images", () => {
         left: 20,
       });
       expect(entry).toEqual({
-        sourceTag: "img",
-        templaticalBlockType: "image",
+        sourceType: "img",
+        blockType: "image",
         status: "approximated",
         note: "Image width 50% imported as 300px, which keeps its size on a phone.",
       });
@@ -694,8 +694,8 @@ describe("convertElement — images", () => {
         );
         expect(block.width).toBe("full");
         expect(entry).toEqual({
-          sourceTag: "img",
-          templaticalBlockType: "image",
+          sourceType: "img",
+          blockType: "image",
           status: "approximated",
           note: `Image width ${width} exceeds its 560px padded room; imported as full width.`,
         });
@@ -709,8 +709,8 @@ describe("convertElement — images", () => {
       );
       expect(block.width).toBe("full");
       expect(entry).toEqual({
-        sourceTag: "img",
-        templaticalBlockType: "image",
+        sourceType: "img",
+        blockType: "image",
         status: "converted",
       });
     });
@@ -722,8 +722,8 @@ describe("convertElement — images", () => {
       );
       expect(block.width).toBe(120);
       expect(entry).toEqual({
-        sourceTag: "img",
-        templaticalBlockType: "image",
+        sourceType: "img",
+        blockType: "image",
         status: "converted",
       });
     });
@@ -755,8 +755,8 @@ describe("convertElement — images", () => {
       );
       expect(block.width).toBe("full");
       expect(entry).toEqual({
-        sourceTag: "img",
-        templaticalBlockType: "image",
+        sourceType: "img",
+        blockType: "image",
         status: "approximated",
         note: "Image side padding 600px leaves no room in its 600px column; the image can't show at its source width.",
       });
@@ -975,8 +975,8 @@ describe("convertElement — images", () => {
       const half = image('<img src="x" width="300" style="width:50%" />', 600);
       expect(half.block.width).toBe(300);
       expect(half.entry).toEqual({
-        sourceTag: "img",
-        templaticalBlockType: "image",
+        sourceType: "img",
+        blockType: "image",
         status: "approximated",
         note: "Image width 50% imported as 300px, which keeps its size on a phone.",
       });
@@ -1045,8 +1045,8 @@ describe("convertElement — images", () => {
     expect(result.block.width).toBe(200);
     expect(result.block.height).toBeUndefined();
     expect(result.entry).toEqual({
-      sourceTag: "img",
-      templaticalBlockType: "image",
+      sourceType: "img",
+      blockType: "image",
       status: "approximated",
       note: "Image height 0 cannot be stored; imported at its aspect ratio.",
     });
@@ -1150,7 +1150,7 @@ describe("convertElement — anchors", () => {
       "a",
     );
     const r = convertElement($el, $)!;
-    expect(r.entry.templaticalBlockType).toBe("button");
+    expect(r.entry.blockType).toBe("button");
     if (r.block.type !== "button") throw new Error("expected button block");
     expect(r.block.text).toBe("Click");
     expect(r.block.url).toBe("https://example.com");
@@ -1175,8 +1175,8 @@ describe("convertElement — anchors", () => {
     if (result.block.type !== "button") throw new Error("expected button");
     expect(result.block.text).toBe("Go");
     expect(result.entry).toEqual({
-      sourceTag: "a",
-      templaticalBlockType: "button",
+      sourceType: "a",
+      blockType: "button",
       status: "approximated",
       note: "An SVG inside the link is not carried.",
     });
@@ -1202,8 +1202,8 @@ describe("convertElement — anchors", () => {
       "a",
     );
     expect(convertElement($el, $)!.entry).toEqual({
-      sourceTag: "a",
-      templaticalBlockType: "button",
+      sourceType: "a",
+      blockType: "button",
       status: "converted",
     });
   });
@@ -1218,8 +1218,8 @@ describe("convertElement — anchors", () => {
       "a",
     );
     expect(convertElement($el, $)!.entry).toEqual({
-      sourceTag: "a",
-      templaticalBlockType: "button",
+      sourceType: "a",
+      blockType: "button",
       status: "converted",
     });
   });
@@ -1339,7 +1339,7 @@ describe("convertElement — anchors", () => {
   it("plain anchor falls back to paragraph (approximated)", () => {
     const { $, $el } = firstEl('<a href="https://x.com">link</a>', "a");
     const r = convertElement($el, $)!;
-    expect(r.entry.templaticalBlockType).toBe("paragraph");
+    expect(r.entry.blockType).toBe("paragraph");
     expect(r.entry.status).toBe("approximated");
   });
 
@@ -1353,8 +1353,8 @@ describe("convertElement — anchors", () => {
       "a",
     );
     const r = convertElement($el, $)!;
-    expect(r.entry.sourceTag).toBe("a");
-    expect(r.entry.templaticalBlockType).toBe("image");
+    expect(r.entry.sourceType).toBe("a");
+    expect(r.entry.blockType).toBe("image");
     expect(r.entry.status).toBe("converted");
     expect("note" in r.entry).toBe(false);
     if (r.block.type !== "image") throw new Error("expected image block");
@@ -1372,7 +1372,7 @@ describe("convertElement — anchors", () => {
       "a",
     );
     const r = convertElement($el, $)!;
-    expect(r.entry.templaticalBlockType).toBe("image");
+    expect(r.entry.blockType).toBe("image");
     expect(r.entry.status).toBe("converted");
     if (r.block.type !== "image") throw new Error("expected image block");
     expect(r.block.src).toBe(LINKED_SRC);
@@ -1478,8 +1478,8 @@ describe("convertElement — <hr> by what it draws", () => {
         "solid",
       ]);
       expect(entry).toEqual({
-        sourceTag: "hr",
-        templaticalBlockType: "divider",
+        sourceType: "hr",
+        blockType: "divider",
         status: "converted",
       });
     }
@@ -1568,8 +1568,8 @@ describe("convertElement — <hr> by what it draws", () => {
       left: 0,
     });
     expect(entry).toEqual({
-      sourceTag: "hr",
-      templaticalBlockType: "spacer",
+      sourceType: "hr",
+      blockType: "spacer",
       status: "converted",
       note: "The divider draws no line; imported as a 40px spacer.",
     });
@@ -1657,8 +1657,8 @@ describe("skippedElementEntry", () => {
       "img",
     );
     expect(skippedElementEntry($el, $)).toEqual({
-      sourceTag: "img",
-      templaticalBlockType: null,
+      sourceType: "img",
+      blockType: null,
       status: "skipped",
       note: "The image's max-width of zero draws nothing.",
     });
@@ -1718,8 +1718,8 @@ describe("skippedElementEntry", () => {
   it("skips an <hr> that draws nothing and takes no space", () => {
     const { $, $el } = firstEl('<hr style="border: 0; margin: 0;" />', "hr");
     expect(skippedElementEntry($el, $)).toEqual({
-      sourceTag: "hr",
-      templaticalBlockType: null,
+      sourceType: "hr",
+      blockType: null,
       status: "skipped",
       note: "The divider draws no line and takes no space.",
     });
@@ -1751,8 +1751,8 @@ describe("convertElement — divider width", () => {
   }
 
   const CONVERTED = {
-    sourceTag: "hr",
-    templaticalBlockType: "divider",
+    sourceType: "hr",
+    blockType: "divider",
     status: "converted",
   };
 
@@ -1898,7 +1898,7 @@ describe("convertElement — empty text containers return null", () => {
       "span",
     );
     const r = convertElement($el, $)!;
-    expect(r.entry.templaticalBlockType).toBe("paragraph");
+    expect(r.entry.blockType).toBe("paragraph");
     expect(r.entry.status).toBe("converted");
     if (r.block.type !== "paragraph")
       throw new Error("expected paragraph block");
@@ -1911,7 +1911,7 @@ describe("convertElement — fallback", () => {
     const { $, $el } = firstEl("<custom-tag>x</custom-tag>", "custom-tag");
     const r = convertElement($el, $)!;
     expect(r.entry.status).toBe("html-fallback");
-    expect(r.entry.templaticalBlockType).toBe("html");
+    expect(r.entry.blockType).toBe("html");
     if (r.block.type !== "html") throw new Error("expected html block");
     expect(r.block.content).toContain("custom-tag");
   });
@@ -2397,8 +2397,8 @@ describe("convertInlineRun", () => {
     const r = convertInlineRun(nodes, $cell, $);
     expect(r).not.toBeNull();
     expect(r!.entry).toEqual({
-      sourceTag: "td",
-      templaticalBlockType: "paragraph",
+      sourceType: "td",
+      blockType: "paragraph",
       status: "converted",
     });
     if (r!.block.type !== "paragraph")
@@ -2434,7 +2434,7 @@ describe("convertInlineRun", () => {
     const $ = load("<table><tr><th>Header <em>copy</em></th></tr></table>");
     const $cell = $("th").first() as unknown as Cheerio<Element>;
     const r = convertInlineRun($cell.contents().toArray(), $cell, $)!;
-    expect(r.entry.sourceTag).toBe("th");
+    expect(r.entry.sourceType).toBe("th");
   });
 
   it("returns null for a run carrying no text", () => {
@@ -2448,8 +2448,8 @@ describe("convertElement — a container wrapping one block-level element", () =
     const { $, $el } = firstEl("<div><h3>Wrapped heading</h3></div>", "div");
     const r = convertElement($el, $)!;
     expect(r.entry).toEqual({
-      sourceTag: "h3",
-      templaticalBlockType: "title",
+      sourceType: "h3",
+      blockType: "title",
       status: "converted",
     });
     if (r.block.type !== "title") throw new Error("expected title block");
@@ -2462,13 +2462,13 @@ describe("convertElement — a container wrapping one block-level element", () =
   it("reads <center> and <main> as containers too, from the one container list", () => {
     const center = firstEl("<center><h4>Centered</h4></center>", "center");
     const rc = convertElement(center.$el, center.$)!;
-    expect(rc.entry.sourceTag).toBe("h4");
+    expect(rc.entry.sourceType).toBe("h4");
     if (rc.block.type !== "title") throw new Error("expected title block");
     expect(rc.block.level).toBe(4);
 
     const main = firstEl("<main><h3>Main</h3></main>", "main");
     const rm = convertElement(main.$el, main.$)!;
-    expect(rm.entry.sourceTag).toBe("h3");
+    expect(rm.entry.sourceType).toBe("h3");
     if (rm.block.type !== "title") throw new Error("expected title block");
     expect(rm.block.level).toBe(3);
   });
@@ -2531,7 +2531,7 @@ describe("convertElement — a container wrapping one block-level element", () =
       "div",
     );
     const r = convertElement($el, $)!;
-    expect(r.entry.sourceTag).toBe("h4");
+    expect(r.entry.sourceType).toBe("h4");
     if (r.block.type !== "title") throw new Error("expected title block");
     expect(r.block.level).toBe(4);
     expect(r.block.content).toBe("<p>Deeply wrapped</p>");
@@ -2545,7 +2545,7 @@ describe("convertElement — a container wrapping one block-level element", () =
       "div",
     );
     const r = convertElement($el, $)!;
-    expect(r.entry.sourceTag).toBe("h3");
+    expect(r.entry.sourceType).toBe("h3");
     if (r.block.type !== "title") throw new Error("expected title block");
     expect(r.block.content).toBe("<p>Spaced heading</p>");
   });
@@ -2556,7 +2556,7 @@ describe("convertElement — a container wrapping one block-level element", () =
       "div",
     );
     const r = convertElement($el, $)!;
-    expect(r.entry.sourceTag).toBe("h3");
+    expect(r.entry.sourceType).toBe("h3");
     if (r.block.type !== "title") throw new Error("expected title block");
     expect(r.block.content).toBe("<p>Padded heading</p>");
   });
@@ -2574,7 +2574,7 @@ describe("convertElement — a container it must not unwrap", () => {
   it("leaves two block-level children alone", () => {
     const { $, $el } = firstEl("<div><h3>Title</h3><p>Prose</p></div>", "div");
     const r = convertElement($el, $)!;
-    expect(r.entry.sourceTag).toBe("div");
+    expect(r.entry.sourceType).toBe("div");
     if (r.block.type !== "paragraph")
       throw new Error("expected paragraph block");
     expect(r.block.content).toContain("<h3>Title</h3>");
@@ -2584,7 +2584,7 @@ describe("convertElement — a container it must not unwrap", () => {
   it("leaves lead text beside the element alone", () => {
     const { $, $el } = firstEl("<div>Lead text<h3>Title</h3></div>", "div");
     const r = convertElement($el, $)!;
-    expect(r.entry.sourceTag).toBe("div");
+    expect(r.entry.sourceType).toBe("div");
     if (r.block.type !== "paragraph")
       throw new Error("expected paragraph block");
     expect(r.block.content).toContain("Lead text");
@@ -2594,7 +2594,7 @@ describe("convertElement — a container it must not unwrap", () => {
   it("leaves a rendering inline sibling alone", () => {
     const { $, $el } = firstEl("<div><br><h3>Title</h3></div>", "div");
     const r = convertElement($el, $)!;
-    expect(r.entry.sourceTag).toBe("div");
+    expect(r.entry.sourceType).toBe("div");
     if (r.block.type !== "paragraph")
       throw new Error("expected paragraph block");
     expect(r.block.content).toContain("<br>");
@@ -2607,7 +2607,7 @@ describe("convertElement — a container it must not unwrap", () => {
       "div",
     );
     const r = convertElement($el, $)!;
-    expect(r.entry.sourceTag).toBe("div");
+    expect(r.entry.sourceType).toBe("div");
     if (r.block.type !== "paragraph")
       throw new Error("expected paragraph block");
     expect(r.block.content).toContain("<table>");
@@ -2626,8 +2626,8 @@ describe("convertElement — a container it must not unwrap", () => {
     );
     const r = convertElement($el, $)!;
     expect(r.entry).toEqual({
-      sourceTag: "div",
-      templaticalBlockType: "paragraph",
+      sourceType: "div",
+      blockType: "paragraph",
       status: "converted",
     });
     if (r.block.type !== "paragraph")
@@ -2647,7 +2647,7 @@ describe("convertElement — a container it must not unwrap", () => {
       "div",
     );
     const r = convertElement($el, $)!;
-    expect(r.entry.sourceTag).toBe("div");
+    expect(r.entry.sourceType).toBe("div");
     if (r.block.type !== "paragraph")
       throw new Error("expected paragraph block");
     expect(r.block.content).toContain("<table>");
@@ -2665,8 +2665,8 @@ describe("convertElement — a container it must not unwrap", () => {
     );
     const r = convertElement($el, $)!;
     expect(r.entry).toEqual({
-      sourceTag: "div",
-      templaticalBlockType: "paragraph",
+      sourceType: "div",
+      blockType: "paragraph",
       status: "converted",
     });
     if (r.block.type !== "paragraph")
@@ -2685,7 +2685,7 @@ describe("convertElement — a container it must not unwrap", () => {
       "div",
     );
     const r = convertElement($el, $)!;
-    expect(r.entry.sourceTag).toBe("div");
+    expect(r.entry.sourceType).toBe("div");
     if (r.block.type !== "paragraph")
       throw new Error("expected paragraph block");
     expect(r.block.content).toBe(
@@ -2700,8 +2700,8 @@ describe("convertElement — a container it must not unwrap", () => {
     );
     const r = convertElement($el, $)!;
     expect(r.entry).toEqual({
-      sourceTag: "div",
-      templaticalBlockType: "paragraph",
+      sourceType: "div",
+      blockType: "paragraph",
       status: "converted",
     });
     if (r.block.type !== "paragraph")
@@ -2715,8 +2715,8 @@ describe("convertElement — a container it must not unwrap", () => {
     const { $, $el } = firstEl("<article><h3>Title</h3></article>", "article");
     const r = convertElement($el, $)!;
     expect(r.entry).toEqual({
-      sourceTag: "article",
-      templaticalBlockType: "html",
+      sourceType: "article",
+      blockType: "html",
       status: "html-fallback",
       note: 'Unknown element "article" preserved as HTML block.',
     });

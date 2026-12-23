@@ -83,6 +83,8 @@ The function returns an `ImportResult` with:
 - `content` — the converted `TemplateContent` ready for the editor
 - `report` — a conversion report with the status of each content node (`converted`, `approximated`, `html-fallback`, or `skipped`)
 
+`ImportReportEntry.unlayerContentType` is now `sourceType`, and `templaticalBlockType` is now `blockType`. `customFonts` is required and is `[]`, because this importer does not read web fonts from the source. `convertUnlayerTemplate` accepts the Unlayer design object or the same value as JSON text. Text that is not JSON throws `SdkError` with code `invalid_source`. `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` are defined in `@templatical/types` and re-exported by this package.
+
 ## Languages {#languages}
 
 `values._languages[locale]` supplies overrides. Text and `textJson` become paragraph `content`; heading `text`, button `text`, image `altText`, and menu item text become hashed text entries. Image `src.url` becomes `set.src`; row `backgroundImage.url` becomes the section's `set.backgroundImage` or `set['wrapper.backgroundImage']`, matching where the default image is stored. Menu items map by `key` when every item in both the source and the translation has its own non-empty, unique `key`; a translated item whose key matches no source item is dropped with a warning. Without such keys, items map by position only when item counts match; otherwise the menu translation is dropped with a warning. Translated menu item links are not mapped; warnings name each discarded key and language once. A localized background image inherits the default image’s unspecified settings; an explicitly empty translated URL stores `null` at that same path, removing the image in that language only.

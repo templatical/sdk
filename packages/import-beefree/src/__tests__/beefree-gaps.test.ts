@@ -135,8 +135,8 @@ describe("Beefree module gaps", () => {
         mobile: false,
       });
       expect(report.entries[1]).toMatchObject({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-image",
-        templaticalBlockType: "image",
+        sourceType: "mailup-bee-newsletter-modules-image",
+        blockType: "image",
         status: "converted",
       });
     });
@@ -939,8 +939,8 @@ describe("Beefree module gaps", () => {
         left: 0,
       });
       expect(spanParagraph.report.entries[0]).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-paragraph",
-        templaticalBlockType: "spacer",
+        sourceType: "mailup-bee-newsletter-modules-paragraph",
+        blockType: "spacer",
         status: "converted",
         note: "Blank paragraph imported as a 37px spacer.",
       });
@@ -998,8 +998,8 @@ describe("Beefree module gaps", () => {
       expect(block.styles.backgroundColor).toBe("#112233");
       expect(block.visibility).toBeUndefined();
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-paragraph",
-        templaticalBlockType: "spacer",
+        sourceType: "mailup-bee-newsletter-modules-paragraph",
+        blockType: "spacer",
         status: "converted",
         note: "Blank paragraph imported as a 37px spacer.",
       });
@@ -1089,8 +1089,8 @@ describe("Beefree module gaps", () => {
       if (block.type !== "spacer") return;
       expect(block.height).toBe(37);
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-paragraph",
-        templaticalBlockType: "spacer",
+        sourceType: "mailup-bee-newsletter-modules-paragraph",
+        blockType: "spacer",
         status: "approximated",
         note: "Blank paragraph imported as a 37px spacer; font-size 1em is not read, 14px is used.",
       });
@@ -1116,7 +1116,7 @@ describe("Beefree module gaps", () => {
       if (block.type !== "spacer") return;
       expect(block.height).toBe(27);
       expect(entry.note).toBe("Blank paragraph imported as a 27px spacer.");
-      expect(entry.templaticalBlockType).toBe("spacer");
+      expect(entry.blockType).toBe("spacer");
       expect(entry.status).toBe("converted");
     });
 
@@ -1142,8 +1142,8 @@ describe("Beefree module gaps", () => {
         left: 0,
       });
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-paragraph",
-        templaticalBlockType: "spacer",
+        sourceType: "mailup-bee-newsletter-modules-paragraph",
+        blockType: "spacer",
         status: "converted",
         note: "Blank paragraph imported as a 37px spacer.",
       });
@@ -1170,8 +1170,8 @@ describe("Beefree module gaps", () => {
       expect(block.content).toBe("Sale");
       expect(content.blocks.some((item) => item.type === "spacer")).toBe(false);
       expect(report.entries[0]).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-paragraph",
-        templaticalBlockType: "paragraph",
+        sourceType: "mailup-bee-newsletter-modules-paragraph",
+        blockType: "paragraph",
         status: "converted",
       });
     });
@@ -1200,8 +1200,8 @@ describe("Beefree module gaps", () => {
         if (block.type !== "spacer") return;
         expect(block.height).toBe(37);
         expect(report.entries[0]).toEqual({
-          beeFreeModuleType: "mailup-bee-newsletter-modules-paragraph",
-          templaticalBlockType: "spacer",
+          sourceType: "mailup-bee-newsletter-modules-paragraph",
+          blockType: "spacer",
           status: "converted",
           note: "Blank paragraph imported as a 37px spacer.",
         });
@@ -1229,8 +1229,8 @@ describe("Beefree module gaps", () => {
       );
       expect(block.visibility).toBeUndefined();
       expect(report.entries[0]).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-paragraph",
-        templaticalBlockType: "paragraph",
+        sourceType: "mailup-bee-newsletter-modules-paragraph",
+        blockType: "paragraph",
         status: "converted",
       });
     });
@@ -1530,8 +1530,8 @@ describe("Beefree module gaps", () => {
       if (block.type !== "spacer") return;
       expect(block.height).toBe(37);
       expect(report.entries[0]).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-paragraph",
-        templaticalBlockType: "spacer",
+        sourceType: "mailup-bee-newsletter-modules-paragraph",
+        blockType: "spacer",
         status: "converted",
         note: "Blank paragraph imported as a 37px spacer.",
       });
@@ -1564,8 +1564,8 @@ describe("Beefree module gaps", () => {
       expect(content.settings.locales).toEqual(["de"]);
       expect(report.warnings).toEqual([]);
       expect(report.entries[0]).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-paragraph",
-        templaticalBlockType: "paragraph",
+        sourceType: "mailup-bee-newsletter-modules-paragraph",
+        blockType: "paragraph",
         status: "converted",
       });
     });
@@ -1611,8 +1611,8 @@ describe("Beefree module gaps", () => {
         '<div style="font-size:16px;line-height:normal;word-break:normal;text-align:center" align="center">{% for companion in guest.companions %}</div>',
       );
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-html",
-        templaticalBlockType: "html",
+        sourceType: "mailup-bee-newsletter-modules-html",
+        blockType: "html",
         status: "converted",
       });
     });
@@ -1649,8 +1649,8 @@ describe("Beefree module gaps", () => {
       );
       expect(fontFamily).toBe(font);
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-html",
-        templaticalBlockType: "html",
+        sourceType: "mailup-bee-newsletter-modules-html",
+        blockType: "html",
         status: "converted",
       });
     });
@@ -1753,8 +1753,8 @@ describe("Beefree module gaps", () => {
       if (block.type !== "html") return;
       expect(block.content).toBe("");
       expect(report.entries[0]).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-html",
-        templaticalBlockType: "html",
+        sourceType: "mailup-bee-newsletter-modules-html",
+        blockType: "html",
         status: "converted",
       });
     });
@@ -1776,8 +1776,8 @@ describe("Beefree module gaps", () => {
       if (block.type !== "html") return;
       expect(block.content).toBe("");
       expect(report.entries[0]).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-html",
-        templaticalBlockType: "html",
+        sourceType: "mailup-bee-newsletter-modules-html",
+        blockType: "html",
         status: "converted",
       });
     });
@@ -1790,8 +1790,8 @@ describe("Beefree module gaps", () => {
 
       expect(content).toBe("<p>Field</p>");
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-form",
-        templaticalBlockType: "html",
+        sourceType: "mailup-bee-newsletter-modules-form",
+        blockType: "html",
         status: "html-fallback",
         note: 'Unknown module type "mailup-bee-newsletter-modules-form" converted to HTML block.',
       });

@@ -150,7 +150,7 @@ describe("convertModule", () => {
         expect(block.content).not.toContain("<div");
       }
       expect(entry.status).toBe("converted");
-      expect(entry.templaticalBlockType).toBe("paragraph");
+      expect(entry.blockType).toBe("paragraph");
       expect(warnings).toHaveLength(0);
     });
 
@@ -2538,8 +2538,8 @@ describe("convertModule", () => {
         left: 0,
       });
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-divider",
-        templaticalBlockType: "spacer",
+        sourceType: "mailup-bee-newsletter-modules-divider",
+        blockType: "spacer",
         status: "converted",
         note: "The divider draws no line; imported as a 30px spacer.",
       });
@@ -2667,8 +2667,8 @@ describe("convertModule", () => {
         left: 5,
       });
       expect(entry).toEqual({
-        beeFreeModuleType: ICONS,
-        templaticalBlockType: "image",
+        sourceType: ICONS,
+        blockType: "image",
         status: "converted",
       });
     });
@@ -2698,8 +2698,8 @@ describe("convertModule", () => {
         iconsModule([{ ...gift, text: "Free gift", textPosition: "right" }]),
       );
       expect(entry).toEqual({
-        beeFreeModuleType: ICONS,
-        templaticalBlockType: "html",
+        sourceType: ICONS,
+        blockType: "html",
         status: "html-fallback",
         note: "Icons module rebuilt as an HTML table.",
       });
@@ -3126,8 +3126,8 @@ describe("convertModule", () => {
       // `url` is the GIF's page on giphy.com, not a link the author set.
       expect(block.linkUrl).toBeUndefined();
       expect(entry).toEqual({
-        beeFreeModuleType: ADDON,
-        templaticalBlockType: "image",
+        sourceType: ADDON,
+        blockType: "image",
         status: "converted",
       });
     });
@@ -3196,8 +3196,8 @@ describe("convertModule", () => {
         `<!-- Unsupported Beefree module: ${ADDON} -->`,
       );
       expect(entry).toEqual({
-        beeFreeModuleType: ADDON,
-        templaticalBlockType: "html",
+        sourceType: ADDON,
+        blockType: "html",
         status: "html-fallback",
         note: "The addon carries no content Templatical reads; converted to an HTML block.",
       });
@@ -3226,8 +3226,8 @@ describe("convertModule", () => {
       const { block, entry } = spacer({ height: "40px" });
       expect(block.type === "spacer" && block.height).toBe(40);
       expect(entry).toEqual({
-        beeFreeModuleType: SPACER,
-        templaticalBlockType: "spacer",
+        sourceType: SPACER,
+        blockType: "spacer",
         status: "converted",
       });
       expect(spacerHeight({ height: "12.6px" })).toBe(13);
@@ -3250,8 +3250,8 @@ describe("convertModule", () => {
             makeModule(SPACER, { spacer: { style: { height } } }),
           ),
         ).toEqual({
-          beeFreeModuleType: SPACER,
-          templaticalBlockType: null,
+          sourceType: SPACER,
+          blockType: null,
           status: "skipped",
           note: "The spacer is 0px tall.",
         });
@@ -4560,8 +4560,8 @@ describe("convertModule", () => {
         left: 10,
       });
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-video",
-        templaticalBlockType: "video",
+        sourceType: "mailup-bee-newsletter-modules-video",
+        blockType: "video",
         status: "converted",
       });
       expect(warnings).toEqual([]);
@@ -4771,8 +4771,8 @@ describe("convertModule", () => {
         left: 0,
       });
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-menu",
-        templaticalBlockType: "menu",
+        sourceType: "mailup-bee-newsletter-modules-menu",
+        blockType: "menu",
         status: "approximated",
       });
       expect(warnings).toEqual([]);
@@ -4977,8 +4977,8 @@ describe("convertModule", () => {
         left: 10,
       });
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-table",
-        templaticalBlockType: "table",
+        sourceType: "mailup-bee-newsletter-modules-table",
+        blockType: "table",
         status: "approximated",
         note: "Header row font weight 400, color #505659 not kept; Templatical draws the header bold in the body's color, size and alignment.",
       });
@@ -5410,7 +5410,7 @@ describe("convertModule", () => {
         expect(block.items).toHaveLength(0);
       }
       expect(entry.status).toBe("approximated");
-      expect(entry.templaticalBlockType).toBe("menu");
+      expect(entry.blockType).toBe("menu");
     });
   });
 
@@ -5428,7 +5428,7 @@ describe("convertModule", () => {
         expect(block.rows[0].cells).toHaveLength(3);
       }
       expect(entry.status).toBe("converted");
-      expect(entry.templaticalBlockType).toBe("table");
+      expect(entry.blockType).toBe("table");
     });
   });
 
@@ -5448,7 +5448,7 @@ describe("convertModule", () => {
         expect(block.content).toBe("<p>Some content</p>");
       }
       expect(entry.status).toBe("html-fallback");
-      expect(entry.templaticalBlockType).toBe("html");
+      expect(entry.blockType).toBe("html");
       expect(entry.note).toContain("Unknown module type");
     });
 
@@ -5514,7 +5514,7 @@ describe("convertModule", () => {
           expect(block.content).toBe("");
         }
         expect(entry.status).toBe("converted");
-        expect(entry.templaticalBlockType).toBe("paragraph");
+        expect(entry.blockType).toBe("paragraph");
         expect(warnings).toHaveLength(0);
       });
 
@@ -5529,7 +5529,7 @@ describe("convertModule", () => {
           expect(block.content).toBe("");
         }
         expect(entry.status).toBe("converted");
-        expect(entry.templaticalBlockType).toBe("paragraph");
+        expect(entry.blockType).toBe("paragraph");
       });
     });
 
@@ -5549,8 +5549,8 @@ describe("convertModule", () => {
           expect(block.content).toBe("<section>hi</section>");
         }
         expect(entry.status).toBe("html-fallback");
-        expect(entry.templaticalBlockType).toBe("html");
-        expect(entry.beeFreeModuleType).toBe(
+        expect(entry.blockType).toBe("html");
+        expect(entry.sourceType).toBe(
           "mailup-bee-newsletter-modules-brand-new",
         );
         expect(entry.note).toBe(

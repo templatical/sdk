@@ -223,22 +223,20 @@ describe("convertHtmlTemplate — hidden content", () => {
       "<p>Visible</p>",
     );
     expect(
-      report.entries.filter(
-        (entry) => entry.templaticalBlockType === "section",
-      ),
+      report.entries.filter((entry) => entry.blockType === "section"),
     ).toHaveLength(1);
     expect(
       report.entries.filter((entry) => entry.status === "skipped"),
     ).toEqual([
       {
-        sourceTag: "table",
-        templaticalBlockType: null,
+        sourceType: "table",
+        blockType: null,
         status: "skipped",
         note: "Hidden content was not imported because @media rules that could reveal it are not applied.",
       },
       {
-        sourceTag: "div",
-        templaticalBlockType: null,
+        sourceType: "div",
+        blockType: null,
         status: "skipped",
         note: "Hidden content was not imported because @media rules that could reveal it are not applied.",
       },
@@ -255,8 +253,8 @@ describe("convertHtmlTemplate — hidden content", () => {
       report.entries.filter((entry) => entry.status === "skipped"),
     ).toEqual([
       {
-        sourceTag: "table",
-        templaticalBlockType: null,
+        sourceType: "table",
+        blockType: null,
         status: "skipped",
         note: "Hidden content was not imported because @media rules that could reveal it are not applied.",
       },
@@ -338,10 +336,10 @@ describe("convertHtmlTemplate — button line height", () => {
     const button = (content.blocks[0] as SectionBlock).children[0]![0];
     expect(button?.type === "button" && button.lineHeight).toBe(1.5);
     expect(
-      report.entries.find((entry) => entry.templaticalBlockType === "button"),
+      report.entries.find((entry) => entry.blockType === "button"),
     ).toEqual({
-      sourceTag: "td",
-      templaticalBlockType: "button",
+      sourceType: "td",
+      blockType: "button",
       status: "approximated",
       note: 'Button line-height "150%" inherits from font-size "2em", which could not be read; resolved against 16px.',
     });
@@ -356,9 +354,7 @@ describe("convertHtmlTemplate — button line height", () => {
           "</td></tr></table></body></html>",
       );
       const button = (content.blocks[0] as SectionBlock).children[0]![0];
-      const entry = report.entries.find(
-        (e) => e.templaticalBlockType === "button",
-      );
+      const entry = report.entries.find((e) => e.blockType === "button");
       return {
         lineHeight: button?.type === "button" ? button.lineHeight : null,
         status: entry?.status,
@@ -397,7 +393,7 @@ describe("convertHtmlTemplate — button line height", () => {
     ).toEqual([[["Cell", 1.5]], [["Odd", undefined]]]);
     expect(
       report.entries
-        .filter((entry) => entry.templaticalBlockType === "button")
+        .filter((entry) => entry.blockType === "button")
         .map(({ status, note }) => ({ status, note })),
     ).toEqual([
       { status: "converted", note: undefined },
@@ -416,9 +412,7 @@ describe("convertHtmlTemplate — a px divider that reaches its column spans it"
     );
     const divider = findBlock(content.blocks, "divider");
     if (!divider) throw new Error("expected a divider block");
-    const entry = report.entries.find(
-      (e) => e.templaticalBlockType === "divider",
-    );
+    const entry = report.entries.find((e) => e.blockType === "divider");
     return { width: divider.width, entry };
   }
 
@@ -465,7 +459,7 @@ describe("convertHtmlTemplate — a px divider that reaches its column spans it"
           ),
         ),
         sections: result.report.entries
-          .filter((entry) => entry.templaticalBlockType === "section")
+          .filter((entry) => entry.blockType === "section")
           .map(({ status, note }) => ({ status, note })),
       };
     };
@@ -540,13 +534,13 @@ describe("convertHtmlTemplate — a px divider that reaches its column spans it"
       `<table width="600"><tr><td>${hr}</td></tr></table>`;
 
     expect(dividerOf(row('<hr width="600" style="margin:0">')).entry).toEqual({
-      sourceTag: "hr",
-      templaticalBlockType: "divider",
+      sourceType: "hr",
+      blockType: "divider",
       status: "converted",
     });
     expect(dividerOf(row('<hr width="300" style="margin:0">')).entry).toEqual({
-      sourceTag: "hr",
-      templaticalBlockType: "divider",
+      sourceType: "hr",
+      blockType: "divider",
       status: "approximated",
       note: "The source aligns this divider left; Templatical centres every divider.",
     });
@@ -655,7 +649,7 @@ describe("convertHtmlTemplate — html-fallback for unknown elements", () => {
     );
     const fallback = r.report.entries.find((e) => e.status === "html-fallback");
     expect(fallback).toBeDefined();
-    expect(fallback!.sourceTag).toBe("custom-thing");
+    expect(fallback!.sourceType).toBe("custom-thing");
   });
 });
 
@@ -665,7 +659,7 @@ describe("convertHtmlTemplate — data table preservation", () => {
       "<html><body><table><tr><td>Name</td><td>Age</td></tr><tr><td>Ada</td><td>30</td></tr></table></body></html>",
     );
     const dataFallback = r.report.entries.find(
-      (e) => e.sourceTag === "table" && e.status === "html-fallback",
+      (e) => e.sourceType === "table" && e.status === "html-fallback",
     );
     expect(dataFallback).toBeDefined();
   });
@@ -823,7 +817,7 @@ describe("convertHtmlTemplate — a table nested more than one container deep", 
 
     // The two wrapping divs contribute nothing; `tr` is the layout row that
     // produced the section, which is a structural fact rather than a wrapper.
-    expect(report.entries.map((entry) => entry.sourceTag)).toEqual([
+    expect(report.entries.map((entry) => entry.sourceType)).toEqual([
       "h1",
       "p",
       "tr",
@@ -896,7 +890,7 @@ describe("convertHtmlTemplate — a table nested more than one container deep", 
     // In source order: the table cell's heading, the row that made its
     // section, the un-descended container's paragraph, and the synthetic
     // section that collected it.
-    expect(report.entries.map((entry) => entry.sourceTag)).toEqual([
+    expect(report.entries.map((entry) => entry.sourceType)).toEqual([
       "h1",
       "tr",
       "div",
@@ -924,15 +918,15 @@ describe("convertHtmlTemplate — every section is accounted for in the report",
     // from — a machine-readable marker a caller can filter on without
     // parsing the note.
     expect(report.entries).toEqual([
-      { sourceTag: "h1", templaticalBlockType: "title", status: "converted" },
+      { sourceType: "h1", blockType: "title", status: "converted" },
       {
-        sourceTag: "p",
-        templaticalBlockType: "paragraph",
+        sourceType: "p",
+        blockType: "paragraph",
         status: "converted",
       },
       {
-        sourceTag: "body",
-        templaticalBlockType: "section",
+        sourceType: "body",
+        blockType: "section",
         status: "converted",
         note: "Loose top-level content was grouped into a synthetic single-column section.",
       },
@@ -963,7 +957,7 @@ describe("convertHtmlTemplate — every section is accounted for in the report",
     // converted and one an html fallback.
     expect(content.blocks.map((b) => b.type)).toEqual(["section", "html"]);
     expect(
-      report.entries.map((entry) => [entry.sourceTag, entry.status]),
+      report.entries.map((entry) => [entry.sourceType, entry.status]),
     ).toEqual([
       ["h1", "converted"],
       ["p", "converted"],
@@ -1021,10 +1015,7 @@ describe("convertHtmlTemplate — a heading a cell's wrapper div hides", () => {
 
   it("names the elements the blocks came from in the report", () => {
     expect(
-      result.report.entries.map((entry) => [
-        entry.sourceTag,
-        entry.templaticalBlockType,
-      ]),
+      result.report.entries.map((entry) => [entry.sourceType, entry.blockType]),
     ).toEqual([
       ["h3", "title"],
       // The wrapped <p> keeps its container mapping — see the `p` exclusion in
@@ -1074,8 +1065,8 @@ describe("convertHtmlTemplate — bare text at body level", () => {
   it("names body as the source of each bare run", () => {
     expect(
       report.entries.map((entry) => [
-        entry.sourceTag,
-        entry.templaticalBlockType,
+        entry.sourceType,
+        entry.blockType,
         entry.status,
       ]),
     ).toEqual([
@@ -1158,10 +1149,7 @@ describe("convertHtmlTemplate — bare text inside a layout container", () => {
 
   it("names the container as the source of the bare run", () => {
     expect(
-      report.entries.map((entry) => [
-        entry.sourceTag,
-        entry.templaticalBlockType,
-      ]),
+      report.entries.map((entry) => [entry.sourceType, entry.blockType]),
     ).toEqual([
       ["div", "paragraph"],
       ["body", "section"],
@@ -1199,8 +1187,8 @@ describe("convertHtmlTemplate — a plain anchor at body or container level", ()
     );
     expect(
       report.entries.map((entry) => [
-        entry.sourceTag,
-        entry.templaticalBlockType,
+        entry.sourceType,
+        entry.blockType,
         entry.status,
       ]),
     ).toEqual([
@@ -1238,10 +1226,7 @@ describe("convertHtmlTemplate — a plain anchor at body or container level", ()
     expect(button.type === "button" && button.text).toBe("Buy now");
     expect(button.type === "button" && button.backgroundColor).toBe("#0b5cff");
     expect(
-      report.entries.map((entry) => [
-        entry.sourceTag,
-        entry.templaticalBlockType,
-      ]),
+      report.entries.map((entry) => [entry.sourceType, entry.blockType]),
     ).toEqual([
       ["a", "button"],
       ["body", "section"],
@@ -1279,7 +1264,7 @@ describe("convertHtmlTemplate — what a bare-text walk must NOT create", () => 
     const leaves = soleSectionBlocks(content.blocks);
 
     expect(leaves.map((block) => block.type)).toEqual(["title", "title"]);
-    expect(report.entries.map((entry) => entry.templaticalBlockType)).toEqual([
+    expect(report.entries.map((entry) => entry.blockType)).toEqual([
       "title",
       "title",
       "section",
@@ -1411,8 +1396,8 @@ describe("convertHtmlTemplate — a stylesheet rule's data-URI background image"
 
 describe("convertHtmlTemplate — <hr> that draws nothing", () => {
   const SKIPPED = {
-    sourceTag: "hr",
-    templaticalBlockType: null,
+    sourceType: "hr",
+    blockType: null,
     status: "skipped",
     note: "The divider draws no line and takes no space.",
   };
@@ -1428,7 +1413,7 @@ describe("convertHtmlTemplate — <hr> that draws nothing", () => {
       const { content, report } = convertHtmlTemplate(html);
       expect(findBlock(content.blocks, "divider")).toBeUndefined();
       expect(findBlock(content.blocks, "spacer")).toBeUndefined();
-      expect(report.entries.filter((e) => e.sourceTag === "hr")).toEqual([
+      expect(report.entries.filter((e) => e.sourceType === "hr")).toEqual([
         SKIPPED,
       ]);
     }
@@ -1465,8 +1450,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
       findBlock(content.blocks, "section")?.styles.backgroundColor,
     ).toBeUndefined();
     expect(
-      report.entries.find((entry) => entry.sourceTag === "td")
-        ?.templaticalBlockType,
+      report.entries.find((entry) => entry.sourceType === "td")?.blockType,
     ).toBe("button");
   });
 
@@ -1486,7 +1470,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
       findBlock(content.blocks, "section")?.styles.backgroundColor,
     ).toBeUndefined();
     expect(
-      report.entries.map((entry) => [entry.sourceTag, entry.status]),
+      report.entries.map((entry) => [entry.sourceType, entry.status]),
     ).toEqual([
       ["img", "skipped"],
       ["td", "converted"],
@@ -1504,7 +1488,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
       "https://shop.test/buy",
     );
     expect(
-      after.report.entries.map((entry) => [entry.sourceTag, entry.status]),
+      after.report.entries.map((entry) => [entry.sourceType, entry.status]),
     ).toEqual([
       ["td", "converted"],
       ["img", "skipped"],
@@ -1523,8 +1507,8 @@ describe("convertHtmlTemplate — zero-width images", () => {
       expect(JSON.stringify(content.blocks)).not.toContain("zero.png");
       expect(report.entries.filter((e) => e.status === "skipped")).toEqual([
         {
-          sourceTag: "img",
-          templaticalBlockType: null,
+          sourceType: "img",
+          blockType: null,
           status: "skipped",
           note: `The image's width ${width === "0" ? "0px" : "0%"} draws nothing in its column.`,
         },
@@ -1540,9 +1524,9 @@ describe("convertHtmlTemplate — zero-width images", () => {
       doc(`<img src="https://example.com/lifted.png" ${attrs} />`),
     );
     expect(findBlock(content.blocks, "image")?.width).toBe(100);
-    expect(report.entries.find((e) => e.sourceTag === "img")).toEqual({
-      sourceTag: "img",
-      templaticalBlockType: "image",
+    expect(report.entries.find((e) => e.sourceType === "img")).toEqual({
+      sourceType: "img",
+      blockType: "image",
       status: "approximated",
       note: "Image width 0% raised by min-width 100px; imported as 100px, which keeps its size on a phone.",
     });
@@ -1556,10 +1540,10 @@ describe("convertHtmlTemplate — zero-width images", () => {
     );
     expect(findBlock(lifted.content.blocks, "image")?.width).toBe(100);
     expect(
-      lifted.report.entries.find((entry) => entry.sourceTag === "img"),
+      lifted.report.entries.find((entry) => entry.sourceType === "img"),
     ).toEqual({
-      sourceTag: "img",
-      templaticalBlockType: "image",
+      sourceType: "img",
+      blockType: "image",
       status: "approximated",
       note: "Image width 0px raised by min-width 100px; imported as 100px, which keeps its size on a phone.",
     });
@@ -1571,7 +1555,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
     );
     expect(findBlock(hidden.content.blocks, "image")).toBeUndefined();
     expect(
-      hidden.report.entries.find((entry) => entry.sourceTag === "img"),
+      hidden.report.entries.find((entry) => entry.sourceType === "img"),
     ).toMatchObject({
       status: "skipped",
       note: "The image's width 0px draws nothing in its column.",
@@ -1586,7 +1570,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
     );
     expect(findBlock(hidden.content.blocks, "image")).toBeUndefined();
     expect(
-      hidden.report.entries.find((entry) => entry.sourceTag === "img"),
+      hidden.report.entries.find((entry) => entry.sourceType === "img"),
     ).toMatchObject({
       status: "skipped",
       note: "The image's width 0px draws nothing in its column.",
@@ -1599,7 +1583,8 @@ describe("convertHtmlTemplate — zero-width images", () => {
     );
     expect(findBlock(visible.content.blocks, "image")?.width).toBe(120);
     expect(
-      visible.report.entries.find((entry) => entry.sourceTag === "img")?.status,
+      visible.report.entries.find((entry) => entry.sourceType === "img")
+        ?.status,
     ).toBe("converted");
   });
 
@@ -1609,7 +1594,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
     );
     expect(findBlock(wide.content.blocks, "image")?.width).toBe("full");
     expect(
-      wide.report.entries.find((entry) => entry.sourceTag === "img"),
+      wide.report.entries.find((entry) => entry.sourceType === "img"),
     ).toMatchObject({
       status: "approximated",
       note: "Image width 150% exceeds its 600px padded room; imported as full width.",
@@ -1622,7 +1607,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
     );
     expect(findBlock(mixed.content.blocks, "image")?.width).toBe(300);
     expect(
-      mixed.report.entries.find((entry) => entry.sourceTag === "a"),
+      mixed.report.entries.find((entry) => entry.sourceType === "a"),
     ).toMatchObject({
       status: "approximated",
       note: "Image width 50% imported as 300px, which keeps its size on a phone.",
@@ -1646,8 +1631,8 @@ describe("convertHtmlTemplate — zero-width images", () => {
     expect(json).toContain("After");
     expect(report.entries.filter((e) => e.status === "skipped")).toEqual([
       {
-        sourceTag: "img",
-        templaticalBlockType: null,
+        sourceType: "img",
+        blockType: null,
         status: "skipped",
         note: "The image's max-width of zero draws nothing.",
       },
@@ -1663,8 +1648,8 @@ describe("convertHtmlTemplate — zero-width images", () => {
     expect(JSON.stringify(content.blocks)).not.toContain("zero.png");
     expect(report.entries.filter((e) => e.status === "skipped")).toEqual([
       {
-        sourceTag: "img",
-        templaticalBlockType: null,
+        sourceType: "img",
+        blockType: null,
         status: "skipped",
         note: "The image's max-width of zero draws nothing.",
       },
@@ -1678,9 +1663,9 @@ describe("convertHtmlTemplate — zero-width images", () => {
       ),
     );
     expect(findBlock(content.blocks, "image")?.width).toBe(300);
-    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
-      sourceTag: "img",
-      templaticalBlockType: "image",
+    expect(report.entries.find((entry) => entry.sourceType === "img")).toEqual({
+      sourceType: "img",
+      blockType: "image",
       status: "converted",
     });
   });
@@ -1693,7 +1678,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
     );
     expect(findBlock(content.blocks, "image")).toBeUndefined();
     expect(
-      report.entries.find((entry) => entry.sourceTag === "img")?.status,
+      report.entries.find((entry) => entry.sourceType === "img")?.status,
     ).toBe("skipped");
   });
 
@@ -1704,9 +1689,9 @@ describe("convertHtmlTemplate — zero-width images", () => {
       ),
     );
     expect(findBlock(content.blocks, "image")).toBeUndefined();
-    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
-      sourceTag: "img",
-      templaticalBlockType: null,
+    expect(report.entries.find((entry) => entry.sourceType === "img")).toEqual({
+      sourceType: "img",
+      blockType: null,
       status: "skipped",
       note: "The image's max-width of zero draws nothing.",
     });
@@ -1721,7 +1706,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
       );
       expect(findBlock(content.blocks, "image")).toBeUndefined();
       expect(
-        report.entries.find((entry) => entry.sourceTag === "img")?.status,
+        report.entries.find((entry) => entry.sourceType === "img")?.status,
       ).toBe("skipped");
     }
     for (const minimum of ["2em", "min-content", "calc(20px + 2em)"]) {
@@ -1741,9 +1726,9 @@ describe("convertHtmlTemplate — zero-width images", () => {
       ),
     );
     expect(findBlock(content.blocks, "image")).toBeUndefined();
-    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
-      sourceTag: "img",
-      templaticalBlockType: null,
+    expect(report.entries.find((entry) => entry.sourceType === "img")).toEqual({
+      sourceType: "img",
+      blockType: null,
       status: "skipped",
       note: "The image's max-width of zero draws nothing.",
     });
@@ -1758,8 +1743,8 @@ describe("convertHtmlTemplate — zero-width images", () => {
     expect(JSON.stringify(content.blocks)).not.toContain("tiny.png");
     expect(report.entries.filter((e) => e.status === "skipped")).toEqual([
       {
-        sourceTag: "img",
-        templaticalBlockType: null,
+        sourceType: "img",
+        blockType: null,
         status: "skipped",
         note: "The image's max-width 0.01% draws nothing in its column.",
       },
@@ -1778,10 +1763,10 @@ describe("convertHtmlTemplate — zero-width images", () => {
       '<a href=\\"https://example.com/shop\\">Shop now</a>',
     );
     expect(
-      report.entries.filter((e) => e.templaticalBlockType === "paragraph"),
+      report.entries.filter((e) => e.blockType === "paragraph"),
     ).toContainEqual(
       expect.objectContaining({
-        templaticalBlockType: "paragraph",
+        blockType: "paragraph",
         status: "approximated",
         note: "Dropped an image in the link that its max-width 0.01% draws at no width in the column.",
       }),
@@ -1822,7 +1807,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
       ),
     );
     expect(JSON.stringify(content.blocks)).toContain("seen.png");
-    const entry = report.entries.find((e) => e.sourceTag === "img");
+    const entry = report.entries.find((e) => e.sourceType === "img");
     expect(entry?.status).toBe("approximated");
     expect(entry?.note).toContain(
       "Image side padding 600px leaves no room in its 600px column",
@@ -1846,7 +1831,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
       "<html><body><div><p></p><table><tr><td>Cell</td></tr></table></div></body></html>",
     );
     expect(JSON.stringify(content.blocks)).toContain("Cell");
-    expect(report.entries.some((e) => e.sourceTag === "p")).toBe(false);
+    expect(report.entries.some((e) => e.sourceType === "p")).toBe(false);
   });
 
   it("skips or spaces an image whose own width rounds to zero", () => {
@@ -1860,8 +1845,8 @@ describe("convertHtmlTemplate — zero-width images", () => {
       skipped.report.entries.filter((e) => e.status === "skipped"),
     ).toEqual([
       {
-        sourceTag: "img",
-        templaticalBlockType: null,
+        sourceType: "img",
+        blockType: null,
         status: "skipped",
         note: "The image's width 0.01% draws nothing in its column.",
       },
@@ -1876,8 +1861,8 @@ describe("convertHtmlTemplate — zero-width images", () => {
     expect(json).not.toContain("tiny.png");
     expect(json).toContain('"type":"spacer","height":40');
     expect(spaced.report.entries).toContainEqual({
-      sourceTag: "img",
-      templaticalBlockType: "spacer",
+      sourceType: "img",
+      blockType: "spacer",
       status: "approximated",
       note: "The image's width 0.01% draws it at no width; its 40px height imported as a spacer.",
     });
@@ -1949,7 +1934,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
       );
       expect(findBlock(content.blocks, "spacer")?.height).toBe(expected);
       expect(
-        report.entries.find((entry) => entry.sourceTag === "img")?.note,
+        report.entries.find((entry) => entry.sourceType === "img")?.note,
       ).toBe(
         `The image's max-width of zero draws it at no width; its ${expected}px height imported as a spacer.`,
       );
@@ -1968,7 +1953,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
       expect(json).toContain('"type":"spacer","height":40');
       expect(report.entries).toContainEqual(
         expect.objectContaining({
-          templaticalBlockType: "spacer",
+          blockType: "spacer",
           status: "approximated",
           note: "The image's max-width of zero draws it at no width; its 40px height imported as a spacer.",
         }),
@@ -1984,9 +1969,9 @@ describe("convertHtmlTemplate — zero-width images", () => {
     );
     expect(findBlock(content.blocks, "spacer")?.height).toBe(40);
     expect(findBlock(content.blocks, "image")).toBeUndefined();
-    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
-      sourceTag: "img",
-      templaticalBlockType: "spacer",
+    expect(report.entries.find((entry) => entry.sourceType === "img")).toEqual({
+      sourceType: "img",
+      blockType: "spacer",
       status: "approximated",
       note: "The image's max-width of zero draws it at no width; its 40px height imported as a spacer.",
     });
@@ -2000,16 +1985,16 @@ describe("convertHtmlTemplate — zero-width images", () => {
     );
     expect(findBlock(content.blocks, "spacer")?.height).toBe(8);
     expect(findBlock(content.blocks, "image")).toBeUndefined();
-    expect(report.entries.find((entry) => entry.sourceTag === "img")).toEqual({
-      sourceTag: "img",
-      templaticalBlockType: "spacer",
+    expect(report.entries.find((entry) => entry.sourceType === "img")).toEqual({
+      sourceType: "img",
+      blockType: "spacer",
       status: "approximated",
       note: "The image's width 0 draws it at no width; its 8px height imported as a spacer. The image's painted border was dropped.",
     });
   });
 
   it("includes vertical image margins in bare and linked zero-width spacers", () => {
-    for (const [html, sourceTag] of [
+    for (const [html, sourceType] of [
       [
         '<img src="https://example.com/z.png" style="width:300px;max-width:0;height:40px;margin:10px 0" />',
         "img",
@@ -2022,10 +2007,10 @@ describe("convertHtmlTemplate — zero-width images", () => {
       const { content, report } = convertHtmlTemplate(doc(html));
       expect(findBlock(content.blocks, "spacer")?.height).toBe(60);
       expect(
-        report.entries.find((entry) => entry.sourceTag === sourceTag),
+        report.entries.find((entry) => entry.sourceType === sourceType),
       ).toEqual({
-        sourceTag,
-        templaticalBlockType: "spacer",
+        sourceType,
+        blockType: "spacer",
         status: "approximated",
         note: "The image's max-width of zero draws it at no width; its 60px height imported as a spacer.",
       });
@@ -2043,7 +2028,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
     );
     expect(findBlock(negative.content.blocks, "spacer")).toBeUndefined();
     expect(
-      negative.report.entries.find((entry) => entry.sourceTag === "img")
+      negative.report.entries.find((entry) => entry.sourceType === "img")
         ?.status,
     ).toBe("skipped");
   });
@@ -2059,7 +2044,7 @@ describe("convertHtmlTemplate — zero-width images", () => {
       src: "https://example.com/kept.png",
       linkUrl: "https://example.com",
     });
-    expect(report.entries.map((e) => [e.sourceTag, e.status])).toContainEqual([
+    expect(report.entries.map((e) => [e.sourceType, e.status])).toContainEqual([
       "img",
       "skipped",
     ]);
@@ -2113,16 +2098,16 @@ describe("convertHtmlTemplate — zero-width images", () => {
     expect(json).not.toContain("a.png");
     expect(json).toContain("Before");
     expect(json).toContain("After");
-    expect(report.entries.filter((entry) => entry.sourceTag === "img")).toEqual(
-      [
-        {
-          sourceTag: "img",
-          templaticalBlockType: null,
-          status: "skipped",
-          note: "The image's max-width of zero draws nothing.",
-        },
-      ],
-    );
+    expect(
+      report.entries.filter((entry) => entry.sourceType === "img"),
+    ).toEqual([
+      {
+        sourceType: "img",
+        blockType: null,
+        status: "skipped",
+        note: "The image's max-width of zero draws nothing.",
+      },
+    ]);
   });
 });
 
@@ -2154,9 +2139,9 @@ describe("partly transparent colours", () => {
     expect(button?.backgroundColor).toBe("rgba(0, 128, 0, 0.5)");
     expect(button?.textColor).toBe("rgba(255, 255, 255, 0.8)");
     for (const type of ["title", "paragraph", "divider", "button"]) {
-      expect(
-        report.entries.find((e) => e.templaticalBlockType === type)?.status,
-      ).toBe("converted");
+      expect(report.entries.find((e) => e.blockType === type)?.status).toBe(
+        "converted",
+      );
     }
   });
 

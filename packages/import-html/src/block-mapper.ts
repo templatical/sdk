@@ -706,8 +706,8 @@ export function convertInlineRun(
   return {
     block: buildParagraph(html, getStyles($cell), emptyPadding()),
     entry: {
-      sourceTag: tagOf($cell[0]),
-      templaticalBlockType: "paragraph",
+      sourceType: tagOf($cell[0]),
+      blockType: "paragraph",
       status: "converted",
     },
   };
@@ -943,7 +943,7 @@ function imageHasPaintedBorder(styles: Record<string, string>): boolean {
 /** A zero-width image that still takes vertical space, as a spacer of that height. */
 function zeroWidthImageSpacer(
   height: number,
-  sourceTag: string,
+  sourceType: string,
   cause: string,
   paintedBorder: boolean,
 ): { block: Block; entry: ImportReportEntry } {
@@ -953,8 +953,8 @@ function zeroWidthImageSpacer(
       styles: { padding: { top: 0, right: 0, bottom: 0, left: 0 } },
     }),
     entry: {
-      sourceTag,
-      templaticalBlockType: "spacer",
+      sourceType,
+      blockType: "spacer",
       status: "approximated",
       note: `The image's ${cause} draws it at no width; its ${height}px height imported as a spacer.${paintedBorder ? " The image's painted border was dropped." : ""}`,
     },
@@ -1174,12 +1174,12 @@ function convertImage(
 }
 
 /**
- * The report entry for an image `convertImage` produced from `sourceTag`.
+ * The report entry for an image `convertImage` produced from `sourceType`.
  */
-function imageEntry(sourceTag: string, notes: string[]): ImportReportEntry {
+function imageEntry(sourceType: string, notes: string[]): ImportReportEntry {
   return {
-    sourceTag,
-    templaticalBlockType: "image",
+    sourceType,
+    blockType: "image",
     status: notes.length > 0 ? "approximated" : "converted",
     ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
   };
@@ -1267,14 +1267,14 @@ function splitMixedImageAnchor(
     entry:
       dropped > 0
         ? {
-            sourceTag: tagOf($host[0]),
-            templaticalBlockType: "paragraph",
+            sourceType: tagOf($host[0]),
+            blockType: "paragraph",
             status: "approximated",
             note: droppedImagesNote(dropped, [...causes]),
           }
         : {
-            sourceTag: tagOf($host[0]),
-            templaticalBlockType: "paragraph",
+            sourceType: tagOf($host[0]),
+            blockType: "paragraph",
             status: "converted",
           },
   });
@@ -1750,8 +1750,8 @@ export function skippedElementEntry(
       $image.attr("width"),
     )!;
     return {
-      sourceTag: "img",
-      templaticalBlockType: null,
+      sourceType: "img",
+      blockType: null,
       status: "skipped",
       note:
         cause === "max-width of zero"
@@ -1763,8 +1763,8 @@ export function skippedElementEntry(
     return undefined;
   }
   return {
-    sourceTag: "hr",
-    templaticalBlockType: null,
+    sourceType: "hr",
+    blockType: null,
     status: "skipped",
     note: "The divider draws no line and takes no space.",
   };
@@ -2071,8 +2071,8 @@ export function convertElement(
     return {
       block: convertHeading($target, styles),
       entry: {
-        sourceTag: tag,
-        templaticalBlockType: "title",
+        sourceType: tag,
+        blockType: "title",
         status: "converted",
       },
     };
@@ -2113,8 +2113,8 @@ export function convertElement(
       return {
         block,
         entry: {
-          sourceTag: tag,
-          templaticalBlockType: "button",
+          sourceType: tag,
+          blockType: "button",
           status: notes.length > 0 ? "approximated" : "converted",
           ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
         },
@@ -2124,8 +2124,8 @@ export function convertElement(
     return {
       block: convertParagraph($target),
       entry: {
-        sourceTag: tag,
-        templaticalBlockType: "paragraph",
+        sourceType: tag,
+        blockType: "paragraph",
         status: "approximated",
         note: "Inline anchor wrapped in a paragraph block.",
       },
@@ -2142,8 +2142,8 @@ export function convertElement(
           styles: { padding: { top: 0, right: 0, bottom: 0, left: 0 } },
         }),
         entry: {
-          sourceTag: tag,
-          templaticalBlockType: "spacer",
+          sourceType: tag,
+          blockType: "spacer",
           status: "converted",
           note: `The divider draws no line; imported as a ${height}px spacer.`,
         },
@@ -2153,8 +2153,8 @@ export function convertElement(
     return {
       block,
       entry: {
-        sourceTag: tag,
-        templaticalBlockType: "divider",
+        sourceType: tag,
+        blockType: "divider",
         status: notes.length > 0 ? "approximated" : "converted",
         ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
       },
@@ -2166,8 +2166,8 @@ export function convertElement(
     return {
       block: convertParagraph($target),
       entry: {
-        sourceTag: tag,
-        templaticalBlockType: "paragraph",
+        sourceType: tag,
+        blockType: "paragraph",
         status: "converted",
       },
     };
@@ -2181,8 +2181,8 @@ export function convertElement(
       `Unsupported element <${tag}>: preserved as raw HTML`,
     ),
     entry: {
-      sourceTag: tag,
-      templaticalBlockType: "html",
+      sourceType: tag,
+      blockType: "html",
       status: "html-fallback",
       note: `Unknown element "${tag}" preserved as HTML block.`,
     },

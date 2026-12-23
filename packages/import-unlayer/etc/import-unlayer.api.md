@@ -4,10 +4,12 @@
 
 ```ts
 
-import { TemplateContent } from '@templatical/types';
+import { ConversionStatus } from '@templatical/types';
+import { ImportReport } from '@templatical/types';
+import { ImportReportEntry } from '@templatical/types';
+import { ImportResult } from '@templatical/types';
 
-// @public
-export type ConversionStatus = "converted" | "approximated" | "html-fallback" | "skipped";
+export { ConversionStatus }
 
 // @public (undocumented)
 export interface ConvertUnlayerOptions {
@@ -15,43 +17,13 @@ export interface ConvertUnlayerOptions {
 }
 
 // @public
-export function convertUnlayerTemplate(template: UnlayerTemplate, options?: ConvertUnlayerOptions): ImportResult;
+export function convertUnlayerTemplate(template: UnlayerTemplate | string, options?: ConvertUnlayerOptions): ImportResult;
 
-// @public
-export interface ImportReport {
-    // (undocumented)
-    entries: ImportReportEntry[];
-    // (undocumented)
-    summary: {
-        total: number;
-        converted: number;
-        approximated: number;
-        htmlFallback: number;
-        skipped: number;
-    };
-    // (undocumented)
-    warnings: string[];
-}
+export { ImportReport }
 
-// @public
-export interface ImportReportEntry {
-    // (undocumented)
-    note?: string;
-    // (undocumented)
-    status: ConversionStatus;
-    // (undocumented)
-    templaticalBlockType: string | null;
-    // (undocumented)
-    unlayerContentType: string;
-}
+export { ImportReportEntry }
 
-// @public
-export interface ImportResult {
-    // (undocumented)
-    content: TemplateContent;
-    // (undocumented)
-    report: ImportReport;
-}
+export { ImportResult }
 
 // @public
 interface UnlayerBackgroundImage {

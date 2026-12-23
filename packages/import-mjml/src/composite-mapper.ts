@@ -280,8 +280,8 @@ export function convertSocial(
   return {
     block,
     entry: {
-      sourceTag: "mj-social",
-      templaticalBlockType: "social",
+      sourceType: "mj-social",
+      blockType: "social",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
@@ -339,8 +339,8 @@ export function convertNavbar(
   return {
     block,
     entry: {
-      sourceTag: "mj-navbar",
-      templaticalBlockType: "menu",
+      sourceType: "mj-navbar",
+      blockType: "menu",
       status: "converted",
     },
   };
@@ -416,8 +416,8 @@ export function convertNativeTable(
   return {
     block,
     entry: {
-      sourceTag: "mj-table",
-      templaticalBlockType: "table",
+      sourceType: "mj-table",
+      blockType: "table",
       ...(notes.length > 0
         ? { status: "approximated" as const, note: notes.join(" ") }
         : { status: "converted" as const }),

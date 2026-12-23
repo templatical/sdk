@@ -7,4 +7,4 @@ export type {
   ImportReport,
   ImportReportEntry,
   ConversionStatus,
-} from "@templatical/import-html";
+} from "@templatical/types";

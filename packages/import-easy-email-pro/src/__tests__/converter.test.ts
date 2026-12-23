@@ -571,13 +571,13 @@ describe("page-header and page-footer", () => {
     expect(content.blocks.map(paragraphText)).toEqual(["Header"]);
     expect(report.entries).toEqual([
       {
-        sourceTag: "standard-section",
-        templaticalBlockType: "section",
+        sourceType: "standard-section",
+        blockType: "section",
         status: "converted",
       },
       {
-        sourceTag: "standard-paragraph",
-        templaticalBlockType: "paragraph",
+        sourceType: "standard-paragraph",
+        blockType: "paragraph",
         status: "converted",
       },
     ]);
@@ -591,8 +591,8 @@ describe("page-header and page-footer", () => {
     expect(content.blocks).toEqual([]);
     expect(report.entries).toEqual([
       {
-        sourceTag: "page-footer",
-        templaticalBlockType: null,
+        sourceType: "page-footer",
+        blockType: null,
         status: "skipped",
         note: "An empty page-footer produces nothing.",
       },
@@ -674,8 +674,8 @@ describe("page-header and page-footer", () => {
     expect(header.wrapper?.backgroundColor).toBe("#ffffff");
     expect(report.entries).toEqual([
       {
-        sourceTag: "standard-image",
-        templaticalBlockType: "image",
+        sourceType: "standard-image",
+        blockType: "image",
         status: "converted",
       },
     ]);
@@ -715,13 +715,13 @@ describe("page-header and page-footer", () => {
     });
     expect(report.entries).toEqual([
       {
-        sourceTag: "standard-image",
-        templaticalBlockType: "image",
+        sourceType: "standard-image",
+        blockType: "image",
         status: "converted",
       },
       {
-        sourceTag: "page-header",
-        templaticalBlockType: "section",
+        sourceType: "page-header",
+        blockType: "section",
         status: "approximated",
         note: 'Wrapper background-size "50%" has no exact Templatical equivalent; imported as "auto".',
       },
@@ -743,19 +743,17 @@ describe("page-header and page-footer", () => {
     expect(
       (content.blocks as SectionBlock[]).map((s) => s.wrapper?.backgroundColor),
     ).toEqual(["#222222", "#222222"]);
-    const sections = report.entries.filter(
-      (e) => e.templaticalBlockType === "section",
-    );
+    const sections = report.entries.filter((e) => e.blockType === "section");
     expect(sections).toEqual([
       {
-        sourceTag: "standard-section",
-        templaticalBlockType: "section",
+        sourceType: "standard-section",
+        blockType: "section",
         status: "approximated",
         note: "page-footer holding 2 sections was applied to each of them — Templatical has no multi-section band.",
       },
       {
-        sourceTag: "standard-section",
-        templaticalBlockType: "section",
+        sourceType: "standard-section",
+        blockType: "section",
         status: "approximated",
         note: "page-footer holding 2 sections was applied to each of them — Templatical has no multi-section band.",
       },
@@ -778,14 +776,14 @@ describe("page-header and page-footer", () => {
     expect(content.blocks.map(paragraphText)).toEqual(["Body"]);
     expect(report.entries.filter((e) => e.status === "skipped")).toEqual([
       {
-        sourceTag: "page-header",
-        templaticalBlockType: null,
+        sourceType: "page-header",
+        blockType: null,
         status: "skipped",
         note: "An empty page-header produces nothing.",
       },
       {
-        sourceTag: "page-footer",
-        templaticalBlockType: null,
+        sourceType: "page-footer",
+        blockType: null,
         status: "skipped",
         note: "An empty page-footer produces nothing.",
       },
@@ -833,13 +831,11 @@ describe("page-header and page-footer", () => {
     });
     expect(paragraphText(header)).toBe("Hello");
     expect(
-      report.entries.filter(
-        (entry) => entry.templaticalBlockType === "section",
-      ),
+      report.entries.filter((entry) => entry.blockType === "section"),
     ).toEqual([
       {
-        sourceTag: "standard-section",
-        templaticalBlockType: "section",
+        sourceType: "standard-section",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -868,13 +864,11 @@ describe("page-header and page-footer", () => {
     const header = content.blocks[0] as SectionBlock;
     expect(header.wrapper?.backgroundColor).toBe("#111111");
     expect(
-      report.entries.filter(
-        (entry) => entry.templaticalBlockType === "section",
-      ),
+      report.entries.filter((entry) => entry.blockType === "section"),
     ).toEqual([
       {
-        sourceTag: "standard-section",
-        templaticalBlockType: "section",
+        sourceType: "standard-section",
+        blockType: "section",
         status: "approximated",
         note: "Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
       },
@@ -917,24 +911,24 @@ describe("page-header and page-footer", () => {
     ).toEqual(["#222222", "#222222"]);
     expect(report.entries).toEqual([
       {
-        sourceTag: "standard-section",
-        templaticalBlockType: "section",
+        sourceType: "standard-section",
+        blockType: "section",
         status: "approximated",
         note: "page-header holding 2 sections was applied to each of them — Templatical has no multi-section band. Dropped the inner wrapper's background #0000ee; the outer band's styling is kept. page-footer holding 2 sections was applied to each of them — Templatical has no multi-section band. Dropped the inner wrapper's background #111111; the outer band's styling is kept.",
       },
       {
-        sourceTag: "standard-paragraph",
-        templaticalBlockType: "paragraph",
+        sourceType: "standard-paragraph",
+        blockType: "paragraph",
         status: "converted",
       },
       {
-        sourceTag: "standard-paragraph",
-        templaticalBlockType: "paragraph",
+        sourceType: "standard-paragraph",
+        blockType: "paragraph",
         status: "converted",
       },
       {
-        sourceTag: "page-footer",
-        templaticalBlockType: "section",
+        sourceType: "page-footer",
+        blockType: "section",
         status: "approximated",
         note: "Dropped the inner wrapper's background #111111; the outer band's styling is kept.",
       },
@@ -1029,8 +1023,8 @@ describe("reviewed page edge cases", () => {
       content: "Hello",
     });
     expect(report.entries).toContainEqual({
-      sourceTag: "standard-paragraph",
-      templaticalBlockType: "paragraph",
+      sourceType: "standard-paragraph",
+      blockType: "paragraph",
       status: "approximated",
       note: "logic showGreeting",
     });
@@ -1061,7 +1055,7 @@ describe("reviewed page edge cases", () => {
     const section = content.blocks[0] as SectionBlock;
     expect(section.children[0].map((block) => block.type)).toEqual(["html"]);
     expect(JSON.stringify(section.children[0][0])).toContain("Offer");
-    const entry = report.entries.find((e) => e.sourceTag === "custom-card");
+    const entry = report.entries.find((e) => e.sourceType === "custom-card");
     expect(entry?.status).toBe("html-fallback");
     expect(entry?.note).toContain("logic showOffer");
   });
@@ -1089,11 +1083,11 @@ describe("reviewed page edge cases", () => {
       ],
     });
     const paragraph = report.entries.find(
-      (e) => e.sourceTag === "standard-paragraph",
+      (e) => e.sourceType === "standard-paragraph",
     );
     expect(paragraph?.status).toBe("approximated");
     expect(paragraph?.note).toBe("logic showOffer");
-    const card = report.entries.find((e) => e.sourceTag === "custom-card");
+    const card = report.entries.find((e) => e.sourceType === "custom-card");
     expect(card?.status).toBe("html-fallback");
     expect(card?.note).toContain("logic showOffer");
   });
@@ -1130,7 +1124,7 @@ describe("reviewed page edge cases", () => {
       ],
     });
     const paragraph = report.entries.find(
-      (e) => e.sourceTag === "standard-paragraph",
+      (e) => e.sourceType === "standard-paragraph",
     );
     expect(paragraph?.status).toBe("approximated");
     expect(paragraph?.note).toBe("logic showOffer");
@@ -1163,7 +1157,7 @@ describe("reviewed page edge cases", () => {
       ],
     });
     const paragraph = report.entries.find(
-      (e) => e.sourceTag === "standard-paragraph",
+      (e) => e.sourceType === "standard-paragraph",
     );
     expect(paragraph?.status).toBe("approximated");
     expect(paragraph?.note).toBe("logic showOffer");
@@ -1196,7 +1190,7 @@ describe("reviewed page edge cases", () => {
       ],
     });
     const notes = report.entries
-      .filter((e) => e.sourceTag === "standard-paragraph")
+      .filter((e) => e.sourceType === "standard-paragraph")
       .map((e) => [e.status, e.note]);
     expect(notes).toEqual([
       ["approximated", "logic showB"],
@@ -1252,14 +1246,14 @@ describe("reviewed page edge cases", () => {
       type: "section",
       children: [[{ type: "spacer", height: 24 }]],
     });
-    for (const [sourceTag, type, note] of [
+    for (const [sourceType, type, note] of [
       ["standard-divider", "divider", "logic showDivider"],
       ["standard-image", "image", "logic showImage"],
       ["standard-spacer", "spacer", "logic showSpacer"],
     ]) {
       expect(report.entries).toContainEqual({
-        sourceTag,
-        templaticalBlockType: type,
+        sourceType,
+        blockType: type,
         status: "approximated",
         note,
       });
@@ -1284,14 +1278,14 @@ describe("reviewed page edge cases", () => {
       content: "Hi",
     });
     expect(report.entries).toContainEqual({
-      sourceTag: "standard-paragraph",
-      templaticalBlockType: "paragraph",
+      sourceType: "standard-paragraph",
+      blockType: "paragraph",
       status: "approximated",
       note: "logic showGreeting",
     });
     expect(report.entries).toContainEqual({
-      sourceTag: "standard-paragraph",
-      templaticalBlockType: null,
+      sourceType: "standard-paragraph",
+      blockType: null,
       status: "skipped",
       note: "Skipped empty logic (empty)",
     });
@@ -1341,14 +1335,14 @@ describe("reviewed page edge cases", () => {
       ),
     ).toEqual(["A", "B"]);
     expect(report.entries).toContainEqual({
-      sourceTag: "standard-paragraph",
-      templaticalBlockType: "paragraph",
+      sourceType: "standard-paragraph",
+      blockType: "paragraph",
       status: "approximated",
       note: "logic inner",
     });
     expect(report.entries).toContainEqual({
-      sourceTag: "standard-group",
-      templaticalBlockType: null,
+      sourceType: "standard-group",
+      blockType: null,
       status: "approximated",
       note: "nested group flattened (1 columns) logic group",
     });
@@ -1361,7 +1355,7 @@ describe("reviewed page edge cases", () => {
     });
     expect(dividerWidths(content.blocks[0])).toEqual(["full", "0%"]);
     expect(
-      report.entries.find((entry) => entry.sourceTag === "standard-divider"),
+      report.entries.find((entry) => entry.sourceType === "standard-divider"),
     ).toMatchObject({
       status: "approximated",
       note: 'Divider width "%" is unreadable; imported as full width.',
@@ -1448,17 +1442,17 @@ describe("custom column widths and percentage buttons", () => {
       section.children.map((column) => (column[0] as ButtonBlock).lineHeight),
     ).toEqual([2.4, undefined, undefined]);
     expect(
-      report.entries.map(({ sourceTag, status, note }) => ({
-        sourceTag,
+      report.entries.map(({ sourceType, status, note }) => ({
+        sourceType,
         status,
         note,
       })),
     ).toEqual([
-      { sourceTag: "standard-section", status: "converted", note: undefined },
-      { sourceTag: "standard-button", status: "converted", note: undefined },
-      { sourceTag: "standard-button", status: "converted", note: undefined },
+      { sourceType: "standard-section", status: "converted", note: undefined },
+      { sourceType: "standard-button", status: "converted", note: undefined },
+      { sourceType: "standard-button", status: "converted", note: undefined },
       {
-        sourceTag: "standard-button",
+        sourceType: "standard-button",
         status: "approximated",
         note: 'Button width 150% was clamped to 100%. Button line-height "tall" could not be read; imported at 1.2.',
       },
@@ -1500,7 +1494,9 @@ describe("button font size", () => {
     });
     const button = (content.blocks[0] as SectionBlock)
       .children[0][0] as ButtonBlock;
-    const entry = report.entries.find((e) => e.sourceTag === "standard-button");
+    const entry = report.entries.find(
+      (e) => e.sourceType === "standard-button",
+    );
     return {
       fontSize: button.fontSize,
       lineHeight: button.lineHeight,

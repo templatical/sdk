@@ -29,7 +29,7 @@ function mjml(image: string, head = ""): string {
 
 function imageEntry(source: string) {
   const { content, report } = convertMjmlTemplate(source);
-  const entries = report.entries.filter((e) => e.sourceTag === "mj-image");
+  const entries = report.entries.filter((e) => e.sourceType === "mj-image");
   expect(entries).toHaveLength(1);
   const section = content.blocks[0] as SectionBlock;
   return { entry: entries[0], block: section.children[0][0] as ImageBlock };
@@ -124,7 +124,7 @@ describe("the renderer's own output re-imports as converted at the room", () => 
     return {
       fluid: mjmlOut.includes('fluid-on-mobile="true"'),
       statuses: report.entries
-        .filter((e) => e.sourceTag === "mj-image")
+        .filter((e) => e.sourceType === "mj-image")
         .map((e) => e.status),
       width: image.width,
     };

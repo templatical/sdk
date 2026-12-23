@@ -749,6 +749,9 @@ export function containsMergeTag(value: string, syntax: SyntaxPreset): boolean;
 export type ContentDirection = "ltr" | "rtl";
 
 // @public
+export type ConversionStatus = "converted" | "approximated" | "html-fallback" | "skipped";
+
+// @public
 export function convertMergeTagsToValues(html: string): string;
 
 // @public
@@ -1256,6 +1259,34 @@ export interface ImageBlock extends BaseBlock {
 
 // @public
 export const IMPLIED_LOCALE_DEFAULTS: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+
+// @public
+export interface ImportReport {
+    entries: ImportReportEntry[];
+    summary: {
+        total: number;
+        converted: number;
+        approximated: number;
+        htmlFallback: number;
+        skipped: number;
+    };
+    warnings: string[];
+}
+
+// @public
+export interface ImportReportEntry {
+    blockType: string | null;
+    note?: string;
+    sourceType: string;
+    status: ConversionStatus;
+}
+
+// @public
+export interface ImportResult {
+    content: TemplateContent;
+    customFonts: CustomFont[];
+    report: ImportReport;
+}
 
 // @public
 export function invertOperations(before: TemplateContent, ops: readonly Operation[]): Operation[];

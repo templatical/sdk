@@ -7,8 +7,10 @@ export type {
   UnlayerColumn,
   UnlayerContent,
   UnlayerContentValues,
+} from "./types";
+export type {
   ImportResult,
   ImportReport,
   ImportReportEntry,
   ConversionStatus,
-} from "./types";
+} from "@templatical/types";

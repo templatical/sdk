@@ -4,10 +4,10 @@
 
 ```ts
 
-import { ConversionStatus } from '@templatical/import-html';
-import { ImportReport } from '@templatical/import-html';
-import { ImportReportEntry } from '@templatical/import-html';
-import { ImportResult } from '@templatical/import-html';
+import { ConversionStatus } from '@templatical/types';
+import { ImportReport } from '@templatical/types';
+import { ImportReportEntry } from '@templatical/types';
+import { ImportResult } from '@templatical/types';
 
 export { ConversionStatus }
 

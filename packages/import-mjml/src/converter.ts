@@ -200,5 +200,5 @@ export function convertMjmlTemplate(
 
   const report: ImportReport = { entries, warnings, summary };
 
-  return { content, report };
+  return { content, report, customFonts: [] };
 }

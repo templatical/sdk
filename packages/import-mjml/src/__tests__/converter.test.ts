@@ -63,7 +63,7 @@ describe("convertMjmlTemplate end to end", () => {
       { type: "paragraph", content: "<p>Visible</p>" },
     ]);
     expect(report.entries).toMatchObject([
-      { sourceTag: "mj-text", status: "converted" },
+      { sourceType: "mj-text", status: "converted" },
     ]);
   });
 
@@ -134,13 +134,13 @@ describe("convertMjmlTemplate end to end", () => {
       { type: "paragraph", content: "<p>After</p>" },
     ]);
     expect(report.entries).toMatchObject([
-      { sourceTag: "mj-text", status: "converted" },
+      { sourceType: "mj-text", status: "converted" },
       {
-        sourceTag: "mj-include",
+        sourceType: "mj-include",
         status: "skipped",
-        templaticalBlockType: null,
+        blockType: null,
       },
-      { sourceTag: "mj-text", status: "converted" },
+      { sourceType: "mj-text", status: "converted" },
     ]);
   });
 
@@ -170,7 +170,7 @@ describe("convertMjmlTemplate end to end", () => {
     ]);
     expect(
       report.entries
-        .filter((entry) => entry.sourceTag === "mj-text")
+        .filter((entry) => entry.sourceType === "mj-text")
         .map((entry) => entry.status),
     ).toEqual(["converted", "converted"]);
   });
@@ -233,8 +233,8 @@ describe("convertMjmlTemplate end to end", () => {
     expect(report.summary.converted).toBe(12);
     expect(report.summary.htmlFallback).toBe(0);
     expect(report.summary.skipped).toBe(0);
-    expect(report.entries.filter((e) => e.sourceTag === "mj-raw")).toEqual([]);
-    expect(report.entries.filter((e) => e.sourceTag === "mj-column")).toEqual(
+    expect(report.entries.filter((e) => e.sourceType === "mj-raw")).toEqual([]);
+    expect(report.entries.filter((e) => e.sourceType === "mj-column")).toEqual(
       [],
     );
     expect(report.warnings).toEqual([]);

@@ -205,7 +205,7 @@ export function convertChamaileonTemplate(
     skipped: entries.filter((e) => e.status === "skipped").length,
   };
 
-  return { content, report: { entries, warnings, summary } };
+  return { content, report: { entries, warnings, summary }, customFonts: [] };
 }
 
 function convertBodyChild(

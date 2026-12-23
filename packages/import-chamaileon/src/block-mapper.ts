@@ -83,8 +83,8 @@ export function skippedLoopEntry(
   expression: string | undefined,
 ): ImportReportEntry {
   return {
-    sourceTag: type,
-    templaticalBlockType: null,
+    sourceType: type,
+    blockType: null,
     status: "skipped",
     note: expression ? `${type} ${noteValue(expression)}` : type,
   };
@@ -121,11 +121,12 @@ export function convertLeaf(node: ChamaileonNode, ctx: MapContext): Converted {
     case "button":
       return convertButton(node, ctx);
     case "image":
-      return convertImage(node, ctx, "converted");
+      return convertImage(node, ctx, node.type, "converted");
     case "dynamic-image":
       return convertImage(
         node,
         ctx,
+        node.type,
         "approximated",
         "dynamic-image imported as an image block",
       );
@@ -323,11 +324,11 @@ function convertButton(node: ChamaileonNode, ctx: MapContext): Converted {
 function convertImage(
   node: ChamaileonNode,
   ctx: MapContext,
+  sourceType: string,
   status: "converted" | "approximated",
   note?: string,
 ): Converted {
   const { style, attrs } = readNode(node, ctx);
-  const sourceTag = node.type ?? "image";
   const src = asString(attrs.src) ?? asString(styleValue(style, "src")) ?? "";
   const padding = paddingStyles(style);
   // MJML caps an image at its column less its own side padding, so a px width
@@ -352,7 +353,7 @@ function convertImage(
       ...paddingStyles(style),
     }),
     attrs,
-    report(sourceTag, "image", status, note),
+    report(sourceType, "image", status, note),
   );
 }
 
@@ -458,7 +459,7 @@ function convertCode(node: ChamaileonNode, ctx: MapContext): Converted {
 
 function convertUnknown(node: ChamaileonNode, ctx: MapContext): Converted {
   const { style, attrs } = readNode(node, ctx);
-  const sourceTag = String(node.type ?? "unknown");
+  const sourceType = String(node.type ?? "unknown");
   return finish(
     createHtmlBlock({
       content: JSON.stringify(node),
@@ -466,10 +467,10 @@ function convertUnknown(node: ChamaileonNode, ctx: MapContext): Converted {
     }),
     attrs,
     report(
-      sourceTag,
+      sourceType,
       "html",
       "html-fallback",
-      `${noteValue(sourceTag)} has no Templatical block equivalent; the original node is preserved as JSON.`,
+      `${noteValue(sourceType)} has no Templatical block equivalent; the original node is preserved as JSON.`,
     ),
   );
 }
@@ -510,14 +511,14 @@ function readVisibility(
 }
 
 function report(
-  sourceTag: string,
-  templaticalBlockType: string | null,
+  sourceType: string,
+  blockType: string | null,
   status: ConversionStatus,
   note?: string,
 ): ImportReportEntry {
   return {
-    sourceTag,
-    templaticalBlockType,
+    sourceType,
+    blockType,
     status,
     ...(note ? { note } : {}),
   };

@@ -600,8 +600,8 @@ function headingEntry(
     "the default title colour",
   );
   return {
-    unlayerContentType: type,
-    templaticalBlockType: "title",
+    sourceType: type,
+    blockType: "title",
     status: hidden ? "approximated" : "converted",
     ...(hidden ? { note: hidden } : {}),
   };
@@ -889,8 +889,8 @@ function convertContentBase(
         "the template's text colour",
       );
       const entry: ImportReportEntry = {
-        unlayerContentType: type,
-        templaticalBlockType: "paragraph",
+        sourceType: type,
+        blockType: "paragraph",
         status: hidden ? "approximated" : "converted",
         ...(hidden ? { note: hidden } : {}),
       };
@@ -914,8 +914,8 @@ function convertContentBase(
       return {
         block: withVisibility(block, values, context.schemaVersion),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "image",
+          sourceType: type,
+          blockType: "image",
           status: notes.length > 0 ? "approximated" : "converted",
           ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
         },
@@ -926,8 +926,8 @@ function convertContentBase(
       return {
         block: withVisibility(block, values, context.schemaVersion),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "button",
+          sourceType: type,
+          blockType: "button",
           status: notes.length > 0 ? "approximated" : "converted",
           ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
         },
@@ -943,8 +943,8 @@ function convertContentBase(
             context.schemaVersion,
           ),
           entry: {
-            unlayerContentType: type,
-            templaticalBlockType: "spacer",
+            sourceType: type,
+            blockType: "spacer",
             status: "converted",
             note: `The divider draws no line; imported as a ${height}px spacer.`,
           },
@@ -954,8 +954,8 @@ function convertContentBase(
       return {
         block: withVisibility(block, values, context.schemaVersion),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "divider",
+          sourceType: type,
+          blockType: "divider",
           status: notes.length > 0 ? "approximated" : "converted",
           ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
         },
@@ -969,8 +969,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "spacer",
+          sourceType: type,
+          blockType: "spacer",
           status: "converted",
         },
       };
@@ -982,8 +982,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "html",
+          sourceType: type,
+          blockType: "html",
           status: "converted",
         },
       };
@@ -995,8 +995,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "menu",
+          sourceType: type,
+          blockType: "menu",
           status: "approximated",
           note: "Menu styles map approximately; review spacing and separator color.",
         },
@@ -1009,8 +1009,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "social",
+          sourceType: type,
+          blockType: "social",
           status: "converted",
         },
       };
@@ -1022,8 +1022,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "video",
+          sourceType: type,
+          blockType: "video",
           status: "converted",
         },
       };
@@ -1038,8 +1038,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "html",
+          sourceType: type,
+          blockType: "html",
           status: "html-fallback",
           note: "Timer modules have no direct Templatical equivalent; placeholder HTML inserted.",
         },
@@ -1055,8 +1055,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "html",
+          sourceType: type,
+          blockType: "html",
           status: "html-fallback",
           note: `Unknown content type "${type}" converted to HTML block.`,
         },
@@ -1076,8 +1076,8 @@ export function skippedContentEntry(
   if (content.type !== "divider") return undefined;
   if (undrawnDividerHeight(content.values ?? {}) !== 0) return undefined;
   return {
-    unlayerContentType: content.type,
-    templaticalBlockType: null,
+    sourceType: content.type,
+    blockType: null,
     status: "skipped",
     note: "The divider draws no line and takes no space.",
   };
@@ -1153,8 +1153,8 @@ export function convertContent(
   if (content.type === "form") {
     return {
       entry: {
-        unlayerContentType: content.type,
-        templaticalBlockType: null,
+        sourceType: content.type,
+        blockType: null,
         status: "skipped",
         note: "Unlayer forms have no Templatical equivalent and are skipped. Most email clients block form submission anyway.",
       },
