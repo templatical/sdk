@@ -27,14 +27,12 @@ const issues = lintAccessibility(content); // options ist ein optionales zweites
 
 Die Funktion nimmt ein `TemplateContent` und ein optionales [`LintOptions`](../options)-Objekt. Sie liefert ein flaches Array von `LintIssue`-Objekten mit `ruleId`, `severity`, `message`, `blockId` und optional einem `fix`-Patch.
 
-Barrierefreiheits-spezifische Konfiguration liegt unter `LintOptions.accessibility`. Setzen Sie `accessibility: false`, um den Linter komplett zu deaktivieren.
+Barrierefreiheits-spezifische Konfiguration liegt unter `LintOptions.a11y`. Setzen Sie `a11y: false`, um den Linter komplett zu deaktivieren.
 
 ```ts
 lintAccessibility(content, {
-  accessibility: {
-    rules: { "a11y.img-missing-alt": "warning" },
-    thresholds: { minFontSize: 16 },
-  },
+  rules: { "a11y.img-missing-alt": "warning" },
+  a11y: { thresholds: { minFontSize: 16 } },
 });
 ```
 

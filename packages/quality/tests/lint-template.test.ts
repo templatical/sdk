@@ -16,17 +16,30 @@ import {
 } from "../src";
 
 vi.mock("../src/deliverability", () => ({
-  lintDeliverability: (content: TemplateContent, options: { disabled?: boolean; deliverability?: false } = {}) =>
-    options.disabled || options.deliverability === false || content.blocks.length === 0
+  lintDeliverability: (
+    content: TemplateContent,
+    options: { disabled?: boolean; deliverability?: false } = {},
+  ) =>
+    options.disabled ||
+    options.deliverability === false ||
+    content.blocks.length === 0
       ? []
-      : [{ blockId: null, ruleId: "deliverability.low-text", severity: "info", message: "stub" }],
+      : [
+          {
+            blockId: null,
+            ruleId: "deliverability.low-text",
+            category: "deliverability",
+            severity: "info",
+            message: "stub",
+          },
+        ],
   DELIVERABILITY_RULES: [],
 }));
 
 /**
  * A template that trips at least one rule from each linter:
- *  - accessibility: image with empty alt   → a11y.img-missing-alt
- *  - links:         javascript: anchor      → link.javascript-protocol
+ *  - a11y: image with empty alt   → a11y.img-missing-alt
+ *  - link:         javascript: anchor      → link.javascript-protocol
  *  - structure:     section w/ empty column → structure.*
  */
 function buildMultiIssueTemplate(): TemplateContent {
@@ -56,8 +69,8 @@ describe("lintTemplate", () => {
     const expected = [
       ...lintAccessibility(content),
       ...lintStructure(content),
-    ...lintLinks(content),
-    ...lintDeliverability(content),
+      ...lintLinks(content),
+      ...lintDeliverability(content),
     ];
 
     expect(fingerprint(lintTemplate(content))).toEqual(fingerprint(expected));
@@ -66,7 +79,9 @@ describe("lintTemplate", () => {
   it("surfaces issues from all four linter categories at once", () => {
     const issues = lintTemplate(buildMultiIssueTemplate());
 
-    expect(namespaces(issues)).toEqual(new Set(["a11y", "structure", "link", "deliverability"]));
+    expect(namespaces(issues)).toEqual(
+      new Set(["a11y", "structure", "link", "deliverability"]),
+    );
     expect(issues.some((i) => i.ruleId === "a11y.img-missing-alt")).toBe(true);
     expect(issues.some((i) => i.ruleId === "link.javascript-protocol")).toBe(
       true,
@@ -81,9 +96,9 @@ describe("lintTemplate", () => {
 
   it("returns [] when every per-category key is false", () => {
     const issues = lintTemplate(buildMultiIssueTemplate(), {
-      accessibility: false,
+      a11y: false,
       structure: false,
-      links: false,
+      link: false,
       deliverability: false,
     });
     expect(issues).toEqual([]);
@@ -94,24 +109,43 @@ describe("lintTemplate", () => {
       structure: false,
     });
 
-    expect(namespaces(issues)).toEqual(new Set(["a11y", "link", "deliverability"]));
+    expect(namespaces(issues)).toEqual(
+      new Set(["a11y", "link", "deliverability"]),
+    );
     expect(issues.some((i) => i.ruleId.startsWith("structure."))).toBe(false);
   });
 
   it("keeps deliverability on unless explicitly disabled", () => {
     const content = buildMultiIssueTemplate();
-    const threeOff = { accessibility: false, structure: false, links: false } as const;
+    const threeOff = { a11y: false, structure: false, link: false } as const;
     expect(isLintFullyDisabled(threeOff)).toBe(false);
-    expect(lintTemplate(content, threeOff).map((issue) => issue.ruleId)).toEqual([
-      "deliverability.low-text",
-    ]);
-    expect(isLintFullyDisabled({ ...threeOff, deliverability: false })).toBe(false);
-    expect(isLintFullyDisabled({ ...threeOff, deliverability: false, compatibility: false })).toBe(false);
-    expect(isLintFullyDisabled({ ...threeOff, deliverability: false, compatibility: false, localization: false })).toBe(true);
+    expect(
+      lintTemplate(content, threeOff).map((issue) => issue.ruleId),
+    ).toEqual(["deliverability.low-text"]);
+    expect(isLintFullyDisabled({ ...threeOff, deliverability: false })).toBe(
+      false,
+    );
+    expect(
+      isLintFullyDisabled({
+        ...threeOff,
+        deliverability: false,
+        compat: false,
+      }),
+    ).toBe(false);
+    expect(
+      isLintFullyDisabled({
+        ...threeOff,
+        deliverability: false,
+        compat: false,
+        localization: false,
+      }),
+    ).toBe(true);
     expect(isLintFullyDisabled({ disabled: true })).toBe(true);
-    expect(lintTemplate(content, { deliverability: false }).some((issue) =>
-      issue.ruleId.startsWith("deliverability."),
-    )).toBe(false);
+    expect(
+      lintTemplate(content, { deliverability: false }).some((issue) =>
+        issue.ruleId.startsWith("deliverability."),
+      ),
+    ).toBe(false);
   });
 
   it("forwards per-category options to the underlying linter", () => {
@@ -119,7 +153,7 @@ describe("lintTemplate", () => {
 
     // A severity override on an accessibility rule must reach lintAccessibility.
     const issues = lintTemplate(content, {
-      accessibility: { rules: { "a11y.img-missing-alt": "off" } },
+      rules: { "a11y.img-missing-alt": "off" },
     });
 
     expect(issues.some((i) => i.ruleId === "a11y.img-missing-alt")).toBe(false);

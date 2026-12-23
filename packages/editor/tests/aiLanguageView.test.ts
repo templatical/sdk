@@ -500,9 +500,9 @@ describe("language-aware AI", () => {
         content: editor.content.value,
         contentLocale: editor.activeLocale.value ?? undefined,
         structure: false,
-        links: false,
+        link: false,
         deliverability: false,
-        compatibility: false,
+        compat: false,
       }),
     );
     const lint = scope.run(() =>

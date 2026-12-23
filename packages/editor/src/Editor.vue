@@ -122,7 +122,10 @@ provide(SIZE_CHECK_KEY, {
     props.renderHtml?.() ??
     Promise.reject(new Error("HTML rendering is unavailable")),
   canRenderHtml: () => props.canRenderHtml?.() ?? false,
-  options: props.config.lint ?? {},
+  options:
+    props.config.lint === false
+      ? { disabled: true }
+      : resolveLintOptions(props.config),
 });
 
 // The fourth place consumer content enters (the other three are the entry
@@ -548,7 +551,8 @@ const core = useEditorCore({
     prefetchMedia: mediaFeature?.prefetch ?? null,
     resolvePreview: props.config.resolvePreview,
     resolveImageUrl: props.config.resolveImageUrl,
-    lint: resolveLintOptions(props.config),
+    lint:
+      props.config.lint === false ? false : resolveLintOptions(props.config),
     // For Intl-built labels (dates), which would otherwise format in the
     // BROWSER's locale and disagree with the translated chrome beside them.
     locale: props.config.locale,

@@ -5,13 +5,13 @@ Keep language versions in one shared block tree with `settings.locales` and `l10
 **Read first:** [cli.md](cli.md) for the pinned invocation and exit codes; [version-awareness.md](version-awareness.md) for the installed SDK version.
 **Consult:** [providers.md](providers.md) for `localization`, `localization.doNotTranslate`, `translation` and collaboration config. Fetch the page for the job through [docs.md](docs.md):
 
-| Job | Page | Self-check |
-|---|---|---|
-| Turn on versions, add and edit a language, check and render it, subject lines | `guide/localized-templates` | `validate <file> --locale <tag>` |
-| Translate with a provider: masking, do-not-translate, limits, errors, DeepL | `backend/translation` | `runTranslationConformance` |
-| Exchange strings as files from the CLI | `api/template-tools` (Strings) | `strings import` exit code and its `rejected` list |
-| Exact declarations of the types and pure helpers | `api/types` | — |
-| Locale operations, `setDefaultLocale`, guards and locks | `api/operations` | the shared operation fixtures, then `validate` |
+| Job                                                                           | Page                           | Self-check                                         |
+| ----------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------------- |
+| Turn on versions, add and edit a language, check and render it, subject lines | `guide/localized-templates`    | `validate <file> --locale <tag>`                   |
+| Translate with a provider: masking, do-not-translate, limits, errors, DeepL   | `backend/translation`          | `runTranslationConformance`                        |
+| Exchange strings as files from the CLI                                        | `api/template-tools` (Strings) | `strings import` exit code and its `rejected` list |
+| Exact declarations of the types and pure helpers                              | `api/types`                    | —                                                  |
+| Locale operations, `setDefaultLocale`, guards and locks                       | `api/operations`               | the shared operation fixtures, then `validate`     |
 
 ## Configuration and compatibility
 
@@ -54,11 +54,11 @@ AI chat, Fix, Rewrite and alt text use the active language: added text becomes d
 
 ## Missing, stale and merge-tag checks
 
-| Rule | Action |
-| --- | --- |
-| `localization.untranslated` | Missing nonempty default text falls back to the default; **Not translated** marks it. Write a translation or accept the advisory warning. Hidden blocks and empty defaults are excluded. HTML blocks are included but never sent by Translate or `strings export`: translate them by hand, or the warning stays. |
-| `localization.stale` | **Out of date** means the stored `sourceHash` differs from `sourceHash(defaultValue)`. **Keep** updates the hash while retaining the existing text entry, including when the new default equals it; coverage counts it as translated. Hide and Show also preserve text entries; **Use {default}** removes the field's value to restore fallback. Sibling overrides remain. |
-| `localization.merge-tags-differ` | Preserve the default's merge-tag multiset, including repeated occurrences. This warning is blocking in CLI validation. |
+| Rule                             | Action                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `localization.untranslated`      | Missing nonempty default text falls back to the default; **Not translated** marks it. Write a translation or accept the advisory warning. Hidden blocks and empty defaults are excluded. HTML blocks are included but never sent by Translate or `strings export`: translate them by hand, or the warning stays.                                                           |
+| `localization.stale`             | **Out of date** means the stored `sourceHash` differs from `sourceHash(defaultValue)`. **Keep** updates the hash while retaining the existing text entry, including when the new default equals it; coverage counts it as translated. Hide and Show also preserve text entries; **Use {default}** removes the field's value to restore fallback. Sibling overrides remain. |
+| `localization.merge-tags-differ` | Preserve the default's merge-tag multiset, including repeated occurrences. This warning is blocking in CLI validation.                                                                                                                                                                                                                                                     |
 
 For an existing saved `template.json`, run:
 
@@ -69,7 +69,7 @@ npx -y @templatical/template-tools@0.67.5 render template.json --locale de --for
 
 Missing/stale warnings alone allow exit 0; merge-tag mismatches cause exit 1 even with `valid: true`. An unknown locale exits 1 with `unknown_locale` on stderr and no result document, including with `--json`. A missing or empty `--locale` value exits 2. If lint itself throws, validate exits 2 with a diagnostic on stderr and no result document. `--format html` needs the optional `mjml` dependency (exit 3 if absent). Read every issue, not just `valid`.
 
-Headless `lintTemplate(content, { contentLocale: "de", locale: "en" })` checks German and returns English messages. Dictionaries remain a union across languages; `contentLocale` is not a spelling/dictionary locale. `localization.rules` overrides severity, and `localization: false` disables the category.
+Headless `lintTemplate(content, { contentLocale: "de", messageLocale: "en" })` checks German and returns English messages. Dictionaries remain a union across languages; `contentLocale` is not a spelling/dictionary locale. `lint.rules` overrides severity, and `localization: false` disables the category.
 
 ## Change the default language
 

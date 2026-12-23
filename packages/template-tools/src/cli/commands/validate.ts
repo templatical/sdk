@@ -41,6 +41,8 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
 
   // The linter assumes a structurally-valid template, so it runs only here.
   const quality = runQualityLint(data, {
+    // --locale selects the template language; diagnostics keep the default
+    // messageLocale unless the library caller explicitly sets it.
     contentLocale: locale,
     customBlocks: definitions,
   });

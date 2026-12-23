@@ -1,4 +1,5 @@
 import { toCurrentTemplate } from "@templatical/types/internal";
+import { knownRuleOverrides } from "../rule-ids";
 import type { TemplateContent } from "@templatical/types";
 import type { LintIssue, LintOptions, Rule } from "../types";
 import { resolveDeliverabilityOptions, runRules } from "../run-rules";
@@ -20,12 +21,14 @@ export function lintDeliverability(
   options: LintOptions = {},
 ): LintIssue[] {
   content = toCurrentTemplate(content);
+  knownRuleOverrides(options.rules);
   if (options.disabled === true || options.deliverability === false) return [];
   const tool = options.deliverability ?? {};
   const resolved = resolveDeliverabilityOptions(
-    options.locale,
+    options.messageLocale,
     tool,
     DELIVERABILITY_RULES,
+    options.rules,
   );
   return runRules(
     content,

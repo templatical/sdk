@@ -343,7 +343,7 @@ describe("IssuesPanel", () => {
     const wrapper = mountPanel([], vi.fn(), {
       renderHtml: async () => "x".repeat(92_161),
       canRenderHtml: () => true,
-      options: { locale: "de" },
+      options: { messageLocale: "de" },
     });
     await wrapper.find('[data-testid="issue-check-size"]').trigger("click");
     await vi.waitFor(() => expect(wrapper.text()).toContain("Gmail schneidet"));
@@ -364,7 +364,7 @@ describe("IssuesPanel", () => {
     expect(
       mountPanel([], vi.fn(), {
         ...context,
-        options: { compatibility: false as const },
+        options: { compat: false as const },
       })
         .find('[data-testid="issue-check-size"]')
         .exists(),
@@ -373,7 +373,7 @@ describe("IssuesPanel", () => {
       mountPanel([], vi.fn(), {
         ...context,
         options: {
-          compatibility: { rules: { "compat.gmail-clipping": "off" } },
+          rules: { "compat.gmail-clipping": "off" },
         },
       })
         .find('[data-testid="issue-check-size"]')

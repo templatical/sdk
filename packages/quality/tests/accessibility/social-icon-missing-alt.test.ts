@@ -16,7 +16,9 @@ function hits(icons: SocialIcon[], options: LintOptions = {}) {
   content.blocks = [block];
   return {
     block,
-    issues: lintAccessibility(content, options).filter((i) => i.ruleId === RULE),
+    issues: lintAccessibility(content, options).filter(
+      (i) => i.ruleId === RULE,
+    ),
   };
 }
 
@@ -82,7 +84,7 @@ describe(RULE, () => {
 
   it("explains in German", () => {
     const { issues } = hits([custom("gh", "https://cdn.example/gh.png")], {
-      locale: "de",
+      messageLocale: "de",
     });
     expect(issues[0].message).toBe(
       "Symbol 1 ist ein benutzerdefiniertes Symbol ohne Alternativtext.",
@@ -130,7 +132,9 @@ describe(RULE, () => {
     const issues = lintTemplate(content);
     expect(
       issues
-        .filter((issue) => issue.ruleId === "structure.social-icon-missing-image")
+        .filter(
+          (issue) => issue.ruleId === "structure.social-icon-missing-image",
+        )
         .map((issue) => issue.message),
     ).toEqual([
       "Icon 2 is a custom icon with no image.",
@@ -145,15 +149,13 @@ describe(RULE, () => {
 
     it("raises to error", () => {
       const { issues } = hits(bare(), {
-        accessibility: { rules: { [RULE]: "error" } },
+        rules: { [RULE]: "error" },
       });
       expect(issues[0].severity).toBe("error");
     });
 
     it("turns off", () => {
-      expect(
-        hits(bare(), { accessibility: { rules: { [RULE]: "off" } } }).issues,
-      ).toEqual([]);
+      expect(hits(bare(), { rules: { [RULE]: "off" } }).issues).toEqual([]);
     });
 
     it("is silent when linting is disabled", () => {

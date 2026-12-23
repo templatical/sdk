@@ -153,6 +153,7 @@ describe("link.malformed-mailto", () => {
       {
         blockId: block.id,
         ruleId: "link.malformed-mailto",
+        category: "link",
         severity: "warning",
         message: "mailto: link is malformed.",
         suggestion:
@@ -207,17 +208,17 @@ describe("link.malformed-mailto", () => {
     content.blocks = [createButtonBlock({ url: "mailto:notanemail" })];
 
     const promoted = lintLinks(content, {
-      links: { rules: { "link.malformed-mailto": "error" } },
+      rules: { "link.malformed-mailto": "error" },
     }).find((i) => i.ruleId === "link.malformed-mailto");
     expect(promoted?.severity).toBe("error");
 
     const off = lintLinks(content, {
-      links: { rules: { "link.malformed-mailto": "off" } },
+      rules: { "link.malformed-mailto": "off" },
     }).filter((i) => i.ruleId === "link.malformed-mailto");
     expect(off).toEqual([]);
 
     expect(lintLinks(content, { disabled: true })).toEqual([]);
-    expect(lintLinks(content, { links: false })).toEqual([]);
+    expect(lintLinks(content, { link: false })).toEqual([]);
   });
 
   it.each([

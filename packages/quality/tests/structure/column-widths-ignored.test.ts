@@ -12,14 +12,16 @@ const RULE = "structure.column-widths-ignored";
 function hits(blocks: Block[], options: LintOptions = {}) {
   const content = createDefaultTemplateContent();
   content.blocks = blocks;
-  return lintStructure(content, options).filter((issue) => issue.ruleId === RULE);
+  return lintStructure(content, options).filter(
+    (issue) => issue.ruleId === RULE,
+  );
 }
 
 describe(RULE, () => {
   it("does not fire without columnWidths", () => {
-    expect(hits([createSectionBlock({ columns: "3", children: [[], [], []] })])).toEqual(
-      [],
-    );
+    expect(
+      hits([createSectionBlock({ columns: "3", children: [[], [], []] })]),
+    ).toEqual([]);
   });
 
   it("does not fire for a usable override", () => {
@@ -79,7 +81,7 @@ describe(RULE, () => {
           columnWidths: [50, 50],
         }),
       ],
-      { locale: "de" },
+      { messageLocale: "de" },
     );
     expect(issues[0].message).toBe(
       "Diese Spaltenbreiten passen nicht zur Spaltenzahl der Sektion, deshalb gilt die Aufteilung des Layouts.",

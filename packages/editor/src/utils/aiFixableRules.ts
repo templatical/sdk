@@ -36,7 +36,7 @@ export function toAiFixFinding(issue: LintIssue): AiFixFinding {
 export const DEFAULT_ALT_MAX_LENGTH = 125;
 
 export function effectiveAltMaxLength(lint: LintOptions | undefined): number {
-  const accessibility = lint?.accessibility;
+  const accessibility = lint?.a11y;
   const value =
     accessibility !== null && typeof accessibility === "object"
       ? accessibility.thresholds?.altMaxLength

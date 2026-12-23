@@ -16,6 +16,8 @@ export type {
   Rule,
   RuleHit,
   RuleMeta,
+  RuleOverrides,
   WalkContext,
 } from "./types";
+export type { RuleId } from "./rule-ids";
 export { isOpaqueHex } from "./contrast";

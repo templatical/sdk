@@ -1,4 +1,5 @@
 import { toCurrentTemplate } from "@templatical/types/internal";
+import { knownRuleOverrides } from "../rule-ids";
 import type { TemplateContent } from "@templatical/types";
 import type { LintIssue, LintOptions, Rule } from "../types";
 import { resolveLinksOptions, runRules } from "../run-rules";
@@ -24,9 +25,15 @@ export function lintLinks(
   options: LintOptions = {},
 ): LintIssue[] {
   content = toCurrentTemplate(content);
-  if (options.disabled === true || options.links === false) return [];
-  const tool = options.links ?? {};
-  const resolved = resolveLinksOptions(options.locale, tool, LINK_RULES);
+  knownRuleOverrides(options.rules);
+  if (options.disabled === true || options.link === false) return [];
+  const tool = options.link ?? {};
+  const resolved = resolveLinksOptions(
+    options.messageLocale,
+    tool,
+    LINK_RULES,
+    options.rules,
+  );
   return runRules(content, LINK_RULES, resolved, (locale, id, params) =>
     formatIssueMessage(id, params, locale),
   );

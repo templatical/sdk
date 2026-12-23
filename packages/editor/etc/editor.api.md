@@ -5,9 +5,7 @@
 ```ts
 
 // @public
-interface AccessibilityLintOptions {
-    // (undocumented)
-    rules?: RuleOverrides;
+interface A11yLintOptions {
     // (undocumented)
     thresholds?: Partial<LintThresholds>;
 }
@@ -654,17 +652,15 @@ interface CommentsProvider extends CommentsOptions {
 }
 
 // @public (undocumented)
-interface CompatibilityLintOptions {
-    // (undocumented)
-    rules?: RuleOverrides;
-    // (undocumented)
-    thresholds?: Partial<CompatibilityThresholds>;
-}
-
-// @public (undocumented)
 interface CompatibilityThresholds {
     // (undocumented)
     maxHtmlBytes: number;
+}
+
+// @public (undocumented)
+interface CompatLintOptions {
+    // (undocumented)
+    thresholds?: Partial<CompatibilityThresholds>;
 }
 
 // @public
@@ -920,8 +916,6 @@ interface DeleteBlockOperation {
 
 // @public (undocumented)
 interface DeliverabilityLintOptions {
-    // (undocumented)
-    rules?: RuleOverrides;
     shortenerHosts?: string[];
     // (undocumented)
     thresholds?: Partial<DeliverabilityThresholds>;
@@ -974,6 +968,9 @@ interface DividerBlock extends BaseBlock {
 
 // @public
 type DividerPercentWidth = PercentWidth;
+
+// @public
+export type EditorLintOptions = Omit<LintOptions, "messageLocale" | "contentLocale" | "customBlocks" | "mergeTagSyntax" | "disabled">;
 
 // @public
 interface EditorUser {
@@ -1080,24 +1077,23 @@ export function isWrapper(block: Block): block is WrapperBlock;
 export function layoutWrapsSlot(layout: TemplateContent): boolean;
 
 // @public
-interface LinksLintOptions {
+interface LinkLintOptions {
     nonProductionHosts?: string[];
-    // (undocumented)
-    rules?: RuleOverrides;
 }
 
 // @public (undocumented)
 interface LintOptions {
-    accessibility?: false | AccessibilityLintOptions;
-    compatibility?: false | CompatibilityLintOptions;
+    a11y?: false | A11yLintOptions;
+    compat?: false | CompatLintOptions;
     contentLocale?: string;
     customBlocks?: CustomBlockDefinition[];
     deliverability?: false | DeliverabilityLintOptions;
     disabled?: boolean;
-    links?: false | LinksLintOptions;
-    locale?: string;
+    link?: false | LinkLintOptions;
     localization?: false | LocalizationLintOptions;
     mergeTagSyntax?: SyntaxPresetName | SyntaxPreset;
+    messageLocale?: string;
+    rules?: RuleOverrides;
     structure?: false | StructureLintOptions;
 }
 
@@ -1123,10 +1119,7 @@ interface LocaleLayerExpect {
 }
 
 // @public (undocumented)
-interface LocalizationLintOptions {
-    // (undocumented)
-    rules?: RuleOverrides;
-}
+type LocalizationLintOptions = Record<string, never>;
 
 // @public
 interface LocalizedText {
@@ -1530,8 +1523,11 @@ export interface RevisionedBatch {
     schemaVersion: number;
 }
 
+// @public (undocumented)
+export type RuleId = "a11y.button-low-contrast" | "a11y.button-touch-target" | "a11y.button-vague-label" | "a11y.heading-empty" | "a11y.heading-multiple-h1" | "a11y.heading-skip-level" | "a11y.img-alt-is-filename" | "a11y.img-alt-too-long" | "a11y.img-decorative-needs-empty-alt" | "a11y.img-linked-no-context" | "a11y.img-missing-alt" | "a11y.link-empty" | "a11y.link-href-empty" | "a11y.link-nested-anchor" | "a11y.link-target-blank-no-rel" | "a11y.link-vague-text" | "a11y.missing-preheader" | "a11y.social-icon-missing-alt" | "a11y.text-all-caps" | "a11y.text-justified" | "a11y.text-low-contrast" | "a11y.text-too-small" | "compat.css-at-import" | "compat.css-background-image" | "compat.css-display-flex" | "compat.css-display-grid" | "compat.css-float" | "compat.css-max-width" | "compat.css-position" | "compat.css-variables" | "compat.css-width" | "compat.gmail-clipping" | "compat.html-audio" | "compat.html-form" | "compat.html-iframe" | "compat.html-link" | "compat.html-object" | "compat.html-script" | "compat.html-style" | "compat.html-svg" | "compat.html-video" | "compat.image-base64" | "deliverability.ip-address-url" | "deliverability.link-text-domain-mismatch" | "deliverability.low-text" | "deliverability.url-shortener" | "link.javascript-protocol" | "link.localhost-or-staging" | "link.malformed-mailto" | "link.malformed-tel" | "link.relative-url" | "link.unsupported-protocol" | "localization.merge-tags-differ" | "localization.stale" | "localization.untranslated" | "structure.color-alpha" | "structure.color-invalid" | "structure.color-non-canonical" | "structure.column-widths-ignored" | "structure.duplicate-block-id" | "structure.empty-column" | "structure.empty-section" | "structure.hero-not-applied" | "structure.mobile-override-ignored" | "structure.nested-background-image" | "structure.nested-section" | "structure.section-column-mismatch" | "structure.social-icon-missing-image" | "structure.table-row-span-mismatch" | "structure.wrapper-color-over-background-image";
+
 // @public
-type RuleOverrides = Record<string, Severity>;
+type RuleOverrides = Partial<Record<RuleId, Severity>>;
 
 // @public
 export interface SavedBlock {
@@ -1750,10 +1746,7 @@ interface SpacingValue {
 }
 
 // @public
-interface StructureLintOptions {
-    // (undocumented)
-    rules?: RuleOverrides;
-}
+type StructureLintOptions = Record<string, never>;
 
 // @public (undocumented)
 interface SyntaxPreset {
@@ -1960,7 +1953,7 @@ export interface TemplaticalEditorConfig {
     header?: HeaderOptions;
     htmlBlockPreview?: HtmlBlockPreviewConfig;
     layout?: TemplateContent;
-    lint?: LintOptions;
+    lint?: false | EditorLintOptions;
     // (undocumented)
     locale?: string;
     localization?: {

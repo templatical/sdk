@@ -30,12 +30,12 @@ These boundaries drop disallowed values before inserting live HTML. `lintLinks` 
 
 The two layers complement each other:
 
-| Source of a `javascript:` link | `normalizeLinkUrl` | `sanitizeHtml` | `lintLinks` |
-|---|---|---|---|
-| User typing in the rich-text link dialog | ✅ blocks at insert | n/a (never reaches content) | n/a |
-| Imported Beefree / Unlayer / HTML / MJML / Topol / Stripo / Chamaileon / Easy Email Pro JSON | ❌ bypasses dialog | ✅ stripped at render | ✅ surfaces to author |
-| Programmatic `setContent()` with bad anchor | ❌ | ✅ stripped at render | ✅ surfaces to author |
-| `button.url`, `image.linkUrl`, `video.url`, `menu.items[].url`, `social.icons[].url` (structured fields, not HTML) | ❌ | ❌ sanitizer handles live rich text and custom-block canvas HTML, not structured fields | ✅ surfaces to author |
+| Source of a `javascript:` link                                                                                     | `normalizeLinkUrl`  | `sanitizeHtml`                                                                          | `lintLinks`           |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------- | --------------------------------------------------------------------------------------- | --------------------- |
+| User typing in the rich-text link dialog                                                                           | ✅ blocks at insert | n/a (never reaches content)                                                             | n/a                   |
+| Imported Beefree / Unlayer / HTML / MJML / Topol / Stripo / Chamaileon / Easy Email Pro JSON                       | ❌ bypasses dialog  | ✅ stripped at render                                                                   | ✅ surfaces to author |
+| Programmatic `setContent()` with bad anchor                                                                        | ❌                  | ✅ stripped at render                                                                   | ✅ surfaces to author |
+| `button.url`, `image.linkUrl`, `video.url`, `menu.items[].url`, `social.icons[].url` (structured fields, not HTML) | ❌                  | ❌ sanitizer handles live rich text and custom-block canvas HTML, not structured fields | ✅ surfaces to author |
 
 So `lintLinks` is the **only authoring-time signal** for unsafe URLs in structured fields, and the **only feedback channel** when a stripped value would otherwise vanish silently from rich-text imports.
 
@@ -43,11 +43,11 @@ So `lintLinks` is the **only authoring-time signal** for unsafe URLs in structur
 
 `@templatical/types` exports the editor's isomorphic URL policy. `SAFE_LINK_SCHEMES` is the frozen array `['http', 'https', 'mailto', 'tel', 'ftp', 'ftps', 'sms', 'xmpp', 'cid']`; `DANGEROUS_SCRIPT_SCHEMES` is the frozen array `['javascript', 'data', 'vbscript']`.
 
-| Export | Contract |
-|---|---|
-| `normalizeUrlForSchemeCheck(value: string): string` | Removes tab, LF and CR anywhere, then leading C0 controls and spaces and trailing whitespace before a scheme check. |
-| `extractUrlScheme(value: string): string \| null` | Returns a lower-case scheme, or `null` for a relative or fragment URL. |
-| `DATA_IMAGE_SRC_PATTERN` | Matches only `data:image/(png\|jpe?g\|gif\|webp\|svg+xml);` at the start of a value. |
+| Export                                                     | Contract                                                                                                                                                          |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `normalizeUrlForSchemeCheck(value: string): string`        | Removes tab, LF and CR anywhere, then leading C0 controls and spaces and trailing whitespace before a scheme check.                                               |
+| `extractUrlScheme(value: string): string \| null`          | Returns a lower-case scheme, or `null` for a relative or fragment URL.                                                                                            |
+| `DATA_IMAGE_SRC_PATTERN`                                   | Matches only `data:image/(png\|jpe?g\|gif\|webp\|svg+xml);` at the start of a value.                                                                              |
 | `isSafeHtmlUrl(value: string, attribute: string): boolean` | Allows relative and fragment URLs and the safe-link schemes. Image data is allowed only when `attribute` is `src`. It checks the scheme, not the full URL syntax. |
 
 ```ts
@@ -75,29 +75,28 @@ In the editor, the `useTemplateLint` composable lazy-imports `@templatical/quali
 
 ## Configuration
 
-`lintLinks` reads its config under `LintOptions.links`. Set `links: false` to disable the entire linter without enumerating rules.
+`lintLinks` reads its config under `LintOptions.link`. Set `link: false` to disable the entire linter without enumerating rules.
 
 ```ts
-interface LinksLintOptions {
-  rules?: Record<string, Severity>;
+interface LinkLintOptions {
   nonProductionHosts?: string[];
 }
 ```
 
-### `links.rules`
+### `rules`
 
 Per-rule severity override for link rules:
 
 ```ts
 lintLinks(content, {
-  links: { rules: { "link.localhost-or-staging": "error" } },
+  rules: { "link.localhost-or-staging": "error" },
 });
 ```
 
-### `links.nonProductionHosts`
+### `link.nonProductionHosts`
 
 | Default | `['localhost', '127.0.0.1', '0.0.0.0', '*.local', '*.staging.*', '*.dev.*']` |
-|---|---|
+| ------- | ---------------------------------------------------------------------------- |
 
 Glob-style patterns matched against the URL host. `*` matches any run of characters (including `.`) — so `*.staging.*` matches `app.staging.example.com` and `*.local` matches `acme.local` or `a.b.c.local`. Patterns are anchored, so `*.local` does NOT match `acme.local-tools`. Case-insensitive.
 
@@ -105,7 +104,7 @@ Pass an empty array to silence `link.localhost-or-staging` without disabling the
 
 ```ts
 lintLinks(content, {
-  links: { nonProductionHosts: [] },
+  link: { nonProductionHosts: [] },
 });
 ```
 
@@ -113,10 +112,10 @@ Or extend / replace with your own patterns:
 
 ```ts
 lintLinks(content, {
-  links: {
+  link: {
     nonProductionHosts: [
-      "*.preview.*",       // catch a vendor preview host
-      "*.internal.acme.io" // catch internal staging
+      "*.preview.*", // catch a vendor preview host
+      "*.internal.acme.io", // catch internal staging
     ],
   },
 });
