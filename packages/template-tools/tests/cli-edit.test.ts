@@ -212,7 +212,7 @@ describe("edit command", () => {
       set: { content: "X" },
     });
     runEdit(parseArgs(["edit", file, "--op", op, "--json"]));
-    expect(JSON.parse(stdout.join(""))).toMatchObject({ applied: 1 });
+    expect(JSON.parse(stdout.join("")).data).toMatchObject({ applied: 1 });
   });
 
   it("requires --op or --ops", () => {
@@ -405,8 +405,9 @@ it("uses edit --definitions to preserve only custom text and textarea when makin
     },
   });
   expect(
-    validateTemplate(read(), JSON.parse(readFileSync(definitions, "utf8")))
-      .valid,
+    validateTemplate(read(), {
+      definitions: JSON.parse(readFileSync(definitions, "utf8")),
+    }).valid,
   ).toBe(true);
 });
 
@@ -561,23 +562,37 @@ describe("edit refusing setDefaultLocale because blocks are hidden", () => {
     expect(readFileSync(file, "utf8")).toBe(before);
   });
 
-  it.each([[], ["--json"]])(
-    "exits 2 with the block on stderr and nothing on stdout (%j)",
-    (...flags) => {
-      hiddenIn(2);
-      const result = spawnSync(
-        process.execPath,
-        [
-          resolve(import.meta.dirname, "../dist/bin.js"),
-          ...setDefaultArgs(...flags.flat()),
-        ],
-        { encoding: "utf8" },
-      );
-      expect(result.status).toBe(2);
-      expect(result.stderr).toBe(
-        `Operation 1 (setDefaultLocale) was refused: invalid_operation — ${HIDDEN_MESSAGES[1][1]} Block: "title_1".\n`,
-      );
-      expect(result.stdout).toBe("");
-    },
-  );
+  it("exits 2 with the block on stderr and nothing on stdout", () => {
+    hiddenIn(2);
+    const result = spawnSync(
+      process.execPath,
+      [resolve(import.meta.dirname, "../dist/bin.js"), ...setDefaultArgs()],
+      { encoding: "utf8" },
+    );
+    expect(result.status).toBe(2);
+    expect(result.stderr).toBe(
+      `Operation 1 (setDefaultLocale) was refused: invalid_operation — ${HIDDEN_MESSAGES[1][1]} Block: "title_1".\n`,
+    );
+    expect(result.stdout).toBe("");
+  });
+
+  it("exits 2 with a usage envelope and nothing on stderr (--json)", () => {
+    hiddenIn(2);
+    const message = `Operation 1 (setDefaultLocale) was refused: invalid_operation — ${HIDDEN_MESSAGES[1][1]} Block: "title_1".`;
+    const result = spawnSync(
+      process.execPath,
+      [
+        resolve(import.meta.dirname, "../dist/bin.js"),
+        ...setDefaultArgs("--json"),
+      ],
+      { encoding: "utf8" },
+    );
+    expect(result.status).toBe(2);
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toEqual({
+      ok: false,
+      version: 1,
+      error: { code: "usage", message },
+    });
+  });
 });

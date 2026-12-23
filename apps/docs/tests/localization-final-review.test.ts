@@ -192,7 +192,7 @@ describe("eval-driven guidance", () => {
             line.startsWith("Structural validation") ||
             line.startsWith("Strukturelle Validierung"),
         );
-      expect(shape).toContain("`{ valid, errors, issues }`");
+      expect(shape).toContain("`{ valid, issues }`");
       for (const field of fields) expect.soft(shape, field).toContain(field);
       expect(text).toContain(empty);
     },

@@ -8,14 +8,47 @@ import { basename, join, resolve } from "node:path";
 // non-configurable and the spy throws. A `vi.mock` factory gated by a mutable
 // flag works regardless, so the missing-dependency case flips this instead.
 let optionalAvailable = true;
+const stripoStub = vi.hoisted(() => ({
+  omitFonts: false,
+  content: {
+    schemaVersion: 1,
+    blocks: [] as unknown[],
+    settings: { locale: "en", width: 600 },
+  },
+  report: {
+    entries: [
+      {
+        sourceType: "esd-stripe",
+        blockType: "section",
+        status: "converted" as const,
+      },
+    ],
+    warnings: ["kept the stripe"],
+    summary: {
+      total: 1,
+      converted: 1,
+      approximated: 0,
+      htmlFallback: 0,
+      skipped: 0,
+    },
+  },
+}));
 vi.mock("../src/cli/resolve-optional", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("../src/cli/resolve-optional")>();
   return {
-    resolveOptional: (spec: string, cwd?: string) =>
-      optionalAvailable
-        ? actual.resolveOptional(spec, cwd)
-        : Promise.resolve(null),
+    resolveOptional: (spec: string, cwd?: string) => {
+      if (!optionalAvailable) return Promise.resolve(null);
+      if (spec === "@templatical/import-stripo" && stripoStub.omitFonts) {
+        return Promise.resolve({
+          convertStripoTemplate: () => ({
+            content: stripoStub.content,
+            report: stripoStub.report,
+          }),
+        });
+      }
+      return actual.resolveOptional(spec, cwd);
+    },
   };
 });
 
@@ -28,7 +61,7 @@ import {
   summarizeReport,
   unpackStripoSource,
 } from "../src/cli/commands/import";
-import { UsageError } from "../src/cli/io";
+import { InputError, UsageError } from "../src/cli/io";
 import { resolveOptional } from "../src/cli/resolve-optional";
 import { validateTemplate } from "../src/validate";
 
@@ -48,6 +81,7 @@ beforeEach(() => {
 afterEach(() => {
   setJsonMode(false);
   optionalAvailable = true;
+  stripoStub.omitFonts = false;
   vi.restoreAllMocks();
 });
 
@@ -165,7 +199,7 @@ describe("import command", () => {
     expect(
       await runImport(parseArgs(["import", "--list-formats", "--json"])),
     ).toBe(0);
-    const out = JSON.parse(stdout.join(""));
+    const out = JSON.parse(stdout.join("")).data;
     // Every registry entry is reported, each with an availability flag, so a
     // caller never guesses and a new converter appears here for free.
     expect(out.formats.map((f: { format: string }) => f.format).sort()).toEqual(
@@ -181,7 +215,7 @@ describe("import command", () => {
     expect(
       await runImport(parseArgs(["import", src, "--cwd", dir, "--json"])),
     ).toBe(0);
-    const out = JSON.parse(stdout.join(""));
+    const out = JSON.parse(stdout.join("")).data;
     expect(out.format).toBe("unlayer");
     expect(readFileSync(out.file, "utf8")).toContain('"blocks"');
   });
@@ -203,7 +237,7 @@ describe("import command", () => {
         ]),
       ),
     ).toBe(0);
-    const out = JSON.parse(stdout.join(""));
+    const out = JSON.parse(stdout.join("")).data;
     expect(JSON.parse(readFileSync(out.file, "utf8")).settings.locale).toBe(
       "de",
     );
@@ -242,7 +276,7 @@ describe("import command", () => {
         ]),
       ),
     ).toBe(0);
-    const out = JSON.parse(stdout.join(""));
+    const out = JSON.parse(stdout.join("")).data;
     expect(JSON.parse(readFileSync(out.file, "utf8")).settings.locale).toBe(
       "de-AT",
     );
@@ -273,6 +307,55 @@ describe("import command", () => {
     await expect(
       runImport(parseArgs(["import", src, "--cwd", dir])),
     ).rejects.toThrow(/npm install @templatical.import-unlayer/);
+  });
+
+  it("imports stripo when the converter omits customFonts", async () => {
+    stripoStub.omitFonts = true;
+    const src = join(dir, "mail.html");
+    writeFileSync(src, '<table class="esd-stripe"></table>', "utf8");
+    setJsonMode(true);
+    expect(
+      await runImport(
+        parseArgs([
+          "import",
+          src,
+          "--format",
+          "stripo",
+          "--cwd",
+          dir,
+          "--json",
+        ]),
+      ),
+    ).toBe(0);
+    const body = JSON.parse(stdout.join(""));
+    expect(body).toMatchObject({
+      ok: true,
+      version: 1,
+      data: {
+        format: "stripo",
+        file: join(dir, ".templatical/mail.json"),
+        report: stripoStub.report,
+        customFonts: [],
+      },
+    });
+    expect(body.error).toBeUndefined();
+    expect(JSON.parse(readFileSync(body.data.file, "utf8"))).toEqual(
+      stripoStub.content,
+    );
+  });
+
+  it("rejects a JSON importer source that is not JSON", async () => {
+    const src = join(dir, "bad.json");
+    writeFileSync(src, "{ not json");
+    await expect(
+      runImport(
+        parseArgs(["import", src, "--format", "unlayer", "--cwd", dir]),
+      ),
+    ).rejects.toThrow(
+      new InputError(
+        `${src} is not valid JSON: Expected property name or '}' in JSON at position 2 (line 1 column 3)`,
+      ),
+    );
   });
 
   it("refuses a missing source file", async () => {
@@ -338,12 +421,12 @@ describe("import command — real fixtures convert to valid Templatical JSON", (
           ]),
         ),
       ).toBe(0);
-      const out = JSON.parse(stdout.join(""));
+      const out = JSON.parse(stdout.join("")).data;
       const written = JSON.parse(readFileSync(out.file, "utf8"));
-      const { valid, errors } = validateTemplate(written);
-      expect(errors).toEqual([]);
+      const { valid, issues } = validateTemplate(written);
+      expect(issues).toEqual([]);
       expect(valid).toBe(true);
-      expect(out.report.total).toBeGreaterThan(0);
+      expect(out.report.summary.total).toBeGreaterThan(0);
     },
   );
 });

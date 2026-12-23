@@ -42,20 +42,34 @@ const validateRecipe = new Ajv({ allErrors: false, strict: false }).compile({
   },
 });
 
-function schemaIssues(
+/** Ajv errors for a definition or a recipe. Null means the schema accepted the value. */
+export function schemaIssues(
   errors: ErrorObject[] | null | undefined,
   base = "",
 ): CustomBlockIssue[] {
-  return (errors ?? []).map((e) => ({
-    ruleId: "schema",
-    severity: "error",
-    path: `${base}${e.instancePath}` || "/",
-    message: `${base}${e.instancePath || ""} ${e.message ?? "is invalid"}${
-      e.keyword === "additionalProperties"
-        ? ` (\`${(e.params as { additionalProperty: string }).additionalProperty}\`)`
-        : ""
-    }`.trim(),
-  }));
+  return (errors ?? []).map((e) => {
+    const property =
+      e.keyword === "required"
+        ? (e.params as { missingProperty?: string }).missingProperty
+        : e.keyword === "additionalProperties"
+          ? (e.params as { additionalProperty?: string }).additionalProperty
+          : undefined;
+    const path =
+      `${base}${e.instancePath}` +
+      (typeof property === "string"
+        ? `/${property.replaceAll("~", "~0").replaceAll("/", "~1")}`
+        : "");
+    return {
+      ruleId: `schema.${e.keyword}`,
+      severity: "error" as const,
+      path: path || "/",
+      message: `${base}${e.instancePath || ""} ${e.message ?? "is invalid"}${
+        e.keyword === "additionalProperties"
+          ? ` (\`${(e.params as { additionalProperty: string }).additionalProperty}\`)`
+          : ""
+      }`.trim(),
+    };
+  });
 }
 
 interface FieldLike {
@@ -209,7 +223,7 @@ export function validateCustomBlockDefinition(
       valid: false,
       issues: [
         {
-          ruleId: "schema",
+          ruleId: "schema.type",
           severity: "error",
           path: "/",
           message: "A custom block definition must be a JSON object.",

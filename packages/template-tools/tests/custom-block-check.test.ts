@@ -44,7 +44,7 @@ describe("checkCustomBlock", () => {
   it("stops after a structural failure", async () => {
     const r = await checkCustomBlock({ ...good, fields: "nope" });
     expect(r.valid).toBe(false);
-    expect(new Set(r.issues.map((i) => i.ruleId))).toEqual(new Set(["schema"]));
+    expect(new Set(r.issues.map((i) => i.ruleId))).toEqual(new Set(["schema.type"]));
   });
   it("stops rendering after a Liquid parse error", async () => {
     const r = await checkCustomBlock({ ...good, template: "{% if text %}" });

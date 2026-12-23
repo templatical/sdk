@@ -41,33 +41,18 @@ describe("documented validate exit-code contract", () => {
     rows.forEach(([code, meaning]) =>
       expect.soft(meaning, `exit ${code}`).toContain(meanings[code]),
     );
-    expect
-      .soft(
-        src.includes(
-          german
-            ? "`valid: true` allein bedeutet nicht Exit-Code 0"
-            : "`valid: true` alone does not mean exit 0",
-        ),
-      )
-      .toBe(true);
-    expect
-      .soft(
-        src.includes(
-          german
-            ? "Warnungen und Info-Meldungen sind Hinweise, außer `localization.merge-tags-differ`: Diese Regel verursacht Exit-Code 1"
-            : "Warnings and info are advisory except for `localization.merge-tags-differ`, which causes exit 1",
-        ),
-      )
-      .toBe(true);
-    expect.soft(rows.find(([code]) => code === EXIT.invalid)?.[1]).toContain(
-      "localization.merge-tags-differ",
+    expect(src).toContain(
+      german
+        ? "`ok` ist genau dann `true`, wenn der Exit-Code 0 ist"
+        : "`ok` is `true` exactly when the exit code is 0",
     );
-    expect
-      .soft(
-        src.includes(
-          german ? "ohne Ergebnisdokument" : "without a result document",
-        ),
-      )
-      .toBe(true);
+    for (const code of [
+      "usage",
+      "missing_dependency",
+      "invalid_input",
+      "internal",
+    ]) {
+      expect(src, code).toContain(`\`${code}\``);
+    }
   });
 });

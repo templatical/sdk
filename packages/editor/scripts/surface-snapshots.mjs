@@ -77,7 +77,8 @@ const QUOTE_BLOCK = {
 const CLI_CASES = [
   // The schema itself is guarded by template-tools' schema-freshness test;
   // here only the command's exit code and output type count.
-  { name: "schema", args: ["schema"], opaque: [""] },
+  { name: "schema", args: ["schema"], opaque: ["data"] },
+  { name: "usage", args: ["validate"] },
   { name: "validate", args: ["validate", "template.json"] },
   { name: "validate (invalid)", args: ["validate", "invalid.json"] },
   { name: "validate (lint issues)", args: ["validate", "lint.json"] },
@@ -85,12 +86,12 @@ const CLI_CASES = [
   {
     name: "render",
     args: ["render", "template.json"],
-    opaque: ["output"],
+    opaque: ["data.output"],
   },
   {
     name: "render --format html",
     args: ["render", "template.json", "--format", "html"],
-    opaque: ["output"],
+    opaque: ["data.output"],
   },
   {
     name: "edit",
@@ -101,14 +102,14 @@ const CLI_CASES = [
       '{"op":"updateSettings","set":{"width":640}}',
     ],
   },
-  { name: "migrate", args: ["migrate", "template.json"], opaque: ["content"] },
+  { name: "migrate", args: ["migrate", "template.json"], opaque: ["data.content"] },
   { name: "migrate --write", args: ["migrate", "legacy.json", "--write"] },
   {
     name: "migrate --write (current)",
     args: ["migrate", "template.json", "--write"],
   },
   { name: "import --list-formats", args: ["import", "--list-formats"] },
-  { name: "import", args: ["import", "newsletter.mjml"], opaque: ["content"] },
+  { name: "import", args: ["import", "newsletter.mjml"] },
   {
     name: "strings export",
     args: ["strings", "export", "localized.json", "--locale", "de"],
@@ -144,18 +145,18 @@ const CLI_CASES = [
   {
     name: "custom-block render",
     args: ["custom-block", "render", "quote.json"],
-    opaque: ["output"],
+    opaque: ["data.output"],
   },
   { name: "list", args: ["list"] },
 ];
 
-// Not covered: custom-block fetch needs a network request. live stop/reload
-// without a server report an error on stderr and leave stdout empty, even
-// with --json. live itself (its readiness line with url and workingFile, and
-// the alreadyRunning reply) starts a long-running server, so its JSON is held
-// by template-tools' tests/cli-live-control.test.ts, not by this snapshot.
-// Commands that write to --out likewise have no JSON result (apart from
-// strings export, which emits a separate summary).
+// Not covered: custom-block fetch needs a network request. `missing_dependency`
+// cannot be produced here: resolveOptional climbs to the monorepo node_modules,
+// which has mjml and every importer. live itself (its readiness line with url
+// and workingFile, and the alreadyRunning reply) starts a long-running server,
+// so its JSON is held by template-tools' tests/cli-live-control.test.ts.
+// `usage` is `validate` with no file. `--out` successes put `{ file }` in
+// `data`; strings export --out is the case that records that shape.
 
 function cliScratch(bin) {
   const dir = mkdtempSync(join(tmpdir(), "templatical-cli-surface-"));

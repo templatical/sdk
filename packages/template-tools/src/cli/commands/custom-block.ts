@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { flagValue, type ParsedArgs } from "../args";
-import { emit, note } from "../output";
+import { emitResult, note } from "../output";
 import {
   EXIT,
   InvalidTemplateError,
@@ -86,10 +86,13 @@ export async function runCustomBlock(args: ParsedArgs): Promise<number> {
     });
     if (!mjml)
       note("`mjml` isn't installed, so the HTML compile check was skipped.");
-    emit(result, () =>
-      result.issues.length === 0
-        ? "✓ Valid custom block — no issues"
-        : `${result.valid ? "✓ Valid" : "✗ Invalid"} · ${result.issues.length} issue(s):\n${formatIssues(result.issues)}`,
+    emitResult(
+      result,
+      () =>
+        result.issues.length === 0
+          ? "✓ Valid custom block — no issues"
+          : `${result.valid ? "✓ Valid" : "✗ Invalid"} · ${result.issues.length} issue(s):\n${formatIssues(result.issues)}`,
+      result.valid,
     );
     return result.valid ? EXIT.ok : EXIT.invalid;
   }
@@ -146,9 +149,10 @@ export async function runCustomBlock(args: ParsedArgs): Promise<number> {
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, output, "utf8");
       note(`Wrote ${path}`);
+      emitResult({ format, file: path }, () => undefined);
       return EXIT.ok;
     }
-    emit({ format, output }, () => output);
+    emitResult({ format, output }, () => output);
     return EXIT.ok;
   }
 
@@ -168,10 +172,13 @@ export async function runCustomBlock(args: ParsedArgs): Promise<number> {
     ...defaults,
     ...overrides,
   });
-  emit(result, () =>
-    result.ok
-      ? `✓ ${result.status} · ${JSON.stringify(result.values, null, 2)}${result.unmapped.length ? `\nUnmapped: ${result.unmapped.join(", ")}` : ""}`
-      : `✗ ${result.error}`,
+  emitResult(
+    result,
+    () =>
+      result.ok
+        ? `✓ ${result.status} · ${JSON.stringify(result.values, null, 2)}${result.unmapped.length ? `\nUnmapped: ${result.unmapped.join(", ")}` : ""}`
+        : `✗ ${result.error}`,
+    result.ok,
   );
   return result.ok ? EXIT.ok : EXIT.invalid;
 }

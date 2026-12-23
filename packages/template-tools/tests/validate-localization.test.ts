@@ -37,9 +37,9 @@ it("validates localized layout descendants and reports unresolved layer paths", 
   layout.blocks = [
     createWrapperBlock({ children: [createSlotBlock(), footer] }),
   ];
-  expect(validateTemplate(layout)).toEqual({ valid: true, errors: [] });
+  expect(validateTemplate(layout)).toEqual({ valid: true, issues: [] });
   footer.l10n!.de.text!.missing = translated;
-  expect(validateTemplate(layout).errors).toContain(
+  expect(validateTemplate(layout).issues.map((issue) => issue.message)).toContain(
     'blocks[0].children[1].l10n["de"].text["missing"] does not resolve in its base',
   );
 });
@@ -61,12 +61,12 @@ describe("hiding a layout's slot", () => {
       const parts = layout();
       parts[name].l10n = { de: { hidden: true } };
       const path = name === "slot" ? "blocks[1].children[0]" : "blocks[1]";
-      expect(validateTemplate(parts.content)).toEqual({
-        valid: false,
-        errors: [
-          `${path}.l10n["de"].hidden cannot hide the layout's slot or a block that contains it`,
-        ],
-      });
+      const result = validateTemplate(parts.content);
+      expect(result.valid).toBe(false);
+      expect(result.issues.map((issue) => issue.message)).toEqual([
+        `${path}.l10n["de"].hidden cannot hide the layout's slot or a block that contains it`,
+      ]);
+      expect(result.issues[0]?.ruleId).toBe("localization.slot-hidden");
     },
   );
 
@@ -77,7 +77,7 @@ describe("hiding a layout's slot", () => {
       parts[name].l10n = { de: { hidden: true } };
       expect(validateTemplate(parts.content)).toEqual({
         valid: true,
-        errors: [],
+        issues: [],
       });
     },
   );
@@ -416,7 +416,7 @@ describe("localized template validation", () => {
     content.settings.locales = ["de"];
     content.settings.l10n = { de: { set: { direction: "rtl" } } };
     expect(content.settings.direction).toBeUndefined();
-    expect(validateTemplate(content)).toEqual({ valid: true, errors: [] });
+    expect(validateTemplate(content)).toEqual({ valid: true, issues: [] });
   });
 
   it("rejects an unresolved set parent beside an optional direction override", () => {
@@ -425,12 +425,12 @@ describe("localized template validation", () => {
     content.settings.l10n = {
       de: { set: { direction: "rtl", "missing.direction": "rtl" } },
     };
-    expect(validateTemplate(content)).toEqual({
-      valid: false,
-      errors: [
-        'settings.l10n["de"].set["missing.direction"] does not resolve in its base',
-      ],
-    });
+    const unresolved = validateTemplate(content);
+    expect(unresolved.valid).toBe(false);
+    expect(unresolved.issues.map((issue) => issue.message)).toEqual([
+      'settings.l10n["de"].set["missing.direction"] does not resolve in its base',
+    ]);
+    expect(unresolved.issues[0]?.ruleId).toBe("localization.unresolved-path");
   });
 
   it("rejects an absent text leaf beside an optional direction override", () => {
@@ -440,12 +440,12 @@ describe("localized template validation", () => {
       de: { set: { direction: "rtl" }, text: { preheaderText: translated } },
     };
     expect(content.settings.preheaderText).toBeUndefined();
-    expect(validateTemplate(content)).toEqual({
-      valid: false,
-      errors: [
-        'settings.l10n["de"].text["preheaderText"] does not resolve in its base',
-      ],
-    });
+    const absent = validateTemplate(content);
+    expect(absent.valid).toBe(false);
+    expect(absent.issues.map((issue) => issue.message)).toEqual([
+      'settings.l10n["de"].text["preheaderText"] does not resolve in its base',
+    ]);
+    expect(absent.issues[0]?.ruleId).toBe("localization.unresolved-path");
   });
 
   it.each(["text", "set"] as const)(
@@ -467,11 +467,14 @@ describe("localized template validation", () => {
         },
       });
       content.blocks = [table];
-      expect(validateTemplate(content)).toEqual({
-        valid: false,
-        errors: [
-          'blocks[0].rows[1].id: Element id "r1.cells" must not contain "." or "/".',
-        ],
+      const dotted = validateTemplate(content);
+      expect(dotted.valid).toBe(false);
+      expect(dotted.issues.map((issue) => issue.message)).toEqual([
+        'blocks[0].rows[1].id: Element id "r1.cells" must not contain "." or "/".',
+      ]);
+      expect(dotted.issues[0]).toMatchObject({
+        ruleId: "schema.element-id",
+        path: "/blocks/0/rows/1/id",
       });
     },
   );
@@ -481,7 +484,7 @@ describe("localized template validation", () => {
     content.blocks[0].l10n.de.set = { "styles.padding.top": 12 };
     content.blocks[0].l10n.de.hidden = true;
     content.settings.l10n.de.set = { width: 500 };
-    expect(validateTemplate(content)).toEqual({ valid: true, errors: [] });
+    expect(validateTemplate(content)).toEqual({ valid: true, issues: [] });
   });
 
   it("accepts id-addressed list text and BCP 47 script/region tags", () => {
@@ -505,7 +508,7 @@ describe("localized template validation", () => {
     };
     content.blocks = [menu];
     content.settings.locales = ["de", "zh-Hant-TW"];
-    expect(validateTemplate(content)).toEqual({ valid: true, errors: [] });
+    expect(validateTemplate(content)).toEqual({ valid: true, issues: [] });
   });
 
   it("accepts every declared LOC1 subtag shape without rewriting stored tags", () => {
@@ -514,7 +517,7 @@ describe("localized template validation", () => {
     content.blocks[0].l10n["EN-a1"] = { text: { content: translated } };
     content.settings.l10n["EN-a1"] = { text: { preheaderText: translated } };
     const before = JSON.stringify(content);
-    expect(validateTemplate(content)).toEqual({ valid: true, errors: [] });
+    expect(validateTemplate(content)).toEqual({ valid: true, issues: [] });
     expect(JSON.stringify(content)).toBe(before);
   });
 
@@ -522,7 +525,7 @@ describe("localized template validation", () => {
     const content = localized();
     content.settings.locale = "he";
     content.settings.locales.push("iw");
-    expect(validateTemplate(content)).toEqual({ valid: true, errors: [] });
+    expect(validateTemplate(content)).toEqual({ valid: true, issues: [] });
   });
 
   it.each(invalid)(
@@ -532,7 +535,7 @@ describe("localized template validation", () => {
       mutate(content);
       const result = validateTemplate(content);
       expect(result.valid).toBe(false);
-      expect(result.errors.join("\n")).toMatch(message);
+      expect(result.issues.map((issue) => issue.message).join("\n")).toMatch(message);
       const dir = mkdtempSync(join(tmpdir(), "tt-validate-l10n-"));
       try {
         const file = join(dir, "template.json");
@@ -546,8 +549,16 @@ describe("localized template validation", () => {
         expect(await runValidate(parseArgs(["validate", file, "--json"]))).toBe(
           1,
         );
-        expect(JSON.parse(output)).toMatchObject({ valid: false, issues: [] });
-        expect(JSON.parse(output).errors.join("\n")).toMatch(message);
+        const body = JSON.parse(output);
+        expect(body).toMatchObject({
+          ok: false,
+          version: 1,
+          data: { valid: false },
+        });
+        expect(body.error).toBeUndefined();
+        expect(
+          body.data.issues.map((issue: { message: string }) => issue.message).join("\n"),
+        ).toMatch(message);
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
@@ -591,9 +602,9 @@ describe("localized template validation", () => {
       },
     };
     content.blocks = [custom];
-    expect(validateTemplate(content, definitions)).toEqual({
+    expect(validateTemplate(content, { definitions })).toEqual({
       valid: true,
-      errors: [],
+      issues: [],
     });
   });
 
@@ -605,7 +616,7 @@ describe("localized template validation", () => {
       custom.fieldValues = { color: "#000", items: [{ text: "Hello" }] };
       custom.l10n = { de: { text: { [path]: translated } } };
       content.blocks = [custom];
-      expect(validateTemplate(content, definitions).errors.join("\n")).toMatch(
+      expect(validateTemplate(content, { definitions }).issues.map((issue) => issue.message).join("\n")).toMatch(
         /not translatable/,
       );
     },
@@ -617,7 +628,7 @@ describe("localized template validation", () => {
     custom.fieldValues = { headline: "Hello" };
     custom.l10n = { de: { text: { "fieldValues.headline": translated } } };
     content.blocks = [custom];
-    expect(validateTemplate(content).errors.join("\n")).toMatch(
+    expect(validateTemplate(content).issues.map((issue) => issue.message).join("\n")).toMatch(
       /not translatable/,
     );
   });
@@ -645,7 +656,7 @@ describe("structural locale overrides", () => {
     content.blocks = [block];
     const result = validateTemplate(content);
     expect(result.valid).toBe(false);
-    expect(result.errors.join("\n")).toMatch(/cannot override structure/);
+    expect(result.issues.map((issue) => issue.message).join("\n")).toMatch(/cannot override structure/);
   });
 });
 
@@ -667,7 +678,7 @@ it.each([
     }
     const result = validateTemplate(content);
     expect(result.valid).toBe(false);
-    expect(result.errors.join("\n")).toContain("de");
+    expect(result.issues.map((issue) => issue.message).join("\n")).toContain("de");
   },
 );
 
@@ -702,7 +713,7 @@ describe("built-in list element structure", () => {
     content.blocks = [block];
     const result = validateTemplate(content);
     expect(result.valid).toBe(false);
-    expect(result.errors.join("\n")).toContain("cannot override structure");
+    expect(result.issues.map((issue) => issue.message).join("\n")).toContain("cannot override structure");
   });
 });
 
@@ -714,9 +725,9 @@ it("accepts a visibility leaf over the implied default and rejects other absent 
     l10n: { de: { set: { "visibility.desktop": false } } },
   });
   content.blocks = [block];
-  expect(validateTemplate(content)).toEqual({ valid: true, errors: [] });
+  expect(validateTemplate(content)).toEqual({ valid: true, issues: [] });
   block.l10n!.de.set = { "border.top": null };
-  expect(validateTemplate(content).errors).toContain(
+  expect(validateTemplate(content).issues.map((issue) => issue.message)).toContain(
     'blocks[0].l10n["de"].set["border.top"] does not resolve in its base',
   );
 });

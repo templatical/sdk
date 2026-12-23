@@ -53,10 +53,15 @@ it.each([
         parseArgs(["validate", "template.json", "--cwd", dir, "--json"]),
       );
       expect(result).toBe(2);
-      expect(stdout).not.toHaveBeenCalled();
-      expect(
-        [...stderr.mock.calls, ...stdout.mock.calls].flat().join(""),
-      ).toContain(message);
+      expect(stderr).not.toHaveBeenCalled();
+      expect(JSON.parse(stdout.mock.calls.flat().join(""))).toEqual({
+        ok: false,
+        version: 1,
+        error: {
+          code: "internal",
+          message: `Quality lint could not run: ${message}`,
+        },
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

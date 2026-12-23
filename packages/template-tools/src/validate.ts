@@ -91,25 +91,81 @@ const settingsValidator = ajv.compile({
 });
 
 interface FlatBlock {
+  /** Dotted path used in the human sentence (`blocks[0].children[0]`). */
   path: string;
+  /** JSON Pointer for the same block (`/blocks/0/children/0`). */
+  pointer: string;
   block: Record<string, unknown> | null;
+}
+
+export interface ValidationIssue {
+  ruleId: string;
+  severity: "error" | "warning" | "info";
+  message: string;
+  /** JSON Pointer into the template. `""` is the root. */
+  path?: string;
+  blockId?: string;
+}
+
+function escapePointer(segment: string): string {
+  return segment.replaceAll("~", "~0").replaceAll("/", "~1");
+}
+
+/** `blocks[0].children[0][0].items[0].id` → `/blocks/0/children/0/0/items/0/id`. */
+function dottedPathToPointer(dotted: string): string {
+  return `/${dotted
+    .replaceAll(/\[(\d+)\]/g, ".$1")
+    .split(".")
+    .map(escapePointer)
+    .join("/")}`;
+}
+
+function issue(
+  ruleId: string,
+  message: string,
+  path: string,
+  blockId?: string,
+): ValidationIssue {
+  return {
+    ruleId,
+    severity: "error",
+    message,
+    path,
+    ...(blockId !== undefined ? { blockId } : {}),
+  };
+}
+
+function blockIdOf(block: Record<string, unknown> | null): string | undefined {
+  return typeof block?.id === "string" ? block.id : undefined;
 }
 
 function flattenBlocks(
   blocks: unknown,
   basePath: string,
+  basePointer: string,
   out: FlatBlock[],
 ): void {
   if (!Array.isArray(blocks)) return;
   blocks.forEach((block, i) => {
     const path = `${basePath}[${i}]`;
-    out.push({ path, block: block ?? null });
+    const pointer = `${basePointer}/${i}`;
+    out.push({ path, pointer, block: block ?? null });
     if (block?.type === "section" && Array.isArray(block.children)) {
       block.children.forEach((column: unknown, ci: number) => {
-        flattenBlocks(column, `${path}.children[${ci}]`, out);
+        flattenBlocks(
+          column,
+          `${path}.children[${ci}]`,
+          `${pointer}/children/${ci}`,
+          out,
+        );
       });
     } else if (block?.type === "wrapper") {
-      flattenBlocks(block.children, `${path}.children`, out);
+      flattenBlocks(
+        block.children,
+        `${path}.children`,
+        `${pointer}/children`,
+        out,
+      );
     }
   });
 }
@@ -117,14 +173,30 @@ function flattenBlocks(
 function formatAjvErrors(
   errors: ErrorObject[] | null | undefined,
   prefix: string,
-): string[] {
+  pointerBase: string,
+  blockId?: string,
+): ValidationIssue[] {
   return (errors ?? []).map((e) => {
     const where = `${prefix}${e.instancePath}`;
     const extra =
       e.keyword === "additionalProperties"
         ? ` (${(e.params as { additionalProperty?: string }).additionalProperty})`
         : "";
-    return `${where} ${e.message}${extra}`;
+    const property =
+      e.keyword === "required"
+        ? (e.params as { missingProperty?: string }).missingProperty
+        : e.keyword === "additionalProperties"
+          ? (e.params as { additionalProperty?: string }).additionalProperty
+          : undefined;
+    const path =
+      `${pointerBase}${e.instancePath}` +
+      (typeof property === "string" ? `/${escapePointer(property)}` : "");
+    return issue(
+      `schema.${e.keyword}`,
+      `${where} ${e.message}${extra}`,
+      path,
+      blockId,
+    );
   });
 }
 
@@ -166,7 +238,7 @@ function validateLocalization(
   content: TemplateContent,
   flat: FlatBlock[],
   definitions: readonly CustomBlockDefinition[],
-): string[] {
+): ValidationIssue[] {
   const { settings } = content;
   if (
     settings.locales === undefined &&
@@ -175,28 +247,59 @@ function validateLocalization(
   )
     return [];
 
-  const errors: string[] = [];
-  const checkedTag = (tag: string, where: string): string | undefined => {
+  const issues: ValidationIssue[] = [];
+  const checkedTag = (
+    tag: string,
+    where: string,
+    path: string,
+  ): string | undefined => {
     if (isLocaleTag(tag)) return tag.toLowerCase();
-    errors.push(
-      `${where} must be a valid locale tag (2–3 letter language, then 2–8 character subtags)`,
+    issues.push(
+      issue(
+        "localization.locale-tag",
+        `${where} must be a valid locale tag (2–3 letter language, then 2–8 character subtags)`,
+        path,
+      ),
     );
     return undefined;
   };
-  const fallback = checkedTag(defaultLocaleOf(content), "settings.locale");
+  const fallback = checkedTag(
+    defaultLocaleOf(content),
+    "settings.locale",
+    "/settings/locale",
+  );
   const locales = settings.locales ?? [];
   if (settings.locales?.length === 0) {
-    errors.push("settings.locales must be omitted when empty");
+    issues.push(
+      issue(
+        "localization.empty-locales",
+        "settings.locales must be omitted when empty",
+        "/settings/locales",
+      ),
+    );
   }
   const seen = new Set<string>();
   locales.forEach((tag, i) => {
-    const normalized = checkedTag(tag, `settings.locales[${i}]`);
+    const path = `/settings/locales/${i}`;
+    const normalized = checkedTag(tag, `settings.locales[${i}]`, path);
     if (normalized === undefined) return;
     if (normalized === fallback) {
-      errors.push(`settings.locales[${i}] must not contain the default locale`);
+      issues.push(
+        issue(
+          "localization.default-in-locales",
+          `settings.locales[${i}] must not contain the default locale`,
+          path,
+        ),
+      );
     }
     if (seen.has(normalized)) {
-      errors.push(`settings.locales[${i}] is a duplicate locale`);
+      issues.push(
+        issue(
+          "localization.duplicate-locale",
+          `settings.locales[${i}] is a duplicate locale`,
+          path,
+        ),
+      );
     }
     seen.add(normalized);
   });
@@ -205,38 +308,83 @@ function validateLocalization(
     target: unknown,
     layers: Record<string, BlockLocaleLayer | SettingsLocaleLayer> | undefined,
     where: string,
+    wherePointer: string,
     textPaths: readonly string[],
     immutable: readonly string[],
+    blockId?: string,
   ) => {
     if (layers === undefined) return;
     if (Object.keys(layers).length === 0) {
-      errors.push(`${where}.l10n must be omitted when empty`);
+      issues.push(
+        issue(
+          "localization.empty-layer",
+          `${where}.l10n must be omitted when empty`,
+          `${wherePointer}/l10n`,
+          blockId,
+        ),
+      );
     }
     for (const [locale, layer] of Object.entries(layers)) {
       const prefix = `${where}.l10n[${JSON.stringify(locale)}]`;
-      checkedTag(locale, prefix);
+      const localePointer = `${wherePointer}/l10n/${escapePointer(locale)}`;
+      checkedTag(locale, prefix, localePointer);
       if (!locales.includes(locale)) {
-        errors.push(`${prefix} must be declared in settings.locales`);
+        issues.push(
+          issue(
+            "localization.undeclared-locale",
+            `${prefix} must be declared in settings.locales`,
+            localePointer,
+            blockId,
+          ),
+        );
       }
       if (Object.keys(layer).length === 0) {
-        errors.push(`${prefix} must be omitted when empty`);
+        issues.push(
+          issue(
+            "localization.empty-layer",
+            `${prefix} must be omitted when empty`,
+            localePointer,
+            blockId,
+          ),
+        );
       }
       for (const kind of ["text", "set"] as const) {
         const entries = layer[kind];
         if (entries === undefined) continue;
+        const kindPointer = `${localePointer}/${kind}`;
         if (Object.keys(entries).length === 0) {
-          errors.push(`${prefix}.${kind} must be omitted when empty`);
+          issues.push(
+            issue(
+              "localization.empty-layer",
+              `${prefix}.${kind} must be omitted when empty`,
+              kindPointer,
+              blockId,
+            ),
+          );
         }
         for (const path of Object.keys(entries)) {
           const field = `${prefix}.${kind}[${JSON.stringify(path)}]`;
+          const fieldPointer = `${kindPointer}/${escapePointer(path)}`;
           if (!isSafePath(path)) {
-            errors.push(`${field} is an unsafe path`);
+            issues.push(
+              issue(
+                "localization.unsafe-path",
+                `${field} is an unsafe path`,
+                fieldPointer,
+                blockId,
+              ),
+            );
             continue;
           }
           if (readPath(target, path) === undefined) {
             if (pathNeedsDottedElementId(target, path)) {
-              errors.push(
-                `${field}: element ids containing '.' can't be localized`,
+              issues.push(
+                issue(
+                  "localization.dotted-element-id",
+                  `${field}: element ids containing '.' can't be localized`,
+                  fieldPointer,
+                  blockId,
+                ),
               );
               continue;
             }
@@ -254,43 +402,86 @@ function validateLocalization(
               typeof parent !== "object" ||
               Array.isArray(parent)
             ) {
-              errors.push(`${field} does not resolve in its base`);
+              issues.push(
+                issue(
+                  "localization.unresolved-path",
+                  `${field} does not resolve in its base`,
+                  fieldPointer,
+                  blockId,
+                ),
+              );
             }
           }
           if (immutable.includes(path.split(".")[0])) {
-            errors.push(`${field} cannot override ${path.split(".")[0]}`);
+            issues.push(
+              issue(
+                "localization.immutable",
+                `${field} cannot override ${path.split(".")[0]}`,
+                fieldPointer,
+                blockId,
+              ),
+            );
           }
           if (
             kind === "set" &&
             isStructuralLocalePath(target as Block, path, entries[path])
           ) {
-            errors.push(`${field} cannot override structure`);
+            issues.push(
+              issue(
+                "localization.structure",
+                `${field} cannot override structure`,
+                fieldPointer,
+                blockId,
+              ),
+            );
           }
           if (kind === "text" && !textPaths.includes(path)) {
-            errors.push(`${field} is not translatable`);
+            issues.push(
+              issue(
+                "localization.not-translatable",
+                `${field} is not translatable`,
+                fieldPointer,
+                blockId,
+              ),
+            );
           }
           if (kind === "text" && layer.set && Object.hasOwn(layer.set, path)) {
-            errors.push(`${field} must not appear in both text and set`);
+            issues.push(
+              issue(
+                "localization.text-and-set",
+                `${field} must not appear in both text and set`,
+                fieldPointer,
+                blockId,
+              ),
+            );
           }
         }
       }
     }
   };
 
-  for (const { path, block } of flat) {
+  for (const { path, pointer, block } of flat) {
     const typed = block as unknown as Block;
+    const blockId = blockIdOf(block);
     checkLayers(
       typed,
       typed.l10n,
       path,
+      pointer,
       translatableFields(typed, definitions),
       ["id", "type", "children", "l10n", "mobile"],
+      blockId,
     );
     if (!holdsSlot(typed)) continue;
     for (const [locale, layer] of Object.entries(typed.l10n ?? {})) {
       if (layer?.hidden === true)
-        errors.push(
-          `${path}.l10n[${JSON.stringify(locale)}].hidden cannot hide the layout's slot or a block that contains it`,
+        issues.push(
+          issue(
+            "localization.slot-hidden",
+            `${path}.l10n[${JSON.stringify(locale)}].hidden cannot hide the layout's slot or a block that contains it`,
+            `${pointer}/l10n/${escapePointer(locale)}/hidden`,
+            blockId,
+          ),
         );
     }
   }
@@ -298,15 +489,21 @@ function validateLocalization(
     settings,
     settings.l10n,
     "settings",
+    "/settings",
     SETTINGS_TRANSLATABLE_FIELDS,
     ["locale", "locales", "l10n"],
   );
-  return errors;
+  return issues;
 }
 
 export interface ValidationResult {
   valid: boolean;
-  errors: string[];
+  issues: ValidationIssue[];
+}
+
+export interface ValidateTemplateOptions {
+  /** Custom block definitions whose translated `text` paths are accepted. */
+  definitions?: readonly CustomBlockDefinition[];
 }
 
 /**
@@ -316,12 +513,16 @@ export interface ValidationResult {
  */
 export function validateTemplate(
   data: unknown,
-  definitions: readonly CustomBlockDefinition[] = [],
+  options: ValidateTemplateOptions = {},
 ): ValidationResult {
-  const errors: string[] = [];
+  const definitions = options.definitions ?? [];
+  const issues: ValidationIssue[] = [];
 
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
-    return { valid: false, errors: ["(root) must be an object"] };
+    return {
+      valid: false,
+      issues: [issue("schema.type", "(root) must be an object", "")],
+    };
   }
 
   const doc = data as Record<string, unknown>;
@@ -331,70 +532,101 @@ export function validateTemplate(
       readSchemaVersion(doc.schemaVersion);
     } catch (error) {
       if (!(error instanceof TemplateSchemaVersionError)) throw error;
-      errors.push(
-        error.code === "schema_version_unsupported"
-          ? `schemaVersion ${String(doc.schemaVersion)} is newer than this tool reads (up to ${CURRENT_SCHEMA_VERSION}); upgrade @templatical/template-tools`
-          : "schemaVersion must be a non-negative integer",
+      issues.push(
+        issue(
+          error.code === "schema_version_unsupported"
+            ? "schema.schemaVersion"
+            : "schema.type",
+          error.code === "schema_version_unsupported"
+            ? `schemaVersion ${String(doc.schemaVersion)} is newer than this tool reads (up to ${CURRENT_SCHEMA_VERSION}); upgrade @templatical/template-tools`
+            : "schemaVersion must be a non-negative integer",
+          "/schemaVersion",
+        ),
       );
     }
   }
   if (!Array.isArray(doc.blocks)) {
-    errors.push("blocks must be an array");
+    issues.push(issue("schema.type", "blocks must be an array", "/blocks"));
   }
   if (doc.settings === null || typeof doc.settings !== "object") {
-    errors.push("settings must be an object");
+    issues.push(
+      issue("schema.type", "settings must be an object", "/settings"),
+    );
   } else if (!settingsValidator(doc.settings)) {
-    errors.push(...formatAjvErrors(settingsValidator.errors, "settings"));
+    issues.push(
+      ...formatAjvErrors(settingsValidator.errors, "settings", "/settings"),
+    );
   }
 
   const flat: FlatBlock[] = [];
-  flattenBlocks(doc.blocks, "blocks", flat);
-  for (const { path, block } of flat) {
+  flattenBlocks(doc.blocks, "blocks", "/blocks", flat);
+  for (const { path, pointer, block } of flat) {
     const type = block?.type;
+    const blockId = blockIdOf(block);
     const defName =
       typeof type === "string" && Object.hasOwn(typeToDef, type)
         ? typeToDef[type]
         : undefined;
     if (!defName) {
       const known = Object.keys(typeToDef).join(", ");
-      errors.push(
-        `${path} has unknown or missing block type ${JSON.stringify(type)} (expected one of: ${known})`,
+      issues.push(
+        issue(
+          "schema.unknown-block-type",
+          `${path} has unknown or missing block type ${JSON.stringify(type)} (expected one of: ${known})`,
+          `${pointer}/type`,
+          blockId,
+        ),
       );
       continue;
     }
     const validate = validatorFor(defName);
     if (!validate(block)) {
-      errors.push(...formatAjvErrors(validate.errors, `${path} (${type})`));
+      issues.push(
+        ...formatAjvErrors(
+          validate.errors,
+          `${path} (${type})`,
+          pointer,
+          blockId,
+        ),
+      );
     }
   }
 
-  if (errors.length === 0) {
-    errors.push(
+  if (issues.length === 0) {
+    issues.push(
       ...validateLocalization(data as TemplateContent, flat, definitions),
     );
   }
 
-  errors.push(
-    ...elementIdIssues(doc as unknown as TemplateContent).map(
-      ({ path, id }) =>
+  issues.push(
+    ...elementIdIssues(doc as unknown as TemplateContent).map(({ path, id }) =>
+      issue(
+        "schema.element-id",
         `${path}: Element id "${id}" must not contain "." or "/".`,
+        dottedPathToPointer(path),
+      ),
     ),
   );
 
-  if (errors.length === 0) {
+  if (issues.length === 0) {
     const content = data as TemplateContent;
     for (const locale of content.settings.locales ?? []) {
-      const projection = validateTemplate(
-        resolveLocale(content, locale),
+      const projection = validateTemplate(resolveLocale(content, locale), {
         definitions,
-      );
-      errors.push(
-        ...projection.errors.map((error) => `Locale "${locale}": ${error}`),
+      });
+      issues.push(
+        ...projection.issues.map((found) => ({
+          ...found,
+          message: `Locale "${locale}": ${found.message}`,
+        })),
       );
     }
   }
 
-  return { valid: errors.length === 0, errors };
+  return {
+    valid: issues.every((found) => found.severity !== "error"),
+    issues,
+  };
 }
 
 export interface QualityLintResult {

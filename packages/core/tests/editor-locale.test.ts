@@ -754,7 +754,7 @@ it("routes absent preheader as set and existing preheader as text through valida
   });
   expect(validateTemplate(editor.content.value)).toEqual({
     valid: true,
-    errors: [],
+    issues: [],
   });
   expect(
     applyOperations(before, diffContent(before, editor.content.value)),
@@ -774,7 +774,7 @@ it("routes absent preheader as set and existing preheader as text through valida
   });
   expect(validateTemplate(editor.content.value)).toEqual({
     valid: true,
-    errors: [],
+    issues: [],
   });
   expect(
     applyOperations(withSource, diffContent(withSource, editor.content.value)),

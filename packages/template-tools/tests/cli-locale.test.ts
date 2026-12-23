@@ -101,10 +101,10 @@ describe("CLI language versions", () => {
       { encoding: "utf8" },
     );
     expect(result.status).toBe(1);
-    expect(JSON.parse(result.stdout).issues).toContainEqual(
+    expect(JSON.parse(result.stdout).data.issues).toContainEqual(
       expect.objectContaining({
         ruleId: "localization.merge-tags-differ",
-        severity: "warning",
+        severity: "error",
         blockId: "copy",
       }),
     );
@@ -116,7 +116,7 @@ describe("CLI language versions", () => {
       expect(
         await runValidate(parseArgs(["validate", file, "--locale", "de"])),
       ).toBe(0);
-      const output = JSON.parse(stdout.join(""));
+      const output = JSON.parse(stdout.join("")).data;
       expect(output.issues).toContainEqual(
         expect.objectContaining({
           ruleId: `localization.${kind === "missing" ? "untranslated" : "stale"}`,
@@ -126,15 +126,15 @@ describe("CLI language versions", () => {
     },
   );
 
-  it("exits 1 for merge-tag mismatches even though their severity is warning", async () => {
+  it("exits 1 for merge-tag mismatches because their severity is error", async () => {
     fixture("tags");
     expect(
       await runValidate(parseArgs(["validate", file, "--locale=de"])),
     ).toBe(1);
-    expect(JSON.parse(stdout.join("")).issues).toContainEqual(
+    expect(JSON.parse(stdout.join("")).data.issues).toContainEqual(
       expect.objectContaining({
         ruleId: "localization.merge-tags-differ",
-        severity: "warning",
+        severity: "error",
       }),
     );
   });
@@ -156,7 +156,7 @@ describe("CLI language versions", () => {
     expect(await runRender(parseArgs(["render", file, "--locale", "de"]))).toBe(
       0,
     );
-    const { output } = JSON.parse(stdout.join(""));
+    const { output } = JSON.parse(stdout.join("")).data;
     expect(output).toContain('<mjml lang="de"');
     expect(output).toContain("Hallo");
     expect(output).not.toContain("Hello");
@@ -178,10 +178,10 @@ describe("CLI language versions", () => {
         parseArgs(["validate", file, "--locale", "de", "--html"]),
       ),
     ).toBe(0);
-    expect(JSON.parse(stdout.join("")).issues).toContainEqual(
+    expect(JSON.parse(stdout.join("")).data.issues).toContainEqual(
       expect.objectContaining({ ruleId: "compat.gmail-clipping" }),
     );
-    expect(JSON.parse(stdout.join("")).htmlBytes).toBeGreaterThan(100_000);
+    expect(JSON.parse(stdout.join("")).data.htmlBytes).toBeGreaterThan(100_000);
   });
 
   it.each(["validate", "render"])(
@@ -209,11 +209,7 @@ describe("CLI language versions", () => {
     "%s rejects missing --locale values as usage errors",
     (command) => {
       fixture();
-      for (const flags of [
-        ["--locale"],
-        ["--locale="],
-        ["--locale", "--json"],
-      ]) {
+      for (const flags of [["--locale"], ["--locale="]]) {
         const result = spawnSync(
           process.execPath,
           [
@@ -226,7 +222,26 @@ describe("CLI language versions", () => {
         );
         expect(result.status).toBe(2);
         expect(result.stderr).toContain("--locale needs a language tag.");
+        expect(result.stdout).toBe("");
       }
+      const json = spawnSync(
+        process.execPath,
+        [
+          resolve(import.meta.dirname, "../dist/bin.js"),
+          command,
+          file,
+          "--locale",
+          "--json",
+        ],
+        { encoding: "utf8" },
+      );
+      expect(json.status).toBe(2);
+      expect(json.stderr).toBe("");
+      expect(JSON.parse(json.stdout)).toEqual({
+        ok: false,
+        version: 1,
+        error: { code: "usage", message: "--locale needs a language tag." },
+      });
     },
   );
 });

@@ -4,7 +4,7 @@ import {
   TemplateSchemaVersionError,
 } from "@templatical/types";
 import type { ParsedArgs } from "../args";
-import { emit } from "../output";
+import { emitResult } from "../output";
 import {
   EXIT,
   InvalidTemplateError,
@@ -38,7 +38,7 @@ export function runMigrate(args: ParsedArgs): number {
 
   if (args.flags.write === true) {
     const path = migrated ? writeTemplateFile(file, content, cwd) : null;
-    emit({ from, to, migrated, ...(path ? { file: path } : {}) }, () =>
+    emitResult({ from, to, migrated, ...(path ? { file: path } : {}) }, () =>
       path
         ? `Migrated ${path} from schemaVersion ${from} to ${to}`
         : `${file} is already at schemaVersion ${to}; nothing written`,
@@ -46,6 +46,8 @@ export function runMigrate(args: ParsedArgs): number {
     return EXIT.ok;
   }
 
-  emit({ from, to, migrated, content }, () => JSON.stringify(content, null, 2));
+  emitResult({ from, to, migrated, content }, () =>
+    JSON.stringify(content, null, 2),
+  );
   return EXIT.ok;
 }

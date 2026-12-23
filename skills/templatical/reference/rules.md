@@ -109,6 +109,6 @@ Check a template language with `validate <file> --locale <tag>` and render it wi
 
 - `localization.untranslated` warns per missing text field; rendering falls back to the default language, and this warning alone exits 0.
 - `localization.stale` warns per translation whose `sourceHash` no longer matches the default text; this warning alone exits 0.
-- `localization.merge-tags-differ` warns when a translation's merge-tag multiset differs from the default text; `validate` exits 1 even though the issue is a warning.
+- `localization.merge-tags-differ` is severity `error` when a translation's merge-tag multiset differs from the default text; `validate` exits 1 and `data.valid` is false.
 
 In a template with `settings.locales`, `settings.locale` changes only through the `setDefaultLocale` operation ([edit.md](edit.md)); `updateSettings` refuses it. Write a version's text with locale operations or `strings import` ([localize.md](localize.md)).

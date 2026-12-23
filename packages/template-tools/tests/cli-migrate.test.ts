@@ -75,12 +75,23 @@ describe("templatical migrate", () => {
 
     expect(runMigrate(parseArgs(["migrate", file]))).toBe(0);
 
-    expect(JSON.parse(stdout.join(""))).toEqual({
+    expect(JSON.parse(stdout.join("")).data).toEqual({
       from: 0,
       to: 1,
       migrated: true,
       content: { schemaVersion: 1, blocks: BLOCKS, settings: SETTINGS },
     });
+    expect(read(file)).toEqual({ blocks: BLOCKS, settings: SETTINGS });
+  });
+
+  it("prints the migrated template as pretty JSON when not writing", () => {
+    const file = write("t.json", { blocks: BLOCKS, settings: SETTINGS });
+
+    expect(runMigrate(parseArgs(["migrate", file]))).toBe(0);
+
+    expect(stdout.join("")).toBe(
+      `${JSON.stringify({ schemaVersion: 1, blocks: BLOCKS, settings: SETTINGS }, null, 2)}\n`,
+    );
     expect(read(file)).toEqual({ blocks: BLOCKS, settings: SETTINGS });
   });
 
@@ -107,7 +118,7 @@ describe("templatical migrate", () => {
 
     expect(runMigrate(parseArgs(["migrate", file, "--write"]))).toBe(0);
 
-    expect(JSON.parse(stdout.join(""))).toEqual({
+    expect(JSON.parse(stdout.join("")).data).toEqual({
       from: 1,
       to: 1,
       migrated: false,
@@ -148,7 +159,7 @@ describe("schemaVersion in validate and edit", () => {
 
     expect(await runValidate(parseArgs(["validate", file]))).toBe(0);
 
-    expect(JSON.parse(stdout.join(""))).toMatchObject({
+    expect(JSON.parse(stdout.join("")).data).toMatchObject({
       valid: true,
       migratedFrom: 0,
     });
@@ -167,7 +178,7 @@ describe("schemaVersion in validate and edit", () => {
 
     expect(await runValidate(parseArgs(["validate", file]))).toBe(0);
 
-    expect(JSON.parse(stdout.join(""))).not.toHaveProperty("migratedFrom");
+    expect(JSON.parse(stdout.join("")).data).not.toHaveProperty("migratedFrom");
     expect(stderr.join("")).not.toContain("schemaVersion");
   });
 
@@ -176,14 +187,30 @@ describe("schemaVersion in validate and edit", () => {
       validateTemplate({ schemaVersion: 2, blocks: [], settings: SETTINGS }),
     ).toEqual({
       valid: false,
-      errors: [
-        "schemaVersion 2 is newer than this tool reads (up to 1); upgrade @templatical/template-tools",
+      issues: [
+        {
+          ruleId: "schema.schemaVersion",
+          severity: "error",
+          path: "/schemaVersion",
+          message:
+            "schemaVersion 2 is newer than this tool reads (up to 1); upgrade @templatical/template-tools",
+        },
       ],
     });
     expect(
-      validateTemplate({ schemaVersion: "1", blocks: [], settings: SETTINGS })
-        .errors,
-    ).toEqual(["schemaVersion must be a non-negative integer"]);
+      validateTemplate({
+        schemaVersion: "1",
+        blocks: [],
+        settings: SETTINGS,
+      }).issues,
+    ).toEqual([
+      {
+        ruleId: "schema.type",
+        severity: "error",
+        path: "/schemaVersion",
+        message: "schemaVersion must be a non-negative integer",
+      },
+    ]);
   });
 
   it("edit writes the template at the current version", () => {

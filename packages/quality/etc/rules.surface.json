@@ -51,7 +51,7 @@
   "link.malformed-tel": "warning",
   "link.relative-url": "warning",
   "link.unsupported-protocol": "warning",
-  "localization.merge-tags-differ": "warning",
+  "localization.merge-tags-differ": "error",
   "localization.stale": "warning",
   "localization.untranslated": "warning",
   "structure.color-alpha": "info",

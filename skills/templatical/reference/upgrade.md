@@ -121,7 +121,8 @@ templates in bulk needs their go-ahead.
 
 A template stored before 1.0 has no `schemaVersion`. Every SDK entry point
 migrates it in memory, so it needs no change to keep working, and `validate`
-reports it on stderr, not as an error. When the host validates stored JSON
+reports that migration in `data.migratedFrom` and on stderr in both modes,
+not as an issue. When the host validates stored JSON
 against the schema, which requires the field, migrate the files the user
 handed you:
 ```
@@ -130,7 +131,8 @@ npx -y @templatical/template-tools@0.67.7 migrate <file> --write
 Exit `1` means the file can't be migrated; read the message to say why, and change nothing. `schemaVersion N … reads up to M` means a newer SDK wrote it; `Invalid schemaVersion` means the field isn't a non-negative integer; a missing `blocks` array means it isn't template content.
 
 Any other structural error is not covered by this playbook. Report the template
-and its `errors[]`, and change nothing. An error-severity lint issue is a
+and its `data.issues`, and change nothing. Read `ok`: it is false on exit 1,
+and `data` still holds `{ valid, issues }`. An error-severity lint issue is a
 finding about the content, not the upgrade: report it with its `suggestion`, as
 [validate.md](validate.md) does.
 

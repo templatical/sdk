@@ -6,7 +6,7 @@ import {
   safeClone,
 } from "@templatical/types";
 import { flagValue, type ParsedArgs } from "../args";
-import { emit } from "../output";
+import { emitResult } from "../output";
 import {
   currentTemplate,
   EXIT,
@@ -112,16 +112,17 @@ export function runEdit(args: ParsedArgs): number {
 
   // An operation can produce a structurally invalid document, so validate
   // before writing: the working file must always be valid.
-  const { valid, errors } = validateTemplate(content, definitions);
-  if (!valid) {
+  const structural = validateTemplate(content, { definitions });
+  if (!structural.valid) {
+    const messages = structural.issues.map((item) => item.message);
     throw new InvalidTemplateError(
-      `The edited template is not structurally valid (${errors.length} error(s)); ${file} was not written.`,
-      errors,
+      `The edited template is not structurally valid (${messages.length} error(s)); ${file} was not written.`,
+      messages,
     );
   }
 
   const path = writeTemplateFile(file, content, cwd);
-  emit(
+  emitResult(
     { applied: operations.length, file: path },
     () => `Applied ${operations.length} operation(s) to ${path}`,
   );

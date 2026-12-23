@@ -121,12 +121,30 @@ export type SpecimenState = "defaults" | "empty" | "long" | "min-items" | "max-i
 export function validateCustomBlockDefinition(data: unknown): CustomBlockCheckResult;
 
 // @public
-export function validateTemplate(data: unknown, definitions?: readonly CustomBlockDefinition[]): ValidationResult;
+export function validateTemplate(data: unknown, options?: ValidateTemplateOptions): ValidationResult;
+
+// @public (undocumented)
+export interface ValidateTemplateOptions {
+    definitions?: readonly CustomBlockDefinition[];
+}
+
+// @public (undocumented)
+export interface ValidationIssue {
+    // (undocumented)
+    blockId?: string;
+    // (undocumented)
+    message: string;
+    path?: string;
+    // (undocumented)
+    ruleId: string;
+    // (undocumented)
+    severity: "error" | "warning" | "info";
+}
 
 // @public (undocumented)
 export interface ValidationResult {
     // (undocumented)
-    errors: string[];
+    issues: ValidationIssue[];
     // (undocumented)
     valid: boolean;
 }

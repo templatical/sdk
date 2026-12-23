@@ -106,10 +106,14 @@ async function applyBatch(
   // A valid template must stay valid. One stored before a schema change may
   // already fail validation; a batch may then fix it step by step, but never
   // leave more errors than it found.
-  const before = validateTemplate(template.content).errors.length;
-  const after = validateTemplate(next).errors;
+  const before = validateTemplate(template.content).issues.filter(
+    (issue) => issue.severity === "error",
+  ).length;
+  const after = validateTemplate(next).issues.filter(
+    (issue) => issue.severity === "error",
+  );
   if (after.length > before) {
-    return refuse({ code: "invalid_template", errors: after });
+    return refuse({ code: "invalid_template", issues: after });
   }
   const saved = await updateTemplate(templateId, { content: next });
   if (!saved) return refuse({ code: "template_missing", templateId });
@@ -216,10 +220,14 @@ export function createTemplaticalMcpServer(): McpServer {
       annotations: { readOnlyHint: true },
     },
     async ({ content }) => {
-      const { valid, errors } = validateTemplate(content);
+      const structural = validateTemplate(content);
       // The linter assumes a structurally valid template.
-      const lint = valid ? runQualityLint(content) : { issues: [] };
-      return ok({ valid, errors, issues: lint.issues });
+      const lint = structural.valid ? runQualityLint(content) : { issues: [] };
+      const issues = [...structural.issues, ...lint.issues];
+      return ok({
+        valid: issues.every((issue) => issue.severity !== "error"),
+        issues,
+      });
     },
   );
 
