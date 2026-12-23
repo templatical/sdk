@@ -1,5 +1,13 @@
 # @templatical/editor
 
+## 0.67.8
+
+### Patch Changes
+
+- Updated dependencies [436ed59]
+  - @templatical/renderer@0.67.8
+  - @templatical/quality@0.67.8
+
 ## 0.67.7
 
 ### Patch Changes
