@@ -61,6 +61,7 @@ import { lintTemplate } from "@templatical/quality";
 import { createDefaultTemplateContent } from "@templatical/types";
 
 const content = createDefaultTemplateContent();
+content.settings.locales = ["de"];
 lintTemplate(content, { messageLocale: "en", contentLocale: "de" });
 ```
 
@@ -93,6 +94,18 @@ lintTemplate(content, {
   compat: { thresholds: { maxHtmlBytes: 92_160 } },
 });
 ```
+
+## `localization`
+
+Enabled by default for non-default language versions. Set `localization: false` to suppress these checks, or override a rule's severity in the top-level `rules` map. `lintLocalization(content, options?)` is exported for targeted checks; prefer `lintTemplate`, which lints the projection and every category.
+
+| Rule | Default | Meaning |
+| --- | --- | --- |
+| `localization.untranslated` | `warning` | A nonempty default text field has no translation |
+| `localization.stale` | `warning` | A translated field's `sourceHash` no longer matches the default |
+| `localization.merge-tags-differ` | `warning` | The translated text's merge-tag multiset differs from the default |
+
+Hidden blocks and their descendants are excluded. The default language produces no localization findings. See [Missing values](/guide/localized-templates#missing-values), [Out-of-date values](/guide/localized-templates#out-of-date-values) and [Merge tags](/guide/localized-templates#merge-tags). The CLI's `validate --locale` treats a merge-tag mismatch as blocking even at warning severity.
 
 ## Disabling lint
 

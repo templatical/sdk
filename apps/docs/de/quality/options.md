@@ -61,6 +61,7 @@ import { lintTemplate } from "@templatical/quality";
 import { createDefaultTemplateContent } from "@templatical/types";
 
 const content = createDefaultTemplateContent();
+content.settings.locales = ["de"];
 lintTemplate(content, { messageLocale: "en", contentLocale: "de" });
 ```
 
@@ -93,6 +94,18 @@ lintTemplate(content, {
   compat: { thresholds: { maxHtmlBytes: 92_160 } },
 });
 ```
+
+## `localization`
+
+Für Nichtstandardversionen standardmäßig aktiv. `localization: false` unterdrückt diese Prüfungen; den Schweregrad einer Regel überschreiben Sie in der Top-Level-Map `rules`. `lintLocalization(content, options?)` ist für gezielte Prüfungen exportiert; bevorzugen Sie `lintTemplate`, das die Projektion und alle Kategorien prüft.
+
+| Regel | Standard | Bedeutung |
+| --- | --- | --- |
+| `localization.untranslated` | `warning` | Ein nichtleeres Standardtextfeld hat keine Übersetzung |
+| `localization.stale` | `warning` | Der `sourceHash` eines übersetzten Felds stimmt nicht mehr mit dem Standard überein |
+| `localization.merge-tags-differ` | `warning` | Die Merge-Tag-Multimenge im übersetzten Text weicht vom Standard ab |
+
+Ausgeblendete Blöcke und ihre Nachfahren sind ausgeschlossen. Die Standardsprache erzeugt keine Lokalisierungsbefunde. Siehe [Fehlende Werte](/de/guide/localized-templates#missing-values), [Veraltete Werte](/de/guide/localized-templates#out-of-date-values) und [Merge-Tags](/de/guide/localized-templates#merge-tags). `validate --locale` der CLI behandelt abweichende Merge-Tags auch als Warnung blockierend.
 
 ## Lint deaktivieren
 
