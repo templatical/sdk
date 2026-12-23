@@ -60,8 +60,9 @@ When the user asks for a change:
    ```
    Move the draft over `.templatical/<name>.json` only when that exits `0`
    (`ok` is true; see [working-files.md](working-files.md)). On exit `1`,
-   `ok` is false and `data.issues` names what to fix; fix the draft and
-   validate again. The working file and the browser keep the last valid
+   `ok` is false: `data.issues` names what to fix, or, when the draft isn't
+   valid JSON, `error.code` is `invalid_input` and `error.message` says
+   where. Fix the draft and validate again. The working file and the browser keep the last valid
    version.
 3. **Push the write** to the browser:
    ```
