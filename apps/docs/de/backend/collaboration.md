@@ -97,7 +97,7 @@ Mit einem Collaboration-Provider muss `templates.load` neben dem Inhalt die `rev
 
 Trägt ein Batch `origin: 'ai'`, senden Sie ihn mit `actor.type: 'ai'` und derselben `id`, demselben `name` und derselben `sessionId` weiter; die Editoren kennzeichnen ihn als Änderung der KI. Der Host des Playgrounds macht das so.
 
-Während einer gestaffelten Bereitstellung senden Editoren vor 1.0 keine `schemaVersion` und `origin` nur als `"ai"`. Bis alle Editoren 1.0 verwenden, darf ein Backend eine fehlende `schemaVersion` als `0` und einen fehlenden `origin` als `"edit"` lesen, damit ältere Editoren weiter speichern. Danach lehnt es Batches ohne eines der Felder ab. Editoren ab 1.0 senden immer beide.
+Während einer gestaffelten Bereitstellung senden Editoren vor 1.0 keine `schemaVersion` und `origin` nur als `"ai"`. Bis alle Editoren 1.0 verwenden, darf ein Backend eine fehlende `schemaVersion` als `0` und einen fehlenden `origin` als `"edit"` lesen, damit ältere Editoren weiter speichern. Jeder vor 1.0 veröffentlichte Editor schreibt Inhalt der Version 0; deshalb ist es korrekt, den fehlenden Stempel als `0` zu lesen. Ihre partiellen Patches an einer Tabelle werden weiterhin abgelehnt (`schema_version_unsupported`), und der Editor verwirft diese Änderung; aktualisieren Sie daher zuerst die Editoren aller, die an Tabellen arbeiten. Danach lehnt es Batches ohne eines der Felder ab. Editoren ab 1.0 senden immer beide.
 
 ```ts
 import { applyOperations, OperationError, TemplateSchemaVersionError } from '@templatical/types';

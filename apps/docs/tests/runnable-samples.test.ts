@@ -144,6 +144,20 @@ describe("docs pages include the runnable samples", () => {
     ).toMatchObject({
       refusal: { status: 409, code: "schema_version_unsupported" },
     });
+    expect(
+      applySubmittedOperations(
+        { schemaVersion: 1, blocks: [], settings: {} } as types.TemplateContent,
+        {
+          batchId: "b2",
+          baseRevision: 0,
+          schemaVersion: 2,
+          origin: "edit",
+          ops: [],
+        },
+      ),
+    ).toMatchObject({
+      refusal: { status: 409, code: "schema_version_unsupported" },
+    });
   });
   it.each([
     ["guide/layout.md", "layout-headless.ts"],

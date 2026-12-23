@@ -1,5 +1,6 @@
 import {
   applyOperations,
+  OperationError,
   TemplateSchemaVersionError,
   type Operation,
   type OperationErrorCode,
@@ -64,7 +65,13 @@ export function applySubmittedOperations(
       }),
     };
   } catch (error) {
-    if (!(error instanceof TemplateSchemaVersionError)) throw error;
+    // A newer stored document throws TemplateSchemaVersionError; a newer
+    // batch throws an OperationError with the same code.
+    const unsupported =
+      error instanceof TemplateSchemaVersionError ||
+      (error instanceof OperationError &&
+        error.code === "schema_version_unsupported");
+    if (!unsupported) throw error;
     return {
       refusal: {
         status: 409,

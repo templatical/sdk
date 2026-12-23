@@ -1800,7 +1800,7 @@ A backend passes the locks it holds and the acting session: `applyOperations(con
 
 `addLocale`, `removeLocale`, `setDefaultLocale`, `updateBlockLocale` and `updateSettingsLocale` manage language versions in the SDK's shared tree. Upgrade the renderer, validator and collaboration backend before storing localized content.
 
-An older batch's `removeLocale` guard is refused with `schema_version_unsupported` if its `expect.blocks` compares a block type changed by an intervening migration. Rebuild the guard from current content. Guards covering only untouched block types still apply.
+An older batch's `removeLocale` guard is refused with `schema_version_unsupported` if its `expect.blocks` compares a block type changed by an intervening migration. Rebuild the guard from current content and resend the batch with `schemaVersion: CURRENT_SCHEMA_VERSION`; resending it at the older version is refused again. Guards covering only untouched block types still apply.
 
 The following batch starts with paragraph `b1` containing `<p>Original</p>`, default locale `en`, direction `ltr` and no language versions. It adds German, writes a German value, hides the block in German, overrides the direction, then removes German and its layers. `sourceHash` is `sourceHash("<p>Original</p>")`.
 
@@ -4443,6 +4443,7 @@ The backend combines `X-Session-Id` with the authenticated user to identify the 
 ```ts
 import {
   applyOperations,
+  OperationError,
   TemplateSchemaVersionError,
   type Operation,
   type OperationErrorCode,
@@ -4507,7 +4508,13 @@ export function applySubmittedOperations(
       }),
     };
   } catch (error) {
-    if (!(error instanceof TemplateSchemaVersionError)) throw error;
+    // A newer stored document throws TemplateSchemaVersionError; a newer
+    // batch throws an OperationError with the same code.
+    const unsupported =
+      error instanceof TemplateSchemaVersionError ||
+      (error instanceof OperationError &&
+        error.code === "schema_version_unsupported");
+    if (!unsupported) throw error;
     return {
       refusal: {
         status: 409,
@@ -4757,7 +4764,7 @@ With a collaboration provider, `templates.load` must return the template's `revi
 
 When a batch carries `origin: 'ai'`, broadcast it with `actor.type: 'ai'`, the same `id`, `name` and `sessionId`; the editors name it as the AI's. The playground's host does this.
 
-During a rolling deploy, editors before 1.0 send no `schemaVersion` and send `origin` only as `"ai"`. Until every editor runs 1.0, a backend may read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` so older editors keep saving. Afterward, refuse batches missing either field. 1.0 editors always send both.
+During a rolling deploy, editors before 1.0 send no `schemaVersion` and send `origin` only as `"ai"`. Until every editor runs 1.0, a backend may read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` so older editors keep saving. Every editor released before 1.0 writes version 0 content, which is what makes reading the missing stamp as `0` correct. Their partial patches to a table are still refused (`schema_version_unsupported`), and the editor drops that edit, so upgrade the editors of anyone working on tables first. Afterward, refuse batches missing either field. 1.0 editors always send both.
 
 ```ts
 import { applyOperations, OperationError, TemplateSchemaVersionError } from '@templatical/types';
