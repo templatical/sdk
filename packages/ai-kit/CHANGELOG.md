@@ -1,5 +1,17 @@
 # @templatical/ai-kit
 
+## 0.67.7
+
+### Patch Changes
+
+- @templatical/types@0.67.7
+
+## 0.67.6
+
+### Patch Changes
+
+- @templatical/types@0.67.6
+
 ## 0.67.5
 
 ### Patch Changes

@@ -252,6 +252,14 @@ export async function renderToMjml(
         ? { color: toRender.settings.textColor }
         : {}),
     },
+    undefined,
+    {
+      color:
+        toRender.settings.linkColor && !/['"]/.test(toRender.settings.linkColor)
+          ? toRender.settings.linkColor
+          : undefined,
+      underline: toRender.settings.linkUnderline,
+    },
   );
 
   const blocks = filterHtmlBlocks(toRender.blocks, allowHtmlBlocks);
@@ -267,10 +275,8 @@ export async function renderToMjml(
   const textColorAttr = toRender.settings.textColor
     ? ` color="${escapeAttr(toRender.settings.textColor)}"`
     : "";
-  // Document-level link styling → the global `a { … }` rule below, cascading to
-  // every link (rich-text and menu). An unset `linkColor` keeps `color: inherit`
-  // so links follow the text color and legacy content renders identically; a
-  // per-link/per-item color still overrides (inline styles beat this rule).
+  // The head rule gives clients that retain `<style>` a link fallback. Built-in
+  // rich-text and menu anchors also carry their resolved styles inline.
   // The rule is raw text in `<style>`. A CSS colour never contains `'` or
   // `"`. A quote opens a string that runs to the end of the line and nests
   // the following `@media` rules under `a`.

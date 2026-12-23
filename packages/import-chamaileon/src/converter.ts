@@ -109,6 +109,7 @@ export function convertChamaileonTemplate(
   if (body.children != null && !Array.isArray(body.children)) {
     throw new SdkError(WRONG_CHILDREN_MESSAGE, { code: "invalid_source" });
   }
+  assertNodeChildren(body);
 
   const entries: ImportReportEntry[] = [];
   const warnings: string[] = [];
@@ -251,5 +252,16 @@ function safeParse(source: string): unknown {
     return JSON.parse(source);
   } catch {
     throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
+  }
+}
+
+/** Every present child in the document tree must be a node object. */
+function assertNodeChildren(node: ChamaileonNode): void {
+  if (!Array.isArray(node.children)) return;
+  for (const child of node.children) {
+    if (typeof child !== "object" || child === null || Array.isArray(child)) {
+      throw new Error(INVALID_MESSAGE);
+    }
+    assertNodeChildren(child);
   }
 }

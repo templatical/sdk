@@ -12,11 +12,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@modelcontextprotocol/node": "^2.1.2",
-    "@modelcontextprotocol/server": "^2.5.0",
-    "@templatical/renderer": "^0.67.5",
-    "@templatical/template-tools": "^0.67.5",
-    "@templatical/types": "^0.67.5",
+    "@modelcontextprotocol/node": "^2.1.3",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@templatical/renderer": "^0.67.7",
+    "@templatical/template-tools": "^0.67.7",
+    "@templatical/types": "^0.67.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {

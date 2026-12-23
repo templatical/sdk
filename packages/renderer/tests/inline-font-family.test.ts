@@ -6,6 +6,11 @@ import {
   createTitleBlock,
 } from "@templatical/types";
 import { renderToMjml } from "../src";
+import {
+  effectiveInlineFontFamily,
+  resolveInlineFontFamilies,
+} from "../src/rich-text";
+import { expectLinear } from "./helpers/expectLinear";
 
 const customFonts = [
   {
@@ -34,6 +39,84 @@ async function render(
 }
 
 describe("inline rich-text font fallbacks", () => {
+  it("reads a font-family declaration with inner whitespace in linear time", () => {
+    const makeHtml = (n: number) =>
+      `<p style="font-family:Arial,${" ".repeat(n)}x">Hi</p>`;
+    expect(resolveInlineFontFamilies(makeHtml(4000), (family) => family)).toBe(
+      makeHtml(4000),
+    );
+    expectLinear((n) => {
+      const html = makeHtml(n);
+      return () => resolveInlineFontFamilies(html, (family) => family);
+    }, 4000);
+  });
+
+  it("reads an effective font declaration with inner whitespace in linear time", () => {
+    const makeTag = (n: number) =>
+      `<p style="font-family:Arial,${" ".repeat(n)}x">`;
+    expect(effectiveInlineFontFamily(makeTag(4000), (family) => family)).toBe(
+      `Arial,${" ".repeat(4000)}x`,
+    );
+    expectLinear((n) => {
+      const tag = makeTag(n);
+      return () => effectiveInlineFontFamily(tag, (family) => family);
+    }, 4000);
+  });
+
+  it("reads a font shorthand with a long size digit run in linear time", () => {
+    const makeTag = (n: number) => `<p style="font:${"1".repeat(n)}x Arial">`;
+    expect(effectiveInlineFontFamily(makeTag(4000), (family) => family)).toBe(
+      undefined,
+    );
+    expectLinear((n) => {
+      const tag = makeTag(n);
+      return () => effectiveInlineFontFamily(tag, (family) => family);
+    }, 4000);
+  });
+
+  it("reads a font shorthand with a long line-height digit run in linear time", () => {
+    const makeTag = (n: number) =>
+      `<p style="font:12px/${"1".repeat(n)}@ Arial">`;
+    expect(effectiveInlineFontFamily(makeTag(4000), (family) => family)).toBe(
+      undefined,
+    );
+    expectLinear((n) => {
+      const tag = makeTag(n);
+      return () => effectiveInlineFontFamily(tag, (family) => family);
+    }, 4000);
+  });
+
+  it.each(["12.5px/1.5", ".5em/1.5", "12.5px/.8", ".5em/.8"])(
+    "reads the family after a decimal size and line-height: %s",
+    (sizeAndLineHeight) => {
+      expect(
+        effectiveInlineFontFamily(
+          `<p style="font: ${sizeAndLineHeight} Georgia">`,
+          (family) => family,
+        ),
+      ).toBe("Georgia");
+    },
+  );
+
+  it("preserves a font declaration's prefix and trailing whitespace", () => {
+    expect(
+      resolveInlineFontFamilies(
+        '<p style="  FONT-FAMILY :  Montserrat  ">Hi</p>',
+        (family) =>
+          family === "Montserrat" ? "'Montserrat', Arial" : family,
+      ),
+    ).toBe('<p style="  FONT-FAMILY :  \'Montserrat\', Arial  ">Hi</p>');
+  });
+
+  it("leaves a property containing font-family unchanged", () => {
+    const html = '<p style="x-font-family: Montserrat">Hi</p>';
+    expect(
+      resolveInlineFontFamilies(html, (family) =>
+        family === "Montserrat" ? "'Montserrat', Arial" : family,
+      ),
+    ).toBe(html);
+  });
+
   it("expands a custom font on a nested span and preserves its other styles and attributes", async () => {
     const mjml = await render(
       '<p><span title="keep" style="color: red; font-family: Montserrat; font-weight: 700">Hi</span></p>',
@@ -362,7 +445,7 @@ describe("inline rich-text font fallbacks", () => {
       { customFonts },
     );
     expect(mjml).toContain(
-      `style="margin:0;font-size:inherit;color:inherit;line-height:inherit;font-weight:700;`,
+      `style="margin:0;font-size:28px;color:#1a1a1a;line-height:1.3;font-weight:700;`,
     );
     const compiled = await mjml2html(mjml);
     expect(compiled.errors).toEqual([]);

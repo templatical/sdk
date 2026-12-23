@@ -1,10 +1,10 @@
 {
   "name": "@templatical/media-library",
   "description": "Media library management for Templatical email editor",
-  "version": "0.67.5",
+  "version": "0.67.7",
   "bugs": "https://github.com/templatical/sdk/issues",
   "dependencies": {
-    "@lucide/vue": "^1.93.0",
+    "@lucide/vue": "^1.94.0",
     "@templatical/types": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "vue-advanced-cropper": "^2.8.9"
@@ -16,8 +16,8 @@
     "typescript": "^6.0.3",
     "vite": "^8.4.4",
     "vitest": "^5.1.2",
-    "vue": "^3.5.47",
-    "vue-tsc": "^3.4.2"
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.3"
   },
   "exports": {
     ".": {

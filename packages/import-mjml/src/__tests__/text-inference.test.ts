@@ -14,8 +14,12 @@ import {
   buildAttributeCascade,
   resolveAttributes,
 } from "../attribute-resolver";
-import { convertTextElement } from "../text-inference";
+import {
+  convertTextElement,
+  stripInheritedAnchorStyles,
+} from "../text-inference";
 import type { ConvertContext } from "../block-base";
+import { expectLinear } from "./expectLinear";
 
 function convert(
   inner: string,
@@ -332,6 +336,292 @@ describe("title inference", () => {
 
     expect(block.color).toBe("#abcdef");
     expect(block.fontFamily).toBe("Verdana");
+  });
+
+  it("reads title typography supplied by a named mj-class", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-class name="hero" color="#ff0000" font-family="Georgia" /></mj-attributes>',
+      "<h2>Sale</h2>",
+      'mj-class="hero"',
+    );
+    const block = result.block as TitleBlock;
+    expect(block.color).toBe("#ff0000");
+    expect(block.fontFamily).toBe("Georgia");
+    expect(result.entry.status).toBe("converted");
+  });
+
+  it("does not turn a class repeating document typography into title overrides", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-text color="#202224" font-family="Georgia" /><mj-class name="hero" color="#202224" font-family="Georgia" /></mj-attributes>',
+      "<h2>Sale</h2>",
+      'mj-class="hero"',
+    );
+    const block = result.block as TitleBlock;
+    expect(block).not.toHaveProperty("color");
+    expect(block).not.toHaveProperty("fontFamily");
+    expect(result.entry.status).toBe("converted");
+  });
+
+  it("lets literal title typography override its named classes", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-class name="hero" color="#ff0000" font-family="Georgia" /></mj-attributes>',
+      "<h2>Sale</h2>",
+      'mj-class="hero" color="#123456" font-family="Verdana"',
+    );
+    const block = result.block as TitleBlock;
+    expect(block.color).toBe("#123456");
+    expect(block.fontFamily).toBe("Verdana");
+  });
+
+  it("does not keep a heading colour that repeats the document default", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-all font-family="Georgia, serif" /><mj-text color="#202224" font-size="36px" /></mj-attributes>',
+      '<h1 style="margin:0;font-size:36px;color:#202224;line-height:1.3;font-weight:700;font-family:Georgia, serif">Sale</h1>',
+      'font-size="36px"',
+    );
+    const block = result.block as TitleBlock;
+
+    expect("color" in block).toBe(false);
+    expect("fontFamily" in block).toBe(false);
+    expect(block.content).toBe("Sale");
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "converted",
+    });
+  });
+
+  it("keeps a heading font that differs from the mj-text font even when it is the document default", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-all font-family="Georgia, serif" /></mj-attributes>',
+      '<h2 style="font-family:Georgia, serif">Sale</h2>',
+      'font-family="Arial, sans-serif"',
+    );
+    const block = result.block as TitleBlock;
+
+    expect(block.fontFamily).toBe("Georgia");
+  });
+
+  it("inherits a heading color supplied by mj-all settings", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-all color="#ff0000" /></mj-attributes>',
+      '<h2 style="color:#ff0000">Sale</h2>',
+    );
+    const block = result.block as TitleBlock;
+
+    expect("color" in block).toBe(false);
+  });
+
+  it("keeps a heading color that differs from the mj-all settings colour", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-all color="#ff0000" /></mj-attributes>',
+      '<h2 style="color:#00aa00">Sale</h2>',
+    );
+    const block = result.block as TitleBlock;
+
+    expect(block.color).toBe("#00aa00");
+  });
+
+  it("inherits a heading font supplied by mj-all settings", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-all font-family="Georgia, serif" /></mj-attributes>',
+      '<h2 style="font-family:Georgia, serif">Sale</h2>',
+    );
+    const block = result.block as TitleBlock;
+
+    expect("fontFamily" in block).toBe(false);
+  });
+
+  it("keeps a heading colour that differs from the document default", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-text color="#202224" /></mj-attributes>',
+      '<h1 style="margin:0;font-size:36px;color:#FF3549;line-height:1.3;font-weight:700">Sale</h1>',
+      'font-size="36px"',
+    );
+    const block = result.block as TitleBlock;
+
+    expect(block.color).toBe("#ff3549");
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "converted",
+    });
+  });
+
+  it("imports a heading that still declares inherit with no style-loss note", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-all font-family="Georgia" /><mj-text color="#123456" /></mj-attributes>',
+      '<h2 style="margin:0;font-size:inherit;color:inherit;line-height:inherit;font-weight:700">T</h2>',
+    );
+    const block = result.block as TitleBlock;
+
+    expect("color" in block).toBe(false);
+    expect("fontFamily" in block).toBe(false);
+    expect(block.content).toBe("T");
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "converted",
+    });
+  });
+
+  it("reports a heading size that differs from its rendered level", () => {
+    const { result } = convert(
+      '<h1 style="font-size:24px">Sale</h1>',
+      'font-size="24px"',
+    );
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "approximated",
+      note: "Heading styles font-size cannot be represented by a title.",
+    });
+  });
+
+  it("accepts the renderer's level size and a uniform inline span size", () => {
+    const standard = convert(
+      '<h1 style="font-size:36px">Sale</h1>',
+      'font-size="36px"',
+    ).result;
+    expect(standard.entry.status).toBe("converted");
+
+    const inline = convert(
+      '<h1 style="font-size:24px"><span style="font-size:24px">Sale</span></h1>',
+      'font-size="36px"',
+    ).result;
+    expect(inline.entry.status).toBe("converted");
+    expect((inline.block as TitleBlock).content).toBe(
+      '<p><span style="font-size:24px">Sale</span></p>',
+    );
+  });
+
+  it("reports heading size loss when inline text sizes differ", () => {
+    const mixed = convert(
+      '<h1 style="font-size:24px"><span style="font-size:24px">Sale</span> now</h1>',
+      'font-size="36px"',
+    ).result;
+    expect(mixed.entry.status).toBe("approximated");
+    expect(mixed.entry.note).toBe(
+      "Heading styles font-size cannot be represented by a title.",
+    );
+
+    const empty = convert('<h1 style="font-size:24px"><br></h1>').result;
+    expect(empty.entry.status).toBe("approximated");
+    expect(empty.entry.note).toBe(
+      "Heading styles font-size cannot be represented by a title.",
+    );
+
+    const conflicting = convert(
+      '<h1 style="font-size:24px"><span style="font-size:24px">Sale</span><span style="font-size:28px"> now</span></h1>',
+    ).result;
+    expect(conflicting.entry.status).toBe("approximated");
+    expect(conflicting.entry.note).toBe(
+      "Heading styles font-size cannot be represented by a title.",
+    );
+
+    const whitespace = convert(
+      '<h1 style="font-size:24px"> <span style="font-size:24px">Sale</span></h1>',
+    ).result;
+    expect(whitespace.entry.status).toBe("converted");
+  });
+
+  it("reports a strong size override inside a uniform span as heading style loss", () => {
+    const { result } = convert(
+      '<h1 style="font-size:18px"><span style="font-size:18px">A<strong style="font-size:24px">B</strong></span></h1>',
+      'font-size="36px"',
+    );
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      "Heading styles font-size cannot be represented by a title.",
+    );
+  });
+
+  it("inherits a span size through a strong with no size override", () => {
+    const { result } = convert(
+      '<h1 style="font-size:18px"><span style="font-size:18px">A<strong>B</strong></span></h1>',
+      'font-size="36px"',
+    );
+    expect(result.entry.status).toBe("converted");
+    expect((result.block as TitleBlock).content).toBe(
+      '<p><span style="font-size:18px">A<strong>B</strong></span></p>',
+    );
+  });
+
+  it("reports a fractional heading size with no span as heading style loss", () => {
+    const { result } = convert(
+      '<h1 style="font-size:36.4px">Sale</h1>',
+      'font-size="36px"',
+    );
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      "Heading styles font-size cannot be represented by a title.",
+    );
+  });
+
+  it("keeps a fractional uniform span size, which the renderer reproduces", () => {
+    const { result } = convert(
+      '<h1 style="font-size:36.4px"><span style="font-size:36.4px">Sale</span></h1>',
+      'font-size="36px"',
+    );
+    expect(result.entry.status).toBe("converted");
+    expect((result.block as TitleBlock).content).toBe(
+      '<p><span style="font-size:36.4px">Sale</span></p>',
+    );
+  });
+
+  it("reports a sized element with no sized span as heading style loss", () => {
+    const { result } = convert(
+      '<h1 style="font-size:18px"><strong style="font-size:18px">Sale</strong></h1>',
+      'font-size="36px"',
+    );
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      "Heading styles font-size cannot be represented by a title.",
+    );
+  });
+
+  it("keeps translucent anchor color in a title", () => {
+    const { result } = convertWithHead(
+      "<mj-style>a { color: #ff0000; text-decoration: underline; }</mj-style>",
+      '<h1><a href="/" style="color:rgba(255,0,0,0.5)">Sale</a></h1>',
+    );
+    expect((result.block as TitleBlock).content).toBe(
+      '<a href="/" style="color:rgba(255,0,0,0.5)">Sale</a>',
+    );
+  });
+
+  it("keeps an mj-text color attribute that equals the document default", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-all font-family="Georgia, serif" /><mj-text color="#202224" font-size="36px" /></mj-attributes>',
+      '<h1 style="margin:0;font-size:36px;color:#202224;line-height:1.3;font-weight:700;font-family:Georgia, serif">Sale</h1>',
+      'color="#202224" font-size="36px"',
+    );
+    const block = result.block as TitleBlock;
+
+    expect(block.color).toBe("#202224");
+    expect("fontFamily" in block).toBe(false);
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "converted",
+    });
+  });
+
+  it("keeps an mj-text font-family attribute that equals the document default", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-all font-family="Arial, sans-serif" /><mj-text color="#202224" font-size="36px" /></mj-attributes>',
+      '<h1 style="margin:0;font-size:36px;color:#202224;line-height:1.3;font-weight:700;font-family:Arial, sans-serif">Sale</h1>',
+      'font-family="Arial, sans-serif" font-size="36px"',
+    );
+    const block = result.block as TitleBlock;
+
+    expect(block.fontFamily).toBe("Arial");
+    expect("color" in block).toBe(false);
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "title",
+      status: "converted",
+    });
   });
 });
 
@@ -1231,6 +1521,30 @@ describe("menu inference", () => {
     expect(block.color).toBe("#abcdef");
     expect(block.fontFamily).toBe("Verdana");
   });
+
+  it("does not store a menu item colour the link cascade already provides", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-text color="#202224" /></mj-attributes><mj-style>a { color: #0055ff; text-decoration: none; }</mj-style>',
+      '<a href="/" style="color: #0055ff; text-decoration: none">Home</a>',
+    );
+    const item = (result.block as MenuBlock).items[0];
+
+    expect(result.block?.type).toBe("menu");
+    expect("color" in item).toBe(false);
+    expect(item.underline).toBe(false);
+    expect(item.text).toBe("Home");
+  });
+
+  it("keeps a menu item colour that differs from the link cascade", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-text color="#202224" /></mj-attributes><mj-style>a { color: #0055ff; text-decoration: underline; }</mj-style>',
+      '<a href="/" style="color: #ff00aa; text-decoration: underline">Home</a>',
+    );
+    const item = (result.block as MenuBlock).items[0];
+
+    expect(item.color).toBe("#ff00aa");
+    expect(item.underline).toBe(true);
+  });
 });
 
 describe("paragraph fallback", () => {
@@ -1245,6 +1559,68 @@ describe("paragraph fallback", () => {
       templaticalBlockType: "paragraph",
       status: "converted",
     });
+  });
+
+  it("keeps an anchor colour that differs from the document cascade", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-text color="#202224" /></mj-attributes>',
+      '<p>See <a href="https://example.com" style="color:#ff00aa;text-decoration:underline">this</a>.</p>',
+    );
+    const block = result.block as ParagraphBlock;
+
+    expect(block.content).toBe(
+      '<p>See <a href="https://example.com" style="color:#ff00aa">this</a>.</p>',
+    );
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "paragraph",
+      status: "converted",
+    });
+  });
+
+  it("leaves a doubled anchor colour as written when one value is the derived colour", () => {
+    const { result } = convertWithHead(
+      "<mj-style>a { color: #0055ff; text-decoration: underline; }</mj-style>",
+      '<p><a href="https://example.com" style="color:#ff0000;color:#0055ff">Go</a></p>',
+    );
+    const block = result.block as ParagraphBlock;
+
+    expect(block.content).toBe(
+      '<p><a href="https://example.com" style="color:#ff0000;color:#0055ff">Go</a></p>',
+    );
+  });
+
+  it("leaves a doubled text-decoration as written", () => {
+    const { result } = convert(
+      '<p><a href="https://example.com" style="text-decoration:none;text-decoration:underline">Go</a></p>',
+    );
+    const block = result.block as ParagraphBlock;
+
+    expect(block.content).toBe(
+      '<p><a href="https://example.com" style="text-decoration:none;text-decoration:underline">Go</a></p>',
+    );
+  });
+
+  it("drops an anchor colour copied from an ancestor colour marked important", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-text color="#202224" /></mj-attributes>',
+      '<p><span style="color:#ff3549 !important"><a href="https://example.com" style="color:#ff3549;text-decoration:underline">Go</a></span></p>',
+    );
+    const block = result.block as ParagraphBlock;
+
+    expect(block.content).toBe(
+      '<p><span style="color:#ff3549 !important"><a href="https://example.com">Go</a></span></p>',
+    );
+  });
+
+  it("treats an anchor colour marked important as the derived colour", () => {
+    const { result } = convertWithHead(
+      "<mj-style>a { color: #0055ff; text-decoration: none; }</mj-style>",
+      '<p><a href="https://example.com" style="color:#0055ff !important;text-decoration:none">Go</a></p>',
+    );
+    const block = result.block as ParagraphBlock;
+
+    expect(block.content).toBe('<p><a href="https://example.com">Go</a></p>');
   });
 
   it("wraps bare text in a paragraph element", () => {
@@ -1508,5 +1884,200 @@ describe("paragraph gap recovery", () => {
     const { result } = convert("<h2>T</h2>", 'css-class="tpl-rich-text-16"');
     expect(result.block!.type).toBe("title");
     expect("paragraphSpacing" in result.block!).toBe(false);
+  });
+});
+
+describe("inherited anchor scan", () => {
+  const link = { color: "#0055ff", underline: true };
+  const run = (html: string) =>
+    stripInheritedAnchorStyles(html, "#202224", link);
+
+  it("keeps an anchor color that differs from its font color in paragraph content", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-text color="#202224" /></mj-attributes>',
+      '<p><font color="#f00"><a href="/" style="color:#202224">Go</a></font></p>',
+    );
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p><font color="#f00"><a href="/" style="color:#202224">Go</a></font></p>',
+    );
+  });
+
+  it("keeps an anchor color that differs from its font color in title content", () => {
+    const { result } = convertWithHead(
+      '<mj-attributes><mj-text color="#202224" /></mj-attributes>',
+      '<h2><font color="#f00"><a href="/" style="color:#202224">Go</a></font></h2>',
+    );
+    expect((result.block as TitleBlock).content).toBe(
+      '<font color="#f00"><a href="/" style="color:#202224">Go</a></font>',
+    );
+  });
+
+  it("uses font color unless its style supplies a color", () => {
+    const html = '<font color="#f00"><a style="color:#f00">Go</a></font>';
+    expect(
+      stripInheritedAnchorStyles(html, "#202224", {
+        color: "",
+        underline: true,
+      }),
+    ).toBe('<font color="#f00"><a>Go</a></font>');
+    expect(
+      stripInheritedAnchorStyles(
+        '<font color="#f00" style="color:#0000ff"><a style="color:#0000ff">Go</a></font>',
+        "#202224",
+        { color: "", underline: true },
+      ),
+    ).toBe('<font color="#f00" style="color:#0000ff"><a>Go</a></font>');
+    expect(
+      stripInheritedAnchorStyles(
+        '<font color="#f00" style="color:"><a style="color:#f00">Go</a></font>',
+        "#202224",
+        { color: "", underline: true },
+      ),
+    ).toBe(
+      '<font color="#f00" style="color:"><a style="color:#f00">Go</a></font>',
+    );
+    expect(
+      stripInheritedAnchorStyles(
+        '<font color=#f00><a style="color:#f00">Go</a></font>',
+        "#202224",
+        { color: "", underline: true },
+      ),
+    ).toBe("<font color=#f00><a>Go</a></font>");
+  });
+
+  it("keeps translucent anchor color in paragraph content", () => {
+    const { result } = convertWithHead(
+      "<mj-style>a { color: #ff0000; text-decoration: underline; }</mj-style>",
+      '<p><a href="/" style="color:rgba(255,0,0,0.5)">Sale</a></p>',
+    );
+    expect((result.block as ParagraphBlock).content).toBe(
+      '<p><a href="/" style="color:rgba(255,0,0,0.5)">Sale</a></p>',
+    );
+  });
+
+  it("keeps a matching decoration shorthand alongside longhands", () => {
+    expect(
+      run(
+        '<a style="text-decoration:underline;text-decoration-color:red">x</a>',
+      ),
+    ).toBe(
+      '<a style="text-decoration:underline;text-decoration-color:red">x</a>',
+    );
+    expect(
+      run(
+        '<a style="text-decoration:underline;text-decoration-line:none">x</a>',
+      ),
+    ).toBe(
+      '<a style="text-decoration:underline;text-decoration-line:none">x</a>',
+    );
+    expect(
+      run(
+        '<a style="text-decoration:underline;text-decoration-style:wavy">x</a>',
+      ),
+    ).toBe(
+      '<a style="text-decoration:underline;text-decoration-style:wavy">x</a>',
+    );
+  });
+
+  it("keeps authored declarations while removing only inherited anchor values", () => {
+    expect(run('<a title="x" disabled style = "color:#0055ff">x</a>')).toBe(
+      '<a title="x" disabled>x</a>',
+    );
+    expect(run('<a data-x=one style="color:#0055ff">x</a>')).toBe(
+      "<a data-x=one>x</a>",
+    );
+    expect(run('<a style="color/* x */:#0055ff">x</a>')).toBe("<a>x</a>");
+    expect(run('<a style=bad><a style="color:#0055ff">x</a>')).toBe(
+      "<a style=bad><a>x</a>",
+    );
+  });
+
+  it("keeps semicolons and escapes in non-inherited CSS values", () => {
+    expect(run("<a style='data:\"a;b\";color:#0055ff'>x</a>")).toBe(
+      "<a style='data:\"a;b\"'>x</a>",
+    );
+    expect(run('<a style="data:var(--x;1);color:#0055ff">x</a>')).toBe(
+      '<a style="data:var(--x;1)">x</a>',
+    );
+    expect(run('<a style="data:a\\;b;color:#0055ff">x</a>')).toBe(
+      '<a style="data:a\\;b">x</a>',
+    );
+    expect(run('<a style=\'data:"a\\";b";color:#0055ff\'>x</a>')).toBe(
+      '<a style=\'data:"a\\";b"\'>x</a>',
+    );
+  });
+
+  it("handles malformed CSS and markup without changing it", () => {
+    expect(run('<a style="data:/*oops;color:#0055ff">x</a>')).toBe(
+      '<a style="data:/*oops;color:#0055ff">x</a>',
+    );
+    expect(run('<a style="bad name:1;color:#0055ff">x</a>')).toBe(
+      '<a style="bad name:1">x</a>',
+    );
+    expect(run('<1><a style="color:#ff00aa">x</a>')).toBe(
+      '<1><a style="color:#ff00aa">x</a>',
+    );
+    expect(run("<a/>")).toBe("<a/>");
+    expect(run("<a")).toBe("<a");
+    expect(run('<a style="color:#0055ff">x</a><')).toBe("<a>x</a><");
+  });
+
+  it("uses the nearest concrete ancestor color after inherit", () => {
+    expect(
+      stripInheritedAnchorStyles(
+        '<span style="color:inherit;color:#ff0000"><a style="color:#ff0000">x</a></span>',
+        "#202224",
+        { color: "", underline: true },
+      ),
+    ).toBe('<span style="color:inherit;color:#ff0000"><a>x</a></span>');
+  });
+
+  it("reads a colour with a long whitespace run in linear time", () => {
+    expectLinear((n) => {
+      const input = `<span style="color:#ff0000${" ".repeat(n)}x"><a style="color:#ff0000${" ".repeat(n)}y">x</a></span>`;
+      return () => run(input);
+    }, 4_000);
+  });
+
+  it("scans nested coloured spans in linear time", () => {
+    expectLinear((n) => {
+      const open = '<span style="color:#ff0000">';
+      const close = "</span>";
+      const depth = Math.max(1, Math.floor(n / (open.length + close.length)));
+      const input =
+        open.repeat(depth) +
+        '<a href="https://example.com">x</a>' +
+        close.repeat(depth);
+      return () => run(input);
+    }, 2_000);
+  });
+
+  it("scans unmatched end tags in linear time", () => {
+    expectLinear((n) => {
+      const end = "</span>";
+      const input =
+        end.repeat(Math.max(1, Math.floor(n / end.length))) +
+        '<a href="https://example.com" style="color:#ff00aa">x</a>';
+      return () => run(input);
+    }, 2_000);
+  });
+
+  it("scans an unterminated quote in linear time", () => {
+    expectLinear((n) => {
+      const input =
+        '<a href="https://example.com" style="color:#0055ff' + "x".repeat(n);
+      return () => run(input);
+    }, 2_000);
+  });
+
+  it("scans an unterminated comment in linear time", () => {
+    expectLinear((n) => {
+      const input =
+        '<span style="/*' +
+        "x".repeat(n) +
+        '"><a href="https://example.com" style="color:#00aa00">x</a></span><!--' +
+        "y".repeat(n);
+      return () => run(input);
+    }, 2_000);
   });
 });
