@@ -291,11 +291,11 @@ describe("useTemplateLint", () => {
     useTemplateLint({
       content: ref(createContent()),
       options: {
-        accessibility: false,
+        a11y: false,
         structure: false,
-        links: false,
+        link: false,
         deliverability: false,
-        compatibility: false,
+        compat: false,
       },
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
@@ -313,9 +313,9 @@ describe("useTemplateLint", () => {
     const mock = await setupQualityMock();
     const useTemplateLint = await loadComposable();
     const options = {
-      accessibility: false,
+      a11y: false,
       structure: false,
-      links: false,
+      link: false,
     } as const;
 
     const result = useTemplateLint({
@@ -339,7 +339,7 @@ describe("useTemplateLint", () => {
     const mock = await setupQualityMock();
     const useTemplateLint = await loadComposable();
 
-    const options = { accessibility: false, structure: false } as const;
+    const options = { a11y: false, structure: false } as const;
     useTemplateLint({
       content: ref(createContent()),
       options,
@@ -388,11 +388,11 @@ describe("isLintFullyDisabled", () => {
       await import("../src/composables/useTemplateLint");
     expect(
       isLintFullyDisabled({
-        accessibility: false,
+        a11y: false,
         structure: false,
-        links: false,
+        link: false,
         deliverability: false,
-        compatibility: false,
+        compat: false,
       }),
     ).toBe(false);
   });
@@ -402,9 +402,9 @@ describe("isLintFullyDisabled", () => {
       await import("../src/composables/useTemplateLint");
     expect(
       isLintFullyDisabled({
-        accessibility: false,
+        a11y: false,
         structure: false,
-        links: false,
+        link: false,
       }),
     ).toBe(false);
   });
@@ -412,9 +412,7 @@ describe("isLintFullyDisabled", () => {
   it("returns false when only two tools are disabled", async () => {
     const { isLintFullyDisabled } =
       await import("../src/composables/useTemplateLint");
-    expect(
-      isLintFullyDisabled({ accessibility: false, structure: false }),
-    ).toBe(false);
+    expect(isLintFullyDisabled({ a11y: false, structure: false })).toBe(false);
   });
 });
 
@@ -493,7 +491,11 @@ describe("applying a fix after the content changed", () => {
   it("relints and applies the fix to the current content, not the linted one", async () => {
     const { mock, content, updateBlock, lint } = await open(() => true);
     const stale = lint.issues.value[0];
-    content.value.blocks[0] = { id: "b1", type: "paragraph", content: "edited" } as never;
+    content.value.blocks[0] = {
+      id: "b1",
+      type: "paragraph",
+      content: "edited",
+    } as never;
     await nextTick();
 
     lint.applyFix(stale);
@@ -510,7 +512,11 @@ describe("applying a fix after the content changed", () => {
     const { content, updateBlock, lint } = await open(() => flagged);
     const stale = lint.issues.value[0];
     flagged = false;
-    content.value.blocks[0] = { id: "b1", type: "paragraph", content: "x" } as never;
+    content.value.blocks[0] = {
+      id: "b1",
+      type: "paragraph",
+      content: "x",
+    } as never;
     await nextTick();
 
     lint.applyFix(stale);
@@ -523,7 +529,11 @@ describe("applying a fix after the content changed", () => {
   it("relints for an edit made in the same task as the fix", async () => {
     const { mock, content, updateBlock, lint } = await open(() => true);
     const stale = lint.issues.value[0];
-    content.value.blocks[0] = { id: "b1", type: "paragraph", content: "now" } as never;
+    content.value.blocks[0] = {
+      id: "b1",
+      type: "paragraph",
+      content: "now",
+    } as never;
 
     lint.applyFix(stale);
 

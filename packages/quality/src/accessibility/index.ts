@@ -1,4 +1,5 @@
 import { toCurrentTemplate } from "@templatical/types/internal";
+import { knownRuleOverrides } from "../rule-ids";
 import type { TemplateContent } from "@templatical/types";
 import type { LintIssue, LintOptions, Rule } from "../types";
 import { resolveAccessibilityOptions, runRules } from "../run-rules";
@@ -56,12 +57,14 @@ export function lintAccessibility(
   options: LintOptions = {},
 ): LintIssue[] {
   content = toCurrentTemplate(content);
-  if (options.disabled === true || options.accessibility === false) return [];
-  const tool = options.accessibility ?? {};
+  knownRuleOverrides(options.rules);
+  if (options.disabled === true || options.a11y === false) return [];
+  const tool = options.a11y ?? {};
   const resolved = resolveAccessibilityOptions(
-    options.locale,
+    options.messageLocale,
     tool,
     ACCESSIBILITY_RULES,
+    options.rules,
   );
   return runRules(
     content,

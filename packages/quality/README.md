@@ -35,7 +35,7 @@ for (const issue of issues) {
 
 ### Editor
 
-`@templatical/editor` lazy-imports this package on demand. Pass `accessibility` to `init()`:
+`@templatical/editor` lazy-imports this package on demand. Pass `lint` to `init()`:
 
 ```ts
 import { init } from "@templatical/editor";
@@ -43,12 +43,12 @@ import { init } from "@templatical/editor";
 init({
   container: "#editor",
   locale: "en",
-  accessibility: {
+  lint: {
     rules: {
-      "img-missing-alt": "warning",
-      "text-all-caps": "off",
+      "a11y.img-missing-alt": "warning",
+      "a11y.text-all-caps": "off",
     },
-    thresholds: { minFontSize: 16 },
+    a11y: { thresholds: { minFontSize: 16 } },
   },
 });
 ```

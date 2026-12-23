@@ -90,16 +90,16 @@ describe("link.malformed-tel", () => {
     content.blocks = [createButtonBlock({ url: "tel:CALL-NOW" })];
 
     const promoted = lintLinks(content, {
-      links: { rules: { "link.malformed-tel": "error" } },
+      rules: { "link.malformed-tel": "error" },
     }).find((i) => i.ruleId === "link.malformed-tel");
     expect(promoted?.severity).toBe("error");
 
     const off = lintLinks(content, {
-      links: { rules: { "link.malformed-tel": "off" } },
+      rules: { "link.malformed-tel": "off" },
     }).filter((i) => i.ruleId === "link.malformed-tel");
     expect(off).toEqual([]);
 
     expect(lintLinks(content, { disabled: true })).toEqual([]);
-    expect(lintLinks(content, { links: false })).toEqual([]);
+    expect(lintLinks(content, { link: false })).toEqual([]);
   });
 });

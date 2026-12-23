@@ -16,8 +16,9 @@ describe("structure.duplicate-block-id", () => {
       createSectionBlock(),
     ];
     const issues = lintStructure(content);
-    expect(issues.filter((i) => i.ruleId === "structure.duplicate-block-id"))
-      .toEqual([]);
+    expect(
+      issues.filter((i) => i.ruleId === "structure.duplicate-block-id"),
+    ).toEqual([]);
   });
 
   it("fires once per duplicated id at root level", () => {
@@ -72,12 +73,12 @@ describe("structure.duplicate-block-id", () => {
     content.blocks = [a, b];
 
     const warned = lintStructure(content, {
-      structure: { rules: { "structure.duplicate-block-id": "warning" } },
+      rules: { "structure.duplicate-block-id": "warning" },
     }).find((i) => i.ruleId === "structure.duplicate-block-id");
     expect(warned?.severity).toBe("warning");
 
     const off = lintStructure(content, {
-      structure: { rules: { "structure.duplicate-block-id": "off" } },
+      rules: { "structure.duplicate-block-id": "off" },
     }).filter((i) => i.ruleId === "structure.duplicate-block-id");
     expect(off).toEqual([]);
 

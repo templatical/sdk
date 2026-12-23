@@ -7,6 +7,7 @@ import type {
   SyntaxPreset,
   SyntaxPresetName,
 } from "@templatical/types";
+import type { LintCategory, RuleId } from "./rule-ids";
 
 export type Severity = "error" | "warning" | "info" | "off";
 
@@ -14,6 +15,7 @@ export interface LintIssue {
   /** Block id, or null for template-level issues. */
   blockId: string | null;
   ruleId: string;
+  category: LintCategory;
   severity: Exclude<Severity, "off">;
   message: string;
   suggestion: string;
@@ -65,22 +67,18 @@ export interface LintThresholds {
  * Keys are the full prefixed rule IDs (`a11y.*`, `structure.*`, `link.*`, `deliverability.*`, `compat.*`, `localization.*`)
  * so a value copied from `LintIssue.ruleId` pastes straight in.
  */
-export type RuleOverrides = Record<string, Severity>;
+export type RuleOverrides = Partial<Record<RuleId, Severity>>;
 
 /** Options consumed only by the accessibility linter. */
-export interface AccessibilityLintOptions {
-  rules?: RuleOverrides;
+export interface A11yLintOptions {
   thresholds?: Partial<LintThresholds>;
 }
 
 /** Options consumed only by the structure linter. */
-export interface StructureLintOptions {
-  rules?: RuleOverrides;
-}
+export type StructureLintOptions = Record<string, never>;
 
 /** Options consumed only by the links linter. */
-export interface LinksLintOptions {
-  rules?: RuleOverrides;
+export interface LinkLintOptions {
   /**
    * Host patterns that should flag as "staging / non-production".
    * Each entry is a glob-style pattern matched against the URL host.
@@ -103,7 +101,6 @@ export const DEFAULT_DELIVERABILITY_THRESHOLDS: DeliverabilityThresholds = {
 };
 
 export interface DeliverabilityLintOptions {
-  rules?: RuleOverrides;
   thresholds?: Partial<DeliverabilityThresholds>;
   /** Hosts treated as URL shorteners. Replaces DEFAULT_SHORTENER_HOSTS; spread the default to extend it. */
   shortenerHosts?: string[];
@@ -117,14 +114,11 @@ export const DEFAULT_COMPATIBILITY_THRESHOLDS: CompatibilityThresholds = {
   maxHtmlBytes: 92_160,
 };
 
-export interface CompatibilityLintOptions {
-  rules?: RuleOverrides;
+export interface CompatLintOptions {
   thresholds?: Partial<CompatibilityThresholds>;
 }
 
-export interface LocalizationLintOptions {
-  rules?: RuleOverrides;
-}
+export type LocalizationLintOptions = Record<string, never>;
 
 export interface LintOptions {
   /**
@@ -133,7 +127,7 @@ export interface LintOptions {
    */
   disabled?: boolean;
   /** Message language. Falls back to `en`. */
-  locale?: string;
+  messageLocale?: string;
   /** Template language to lint. Defaults to `content.settings.locale`. Dictionaries remain a union. */
   contentLocale?: string;
   /** Definitions used to identify custom blocks' translatable text. */
@@ -144,7 +138,7 @@ export interface LintOptions {
    * Accessibility linter config. Set to `false` to disable the whole
    * `lintAccessibility` linter without enumerating its rules.
    */
-  accessibility?: false | AccessibilityLintOptions;
+  a11y?: false | A11yLintOptions;
   /**
    * Structure linter config. Set to `false` to disable the whole
    * `lintStructure` linter without enumerating its rules.
@@ -154,16 +148,18 @@ export interface LintOptions {
    * Links linter config. Set to `false` to disable the whole `lintLinks`
    * linter without enumerating its rules.
    */
-  links?: false | LinksLintOptions;
+  link?: false | LinkLintOptions;
   /**
    * Deliverability linter config. Set to `false` to disable the whole
    * `lintDeliverability` linter without enumerating its rules.
    */
   deliverability?: false | DeliverabilityLintOptions;
   /** Email-client compatibility checks over pass-through content. */
-  compatibility?: false | CompatibilityLintOptions;
+  compat?: false | CompatLintOptions;
   /** Missing, stale, and mismatched merge-tag checks for language versions. */
   localization?: false | LocalizationLintOptions;
+  /** Per-rule severity overrides, keyed by full rule id. */
+  rules?: RuleOverrides;
 }
 
 export interface ResolvedLinksOptions {

@@ -21,6 +21,7 @@
       "errors: array",
       "issues: array",
       "issues[].blockId: string",
+      "issues[].category: string",
       "issues[].message: string",
       "issues[].reference: string",
       "issues[].ruleId: string",

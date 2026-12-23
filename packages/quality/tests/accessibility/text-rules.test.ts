@@ -149,6 +149,7 @@ describe("a11y.text-justified", () => {
       {
         blockId: block.id,
         ruleId: "a11y.text-justified",
+        category: "a11y",
         severity: "warning",
         message:
           "Justified text stretches word spacing into uneven 'rivers' of white space, which is hardest to track for dyslexic and low-vision readers.",
@@ -329,7 +330,7 @@ describe("a11y.text-justified", () => {
   it("respects a severity override", () => {
     const { content } = build('<p style="text-align: justify">Body.</p>');
     const issues = lintAccessibility(content, {
-      accessibility: { rules: { "a11y.text-justified": "error" } },
+      rules: { "a11y.text-justified": "error" },
     }).filter((i) => i.ruleId === "a11y.text-justified");
     expect(issues).toHaveLength(1);
     expect(issues[0].severity).toBe("error");
@@ -339,7 +340,7 @@ describe("a11y.text-justified", () => {
     const { content } = build('<p style="text-align: justify">Body.</p>');
     expect(
       lintAccessibility(content, {
-        accessibility: { rules: { "a11y.text-justified": "off" } },
+        rules: { "a11y.text-justified": "off" },
       }).filter((i) => i.ruleId === "a11y.text-justified"),
     ).toEqual([]);
   });
@@ -484,7 +485,7 @@ describe("a11y.text-too-small", () => {
     content.settings.preheaderText = "x";
     content.blocks = [createSectionBlock({ children: [[block]] })];
     const issues = lintAccessibility(content, {
-      accessibility: { thresholds: { minFontSize: 16 } },
+      a11y: { thresholds: { minFontSize: 16 } },
     }).filter((i) => i.ruleId === "a11y.text-too-small");
     expect(issues).toHaveLength(1);
   });

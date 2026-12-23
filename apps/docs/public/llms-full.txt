@@ -947,54 +947,54 @@ editor.unmount();
 
 ## TemplaticalEditorConfig
 
-| Property             | Type                                                              | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| -------------------- | ----------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `container`          | `string \| HTMLElement`                                           | Yes      | CSS selector or DOM element to mount the editor into. In default (shadow DOM) mode, must be an element that can host a Shadow DOM — `<div>` is recommended. See [Container element requirements](#container-element-requirements) below                                                                                                                                                                                                                                                                                        |
-| `shadowDom`          | `boolean`                                                         | No       | Mount inside a Shadow DOM for CSS isolation from the host page. Defaults to `true`. Set to `false` to mount in light DOM instead (e.g. for `document.querySelector` access to editor internals or Safari 15.4–16.3 support). Chrome 97+, Edge 97+, and Firefox 104+ are required in both modes. See [Shadow DOM](/guide/shadow-dom) for trade-offs                                                                                                                                                                                                                                     |
-| `content`            | `TemplateContent`                                                 | No       | Initial template content. Defaults to empty template. The editor works on a copy, so edits never change the object you pass                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `layout`             | `TemplateContent`                                                 | No       | Embedder-owned shell applied at preview and `toMjml()` / `toHtml()`. Never written into `getContent()`, save, history, or the editing canvas. A `TemplateContent` with exactly one `slot`. May carry its own `settings.locales`, block `l10n` and `settings.l10n`, including wrapper children; projected for the requested language with `missing: "default"`, falling back to the layout’s default. Throws if the slot sits in a wrapper and the template emits `mj-wrapper`. See [Layout](/guide/layout)                                                                                                                                                                                                                               |
-| `sectionWrapper`     | `boolean`                                                         | No       | Whether the section toolbar offers Add wrapper. Omitted / `true` is on. `false` hides the control, including where a wrapper is legal. Already-on wrappers stay reachable. Presentation only: hiding never strips `section.wrapper`. Independent of `layout`. See [Layout](/guide/layout)                                                                                                                                                                                                                                     |
-| `onChange`           | `(content: TemplateContent) => void`                              | No       | Called when template content changes (debounced)                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `onError`            | `(error: Error) => void`                                          | No       | Called when an error occurs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `onDirtyChange`      | `(isDirty: boolean) => void`                                      | No       | Called whenever the unsaved-changes state flips. Works with or without a `templates` provider — use it to guard a client-side router, which `beforeunload` cannot cover. See [Saving & Loading](/backend/templates#unsaved-changes)                                                                                                                                                                                                                                                                                            |
-| `templates`          | `TemplatesProvider`                                               | No       | Storage backend for the template itself — the save/load lifecycle. The same object also carries `autoSave`, `unsavedChangesGuard` and `nameField` config, plus the `onSaved` / `onCreated` / `onLoaded` events — none of it means anything without somewhere to save to. The editor provides the name field, save button, save status and Cmd+S; you provide persistence. Omit `templates` and the feature is off entirely: no name field, no save button, no status indicator. See [Saving & Loading](/backend/templates)     |
-| `render`             | `RenderProvider`                                                  | No       | Rendering backend for `toMjml()` / `toHtml()`. Every method (`toMjml`, `toHtml`, `compileMjml`) is independently optional and resolved separately. Omit and `toMjml()` renders locally while `toHtml()` rejects — the SDK bundles no MJML compiler. See [Rendering & Export](/backend/render)                                                                                                                                                                                                                                  |
-| `ai` | `AiProvider` | No | AI over your own backend: the AI assistant with Undo and attachments, **Import from screenshot or PDF**, rewrite and static localized chat starters. `chat`, `fixFinding`, `rewrite` and `altText` are functions or `false`. `chatAttachments` is a boolean flag with an effect only when `chat` is a function; entry points appear after `create()` or `load()`. Omit to disable the feature and its UI chunks. See [AI](/backend/ai). |
-| `versionHistory`     | `VersionHistoryProvider`                                          | No       | Storage backend for the template's version history — the past states a user can browse, preview and restore. The editor provides the header control, preview banner and restore flow; you provide the storage. The same object also carries the `onCreated` and `onRestored` events. It never records a version itself: your `templates.save` decides that. Omit to disable the feature entirely. See [Version History](/backend/version-history)                                                                              |
-| `comments`           | `CommentsProvider`                                                | No       | Storage backend for review comments — threads anchored to a block or the template. The same object also carries the `onCreated`, `onUpdated`, `onDeleted`, `onResolved` and `onUnresolved` events. The editor provides the sidebar, the composer, resolve/reply and the block indicators; you provide persistence. **Requires `user`**: without an identity the feature reports itself unavailable rather than writing anonymous comments. An optional `subscribe` pushes remote changes in. See [Comments](/backend/comments) |
-| `collaboration`      | `CollaborationProvider`                                           | No       | Real-time collaboration over your backend: every edit is sent as a batch of [operations](/api/operations) through `submit`, other sessions' batches are applied in revision order, selecting a block takes its lock, the header shows who else is here, and undo sends inverse operations your backend can refuse. **Requires `templates`**, whose `load` returns the template's `revision`; `templates.save` then receives only renames. The three lock methods are optional together. See [Collaboration](/backend/collaboration) |
-| `onRemoteChange`     | `(change: CollaborationRemoteChange) => void`                     | No       | Called with `{ actor, ops }` after another session's batch is applied on the canvas. Not called for this editor's own edits, nor for a re-sync that reloads the template |
-| `user`               | `EditorUser`                                                      | No       | Who is using the editor — `{ id, name }`. Needed by any feature that attributes work to a person: `comments`, and `collaboration`, whose header bar leaves this user's own sessions out. Not a security boundary: it identifies the user to the editor's UI, in the user's own browser. Attribute writes server-side from the session your backend already trusts                                                                                                                                                                                                                           |
-| `changeDebounce`     | `number`                                                          | No       | How long the editor waits after the last edit before `onChange` fires and, when `templates.autoSave` is on, before it saves. One timer drives both, so it paces `onChange` even with no `templates` provider configured. Defaults to `2000`. See [Saving & Loading](/backend/templates#autosave)                                                                                                                                                                                                                               |
-| `onRequestMedia`     | `(context?: MediaRequestContext) => Promise<MediaResult \| null>` | No       | UI override for the media picker (Bynder, Cloudinary widget, a host modal). Wins over `media` when both are set. Return `{ url, alt?, width?, height? }` or `null`. See [Images](/guide/images) and [Media](/backend/media)                                                                                                                                                                                                                                                                                                                     |
-| `resolveImageUrl`    | `(src: string) => string \| null \| Promise<string \| null>`      | No       | Display-only resolver for image `src` values, and for the background image URLs of sections, section wrappers and layout wrapper bands (never for a merge-tag URL): maps a canonical src to a preview URL for the canvas. Content and `toMjml()` output keep the canonical value. Return `null` to use the src as-is. Called once per committed src (debounced), cached per src. See [Images](/guide/images#display-only-url-resolution)                                                                                                                                                  |
-| `mergeTags`          | `MergeTagsConfig`                                                 | No       | Merge tag configuration. Each tag may carry an optional `sample` — an example value previews render in its place. `showRawValue: false` keeps the raw token out of the authoring UI. See [Merge Tags](/guide/merge-tags)                                                                                                                                                                                                                                                                                                       |
-| `resolvePreview`     | `ResolvePreview`                                                  | No       | Resolves the template for preview surfaces — typically evaluating logic tags against real data on your backend. Display-only: never in `getContent()`, a send or an export. See [Preview Rendering](/guide/preview-rendering)                                                                                                                                                                                                                                                                                                  |
-| `displayConditions`  | `DisplayConditionsConfig`                                         | No       | Display condition configuration. `onRequest` replaces the built-in list with the host's builder. See [Display Conditions](/guide/display-conditions)                                                                                                                                                                                                                                                                                                                                                                        |
-| `logicTags`          | `LogicTagsConfig`                                                 | No       | Logic tag configuration — template-language control flow (conditionals, loops) inserted inline in rich text and text inputs. See [Logic Tags](/guide/logic-tags)                                                                                                                                                                                                                                                                                                                                                               |
-| `customBlocks`       | `CustomBlockDefinition[]`                                         | No       | Custom block type definitions. See [Custom Blocks](/guide/custom-blocks)                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `savedBlocks`        | `SavedBlocksProvider`                                             | No       | Storage backend for saved blocks — reusable block groups users save and re-insert. The editor provides the UI; you provide persistence. Optional `listCategories` supplies fixed categories for save and rename. The same object also carries the `onCreated`, `onUpdated`, `onDeleted` and `onInserted` events. Omit to disable the feature entirely. Use `createLocalStorageSavedBlocksProvider()` for a zero-backend option. See [Saved Blocks](/backend/saved-blocks)                                                                                                                                             |
-| `media`              | `MediaProvider`                                                   | No       | Storage backend for the media library — the picker behind Browse on image fields, video thumbnails and custom-block image fields. The editor provides the modal, grid, crop and insertion; you provide persistence. `list` is required; every other method is `false \| fn`. The same object also carries `onCreated` / `onUpdated` / `onDeleted`. Omit and image fields stay URL-only unless `onRequestMedia` is set. Use `createLocalStorageMediaProvider()` for a zero-backend option. See [Media](/backend/media)          |
-| `testEmail`          | `TestEmailProvider`                                               | No       | Sending backend for test emails — lets users mail themselves the template they are editing. The editor provides the trigger, dialog, validation and states; you provide delivery. The same object also carries the `onSent` event. Omit to disable the feature entirely. `allowedRecipients` restricts the picker but is **not** a security boundary — validate server-side. See [Test Emails](/backend/test-email)                                                                                                            |
-| `paletteBlocks`      | `string[]`                                                        | No       | Allowlist + order for the block palette. Only the listed types appear, in this order; unlisted built-ins are hidden. Built-ins use their bare type (`'image'`), custom blocks the `custom:`-prefixed type (`'custom:qrcode'`). See [Customizing the block palette](#customizing-the-block-palette)                                                                                                                                                                                                                             |
-| `htmlBlockPreview`   | `boolean \| { enabled: boolean }`                                 | No       | Render each HTML block's content as a live preview in the canvas — inside a sandboxed `<iframe>` with no script execution — instead of the static placeholder. Defaults to `false`. Preview-only; the MJML/HTML export renders HTML blocks regardless. See [Previewing HTML blocks](#previewing-html-blocks)                                                                                                                                                                                                                   |
-| `blockDefaults`      | `BlockDefaults`                                                   | No       | Default property overrides for new blocks. See [Defaults](/guide/defaults)                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `templateDefaults`   | `TemplateDefaults`                                                | No       | Default template settings for empty templates. See [Defaults](/guide/defaults)                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `fonts`              | `FontsConfig`                                                     | No       | Font configuration. See [Custom Fonts](/guide/fonts)                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `socialIconsBaseUrl` | `string`                                                          | No       | Base URL for the social-icon PNGs in exported MJML, forwarded to the renderer’s [`socialIconsBaseUrl`](/api/renderer-typescript#social-icons). Set it to self-host the icons, mirroring every folder, including the `{style}-{tone}` folders for an `iconTone` of `dark` or `light`; omit to use the version-pinned jsDelivr default. Applies to the local `toMjml()` / `toHtml()` (via `compileMjml`) path only — a `render.toMjml` provider passes the URL to its own `renderToMjml`                                                                                                                                                |
-| `colors`             | `ColorsConfig`                                                    | No       | Color-picker palette. `presets` render as a clickable grid in every picker; `allowCustom: false` locks authors to them. See [Preset colors](#preset-colors)                                                                                                                                                                                                                                                                                                                                                                    |
-| `templateSettings`   | `TemplateSettingsConfig`                                          | No       | Which template settings the Settings panel exposes. `fields` is an allowlist over `Exclude<keyof TemplateSettings, "locales" \| "l10n">`, or `false` for none (which removes the tab). Omit for every setting. See [Restricting the settings panel](#restricting-the-settings-panel)                                                                                                                                                                                                                                                                |
-| `mobileOverrides` | `boolean` | No | Show the Mobile section in block properties. Defaults to `true`; `false` hides it and turns off `structure.mobile-override-ignored`. See [Hiding mobile overrides](#mobile-overrides). |
-| `theme`              | `ThemeOverrides`                                                  | No       | Color token overrides. Supports a `dark` key for dark mode overrides. See [Theming](/guide/theming)                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `uiTheme`            | `'light' \| 'dark' \| 'auto'`                                     | No       | UI color scheme. `'auto'` follows system preference. Defaults to `'auto'`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `localization` | `{ locales: string[]; doNotTranslate?: string[]; languageNames?: Record<string, string> }` | No | Enables template language versions. Omitted: no language UI; existing layers survive. Upgrade renderer, validator and collaboration backend first. See [Localized templates](/guide/localized-templates). `doNotTranslate` accepts at most 500 terms, each 1–100 characters after trimming; matching terms survive Translate byte for byte. Invalid lists reject with `SdkError`: `localization.doNotTranslate must be an array of at most 500 terms, each 1–100 characters.` `languageNames` sets a label per language tag exactly as written; a missing or blank label keeps the default name. An invalid map rejects with `SdkError`: `localization.languageNames must be an object that maps language tags to label strings.` See [masking](/backend/translation#provider-contract). |
-| `translation` | `TranslationProvider` | No | Translates eligible fields in an enabled non-default language view; requires `localization`. Omitted: no Translate UI. Independent of `ai`. A value that isn't an object with a `translate` function rejects `init()` with `SdkError`: `translation must be an object with a translate function.` See [Translation](/backend/translation). |
-| `onLocaleChange` | `(locale: string) => void` | No | Called with the language the canvas shows (`getLocale()`) whenever it changes: selecting a version, falling back to the default, and a new default while the default is shown (Make default, its undo or redo, another session's `setDefaultLocale`, or a loaded or restored template whose default differs). Promoting the version on screen doesn't call it. Active language is view state and is not saved. |
-| `locale`             | `string`                                                          | No       | Locale code (e.g. `'en'`, `'de'`, `'pt-BR'`, `'es'`, `'ca'`, `'fr'`, `'nl'`, `'ja'`, `'da'`, `'pl'`, `'ro'`, `'ru'`, `'tr'`). Defaults to `'en'`                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `branding`           | `boolean`                                                         | No       | Show the "Powered by Templatical" footer. Defaults to `true`. Set to `false` to hide it                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `smallScreenNotice`  | `boolean`                                                         | No       | Show a "use a larger screen" notice instead of the editor on viewports narrower than ~768px. Defaults to `true`. The drag-and-drop editor is a desktop-class tool and can't lay out usably on a phone. Set to `false` to render the editor at any width if you handle small screens yourself                                                                                                                                                                                                                                   |
-| `lint`               | `LintOptions`                                                     | No       | Template linter configuration. `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. Unset, linting starts at editor mount. `disabled: true` skips the import entirely and hides the sidebar tab and inline badges. See [Quality options](/quality/options)                                                                                                                                                                                                                                                     |
-| `header` | `HeaderOptions` | No | Host-owned `actions?: HTMLElement` before Test email and Save; `darkModeToggle`, `previewToggle` and `viewportToggle` default to `true` and hide their controls when `false`. See [Header actions](#header-actions). |
+| Property             | Type                                                                                       | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `container`          | `string \| HTMLElement`                                                                    | Yes      | CSS selector or DOM element to mount the editor into. In default (shadow DOM) mode, must be an element that can host a Shadow DOM — `<div>` is recommended. See [Container element requirements](#container-element-requirements) below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `shadowDom`          | `boolean`                                                                                  | No       | Mount inside a Shadow DOM for CSS isolation from the host page. Defaults to `true`. Set to `false` to mount in light DOM instead (e.g. for `document.querySelector` access to editor internals or Safari 15.4–16.3 support). Chrome 97+, Edge 97+, and Firefox 104+ are required in both modes. See [Shadow DOM](/guide/shadow-dom) for trade-offs                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `content`            | `TemplateContent`                                                                          | No       | Initial template content. Defaults to empty template. The editor works on a copy, so edits never change the object you pass                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `layout`             | `TemplateContent`                                                                          | No       | Embedder-owned shell applied at preview and `toMjml()` / `toHtml()`. Never written into `getContent()`, save, history, or the editing canvas. A `TemplateContent` with exactly one `slot`. May carry its own `settings.locales`, block `l10n` and `settings.l10n`, including wrapper children; projected for the requested language with `missing: "default"`, falling back to the layout’s default. Throws if the slot sits in a wrapper and the template emits `mj-wrapper`. See [Layout](/guide/layout)                                                                                                                                                                                                                                                                               |
+| `sectionWrapper`     | `boolean`                                                                                  | No       | Whether the section toolbar offers Add wrapper. Omitted / `true` is on. `false` hides the control, including where a wrapper is legal. Already-on wrappers stay reachable. Presentation only: hiding never strips `section.wrapper`. Independent of `layout`. See [Layout](/guide/layout)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `onChange`           | `(content: TemplateContent) => void`                                                       | No       | Called when template content changes (debounced)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `onError`            | `(error: Error) => void`                                                                   | No       | Called when an error occurs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `onDirtyChange`      | `(isDirty: boolean) => void`                                                               | No       | Called whenever the unsaved-changes state flips. Works with or without a `templates` provider — use it to guard a client-side router, which `beforeunload` cannot cover. See [Saving & Loading](/backend/templates#unsaved-changes)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `templates`          | `TemplatesProvider`                                                                        | No       | Storage backend for the template itself — the save/load lifecycle. The same object also carries `autoSave`, `unsavedChangesGuard` and `nameField` config, plus the `onSaved` / `onCreated` / `onLoaded` events — none of it means anything without somewhere to save to. The editor provides the name field, save button, save status and Cmd+S; you provide persistence. Omit `templates` and the feature is off entirely: no name field, no save button, no status indicator. See [Saving & Loading](/backend/templates)                                                                                                                                                                                                                                                               |
+| `render`             | `RenderProvider`                                                                           | No       | Rendering backend for `toMjml()` / `toHtml()`. Every method (`toMjml`, `toHtml`, `compileMjml`) is independently optional and resolved separately. Omit and `toMjml()` renders locally while `toHtml()` rejects — the SDK bundles no MJML compiler. See [Rendering & Export](/backend/render)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `ai`                 | `AiProvider`                                                                               | No       | AI over your own backend: the AI assistant with Undo and attachments, **Import from screenshot or PDF**, rewrite and static localized chat starters. `chat`, `fixFinding`, `rewrite` and `altText` are functions or `false`. `chatAttachments` is a boolean flag with an effect only when `chat` is a function; entry points appear after `create()` or `load()`. Omit to disable the feature and its UI chunks. See [AI](/backend/ai).                                                                                                                                                                                                                                                                                                                                                  |
+| `versionHistory`     | `VersionHistoryProvider`                                                                   | No       | Storage backend for the template's version history — the past states a user can browse, preview and restore. The editor provides the header control, preview banner and restore flow; you provide the storage. The same object also carries the `onCreated` and `onRestored` events. It never records a version itself: your `templates.save` decides that. Omit to disable the feature entirely. See [Version History](/backend/version-history)                                                                                                                                                                                                                                                                                                                                        |
+| `comments`           | `CommentsProvider`                                                                         | No       | Storage backend for review comments — threads anchored to a block or the template. The same object also carries the `onCreated`, `onUpdated`, `onDeleted`, `onResolved` and `onUnresolved` events. The editor provides the sidebar, the composer, resolve/reply and the block indicators; you provide persistence. **Requires `user`**: without an identity the feature reports itself unavailable rather than writing anonymous comments. An optional `subscribe` pushes remote changes in. See [Comments](/backend/comments)                                                                                                                                                                                                                                                           |
+| `collaboration`      | `CollaborationProvider`                                                                    | No       | Real-time collaboration over your backend: every edit is sent as a batch of [operations](/api/operations) through `submit`, other sessions' batches are applied in revision order, selecting a block takes its lock, the header shows who else is here, and undo sends inverse operations your backend can refuse. **Requires `templates`**, whose `load` returns the template's `revision`; `templates.save` then receives only renames. The three lock methods are optional together. See [Collaboration](/backend/collaboration)                                                                                                                                                                                                                                                      |
+| `onRemoteChange`     | `(change: CollaborationRemoteChange) => void`                                              | No       | Called with `{ actor, ops }` after another session's batch is applied on the canvas. Not called for this editor's own edits, nor for a re-sync that reloads the template                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `user`               | `EditorUser`                                                                               | No       | Who is using the editor — `{ id, name }`. Needed by any feature that attributes work to a person: `comments`, and `collaboration`, whose header bar leaves this user's own sessions out. Not a security boundary: it identifies the user to the editor's UI, in the user's own browser. Attribute writes server-side from the session your backend already trusts                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `changeDebounce`     | `number`                                                                                   | No       | How long the editor waits after the last edit before `onChange` fires and, when `templates.autoSave` is on, before it saves. One timer drives both, so it paces `onChange` even with no `templates` provider configured. Defaults to `2000`. See [Saving & Loading](/backend/templates#autosave)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `onRequestMedia`     | `(context?: MediaRequestContext) => Promise<MediaResult \| null>`                          | No       | UI override for the media picker (Bynder, Cloudinary widget, a host modal). Wins over `media` when both are set. Return `{ url, alt?, width?, height? }` or `null`. See [Images](/guide/images) and [Media](/backend/media)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `resolveImageUrl`    | `(src: string) => string \| null \| Promise<string \| null>`                               | No       | Display-only resolver for image `src` values, and for the background image URLs of sections, section wrappers and layout wrapper bands (never for a merge-tag URL): maps a canonical src to a preview URL for the canvas. Content and `toMjml()` output keep the canonical value. Return `null` to use the src as-is. Called once per committed src (debounced), cached per src. See [Images](/guide/images#display-only-url-resolution)                                                                                                                                                                                                                                                                                                                                                 |
+| `mergeTags`          | `MergeTagsConfig`                                                                          | No       | Merge tag configuration. Each tag may carry an optional `sample` — an example value previews render in its place. `showRawValue: false` keeps the raw token out of the authoring UI. See [Merge Tags](/guide/merge-tags)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `resolvePreview`     | `ResolvePreview`                                                                           | No       | Resolves the template for preview surfaces — typically evaluating logic tags against real data on your backend. Display-only: never in `getContent()`, a send or an export. See [Preview Rendering](/guide/preview-rendering)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `displayConditions`  | `DisplayConditionsConfig`                                                                  | No       | Display condition configuration. `onRequest` replaces the built-in list with the host's builder. See [Display Conditions](/guide/display-conditions)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `logicTags`          | `LogicTagsConfig`                                                                          | No       | Logic tag configuration — template-language control flow (conditionals, loops) inserted inline in rich text and text inputs. See [Logic Tags](/guide/logic-tags)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `customBlocks`       | `CustomBlockDefinition[]`                                                                  | No       | Custom block type definitions. See [Custom Blocks](/guide/custom-blocks)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `savedBlocks`        | `SavedBlocksProvider`                                                                      | No       | Storage backend for saved blocks — reusable block groups users save and re-insert. The editor provides the UI; you provide persistence. Optional `listCategories` supplies fixed categories for save and rename. The same object also carries the `onCreated`, `onUpdated`, `onDeleted` and `onInserted` events. Omit to disable the feature entirely. Use `createLocalStorageSavedBlocksProvider()` for a zero-backend option. See [Saved Blocks](/backend/saved-blocks)                                                                                                                                                                                                                                                                                                                |
+| `media`              | `MediaProvider`                                                                            | No       | Storage backend for the media library — the picker behind Browse on image fields, video thumbnails and custom-block image fields. The editor provides the modal, grid, crop and insertion; you provide persistence. `list` is required; every other method is `false \| fn`. The same object also carries `onCreated` / `onUpdated` / `onDeleted`. Omit and image fields stay URL-only unless `onRequestMedia` is set. Use `createLocalStorageMediaProvider()` for a zero-backend option. See [Media](/backend/media)                                                                                                                                                                                                                                                                    |
+| `testEmail`          | `TestEmailProvider`                                                                        | No       | Sending backend for test emails — lets users mail themselves the template they are editing. The editor provides the trigger, dialog, validation and states; you provide delivery. The same object also carries the `onSent` event. Omit to disable the feature entirely. `allowedRecipients` restricts the picker but is **not** a security boundary — validate server-side. See [Test Emails](/backend/test-email)                                                                                                                                                                                                                                                                                                                                                                      |
+| `paletteBlocks`      | `string[]`                                                                                 | No       | Allowlist + order for the block palette. Only the listed types appear, in this order; unlisted built-ins are hidden. Built-ins use their bare type (`'image'`), custom blocks the `custom:`-prefixed type (`'custom:qrcode'`). See [Customizing the block palette](#customizing-the-block-palette)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `htmlBlockPreview`   | `boolean \| { enabled: boolean }`                                                          | No       | Render each HTML block's content as a live preview in the canvas — inside a sandboxed `<iframe>` with no script execution — instead of the static placeholder. Defaults to `false`. Preview-only; the MJML/HTML export renders HTML blocks regardless. See [Previewing HTML blocks](#previewing-html-blocks)                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `blockDefaults`      | `BlockDefaults`                                                                            | No       | Default property overrides for new blocks. See [Defaults](/guide/defaults)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `templateDefaults`   | `TemplateDefaults`                                                                         | No       | Default template settings for empty templates. See [Defaults](/guide/defaults)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `fonts`              | `FontsConfig`                                                                              | No       | Font configuration. See [Custom Fonts](/guide/fonts)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `socialIconsBaseUrl` | `string`                                                                                   | No       | Base URL for the social-icon PNGs in exported MJML, forwarded to the renderer’s [`socialIconsBaseUrl`](/api/renderer-typescript#social-icons). Set it to self-host the icons, mirroring every folder, including the `{style}-{tone}` folders for an `iconTone` of `dark` or `light`; omit to use the version-pinned jsDelivr default. Applies to the local `toMjml()` / `toHtml()` (via `compileMjml`) path only — a `render.toMjml` provider passes the URL to its own `renderToMjml`                                                                                                                                                                                                                                                                                                   |
+| `colors`             | `ColorsConfig`                                                                             | No       | Color-picker palette. `presets` render as a clickable grid in every picker; `allowCustom: false` locks authors to them. See [Preset colors](#preset-colors)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `templateSettings`   | `TemplateSettingsConfig`                                                                   | No       | Which template settings the Settings panel exposes. `fields` is an allowlist over `Exclude<keyof TemplateSettings, "locales" \| "l10n">`, or `false` for none (which removes the tab). Omit for every setting. See [Restricting the settings panel](#restricting-the-settings-panel)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `mobileOverrides`    | `boolean`                                                                                  | No       | Show the Mobile section in block properties. Defaults to `true`; `false` hides it and turns off `structure.mobile-override-ignored`. See [Hiding mobile overrides](#mobile-overrides).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `theme`              | `ThemeOverrides`                                                                           | No       | Color token overrides. Supports a `dark` key for dark mode overrides. See [Theming](/guide/theming)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `uiTheme`            | `'light' \| 'dark' \| 'auto'`                                                              | No       | UI color scheme. `'auto'` follows system preference. Defaults to `'auto'`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `localization`       | `{ locales: string[]; doNotTranslate?: string[]; languageNames?: Record<string, string> }` | No       | Enables template language versions. Omitted: no language UI; existing layers survive. Upgrade renderer, validator and collaboration backend first. See [Localized templates](/guide/localized-templates). `doNotTranslate` accepts at most 500 terms, each 1–100 characters after trimming; matching terms survive Translate byte for byte. Invalid lists reject with `SdkError`: `localization.doNotTranslate must be an array of at most 500 terms, each 1–100 characters.` `languageNames` sets a label per language tag exactly as written; a missing or blank label keeps the default name. An invalid map rejects with `SdkError`: `localization.languageNames must be an object that maps language tags to label strings.` See [masking](/backend/translation#provider-contract). |
+| `translation`        | `TranslationProvider`                                                                      | No       | Translates eligible fields in an enabled non-default language view; requires `localization`. Omitted: no Translate UI. Independent of `ai`. A value that isn't an object with a `translate` function rejects `init()` with `SdkError`: `translation must be an object with a translate function.` See [Translation](/backend/translation).                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `onLocaleChange`     | `(locale: string) => void`                                                                 | No       | Called with the language the canvas shows (`getLocale()`) whenever it changes: selecting a version, falling back to the default, and a new default while the default is shown (Make default, its undo or redo, another session's `setDefaultLocale`, or a loaded or restored template whose default differs). Promoting the version on screen doesn't call it. Active language is view state and is not saved.                                                                                                                                                                                                                                                                                                                                                                           |
+| `locale`             | `string`                                                                                   | No       | Locale code (e.g. `'en'`, `'de'`, `'pt-BR'`, `'es'`, `'ca'`, `'fr'`, `'nl'`, `'ja'`, `'da'`, `'pl'`, `'ro'`, `'ru'`, `'tr'`). Defaults to `'en'`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `branding`           | `boolean`                                                                                  | No       | Show the "Powered by Templatical" footer. Defaults to `true`. Set to `false` to hide it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `smallScreenNotice`  | `boolean`                                                                                  | No       | Show a "use a larger screen" notice instead of the editor on viewports narrower than ~768px. Defaults to `true`. The drag-and-drop editor is a desktop-class tool and can't lay out usably on a phone. Set to `false` to render the editor at any width if you handle small screens yourself                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `lint`               | `false \| EditorLintOptions`                                                               | No       | Template linter configuration. `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. Unset, linting starts at editor mount. `lint: false` skips the import entirely and hides the sidebar tab and inline badges. See [Quality options](/quality/options)                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `header`             | `HeaderOptions`                                                                            | No       | Host-owned `actions?: HTMLElement` before Test email and Save; `darkModeToggle`, `previewToggle` and `viewportToggle` default to `true` and hide their controls when `false`. See [Header actions](#header-actions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ### Container element requirements
 
@@ -1016,7 +1016,8 @@ import "@templatical/editor/style.css";
 
 const actions = document.createElement("div");
 actions.className = "my-header-actions";
-actions.innerHTML = '<button type="button"><span class="label">Template</span> ▾</button>';
+actions.innerHTML =
+  '<button type="button"><span class="label">Template</span> ▾</button>';
 
 const editor = await init({
   container: document.getElementById("editor")!,
@@ -1131,7 +1132,7 @@ The fields are `width`, `backgroundColor`, `textColor`, `linkColor`, `linkUnderl
 - **Hiding a setting never changes its value.** Whatever the loaded content carries keeps rendering and keeps round-tripping through `getContent()` and the export. Set the ones you hide from the content you hand the editor — `init({ content })`, or the `templates` provider's own `load`, which is the seam for "this template's locale comes from my application". [`templateDefaults`](/guide/defaults) will not do it for a template you **load**: it applies only when no content is provided. For a _blank_ template it does, and `locale` has a shortcut there — `init({ locale })` seeds the content language when you set no `templateDefaults.locale`, so hiding the field still yields the right `<html lang>`.
 - **Not a security boundary.** The allowlist lives in the user's browser, like every other client-side constraint. Validate what you persist.
 - **Excluding `locale` also pins the language of new blocks.** A template's `locale` drives the recipient-facing defaults a newly inserted block starts with — a video's `alt`, a countdown's labels and expired message — so with the field gone, those follow whatever locale the loaded content carries and the author can no longer move them. That is usually the point, but it means the value you set matters for more than `<html lang>`.
-- **Excluding `preheaderText` leaves one linter rule unactionable.** `a11y.missing-preheader` (severity `info`) reports a template with no preheader, and with the field gone the author cannot act on it. Either set a preheader in the content you load, or turn the rule off: `lint: { accessibility: { rules: { 'a11y.missing-preheader': 'off' } } }`. No other rule reads a template setting.
+- **Excluding `preheaderText` leaves one linter rule unactionable.** `a11y.missing-preheader` (severity `info`) reports a template with no preheader, and with the field gone the author cannot act on it. Either set a preheader in the content you load, or turn the rule off: `lint: { rules: { 'a11y.missing-preheader': 'off' } }`. No other rule reads a template setting.
 
 ::: tip Related restrictions
 Other parts of the editor's chrome have their own keys: [`paletteBlocks`](#customizing-the-block-palette) for the block palette, [`mobileOverrides`](#mobile-overrides) for the Mobile section, [`fonts.builtIns`](/guide/fonts) for the font picker, [`colors.allowCustom`](#preset-colors) for free-form colours, and `templates.nameField` for the header's name field.
@@ -1236,8 +1237,8 @@ Replaces the configured merge tags at runtime. The canvas, the sidebar fields an
 
 ```ts
 editor.setMergeTags([
-  { label: 'First Name', value: '{{first_name}}' },
-  { label: 'Plan', value: '{{plan_name}}' },
+  { label: "First Name", value: "{{first_name}}" },
+  { label: "Plan", value: "{{plan_name}}" },
 ]);
 ```
 
@@ -2278,7 +2279,7 @@ Add `--json` for machine-readable result output on stdout when a command produce
 npx -y @templatical/template-tools validate emails/welcome.json
 ```
 
-Structural validation against the generated JSON Schema, followed by `lintTemplate` over accessibility, structure, links, deliverability, compatibility and localization. `--locale de` selects the version to lint (the default is `settings.locale`); it does not select message language. `--html` also compiles the selected version to check HTML size and needs `mjml`. Missing/stale translations are warnings; `localization.merge-tags-differ` is a warning that still causes exit `1`, even with `valid: true`. An unknown locale exits `1`, writing `unknown_locale` to stderr without a result document (also with `--json`); an empty or missing `--locale` value is misuse (exit `2`). Pass `--definitions <file>` for custom `text` and `textarea` translations; the same definitions feed validation, quality lint and `--html` rendering. See [Localized templates](/guide/localized-templates#check-your-work). A template stored at an older `schemaVersion` (or without one) is validated as migrated, and stderr names `templatical migrate`; a newer or malformed `schemaVersion` is a structural error. `--json` prints `{ valid, errors, issues }`, plus `htmlBytes` with `--html` and `migratedFrom` (the stored version) when the file is older; each issue is `{ blockId, ruleId, severity, message, suggestion, reference }`, optionally with `excerpt`, `clients` and `fix` (`{ description, removesBlock? }`, which the CLI doesn't apply). `blockId` is `null` for a template-level issue. Select localization findings by `ruleId`, for example by piping `validate template.json --locale de --json` into `jq '.issues[] | select(.ruleId | startswith("localization."))'`.
+Structural validation against the generated JSON Schema, followed by `lintTemplate` over accessibility, structure, links, deliverability, compatibility and localization. `--locale de` selects the version to lint (the default is `settings.locale`); it does not select message language. `--html` also compiles the selected version to check HTML size and needs `mjml`. Missing/stale translations are warnings; `localization.merge-tags-differ` is a warning that still causes exit `1`, even with `valid: true`. An unknown locale exits `1`, writing `unknown_locale` to stderr without a result document (also with `--json`); an empty or missing `--locale` value is misuse (exit `2`). Pass `--definitions <file>` for custom `text` and `textarea` translations; the same definitions feed validation, quality lint and `--html` rendering. See [Localized templates](/guide/localized-templates#check-your-work). A template stored at an older `schemaVersion` (or without one) is validated as migrated, and stderr names `templatical migrate`; a newer or malformed `schemaVersion` is a structural error. `--json` prints `{ valid, errors, issues }`, plus `htmlBytes` with `--html` and `migratedFrom` (the stored version) when the file is older; each issue is `{ blockId, category, ruleId, severity, message, suggestion, reference }`, optionally with `excerpt`, `clients` and `fix` (`{ description, removesBlock? }`, which the CLI doesn't apply). `blockId` is `null` for a template-level issue. Select localization findings by `ruleId`, for example by piping `validate template.json --locale de --json` into `jq '.issues[] | select(.ruleId | startswith("localization."))'`.
 
 ### `schema [--out <file> | -o <file>]`
 
@@ -2507,7 +2508,7 @@ import {
 
 - **`schema`** — the generated JSON Schema for `TemplateContent`, as a plain object. Same content the `schema` command prints and the published `schema.json` file (below) contains.
 - **`validateTemplate(data: unknown, definitions?: readonly CustomBlockDefinition[]): ValidationResult`** — the same discriminator-aware structural check `validate` runs. Synchronous; needs only `ajv` and the committed schema, no build step. `definitions` defaults to `[]`; pass matching custom definitions to accept their translated `text` paths.
-- **`runQualityLint(data: unknown, options?: LintOptions): QualityLintResult`** — `@templatical/quality`'s `lintTemplate` layered on top, assuming structurally-valid input. Wrapped in a try/catch, so a malformed template can't crash the caller: `{ issues, error? }`, where `error` is only set if the linter itself threw. `options` defaults to `{}`; `unknown_locale` is rethrown.
+- **`runQualityLint(data: unknown, options?: LintOptions): QualityLintResult`** — `@templatical/quality`'s `lintTemplate` layered on top, assuming structurally-valid input. Wrapped in a try/catch, so a malformed template can't crash the caller: `{ issues, error? }`, where `error` is only set if the linter itself threw. `options` defaults to `{}`; `unknown_locale` is rethrown. The options use top-level `rules` with full rule IDs; `messageLocale` selects diagnostic language and `contentLocale` selects the content version.
 - **`applyOperations(content, ops, context?)`**, **`OperationError`** and **`getColumnCount(layout)`** — the operation engine behind `edit`, re-exported from `@templatical/types`. `applyOperations` returns a new document and never changes `content`; a refused batch throws an `OperationError` carrying `code` and `opIndex`. See the [Operations reference](/api/operations).
 - **`checkCustomBlock(data: unknown, options?: CheckCustomBlockOptions): Promise<CustomBlockCheckResult>`** — the checks `custom-block validate` runs, returning `{ valid, issues }`. It takes a JSON working file or the object a definition module exports, `dataSource` function included, so the same check can run in your own tests over the definitions you ship. Pass `compileMjml` in `options` to add the MJML compile check; without it that check is skipped.
 - **`validateCustomBlockDefinition(data: unknown): CustomBlockCheckResult`** — the structural check alone, synchronous. `checkCustomBlock` runs it first.
@@ -4162,7 +4163,7 @@ The editor shows one button per `ruleId`/`blockId` pair, regardless of severity.
 
 For a domain mismatch, rewrite only the visible link text into descriptive words, never the `href`. For low text (`blockId: null`), add body copy from existing facts, without padding alt text or the preheader. `a11y.missing-preheader` sets `preheaderText` through `updateSettings`, using at most 100 characters from the opening content.
 
-**Fix with AI** and **Write alt text** appear only when `@templatical/quality` is installed and lint is on (`lint.disabled` is not `true`). They also need their provider member, a matching finding and a loaded template.
+**Fix with AI** and **Write alt text** appear only when `@templatical/quality` is installed and lint is on (`lint` is not `false`). They also need their provider member, a matching finding and a loaded template.
 
 `AiFixFinding` sends only `ruleId`, `message`, `suggestion`, `reference`, `blockId` and optional `excerpt`; `severity`, `clients` and the local `fix` function stay in the editor. `ruleId` is 1–200 UTF-16 units; `blockId` is `null` or at most 200 units. `message`, `suggestion` and `excerpt` are each at most 1,000 code points; `reference` is an `http:` or `https:` URL of at most 2,048 UTF-16 units. The server rejects invalid values with status 422 and never truncates.
 
@@ -10186,7 +10187,7 @@ Match the symptom to the row before changing anything. Several of these look lik
 
 | Symptom | Cause | What to do |
 |---|---|---|
-| No Issues tab or lint badges | `@templatical/quality` is missing or was left out. | Add `@templatical/quality` to your dependencies. If it is present, check `lint.disabled` and per-tool settings. |
+| No Issues tab or lint badges | `@templatical/quality` is missing or was left out. | Add `@templatical/quality` to your dependencies. If it is present, check `lint: false` and per-tool settings. |
 | Editor renders in a fallback font, or has no layout with `shadowDom: false` | `@templatical/editor/style.css` was not imported. It loads the editor's Geist font, and with `shadowDom: false` it is the editor's only stylesheet. The default shadow mount carries its own copy of the editor's CSS. The `exports` map resolves that subpath to `dist/style.css`. | Import the stylesheet next to `init()`. Do not install `tailwindcss` as a peer — it is compiled into that file. |
 | Rich-text blocks do not open; the console shows `Failed to initialize TipTap editor: ReferenceError: <name> is not defined` | esbuild before 0.28.2 can mis-minify logical assignment when it lowers the editor's ES2022 output below ES2021, for example in a Vite 6 production build at Vite's default target. | At the default shadow-mode browser minimum, an unlowered `es2022` target is suitable. For light DOM supporting Safari 15.4–16.3, set Vite's `build.target` to `es2021` with esbuild 0.28.2 or newer. The target does not polyfill `Object.hasOwn` or TipTap's `Array.prototype.findLast`; see [Installation](/getting-started/installation#requirements). |
 | Dialogs clipped, painted under host chrome, or a drag ghost that drifts | An ancestor of the container is a containing block for `position: fixed`: `transform`, `filter`, `backdrop-filter`, `perspective`, `will-change`, `contain`, `isolation`, `opacity` below `1`, or a positioned element with `z-index`. | Remove that property from ancestors, or mount outside that stacking context. |
@@ -18551,16 +18552,14 @@ const issues = lintAccessibility(content); // options is an optional second argu
 // issues: LintIssue[] — each entry has ruleId starting with "a11y."
 ```
 
-The function takes a `TemplateContent` and an optional [`LintOptions`](../options) object. It returns a flat array of `LintIssue` objects with `ruleId`, `severity`, `message`, `blockId`, required `suggestion` and `reference`, and optionally a `fix` patch.
+The function takes a `TemplateContent` and an optional [`LintOptions`](../options) object. It returns a flat array of `LintIssue` objects with `category`, `ruleId`, `severity`, `message`, `blockId`, required `suggestion` and `reference`, and optionally a `fix` patch.
 
-Accessibility-specific config lives under `LintOptions.accessibility`. Set `accessibility: false` to disable the linter entirely.
+Accessibility-specific config lives under `LintOptions.a11y`. Set `a11y: false` to disable the linter entirely.
 
 ```ts
 lintAccessibility(content, {
-  accessibility: {
-    rules: { "a11y.img-missing-alt": "warning" },
-    thresholds: { minFontSize: 16 },
-  },
+  rules: { "a11y.img-missing-alt": "warning" },
+  a11y: { thresholds: { minFontSize: 16 } },
 });
 ```
 
@@ -18660,11 +18659,11 @@ const content = JSON.parse(await readFile("template.json", "utf8"));
 const issues = lintCompatibility(content);
 const fragmentIssues = lintHtmlFragment('<div style="display:flex">Hi</div>', {
   stylesheet: ".card { position: absolute }",
-  locale: "en",
+  messageLocale: "en",
 });
 ```
 
-`lintTemplate` runs compatibility after accessibility, structure, links and deliverability, then runs localization. Set `compatibility: false` to disable the category, or set a rule to `"off"` in `compatibility.rules`. `compatibility.thresholds.maxHtmlBytes` defaults to `92_160` bytes (90 KiB). Every category, including `localization`, must be `false` to prevent the editor's optional quality chunk from loading; use `localization: false` alongside the other category flags.
+`lintTemplate` runs compatibility after accessibility, structure, links and deliverability, then runs localization. Set `compat: false` to disable the category, or set a rule to `"off"` in `rules`. `compat.thresholds.maxHtmlBytes` defaults to `92_160` bytes (90 KiB). The editor skips its optional quality chunk with `lint: false`, or when every category, including `localization`, is `false`.
 
 `lintCompiledHtml(html, options?)` measures UTF-8 bytes and flags `compat.gmail-clipping` only when the compiled HTML exceeds that threshold. Google does not publish a clipping threshold; community tests in [email-bugs#41](https://github.com/hteumeuleu/email-bugs/issues/41) show Gmail clipping at **about 102 KB**, and sometimes earlier once a sending service adds its markup. The default margin allows for tracking links added by sending services. Quality never renders or compiles HTML itself:
 
@@ -18687,7 +18686,26 @@ Install `mjml` separately for this example. In the editor, the Issues panel show
 Save this template as `template.json`:
 
 ```json
-{"blocks":[{"id":"html_1","type":"html","content":"<svg width=\"40\" height=\"40\"><circle cx=\"20\" cy=\"20\" r=\"18\"/></svg>","styles":{"padding":{"top":10,"right":10,"bottom":10,"left":10}}}],"settings":{"width":600,"backgroundColor":"#ffffff","textColor":"#1a1a1a","linkUnderline":true,"fontFamily":"Arial","locale":"en"}}
+{
+  "blocks": [
+    {
+      "id": "html_1",
+      "type": "html",
+      "content": "<svg width=\"40\" height=\"40\"><circle cx=\"20\" cy=\"20\" r=\"18\"/></svg>",
+      "styles": {
+        "padding": { "top": 10, "right": 10, "bottom": 10, "left": 10 }
+      }
+    }
+  ],
+  "settings": {
+    "width": 600,
+    "backgroundColor": "#ffffff",
+    "textColor": "#1a1a1a",
+    "linkUnderline": true,
+    "fontFamily": "Arial",
+    "locale": "en"
+  }
+}
 ```
 
 ```bash
@@ -18697,7 +18715,15 @@ npx @templatical/template-tools validate template.json --html --json
 With the optional `mjml` package installed, the built CLI exits `0` and reports `htmlBytes: 4181`. Its output includes this issue (selected fields from the actual result):
 
 ```json
-{"blockId":"html_1","ruleId":"compat.html-svg","severity":"warning","suggestion":"Use a PNG or JPEG image instead.","reference":"https://www.caniemail.com/features/html-svg/","excerpt":"<svg>"}
+{
+  "blockId": "html_1",
+  "ruleId": "compat.html-svg",
+  "category": "compat",
+  "severity": "warning",
+  "suggestion": "Use a PNG or JPEG image instead.",
+  "reference": "https://www.caniemail.com/features/html-svg/",
+  "excerpt": "<svg>"
+}
 ```
 
 `--html` compiles once; without `mjml`, it exits `3` with the install hint before producing output. Compatibility warnings and info never make a structurally valid template exit `1`.
@@ -19113,7 +19139,7 @@ That's it — `SUPPORTED_MESSAGE_LOCALES`, `SUPPORTED_DICTIONARY_LOCALES`, `SUPP
 - **Match, not regex.** The vague-text rules normalize the anchor / button text — lowercase, collapse whitespace, strip leading/trailing non-alphanumeric characters (punctuation, arrows, decorative quotes) — then test `phrases.includes(text)`. So `"Click here!"`, `"→ click here"`, and `"»click here«"` all collapse to `click here` and match the same dictionary entry. Don't add punctuation variants — they're redundant. Each entry is still an exact phrase match; don't try to encode regex patterns.
 - **Lowercase only.** Comparison is case-insensitive on the input side.
 - **Common, not exhaustive.** The point is to catch the most frequent vague phrases native authors fall into. A 50-entry list does more harm than good (false positives).
-- **Don't translate English phrases.** The dictionary is a cross-locale union — every registered locale's phrases match regardless of the active `locale` option. So your `pt.ts` only needs Portuguese phrases; English `click here` is already covered by the union.
+- **Don't translate English phrases.** The dictionary is a cross-locale union — every registered locale's phrases match regardless of the active `messageLocale` option. So your `pt.ts` only needs Portuguese phrases; English `click here` is already covered by the union.
 - **No region duplicates.** `de-AT` resolves to the same union; one entry per language.
 - **`linkedImageActionHints` is per-token, not per-phrase.** `a11y.img-linked-no-context` tokenizes the alt text on non-letter/digit boundaries and checks each token against the hint list. Add **single action verbs** in the form authors actually write them ("buy", "kaufen", "compre"), not multi-word phrases — a phrase like `"jetzt kaufen"` will never match because tokens are checked individually.
 
@@ -19158,7 +19184,7 @@ const issues = lintDeliverability(content);
 
 ## Options
 
-Set `deliverability: false` to disable the category. `DeliverabilityLintOptions` accepts `rules?: RuleOverrides`, `thresholds?: Partial<DeliverabilityThresholds>`, and `shortenerHosts?: string[]`.
+Set `deliverability: false` to disable the category. `DeliverabilityLintOptions` accepts `thresholds?: Partial<DeliverabilityThresholds>` and `shortenerHosts?: string[]`. Rule severities go in the top-level `rules` map.
 
 | Option | Default | Effect |
 |---|---|---|
@@ -19197,7 +19223,7 @@ npx @templatical/template-tools validate template.json --json
 The built CLI returns exit code `0`. Its JSON output includes this issue (produced from the template above):
 
 ```json
-{"blockId":"button_1","ruleId":"deliverability.url-shortener","severity":"warning","message":"This link goes through the URL shortener bit.ly. Spam filters treat shortener links with suspicion because they hide the destination.","suggestion":"Link to the destination instead.","reference":"https://docs.rspamd.com/modules/phishing/"}
+{"blockId":"button_1","ruleId":"deliverability.url-shortener","category":"deliverability","severity":"warning","message":"This link goes through the URL shortener bit.ly. Spam filters treat shortener links with suspicion because they hide the destination.","suggestion":"Link to the destination instead.","reference":"https://docs.rspamd.com/modules/phishing/"}
 ```
 
 For pass-through HTML and CSS support, see the [compatibility linter](../compatibility/).
@@ -19266,7 +19292,7 @@ import { lintTemplate } from "@templatical/quality";
 const issues = lintTemplate(content); // a11y, then structure, then link, then deliverability, compatibility and localization issues
 ```
 
-The per-linter functions — `lintAccessibility(content, options?)`, `lintStructure(content, options?)`, `lintLinks(content, options?)`, `lintDeliverability(content, options?)`, `lintCompatibility(content, options?)`, `lintLocalization(content, options?)` — return the same shape and stay exported for when you want to run only a subset. You can also run a subset through `lintTemplate` by disabling categories: `lintTemplate(content, { structure: false, links: false, deliverability: false, compatibility: false, localization: false })` runs accessibility only.
+The per-linter functions — `lintAccessibility(content, options?)`, `lintStructure(content, options?)`, `lintLinks(content, options?)`, `lintDeliverability(content, options?)`, `lintCompatibility(content, options?)`, `lintLocalization(content, options?)` — return the same shape and stay exported for when you want to run only a subset. You can also run a subset through `lintTemplate` by disabling categories: `lintTemplate(content, { structure: false, link: false, deliverability: false, compat: false, localization: false })` runs accessibility only.
 
 ## Validate before storing
 
@@ -19316,7 +19342,9 @@ for (const [name, content] of Object.entries(templates)) {
   console.error(`FAIL ${name}: ${issues.length} issue(s)`);
   for (const issue of issues) {
     const where = issue.blockId ? `block ${issue.blockId}` : "template";
-    console.error(`  [${issue.severity}] ${issue.ruleId} (${where}): ${issue.message}`);
+    console.error(
+      `  [${issue.severity}] ${issue.ruleId} (${where}): ${issue.message}`,
+    );
   }
 }
 
@@ -19334,7 +19362,9 @@ const issues = lintTemplate(content);
 const a11y = issues.filter((i) => i.ruleId.startsWith("a11y."));
 const structural = issues.filter((i) => i.ruleId.startsWith("structure."));
 const links = issues.filter((i) => i.ruleId.startsWith("link."));
-const deliverability = issues.filter((i) => i.ruleId.startsWith("deliverability."));
+const deliverability = issues.filter((i) =>
+  i.ruleId.startsWith("deliverability."),
+);
 ```
 
 ## Custom severity policy
@@ -19342,9 +19372,7 @@ const deliverability = issues.filter((i) => i.ruleId.startsWith("deliverability.
 A team may want errors-only in CI but the full info-level output in development:
 
 ```ts
-const SEVERITIES = process.env.CI
-  ? ["error"]
-  : ["error", "warning", "info"];
+const SEVERITIES = process.env.CI ? ["error"] : ["error", "warning", "info"];
 
 const issues = lintAccessibility(content).filter((i) =>
   SEVERITIES.includes(i.severity),
@@ -19394,20 +19422,20 @@ Source: https://docs.templatical.com/quality/
 
 ## Linters
 
-| Linter | What it catches | Default severities |
-|---|---|---|
-| **[Accessibility](./accessibility/)** | Missing alt text, low contrast, vague CTAs, heading-skip, undersized touch targets, ALL CAPS body, target=_blank missing rel, missing preheader, … | mostly error/warning |
-| **[Structure](./structure/)** | Duplicate block IDs, sections with the wrong column count, nested sections, empty sections, empty columns, heroes that render as regular sections, background images Outlook on Windows can't layer | mostly error; some warning |
-| **[Links](./links/)** | Dangerous URL schemes (`javascript:`), unsupported protocols, malformed `mailto:` / `tel:`, relative URLs, staging / localhost URLs leaking into a template | mostly warning; `link.javascript-protocol` is error |
-| **[Deliverability](./deliverability/)** | Mismatched URL-shaped link text, shortener links, IP-address links, and image-led emails with little text | warning or info |
-| **[Compatibility](./compatibility/)** | Client-breaking pass-through HTML and CSS, plus compiled Gmail size | warning or info |
-| **[Localization](/guide/localized-templates)** | Missing translations, stale source hashes and differing merge tags | warning |
+| Linter                                         | What it catches                                                                                                                                                                                     | Default severities                                  |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **[Accessibility](./accessibility/)**          | Missing alt text, low contrast, vague CTAs, heading-skip, undersized touch targets, ALL CAPS body, target=_blank missing rel, missing preheader, …                                                  | mostly error/warning                                |
+| **[Structure](./structure/)**                  | Duplicate block IDs, sections with the wrong column count, nested sections, empty sections, empty columns, heroes that render as regular sections, background images Outlook on Windows can't layer | mostly error; some warning                          |
+| **[Links](./links/)**                          | Dangerous URL schemes (`javascript:`), unsupported protocols, malformed `mailto:` / `tel:`, relative URLs, staging / localhost URLs leaking into a template                                         | mostly warning; `link.javascript-protocol` is error |
+| **[Deliverability](./deliverability/)**        | Mismatched URL-shaped link text, shortener links, IP-address links, and image-led emails with little text                                                                                           | warning or info                                     |
+| **[Compatibility](./compatibility/)**          | Client-breaking pass-through HTML and CSS, plus compiled Gmail size                                                                                                                                 | warning or info                                     |
+| **[Localization](/guide/localized-templates)** | Missing translations, stale source hashes and differing merge tags                                                                                                                                  | warning                                             |
 
-All linters return the same `LintIssue` shape and share the same options surface (`LintOptions`) — so consumers can run them in any combination, merge results, and filter by `ruleId` prefix (`a11y.*`, `structure.*`, `link.*`, `deliverability.*`, `compat.*`, `localization.*`) when grouping. Each linter's per-rule severities and tool-specific knobs live under its own namespace (`accessibility`, `structure`, `links`, `deliverability`, `compatibility`, `localization`); set any of them to `false` to disable that linter entirely.
+All linters return the same `LintIssue` shape and share the same options surface (`LintOptions`) — so consumers can run them in any combination, merge results, and filter by `ruleId` prefix (`a11y.*`, `structure.*`, `link.*`, `deliverability.*`, `compat.*`, `localization.*`) when grouping. Per-rule severities go in one top-level `rules` map keyed by rule id. Each linter's thresholds and host lists live under its own key (`a11y`, `structure`, `link`, `deliverability`, `compat`, `localization`); set a key to `false` to disable that linter entirely.
 
 **Run everything in one call.** `lintTemplate(content, options?)` is the single aggregate entry point — it runs all linters and returns the merged `LintIssue[]` (accessibility, then structure, then links, then deliverability, then compatibility, then localization). Reach for it by default; the per-linter functions stay exported for when you want to run just a subset. To skip a category, set its key to `false`: `lintTemplate(content, { structure: false })`. See [Headless usage](./headless-usage).
 
-`contentLocale` selects the version to lint; `locale` selects messages. Dictionaries remain a union across languages. The three `localization.*` rules are listed in [Options](./options#localization), with their [fallback, staleness and merge-tag behavior](/guide/localized-templates).
+`contentLocale` selects the version to lint; `messageLocale` selects messages. Dictionaries remain a union across languages. The three `localization.*` rules are listed in [Options](./options#localization), with their [fallback, staleness and merge-tag behavior](/guide/localized-templates).
 
 ## Architecture
 
@@ -19471,21 +19499,24 @@ The package has no opinion on UI. The editor's `useTemplateLint` composable lazy
 `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. For headless use or to add it back, install it explicitly:
 
 ::: code-group
+
 ```bash [npm]
 npm install @templatical/quality
 ```
+
 ```bash [pnpm]
 pnpm add @templatical/quality
 ```
+
 ```bash [yarn]
 yarn add @templatical/quality
 ```
+
 ```bash [bun]
 bun add @templatical/quality
 ```
+
 :::
-
-
 
 ::: tip CDN users
 If you load Templatical via CDN, there's nothing to install. The editor's CDN bundle ships `@templatical/quality` as a separate code-split chunk that lazy-loads automatically when linting is enabled.
@@ -19502,39 +19533,33 @@ const editor = init({
   container: "#editor",
   locale: "en",
   lint: {
-    accessibility: {
-      rules: {
-        "a11y.img-missing-alt": "warning",   // soften from default 'error'
-        "a11y.text-all-caps": "off",         // turn off entirely
-      },
-      thresholds: { minFontSize: 16 },
+    rules: {
+      "a11y.img-missing-alt": "warning",
+      "a11y.text-all-caps": "off",
+      "structure.empty-column": "info",
+      "link.localhost-or-staging": "error",
     },
-    structure: {
-      rules: { "structure.empty-column": "info" }, // demote to info
-    },
-    links: {
-      rules: { "link.localhost-or-staging": "error" }, // promote before send
-      nonProductionHosts: ["*.staging.*", "*.preview.*"],
-    },
+    a11y: { thresholds: { minFontSize: 16 } },
+    link: { nonProductionHosts: ["*.staging.*", "*.preview.*"] },
     deliverability: { thresholds: { minTextLength: 250 } },
-    compatibility: { thresholds: { maxHtmlBytes: 92_160 } },
+    compat: { thresholds: { maxHtmlBytes: 92_160 } },
   },
 });
 ```
 
 [Open in playground](https://play.templatical.com/scenes/issues)
 
-The Issues tab and inline canvas badges appear automatically once the quality package is available. When `lint.disabled === true` — or when every per-tool key (`accessibility`, `structure`, `links`, `deliverability`, `compatibility`) is `false` — the editor never lazy-loads the package: no chunk download, no UI surface.
+The Issues tab and inline canvas badges appear automatically once the quality package is available. When `lint === false` — or when every per-tool key (`a11y`, `structure`, `link`, `deliverability`, `compat`, `localization`) is `false` — the editor never lazy-loads the package: no chunk download, no UI surface.
 
 Set any single linter to `false` to drop just that tool's rules:
 
 ```ts
-init({ container: "#editor", lint: { links: false } });
+init({ container: "#editor", lint: { link: false } });
 ```
 
 ## Quick links
 
-- [Options](./options) — `disabled`, `locale`, per-tool `accessibility` / `structure` / `links` / `deliverability` / `compatibility` namespaces.
+- [Options](./options) — `rules`, `messageLocale`, per-tool `a11y` / `structure` / `link` / `deliverability` / `compat` / `localization` namespaces.
 - [Severity & fixes](./severity-and-fixes) — severity model + how auto-fix patches land in the editor.
 - [Headless usage](./headless-usage) — `lintTemplate` + validating stored templates in CI / server save handlers.
 - [Contributing locales](./contributing-locales) — adding rule messages + vague-text dictionaries.
@@ -19576,12 +19601,12 @@ These boundaries drop disallowed values before inserting live HTML. `lintLinks` 
 
 The two layers complement each other:
 
-| Source of a `javascript:` link | `normalizeLinkUrl` | `sanitizeHtml` | `lintLinks` |
-|---|---|---|---|
-| User typing in the rich-text link dialog | ✅ blocks at insert | n/a (never reaches content) | n/a |
-| Imported Beefree / Unlayer / HTML / MJML / Topol / Stripo / Chamaileon / Easy Email Pro JSON | ❌ bypasses dialog | ✅ stripped at render | ✅ surfaces to author |
-| Programmatic `setContent()` with bad anchor | ❌ | ✅ stripped at render | ✅ surfaces to author |
-| `button.url`, `image.linkUrl`, `video.url`, `menu.items[].url`, `social.icons[].url` (structured fields, not HTML) | ❌ | ❌ sanitizer handles live rich text and custom-block canvas HTML, not structured fields | ✅ surfaces to author |
+| Source of a `javascript:` link                                                                                     | `normalizeLinkUrl`  | `sanitizeHtml`                                                                          | `lintLinks`           |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------- | --------------------------------------------------------------------------------------- | --------------------- |
+| User typing in the rich-text link dialog                                                                           | ✅ blocks at insert | n/a (never reaches content)                                                             | n/a                   |
+| Imported Beefree / Unlayer / HTML / MJML / Topol / Stripo / Chamaileon / Easy Email Pro JSON                       | ❌ bypasses dialog  | ✅ stripped at render                                                                   | ✅ surfaces to author |
+| Programmatic `setContent()` with bad anchor                                                                        | ❌                  | ✅ stripped at render                                                                   | ✅ surfaces to author |
+| `button.url`, `image.linkUrl`, `video.url`, `menu.items[].url`, `social.icons[].url` (structured fields, not HTML) | ❌                  | ❌ sanitizer handles live rich text and custom-block canvas HTML, not structured fields | ✅ surfaces to author |
 
 So `lintLinks` is the **only authoring-time signal** for unsafe URLs in structured fields, and the **only feedback channel** when a stripped value would otherwise vanish silently from rich-text imports.
 
@@ -19589,11 +19614,11 @@ So `lintLinks` is the **only authoring-time signal** for unsafe URLs in structur
 
 `@templatical/types` exports the editor's isomorphic URL policy. `SAFE_LINK_SCHEMES` is the frozen array `['http', 'https', 'mailto', 'tel', 'ftp', 'ftps', 'sms', 'xmpp', 'cid']`; `DANGEROUS_SCRIPT_SCHEMES` is the frozen array `['javascript', 'data', 'vbscript']`.
 
-| Export | Contract |
-|---|---|
-| `normalizeUrlForSchemeCheck(value: string): string` | Removes tab, LF and CR anywhere, then leading C0 controls and spaces and trailing whitespace before a scheme check. |
-| `extractUrlScheme(value: string): string \| null` | Returns a lower-case scheme, or `null` for a relative or fragment URL. |
-| `DATA_IMAGE_SRC_PATTERN` | Matches only `data:image/(png\|jpe?g\|gif\|webp\|svg+xml);` at the start of a value. |
+| Export                                                     | Contract                                                                                                                                                          |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `normalizeUrlForSchemeCheck(value: string): string`        | Removes tab, LF and CR anywhere, then leading C0 controls and spaces and trailing whitespace before a scheme check.                                               |
+| `extractUrlScheme(value: string): string \| null`          | Returns a lower-case scheme, or `null` for a relative or fragment URL.                                                                                            |
+| `DATA_IMAGE_SRC_PATTERN`                                   | Matches only `data:image/(png\|jpe?g\|gif\|webp\|svg+xml);` at the start of a value.                                                                              |
 | `isSafeHtmlUrl(value: string, attribute: string): boolean` | Allows relative and fragment URLs and the safe-link schemes. Image data is allowed only when `attribute` is `src`. It checks the scheme, not the full URL syntax. |
 
 ```ts
@@ -19621,29 +19646,28 @@ In the editor, the `useTemplateLint` composable lazy-imports `@templatical/quali
 
 ## Configuration
 
-`lintLinks` reads its config under `LintOptions.links`. Set `links: false` to disable the entire linter without enumerating rules.
+`lintLinks` reads its config under `LintOptions.link`. Set `link: false` to disable the entire linter without enumerating rules.
 
 ```ts
-interface LinksLintOptions {
-  rules?: Record<string, Severity>;
+interface LinkLintOptions {
   nonProductionHosts?: string[];
 }
 ```
 
-### `links.rules`
+### `rules`
 
 Per-rule severity override for link rules:
 
 ```ts
 lintLinks(content, {
-  links: { rules: { "link.localhost-or-staging": "error" } },
+  rules: { "link.localhost-or-staging": "error" },
 });
 ```
 
-### `links.nonProductionHosts`
+### `link.nonProductionHosts`
 
 | Default | `['localhost', '127.0.0.1', '0.0.0.0', '*.local', '*.staging.*', '*.dev.*']` |
-|---|---|
+| ------- | ---------------------------------------------------------------------------- |
 
 Glob-style patterns matched against the URL host. `*` matches any run of characters (including `.`) — so `*.staging.*` matches `app.staging.example.com` and `*.local` matches `acme.local` or `a.b.c.local`. Patterns are anchored, so `*.local` does NOT match `acme.local-tools`. Case-insensitive.
 
@@ -19651,7 +19675,7 @@ Pass an empty array to silence `link.localhost-or-staging` without disabling the
 
 ```ts
 lintLinks(content, {
-  links: { nonProductionHosts: [] },
+  link: { nonProductionHosts: [] },
 });
 ```
 
@@ -19659,10 +19683,10 @@ Or extend / replace with your own patterns:
 
 ```ts
 lintLinks(content, {
-  links: {
+  link: {
     nonProductionHosts: [
-      "*.preview.*",       // catch a vendor preview host
-      "*.internal.acme.io" // catch internal staging
+      "*.preview.*", // catch a vendor preview host
+      "*.internal.acme.io", // catch internal staging
     ],
   },
 });
@@ -19688,34 +19712,34 @@ The 6 rules `lintLinks` ships. Each rule lives in `packages/quality/src/links/ru
 
 ## Dangerous protocols
 
-| Rule | Default severity | Auto-fix | What it checks |
-|---|---|---|---|
-| `link.javascript-protocol` | error | — | Href starts with `javascript:` (or whitespace-padded / case-bypass variants like ` JaVaScRiPt:`). The editor drops these href values from live rich text and rendered custom-block canvas HTML through `sanitizeHtml`; the rich-text link dialog blocks insertion. Values from imported JSON, programmatic API calls, or structured fields (`button.url`, `image.linkUrl`, `menu.items[].url`, `social.icons[].url`) can remain in the template. This rule reports them at authoring time so the JSON can be corrected. |
+| Rule                       | Default severity | Auto-fix | What it checks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------------- | ---------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `link.javascript-protocol` | error            | —        | Href starts with `javascript:` (or whitespace-padded / case-bypass variants like ` JaVaScRiPt:`). The editor drops these href values from live rich text and rendered custom-block canvas HTML through `sanitizeHtml`; the rich-text link dialog blocks insertion. Values from imported JSON, programmatic API calls, or structured fields (`button.url`, `image.linkUrl`, `menu.items[].url`, `social.icons[].url`) can remain in the template. This rule reports them at authoring time so the JSON can be corrected. |
 
 ## Unsupported protocols
 
-| Rule | Default severity | Auto-fix | What it checks |
-|---|---|---|---|
-| `link.unsupported-protocol` | warning | — | Href uses an explicit protocol other than `http`, `https`, `mailto`, `tel`, or `sms`. Custom protocols (`ftp:`, `file:`, `data:`, app deep-links) typically don't work from email clients and indicate either a copy-paste mistake or an unsupported integration. Relative URLs and bare paths are ignored here — `link.relative-url` covers the path-shaped ones. `javascript:` is excluded — its own rule covers that. |
+| Rule                        | Default severity | Auto-fix | What it checks                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------------- | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `link.unsupported-protocol` | warning          | —        | Href uses an explicit protocol other than `http`, `https`, `mailto`, `tel`, or `sms`. Custom protocols (`ftp:`, `file:`, `data:`, app deep-links) typically don't work from email clients and indicate either a copy-paste mistake or an unsupported integration. Relative URLs and bare paths are ignored here — `link.relative-url` covers the path-shaped ones. `javascript:` is excluded — its own rule covers that. |
 
 ## Malformed URIs
 
-| Rule | Default severity | Auto-fix | What it checks |
-|---|---|---|---|
-| `link.malformed-mailto` | warning | — | `mailto:` href is empty, has no `@`, is missing the local or domain part, or the domain has no `.`. Query-string fragments (`?subject=…`, `?cc=…`, `?body=…`) are accepted. Multi-recipient `mailto:a@x.com,b@y.com` is accepted. Pragmatic — not a full RFC validator. |
-| `link.malformed-tel` | warning | — | `tel:` href contains characters outside `+`, digits, spaces, dashes, parentheses, and dots, or no digit at all (`tel:+`). Most clients silently fail on bad `tel:` URIs (e.g. `tel:CALL-NOW`). |
+| Rule                    | Default severity | Auto-fix | What it checks                                                                                                                                                                                                                                                          |
+| ----------------------- | ---------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `link.malformed-mailto` | warning          | —        | `mailto:` href is empty, has no `@`, is missing the local or domain part, or the domain has no `.`. Query-string fragments (`?subject=…`, `?cc=…`, `?body=…`) are accepted. Multi-recipient `mailto:a@x.com,b@y.com` is accepted. Pragmatic — not a full RFC validator. |
+| `link.malformed-tel`    | warning          | —        | `tel:` href contains characters outside `+`, digits, spaces, dashes, parentheses, and dots, or no digit at all (`tel:+`). Most clients silently fail on bad `tel:` URIs (e.g. `tel:CALL-NOW`).                                                                          |
 
 ## Environment leaks
 
-| Rule | Default severity | Auto-fix | What it checks |
-|---|---|---|---|
-| `link.localhost-or-staging` | warning | — | URL host matches the configured non-production host list. Default list catches `localhost`, `127.0.0.1`, `0.0.0.0`, `*.local`, `*.staging.*`, `*.dev.*`. Configurable via `LintOptions.links.nonProductionHosts` — see the [overview](./) for default extension / replacement patterns. Only fires on `http(s)` and `ftp(s)` URLs; mailto/tel/sms are skipped. |
+| Rule                        | Default severity | Auto-fix | What it checks                                                                                                                                                                                                                                                                                                                                                |
+| --------------------------- | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `link.localhost-or-staging` | warning          | —        | URL host matches the configured non-production host list. Default list catches `localhost`, `127.0.0.1`, `0.0.0.0`, `*.local`, `*.staging.*`, `*.dev.*`. Configurable via `LintOptions.link.nonProductionHosts` — see the [overview](./) for default extension / replacement patterns. Only fires on `http(s)` and `ftp(s)` URLs; mailto/tel/sms are skipped. |
 
 ## Relative URLs
 
-| Rule | Default severity | Auto-fix | What it checks |
-|---|---|---|---|
-| `link.relative-url` | warning | — | Href starts with `/`, `./`, `../` or `?` — a root-relative, relative, query-only or protocol-relative (`//host`) URL. A sent email has no page address to resolve it against, so the link breaks in the inbox. Keyed on those prefixes only: the linter has no merge-tag syntax, so a URL that opens with a tag (<code v-pre>{{ unsubscribe_url }}</code>) is not flagged, and neither is a scheme-less host (`example.com/page`), a bare path (`page.html`) or an `#anchor`. The rich-text link dialog stores such a path as typed and upgrades `//host` to `https://host`. |
+| Rule                | Default severity | Auto-fix | What it checks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------- | ---------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `link.relative-url` | warning          | —        | Href starts with `/`, `./`, `../` or `?` — a root-relative, relative, query-only or protocol-relative (`//host`) URL. A sent email has no page address to resolve it against, so the link breaks in the inbox. Keyed on those prefixes only: the linter has no merge-tag syntax, so a URL that opens with a tag (<code v-pre>{{ unsubscribe_url }}</code>) is not flagged, and neither is a scheme-less host (`example.com/page`), a bare path (`page.html`) or an `#anchor`. The rich-text link dialog stores such a path as typed and upgrades `//host` to `https://host`. |
 
 ## Auto-fixes
 
@@ -19727,125 +19751,100 @@ Each link rule is destructive (strip href / change protocol) and the right answe
 
 Source: https://docs.templatical.com/quality/options
 
-`lintTemplate`, `lintAccessibility`, `lintStructure`, `lintLinks`, `lintDeliverability`, `lintCompatibility`, and `lintLocalization` all accept the same `LintOptions` shape. Every field is optional.
+`lintTemplate(content, options?)` and every per-category `lint*` function accept the same `LintOptions`. Rule overrides belong in one top-level `rules` map, keyed by complete rule ID.
 
 ```ts
 interface LintOptions {
   disabled?: boolean;
-  locale?: string;
+  messageLocale?: string;
   contentLocale?: string;
   customBlocks?: CustomBlockDefinition[];
   mergeTagSyntax?: SyntaxPresetName | SyntaxPreset;
-  accessibility?: false | AccessibilityLintOptions;
+  rules?: Partial<Record<RuleId, Severity>>;
+  a11y?: false | A11yLintOptions;
   structure?: false | StructureLintOptions;
-  links?: false | LinksLintOptions;
+  link?: false | LinkLintOptions;
   deliverability?: false | DeliverabilityLintOptions;
-  compatibility?: false | CompatibilityLintOptions;
+  compat?: false | CompatLintOptions;
   localization?: false | LocalizationLintOptions;
 }
 
-interface LocalizationLintOptions {
-  rules?: RuleOverrides;
-}
-
-interface AccessibilityLintOptions {
-  rules?: Record<string, Severity>;
-  thresholds?: Partial<LintThresholds>;
-}
-
-interface StructureLintOptions {
-  rules?: Record<string, Severity>;
-}
-
-interface LinksLintOptions {
-  rules?: Record<string, Severity>;
-  nonProductionHosts?: string[];
-}
-
-interface CompatibilityLintOptions {
-  rules?: RuleOverrides;
-  thresholds?: Partial<CompatibilityThresholds>;
-}
-
-interface CompatibilityThresholds {
-  maxHtmlBytes: number;
-}
-
-interface DeliverabilityThresholds {
-  minTextLength: number;
-}
-
-interface DeliverabilityLintOptions {
-  rules?: RuleOverrides;
-  thresholds?: Partial<DeliverabilityThresholds>;
-  shortenerHosts?: string[];
-}
-
 type Severity = "error" | "warning" | "info" | "off";
-type RuleOverrides = Record<string, Severity>;
+type LintCategory =
+  "a11y" | "structure" | "link" | "deliverability" | "compat" | "localization";
 ```
 
-The same object also gates the editor's `init({ lint })` config — every option here applies to every linter via the shared `useTemplateLint` composable.
+`RuleId` is the exported union of all shipped rule IDs. `LintIssue.category` is required and equals the prefix of `LintIssue.ruleId`. A runtime override for an unknown ID is ignored and logs one warning per unknown ID per process.
 
-Severity overrides and tool-specific knobs (`thresholds`, `nonProductionHosts`, `shortenerHosts`) are namespaced under their owning linter, so each linter only sees the config that's relevant to it.
+## `rules`
 
-## `disabled`
-
-| Default | `false` |
-|---|---|
-
-When `true`:
-
-- The editor **does not lazy-import** `@templatical/quality` — its chunk never downloads.
-- The Issues sidebar tab is **not registered**.
-- The inline canvas badges produce **no DOM**.
-
-Use this when a tenant has explicitly opted out, or to keep the default editor bundle minimal. There's no soft-disable — `disabled: true` is a complete, irreversible-per-instance shut-off.
-
-::: tip Disabling every linter individually has the same effect
-The editor treats `{ accessibility: false, structure: false, links: false, deliverability: false, compatibility: false, localization: false }` as equivalent to `{ disabled: true }`: no chunk download, no sidebar tab, no canvas badges. So you don't need the global flag if every linter is already off.
-:::
-
-## `locale`
-
-| Default (headless) | `'en'` |
-|---|---|
-| Editor | always matches `init({ locale })` |
-
-Drives the message templates the linter returns (one file per locale per linter) and is accepted by the locale-aware accessibility rules (`a11y.link-vague-text`, `a11y.button-vague-label`, `a11y.img-linked-no-context`). Falls back to `en` when the locale (or its base language) isn't bundled.
+The map applies to `lintTemplate` and each per-category function. Set a severity to `"off"` to suppress that rule. A category set to `false` disables all its rules.
 
 ```ts
-// Headless — set explicitly
-lintAccessibility(content, { locale: "de" });
-lintStructure(content, { locale: "de" });
-lintLinks(content, { locale: "de" });
-lintDeliverability(content, { locale: "de" });
-lintCompatibility(content, { locale: "de" });
-lintLocalization(content, { contentLocale: "de", locale: "de" });
+import { lintTemplate } from "@templatical/quality";
+import { createDefaultTemplateContent } from "@templatical/types";
 
-// Editor — linter automatically follows the editor locale
-init({ locale: "de" });
+const content = createDefaultTemplateContent();
+const issues = lintTemplate(content, {
+  rules: {
+    "a11y.img-missing-alt": "warning",
+    "structure.empty-column": "info",
+    "link.localhost-or-staging": "error",
+    "deliverability.low-text": "off",
+    "compat.css-display-flex": "off",
+    "localization.untranslated": "warning",
+  },
+});
 ```
 
-::: warning Editor mode ignores `lint.locale`
-In editor mode the linter locale is **forced** to the editor's `locale` from `init({ locale })`. Setting `lint.locale` has no effect — it's overwritten on the way through.
+The rule catalogs list default severities. [Severity and fixes](./severity-and-fixes) explains the issue and fix contract.
 
-Headless callers (`lintTemplate(...)` or `lintAccessibility(...)` / `lintStructure(...)` / `lintLinks(...)` / `lintDeliverability(...)` / `lintCompatibility(...)` / `lintLocalization(...)` directly) keep full control.
-:::
+## `messageLocale` and `contentLocale`
 
-::: tip Vague-text dictionaries are cross-locale
-The dictionary is a union of every registered locale, so a German-locale email with an English `Click here` button still flags `a11y.link-vague-text` / `a11y.button-vague-label`, and a German `Jetzt kaufen` alt on an English-locale linked image still satisfies `a11y.img-linked-no-context`'s action-hint check. The `locale` option doesn't gate matching — it only drives message text.
-:::
+`messageLocale` selects diagnostic language and defaults to `"en"`; unbundled languages fall back to English. `contentLocale` selects the content language projected by `lintTemplate` and defaults to `content.settings.locale`. The editor sets both itself: its UI `locale` supplies `messageLocale`, and the active template language supplies `contentLocale`. Host applications cannot pass these fields through `init({ lint })`.
 
-## `contentLocale`
+```ts
+import { lintTemplate } from "@templatical/quality";
+import { createDefaultTemplateContent } from "@templatical/types";
 
-Selects the template language version linted by `lintTemplate`, defaulting to `content.settings.locale`. `locale` still selects message language. In the editor, `contentLocale` follows the active template language and `locale` follows the UI. Vague-text dictionaries remain a union across languages; `contentLocale` does not change them. An unknown content locale throws `SdkError` with code `unknown_locale`.
+const content = createDefaultTemplateContent();
+content.settings.locales = ["de"];
+lintTemplate(content, { messageLocale: "en", contentLocale: "de" });
+```
 
-`customBlocks?: CustomBlockDefinition[]` identifies custom `text` and `textarea` fields for localization checks (omitted: no custom text discovery). `mergeTagSyntax?: SyntaxPresetName | SyntaxPreset` selects merge-tag syntax for those checks; it defaults to Liquid.
+Vague-text dictionaries contain phrases from every registered language; `messageLocale` does not limit matching. An unknown content language throws `SdkError` with code `unknown_locale`. `customBlocks` supplies definitions for localization text discovery, and `mergeTagSyntax` selects the syntax for merge-tag comparisons (default: Liquid). The editor supplies both.
+
+## Categories and thresholds
+
+| Key              | Options type                | Extra fields                                                                  | Default                           |
+| ---------------- | --------------------------- | ----------------------------------------------------------------------------- | --------------------------------- |
+| `a11y`           | `A11yLintOptions`           | `thresholds?: Partial<LintThresholds>`                                        | enabled                           |
+| `structure`      | `StructureLintOptions`      | none                                                                          | enabled                           |
+| `link`           | `LinkLintOptions`           | `nonProductionHosts?: string[]`                                               | enabled                           |
+| `deliverability` | `DeliverabilityLintOptions` | `thresholds?: Partial<DeliverabilityThresholds>`; `shortenerHosts?: string[]` | enabled                           |
+| `compat`         | `CompatLintOptions`         | `thresholds?: Partial<CompatibilityThresholds>`                               | enabled                           |
+| `localization`   | `LocalizationLintOptions`   | none                                                                          | enabled for non-default languages |
+
+Every category accepts `false` to disable it. `a11y.thresholds` defaults are `altMaxLength: 125`, `minFontSize: 14`, `allCapsMinLength: 20`, and `minTouchTargetPx: 44`. `deliverability.thresholds.minTextLength` defaults to `200`. `compat.thresholds.maxHtmlBytes` defaults to `92_160` bytes for `lintCompiledHtml`. Partial thresholds preserve the other defaults.
+
+`link.nonProductionHosts` replaces the default host patterns. `*` matches any run of characters, including dots; patterns are anchored and case-insensitive. `deliverability.shortenerHosts` replaces `DEFAULT_SHORTENER_HOSTS`; spread that constant to extend it.
+
+```ts
+import { lintTemplate } from "@templatical/quality";
+import { createDefaultTemplateContent } from "@templatical/types";
+
+const content = createDefaultTemplateContent();
+lintTemplate(content, {
+  a11y: { thresholds: { minFontSize: 16 } },
+  link: { nonProductionHosts: ["*.preview.*"] },
+  deliverability: { thresholds: { minTextLength: 250 } },
+  compat: { thresholds: { maxHtmlBytes: 92_160 } },
+});
+```
 
 ## `localization`
 
-Enabled by default for non-default versions. Set `localization: false` to suppress these checks, or use `localization.rules` with full rule ids to override severity (`"error"`, `"warning"`, `"info"`, `"off"`). `lintLocalization(content, options?)` is exported for targeted checks. `LOCALIZATION_RULES` moved to `@templatical/quality/internal`, not covered by semver. Prefer `lintTemplate` to lint the projection and all categories.
+Enabled by default for non-default language versions. Set `localization: false` to suppress these checks, or override a rule's severity in the top-level `rules` map. `lintLocalization(content, options?)` is exported for targeted checks; prefer `lintTemplate`, which lints the projection and every category.
 
 | Rule | Default | Meaning |
 | --- | --- | --- |
@@ -19855,183 +19854,13 @@ Enabled by default for non-default versions. Set `localization: false` to suppre
 
 Hidden blocks and their descendants are excluded. The default language produces no localization findings. See [Missing values](/guide/localized-templates#missing-values), [Out-of-date values](/guide/localized-templates#out-of-date-values) and [Merge tags](/guide/localized-templates#merge-tags). The CLI's `validate --locale` treats a merge-tag mismatch as blocking even at warning severity.
 
-## `accessibility`
+## Disabling lint
 
-| Default | `{}` (linter enabled, defaults for every knob) |
-|---|---|
+Headless callers can set `disabled: true` for a fast empty result. In the editor, pass `init({ container, lint: false })`: the quality package is not imported, and the Issues tab and inline badges do not render. `EditorLintOptions` omits `disabled`, `messageLocale`, `contentLocale`, `customBlocks`, and `mergeTagSyntax`. Setting every category to `false` also skips the quality import.
 
-Configuration for `lintAccessibility`. Set to `false` to disable the entire accessibility linter without enumerating its rules.
+## Check it
 
-```ts
-// Turn off the whole accessibility linter
-lintAccessibility(content, { accessibility: false });
-```
-
-### `accessibility.rules`
-
-| Default | `{}` |
-|---|---|
-
-Per-rule severity override for accessibility rules. Set a rule to `'off'` to disable it entirely. Set to a different severity to bend the default classification:
-
-```ts
-lintAccessibility(content, {
-  accessibility: {
-    rules: {
-      "a11y.img-missing-alt": "warning",   // soften
-      "a11y.text-all-caps": "off",         // disable
-      "a11y.missing-preheader": "warning", // promote info → warning
-    },
-  },
-});
-```
-
-Override keys use the full prefixed rule ID (`a11y.*`) — the same ID that appears on `LintIssue.ruleId`, so a value copied from an emitted issue pastes straight in. See the [accessibility rule catalog](./accessibility/rule-catalog) for default severities.
-
-### `accessibility.thresholds`
-
-| Default | See below |
-|---|---|
-
-Numeric knobs that some accessibility rules consult.
-
-| Threshold | Default | Used by |
-|---|---|---|
-| `altMaxLength` | `125` | `a11y.img-alt-too-long` |
-| `minFontSize` | `14` | `a11y.text-too-small` |
-| `allCapsMinLength` | `20` | `a11y.text-all-caps` |
-| `minTouchTargetPx` | `44` | `a11y.button-touch-target` |
-
-Override one without losing the others — partial merging is built in:
-
-```ts
-lintAccessibility(content, {
-  accessibility: { thresholds: { minFontSize: 16 } },
-});
-```
-
-The `DEFAULT_A11Y_THRESHOLDS` constant is also exported if you need to reference the baseline programmatically.
-
-## `structure`
-
-| Default | `{}` |
-|---|---|
-
-Configuration for `lintStructure`. Set to `false` to disable the entire structure linter.
-
-```ts
-lintStructure(content, { structure: false });
-```
-
-### `structure.rules`
-
-Per-rule severity override for structure rules:
-
-```ts
-lintStructure(content, {
-  structure: {
-    rules: {
-      "structure.empty-column": "info",    // demote warning → info
-    },
-  },
-});
-```
-
-Keys use the `structure.*` prefix. See the [structure rule catalog](./structure/rule-catalog) for default severities.
-
-## `links`
-
-| Default | `{}` |
-|---|---|
-
-Configuration for `lintLinks`. Set to `false` to disable the entire links linter.
-
-```ts
-lintLinks(content, { links: false });
-```
-
-### `links.rules`
-
-Per-rule severity override for link rules:
-
-```ts
-lintLinks(content, {
-  links: {
-    rules: {
-      "link.localhost-or-staging": "error", // promote to error before send
-    },
-  },
-});
-```
-
-Keys use the `link.*` prefix. See the [links rule catalog](./links/rule-catalog) for default severities.
-
-### `links.nonProductionHosts`
-
-| Default | `['localhost', '127.0.0.1', '0.0.0.0', '*.local', '*.staging.*', '*.dev.*']` |
-|---|---|
-
-Glob-style patterns matched against the URL host. `*` matches any run of characters (including `.`) — so `*.staging.*` matches `app.staging.example.com` and `*.local` matches `acme.local` or `a.b.c.local`. Patterns are anchored, so `*.local` does NOT match `acme.local-tools`. Case-insensitive.
-
-```ts
-lintLinks(content, {
-  links: { nonProductionHosts: ["*.preview.*"] },
-});
-
-// Or silence the rule without disabling it:
-lintLinks(content, { links: { nonProductionHosts: [] } });
-```
-
-`DEFAULT_NON_PRODUCTION_HOSTS` is exported as the baseline. See the [links overview](./links/) for more.
-
-## `deliverability`
-
-| Default | `{}` |
-|---|---|
-
-Configuration for `lintDeliverability`. Set `deliverability: false` to disable this category.
-
-```ts
-lintDeliverability(content, { deliverability: false, compatibility: false });
-```
-
-### `deliverability.rules`
-
-Keys are full `deliverability.*` rule IDs. `"off"` disables one rule; other severities override its default. See the [deliverability rule catalog](./deliverability/rule-catalog).
-
-```ts
-lintDeliverability(content, {
-  deliverability: { rules: { "deliverability.low-text": "off" } },
-});
-```
-
-### `deliverability.thresholds.minTextLength`
-
-Default `200` visible characters. `deliverability.low-text` fires below this threshold when an image-producing block exists. A partial override preserves other defaults:
-
-```ts
-lintDeliverability(content, {
-  deliverability: { thresholds: { minTextLength: 250 } },
-});
-```
-
-`DEFAULT_DELIVERABILITY_THRESHOLDS` exports the baseline.
-
-### `deliverability.shortenerHosts`
-
-Replaces `DEFAULT_SHORTENER_HOSTS`. Spread the default to extend it:
-
-```ts
-import { DEFAULT_SHORTENER_HOSTS, lintDeliverability } from "@templatical/quality";
-
-const issues = lintDeliverability(content, {
-  deliverability: { shortenerHosts: [...DEFAULT_SHORTENER_HOSTS, "go.example.com"] },
-});
-```
-
-## `compatibility`
-
-Enabled by default. Set `compatibility: false` to disable client compatibility checks. Full `compat.*` rule IDs in `compatibility.rules` accept severity overrides, including `"off"`. `compatibility.thresholds.maxHtmlBytes` defaults to `92_160` bytes (90 KiB) for `lintCompiledHtml`; it does not affect pass-through scanning. See the [compatibility catalog](./compatibility/rule-catalog).
+Run `pnpm --filter @templatical/quality run test` to check rule overrides and category assignments. In an editor instance with `lint: false`, verify that the Issues tab and inline badges are absent.
 
 ---
 
@@ -20045,22 +19874,22 @@ Every linter shares the same severity model and patch shape, so this page covers
 
 Every rule emits a `LintIssue` with one of four severities:
 
-| Severity | Meaning | UI |
-|---|---|---|
-| `error` | Hard failure. Recipient may be excluded, or the template is structurally corrupt. | Red dot on canvas, "Errors" group in the Issues panel. |
-| `warning` | Likely problem — fix unless you know better. | Yellow dot, "Warnings" group. |
-| `info` | Recommendation; not a defect. | No canvas badge, "Info" group. |
-| `off` | Override — disables the rule entirely. | Nothing. |
+| Severity  | Meaning                                                                           | UI                                                     |
+| --------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `error`   | Hard failure. Recipient may be excluded, or the template is structurally corrupt. | Red dot on canvas, "Errors" group in the Issues panel. |
+| `warning` | Likely problem — fix unless you know better.                                      | Yellow dot, "Warnings" group.                          |
+| `info`    | Recommendation; not a defect.                                                     | No canvas badge, "Info" group.                         |
+| `off`     | Override — disables the rule entirely.                                            | Nothing.                                               |
 
-Severity is configurable per rule via the linter's own `rules` map — `accessibility.rules`, `structure.rules`, `links.rules`, `deliverability.rules`, `compatibility.rules`. Each rule's documented default is just the baseline.
+Severity is configurable per rule via the top-level `LintOptions.rules` map. Each rule's documented default is just the baseline.
 
 ```ts
 lintAccessibility(content, {
-  accessibility: { rules: { "a11y.text-all-caps": "off" } },
+  rules: { "a11y.text-all-caps": "off" },
 });
 ```
 
-Every emitted issue has a required `message` (problem), `suggestion` (one action) and absolute `reference` URL. Compatibility findings can also carry affected `clients` and a short `excerpt`; `fix` remains optional. The editor displays the suggestion and a Learn more link.
+Every emitted issue has a required `category` and `message` (problem), `suggestion` (one action) and absolute `reference` URL. Compatibility findings can also carry affected `clients` and a short `excerpt`; `fix` remains optional. The editor displays the suggestion and a Learn more link.
 
 ## Auto-fix
 
@@ -20085,11 +19914,7 @@ In the editor, `apply` runs through the existing `editor.updateBlock` / `editor.
 Headless callers can construct their own `LintPatchContext` and apply patches programmatically. `getBlock` returns the block as the linted language shows it now. The example lints and writes the default language. Its writer assigns into the stored blocks, which hold the default language, so don't reuse it for another language. To fix a non-default language, lint with `contentLocale`, then apply each fix through `useEditor` from `@templatical/core` after `editor.setActiveLocale(contentLocale)`. Pass `editor.updateBlock` and `editor.updateSettings` as the writers, which write that language's layer. `editor.removeBlock` removes the block from every language, so pass a `removeBlock` that does nothing there and apply removal fixes from a default-language lint, as the editor does. Have `getBlock` read `resolveLocale(editor.content.value, contentLocale)`. A fix replaces whole fields, so a lookup and a writer in different languages copy one language's text over the other's:
 
 ```ts
-import {
-  lintTemplate,
-  walkBlocks,
-  type LintIssue,
-} from "@templatical/quality";
+import { lintTemplate, walkBlocks, type LintIssue } from "@templatical/quality";
 import type { Block, TemplateContent } from "@templatical/types";
 
 function findBlock(content: TemplateContent, id: string): Block | undefined {
@@ -20197,7 +20022,7 @@ Structure-specific config lives under `LintOptions.structure`. Set `structure: f
 
 ```ts
 lintStructure(content, {
-  structure: { rules: { "structure.empty-column": "info" } },
+  rules: { "structure.empty-column": "info" },
 });
 ```
 

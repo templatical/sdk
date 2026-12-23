@@ -89,7 +89,7 @@ Der Editor zeigt eine Schaltfläche pro `ruleId`/`blockId`-Paar, unabhängig vom
 
 Bei Domain-Abweichungen wird nur der sichtbare Linktext in beschreibende Wörter umgeschrieben, nie das `href`. Bei zu wenig Text (`blockId: null`) wird Text im E-Mail-Inhalt aus vorhandenen Fakten ergänzt, nicht im Alt-Text oder Preheader. `a11y.missing-preheader` setzt über `updateSettings` einen `preheaderText` mit höchstens 100 Zeichen aus dem einleitenden Inhalt.
 
-**Mit KI beheben** und **Alt-Text schreiben** erscheinen nur, wenn `@templatical/quality` installiert und Lint eingeschaltet ist (`lint.disabled` ist nicht `true`). Zusätzlich müssen der jeweilige Provider-Aufruf und ein passender Befund verfügbar sowie ein Template geladen sein.
+**Mit KI beheben** und **Alt-Text schreiben** erscheinen nur, wenn `@templatical/quality` installiert und Lint eingeschaltet ist (`lint` nicht `false` ist). Zusätzlich müssen der jeweilige Provider-Aufruf und ein passender Befund verfügbar sowie ein Template geladen sein.
 
 `AiFixFinding` sendet nur `ruleId`, `message`, `suggestion`, `reference`, `blockId` und optional `excerpt`; `severity`, `clients` und die lokale `fix`-Funktion bleiben im Editor. `ruleId` hat 1–200 UTF-16-Einheiten; `blockId` ist `null` oder höchstens 200 Einheiten lang. `message`, `suggestion` und `excerpt` sind auf je 1.000 Codepoints begrenzt; `reference` ist eine `http:`- oder `https:`-URL mit höchstens 2.048 UTF-16-Einheiten. Der Server verwirft ungültige Werte mit Status 422 und kürzt nichts.
 

@@ -148,7 +148,7 @@ describe("merge-tag mismatch badges", () => {
       }));
       const { wrapper, editor } = await openLanguages({
         content: contentWithTags(),
-        lint: { disabled: true },
+        lint: false,
         ...(provider ? { translation: { translate } } : {}),
       });
       editor.setActiveLocale("de");
