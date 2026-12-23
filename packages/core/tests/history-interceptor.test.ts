@@ -50,10 +50,10 @@ describe("useHistoryInterceptor", () => {
     const block = { id: "b1", type: "title" } as Parameters<
       typeof editor.addBlock
     >[0];
-    editor.addBlock(block, "section-1", 0, 2);
+    editor.addBlock(block, { parent: { sectionId: "section-1", column: 0 }, index: 2 });
 
     expect(history.record).toHaveBeenCalledOnce();
-    expect(originalAddBlock).toHaveBeenCalledWith(block, "section-1", 0, 2);
+    expect(originalAddBlock).toHaveBeenCalledWith(block, { parent: { sectionId: "section-1", column: 0 }, index: 2 });
     expect(callOrder).toEqual(["record", "addBlock"]);
   });
 
@@ -73,15 +73,10 @@ describe("useHistoryInterceptor", () => {
     const originalMoveBlock = editor.moveBlock;
     useHistoryInterceptor(editor, history);
 
-    editor.moveBlock("block-1", 3, "section-2", 1);
+    editor.moveBlock("block-1", { parent: { sectionId: "section-2", column: 1 }, index: 3 });
 
     expect(history.record).toHaveBeenCalledOnce();
-    expect(originalMoveBlock).toHaveBeenCalledWith(
-      "block-1",
-      3,
-      "section-2",
-      1,
-    );
+    expect(originalMoveBlock).toHaveBeenCalledWith("block-1", { parent: { sectionId: "section-2", column: 1 }, index: 3 });
   });
 
   it("calls history.recordDebounced() for editor.updateBlock()", () => {
@@ -171,7 +166,7 @@ describe("useHistoryInterceptor", () => {
       const recordSpy = vi.spyOn(history, "record");
       useHistoryInterceptor(editor, history);
 
-      editor.moveBlock(lockedId, 1);
+      editor.moveBlock(lockedId, { index: 1 });
 
       expect(recordSpy).not.toHaveBeenCalled();
       expect(history.canUndo.value).toBe(false);
@@ -190,7 +185,7 @@ describe("useHistoryInterceptor", () => {
       const recordSpy = vi.spyOn(history, "record");
       useHistoryInterceptor(editor, history);
 
-      editor.addBlock(createParagraphBlock(), lockedSection.id, 0);
+      editor.addBlock(createParagraphBlock(), { parent: { sectionId: lockedSection.id, column: 0 } });
 
       expect(recordSpy).not.toHaveBeenCalled();
       expect(history.canUndo.value).toBe(false);
@@ -213,14 +208,14 @@ describe("useHistoryInterceptor", () => {
     const block = { id: "b1", type: "image" } as Parameters<
       typeof editor.addBlock
     >[0];
-    editor.addBlock(block, "s1", 0, 5);
-    expect(originals.addBlock).toHaveBeenCalledWith(block, "s1", 0, 5);
+    editor.addBlock(block, { parent: { sectionId: "s1", column: 0 }, index: 5 });
+    expect(originals.addBlock).toHaveBeenCalledWith(block, { parent: { sectionId: "s1", column: 0 }, index: 5 });
 
     editor.removeBlock("b2");
     expect(originals.removeBlock).toHaveBeenCalledWith("b2");
 
-    editor.moveBlock("b3", 2, "s2", 1);
-    expect(originals.moveBlock).toHaveBeenCalledWith("b3", 2, "s2", 1);
+    editor.moveBlock("b3", { parent: { sectionId: "s2", column: 1 }, index: 2 });
+    expect(originals.moveBlock).toHaveBeenCalledWith("b3", { parent: { sectionId: "s2", column: 1 }, index: 2 });
 
     editor.updateBlock("b4", { content: "x" } as Parameters<
       typeof editor.updateBlock
@@ -240,13 +235,13 @@ function unregisteredAdapter(seed: TemplateContent, locked: Set<string>) {
   const activeLocale = ref<string | null>(null);
   function findBlockLocation(id: string) {
     const index = content.value.blocks.findIndex((block) => block.id === id);
-    if (index !== -1) return { index };
+    if (index !== -1) return { parent: null, index };
     for (const section of content.value.blocks)
       if (section.type === "section") {
         for (const [columnIndex, column] of section.children.entries()) {
           const index = column.findIndex((block) => block.id === id);
           if (index !== -1)
-            return { index, targetSectionId: section.id, columnIndex };
+            return { index, parent: { sectionId: section.id, column: columnIndex } };
         }
       }
     return null;
@@ -276,13 +271,13 @@ function unregisteredAdapter(seed: TemplateContent, locked: Set<string>) {
       content.value = value;
     },
     isBlockLocked: (id: string) => locked.has(id),
-    addBlock: (block: Block, sectionId?: string, columnIndex?: number) => {
-      list(sectionId, columnIndex).push(block);
+    addBlock: (block: Block, options?: { parent?: { sectionId: string; column: number } }) => {
+      list(options?.parent?.sectionId, options?.parent?.column).push(block);
     },
     removeBlock: (id: string) => {
       const location = findBlockLocation(id);
       if (location)
-        list(location.targetSectionId, location.columnIndex).splice(
+        list(location.parent?.sectionId, location.parent?.column).splice(
           location.index,
           1,
         );
@@ -370,7 +365,7 @@ describe("ref-backed history adapters", () => {
               { type: "section" }
             >
           ).children[0];
-        expect(() => adapter.addBlock(child, "section", 0)).not.toThrow();
+        expect(() => adapter.addBlock(child, { parent: { sectionId: "section", column: 0 } })).not.toThrow();
         expect(children().map((block) => block.id)).toEqual(["inserted"]);
         history.undo();
         expect(children()).toEqual([]);
@@ -394,11 +389,7 @@ describe("ref-backed history adapters", () => {
         const record = vi.spyOn(history, "record");
         adapter.removeBlock("inserted");
         expect(() =>
-          adapter.addBlock(
-            createParagraphBlock({ id: "refused" }),
-            "section",
-            0,
-          ),
+          adapter.addBlock(createParagraphBlock({ id: "refused" }), { parent: { sectionId: "section", column: 0 } }),
         ).not.toThrow();
         expect(adapter.content.value).toEqual(before);
         expect(record).not.toHaveBeenCalled();

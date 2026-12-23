@@ -219,7 +219,7 @@ describe("useCollaborationFeature — people and notices", () => {
   ): CollaborationMember {
     return {
       sessionId,
-      userId,
+      id: userId,
       name,
       type: userId === null ? "guest" : "user",
       color: "#3b82f6",

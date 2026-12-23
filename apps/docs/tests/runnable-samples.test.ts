@@ -386,9 +386,9 @@ describe("the collaboration client sample", () => {
     events.emit("unlock", { blockId: "b1", sessionId: "s2", locale: "de" });
     events.emit("members", [{ sessionId: "s2" }]);
     expect(given.onBatch).toHaveBeenCalledWith({ revision: 5 });
-    expect(given.onResync).toHaveBeenCalledWith(6, { type: "mcp" });
+    expect(given.onResync).toHaveBeenCalledWith({ revision: 6, actor: { type: "mcp" } });
     expect(given.onLock).toHaveBeenCalledWith({ blockId: "b1" });
-    expect(given.onUnlock).toHaveBeenCalledWith("b1", "s2", "de");
+    expect(given.onUnlock).toHaveBeenCalledWith({ blockId: "b1", sessionId: "s2", locale: "de" });
     expect(given.onMembers).toHaveBeenCalledWith([{ sessionId: "s2" }]);
     events.readyState = 0;
     events.onerror!();
@@ -750,11 +750,11 @@ describe("the collaboration client sample", () => {
     };
     await collaboration.submit("tpl_123", batch);
     await collaboration.operationsAfter("tpl_123", 4);
-    await collaboration.acquireLock("tpl_123", "b1", "de");
-    await collaboration.acquireLock("tpl_123", "b1");
-    await collaboration.renewLock("tpl_123", "b1", "de");
-    await collaboration.renewLock("tpl_123", "b1");
-    await collaboration.releaseLock("tpl_123", "b1", "de");
+    await collaboration.acquireLock({ templateId: "tpl_123", blockId: "b1", locale: "de" });
+    await collaboration.acquireLock({ templateId: "tpl_123", blockId: "b1" });
+    await collaboration.renewLock({ templateId: "tpl_123", blockId: "b1", locale: "de" });
+    await collaboration.renewLock({ templateId: "tpl_123", blockId: "b1" });
+    await collaboration.releaseLock({ templateId: "tpl_123", blockId: "b1", locale: "de" });
     expect(
       requests.map(({ url, options }) => [
         options.method ?? "GET",
@@ -825,7 +825,7 @@ describe("the collaboration client sample", () => {
         : { status: 502, body: {} },
     );
     await expect(
-      collaboration.acquireLock("tpl_123", "b1", null),
+      collaboration.acquireLock({ templateId: "tpl_123", blockId: "b1", locale: null }),
     ).rejects.toMatchObject({
       message: "Held",
       statusCode: 409,

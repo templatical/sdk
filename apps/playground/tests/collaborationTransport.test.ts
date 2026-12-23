@@ -3,6 +3,10 @@ import type {
   CollaborationHandlers,
   TemplateContent,
 } from "@templatical/types";
+import {
+  createDefaultTemplateContent,
+  CURRENT_SCHEMA_VERSION,
+} from "@templatical/types";
 import { createSharedCollaboration } from "../src/host/collaboration/client";
 
 afterEach(() => {
@@ -75,17 +79,43 @@ it("carries locale locks through the client, worker and server, including unlock
     { sessionId: "b", signal: new AbortController().signal },
     observer,
   );
-  expect((await a.collaboration.acquireLock!("tpl", "t1", "de")).locale).toBe(
-    "de",
-  );
-  expect((await b.collaboration.acquireLock!("tpl", "t1", "fr")).locale).toBe(
-    "fr",
-  );
-  expect((await a.collaboration.renewLock!("tpl", "t1", "de")).locale).toBe(
-    "de",
-  );
-  await a.collaboration.releaseLock!("tpl", "t1", "de");
-  expect(observer.onUnlock).toHaveBeenCalledWith("t1", "a", "de");
+  expect(
+    (
+      await a.collaboration.acquireLock!({
+        templateId: "tpl",
+        blockId: "t1",
+        locale: "de",
+      })
+    ).locale,
+  ).toBe("de");
+  expect(
+    (
+      await b.collaboration.acquireLock!({
+        templateId: "tpl",
+        blockId: "t1",
+        locale: "fr",
+      })
+    ).locale,
+  ).toBe("fr");
+  expect(
+    (
+      await a.collaboration.renewLock!({
+        templateId: "tpl",
+        blockId: "t1",
+        locale: "de",
+      })
+    ).locale,
+  ).toBe("de");
+  await a.collaboration.releaseLock!({
+    templateId: "tpl",
+    blockId: "t1",
+    locale: "de",
+  });
+  expect(observer.onUnlock).toHaveBeenCalledWith({
+    blockId: "t1",
+    sessionId: "a",
+    locale: "de",
+  });
   expect(
     (await b.templates.load("tpl")).locks?.map((lock) => lock.locale),
   ).toEqual(["fr"]);
@@ -145,6 +175,50 @@ function spyHandlers() {
   } satisfies CollaborationHandlers;
 }
 
+it("sends object resync events and exposes a guest's null member id", async () => {
+  await connectWorker();
+  const seed = () => createDefaultTemplateContent();
+  const a = createSharedCollaboration({
+    user: { id: "ada", name: "Ada" },
+    seed,
+  });
+  const b = createSharedCollaboration({
+    user: { id: "grace", name: "Grace" },
+    seed,
+  });
+  const guest = createSharedCollaboration({ user: null, seed });
+  await a.templates.load("resync");
+  const signal = new AbortController().signal;
+  await a.collaboration.join(
+    "resync",
+    { sessionId: "a", signal },
+    spyHandlers(),
+  );
+  const observer = spyHandlers();
+  await b.collaboration.join("resync", { sessionId: "b", signal }, observer);
+  const joinedGuest = await guest.collaboration.join(
+    "resync",
+    { sessionId: "guest", signal },
+    spyHandlers(),
+  );
+  expect(
+    joinedGuest.members.find((member) => member.sessionId === "guest"),
+  ).toMatchObject({ id: null, type: "guest" });
+
+  await a.collaboration.submit("resync", {
+    batchId: "replace-1",
+    baseRevision: 0,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    origin: "edit",
+    ops: [{ op: "setContent", content: seed() }],
+  });
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+  expect(observer.onResync).toHaveBeenCalledWith({
+    revision: 1,
+    actor: { type: "user", id: "ada", name: "Ada", sessionId: "a" },
+  });
+});
+
 it("joins again after the server let a silent tab's session lapse, and receives broadcasts", async () => {
   vi.useFakeTimers();
   await connectWorker();
@@ -175,10 +249,10 @@ it("joins again after the server let a silent tab's session lapse, and receives 
   vi.setSystemTime(Date.now() + MEMBER_TTL_MS + 1);
   await vi.advanceTimersByTimeAsync(5_000);
 
-  expect(handlersA.onResync).toHaveBeenCalledWith(0);
+  expect(handlersA.onResync).toHaveBeenCalledWith({ revision: 0 });
   expect(handlersA.onMembers).toHaveBeenCalled();
 
-  await b.collaboration.acquireLock!("lapse", "t1");
+  await b.collaboration.acquireLock!({ templateId: "lapse", blockId: "t1" });
   await vi.advanceTimersByTimeAsync(0);
   expect(handlersA.onLock).toHaveBeenCalledWith(
     expect.objectContaining({ blockId: "t1" }),

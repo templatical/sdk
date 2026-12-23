@@ -171,7 +171,7 @@ describe("useVersionHistoryFeature", () => {
       expect(feature.isPreviewing.value).toBe(true);
       expect(feature.previewingVersion.value?.id).toBe("ver-1");
       expect(autoSave.pause).toHaveBeenCalledOnce();
-      expect(editor.setContent).toHaveBeenCalledWith(content("v1"), false);
+      expect(editor.setContent).toHaveBeenCalledWith(content("v1"), { markDirty: false });
     });
 
     it("resolves through get when the entry carries no content", async () => {
@@ -180,7 +180,7 @@ describe("useVersionHistoryFeature", () => {
       await feature.navigate(version("ver-1"));
 
       expect(provider.get).toHaveBeenCalledWith("tpl-1", "ver-1");
-      expect(editor.setContent).toHaveBeenCalledWith(content("fetched"), false);
+      expect(editor.setContent).toHaveBeenCalledWith(content("fetched"), { markDirty: false });
     });
 
     it("leaves the user editing when the fetch fails", async () => {
@@ -268,7 +268,7 @@ describe("useVersionHistoryFeature", () => {
       // Deliberately not awaited: the swap must have happened by the time
       // `navigate` returns control, not on a later microtask.
       const pending = feature.navigate(second);
-      expect(editor.setContent).toHaveBeenCalledWith(content("v1"), false);
+      expect(editor.setContent).toHaveBeenCalledWith(content("v1"), { markDirty: false });
       expect(feature.previewingVersion.value?.id).toBe("ver-1");
       expect(provider.get).not.toHaveBeenCalled();
 
@@ -288,7 +288,7 @@ describe("useVersionHistoryFeature", () => {
       await pending;
 
       expect(provider.get).toHaveBeenCalledWith("tpl-1", "ver-1");
-      expect(editor.setContent).toHaveBeenCalledWith(content("fetched"), false);
+      expect(editor.setContent).toHaveBeenCalledWith(content("fetched"), { markDirty: false });
     });
 
     it("is synchronous on the second visit to a fetched version — the cache holds", async () => {
@@ -302,7 +302,7 @@ describe("useVersionHistoryFeature", () => {
       editor.setContent.mockClear();
 
       const pending = feature.navigate(bare);
-      expect(editor.setContent).toHaveBeenCalledWith(content("fetched"), false);
+      expect(editor.setContent).toHaveBeenCalledWith(content("fetched"), { markDirty: false });
       await pending;
 
       expect(provider.get).toHaveBeenCalledTimes(1);
@@ -317,7 +317,7 @@ describe("useVersionHistoryFeature", () => {
 
       expect(editor.setContent).toHaveBeenLastCalledWith(
         content("current"),
-        false,
+        { markDirty: false },
       );
     });
   });
@@ -332,7 +332,7 @@ describe("useVersionHistoryFeature", () => {
       expect(feature.isPreviewing.value).toBe(false);
       expect(editor.setContent).toHaveBeenLastCalledWith(
         content("current"),
-        false,
+        { markDirty: false },
       );
       expect(autoSave.resume).toHaveBeenCalledOnce();
     });
@@ -356,7 +356,7 @@ describe("useVersionHistoryFeature", () => {
       expect(provider.restore).toHaveBeenCalledWith("tpl-1", "ver-1");
       expect(editor.setContent).toHaveBeenLastCalledWith(
         content("restored"),
-        false,
+        { markDirty: false },
       );
       expect(history.clear).toHaveBeenCalledOnce();
       expect(conditionPreview.reset).toHaveBeenCalledOnce();
@@ -378,7 +378,7 @@ describe("useVersionHistoryFeature", () => {
 
       expect(editor.setContent).toHaveBeenLastCalledWith(
         content("current"),
-        false,
+        { markDirty: false },
       );
       expect(feature.isPreviewing.value).toBe(false);
       expect(autoSave.resume).toHaveBeenCalledOnce();
@@ -510,7 +510,7 @@ describe("useVersionHistoryFeature", () => {
       // banner again rather than silently showing the user's work under it.
       expect(ctx.editor.setContent).toHaveBeenLastCalledWith(
         content("v1"),
-        false,
+        { markDirty: false },
       );
     });
 
@@ -654,7 +654,7 @@ describe("useVersionHistoryFeature", () => {
       );
 
       expect(collaboration!.reportReplaceRefused).toHaveBeenCalledWith(holders);
-      expect(editor.setContent).toHaveBeenLastCalledWith(content("current"), false);
+      expect(editor.setContent).toHaveBeenLastCalledWith(content("current"), { markDirty: false });
       expect(collaboration!.resume).toHaveBeenCalledOnce();
     });
   });

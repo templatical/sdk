@@ -188,7 +188,7 @@ describe("useKeyboardReorder", () => {
       // Simulate cross-container move (e.g. via concurrent drag) — image
       // travels from section column 0 index 0 to top-level index 0. The
       // index happens to match the original.
-      editor.moveBlock(image.id, 0);
+      editor.moveBlock(image.id, { index: 0 });
 
       reorder.cancel();
 

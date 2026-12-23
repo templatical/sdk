@@ -1,5 +1,9 @@
 import { computed, provide, ref, watch, type ComputedRef, type Ref } from "vue";
-import { useSavedBlocks, type UseSavedBlocksReturn } from "@templatical/core";
+import {
+  useSavedBlocks,
+  type UseSavedBlocksReturn,
+  type UseEditorReturn,
+} from "@templatical/core";
 import type {
   Block,
   SavedBlock,
@@ -12,12 +16,7 @@ import type { EditorCapabilities } from "../types/editor-capabilities";
 /** Minimal slice of the editor this feature needs. */
 interface SavedBlocksEditor {
   content: { readonly value: { readonly blocks: readonly Block[] } };
-  addBlock: (
-    block: Block,
-    targetSectionId?: string,
-    columnIndex?: number,
-    index?: number,
-  ) => void;
+  addBlock: UseEditorReturn["addBlock"];
   /** Read reactively to cancel a pick session when preview mode turns on. */
   state: { previewMode: boolean };
 }
@@ -180,7 +179,7 @@ export function useSavedBlocksFeature(
       const cloned = cloneBlock(saved.content[i]);
       clonedIds.push(cloned.id);
       const position = insertIndex !== undefined ? insertIndex + i : undefined;
-      editor.addBlock(cloned, undefined, undefined, position);
+      editor.addBlock(cloned, { index: position });
     }
     // Closed before notifying, so a handler error that escapes through a
     // throwing `onError` cannot leave the browser open over a finished insert.

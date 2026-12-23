@@ -1,13 +1,12 @@
 /**
- * Where a palette insert should land, expressed as the trailing arguments of
- * `editor.addBlock(block, targetSectionId?, columnIndex?, index?)`.
+ * Where a palette insert should land, passed as the options argument of
+ * `editor.addBlock(block, options)`.
  *
- * An empty object means "append at the end" — every field absent, so spreading
- * it into `addBlock` passes `undefined` for all three and takes the push path.
+ * An empty object means "append at the top level" because `addBlock` defaults
+ * both `parent` and `index` when they are absent.
  */
 export interface InsertPosition {
-  targetSectionId?: string;
-  columnIndex?: number;
+  parent?: { sectionId: string; column: number };
   index?: number;
 }
 
@@ -19,8 +18,7 @@ export interface ResolveInsertPositionOptions {
   blockType: string;
   selectedBlockId: string | null;
   findBlockLocation: (blockId: string) => {
-    targetSectionId?: string;
-    columnIndex?: number;
+    parent: { sectionId: string; column: number } | null;
     index: number;
   } | null;
   isBlockLocked: (blockId: string) => boolean;
@@ -53,7 +51,7 @@ export function resolveInsertPosition(
   const selected = findBlockLocation(selectedBlockId);
   if (!selected) return {};
 
-  if (selected.targetSectionId === undefined) {
+  if (selected.parent === null) {
     return { index: selected.index + 1 };
   }
 
@@ -62,18 +60,14 @@ export function resolveInsertPosition(
     // nest outright. Land beside the section the selection sits in instead —
     // the nearest position that accepts a section at all. Sections never nest,
     // so the parent's own location is always top-level.
-    const parent = findBlockLocation(selected.targetSectionId);
-    if (!parent || parent.targetSectionId !== undefined) return {};
+    const parent = findBlockLocation(selected.parent.sectionId);
+    if (!parent || parent.parent !== null) return {};
     return { index: parent.index + 1 };
   }
 
   // `addBlock` bails when the target section is locked, so a locked parent
   // means the column is unavailable — append rather than lose the block.
-  if (isBlockLocked(selected.targetSectionId)) return {};
+  if (isBlockLocked(selected.parent.sectionId)) return {};
 
-  return {
-    targetSectionId: selected.targetSectionId,
-    columnIndex: selected.columnIndex,
-    index: selected.index + 1,
-  };
+  return { parent: selected.parent, index: selected.index + 1 };
 }

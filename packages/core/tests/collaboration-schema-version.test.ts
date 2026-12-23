@@ -44,7 +44,7 @@ describe("collaboration: a template migrated on load", () => {
     );
     const loadTemplate = vi.fn(async () => server.template());
     const client = await openClient(server, "ada", { provider, loadTemplate });
-    client.handlers().onResync(1);
+    client.handlers().onResync({ revision: 1 });
     await settle();
     expect(provider.operationsAfter).toHaveBeenCalledTimes(1);
 
@@ -87,7 +87,7 @@ describe("collaboration: a template migrated on load", () => {
     }));
     const loadTemplate = vi.fn(async () => server.template());
     const client = await openClient(server, "ada", { provider, loadTemplate });
-    client.handlers().onResync(2);
+    client.handlers().onResync({ revision: 2 });
     await settle();
     expect(provider.operationsAfter).toHaveBeenCalledTimes(1);
     expect(loadTemplate).toHaveBeenCalledTimes(1);
@@ -280,7 +280,7 @@ describe("collaboration: a template migrated on load", () => {
         resync: true,
       });
 
-      client.handlers().onResync(1);
+      client.handlers().onResync({ revision: 1 });
       await settle();
 
       expect(normalizeMigrated).toHaveBeenCalledTimes(1);
@@ -302,7 +302,7 @@ describe("collaboration: a template migrated on load", () => {
       resync: true,
     });
 
-    client.handlers().onResync(1);
+    client.handlers().onResync({ revision: 1 });
     await settle();
 
     expect(server.submitted.map((batch) => batch.ops[0].op)).toEqual([
@@ -418,7 +418,7 @@ describe("collaboration: a template migrated on load", () => {
       revision: 0,
       resync: true,
     });
-    client.handlers().onResync(1);
+    client.handlers().onResync({ revision: 1 });
     await settle();
     server.pushAs(
       { type: "user", id: "bob", name: "Bob", sessionId: "s-bob" },

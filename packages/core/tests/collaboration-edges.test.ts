@@ -147,7 +147,7 @@ describe("useCollaboration at the edges", () => {
         "d1\u0000",
       ]);
       // The late unlock of the block Grace moved off changes nothing.
-      a.handlers().onUnlock("p1", GRACE.sessionId);
+      a.handlers().onUnlock({ blockId: "p1", sessionId: GRACE.sessionId });
       expect([...a.collaboration.locks.value.keys()]).toEqual([
         "b1\u0000",
         "d1\u0000",
@@ -158,7 +158,7 @@ describe("useCollaboration at the edges", () => {
       const a = await openClient(server, "Ada");
       a.handlers().onLock(lock("p1", GRACE));
 
-      a.handlers().onUnlock("p1", LINUS.sessionId);
+      a.handlers().onUnlock({ blockId: "p1", sessionId: LINUS.sessionId });
 
       expect(a.collaboration.locks.value.get("p1\u0000")?.holder).toEqual(
         GRACE,
@@ -169,7 +169,7 @@ describe("useCollaboration at the edges", () => {
       const a = await openClient(server, "Ada");
       const member = (holder: BlockLockHolder) => ({
         sessionId: holder.sessionId,
-        userId: holder.id,
+        id: holder.id,
         name: holder.name,
         type: "user" as const,
         color: holder.color,
@@ -259,7 +259,7 @@ describe("useCollaboration at the edges", () => {
       a.editor.selectBlock("b1");
       await settle();
 
-      expect(release).toHaveBeenCalledWith(server.templateId, "p1", null);
+      expect(release).toHaveBeenCalledWith({ templateId: server.templateId, blockId: "p1", locale: null });
       expect([...server.locks.keys()]).toEqual(["b1"]);
       expect(a.editor.state.selectedBlockId).toBe(null);
       expect(a.notices).toEqual([
@@ -633,7 +633,7 @@ describe("useCollaboration at the edges", () => {
           return operationsAfter(id, after);
         },
       );
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await a.editor.load("tpl-2");
       answer.open();
       await settle();
@@ -661,7 +661,7 @@ describe("useCollaboration at the edges", () => {
         resync: true,
       });
 
-      a.handlers().onResync(3);
+      a.handlers().onResync({ revision: 3 });
       await settle();
       await a.editor.load("tpl-2");
       answer.open();
@@ -693,9 +693,9 @@ describe("useCollaboration at the edges", () => {
         actor: AGENT,
         ops: [{ op: "deleteBlock", blockId: "x1" }],
       });
-      left.onResync(5, AGENT);
+      left.onResync({ revision: 5, actor: AGENT });
       left.onLock(lock("x1", GRACE));
-      left.onUnlock("x1", GRACE.sessionId);
+      left.onUnlock({ blockId: "x1", sessionId: GRACE.sessionId });
       left.onMembers([]);
       left.onConnectionChange("reconnecting");
       await vi.advanceTimersByTimeAsync(COLLABORATION_GAP_TIMEOUT_MS);

@@ -41,7 +41,7 @@ const GUEST: BlockLockHolder = {
 function member(holder: BlockLockHolder): CollaborationMember {
   return {
     sessionId: holder.sessionId,
-    userId: holder.type === "guest" ? null : holder.id,
+    id: holder.type === "guest" ? null : holder.id,
     name: holder.name,
     type: holder.type === "guest" ? "guest" : "user",
     color: holder.color,
@@ -72,7 +72,7 @@ function setup() {
       members: [
         {
           sessionId: session.sessionId,
-          userId: "u-1",
+          id: "u-1",
           name: "Ada",
           type: "user" as const,
           color: "#3b82f6",
@@ -166,7 +166,7 @@ describe("Editor.vue with a collaboration provider", () => {
       ),
     );
 
-    expect(provider.acquireLock).toHaveBeenCalledWith("tpl-1", title.id, null);
+    expect(provider.acquireLock).toHaveBeenCalledWith({ templateId: "tpl-1", blockId: title.id, locale: null });
     expect(wrapper.get('[data-kind="selectionRefused"]').text()).toContain(
       "Guest is editing this block.",
     );
@@ -298,7 +298,7 @@ describe("Editor.vue with an agent's batch", () => {
     const { wrapper, provider } = await mountEditor({ mergeTags: MERGE_TAGS });
     const handlers = vi.mocked(provider.join).mock.calls[0][2];
 
-    handlers.onResync(1, AGENT);
+    handlers.onResync({ revision: 1, actor: AGENT });
     for (let i = 0; i < 5; i++) await flushPromises();
 
     await vi.waitFor(() =>

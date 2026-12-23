@@ -51,6 +51,14 @@ import { VersionHistoryProvider } from '@templatical/types';
 import { ViewportSize } from '@templatical/types';
 
 // @public
+export interface BlockParent {
+    // (undocumented)
+    column: number;
+    // (undocumented)
+    sectionId: string;
+}
+
+// @public
 export interface CollaborationApplyOptions {
     origin?: "ai";
     turn?: string;
@@ -75,7 +83,9 @@ export interface CollaborationEditor {
     // (undocumented)
     selectBlock: (blockId: string | null) => void;
     // (undocumented)
-    setContent: (content: TemplateContent, markDirty?: boolean) => void;
+    setContent: (content: TemplateContent, options?: {
+        markDirty?: boolean;
+    }) => void;
     // (undocumented)
     state: {
         readonly template: CollaborationTemplate | null;
@@ -165,7 +175,10 @@ interface HistoryInterceptorEditor {
     // (undocumented)
     activeLocale?: Ref<string | null>;
     // (undocumented)
-    addBlock: (block: Block, targetSectionId?: string, columnIndex?: number, index?: number) => void;
+    addBlock: (block: Block, options?: {
+        parent?: BlockParent;
+        index?: number;
+    }) => void;
     // (undocumented)
     addLocale?: (locale: string) => void;
     // (undocumented)
@@ -177,7 +190,10 @@ interface HistoryInterceptorEditor {
     // (undocumented)
     keepTranslations?: (blockId: string, paths: string[]) => void;
     // (undocumented)
-    moveBlock: (blockId: string, newIndex: number, targetSectionId?: string, columnIndex?: number) => void;
+    moveBlock: (blockId: string, options: {
+        parent?: BlockParent;
+        index: number;
+    }) => void;
     // (undocumented)
     removeBlock: (blockId: string) => void;
     // (undocumented)
@@ -244,11 +260,13 @@ export function useBlockActions(options: UseBlockActionsOptions): UseBlockAction
 // @public (undocumented)
 export interface UseBlockActionsOptions {
     // (undocumented)
-    addBlock: (block: Block, targetSectionId?: string, columnIndex?: number, index?: number) => void;
+    addBlock: (block: Block, options?: {
+        parent?: BlockParent;
+        index?: number;
+    }) => void;
     blockDefaults?: BlockDefaults | (() => BlockDefaults);
     findBlockLocation?: (blockId: string) => {
-        targetSectionId?: string;
-        columnIndex?: number;
+        parent: BlockParent | null;
         index: number;
     } | null;
     // (undocumented)
@@ -442,7 +460,10 @@ export interface UseEditorReturn {
     // (undocumented)
     activeLocale: Ref<string | null>;
     // (undocumented)
-    addBlock: (block: Block, targetSectionId?: string, columnIndex?: number, index?: number) => void;
+    addBlock: (block: Block, options?: {
+        parent?: BlockParent;
+        index?: number;
+    }) => void;
     // (undocumented)
     addLocale: (locale: string) => void;
     changeTableSpan: (blockId: string, rowId: string, cellId: string, change: TableSpanChange) => void;
@@ -456,8 +477,7 @@ export interface UseEditorReturn {
     createSetDefaultLocaleOperation: (locale: string) => SetDefaultLocaleOperation;
     // (undocumented)
     findBlockLocation: (blockId: string) => {
-        targetSectionId?: string;
-        columnIndex?: number;
+        parent: BlockParent | null;
         index: number;
     } | null;
     hasTemplate: () => boolean;
@@ -470,7 +490,10 @@ export interface UseEditorReturn {
     // (undocumented)
     markDirty: () => void;
     // (undocumented)
-    moveBlock: (blockId: string, newIndex: number, targetSectionId?: string, columnIndex?: number) => void;
+    moveBlock: (blockId: string, options: {
+        parent?: BlockParent;
+        index: number;
+    }) => void;
     // (undocumented)
     removeBlock: (blockId: string) => void;
     // (undocumented)
@@ -487,7 +510,9 @@ export interface UseEditorReturn {
     // (undocumented)
     setBlockHidden: (blockId: string, hidden: boolean) => void;
     // (undocumented)
-    setContent: (content: TemplateContent, markDirty?: boolean) => void;
+    setContent: (content: TemplateContent, options?: {
+        markDirty?: boolean;
+    }) => void;
     // (undocumented)
     setCustomBlockDefinitions: (defs: readonly CustomBlockDefinition[]) => void;
     // (undocumented)
@@ -522,7 +547,9 @@ export interface UseHistoryOptions {
     // (undocumented)
     maxSize?: number;
     // (undocumented)
-    setContent: (content: TemplateContent, markDirty?: boolean) => void;
+    setContent: (content: TemplateContent, options?: {
+        markDirty?: boolean;
+    }) => void;
 }
 
 // @public (undocumented)

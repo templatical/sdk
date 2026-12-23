@@ -602,7 +602,7 @@ describe("useAutoSave", () => {
     it("does not fire onChange for a non-dirtying setContent", () => {
       const { editor, onChange } = setup();
 
-      editor.setContent(makeContent(), false);
+      editor.setContent(makeContent(), { markDirty: false });
       vi.advanceTimersByTime(100);
 
       expect(onChange).not.toHaveBeenCalled();

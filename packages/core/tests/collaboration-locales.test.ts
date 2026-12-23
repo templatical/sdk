@@ -122,13 +122,13 @@ describe("collaboration locale locks", () => {
     await settle();
     a.collaboration.setLockLocale("de");
     await settle();
-    expect(release).toHaveBeenCalledWith(server.templateId, "t1", null);
-    expect(acquire).toHaveBeenLastCalledWith(server.templateId, "t1", "de");
+    expect(release).toHaveBeenCalledWith({ templateId: server.templateId, blockId: "t1", locale: null });
+    expect(acquire).toHaveBeenLastCalledWith({ templateId: server.templateId, blockId: "t1", locale: "de" });
     await vi.advanceTimersByTimeAsync(COLLABORATION_LOCK_RENEW_MS);
-    expect(renew).toHaveBeenLastCalledWith(server.templateId, "t1", "de");
+    expect(renew).toHaveBeenLastCalledWith({ templateId: server.templateId, blockId: "t1", locale: "de" });
     a.editor.selectBlock(null);
     await settle();
-    expect(release).toHaveBeenLastCalledWith(server.templateId, "t1", "de");
+    expect(release).toHaveBeenLastCalledWith({ templateId: server.templateId, blockId: "t1", locale: "de" });
     expect(server.locks.size).toBe(0);
   });
 
@@ -189,7 +189,7 @@ describe("collaboration locale locks", () => {
       expiresAt: "",
     });
     expect(a.collaboration.locksOf("t1")).toHaveLength(2);
-    a.handlers().onUnlock("t1", "de", "fr");
+    a.handlers().onUnlock({ blockId: "t1", sessionId: "de", locale: "fr" });
     expect(a.collaboration.locksOf("t1")).toHaveLength(2);
     a.handlers().onLock({
       blockId: "t1",
@@ -197,7 +197,7 @@ describe("collaboration locale locks", () => {
       holder: holder("de"),
       expiresAt: "",
     });
-    a.handlers().onUnlock("t1", "de", "de");
+    a.handlers().onUnlock({ blockId: "t1", sessionId: "de", locale: "de" });
     expect(a.collaboration.locksOf("t1")).toEqual([
       { blockId: "t1", locale: "fr", holder: holder("de"), expiresAt: "" },
     ]);
@@ -286,7 +286,7 @@ describe("collaboration locale locks", () => {
     answer.open();
     await settle();
     const joined = a.collaboration.locksOf("t1");
-    a.handlers().onUnlock("t1", "grace", "de");
+    a.handlers().onUnlock({ blockId: "t1", sessionId: "grace", locale: "de" });
     expect(a.collaboration.locksOf("t1")).toEqual([]);
     expect(a.editor.isBlockLocked("t1")).toBe(false);
     expect(joined).toEqual([german]);
@@ -321,7 +321,7 @@ describe("collaboration locale locks", () => {
     const provisional = a.collaboration.locksOf("t1");
     a.handlers().onLock(german);
     expect(a.collaboration.locksOf("t1")).toEqual([german]);
-    a.handlers().onUnlock("t1", "grace", "de");
+    a.handlers().onUnlock({ blockId: "t1", sessionId: "grace", locale: "de" });
     expect(a.collaboration.locksOf("t1")).toEqual([]);
     expect(provisional).toEqual([
       { blockId: "t1", holder: german.holder, expiresAt: "" },
@@ -344,7 +344,7 @@ describe("collaboration locale locks", () => {
     expect(local.editor.isBlockLocked("t1")).toBe(true);
 
     local.handlers().onLock(french);
-    local.handlers().onUnlock("t1", "B", "fr");
+    local.handlers().onUnlock({ blockId: "t1", sessionId: "B", locale: "fr" });
 
     expect(local.editor.isBlockLocked("t1")).toBe(true);
     expect(
@@ -355,7 +355,7 @@ describe("collaboration locale locks", () => {
       content: "Hi",
     });
 
-    local.handlers().onUnlock("t1", "A", "de");
+    local.handlers().onUnlock({ blockId: "t1", sessionId: "A", locale: "de" });
     expect(local.collaboration.locksOf("t1")).toEqual([]);
     expect(local.editor.isBlockLocked("t1")).toBe(false);
     local.editor.updateBlock("t1", { content: "Allowed" } as never);
@@ -379,10 +379,10 @@ describe("collaboration locale locks", () => {
       );
       a.editor.selectBlock("t1");
       await settle();
-      a.handlers().onUnlock("d1", "grace", locale);
-      a.handlers().onUnlock("t1", "someone-else", locale);
+      a.handlers().onUnlock({ blockId: "d1", sessionId: "grace", locale: locale });
+      a.handlers().onUnlock({ blockId: "t1", sessionId: "someone-else", locale: locale });
       expect(a.collaboration.locksOf("t1")).toHaveLength(1);
-      a.handlers().onUnlock("t1", "grace", locale);
+      a.handlers().onUnlock({ blockId: "t1", sessionId: "grace", locale: locale });
       expect(a.collaboration.locksOf("t1")).toEqual([]);
       expect(a.editor.isBlockLocked("t1")).toBe(false);
     }
@@ -463,8 +463,8 @@ describe("collaboration locale locks", () => {
     const grantedAnswer = gate();
     const acquire = provider.acquireLock!.bind(provider);
     vi.spyOn(provider, "acquireLock").mockImplementationOnce(
-      async (templateId, blockId) => {
-        const lock = await acquire(templateId, blockId, granted);
+      async (request) => {
+        const lock = await acquire({ ...request, locale: granted });
         await grantedAnswer.wait;
         return lock;
       },
@@ -556,7 +556,7 @@ describe("collaboration locale locks", () => {
     });
     editor.removeBlock("t1");
     expect(editor.content.value.blocks[0].id).toBe("t1");
-    editor.moveBlock("t1", 2);
+    editor.moveBlock("t1", { index: 2 });
     expect(editor.content.value.blocks[0].id).toBe("t1");
     lockLocale.value = "fr";
     editor.updateBlock("t1", { content: "Refused" } as never);
@@ -578,11 +578,11 @@ describe("collaboration locale locks", () => {
     ]);
     lockedBlocks.value = new Map([["s1\u0000fr", lock("s1", "fr")]]);
     lockLocale.value = "de";
-    editor.addBlock({ id: "new", type: "divider" } as never, "s1", 0);
+    editor.addBlock({ id: "new", type: "divider" } as never, { parent: { sectionId: "s1", column: 0 } });
     expect(editor.content.value.blocks[0]).toMatchObject({
       children: [[{ id: "p1" }], [{ id: "b1" }]],
     });
-    editor.moveBlock("d1", 0, "s1", 0);
+    editor.moveBlock("d1", { parent: { sectionId: "s1", column: 0 }, index: 0 });
     expect(editor.content.value.blocks.map((block) => block.id)).toEqual([
       "s1",
       "d1",

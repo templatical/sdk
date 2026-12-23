@@ -1,6 +1,11 @@
 // Editor state
 export { useEditor } from "./editor";
-export type { EditorState, UseEditorOptions, UseEditorReturn } from "./editor";
+export type {
+  BlockParent,
+  EditorState,
+  UseEditorOptions,
+  UseEditorReturn,
+} from "./editor";
 
 // History (undo/redo)
 export { useHistory } from "./history";

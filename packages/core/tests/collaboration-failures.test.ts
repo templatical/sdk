@@ -653,7 +653,7 @@ describe("useCollaboration when things go wrong", () => {
 
       a.editor.removeBlock("d1");
       await settle();
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await settle();
       expect(loadTemplate).toHaveBeenCalledTimes(1);
       expect(a.collaboration.revision.value).toBe(1);
@@ -729,12 +729,12 @@ describe("useCollaboration when things go wrong", () => {
       server.pushAs(AGENT, [{ op: "deleteBlock", blockId: "d1" }]);
       server.queueFor(a.collaboration.sessionId).splice(0);
 
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await settle();
       expect(a.errors).toEqual([timeout]);
       expect(a.collaboration.revision.value).toBe(0);
 
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await settle();
       expect(a.collaboration.revision.value).toBe(1);
       expect(ids(a.editor.content.value)).toEqual(["t1", "s1"]);
@@ -752,7 +752,7 @@ describe("useCollaboration when things go wrong", () => {
         resync: true,
       });
 
-      a.handlers().onResync(4);
+      a.handlers().onResync({ revision: 4 });
       await settle();
 
       expect(a.errors).toEqual([unavailable]);
@@ -764,7 +764,7 @@ describe("useCollaboration when things go wrong", () => {
       const a = await openClient(server, "Ada");
       vi.spyOn(a.provider, "operationsAfter").mockRejectedValueOnce("offline");
 
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await settle();
 
       expect(a.errors).toHaveLength(1);
@@ -791,7 +791,7 @@ describe("useCollaboration when things go wrong", () => {
         settings: { ...server.content.settings, width: 640 },
       };
 
-      a.handlers().onResync(2);
+      a.handlers().onResync({ revision: 2 });
       await settle();
 
       expect(a.collaboration.revision.value).toBe(1);

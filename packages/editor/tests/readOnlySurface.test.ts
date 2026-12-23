@@ -142,7 +142,7 @@ describe('Canvas read-only guards', () => {
 
     wrapper.getComponent(VueDraggable).vm.$emit('update:modelValue', [added]);
 
-    expect(addBlock).toHaveBeenCalledExactlyOnceWith(added, undefined, 0, 0);
+    expect(addBlock).toHaveBeenCalledExactlyOnceWith(added, { parent: undefined, index: 0 });
   });
 
   it('ignores draggable update in preview mode', () => {
@@ -165,7 +165,7 @@ describe('Canvas read-only guards', () => {
 
     wrapper.getComponent(VueDraggable).vm.$emit('update', { oldIndex: 0, newIndex: 1 });
 
-    expect(moveBlock).toHaveBeenCalledExactlyOnceWith(first.id, 1, undefined, 0);
+    expect(moveBlock).toHaveBeenCalledExactlyOnceWith(first.id, { parent: undefined, index: 1 });
   });
 });
 
@@ -258,7 +258,7 @@ describe('SectionBlock read-only guards', () => {
 
     wrapper.getComponent(VueDraggable).vm.$emit('update:modelValue', [child, added]);
 
-    expect(addBlock).toHaveBeenCalledExactlyOnceWith(added, section.id, 0, 1);
+    expect(addBlock).toHaveBeenCalledExactlyOnceWith(added, { parent: { sectionId: section.id, column: 0 }, index: 1 });
   });
 
   it('ignores column update on a read-only surface', () => {
@@ -281,7 +281,7 @@ describe('SectionBlock read-only guards', () => {
 
     wrapper.getComponent(VueDraggable).vm.$emit('update', { oldIndex: 0, newIndex: 1 });
 
-    expect(moveBlock).toHaveBeenCalledExactlyOnceWith(first.id, 1, section.id, 0);
+    expect(moveBlock).toHaveBeenCalledExactlyOnceWith(first.id, { parent: { sectionId: section.id, column: 0 }, index: 1 });
   });
 
   it('ignores child selection on a read-only surface', () => {

@@ -27,6 +27,7 @@ import type {
   UseBlockActionsReturn,
   UseConditionPreviewReturn,
   UseAutoSaveReturn,
+  UseEditorReturn,
 } from "@templatical/core";
 import type {
   Block,
@@ -237,7 +238,7 @@ export interface BaseEditorReturn {
     change: TableSpanChange,
   ) => void;
   selectedBlock: Ref<Block | null>;
-  setContent: (content: TemplateContent, markDirty?: boolean) => void;
+  setContent: UseEditorReturn["setContent"];
   selectBlock: (blockId: string | null) => void;
   setViewport: (viewport: ViewportSize) => void;
   setDarkMode: (darkMode: boolean) => void;
@@ -245,26 +246,12 @@ export interface BaseEditorReturn {
   setUiTheme: (theme: UiTheme) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   updateSettings: (updates: Partial<TemplateSettings>) => void;
-  addBlock: (
-    block: Block,
-    targetSectionId?: string,
-    columnIndex?: number,
-    index?: number,
-  ) => void;
+  addBlock: UseEditorReturn["addBlock"];
   removeBlock: (blockId: string) => void;
-  moveBlock: (
-    blockId: string,
-    newIndex: number,
-    targetSectionId?: string,
-    columnIndex?: number,
-  ) => void;
+  moveBlock: UseEditorReturn["moveBlock"];
   isBlockLocked: (blockId: string, structure?: boolean) => boolean;
   markDirty: () => void;
-  findBlockLocation: (blockId: string) => {
-    targetSectionId?: string;
-    columnIndex?: number;
-    index: number;
-  } | null;
+  findBlockLocation: UseEditorReturn["findBlockLocation"];
 }
 
 export interface UseEditorCoreOptions {
@@ -474,8 +461,10 @@ export function useEditorCore(
     options.history ??
     useHistory({
       content: editor.content,
-      setContent: (content: TemplateContent, markDirty?: boolean) =>
-        editor.setContent(content, markDirty),
+      setContent: (
+        content: TemplateContent,
+        options?: { markDirty?: boolean },
+      ) => editor.setContent(content, options),
       markDirty: () => editor.markDirty(),
     });
   if (options.history) {

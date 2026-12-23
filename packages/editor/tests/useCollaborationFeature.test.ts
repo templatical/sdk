@@ -58,7 +58,7 @@ function member(
 ): CollaborationMember {
   return {
     sessionId,
-    userId,
+    id: userId,
     name,
     type: userId === null ? "guest" : "user",
     color,
@@ -420,7 +420,7 @@ describe("useCollaborationFeature — agents' edits", () => {
     }
     /** Announce the next revision as a re-sync; its batch can follow with `deliver`. */
     async function resync(actor?: CollaborationActor): Promise<void> {
-      handlers.onResync(revision + 1, actor);
+      handlers.onResync({ revision: revision + 1, actor: actor });
       await settle();
     }
     return { ...opened, deliver, resync };

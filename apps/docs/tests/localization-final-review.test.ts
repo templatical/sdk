@@ -117,7 +117,7 @@ describe("eval-driven guidance", () => {
           .soft(text, method)
           .toMatch(
             new RegExp(
-              `${method}: (?:async )?\\(templateId, blockId, locale\\) =>`,
+              `${method}: (?:async )?\\(\\{ templateId, blockId, locale \\}\\) =>`,
             ),
           );
       expect(text).toContain(

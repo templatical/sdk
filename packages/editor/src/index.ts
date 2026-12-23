@@ -663,9 +663,9 @@ export interface TemplaticalEditorConfig {
    *     submit: (templateId, batch) => post(`/api/templates/${templateId}/operations`, batch),
    *     operationsAfter: (templateId, revision) =>
    *       get(`/api/templates/${templateId}/operations?after=${revision}`),
-   *     acquireLock: (templateId, blockId) => post(`/api/templates/${templateId}/locks`, { blockId }),
-   *     renewLock: (templateId, blockId) => put(`/api/templates/${templateId}/locks/${blockId}`),
-   *     releaseLock: (templateId, blockId) => del(`/api/templates/${templateId}/locks/${blockId}`),
+   *     acquireLock: ({ templateId, blockId }) => post(`/api/templates/${templateId}/locks`, { blockId }),
+   *     renewLock: ({ templateId, blockId }) => put(`/api/templates/${templateId}/locks/${blockId}`),
+   *     releaseLock: ({ templateId, blockId }) => del(`/api/templates/${templateId}/locks/${blockId}`),
    *   },
    * });
    * await editor.load("tpl_123");
@@ -1634,6 +1634,7 @@ export type {
   SdkErrorOptions,
   BlockLock,
   BatchOrigin,
+  ActorType,
   BlockLockHolder,
   BlockParent,
   CollaborationActor,

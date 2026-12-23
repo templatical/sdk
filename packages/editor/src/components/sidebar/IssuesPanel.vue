@@ -289,10 +289,12 @@ const altTextTargets = computed(() => {
       return [
         {
           id,
-          root: location.targetSectionId
-            ? blocks.findIndex((block) => block.id === location.targetSectionId)
+          root: location.parent
+            ? blocks.findIndex(
+                (block) => block.id === location.parent!.sectionId,
+              )
             : location.index,
-          column: location.columnIndex ?? -1,
+          column: location.parent?.column ?? -1,
           index: location.index,
         },
       ];

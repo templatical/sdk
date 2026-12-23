@@ -638,7 +638,7 @@ describe("editor language routing", () => {
     editor.keepTranslations("t1", ["content"]);
     editor.addBlock(createTitleBlock());
     editor.removeBlock("t1");
-    editor.moveBlock("t1", 1);
+    editor.moveBlock("t1", { index: 1 });
     expect(editor.content.value).toEqual(before);
   });
 
@@ -706,7 +706,7 @@ describe("editor language routing", () => {
           columns: "1",
           children: [[localizeBlock(child, "de", "en")]],
         });
-      if (kind === "cross-section") editor.moveBlock("child", 0, "s2", 0);
+      if (kind === "cross-section") editor.moveBlock("child", { parent: { sectionId: "s2", column: 0 }, index: 0 });
       const sections = editor.content.value.blocks.filter(
         (block) => block.type === "section",
       );
@@ -836,13 +836,10 @@ describe("locale mutation history eligibility", () => {
         reason === "disabled" ? ["fr"] : undefined,
       );
       if (reason === "disabled")
-        editor.setContent(
-          {
+        editor.setContent({
             ...editor.content.value,
             settings: { ...editor.content.value.settings, locales: ["de"] },
-          },
-          false,
-        );
+          }, { markDirty: false });
       else editor.addLocale("de");
       editor.updateBlock("t1", { content: "Base edit" });
       editor.updateSettings({ width: 700 });
@@ -887,13 +884,10 @@ describe("locale mutation history eligibility", () => {
 
   it("leaves history untouched for every disabled-language mutator", () => {
     const { editor, history } = setup(["fr"]);
-    editor.setContent(
-      {
+    editor.setContent({
         ...editor.content.value,
         settings: { ...editor.content.value.settings, locales: ["de"] },
-      },
-      false,
-    );
+      }, { markDirty: false });
     editor.setActiveLocale("de");
     history.clear();
     const before = safeClone(editor.content.value);
@@ -906,7 +900,7 @@ describe("locale mutation history eligibility", () => {
     editor.updateSettings({ width: 800 });
     editor.addBlock(createTitleBlock({ id: "ignored" }));
     editor.removeBlock("t1");
-    editor.moveBlock("t1", 1);
+    editor.moveBlock("t1", { index: 1 });
     expect(editor.content.value).toEqual(before);
     expect(history.canUndo.value).toBe(false);
     expect(history.canRedo.value).toBe(false);
@@ -991,12 +985,9 @@ describe("structural history eligibility", () => {
           expect(history.canRedo.value).toBe(true);
           const id = reason === "missing" ? "missing" : "t1";
           if (method === "removeBlock") editor.removeBlock(id);
-          if (method === "moveBlock") editor.moveBlock(id, 1);
+          if (method === "moveBlock") editor.moveBlock(id, { index: 1 });
           if (method === "addBlock")
-            editor.addBlock(
-              createTitleBlock(),
-              reason === "missing" ? "missing" : "s1",
-            );
+            editor.addBlock(createTitleBlock(), { parent: { sectionId: reason === "missing" ? "missing" : "s1", column: 0 } });
           if (method === "duplicateBlock")
             actions.duplicateBlock(
               reason === "locked section"

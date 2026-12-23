@@ -176,6 +176,12 @@ export interface UseEditorOptions {
   normalizeMigrated?: (content: TemplateContent) => TemplateContent;
 }
 
+/** An authored block's section column. Wrappers are layout-only. */
+export interface BlockParent {
+  sectionId: string;
+  column: number;
+}
+
 export interface UseEditorReturn {
   state: DeepReadonly<EditorState>;
   /** Increments when create/load commits, including a reload of the same id. */
@@ -207,7 +213,10 @@ export interface UseEditorReturn {
   createSetDefaultLocaleOperation: (
     locale: string,
   ) => SetDefaultLocaleOperation;
-  setContent: (content: TemplateContent, markDirty?: boolean) => void;
+  setContent: (
+    content: TemplateContent,
+    options?: { markDirty?: boolean },
+  ) => void;
   selectBlock: (blockId: string | null) => void;
   setViewport: (viewport: ViewportSize) => void;
   setDarkMode: (darkMode: boolean) => void;
@@ -217,24 +226,18 @@ export interface UseEditorReturn {
   updateSettings: (updates: Partial<TemplateSettings>) => void;
   addBlock: (
     block: Block,
-    targetSectionId?: string,
-    columnIndex?: number,
-    index?: number,
+    options?: { parent?: BlockParent; index?: number },
   ) => void;
   removeBlock: (blockId: string) => void;
   moveBlock: (
     blockId: string,
-    newIndex: number,
-    targetSectionId?: string,
-    columnIndex?: number,
+    options: { parent?: BlockParent; index: number },
   ) => void;
   isBlockLocked: (blockId: string) => boolean;
   markDirty: () => void;
-  findBlockLocation: (blockId: string) => {
-    targetSectionId?: string;
-    columnIndex?: number;
-    index: number;
-  } | null;
+  findBlockLocation: (
+    blockId: string,
+  ) => { parent: BlockParent | null; index: number } | null;
   /**
    * Rename the loaded template locally and mark the editor dirty. The new name
    * reaches the store on the next `save()`, in the same patch as the content —
@@ -616,27 +619,29 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     return false;
   }
 
-  function findBlockLocation(blockId: string): {
-    targetSectionId?: string;
-    columnIndex?: number;
-    index: number;
-  } | null {
+  function findBlockLocation(
+    blockId: string,
+  ): { parent: BlockParent | null; index: number } | null {
     const parent = findBlockParent(state.content.blocks, blockId);
     if (!parent) return null;
     const index = parent.blocks.findIndex((b) => b.id === blockId);
     if (index === -1) return null;
     return {
-      targetSectionId: parent.sectionId,
-      columnIndex: parent.columnIndex,
+      parent: parent.sectionId
+        ? { sectionId: parent.sectionId, column: parent.columnIndex! }
+        : null,
       index,
     };
   }
 
-  function setContent(newContent: TemplateContent, markDirty = true): void {
+  function setContent(
+    newContent: TemplateContent,
+    options: { markDirty?: boolean } = {},
+  ): void {
     assertNoSlotInContent(newContent);
     assertNoWrapperInContent(newContent);
     state.content = newContent;
-    if (markDirty) {
+    if (options.markDirty ?? true) {
       touch();
     }
   }
@@ -843,18 +848,12 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   function addBlock(
     block: Block,
-    targetSectionId?: string,
-    columnIndex = 0,
-    index?: number,
+    placement: { parent?: BlockParent; index?: number } = {},
   ): void {
-    if (
-      !canEditStructure(structuralContext, "addBlock", [
-        block,
-        targetSectionId,
-        columnIndex,
-        index,
-      ])
-    )
+    const { parent, index } = placement;
+    const targetSectionId = parent?.sectionId;
+    const columnIndex = parent?.column ?? 0;
+    if (!canEditStructure(structuralContext, "addBlock", [block, placement]))
       return;
     if (targetSectionId) {
       const section = findBlockById(state.content.blocks, targetSectionId);
@@ -899,18 +898,12 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   function moveBlock(
     blockId: string,
-    newIndex: number,
-    targetSectionId?: string,
-    columnIndex = 0,
+    placement: { parent?: BlockParent; index: number },
   ): void {
-    if (
-      !canEditStructure(structuralContext, "moveBlock", [
-        blockId,
-        newIndex,
-        targetSectionId,
-        columnIndex,
-      ])
-    )
+    const { parent: destination, index: newIndex } = placement;
+    const targetSectionId = destination?.sectionId;
+    const columnIndex = destination?.column ?? 0;
+    if (!canEditStructure(structuralContext, "moveBlock", [blockId, placement]))
       return;
     const parent = findBlockParent(state.content.blocks, blockId)!;
     const oldIndex = parent.blocks.findIndex((block) => block.id === blockId);
