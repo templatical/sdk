@@ -36,6 +36,18 @@ The backend combines `X-Session-Id` with the authenticated user to identify the 
 
 The declarations give every field, optional value and nullability. `OperationBatch.ops` holds 1–100 operations in application order; `batchId` is an editor-generated UUID. `RevisionedBatch.createdAt` is optional; use ISO 8601 if your backend supplies a timestamp. `BlockLock.expiresAt` is ISO 8601. Because renewals are not broadcast, another session removes a lock on release or session departure, never by that time. `CollaborationActor.id` is `null` for `api`, `sessionId` is `null` for `api` and `mcp`, and `CollaborationMember.userId` is `null` for guests.
 
+`OperationBatch` and `RevisionedBatch` require `schemaVersion: number` and `origin: BatchOrigin`. The editor writes `CURRENT_SCHEMA_VERSION`; the backend echoes both fields unchanged in broadcasts and `operationsAfter`. An API backend or agent writes `CURRENT_SCHEMA_VERSION` for its own operations and sets `origin: "edit"` unless another origin applies. `actor.type: "mcp"` identifies an agent independently of `origin`.
+
+`BatchOrigin` has these values:
+
+- `edit`: a normal edit, including an agent or API edit.
+- `undo`: an edit's inverse.
+- `redo`: a repeated edit.
+- `ai`: an AI provider edit; the backend may broadcast it with `actor.type: "ai"`.
+- `migration`: the editor saves migrated template content.
+
+Pass `batch.schemaVersion` to `applyOperations(content, ops, { schemaVersion })`. The engine first migrates an older document, treating a missing document version as 0. Every successful result is stamped `CURRENT_SCHEMA_VERSION`. A newer batch is refused in full with `schema_version_unsupported`. For an older batch, the engine migrates whole blocks in `addBlock`; it refuses partial patches to block types or settings touched by an intervening migration step. Patches to untouched types still apply. A newer or refused remote batch makes the editor reload. For `setContent`, an explicit `content.schemaVersion` determines the snapshot's migration starting point, even in a current batch. Without one, the batch version governs payload migration. An explicit current snapshot is not migrated.
+
 ### `join`
 
 Called when a template is loaded, with this editor's session id (a UUID the editor makes) and a `signal: AbortSignal`. Subscribe to the template's events, then answer with its current revision, the unexpired locks and everyone with it open, this session included. Call the handlers for everything that happens afterwards; `leave()` stops them.
@@ -85,16 +97,25 @@ With a collaboration provider, `templates.load` must return the template's `revi
 
 When a batch carries `origin: 'ai'`, broadcast it with `actor.type: 'ai'`, the same `id`, `name` and `sessionId`; the editors name it as the AI's. The playground's host does this.
 
+During a rolling deploy, editors before 1.0 send no `schemaVersion` and send `origin` only as `"ai"`. Until every editor runs 1.0, a backend may read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` so older editors keep saving. Every editor released before 1.0 writes version 0 content, which is what makes reading the missing stamp as `0` correct. Their partial patches to a table are still refused (`schema_version_unsupported`), and the editor drops that edit, so upgrade the editors of anyone working on tables first. Afterward, refuse batches missing either field. 1.0 editors always send both.
+
 ```ts
-import { applyOperations, OperationError } from '@templatical/types';
+import { applyOperations, OperationError, TemplateSchemaVersionError } from '@templatical/types';
 
 app.post('/api/templates/:id/operations', async (req, res) => {
-  const { batchId, baseRevision, ops } = req.body;
+  const { batchId, baseRevision, schemaVersion, origin, ops } = req.body;
   const sessionId = req.get('X-Session-Id') ?? null; // however you identify it
   const template = await db.templates.lockForUpdate(req.params.id);
 
   const known = await db.batches.find(template.id, batchId);
   if (known) return res.json({ revision: known.revision });
+
+  if (!Number.isInteger(schemaVersion)) {
+    return res.status(409).json({ message: 'Batch schemaVersion must be an integer.', code: 'schema_version_unsupported' });
+  }
+  if (!['edit', 'undo', 'redo', 'ai', 'migration'].includes(origin)) {
+    return res.status(422).json({ message: 'Batch origin is invalid.', code: 'invalid_operation' });
+  }
 
   if (ops.some((op) => op.op === 'setContent') && baseRevision !== template.revision) {
     return res.status(409).json({ message: 'The template changed since this replacement was made.', code: 'precondition_failed' });
@@ -104,10 +125,14 @@ app.post('/api/templates/:id/operations', async (req, res) => {
   let content;
   try {
     content = applyOperations(template.content, ops, {
+      schemaVersion,
       locks: locks.map((lock) => ({ blockId: lock.blockId, sessionId: lock.owner, locale: lock.locale ?? null })),
       session: sessionId ? ownerOf(req.user, sessionId) : null,
     });
   } catch (error) {
+    if (error instanceof TemplateSchemaVersionError) {
+      return res.status(409).json({ message: error.message, code: 'schema_version_unsupported' });
+    }
     if (!(error instanceof OperationError)) throw error;
     return res.status(error.code === 'invalid_operation' ? 422 : 409).json({
       message: error.message,
@@ -118,7 +143,7 @@ app.post('/api/templates/:id/operations', async (req, res) => {
 
   const revision = template.revision + 1;
   await db.templates.update(template.id, { content, revision });
-  const batch = { revision, batchId, actor: actorOf(req.user, sessionId), ops };
+  const batch = { revision, batchId, schemaVersion, origin, actor: actorOf(req.user, sessionId, origin), ops };
   await db.batches.insert(template.id, batch);
   realtime.toOthers(template.id, sessionId, 'batch', batch);
   res.json({ revision });

@@ -1,6 +1,7 @@
 import {
   applyOperations,
   OperationError,
+  TemplateSchemaVersionError,
   safeClone,
   type Block,
   type BlockLock,
@@ -301,6 +302,20 @@ export class SharedCollaborationServer {
     this.sweepState(state);
     const known = state.batchRevisions.get(batch.batchId);
     if (known !== undefined) return { revision: known };
+    if (!Number.isInteger(batch.schemaVersion)) {
+      refuse({
+        status: 409,
+        code: "schema_version_unsupported",
+        message: "Batch schemaVersion must be an integer.",
+      });
+    }
+    if (!["edit", "undo", "redo", "ai", "migration"].includes(batch.origin)) {
+      refuse({
+        status: 422,
+        code: "invalid_operation",
+        message: "Batch origin is invalid.",
+      });
+    }
     if (
       !Array.isArray(batch.ops) ||
       batch.ops.length === 0 ||
@@ -332,6 +347,7 @@ export class SharedCollaborationServer {
     let content: TemplateContent;
     try {
       content = applyOperations(state.content, batch.ops, {
+        schemaVersion: batch.schemaVersion,
         locks: locks.map((held) => ({
           blockId: held.lock.blockId,
           locale: held.lock.locale,
@@ -340,6 +356,13 @@ export class SharedCollaborationServer {
         session: owner,
       });
     } catch (error) {
+      if (error instanceof TemplateSchemaVersionError) {
+        return refuse({
+          status: 409,
+          code: "schema_version_unsupported",
+          message: error.message,
+        });
+      }
       if (!(error instanceof OperationError)) throw error;
       const others = locks.filter((held) => held.owner !== owner);
       return refuse({
@@ -371,6 +394,8 @@ export class SharedCollaborationServer {
     const entry: RevisionedBatch = {
       revision: state.revision,
       batchId: batch.batchId,
+      schemaVersion: batch.schemaVersion,
+      origin: batch.origin,
       actor: actorOf(who, batch.origin),
       ops: batch.ops,
       createdAt: new Date(this.now()).toISOString(),
@@ -383,6 +408,8 @@ export class SharedCollaborationServer {
     const payload = {
       revision: entry.revision,
       batchId: entry.batchId,
+      schemaVersion: entry.schemaVersion,
+      origin: entry.origin,
       actor: entry.actor,
       ops: entry.ops,
     };

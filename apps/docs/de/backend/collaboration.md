@@ -36,6 +36,18 @@ Das Backend kombiniert `X-Session-Id` mit dem authentifizierten Nutzer, um den B
 
 Die Deklarationen geben alle Felder, optionale Werte und Nullbarkeit an. `OperationBatch.ops` enthält 1–100 Operationen in Anwendungsreihenfolge; `batchId` ist eine vom Editor erzeugte UUID. `RevisionedBatch.createdAt` ist optional; wenn Ihr Backend einen Zeitstempel liefert, verwenden Sie ISO 8601. `BlockLock.expiresAt` ist ISO 8601. Da Verlängerungen nicht gesendet werden, entfernt eine andere Sitzung eine Sperre erst bei Freigabe oder beim Verlassen der Sitzung, nicht anhand dieses Zeitstempels. `CollaborationActor.id` ist für `api` `null`, `sessionId` für `api` und `mcp` `null`; `CollaborationMember.userId` ist bei Gästen `null`.
 
+`OperationBatch` und `RevisionedBatch` verlangen `schemaVersion: number` und `origin: BatchOrigin`. Der Editor schreibt `CURRENT_SCHEMA_VERSION`; das Backend übernimmt beide Werte unverändert in Broadcasts und `operationsAfter`. Ein API-Backend oder Agent schreibt `CURRENT_SCHEMA_VERSION` für seine eigenen Operationen und setzt `origin: "edit"`, sofern kein anderer Ursprung zutrifft. `actor.type: "mcp"` kennzeichnet einen Agenten unabhängig von `origin`.
+
+`BatchOrigin` hat diese Werte:
+
+- `edit`: normale Bearbeitung, auch durch einen Agenten oder eine API.
+- `undo`: Rückgängig einer Bearbeitung.
+- `redo`: Wiederholung einer Bearbeitung.
+- `ai`: Bearbeitung durch den KI-Provider; der Broadcast darf `actor.type: "ai"` haben.
+- `migration`: der Editor speichert migrierten Template-Inhalt.
+
+Übergeben Sie `batch.schemaVersion` an `applyOperations(content, ops, { schemaVersion })`. Die Engine migriert zuerst ein älteres Dokument; eine fehlende Dokumentversion gilt als 0. Jedes erfolgreiche Ergebnis trägt `CURRENT_SCHEMA_VERSION`. Ein neuerer Batch wird vollständig mit `schema_version_unsupported` abgelehnt. Bei einem älteren Batch migriert die Engine ganze Blöcke in `addBlock`; partielle Änderungen an einem Blocktyp oder an Einstellungen, die ein dazwischenliegender Migrationsschritt verändert, werden vollständig abgelehnt. Änderungen an unberührten Typen bleiben anwendbar. Ein neuerer oder abgelehnter Remote-Batch veranlasst den Editor zum erneuten Laden. Bei `setContent` bestimmt eine explizite `content.schemaVersion` den Beginn der Snapshot-Migration, auch in einem aktuellen Batch. Ohne Inhaltsversion bestimmt die Batch-Version die Migration der Nutzdaten. Ein explizit aktueller Snapshot wird nicht migriert.
+
 ### `join`
 
 Wird aufgerufen, wenn ein Template geladen ist, mit der Sitzungs-ID dieses Editors (einer UUID, die der Editor erzeugt) und einem `signal: AbortSignal`. Abonnieren Sie die Events des Templates und antworten Sie dann mit seiner aktuellen Revision, den nicht abgelaufenen Sperren und allen, die es geöffnet haben, diese Sitzung eingeschlossen. Rufen Sie für alles, was danach passiert, die Handler auf; `leave()` beendet das.
@@ -85,16 +97,25 @@ Mit einem Collaboration-Provider muss `templates.load` neben dem Inhalt die `rev
 
 Trägt ein Batch `origin: 'ai'`, senden Sie ihn mit `actor.type: 'ai'` und derselben `id`, demselben `name` und derselben `sessionId` weiter; die Editoren kennzeichnen ihn als Änderung der KI. Der Host des Playgrounds macht das so.
 
+Während einer gestaffelten Bereitstellung senden Editoren vor 1.0 keine `schemaVersion` und `origin` nur als `"ai"`. Bis alle Editoren 1.0 verwenden, darf ein Backend eine fehlende `schemaVersion` als `0` und einen fehlenden `origin` als `"edit"` lesen, damit ältere Editoren weiter speichern. Jeder vor 1.0 veröffentlichte Editor schreibt Inhalt der Version 0; deshalb ist es korrekt, den fehlenden Stempel als `0` zu lesen. Ihre partiellen Patches an einer Tabelle werden weiterhin abgelehnt (`schema_version_unsupported`), und der Editor verwirft diese Änderung; aktualisieren Sie daher zuerst die Editoren aller, die an Tabellen arbeiten. Danach lehnt es Batches ohne eines der Felder ab. Editoren ab 1.0 senden immer beide.
+
 ```ts
-import { applyOperations, OperationError } from '@templatical/types';
+import { applyOperations, OperationError, TemplateSchemaVersionError } from '@templatical/types';
 
 app.post('/api/templates/:id/operations', async (req, res) => {
-  const { batchId, baseRevision, ops } = req.body;
+  const { batchId, baseRevision, schemaVersion, origin, ops } = req.body;
   const sessionId = req.get('X-Session-Id') ?? null; // however you identify it
   const template = await db.templates.lockForUpdate(req.params.id);
 
   const known = await db.batches.find(template.id, batchId);
   if (known) return res.json({ revision: known.revision });
+
+  if (!Number.isInteger(schemaVersion)) {
+    return res.status(409).json({ message: 'Batch schemaVersion must be an integer.', code: 'schema_version_unsupported' });
+  }
+  if (!['edit', 'undo', 'redo', 'ai', 'migration'].includes(origin)) {
+    return res.status(422).json({ message: 'Batch origin is invalid.', code: 'invalid_operation' });
+  }
 
   if (ops.some((op) => op.op === 'setContent') && baseRevision !== template.revision) {
     return res.status(409).json({ message: 'The template changed since this replacement was made.', code: 'precondition_failed' });
@@ -104,10 +125,14 @@ app.post('/api/templates/:id/operations', async (req, res) => {
   let content;
   try {
     content = applyOperations(template.content, ops, {
+      schemaVersion,
       locks: locks.map((lock) => ({ blockId: lock.blockId, sessionId: lock.owner, locale: lock.locale ?? null })),
       session: sessionId ? ownerOf(req.user, sessionId) : null,
     });
   } catch (error) {
+    if (error instanceof TemplateSchemaVersionError) {
+      return res.status(409).json({ message: error.message, code: 'schema_version_unsupported' });
+    }
     if (!(error instanceof OperationError)) throw error;
     return res.status(error.code === 'invalid_operation' ? 422 : 409).json({
       message: error.message,
@@ -118,7 +143,7 @@ app.post('/api/templates/:id/operations', async (req, res) => {
 
   const revision = template.revision + 1;
   await db.templates.update(template.id, { content, revision });
-  const batch = { revision, batchId, actor: actorOf(req.user, sessionId), ops };
+  const batch = { revision, batchId, schemaVersion, origin, actor: actorOf(req.user, sessionId, origin), ops };
   await db.batches.insert(template.id, batch);
   realtime.toOthers(template.id, sessionId, 'batch', batch);
   res.json({ revision });

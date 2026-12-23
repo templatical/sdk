@@ -7,6 +7,7 @@ import {
   applyOperationsInPlace,
   invertOperations,
   getColumnCount,
+  migrateTemplate,
   OperationError,
   type Block,
   type Operation,
@@ -16,11 +17,129 @@ import {
 
 const FIXTURES = join(import.meta.dirname, "fixtures/operations");
 
+describe("older removeLocale guards", () => {
+  const table = {
+    id: "tb1",
+    type: "table",
+    rows: [{ id: "r1", cells: [{ id: "c1", content: "A &amp; B" }] }],
+    l10n: { de: { hidden: true } },
+  };
+  const paragraph = {
+    id: "p1",
+    type: "paragraph",
+    content: "<p>Hello</p>",
+    l10n: { de: { hidden: true } },
+  };
+  const content = (block: typeof table | typeof paragraph) =>
+    ({
+      schemaVersion: 1,
+      blocks: [block],
+      settings: { locale: "en", locales: ["de"] },
+    }) as unknown as TemplateContent;
+  const remove = (id: string) =>
+    ({
+      op: "removeLocale",
+      locale: "de",
+      expect: { blocks: { [id]: { hidden: true } } },
+    }) as const;
+
+  it("refuses a v0 guard comparing a migrated table layer", () => {
+    expect(() =>
+      applyOperations(content(table), [remove("tb1")], { schemaVersion: 0 }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "schema_version_unsupported",
+        opIndex: 0,
+        blockId: "tb1",
+        message:
+          "An older batch cannot compare the locale guard for table block tb1. Rebuild the guard from current content.",
+      }),
+    );
+  });
+
+  it("applies a v0 guard comparing only an untouched paragraph layer", () => {
+    const result = applyOperations(content(paragraph), [remove("p1")], {
+      schemaVersion: 0,
+    });
+    expect(result.settings).toEqual({ locale: "en" });
+    expect(result.blocks).toEqual([
+      { id: "p1", type: "paragraph", content: "<p>Hello</p>" },
+    ]);
+  });
+
+  it("applies a current guard comparing a table layer", () => {
+    const result = applyOperations(content(table), [remove("tb1")], {
+      schemaVersion: 1,
+    });
+    expect(result.settings).toEqual({ locale: "en" });
+    expect(result.blocks).toEqual([
+      {
+        id: "tb1",
+        type: "table",
+        rows: [{ id: "r1", cells: [{ id: "c1", content: "A &amp; B" }] }],
+      },
+    ]);
+  });
+});
+
+describe("older delete guards", () => {
+  it.each(["table", "section"] as const)(
+    "migrates a matching v0 %s guard and refuses a mismatch",
+    (kind) => {
+      const table = {
+        id: "tb1",
+        type: "table",
+        rows: [{ id: "r1", cells: [{ id: "c1", content: "A & B" }] }],
+      };
+      const block =
+        kind === "table"
+          ? table
+          : {
+              id: "s1",
+              type: "section",
+              columns: "1",
+              children: [[table]],
+            };
+      const content = {
+        schemaVersion: 0,
+        blocks: [block],
+        settings: {},
+      } as unknown as TemplateContent;
+      const op = {
+        op: "deleteBlock" as const,
+        blockId: block.id,
+        expect: { block },
+      };
+      expect(applyOperations(content, [op], { schemaVersion: 0 })).toEqual({
+        schemaVersion: 1,
+        blocks: [],
+        settings: {},
+      });
+      const mismatch = structuredClone(block);
+      const nested =
+        kind === "table"
+          ? mismatch
+          : (mismatch as typeof block & { children: (typeof table)[][] })
+              .children[0][0];
+      (nested as typeof table).rows[0].cells[0].content = "Different";
+      expect(() =>
+        applyOperations(content, [{ ...op, expect: { block: mismatch } }], {
+          schemaVersion: 0,
+        }),
+      ).toThrowError(
+        expect.objectContaining({ code: "precondition_failed", opIndex: 0 }),
+      );
+    },
+  );
+});
+
 interface Fixture {
   name: string;
   content: TemplateContent;
   locks?: OperationLock[];
   session?: string;
+  schemaVersion?: number;
+  reloadResult?: TemplateContent;
   ops: Operation[];
   result:
     | { content: TemplateContent }
@@ -94,6 +213,7 @@ describe("operation fixtures", () => {
       "lock_held",
       "locked_by_others",
       "precondition_failed",
+      "schema_version_unsupported",
     ]);
   });
 
@@ -124,12 +244,19 @@ describe("operation fixtures", () => {
     const context = {
       locks: fixture.locks ?? [],
       session: fixture.session ?? null,
+      ...(fixture.schemaVersion !== undefined
+        ? { schemaVersion: fixture.schemaVersion }
+        : {}),
     };
 
     if ("content" in fixture.result) {
-      expect(applyOperations(fixture.content, fixture.ops, context)).toEqual(
-        fixture.result.content,
-      );
+      const applied = applyOperations(fixture.content, fixture.ops, context);
+      expect(applied).toEqual(fixture.result.content);
+      if (fixture.reloadResult) {
+        const once = migrateTemplate(applied).content;
+        expect(once).toEqual(fixture.reloadResult);
+        expect(migrateTemplate(once).content).toEqual(once);
+      }
       if (file.startsWith("locale-default")) {
         const after = applyOperations(fixture.content, fixture.ops, context);
         expect(
@@ -138,7 +265,7 @@ describe("operation fixtures", () => {
             invertOperations(fixture.content, fixture.ops),
             context,
           ),
-        ).toEqual(fixture.content);
+        ).toEqual(migrateTemplate(fixture.content).content);
       }
     } else {
       let thrown: unknown = null;
@@ -164,7 +291,321 @@ describe("operation fixtures", () => {
   });
 });
 
+describe("versioned operation batches", () => {
+  const content = {
+    schemaVersion: 1,
+    blocks: [{ id: "p1", type: "paragraph", content: "before" }],
+    settings: {},
+  } as TemplateContent;
+
+  it("refuses a newer batch without changing the document", () => {
+    const ops: Operation[] = [
+      { op: "updateBlock", blockId: "p1", set: { content: "after" } },
+    ];
+    expect(() =>
+      applyOperations(content, ops, { schemaVersion: 2 }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "schema_version_unsupported",
+        opIndex: 0,
+      }),
+    );
+    expect(content.blocks[0]).toMatchObject({ content: "before" });
+  });
+
+  it("refuses an explicit null batch version but defaults an absent one", () => {
+    expect(applyOperations(content, []).schemaVersion).toBe(1);
+    expect(() =>
+      applyOperations(content, [], { schemaVersion: null as never }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "schema_version_unsupported",
+        opIndex: 0,
+      }),
+    );
+    expect(() =>
+      applyOperationsInPlace(content, [], { schemaVersion: null as never }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "schema_version_unsupported",
+        opIndex: 0,
+      }),
+    );
+    expect(content.schemaVersion).toBe(1);
+  });
+
+  it("migrates an explicit v0 snapshot in a current batch and preserves inverse round trips", () => {
+    const table = {
+      id: "tb1",
+      type: "table",
+      rows: [{ id: "r1", cells: [{ id: "c1", content: "A & B" }] }],
+    } as Block;
+    const ops: Operation[] = [
+      {
+        op: "setContent",
+        content: { schemaVersion: 0, blocks: [table], settings: {} },
+      },
+      {
+        op: "updateBlock",
+        blockId: "tb1",
+        set: { rows: [{ id: "r1", cells: [{ id: "c1", content: "C < D" }] }] },
+      },
+    ];
+    const forward = applyOperations(content, ops);
+    expect(forward.schemaVersion).toBe(1);
+    expect(forward.blocks[0]).toMatchObject({
+      rows: [{ cells: [{ content: "C < D" }] }],
+    });
+    const inverse = invertOperations(content, ops);
+    expect(applyOperations(forward, inverse)).toEqual(content);
+    const snapshotOnly = applyOperations(content, [ops[0]]);
+    expect(snapshotOnly.schemaVersion).toBe(1);
+    expect(snapshotOnly.blocks[0]).toMatchObject({
+      rows: [{ cells: [{ content: "A &amp; B" }] }],
+    });
+  });
+
+  it("does not migrate an explicit v1 snapshot in an older batch", () => {
+    const after = applyOperations(
+      content,
+      [
+        {
+          op: "setContent",
+          content: {
+            schemaVersion: 1,
+            blocks: [
+              {
+                id: "tb1",
+                type: "table",
+                rows: [{ id: "r1", cells: [{ id: "c1", content: "A & B" }] }],
+              } as Block,
+            ],
+            settings: {},
+          },
+        },
+      ],
+      { schemaVersion: 0 },
+    );
+    expect(after.schemaVersion).toBe(1);
+    expect(after.blocks[0]).toMatchObject({
+      rows: [{ cells: [{ content: "A & B" }] }],
+    });
+  });
+
+  it("migrates an older versionless setContent payload and keeps the document version", () => {
+    const before = { ...content, blocks: [] } as TemplateContent;
+    const after = applyOperations(
+      before,
+      [
+        {
+          op: "setContent",
+          content: {
+            blocks: [
+              {
+                id: "tb1",
+                type: "table",
+                rows: [{ id: "r1", cells: [{ id: "c1", content: "A & B" }] }],
+              },
+            ] as never,
+            settings: {},
+          },
+        },
+      ],
+      { schemaVersion: 0 },
+    );
+    expect(after.schemaVersion).toBe(1);
+    expect(after.blocks[0]).toMatchObject({
+      rows: [{ cells: [{ content: "A &amp; B" }] }],
+    });
+    expect(before.blocks).toEqual([]);
+  });
+
+  it("refuses an older locale patch on a table but accepts an untouched settings patch", () => {
+    const table = {
+      ...content,
+      blocks: [{ id: "tb1", type: "table", rows: [] }],
+    } as TemplateContent;
+    expect(() =>
+      applyOperations(
+        table,
+        [
+          {
+            op: "updateBlockLocale",
+            blockId: "tb1",
+            locale: "de",
+            hidden: true,
+          },
+        ],
+        { schemaVersion: 0 },
+      ),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "schema_version_unsupported",
+        opIndex: 0,
+        blockId: "tb1",
+      }),
+    );
+    expect(
+      applyOperations(
+        table,
+        [
+          {
+            op: "updateSettings",
+            set: { width: 640 },
+          },
+        ],
+        { schemaVersion: 0 },
+      ).settings.width,
+    ).toBe(640);
+  });
+
+  it("reports a malformed block id in an older update", () => {
+    expect(() =>
+      applyOperations(
+        content,
+        [{ op: "updateBlock", blockId: 7, set: { content: "after" } } as never],
+        { schemaVersion: 0 },
+      ),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "invalid_operation",
+        opIndex: 0,
+        message: "blockId must be a block id.",
+      }),
+    );
+  });
+
+  it("reports a malformed older setContent payload", () => {
+    expect(() =>
+      applyOperations(content, [{ op: "setContent", content: null } as never], {
+        schemaVersion: 0,
+      }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "invalid_operation",
+        opIndex: 0,
+        message:
+          "setContent needs content with a blocks array and a settings object.",
+      }),
+    );
+  });
+
+  it("refuses an older batch with a newer explicit setContent version", () => {
+    expect(() =>
+      applyOperations(
+        content,
+        [
+          {
+            op: "setContent",
+            content: { schemaVersion: 2, blocks: [], settings: {} },
+          } as never,
+        ],
+        { schemaVersion: 0 },
+      ),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "schema_version_unsupported",
+        opIndex: 0,
+        message: "Content schemaVersion 2 is unsupported.",
+      }),
+    );
+  });
+});
+
 describe("applyOperationsInPlace", () => {
+  it("keeps in-place containers while preparing JSON-normalized values", () => {
+    const shortened = ["stale"];
+    Object.defineProperty(shortened, "toJSON", { value: () => [] });
+    const settings = { shortened, sparse: [undefined], dropped: undefined };
+    const content = {
+      schemaVersion: 0,
+      blocks: [],
+      settings,
+    } as unknown as TemplateContent;
+
+    applyOperationsInPlace(content, []);
+
+    expect(content.schemaVersion).toBe(1);
+    expect(content.settings).toBe(settings);
+    expect(settings.shortened).toBe(shortened);
+    expect(settings).toEqual({ shortened: [], sparse: [null] });
+  });
+
+  it("prepares an old document before an old table add and survives repeated reloads", () => {
+    const content = {
+      schemaVersion: 0,
+      blocks: [],
+      settings: {},
+    } as TemplateContent;
+    applyOperationsInPlace(
+      content,
+      [
+        {
+          op: "addBlock",
+          block: {
+            id: "tb1",
+            type: "table",
+            rows: [{ id: "r1", cells: [{ id: "c1", content: "A & B" }] }],
+          } as Block,
+          parent: null,
+          after: null,
+        },
+      ],
+      { schemaVersion: 0 },
+    );
+    const expected = {
+      schemaVersion: 1,
+      blocks: [
+        {
+          id: "tb1",
+          type: "table",
+          rows: [{ id: "r1", cells: [{ id: "c1", content: "A &amp; B" }] }],
+        },
+      ],
+      settings: {},
+    };
+    expect(content).toEqual(expected);
+    const once = migrateTemplate(content).content;
+    expect(once).toEqual(expected);
+    const twice = migrateTemplate(once).content;
+    expect(twice).toEqual(expected);
+  });
+
+  it("keeps the migration and earlier operations when a later one is refused", () => {
+    const content = {
+      schemaVersion: 0,
+      blocks: [{ id: "tb1", type: "table", rows: [] }],
+      settings: {},
+    } as TemplateContent;
+    expect(() =>
+      applyOperationsInPlace(
+        content,
+        [
+          {
+            op: "addBlock",
+            block: { id: "p1", type: "paragraph", content: "Hi" } as Block,
+            parent: null,
+            after: "tb1",
+          },
+          { op: "updateBlock", blockId: "tb1", set: { rows: [] } },
+        ],
+        { schemaVersion: 0 },
+      ),
+    ).toThrowError(
+      expect.objectContaining({
+        code: "schema_version_unsupported",
+        opIndex: 1,
+      }),
+    );
+    expect(content).toEqual({
+      schemaVersion: 1,
+      blocks: [
+        { id: "tb1", type: "table", rows: [] },
+        { id: "p1", type: "paragraph", content: "Hi" },
+      ],
+      settings: {},
+    });
+  });
   it("writes a wrapper child update into the supplied tree", () => {
     const content = {
       blocks: [
@@ -331,6 +772,7 @@ describe("applyOperationsInPlace on a reactive proxy", () => {
       return proxy;
     };
     const content = watch({
+      schemaVersion: 1,
       blocks: [
         { id: "t1", type: "title", content: "Hi" },
         {
@@ -711,6 +1153,7 @@ describe("applyOperations section layouts", () => {
 describe("locale operation validation and ordering", () => {
   const base = (): TemplateContent =>
     ({
+      schemaVersion: 1,
       blocks: [
         { id: "t1", type: "title", content: "Hi", styles: { padding: 0 } },
       ],
@@ -1021,6 +1464,7 @@ describe("removeLocale guards for a block named settings", () => {
         settings: { set: { direction: "rtl" } },
       }),
     ).toEqual({
+      schemaVersion: 1,
       blocks: [{ id: "settings", type: "title", content: "Hi" }],
       settings: { width: 600, locale: "en" },
     });
@@ -1074,6 +1518,7 @@ describe("locale unset path safety", () => {
       { op: "updateSettingsLocale", locale: "de", unset: ["deleted.color"] },
     ]);
     expect(result).toEqual({
+      schemaVersion: 1,
       blocks: [{ id: "t1", type: "title", content: "Hi" }],
       settings: { width: 600, locale: "en", locales: ["de"] },
     });

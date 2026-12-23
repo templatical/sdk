@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Block, Operation, TemplateContent } from "../src";
-import { applyOperations, invertOperations, OperationError } from "../src";
+import {
+  applyOperations,
+  invertOperations,
+  migrateTemplate,
+  OperationError,
+} from "../src";
 
 const leaf = (id: string, extra: Record<string, unknown> = {}): Block =>
   ({
@@ -14,7 +19,8 @@ const section = (id: string, columns: string, children: Block[][]): Block =>
 const content = (
   blocks: Block[],
   settings: Record<string, unknown> = { width: 600 },
-): TemplateContent => ({ blocks, settings }) as unknown as TemplateContent;
+): TemplateContent =>
+  ({ schemaVersion: 1, blocks, settings }) as unknown as TemplateContent;
 
 function refusal(run: () => unknown): string | null {
   try {
@@ -26,6 +32,142 @@ function refusal(run: () => unknown): string | null {
 }
 
 describe("invertOperations", () => {
+  const oldTable = {
+    schemaVersion: 0,
+    blocks: [
+      {
+        id: "table-1",
+        type: "table",
+        rows: [{ id: "row-1", cells: [{ id: "cell-1", content: "A < B" }] }],
+      },
+    ],
+    settings: {},
+  } as TemplateContent;
+  const migratedTable = {
+    schemaVersion: 1,
+    blocks: [
+      {
+        id: "table-1",
+        type: "table",
+        rows: [{ id: "row-1", cells: [{ id: "cell-1", content: "A &lt; B" }] }],
+      },
+    ],
+    settings: {},
+  } as TemplateContent;
+
+  it("undoes a deletion from a version 0 table in the migrated shape", () => {
+    const ops: Operation[] = [{ op: "deleteBlock", blockId: "table-1" }];
+    const inverse = invertOperations(oldTable, ops);
+    expect(inverse).toEqual([
+      {
+        op: "addBlock",
+        block: migratedTable.blocks[0],
+        parent: null,
+        after: null,
+      },
+    ]);
+    const restored = applyOperations(applyOperations(oldTable, ops), inverse);
+    expect(restored).toEqual(migratedTable);
+    expect(migrateTemplate(restored).content).toEqual(migratedTable);
+    expect(migrateTemplate(migrateTemplate(restored).content).content).toEqual(
+      migratedTable,
+    );
+  });
+
+  it("undoes a versionless setContent from a version 0 table in the migrated shape", () => {
+    const ops: Operation[] = [
+      { op: "setContent", content: { blocks: [], settings: {} } },
+    ];
+    const inverse = invertOperations(oldTable, ops);
+    expect(inverse).toEqual([
+      {
+        op: "setContent",
+        content: {
+          blocks: migratedTable.blocks,
+          settings: {},
+        },
+      },
+    ]);
+    const restored = applyOperations(applyOperations(oldTable, ops), inverse);
+    expect(restored).toEqual(migratedTable);
+    expect(migrateTemplate(restored).content).toEqual(migratedTable);
+    expect(migrateTemplate(migrateTemplate(restored).content).content).toEqual(
+      migratedTable,
+    );
+  });
+
+  it.each([
+    { name: "version 0", schemaVersion: 0, localeOverride: false },
+    { name: "no version", schemaVersion: undefined, localeOverride: false },
+    {
+      name: "version 0 with locale override",
+      schemaVersion: 0,
+      localeOverride: true,
+    },
+    {
+      name: "no version with locale override",
+      schemaVersion: undefined,
+      localeOverride: true,
+    },
+  ])(
+    "undoes an explicit snapshot from $name with a current stamp",
+    ({ schemaVersion, localeOverride }) => {
+      const oldBlock = {
+        ...oldTable.blocks[0],
+        ...(localeOverride
+          ? {
+              l10n: {
+                de: {
+                  set: { "rows.row-1.cells.cell-1.content": "D < E" },
+                },
+              },
+            }
+          : {}),
+      } as Block;
+      const before = {
+        ...(schemaVersion === undefined ? {} : { schemaVersion }),
+        blocks: [oldBlock],
+        settings: {},
+      } as TemplateContent;
+      const migratedBlock = {
+        ...migratedTable.blocks[0],
+        ...(localeOverride
+          ? {
+              l10n: {
+                de: {
+                  set: { "rows.row-1.cells.cell-1.content": "D &lt; E" },
+                },
+              },
+            }
+          : {}),
+      } as Block;
+      const expected = {
+        schemaVersion: 1,
+        blocks: [migratedBlock],
+        settings: {},
+      } as TemplateContent;
+      const ops: Operation[] = [
+        {
+          op: "setContent",
+          content: { schemaVersion: 1, blocks: [], settings: {} },
+        },
+      ];
+      const inverse = invertOperations(before, ops);
+      expect(inverse).toEqual([
+        {
+          op: "setContent",
+          content: expected,
+        },
+      ]);
+      const restored = applyOperations(applyOperations(before, ops), inverse);
+      expect(restored).toEqual(expected);
+      expect(migrateTemplate(restored).content).toEqual(expected);
+      expect(
+        migrateTemplate(migrateTemplate(restored).content).content,
+      ).toEqual(expected);
+    },
+  );
+
   const wrapper = (id: string, children: Block[]): Block =>
     ({ id, type: "wrapper", children }) as unknown as Block;
 

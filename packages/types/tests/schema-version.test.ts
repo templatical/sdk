@@ -249,7 +249,7 @@ describe("toCurrentTemplate", () => {
 describe("inverting setContent", () => {
   const settings = { width: 600 };
   it("names no schemaVersion when the forward snapshot named none", () => {
-    const state = { schemaVersion: 5, blocks: [], settings } as never;
+    const state = { schemaVersion: 1, blocks: [], settings } as never;
     const [inverse] = invertOperations(state, [
       { op: "setContent", content: { blocks: [], settings } },
     ]);
@@ -265,7 +265,7 @@ describe("inverting setContent", () => {
     ).not.toThrow();
   });
 
-  it("restores version 0 for a document stored without one", () => {
+  it("restores the current version for a document stored without one", () => {
     const state = { blocks: [], settings } as never;
     const forward = [
       {
@@ -275,10 +275,10 @@ describe("inverting setContent", () => {
     ];
     const after = applyOperations(state, forward);
     const restored = applyOperations(after, invertOperations(state, forward));
-    expect(restored).toEqual({ schemaVersion: 0, blocks: [], settings });
+    expect(restored).toEqual({ schemaVersion: 1, blocks: [], settings });
   });
 
-  it("restores the version a forward snapshot changed", () => {
+  it("restores the version the forward snapshot ran on", () => {
     const state = { schemaVersion: 0, blocks: [], settings } as never;
     const forward = [
       {
@@ -288,7 +288,7 @@ describe("inverting setContent", () => {
     ];
     const after = applyOperations(state, forward);
     const restored = applyOperations(after, invertOperations(state, forward));
-    expect(restored).toEqual({ schemaVersion: 0, blocks: [], settings });
+    expect(restored).toEqual({ schemaVersion: 1, blocks: [], settings });
   });
 });
 

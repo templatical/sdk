@@ -183,7 +183,7 @@ describe("collaboration and AI (BY9, BYO contract)", () => {
 
   it("lets a batch say an AI turn made it", () => {
     expect(interfaceBody(collaboration, "OperationBatch")).toMatch(
-      /\n  origin\?: "ai";/,
+      /\n  origin: BatchOrigin;/,
     );
   });
 

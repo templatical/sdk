@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope } from "vue";
 import { useEditor } from "@templatical/core";
@@ -9,9 +10,14 @@ import type {
   CollaborationProvider,
   CollaborationRemoteChange,
   Operation,
+  MergeTagsConfig,
   TemplateContent,
 } from "@templatical/types";
-import { CollaborationConflict, safeClone } from "@templatical/types";
+import {
+  applyOperations,
+  CollaborationConflict,
+  safeClone,
+} from "@templatical/types";
 import {
   AGENT_EDIT_MERGE_MS,
   AGENT_HIGHLIGHT_MS,
@@ -64,6 +70,7 @@ async function settle(): Promise<void> {
 }
 
 async function open(options: {
+  mergeTags?: MergeTagsConfig;
   members?: (selfSessionId: string) => CollaborationMember[];
   locks?: BlockLock[];
   acquireLock?: CollaborationProvider["acquireLock"];
@@ -98,6 +105,7 @@ async function open(options: {
       provider,
       loadTemplate: async (id) => ({ id, revision: 0, content: content() }),
       user: { id: "u-1", name: "Ada" },
+      mergeTags: options.mergeTags,
       onRemoteChange: options.onRemoteChange,
     });
     const editor = useEditor({
@@ -124,6 +132,89 @@ describe("useCollaborationFeature", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("keeps an older remote table cell identical to engine-only migration", async () => {
+    const { editor, provider } = await open({
+      mergeTags: { tags: [{ label: "First name", value: "{{first_name}}" }] },
+    });
+    const ops: Operation[] = [
+      {
+        op: "addBlock",
+        block: {
+          id: "tb-old",
+          type: "table",
+          rows: [
+            {
+              id: "r1",
+              cells: [{ id: "c1", content: "A & B {{first_name}}" }],
+            },
+          ],
+        } as never,
+        parent: null,
+        after: null,
+      },
+    ];
+    const expected = applyOperations(CONTENT, ops, { schemaVersion: 0 });
+    const handlers = vi.mocked(provider.join).mock.calls[0][2];
+
+    handlers.onBatch({
+      revision: 1,
+      batchId: "old-table",
+      schemaVersion: 0,
+      origin: "edit",
+      actor: { type: "user", id: "u-2", name: "Grace", sessionId: "s-grace" },
+      ops,
+    });
+    await settle();
+
+    expect(editor.content.value.blocks[0]).toEqual(expected.blocks[0]);
+    expect(editor.content.value.blocks[0]).toMatchObject({
+      rows: [{ cells: [{ content: "A &amp; B {{first_name}}" }] }],
+    });
+  });
+
+  it("keeps an older versionless remote snapshot identical to engine-only migration", async () => {
+    const { editor, provider } = await open({
+      mergeTags: { tags: [{ label: "First name", value: "{{first_name}}" }] },
+    });
+    const ops: Operation[] = [
+      {
+        op: "setContent",
+        content: {
+          blocks: [
+            {
+              id: "tb-old",
+              type: "table",
+              rows: [
+                {
+                  id: "r1",
+                  cells: [{ id: "c1", content: "A & B {{first_name}}" }],
+                },
+              ],
+            },
+          ] as never,
+          settings: {},
+        },
+      },
+    ];
+    const expected = applyOperations(CONTENT, ops, { schemaVersion: 0 });
+    const handlers = vi.mocked(provider.join).mock.calls[0][2];
+
+    handlers.onBatch({
+      revision: 1,
+      batchId: "old-snapshot",
+      schemaVersion: 0,
+      origin: "edit",
+      actor: { type: "user", id: "u-2", name: "Grace", sessionId: "s-grace" },
+      ops,
+    });
+    await settle();
+
+    expect(editor.content.value).toEqual(expected);
+    expect(editor.content.value.blocks[0]).toMatchObject({
+      rows: [{ cells: [{ content: "A &amp; B {{first_name}}" }] }],
+    });
   });
 
   it("lists everyone else once per person, guests one by one", async () => {
@@ -317,7 +408,14 @@ describe("useCollaborationFeature — agents' edits", () => {
       actor: CollaborationActor = CLAUDE,
     ): Promise<void> {
       revision += 1;
-      handlers.onBatch({ revision, batchId: `b-${revision}`, actor, ops });
+      handlers.onBatch({
+        revision,
+        batchId: `b-${revision}`,
+        schemaVersion: 1,
+        origin: "edit",
+        actor,
+        ops,
+      });
       await settle();
     }
     /** Announce the next revision as a re-sync; its batch can follow with `deliver`. */

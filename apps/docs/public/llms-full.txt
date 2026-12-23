@@ -1800,6 +1800,8 @@ A backend passes the locks it holds and the acting session: `applyOperations(con
 
 `addLocale`, `removeLocale`, `setDefaultLocale`, `updateBlockLocale` and `updateSettingsLocale` manage language versions in the SDK's shared tree. Upgrade the renderer, validator and collaboration backend before storing localized content.
 
+An older batch's `removeLocale` guard is refused with `schema_version_unsupported` if its `expect.blocks` compares a block type changed by an intervening migration. Rebuild the guard from current content and resend the batch with `schemaVersion: CURRENT_SCHEMA_VERSION`; resending it at the older version is refused again. Guards covering only untouched block types still apply.
+
 The following batch starts with paragraph `b1` containing `<p>Original</p>`, default locale `en`, direction `ltr` and no language versions. It adds German, writes a German value, hides the block in German, overrides the direction, then removes German and its layers. `sourceHash` is `sourceHash("<p>Original</p>")`.
 
 ```json
@@ -1839,7 +1841,9 @@ Other languages' current text is re-stamped against the new base. Stale text kee
 
 An unknown version or the current default is `invalid_operation`: `"<locale>" is not a language version of this template.` Hidden blocks refuse with `invalid_operation`, the first hidden `blockId`, and a message that counts them, for the version `de`: `1 block is hidden in "de". Show it before making it the default.` or `2 blocks are hidden in "de". Show them before making it the default.` Any other session's lock refuses it with `locked_by_others`, as for `setContent`; `onRemoteChange.locale` is `null` for this operation. The checks run in that order: the tag, the version, hidden blocks, then locks, so hidden blocks win over a lock. AI batches in a language view refuse it.
 
-`invertOperations` uses `setContent` to restore the exact prior content, including hashes, the promoted layer and cached HTML. Undo therefore has the same whole-template lock rule. A snapshot can't expect what it overwrites, so under collaboration the editor also records the content each such undo or redo step applies to, and skips the step (`undoSkipped`, `precondition_failed`) once this editor has received another session's batch after it, locked or not. A batch the backend committed but hasn't delivered yet is caught by the backend: it refuses a batch with a `setContent` whose `baseRevision` isn't the current revision ([Collaboration](/backend/collaboration#submit)). The undo of a `setContent` works the same way. Without other sessions' batches, undo and redo restore the content exactly. Submit the explicit operation through collaboration; a snapshot diff emits `setContent` for a default change.
+`applyOperations` and `applyOperationsInPlace` prepare older or unversioned documents before applying a batch. Every successful document has `CURRENT_SCHEMA_VERSION`. A `setContent` snapshot with an explicit older `schemaVersion` is migrated from that version even in a current batch; without a content version, migration starts at the batch version. An explicit current snapshot stays as written.
+
+`invertOperations` uses `setContent` to restore the prior content in the schema shape the engine applied, including hashes, the promoted layer and cached HTML. For an older stored document, it migrates the document before recording the inverse; undo restores the migrated content and its current stamp. An inverse of an explicit-version `setContent` records the current stamp of the document that operation ran on, including after earlier operations in the batch. Undo has the same whole-template lock rule. A snapshot can't expect what it overwrites, so under collaboration the editor also records the content each such undo or redo step applies to, and skips the step (`undoSkipped`, `precondition_failed`) once this editor has received another session's batch after it, locked or not. A batch the backend committed but hasn't delivered yet is caught by the backend: it refuses a batch with a `setContent` whose `baseRevision` isn't the current revision ([Collaboration](/backend/collaboration#submit)). The undo of a `setContent` works the same way. Without other sessions' batches, undo and redo restore the applied content exactly. Submit the explicit operation through collaboration; a snapshot diff emits `setContent` for a default change.
 
 ### Clearing overrides
 
@@ -1869,19 +1873,22 @@ Run `pnpm --filter @templatical/types exec vitest run tests/operations.test.ts t
 
 A refused batch throws an `OperationError` with `code` and `opIndex`, the 0-based index of the refused operation.
 
-| Code                  | When                                                                               |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| `block_exists`        | A new block's id, or an id inside it, is already in the template                   |
-| `block_missing`       | The block, parent section, or parent wrapper isn't there                           |
-| `anchor_missing`      | The `after` block isn't in the target container                                    |
-| `precondition_failed` | `expect` doesn't hold                                                              |
-| `lock_held`           | Another session holds the block                                                    |
-| `locked_by_others`    | Another session holds a lock, for `setContent` or a change of the default language |
-| `invalid_operation`   | The operation is malformed or can never apply                                      |
+| Code                         | When                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `block_exists`               | A new block's id, or an id inside it, is already in the template                                 |
+| `block_missing`              | The block, parent section, or parent wrapper isn't there                                         |
+| `anchor_missing`             | The `after` block isn't in the target container                                                  |
+| `precondition_failed`        | `expect` doesn't hold                                                                            |
+| `lock_held`                  | Another session holds the block                                                                  |
+| `locked_by_others`           | Another session holds a lock, for `setContent` or a change of the default language               |
+| `invalid_operation`          | The operation is malformed or can never apply                                                    |
+| `schema_version_unsupported` | The batch version is newer than this SDK, or an older batch patches a field changed by migration |
 
 ### Which error wins
 
 When one operation breaks several rules, the first failing check decides:
+
+Before operation checks, `applyOperations` checks the batch's `schemaVersion`; a newer version is refused with `schema_version_unsupported` before it examines the document. It then prepares the stored document, refusing an unsupported document version. For an older batch, a partial `updateBlock` patch (or its language-layer counterpart) to a block type changed by an intervening migration, or a settings patch when a migration changed settings, is refused with `schema_version_unsupported` before the operation's shape is validated. The checks below follow that refusal.
 
 1. Its shape (`invalid_operation`): a malformed operation, a missing required key, a new section with a parent, `id`/`type`/`children` in `set` or `unset`, a section's `columns` in `unset`.
 2. The blocks it names (`block_missing`, `block_exists`).
@@ -2571,7 +2578,7 @@ Stored JSON without `schemaVersion` is read as version `0`: every template and s
 | `validate`, `render`, `edit`, `strings` | `@templatical/template-tools` |
 | `createEditingSession({ content })` | `@templatical/ai-kit` |
 
-An operation's `setContent` may leave `schemaVersion` out; the document keeps its own. `applyOperations` copies an explicit `schemaVersion` as given, from `0` to `CURRENT_SCHEMA_VERSION`, without migrating the snapshot: run `migrateTemplate` on it first when it is older. The editor does that for snapshots that reach it from other sessions.
+`applyOperations` and `applyOperationsInPlace` prepare an older document (missing `schemaVersion` means 0) before applying a batch. Every successful result has `CURRENT_SCHEMA_VERSION`. An explicit `setContent.content.schemaVersion` determines the snapshot's migration starting point, even when the batch itself is current. Without a content version, the batch version determines payload migration. The resulting document keeps its current stamp. The editor also migrates an explicit older snapshot before parsing its HTML.
 
 ## Upgrading stored templates
 
@@ -3756,7 +3763,7 @@ unsubscribe(); // Remove listener
 
 ## Operations and collaboration
 
-`Operation`, including the locale operations, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` and `getColumnCount` are described in the [Operations reference](/api/operations). The collaboration contract — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` and `CollaborationRemoteChange` — is on [Collaboration](/backend/collaboration). `Template` carries `revision` and `locks` for a collaborating store.
+`Operation`, including the locale operations, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` and `getColumnCount` are described in the [Operations reference](/api/operations). The collaboration contract — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `BatchOrigin`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` and `CollaborationRemoteChange` — is on [Collaboration](/backend/collaboration). `Template` carries `revision` and `locks` for a collaborating store.
 
 ## AI
 
@@ -3802,6 +3809,8 @@ unsubscribe(); // Remove listener
 | `lock_lost` | A collaboration session can no longer renew its lock. |
 
 `invertOperations(content, ops)` returns a batch's guarded inverse; it lives in `@templatical/types` and is re-exported by `@templatical/core`.
+
+`OperationBatch` and `RevisionedBatch` require `schemaVersion: number` (the operation payload version) and `origin: BatchOrigin` (`"edit" | "undo" | "redo" | "ai" | "migration"`). Backends echo both in broadcasts and catch-up batches.
 
 ---
 
@@ -4432,22 +4441,88 @@ The backend combines `X-Session-Id` with the authenticated user to identify the 
 ## The contract
 
 ```ts
-import type { Operation, OperationErrorCode } from "@templatical/types";
+import {
+  applyOperations,
+  OperationError,
+  TemplateSchemaVersionError,
+  type Operation,
+  type OperationErrorCode,
+  type TemplateContent,
+} from "@templatical/types";
+
+export type BatchOrigin = "edit" | "undo" | "redo" | "ai" | "migration";
 
 export interface OperationBatch {
   /** A UUID the editor generates; resubmitting the same id applies it once. */
   batchId: string;
   /** The last revision the editor had confirmed when it sent the batch. */
   baseRevision: number;
+  /** Template schema version in which the operation payloads were written. */
+  schemaVersion: number;
   /** 1–100 operations, applied in order and all or nothing. */
   ops: Operation[];
-  /**
-   * `"ai"` when an AI turn produced the batch: the editor applied the
-   * operations an `AiProvider` handed it. A backend may broadcast the batch
-   * with `actor.type: "ai"` (the same user and session), and the other
-   * editors then name it "AI (for Ada)". Absent on every other batch.
-   */
-  origin?: "ai";
+  /** Why the batch was written. */
+  origin: BatchOrigin;
+}
+
+/** A backend checks these wire fields before applying or echoing a batch. */
+export function submittedBatchFieldRefusal(batch: OperationBatch): {
+  code: "schema_version_unsupported" | "invalid_operation";
+  message: string;
+} | null {
+  if (!Number.isInteger(batch.schemaVersion))
+    return {
+      code: "schema_version_unsupported",
+      message: "Batch schemaVersion must be an integer.",
+    };
+  if (!["edit", "undo", "redo", "ai", "migration"].includes(batch.origin))
+    return { code: "invalid_operation", message: "Batch origin is invalid." };
+  return null;
+}
+
+/** Apply a submitted batch; a newer stored document is a non-retryable refusal. */
+export function applySubmittedOperations(
+  content: TemplateContent,
+  batch: OperationBatch,
+):
+  | { content: TemplateContent }
+  | {
+      refusal: {
+        status: 409 | 422;
+        code: "schema_version_unsupported" | "invalid_operation";
+        message: string;
+      };
+    } {
+  const fieldRefusal = submittedBatchFieldRefusal(batch);
+  if (fieldRefusal)
+    return {
+      refusal: {
+        status: fieldRefusal.code === "schema_version_unsupported" ? 409 : 422,
+        ...fieldRefusal,
+      },
+    };
+  try {
+    return {
+      content: applyOperations(content, batch.ops, {
+        schemaVersion: batch.schemaVersion,
+      }),
+    };
+  } catch (error) {
+    // A newer stored document throws TemplateSchemaVersionError; a newer
+    // batch throws an OperationError with the same code.
+    const unsupported =
+      error instanceof TemplateSchemaVersionError ||
+      (error instanceof OperationError &&
+        error.code === "schema_version_unsupported");
+    if (!unsupported) throw error;
+    return {
+      refusal: {
+        status: 409,
+        code: "schema_version_unsupported",
+        message: error.message,
+      },
+    };
+  }
 }
 
 export interface CollaborationActor {
@@ -4476,6 +4551,8 @@ export interface CollaborationActor {
 export interface RevisionedBatch {
   revision: number;
   batchId: string;
+  schemaVersion: number;
+  origin: BatchOrigin;
   actor: CollaborationActor;
   ops: Operation[];
   createdAt?: string;
@@ -4626,6 +4703,18 @@ export interface CollaborationRemoteChange {
 
 The declarations give every field, optional value and nullability. `OperationBatch.ops` holds 1–100 operations in application order; `batchId` is an editor-generated UUID. `RevisionedBatch.createdAt` is optional; use ISO 8601 if your backend supplies a timestamp. `BlockLock.expiresAt` is ISO 8601. Because renewals are not broadcast, another session removes a lock on release or session departure, never by that time. `CollaborationActor.id` is `null` for `api`, `sessionId` is `null` for `api` and `mcp`, and `CollaborationMember.userId` is `null` for guests.
 
+`OperationBatch` and `RevisionedBatch` require `schemaVersion: number` and `origin: BatchOrigin`. The editor writes `CURRENT_SCHEMA_VERSION`; the backend echoes both fields unchanged in broadcasts and `operationsAfter`. An API backend or agent writes `CURRENT_SCHEMA_VERSION` for its own operations and sets `origin: "edit"` unless another origin applies. `actor.type: "mcp"` identifies an agent independently of `origin`.
+
+`BatchOrigin` has these values:
+
+- `edit`: a normal edit, including an agent or API edit.
+- `undo`: an edit's inverse.
+- `redo`: a repeated edit.
+- `ai`: an AI provider edit; the backend may broadcast it with `actor.type: "ai"`.
+- `migration`: the editor saves migrated template content.
+
+Pass `batch.schemaVersion` to `applyOperations(content, ops, { schemaVersion })`. The engine first migrates an older document, treating a missing document version as 0. Every successful result is stamped `CURRENT_SCHEMA_VERSION`. A newer batch is refused in full with `schema_version_unsupported`. For an older batch, the engine migrates whole blocks in `addBlock`; it refuses partial patches to block types or settings touched by an intervening migration step. Patches to untouched types still apply. A newer or refused remote batch makes the editor reload. For `setContent`, an explicit `content.schemaVersion` determines the snapshot's migration starting point, even in a current batch. Without one, the batch version governs payload migration. An explicit current snapshot is not migrated.
+
 ### `join`
 
 Called when a template is loaded, with this editor's session id (a UUID the editor makes) and a `signal: AbortSignal`. Subscribe to the template's events, then answer with its current revision, the unexpired locks and everyone with it open, this session included. Call the handlers for everything that happens afterwards; `leave()` stops them.
@@ -4675,16 +4764,25 @@ With a collaboration provider, `templates.load` must return the template's `revi
 
 When a batch carries `origin: 'ai'`, broadcast it with `actor.type: 'ai'`, the same `id`, `name` and `sessionId`; the editors name it as the AI's. The playground's host does this.
 
+During a rolling deploy, editors before 1.0 send no `schemaVersion` and send `origin` only as `"ai"`. Until every editor runs 1.0, a backend may read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` so older editors keep saving. Every editor released before 1.0 writes version 0 content, which is what makes reading the missing stamp as `0` correct. Their partial patches to a table are still refused (`schema_version_unsupported`), and the editor drops that edit, so upgrade the editors of anyone working on tables first. Afterward, refuse batches missing either field. 1.0 editors always send both.
+
 ```ts
-import { applyOperations, OperationError } from '@templatical/types';
+import { applyOperations, OperationError, TemplateSchemaVersionError } from '@templatical/types';
 
 app.post('/api/templates/:id/operations', async (req, res) => {
-  const { batchId, baseRevision, ops } = req.body;
+  const { batchId, baseRevision, schemaVersion, origin, ops } = req.body;
   const sessionId = req.get('X-Session-Id') ?? null; // however you identify it
   const template = await db.templates.lockForUpdate(req.params.id);
 
   const known = await db.batches.find(template.id, batchId);
   if (known) return res.json({ revision: known.revision });
+
+  if (!Number.isInteger(schemaVersion)) {
+    return res.status(409).json({ message: 'Batch schemaVersion must be an integer.', code: 'schema_version_unsupported' });
+  }
+  if (!['edit', 'undo', 'redo', 'ai', 'migration'].includes(origin)) {
+    return res.status(422).json({ message: 'Batch origin is invalid.', code: 'invalid_operation' });
+  }
 
   if (ops.some((op) => op.op === 'setContent') && baseRevision !== template.revision) {
     return res.status(409).json({ message: 'The template changed since this replacement was made.', code: 'precondition_failed' });
@@ -4694,10 +4792,14 @@ app.post('/api/templates/:id/operations', async (req, res) => {
   let content;
   try {
     content = applyOperations(template.content, ops, {
+      schemaVersion,
       locks: locks.map((lock) => ({ blockId: lock.blockId, sessionId: lock.owner, locale: lock.locale ?? null })),
       session: sessionId ? ownerOf(req.user, sessionId) : null,
     });
   } catch (error) {
+    if (error instanceof TemplateSchemaVersionError) {
+      return res.status(409).json({ message: error.message, code: 'schema_version_unsupported' });
+    }
     if (!(error instanceof OperationError)) throw error;
     return res.status(error.code === 'invalid_operation' ? 422 : 409).json({
       message: error.message,
@@ -4708,7 +4810,7 @@ app.post('/api/templates/:id/operations', async (req, res) => {
 
   const revision = template.revision + 1;
   await db.templates.update(template.id, { content, revision });
-  const batch = { revision, batchId, actor: actorOf(req.user, sessionId), ops };
+  const batch = { revision, batchId, schemaVersion, origin, actor: actorOf(req.user, sessionId, origin), ops };
   await db.batches.insert(template.id, batch);
   realtime.toOthers(template.id, sessionId, 'batch', batch);
   res.json({ revision });
@@ -14057,7 +14159,7 @@ Pass the merge-tag syntax and `doNotTranslate` list your editor uses; the exampl
 | `updateBlockLocale` | Writes a block's `text`, `set`, `unset` paths and `hidden` for a language |
 | `updateSettingsLocale` | Writes the settings' `text`, `set` and `unset` for a language |
 
-Apply them with `applyOperations` and undo them with `invertOperations` from `@templatical/types`, run them through `template-tools edit`, or send them as a collaboration batch. Only these operations change localization fields: `updateBlock` and `updateSettings` refuse them, `addBlock` may carry a new block's `l10n`, and `setContent` replaces everything. A failed `expect` guard is `precondition_failed`; an invalid path, language or text field is `invalid_operation`. [Operations](/api/operations#locale-operations) gives the exact shapes, the order updates apply in and the undo guards.
+Apply them with `applyOperations` and undo them with `invertOperations` from `@templatical/types`, run them through `template-tools edit`, or send them as a collaboration batch. Both operation functions migrate an older stored document before applying or inverting the change; undo records the migrated content and its current stamp, including for an explicit-version snapshot. Only these operations change localization fields: `updateBlock` and `updateSettings` refuse them, `addBlock` may carry a new block's `l10n`, and `setContent` replaces everything. A failed `expect` guard is `precondition_failed`; an invalid path, language or text field is `invalid_operation`. [Operations](/api/operations#locale-operations) gives the exact shapes, the order updates apply in and the undo guards.
 
 `BlockLock.locale?: string | null` and `OperationLock.locale?: string | null` use `null`, or an absent value, for the default language and structure. A localized edit to (block X, `de`) conflicts with another session's lock on (X, `de`) or (X, `null`); a lock on (X, `fr`) can coexist. `updateBlock`, `moveBlock` and `deleteBlock` on X conflict with any other session's lock on X (a move or delete also with locks inside X), `addBlock` checks no locks, and `setDefaultLocale` conflicts with every lock. `onRemoteChange.locale` is the language of the batch's first locale operation, excluding `setDefaultLocale`, otherwise `null`; a `setDefaultLocale` batch reports `null` because it changes the template's default. See [Collaboration](/backend/collaboration) for the exact contracts.
 

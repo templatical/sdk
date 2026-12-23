@@ -185,6 +185,8 @@ describe("useCollaborationFeature — refused changes", () => {
     handlers.onBatch({
       revision: 2,
       batchId: "grace-1",
+      schemaVersion: 1,
+      origin: "edit",
       actor: GRACE_ACTOR,
       ops: [{ op: "deleteBlock", blockId: "t1" }],
     });
@@ -294,6 +296,8 @@ describe("useCollaborationFeature — people and notices", () => {
     handlers.onBatch({
       revision: 1,
       batchId: "agent-1",
+      schemaVersion: 1,
+      origin: "edit",
       actor: { ...CLAUDE, id: null, name: "Automation" },
       ops: [{ op: "deleteBlock", blockId: "p1" }],
     });
@@ -327,6 +331,8 @@ describe("useCollaborationFeature — teardown", () => {
     handlers.onBatch({
       revision: 1,
       batchId: "agent-1",
+      schemaVersion: 1,
+      origin: "edit",
       actor: CLAUDE,
       ops: [{ op: "updateBlock", blockId: "t1", set: { content: "New" } }],
     });

@@ -813,13 +813,16 @@ describe("useCollaboration", () => {
       expect(server.locks.size).toBe(0);
     });
 
-    it("sends an edit with no origin (guard)", async () => {
+    it("sends an edit with its origin and schema version", async () => {
       const a = await openClient(server, "Ada");
 
       a.editor.removeBlock("d1");
       await settle();
 
-      expect("origin" in server.submitted.at(-1)!).toBe(false);
+      expect(server.submitted.at(-1)).toMatchObject({
+        schemaVersion: 1,
+        origin: "edit",
+      });
       expect(server.log.at(-1)?.actor.type).toBe("user");
     });
   });
@@ -921,9 +924,12 @@ describe("useCollaboration", () => {
       expect(server.submitted.map((batch) => batch.baseRevision)).toEqual([
         0, 1,
       ]);
-      expect(server.submitted.every((batch) => !("origin" in batch))).toBe(
-        true,
-      );
+      expect(
+        server.submitted.map((batch) => [batch.schemaVersion, batch.origin]),
+      ).toEqual([
+        [1, "edit"],
+        [1, "edit"],
+      ]);
       expect(server.content).toEqual(expected);
       expect(a.editor.content.value).toEqual(expected);
       expect(a.collaboration.canUndo.value).toBe(true);
@@ -1494,6 +1500,7 @@ describe("useCollaboration", () => {
       expect(normalize).toHaveBeenCalledWith(
         ops,
         expect.objectContaining({ settings: { width: 600 } }),
+        1,
       );
       expect(a.remote).toEqual([{ actor: AGENT, locale: null, ops }]);
     });

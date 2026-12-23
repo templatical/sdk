@@ -21,6 +21,7 @@ async function runSnippet(
   results: string,
   init: (config: any) => Promise<unknown>,
   globals: Record<string, unknown>,
+  stripExport = false,
 ) {
   const source = read(`apps/docs/snippets/${name}`);
   const file = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true);
@@ -54,7 +55,11 @@ async function runSnippet(
   }
   const body = file.statements
     .filter((node) => !ts.isImportDeclaration(node))
-    .map((node) => node.getText(file))
+    .map((node) =>
+      stripExport
+        ? node.getText(file).replace(/^export /, "")
+        : node.getText(file),
+    )
     .join("\n");
   const js = ts.transpileModule(body, {
     compilerOptions: {
@@ -71,6 +76,89 @@ async function runSnippet(
 }
 
 describe("docs pages include the runnable samples", () => {
+  it("the contract helper validates submitted batch fields", async () => {
+    const { submittedBatchFieldRefusal, applySubmittedOperations } =
+      await runSnippet(
+        "collaboration-contract.ts",
+        "submittedBatchFieldRefusal, applySubmittedOperations",
+        async () => undefined,
+        {},
+        true,
+      );
+    const valid = {
+      batchId: "b1",
+      baseRevision: 0,
+      schemaVersion: 1,
+      origin: "edit",
+      ops: [],
+    };
+    expect(
+      submittedBatchFieldRefusal({ ...valid, schemaVersion: 1.5 }),
+    ).toEqual({
+      code: "schema_version_unsupported",
+      message: "Batch schemaVersion must be an integer.",
+    });
+    expect(submittedBatchFieldRefusal({ ...valid, origin: "typo" })).toEqual({
+      code: "invalid_operation",
+      message: "Batch origin is invalid.",
+    });
+    expect(submittedBatchFieldRefusal(valid)).toBeNull();
+    expect(
+      applySubmittedOperations(
+        { schemaVersion: 1, blocks: [], settings: {} },
+        { ...valid, origin: "typo" },
+      ),
+    ).toEqual({
+      refusal: {
+        status: 422,
+        code: "invalid_operation",
+        message: "Batch origin is invalid.",
+      },
+    });
+  });
+
+  it("the contract helper refuses a newer stored document", async () => {
+    const { applySubmittedOperations } = await runSnippet(
+      "collaboration-contract.ts",
+      "applySubmittedOperations",
+      async () => undefined,
+      {},
+      true,
+    );
+    expect(
+      applySubmittedOperations(
+        { schemaVersion: 2, blocks: [], settings: {} } as types.TemplateContent,
+        {
+          batchId: "b1",
+          baseRevision: 0,
+          schemaVersion: 1,
+          origin: "edit",
+          ops: [
+            {
+              op: "setContent",
+              content: { blocks: [], settings: {} } as types.TemplateContent,
+            },
+          ],
+        },
+      ),
+    ).toMatchObject({
+      refusal: { status: 409, code: "schema_version_unsupported" },
+    });
+    expect(
+      applySubmittedOperations(
+        { schemaVersion: 1, blocks: [], settings: {} } as types.TemplateContent,
+        {
+          batchId: "b2",
+          baseRevision: 0,
+          schemaVersion: 2,
+          origin: "edit",
+          ops: [],
+        },
+      ),
+    ).toMatchObject({
+      refusal: { status: 409, code: "schema_version_unsupported" },
+    });
+  });
   it.each([
     ["guide/layout.md", "layout-headless.ts"],
     ["backend/collaboration.md", "collaboration-client.ts"],
@@ -653,7 +741,13 @@ describe("the collaboration client sample", () => {
     const { collaboration, requests } = await mount(() => ok());
     await joinOpen(collaboration, "tpl_123", session(), handlers());
     requests.length = 0;
-    const batch = { batchId: "b", baseRevision: 4, ops: [] };
+    const batch = {
+      batchId: "b",
+      baseRevision: 4,
+      schemaVersion: 1,
+      origin: "edit",
+      ops: [],
+    };
     await collaboration.submit("tpl_123", batch);
     await collaboration.operationsAfter("tpl_123", 4);
     await collaboration.acquireLock("tpl_123", "b1", "de");
@@ -739,7 +833,13 @@ describe("the collaboration client sample", () => {
       holder,
     });
     const failure = await collaboration
-      .submit("tpl_123", { batchId: "b", baseRevision: 0, ops: [] })
+      .submit("tpl_123", {
+        batchId: "b",
+        baseRevision: 0,
+        schemaVersion: 1,
+        origin: "edit",
+        ops: [],
+      })
       .catch((error: Error) => error);
     expect(failure).toMatchObject({ message: "HTTP 502", statusCode: 502 });
   });

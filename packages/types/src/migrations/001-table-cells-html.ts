@@ -22,6 +22,8 @@ import type { MigrationDocument, MigrationStep } from "./step";
 export const step001: MigrationStep = {
   from: 0,
   to: 1,
+  blockTypes: ["table"],
+  settings: false,
   migrate(document: MigrationDocument): void {
     walkBlocks(document.blocks);
   },

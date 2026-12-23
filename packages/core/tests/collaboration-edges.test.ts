@@ -688,6 +688,8 @@ describe("useCollaboration at the edges", () => {
       left.onBatch({
         revision: 1,
         batchId: "late",
+        schemaVersion: 1,
+        origin: "edit",
         actor: AGENT,
         ops: [{ op: "deleteBlock", blockId: "x1" }],
       });

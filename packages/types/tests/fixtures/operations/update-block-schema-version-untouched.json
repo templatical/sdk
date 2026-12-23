@@ -1,5 +1,5 @@
 {
-  "name": "Operations other than setContent apply to a document of any version and leave schemaVersion alone",
+  "name": "Operations other than setContent leave a current document's schemaVersion alone",
   "content": {
     "schemaVersion": 1,
     "blocks": [

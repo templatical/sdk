@@ -32,6 +32,154 @@ function v0Server(): FakeCollaborationServer {
 }
 
 describe("collaboration: a template migrated on load", () => {
+  it("skips a covered newer batch when reload advances revision during catch-up", async () => {
+    const server = new FakeCollaborationServer(BASE);
+    const provider = server.provider("ada");
+    let answer!: (result: {
+      revision: number;
+      batches: typeof server.log;
+    }) => void;
+    provider.operationsAfter = vi.fn(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    const loadTemplate = vi.fn(async () => server.template());
+    const client = await openClient(server, "ada", { provider, loadTemplate });
+    client.handlers().onResync(1);
+    await settle();
+    expect(provider.operationsAfter).toHaveBeenCalledTimes(1);
+
+    const covered = server.pushAs(
+      { type: "user", id: "bob", name: "Bob", sessionId: "s-bob" },
+      [{ op: "deleteBlock", blockId: "d1" }],
+    );
+    client.handlers().onBatch({ ...covered, schemaVersion: 2 });
+    await settle();
+    expect(client.collaboration.revision.value).toBe(1);
+    expect(loadTemplate).toHaveBeenCalledTimes(1);
+
+    answer({ revision: 1, batches: [{ ...covered, schemaVersion: 2 }] });
+    await settle();
+    expect(loadTemplate).toHaveBeenCalledTimes(1);
+    expect(client.editor.content.value.blocks.map((block) => block.id)).toEqual(
+      ["t1", "s1"],
+    );
+    client.scope.stop();
+  });
+
+  it("reloads once for two newer batches in one catch-up response", async () => {
+    const server = new FakeCollaborationServer(BASE);
+    const provider = server.provider("ada");
+    provider.operationsAfter = vi.fn(async () => ({
+      revision: 2,
+      batches: [1, 2].map((revision) => ({
+        revision,
+        batchId: `future-${revision}`,
+        schemaVersion: 2,
+        origin: "edit" as const,
+        actor: {
+          type: "user" as const,
+          id: "grace",
+          name: "Grace",
+          sessionId: "grace",
+        },
+        ops: [{ op: "deleteBlock" as const, blockId: "t1" }],
+      })),
+    }));
+    const loadTemplate = vi.fn(async () => server.template());
+    const client = await openClient(server, "ada", { provider, loadTemplate });
+    client.handlers().onResync(2);
+    await settle();
+    expect(provider.operationsAfter).toHaveBeenCalledTimes(1);
+    expect(loadTemplate).toHaveBeenCalledTimes(1);
+    expect(client.editor.content.value.blocks[0].id).toBe("t1");
+    client.scope.stop();
+  });
+  it("reports a CollaborationConflict schema refusal with its own code", async () => {
+    const server = new FakeCollaborationServer(BASE);
+    const provider = server.provider("ada");
+    const submit = provider.submit.bind(provider);
+    let first = true;
+    provider.submit = vi.fn(async (templateId, batch) => {
+      if (first) {
+        first = false;
+        throw new CollaborationConflict("Unsupported version", {
+          code: "schema_version_unsupported",
+        });
+      }
+      return submit(templateId, batch);
+    });
+    const client = await openClient(server, "ada", { provider });
+    client.editor.updateBlock("t1", { content: "Changed" });
+    client.collaboration.flush();
+    await settle();
+    expect(provider.submit).toHaveBeenCalledTimes(1);
+    expect(client.notices).toEqual([
+      { type: "editRefused", code: "schema_version_unsupported" },
+    ]);
+    expect(
+      (client.editor.content.value.blocks[0] as { content: string }).content,
+    ).toBe("Hi");
+    client.editor.updateBlock("t1", { content: "Later" });
+    client.collaboration.flush();
+    await settle();
+    expect(provider.submit).toHaveBeenCalledTimes(2);
+    expect((server.content.blocks[0] as { content: string }).content).toBe(
+      "Later",
+    );
+    client.scope.stop();
+  });
+
+  it("stops retrying a schema refusal with no statusCode and sends later edits", async () => {
+    const server = new FakeCollaborationServer(BASE);
+    const provider = server.provider("ada");
+    const submit = provider.submit.bind(provider);
+    let first = true;
+    provider.submit = vi.fn(async (templateId, batch) => {
+      if (first) {
+        first = false;
+        throw { code: "schema_version_unsupported" };
+      }
+      return submit(templateId, batch);
+    });
+    const client = await openClient(server, "ada", { provider });
+    client.editor.updateBlock("t1", { content: "Rejected" });
+    client.collaboration.flush();
+    await settle();
+    expect(provider.submit).toHaveBeenCalledTimes(1);
+    expect(client.notices).toEqual([
+      { type: "editRefused", code: "schema_version_unsupported" },
+    ]);
+
+    client.editor.updateBlock("t1", { content: "Later" });
+    client.collaboration.flush();
+    await settle();
+    expect(provider.submit).toHaveBeenCalledTimes(2);
+    expect((server.content.blocks[0] as { content: string }).content).toBe(
+      "Later",
+    );
+    client.scope.stop();
+  });
+
+  it("has the reference fake backend refuse malformed batch fields", async () => {
+    const server = new FakeCollaborationServer(BASE);
+    const provider = server.provider("ada");
+    for (const [schemaVersion, origin, code] of [
+      [null, "edit", "schema_version_unsupported"],
+      [1, "typo", "invalid_operation"],
+    ] as const) {
+      await expect(
+        provider.submit(server.templateId, {
+          batchId: `bad-${String(schemaVersion)}-${origin}`,
+          baseRevision: 0,
+          schemaVersion: schemaVersion as number,
+          origin: origin as "edit",
+          ops: [{ op: "deleteBlock", blockId: "t1" }],
+        }),
+      ).rejects.toMatchObject({ code });
+      expect(server.revision).toBe(0);
+      expect(server.content).toEqual(BASE);
+    }
+  });
   it("sends the migrated content back once, as a setContent with no undo step", async () => {
     const server = v0Server();
     const client = await openClient(server, "ada");
@@ -81,7 +229,9 @@ describe("collaboration: a template migrated on load", () => {
     const mark = (content: TemplateContent): TemplateContent => ({
       ...content,
       blocks: content.blocks.map((block) =>
-        block.id === "t1" ? ({ ...block, content: "Hi!" } as typeof block) : block,
+        block.id === "t1"
+          ? ({ ...block, content: "Hi!" } as typeof block)
+          : block,
       ),
     });
     const titleOf = (content: TemplateContent) =>
@@ -120,7 +270,10 @@ describe("collaboration: a template migrated on load", () => {
       const normalizeMigrated = vi.fn(mark);
       const client = await openClient(server, "ada", {
         normalizeMigrated,
-        loadTemplate: async () => ({ ...server.template(), content: storedV0() }),
+        loadTemplate: async () => ({
+          ...server.template(),
+          content: storedV0(),
+        }),
       });
       vi.spyOn(client.provider, "operationsAfter").mockResolvedValue({
         revision: 0,

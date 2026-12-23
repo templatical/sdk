@@ -152,13 +152,16 @@ describe("explicit own-edit batches", () => {
       expect(localeCoverage(content, "en").missing).toEqual([]);
     }
   });
-  it("sends the explicit operation without origin, records an undo step and reports a template-level remote change", async () => {
+  it("sends the explicit operation with edit origin, records an undo step and reports a template-level remote change", async () => {
     const a = await open("Ada");
     const b = await open("Grace");
     expect(a.collaboration.applyOperations([op], {}).applied).toBe(true);
     await settle();
     expect(server.submitted.at(-1)?.ops).toEqual([op]);
-    expect(server.submitted.at(-1)).not.toHaveProperty("origin");
+    expect(server.submitted.at(-1)).toMatchObject({
+      schemaVersion: 1,
+      origin: "edit",
+    });
     server.deliverAll();
     expect(b.remote.at(-1)?.locale).toBe(null);
     expect(b.editor.content.value.settings.locale).toBe("de");

@@ -1633,6 +1633,7 @@ export type {
   SdkErrorCode,
   SdkErrorOptions,
   BlockLock,
+  BatchOrigin,
   BlockLockHolder,
   BlockParent,
   CollaborationActor,

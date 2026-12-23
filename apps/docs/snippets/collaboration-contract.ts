@@ -1,19 +1,85 @@
-import type { Operation, OperationErrorCode } from "@templatical/types";
+import {
+  applyOperations,
+  OperationError,
+  TemplateSchemaVersionError,
+  type Operation,
+  type OperationErrorCode,
+  type TemplateContent,
+} from "@templatical/types";
+
+export type BatchOrigin = "edit" | "undo" | "redo" | "ai" | "migration";
 
 export interface OperationBatch {
   /** A UUID the editor generates; resubmitting the same id applies it once. */
   batchId: string;
   /** The last revision the editor had confirmed when it sent the batch. */
   baseRevision: number;
+  /** Template schema version in which the operation payloads were written. */
+  schemaVersion: number;
   /** 1–100 operations, applied in order and all or nothing. */
   ops: Operation[];
-  /**
-   * `"ai"` when an AI turn produced the batch: the editor applied the
-   * operations an `AiProvider` handed it. A backend may broadcast the batch
-   * with `actor.type: "ai"` (the same user and session), and the other
-   * editors then name it "AI (for Ada)". Absent on every other batch.
-   */
-  origin?: "ai";
+  /** Why the batch was written. */
+  origin: BatchOrigin;
+}
+
+/** A backend checks these wire fields before applying or echoing a batch. */
+export function submittedBatchFieldRefusal(batch: OperationBatch): {
+  code: "schema_version_unsupported" | "invalid_operation";
+  message: string;
+} | null {
+  if (!Number.isInteger(batch.schemaVersion))
+    return {
+      code: "schema_version_unsupported",
+      message: "Batch schemaVersion must be an integer.",
+    };
+  if (!["edit", "undo", "redo", "ai", "migration"].includes(batch.origin))
+    return { code: "invalid_operation", message: "Batch origin is invalid." };
+  return null;
+}
+
+/** Apply a submitted batch; a newer stored document is a non-retryable refusal. */
+export function applySubmittedOperations(
+  content: TemplateContent,
+  batch: OperationBatch,
+):
+  | { content: TemplateContent }
+  | {
+      refusal: {
+        status: 409 | 422;
+        code: "schema_version_unsupported" | "invalid_operation";
+        message: string;
+      };
+    } {
+  const fieldRefusal = submittedBatchFieldRefusal(batch);
+  if (fieldRefusal)
+    return {
+      refusal: {
+        status: fieldRefusal.code === "schema_version_unsupported" ? 409 : 422,
+        ...fieldRefusal,
+      },
+    };
+  try {
+    return {
+      content: applyOperations(content, batch.ops, {
+        schemaVersion: batch.schemaVersion,
+      }),
+    };
+  } catch (error) {
+    // A newer stored document throws TemplateSchemaVersionError; a newer
+    // batch throws an OperationError with the same code.
+    const unsupported =
+      error instanceof TemplateSchemaVersionError ||
+      (error instanceof OperationError &&
+        error.code === "schema_version_unsupported");
+    if (!unsupported) throw error;
+    return {
+      refusal: {
+        status: 409,
+        code: "schema_version_unsupported",
+        message: error.message,
+      },
+    };
+  }
 }
 
 export interface CollaborationActor {
@@ -42,6 +108,8 @@ export interface CollaborationActor {
 export interface RevisionedBatch {
   revision: number;
   batchId: string;
+  schemaVersion: number;
+  origin: BatchOrigin;
   actor: CollaborationActor;
   ops: Operation[];
   createdAt?: string;

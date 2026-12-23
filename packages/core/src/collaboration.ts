@@ -10,6 +10,7 @@ import type {
   CollaborationRemoteChange,
   Operation,
   RevisionedBatch,
+  BatchOrigin,
   Template,
   TemplateContent,
   CollaborationConnectionState,
@@ -18,6 +19,7 @@ import type {
 import {
   applyOperations,
   applyOperationsInPlace,
+  CURRENT_SCHEMA_VERSION,
   invertOperations,
   OperationError,
   migrateTemplate,
@@ -63,6 +65,7 @@ const REFUSAL_CODES: ReadonlySet<string> = new Set<CollaborationConflictCode>([
   "invalid_operation",
   "lock_lost",
   "content_too_large",
+  "schema_version_unsupported",
 ]);
 
 /** The template fields the controller reads, as the editor's readonly state holds them. */
@@ -157,6 +160,7 @@ export interface UseCollaborationOptions {
   normalizeRemoteOperations?: (
     ops: readonly Operation[],
     content: TemplateContent,
+    schemaVersion: number,
   ) => Operation[];
   onNotice?: (notice: CollaborationNotice) => void;
   onError?: (error: Error) => void;
@@ -205,8 +209,8 @@ export interface UseCollaborationReturn {
   hasConfirmedBlock: (blockId: string) => boolean;
   /**
    * Apply an explicit batch as this session's edit, checking its locks first.
-   * Own edits have a separate undo step and no wire origin. AI batches carry
-   * their origin and share an undo step within a defined turn. A local refusal
+   * Own edits have a separate undo step and wire origin `edit`. AI batches carry
+   * origin `ai` and share an undo step within a defined turn. A local refusal
    * changes nothing and sends nothing.
    */
   applyOperations: (
@@ -239,7 +243,7 @@ interface PendingBatch {
   batchId: string;
   ops: Operation[];
   /** `migration`: the one `setContent` that stores a migrated document. */
-  origin: "edit" | "undo" | "redo" | "ai" | "migration";
+  origin: BatchOrigin;
   /** The stack entry this batch pushed, taken back if the backend refuses it. */
   entry: HistoryEntry | null;
   /** Chunks from the same enqueue call share refusal cleanup. */
@@ -679,8 +683,9 @@ export function useCollaboration(
       .submit(session.templateId, {
         batchId: batch.batchId,
         baseRevision: (batch.baseRevision ??= session.revision),
+        schemaVersion: CURRENT_SCHEMA_VERSION,
         ops: batch.ops,
-        ...(batch.origin === "ai" ? { origin: "ai" as const } : {}),
+        origin: batch.origin,
       })
       .then(
         ({ revision: confirmedAt }) => {
@@ -797,6 +802,10 @@ export function useCollaboration(
 
   function receive(session: Session, batch: RevisionedBatch): void {
     if (batch.revision <= session.revision) return;
+    if (batch.schemaVersion > CURRENT_SCHEMA_VERSION) {
+      void reload(session);
+      return;
+    }
     const mine = session.pending.find(
       (pending) => pending.batchId === batch.batchId,
     );
@@ -817,7 +826,11 @@ export function useCollaboration(
     let ops: readonly Operation[] = batch.ops;
     if (options.normalizeRemoteOperations) {
       try {
-        ops = options.normalizeRemoteOperations(batch.ops, session.confirmed);
+        ops = options.normalizeRemoteOperations(
+          batch.ops,
+          session.confirmed,
+          batch.schemaVersion,
+        );
       } catch (error) {
         reportError(error);
       }
@@ -838,6 +851,7 @@ export function useCollaboration(
         session.confirmed = applyOperations(
           session.confirmed,
           remote ? arriving(session, remote) : own!.ops,
+          remote ? { schemaVersion: remote.schemaVersion } : {},
         );
       } catch {
         if (session.recovering) {
@@ -977,7 +991,14 @@ export function useCollaboration(
           await reload(session);
           return;
         }
-        for (const batch of result.batches) receive(session, batch);
+        for (const batch of result.batches) {
+          if (batch.revision <= session.revision) continue;
+          if (batch.schemaVersion > CURRENT_SCHEMA_VERSION) {
+            await reload(session);
+            break;
+          }
+          receive(session, batch);
+        }
       } catch (error) {
         reportError(error);
       } finally {

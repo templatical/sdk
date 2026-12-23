@@ -12,6 +12,8 @@ Eine Operation ist eine Änderung an einem Template: einen Block hinzufügen, ve
 
 `applyOperations` aus `@templatical/types` (MIT) wendet sie an. Die Fixtures in diesem Paket sind der Vertrag für jeden Aufrufer.
 
+`applyOperations` und `applyOperationsInPlace` bereiten ältere oder unversionierte Dokumente vor einem Batch vor. Jedes erfolgreiche Dokument trägt `CURRENT_SCHEMA_VERSION`. Ein `setContent`-Snapshot mit explizit älterer `schemaVersion` wird auch in einem aktuellen Batch ab dieser Version migriert; ohne Inhaltsversion beginnt die Migration bei der Batch-Version. Ein explizit aktueller Snapshot bleibt unverändert.
+
 ## Die sechs Operationen
 
 ```json
@@ -82,6 +84,8 @@ Ein Backend übergibt die Sperren, die es hält, und die handelnde Sitzung: `app
 
 `addLocale`, `removeLocale`, `setDefaultLocale`, `updateBlockLocale` und `updateSettingsLocale` verwalten Sprachversionen im gemeinsamen Baum des SDK. Aktualisieren Sie Renderer, Validator und Collaboration-Backend, bevor Sie lokalisierte Inhalte speichern.
 
+Der `removeLocale`-Guard eines älteren Batches wird mit `schema_version_unsupported` abgelehnt, wenn `expect.blocks` einen Blocktyp vergleicht, den eine dazwischenliegende Migration verändert hat. Erstellen Sie den Guard aus aktuellem Inhalt neu und senden Sie den Batch mit `schemaVersion: CURRENT_SCHEMA_VERSION` erneut; mit der älteren Version wird er wieder abgelehnt. Guards, die nur unveränderte Blocktypen abdecken, bleiben anwendbar.
+
 Der folgende Batch beginnt mit Absatz `b1` mit `<p>Original</p>`, Standardsprache `en`, Richtung `ltr` und ohne Sprachversionen. Er fügt Deutsch hinzu, schreibt einen deutschen Wert, blendet den Block auf Deutsch aus, überschreibt die Richtung und entfernt dann Deutsch samt seinen Ebenen. `sourceHash` ist `sourceHash("<p>Original</p>")`.
 
 ```json
@@ -121,7 +125,7 @@ Aktueller Text anderer Sprachen erhält den Hash der neuen Basis. Veralteter Tex
 
 Eine unbekannte Version oder die aktuelle Standardsprache erzeugt `invalid_operation`: `"<locale>" is not a language version of this template.` Ausgeblendete Blöcke erzeugen `invalid_operation`, die erste ausgeblendete `blockId` und eine Meldung, die sie zählt, für die Version `de`: `1 block is hidden in "de". Show it before making it the default.` oder `2 blocks are hidden in "de". Show them before making it the default.` Jede Sperre einer anderen Sitzung lehnt sie wie bei `setContent` mit `locked_by_others` ab; `onRemoteChange.locale` ist für diese Operation `null`. Die Prüfungen laufen in dieser Reihenfolge: Tag, Version, ausgeblendete Blöcke, dann Sperren; ausgeblendete Blöcke gewinnen also vor einer Sperre. KI-Batches in einer Sprachansicht lehnen sie ab.
 
-`invertOperations` stellt mit `setContent` den exakten vorherigen Inhalt einschließlich Hashes, übernommener Ebene und HTML-Cache wieder her. Für Rückgängig gilt daher dieselbe templateweite Sperrregel. Ein Snapshot kann nicht erwarten, was er überschreibt; mit Zusammenarbeit merkt sich der Editor deshalb auch den Inhalt, auf den ein solcher Rückgängig- oder Wiederholen-Schritt angewendet wird, und überspringt den Schritt (`undoSkipped`, `precondition_failed`), sobald dieser Editor danach einen Batch einer anderen Sitzung empfangen hat, gesperrt oder nicht. Einen Batch, den das Backend schon angenommen, aber noch nicht zugestellt hat, fängt das Backend ab: Es lehnt einen Batch mit einem `setContent` ab, dessen `baseRevision` nicht die aktuelle Revision ist ([Zusammenarbeit](/de/backend/collaboration#submit)). Das Rückgängigmachen von `setContent` funktioniert genauso. Ohne Batches anderer Sitzungen stellen Rückgängig und Wiederholen den Inhalt exakt wieder her. Senden Sie die explizite Operation über Collaboration; ein Snapshot-Diff erzeugt für eine Änderung der Standardsprache `setContent`.
+`invertOperations` stellt mit `setContent` den vorherigen Inhalt in der von der Engine angewendeten Schemaform wieder her, einschließlich Hashes, übernommener Ebene und HTML-Cache. Bei einem älteren gespeicherten Dokument migriert es dieses vor dem Erfassen der Umkehrung; Rückgängig stellt den migrierten Inhalt mit dem aktuellen Versionsstempel wieder her. Die Umkehrung eines `setContent` mit expliziter Version hält den aktuellen Versionsstempel des Dokuments fest, auf das diese Operation angewendet wurde, auch nach früheren Operationen im Batch. Für Rückgängig gilt dieselbe templateweite Sperrregel. Ein Snapshot kann nicht erwarten, was er überschreibt; mit Zusammenarbeit merkt sich der Editor deshalb auch den Inhalt, auf den ein solcher Rückgängig- oder Wiederholen-Schritt angewendet wird, und überspringt den Schritt (`undoSkipped`, `precondition_failed`), sobald dieser Editor danach einen Batch einer anderen Sitzung empfangen hat, gesperrt oder nicht. Einen Batch, den das Backend schon angenommen, aber noch nicht zugestellt hat, fängt das Backend ab: Es lehnt einen Batch mit einem `setContent` ab, dessen `baseRevision` nicht die aktuelle Revision ist ([Zusammenarbeit](/de/backend/collaboration#submit)). Das Rückgängigmachen von `setContent` funktioniert genauso. Ohne Batches anderer Sitzungen stellen Rückgängig und Wiederholen den angewendeten Inhalt exakt wieder her. Senden Sie die explizite Operation über Collaboration; ein Snapshot-Diff erzeugt für eine Änderung der Standardsprache `setContent`.
 
 ### Overrides löschen
 
@@ -151,19 +155,22 @@ Führen Sie `pnpm --filter @templatical/types exec vitest run tests/operations.t
 
 Ein abgelehnter Batch wirft einen `OperationError` mit `code` und `opIndex`, dem 0-basierten Index der abgelehnten Operation.
 
-| Code                  | Wann                                                                                          |
-| --------------------- | --------------------------------------------------------------------------------------------- |
-| `block_exists`        | Die ID eines neuen Blocks oder eine ID darin gibt es im Template schon                        |
-| `block_missing`       | Der Block, die Eltern-Sektion oder der Eltern-Wrapper fehlt                                   |
-| `anchor_missing`      | Der `after`-Block ist nicht im Zielcontainer                                                  |
-| `precondition_failed` | `expect` gilt nicht                                                                           |
-| `lock_held`           | Eine andere Sitzung hält den Block                                                            |
-| `locked_by_others`    | Eine andere Sitzung hält eine Sperre, bei `setContent` oder einem Wechsel der Standardsprache |
-| `invalid_operation`   | Die Operation ist fehlerhaft oder kann nie gelten                                             |
+| Code                         | Wann                                                                                                            |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `block_exists`               | Die ID eines neuen Blocks oder eine ID darin gibt es im Template schon                                          |
+| `block_missing`              | Der Block, die Eltern-Sektion oder der Eltern-Wrapper fehlt                                                     |
+| `anchor_missing`             | Der `after`-Block ist nicht im Zielcontainer                                                                    |
+| `precondition_failed`        | `expect` gilt nicht                                                                                             |
+| `lock_held`                  | Eine andere Sitzung hält den Block                                                                              |
+| `locked_by_others`           | Eine andere Sitzung hält eine Sperre, bei `setContent` oder einem Wechsel der Standardsprache                   |
+| `invalid_operation`          | Die Operation ist fehlerhaft oder kann nie gelten                                                               |
+| `schema_version_unsupported` | Die Batch-Version ist neuer als dieses SDK oder ein älterer Batch ändert ein von der Migration betroffenes Feld |
 
 ### Welcher Fehler gewinnt
 
 Verletzt eine Operation mehrere Regeln, entscheidet die erste fehlschlagende Prüfung:
+
+Vor den Operationsprüfungen prüft `applyOperations` die `schemaVersion` des Batches; eine neuere Version wird mit `schema_version_unsupported` abgelehnt, bevor das Dokument untersucht wird. Danach bereitet es das gespeicherte Dokument vor und lehnt eine nicht unterstützte Dokumentversion ab. Bei einem älteren Batch wird ein partielles `updateBlock` (oder sein Gegenstück für Sprachschichten) auf einen von einer dazwischenliegenden Migration betroffenen Blocktyp oder eine Einstellungsänderung bei einer Migration der Einstellungen mit `schema_version_unsupported` abgelehnt, bevor die Form der Operation geprüft wird. Darauf folgen die nachstehenden Prüfungen.
 
 1. Ihre Form (`invalid_operation`): eine fehlerhafte Operation, ein fehlender Pflichtschlüssel, eine neue Sektion mit Eltern, `id`/`type`/`children` in `set` oder `unset`, `columns` einer Sektion in `unset`.
 2. Die Blöcke, die sie nennt (`block_missing`, `block_exists`).
