@@ -140,27 +140,40 @@ function blockIdOf(block: Record<string, unknown> | null): string | undefined {
 }
 
 /**
- * Id of the block a projected JSON pointer names. `resolveLocale` drops
- * hidden blocks, so the pointer is not a pointer into the input template.
- * The block id is the same in both. A pointer that does not name a block
- * (settings, the root) returns undefined.
+ * Maps each block pointer of a projection to its block id. `resolveLocale`
+ * drops hidden blocks, so a projected pointer is not a pointer into the input
+ * template; the block id is the same in both. Built once per projection, so
+ * looking up many issues stays linear.
  */
-function blockIdAtPointer(
-  content: TemplateContent,
-  pointer: string,
-): string | undefined {
-  if (!pointer.startsWith("/blocks/")) return undefined;
+function blockIdsByPointer(content: TemplateContent): Map<string, string> {
   const flat: FlatBlock[] = [];
   flattenBlocks(content.blocks, "blocks", "/blocks", flat);
-  let blockId: string | undefined;
+  const ids = new Map<string, string>();
   for (const entry of flat) {
-    // A trailing slash makes an exact block pointer and a path inside it
-    // share one comparison: `/blocks/0/` is a prefix of both.
-    if (`${pointer}/`.startsWith(`${entry.pointer}/`)) {
-      blockId = blockIdOf(entry.block);
-    }
+    const id = blockIdOf(entry.block);
+    if (id !== undefined) ids.set(entry.pointer, id);
   }
-  return blockId;
+  return ids;
+}
+
+/**
+ * Id of the deepest block whose pointer is the given pointer or one of its
+ * ancestors. A pointer that names no block (settings, the root) returns
+ * undefined.
+ */
+function blockIdAtPointer(
+  ids: Map<string, string>,
+  pointer: string,
+): string | undefined {
+  for (
+    let end = pointer.length;
+    end > 0;
+    end = pointer.lastIndexOf("/", end - 1)
+  ) {
+    const id = ids.get(pointer.slice(0, end));
+    if (id !== undefined) return id;
+  }
+  return undefined;
 }
 
 function flattenBlocks(
@@ -642,10 +655,11 @@ export function validateTemplate(
       // The projection's pointer can name a different block once an earlier
       // block is hidden in this language. Keep the projected block's id and
       // drop the pointer; the message names the language.
+      const ids = blockIdsByPointer(projected);
       issues.push(
         ...projection.issues.map((found) => {
           // `issue()` always sets path, so the cast only drops the optional type.
-          const blockId = blockIdAtPointer(projected, found.path as string);
+          const blockId = blockIdAtPointer(ids, found.path as string);
           return {
             ruleId: found.ruleId,
             severity: found.severity,
