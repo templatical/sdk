@@ -519,20 +519,22 @@ export function stripInheritedAnchorStyles(
         own.unreadable || colorOpacity(own.winner) < 1
           ? UNKNOWN_COLOR
           : own.color;
-      const fontColor =
+      const fontSpan =
         name === "font" && !ownColor ? styleSpan(tag, "color") : null;
+      const fontValue = fontSpan
+        ? tag.slice(fontSpan.valueStart, fontSpan.valueEnd).trim()
+        : "";
+      // The same holds for a font colour the scan can't read exactly.
+      const fontColor =
+        fontValue && (!parseColor(fontValue) || colorOpacity(fontValue) < 1)
+          ? UNKNOWN_COLOR
+          : parseColor(fontValue);
       stack.push({
         name,
         color:
           ownColor === INHERITED_COLOR
             ? parentColor
-            : ownColor ||
-              (fontColor
-                ? parseColor(
-                    tag.slice(fontColor.valueStart, fontColor.valueEnd),
-                  )
-                : "") ||
-              parentColor,
+            : ownColor || fontColor || parentColor,
       });
     }
     open = html.indexOf("<", end + 1);
@@ -1047,6 +1049,7 @@ function convertMenu(
   const color = parseColor(ownAttr(attrs, "color", "mj-text", cascade));
   const derivedItemColor = doc.color || color || doc.textColor;
   let unreadableColor = false;
+  let translucentColor = false;
 
   const items: MenuItemData[] = $inner("body")
     .children("a")
@@ -1057,6 +1060,8 @@ function convertMenu(
       // and the conversion is reported as approximated.
       const declared = inlineColor($a.attr("style"));
       if (declared.unreadable) unreadableColor = true;
+      else if (declared.color && colorOpacity(declared.winner) < 1)
+        translucentColor = true;
       const itemColor =
         declared.color === INHERITED_COLOR ? "" : declared.color;
       const ownItemColor =
@@ -1108,10 +1113,17 @@ function convertMenu(
     entry: {
       sourceTag: "mj-text",
       templaticalBlockType: "menu",
-      ...(unreadableColor
+      ...(unreadableColor || translucentColor
         ? {
             status: "approximated" as const,
-            note: "A menu link colour could not be read; the last readable colour was kept.",
+            note: [
+              unreadableColor &&
+                "A menu link colour could not be read; the last readable colour was kept.",
+              translucentColor &&
+                "A translucent menu link colour was stored as opaque.",
+            ]
+              .filter(Boolean)
+              .join(" "),
           }
         : { status: "converted" as const }),
     },

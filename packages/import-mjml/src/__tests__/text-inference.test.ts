@@ -1185,6 +1185,20 @@ describe("menu inference", () => {
     });
   });
 
+  it("reports a translucent item colour stored as opaque as approximated", () => {
+    const { result } = convert(
+      '<div style="mso-line-height-alt:21px"><a href="/" style="color:rgba(0,0,255,0.5)">Home</a></div>',
+    );
+
+    expect((result.block as MenuBlock).items[0].color).toBe("#0000ff");
+    expect(result.entry).toEqual({
+      sourceTag: "mj-text",
+      templaticalBlockType: "menu",
+      status: "approximated",
+      note: "A translucent menu link colour was stored as opaque.",
+    });
+  });
+
   it("unwraps a Word menu wrapper with one anchor", () => {
     const { result } = convert(
       '<div style="mso-line-height-alt:21px"><a href="/">Home</a></div>',
@@ -2000,6 +2014,7 @@ describe("inherited anchor scan", () => {
     ['<font color="#ff0000" style="color:hsl(120,100%,50%)">', "font"],
     // A translucent colour reads as opaque, so it matches no anchor colour.
     ['<span style="color:rgba(255,0,0,0.5)">', "span"],
+    ['<font color="rgba(255,0,0,0.5)" style="color:">', "font"],
     [
       '<span style="color:rgba(255,0,0,0.5)"><span style="color:#00aa00;color:inherit">',
       "span></span",
