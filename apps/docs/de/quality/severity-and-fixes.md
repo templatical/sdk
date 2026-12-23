@@ -46,7 +46,11 @@ Im Editor läuft `apply` über den bestehenden `editor.updateBlock` / `editor.up
 Headless-Aufrufer können einen eigenen `LintPatchContext` konstruieren und Patches programmatisch anwenden. `getBlock` liefert den Block so, wie die geprüfte Sprache ihn aktuell zeigt. Das Beispiel prüft und schreibt die Standardsprache. Sein Writer schreibt direkt in die gespeicherten Blöcke, die die Standardsprache enthalten; verwenden Sie ihn daher nicht für eine andere Sprache. Für eine andere Sprache prüfen Sie mit `contentLocale` und wenden jeden Fix über `useEditor` aus `@templatical/core` an, nachdem Sie `editor.setActiveLocale(contentLocale)` aufgerufen haben. Übergeben Sie `editor.updateBlock` und `editor.updateSettings` als Writer; sie schreiben in die Ebene dieser Sprache. `editor.removeBlock` entfernt den Block aus allen Sprachen; übergeben Sie dort daher ein `removeBlock`, das nichts tut, und wenden Sie Entfernungs-Fixes aus einer Prüfung der Standardsprache an, wie es der Editor tut. Lassen Sie `getBlock` aus `resolveLocale(editor.content.value, contentLocale)` lesen. Ein Fix ersetzt ganze Felder, daher kopieren Lookup und Writer in verschiedenen Sprachen den Text der einen Sprache über den der anderen:
 
 ```ts
-import { lintTemplate, walkBlocks } from "@templatical/quality";
+import {
+  lintTemplate,
+  walkBlocks,
+  type LintIssue,
+} from "@templatical/quality";
 import type { Block, TemplateContent } from "@templatical/types";
 
 function findBlock(content: TemplateContent, id: string): Block | undefined {
@@ -78,16 +82,14 @@ function removeFrom(list: Block[], id: string): boolean {
 // and try each fix once so one that doesn't clear its issue can't loop.
 export function applyFixes(content: TemplateContent): void {
   const tried = new Set<string>();
+  const key = (issue: LintIssue) =>
+    JSON.stringify([issue.ruleId, issue.blockId, issue.fix?.fieldPath]);
   for (;;) {
     const issue = lintTemplate(content).find(
-      (candidate) =>
-        candidate.fix &&
-        !tried.has(
-          `${candidate.ruleId}|${candidate.blockId}|${candidate.fix.fieldPath}`,
-        ),
+      (candidate) => candidate.fix && !tried.has(key(candidate)),
     );
     if (!issue) return;
-    tried.add(`${issue.ruleId}|${issue.blockId}|${issue.fix!.fieldPath}`);
+    tried.add(key(issue));
     issue.fix!.apply({
       getBlock: (id) => findBlock(content, id),
       updateBlock: (id, patch) => {
