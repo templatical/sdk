@@ -1401,7 +1401,7 @@ export function useCollaboration(
         const releasing = held;
         held = null;
         stopRenewing();
-        await provider.releaseLock!(releasing);
+        await provider.releaseLock!({ ...releasing });
       }
       const target = wanted;
       if (
@@ -1413,7 +1413,9 @@ export function useCollaboration(
         return;
       }
       try {
-        const granted = await provider.acquireLock!(target);
+        // Each call gets its own copy: the provider owns its argument, and a
+        // rewrite there must not change the target this session releases.
+        const granted = await provider.acquireLock!({ ...target });
         held = target;
         startRenewing();
         forgetLock(granted.blockId, granted.locale ?? null);
@@ -1423,7 +1425,7 @@ export function useCollaboration(
           const releasing = held;
           held = null;
           stopRenewing();
-          await provider.releaseLock!(releasing).catch(() => {});
+          await provider.releaseLock!({ ...releasing }).catch(() => {});
         }
         if (wanted !== target) return;
         refuseSelection(target.blockId, error);
@@ -1467,7 +1469,7 @@ export function useCollaboration(
         const current = held;
         if (!current) return;
         try {
-          await provider.renewLock!(current);
+          await provider.renewLock!({ ...current });
         } catch (error) {
           if (refusalCode(error) === "lock_lost") {
             held = null;
@@ -1501,7 +1503,7 @@ export function useCollaboration(
   function onPageHide(): void {
     flush();
     if (held && locking) {
-      void provider.releaseLock!(held).catch(() => {});
+      void provider.releaseLock!({ ...held }).catch(() => {});
       held = null;
       stopRenewing();
     }

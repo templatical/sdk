@@ -259,7 +259,11 @@ describe("useCollaboration at the edges", () => {
       a.editor.selectBlock("b1");
       await settle();
 
-      expect(release).toHaveBeenCalledWith({ templateId: server.templateId, blockId: "p1", locale: null });
+      expect(release).toHaveBeenCalledWith({
+        templateId: server.templateId,
+        blockId: "p1",
+        locale: null,
+      });
       expect([...server.locks.keys()]).toEqual(["b1"]);
       expect(a.editor.state.selectedBlockId).toBe(null);
       expect(a.notices).toEqual([
@@ -269,6 +273,29 @@ describe("useCollaboration at the edges", () => {
           holder: expect.objectContaining({ name: "Linus" }),
         },
       ]);
+    });
+
+    it("releases the lock it took even when the provider rewrote its argument", async () => {
+      const a = await openClient(server, "Ada");
+      const acquire = a.provider.acquireLock!.bind(a.provider);
+      a.provider.acquireLock = async (target) => {
+        const granted = await acquire(target);
+        (target as { blockId: string }).blockId = "rewritten";
+        return granted;
+      };
+      const release = vi.spyOn(a.provider, "releaseLock");
+      a.editor.selectBlock("p1");
+      await settle();
+
+      a.editor.selectBlock(null);
+      await settle();
+
+      expect(release).toHaveBeenCalledWith({
+        templateId: server.templateId,
+        blockId: "p1",
+        locale: null,
+      });
+      expect([...server.locks.keys()]).toEqual([]);
     });
 
     it("says nothing when the selection moved on before a refusal arrived", async () => {
