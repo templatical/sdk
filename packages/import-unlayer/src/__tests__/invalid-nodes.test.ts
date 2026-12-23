@@ -90,6 +90,7 @@ describe("absent optional lists", () => {
         ],
       },
     } as never);
+    expect(result.content.blocks).toHaveLength(1);
     const [section] = result.content.blocks;
     expect(section.type).toBe("section");
     const children = section.type === "section" ? section.children : [];
