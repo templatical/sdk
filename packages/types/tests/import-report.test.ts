@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const report = readFileSync(
   new URL("../etc/types.api.md", import.meta.url),
   "utf8",
-);
+).replace(/\r\n/g, "\n");
 
 function declaration(name: string): string {
   const start = report.search(
@@ -14,6 +14,7 @@ function declaration(name: string): string {
   );
   expect(start).toBeGreaterThanOrEqual(0);
   const end = report.indexOf("\n\n", start);
+  expect(end).toBeGreaterThan(start);
   return report.slice(start, end);
 }
 
