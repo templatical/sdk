@@ -121,9 +121,9 @@ async function setup(
           content: editor.content,
           options: {
             structure: false,
-            links: false,
+            link: false,
             deliverability: false,
-            compatibility: false,
+            compat: false,
           },
           updateBlock: editor.updateBlock,
           updateSettings: editor.updateSettings,

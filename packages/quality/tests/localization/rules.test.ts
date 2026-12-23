@@ -99,9 +99,10 @@ describe("localization rules", () => {
     content.settings.preheaderText = "Preview";
     expect(
       localization(content).map(
-        ({ blockId, ruleId, severity, message, reference }) => ({
+        ({ blockId, ruleId, category, severity, message, reference }) => ({
           blockId,
           ruleId,
+          category,
           severity,
           message,
           reference,
@@ -111,6 +112,7 @@ describe("localization rules", () => {
       {
         blockId: "hero",
         ruleId: "localization.untranslated",
+        category: "localization",
         severity: "warning",
         message: "The field alt has no translation.",
         reference:
@@ -119,6 +121,7 @@ describe("localization rules", () => {
       {
         blockId: null,
         ruleId: "localization.untranslated",
+        category: "localization",
         severity: "warning",
         message: "The field preheaderText has no translation.",
         reference:
@@ -151,15 +154,16 @@ describe("localization rules", () => {
         },
       }),
     ];
-    expect(localization(content, { locale: "en" })).toMatchObject([
+    expect(localization(content, { messageLocale: "en" })).toMatchObject([
       {
         blockId: "copy",
         ruleId: "localization.stale",
+        category: "localization",
         severity: "warning",
         message: "The translation of content is out of date.",
       },
     ]);
-    expect(localization(content, { locale: "de" })[0].message).toBe(
+    expect(localization(content, { messageLocale: "de" })[0].message).toBe(
       "Die Übersetzung von content ist nicht mehr aktuell.",
     );
     expect(localization(content, { contentLocale: "en" })).toEqual([]);
@@ -189,6 +193,7 @@ describe("localization rules", () => {
       {
         blockId: "copy",
         ruleId: "localization.merge-tags-differ",
+        category: "localization",
         severity: "warning",
       },
     ]);
@@ -261,7 +266,7 @@ describe("localization rules", () => {
     ];
     const issues = lintTemplate(content, {
       contentLocale: "de",
-      locale: "en",
+      messageLocale: "en",
     }).filter((issue) => issue.ruleId === "a11y.link-vague-text");
     expect(issues).toHaveLength(1);
     expect(issues[0].message).toContain("Hier klicken");
@@ -327,11 +332,11 @@ describe("localization rules", () => {
     const content = template();
     content.blocks = [createParagraphBlock({ content: "Hello" })];
     const fiveOff = {
-      accessibility: false,
+      a11y: false,
       structure: false,
-      links: false,
+      link: false,
       deliverability: false,
-      compatibility: false,
+      compat: false,
     } as const;
     expect(isLintFullyDisabled(fiveOff)).toBe(false);
     expect(LOCALIZATION_RULES.map((rule) => rule.meta.id)).toEqual([
@@ -345,7 +350,7 @@ describe("localization rules", () => {
     expect(localization(content, { localization: false })).toEqual([]);
     expect(
       localization(content, {
-        localization: { rules: { "localization.untranslated": "off" } },
+        rules: { "localization.untranslated": "off" },
       }),
     ).toEqual([]);
     expect(isLintFullyDisabled({ ...fiveOff, localization: false })).toBe(true);

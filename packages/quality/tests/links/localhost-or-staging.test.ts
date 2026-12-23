@@ -66,7 +66,7 @@ describe("link.localhost-or-staging", () => {
       createButtonBlock({ url: "http://localhost:3000/x" }),
     ];
     const issues = lintLinks(content, {
-      links: { nonProductionHosts: ["*.preview.*"] },
+      link: { nonProductionHosts: ["*.preview.*"] },
     }).filter((i) => i.ruleId === "link.localhost-or-staging");
     expect(issues).toHaveLength(1);
     expect(issues[0].message).toContain("preview");
@@ -76,7 +76,7 @@ describe("link.localhost-or-staging", () => {
     const content = createDefaultTemplateContent();
     content.blocks = [createButtonBlock({ url: "http://localhost/x" })];
     expect(
-      lintLinks(content, { links: { nonProductionHosts: [] } }).filter(
+      lintLinks(content, { link: { nonProductionHosts: [] } }).filter(
         (i) => i.ruleId === "link.localhost-or-staging",
       ),
     ).toEqual([]);
@@ -90,7 +90,7 @@ describe("link.localhost-or-staging", () => {
       createButtonBlock({ url: "https://app.example.com.local-tools/x" }),
     ];
     const issues = lintLinks(content, {
-      links: { nonProductionHosts: ["*.local"] },
+      link: { nonProductionHosts: ["*.local"] },
     }).filter((i) => i.ruleId === "link.localhost-or-staging");
     expect(issues).toEqual([]);
   });
@@ -100,16 +100,16 @@ describe("link.localhost-or-staging", () => {
     content.blocks = [createButtonBlock({ url: "http://localhost/x" })];
 
     const promoted = lintLinks(content, {
-      links: { rules: { "link.localhost-or-staging": "error" } },
+      rules: { "link.localhost-or-staging": "error" },
     }).find((i) => i.ruleId === "link.localhost-or-staging");
     expect(promoted?.severity).toBe("error");
 
     const off = lintLinks(content, {
-      links: { rules: { "link.localhost-or-staging": "off" } },
+      rules: { "link.localhost-or-staging": "off" },
     }).filter((i) => i.ruleId === "link.localhost-or-staging");
     expect(off).toEqual([]);
 
     expect(lintLinks(content, { disabled: true })).toEqual([]);
-    expect(lintLinks(content, { links: false })).toEqual([]);
+    expect(lintLinks(content, { link: false })).toEqual([]);
   });
 });

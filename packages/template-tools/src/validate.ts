@@ -404,7 +404,9 @@ export interface QualityLintResult {
 }
 
 /**
- * Quality layer — accessibility / structure / link linting.
+ * Quality layer — all lint categories. `LintOptions.rules` overrides full
+ * rule ids; `messageLocale` selects messages and `contentLocale` selects
+ * the language version of the template.
  *
  * Assumes structurally-valid input, so callers should run `validateTemplate`
  * first; the try/catch is a guard against a malformed template crashing the

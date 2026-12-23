@@ -181,7 +181,7 @@ describe("localization agent path", () => {
     expect(version).toContain("**The CLI pin can be older than the install.**");
     expect(version).toContain("`@templatical/template-tools@<installed>`");
     expect(read("reference/validate.md")).toContain(
-      "each `{ blockId, ruleId, severity, message, suggestion, reference }`",
+      "each `{ blockId, ruleId, category, severity, message, suggestion, reference }`",
     );
     const rules = read("reference/rules.md");
     expect(rules).toMatch(/ids? must not contain `\.` or `\/`/);

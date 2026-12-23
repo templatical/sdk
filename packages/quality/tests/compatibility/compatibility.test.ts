@@ -22,10 +22,10 @@ describe("compatibility rules", () => {
     expect(detect(scanHtml("<p>Hi</p>"), "compat.unknown")).toBeNull();
     const content = createDefaultTemplateContent();
     content.blocks = [createHtmlBlock({ content: "<script>x</script>" })];
-    expect(lintCompatibility(content, { compatibility: false })).toEqual([]);
-    expect(
-      lintHtmlFragment("<script>x</script>", { compatibility: false }),
-    ).toEqual([]);
+    expect(lintCompatibility(content, { compat: false })).toEqual([]);
+    expect(lintHtmlFragment("<script>x</script>", { compat: false })).toEqual(
+      [],
+    );
     expect(lintCompiledHtml("x".repeat(100_000), { disabled: true })).toEqual(
       [],
     );
@@ -131,7 +131,7 @@ describe("compatibility rules", () => {
     expect(issue.suggestion).toContain("90.0 KB");
     expect(
       lintCompiledHtml("x".repeat(max + 1), {
-        compatibility: { rules: { "compat.gmail-clipping": "off" } },
+        rules: { "compat.gmail-clipping": "off" },
       }),
     ).toEqual([]);
   });
@@ -293,12 +293,14 @@ describe("curated detector coverage", () => {
       excerpt: "data:image/webp",
     });
     expect(
-      socialIssue?.clients?.find((client) => client.id === "gmx.desktop-webmail")
-        ?.support,
+      socialIssue?.clients?.find(
+        (client) => client.id === "gmx.desktop-webmail",
+      )?.support,
     ).toBe("unsupported");
     expect(
-      socialIssue?.clients?.find((client) => client.id === "gmx.desktop-webmail")
-        ?.support,
+      socialIssue?.clients?.find(
+        (client) => client.id === "gmx.desktop-webmail",
+      )?.support,
     ).toBe(
       imageIssue?.clients?.find((client) => client.id === "gmx.desktop-webmail")
         ?.support,

@@ -201,16 +201,16 @@ describe("link.javascript-protocol", () => {
     content.blocks = [button];
 
     const warned = lintLinks(content, {
-      links: { rules: { "link.javascript-protocol": "warning" } },
+      rules: { "link.javascript-protocol": "warning" },
     }).find((i) => i.ruleId === "link.javascript-protocol");
     expect(warned?.severity).toBe("warning");
 
     const off = lintLinks(content, {
-      links: { rules: { "link.javascript-protocol": "off" } },
+      rules: { "link.javascript-protocol": "off" },
     }).filter((i) => i.ruleId === "link.javascript-protocol");
     expect(off).toEqual([]);
 
     expect(lintLinks(content, { disabled: true })).toEqual([]);
-    expect(lintLinks(content, { links: false })).toEqual([]);
+    expect(lintLinks(content, { link: false })).toEqual([]);
   });
 });

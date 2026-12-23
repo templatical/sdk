@@ -45,11 +45,14 @@ describe("link.unsupported-protocol", () => {
     const block = createButtonBlock({ url: "x://example.com" });
     content.blocks = [block];
     expect(
-      lintLinks(content).filter((i) => i.ruleId === "link.unsupported-protocol"),
+      lintLinks(content).filter(
+        (i) => i.ruleId === "link.unsupported-protocol",
+      ),
     ).toEqual([
       {
         blockId: block.id,
         ruleId: "link.unsupported-protocol",
+        category: "link",
         severity: "warning",
         message:
           'URL uses the "x" protocol, which most email clients do not support.',
@@ -66,11 +69,14 @@ describe("link.unsupported-protocol", () => {
     const block = createButtonBlock({ url: "myapp:1234" });
     content.blocks = [block];
     expect(
-      lintLinks(content).filter((i) => i.ruleId === "link.unsupported-protocol"),
+      lintLinks(content).filter(
+        (i) => i.ruleId === "link.unsupported-protocol",
+      ),
     ).toEqual([
       {
         blockId: block.id,
         ruleId: "link.unsupported-protocol",
+        category: "link",
         severity: "warning",
         message:
           'URL uses the "myapp" protocol, which most email clients do not support.',
@@ -142,16 +148,16 @@ describe("link.unsupported-protocol", () => {
     content.blocks = [createButtonBlock({ url: "ftp://example.com" })];
 
     const promoted = lintLinks(content, {
-      links: { rules: { "link.unsupported-protocol": "error" } },
+      rules: { "link.unsupported-protocol": "error" },
     }).find((i) => i.ruleId === "link.unsupported-protocol");
     expect(promoted?.severity).toBe("error");
 
     const off = lintLinks(content, {
-      links: { rules: { "link.unsupported-protocol": "off" } },
+      rules: { "link.unsupported-protocol": "off" },
     }).filter((i) => i.ruleId === "link.unsupported-protocol");
     expect(off).toEqual([]);
 
     expect(lintLinks(content, { disabled: true })).toEqual([]);
-    expect(lintLinks(content, { links: false })).toEqual([]);
+    expect(lintLinks(content, { link: false })).toEqual([]);
   });
 });

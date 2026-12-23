@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  DEFAULT_A11Y_THRESHOLDS,
-  type LintIssue,
-} from "@templatical/quality";
+import { DEFAULT_A11Y_THRESHOLDS, type LintIssue } from "@templatical/quality";
 import {
   ACCESSIBILITY_RULES,
   DELIVERABILITY_RULES,
@@ -59,10 +56,23 @@ describe("effectiveAltMaxLength", () => {
     expect(DEFAULT_ALT_MAX_LENGTH).toBe(DEFAULT_A11Y_THRESHOLDS.altMaxLength);
     expect(DEFAULT_ALT_MAX_LENGTH).toBe(125);
   });
-  it.each([1, 60, 1000])("takes the configured integer %s", value => {
-    expect(effectiveAltMaxLength({ accessibility: { thresholds: { altMaxLength: value } } })).toBe(value);
+  it.each([1, 60, 1000])("takes the configured integer %s", (value) => {
+    expect(
+      effectiveAltMaxLength({ a11y: { thresholds: { altMaxLength: value } } }),
+    ).toBe(value);
   });
-  it.each([undefined, {}, { accessibility: null }, { disabled: true, accessibility: { thresholds: { altMaxLength: 60 } } }, { accessibility: false }, { accessibility: true }, { accessibility: {} }, ...[0, 1001, 2.5, NaN, Infinity, "60"].map(altMaxLength => ({ accessibility: { thresholds: { altMaxLength } } }))])("falls back for %j", lint => {
+  it.each([
+    undefined,
+    {},
+    { a11y: null },
+    { disabled: true, a11y: { thresholds: { altMaxLength: 60 } } },
+    { a11y: false },
+    { a11y: true },
+    { a11y: {} },
+    ...[0, 1001, 2.5, NaN, Infinity, "60"].map((altMaxLength) => ({
+      a11y: { thresholds: { altMaxLength } },
+    })),
+  ])("falls back for %j", (lint) => {
     expect(effectiveAltMaxLength(lint as never)).toBe(125);
   });
 });

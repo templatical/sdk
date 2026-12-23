@@ -35,13 +35,13 @@ export { formatIssueMessage, getMessages } from "./format-issue";
 export type { QualityMessages } from "./format-issue";
 export { isLintFullyDisabled } from "./util";
 export type {
-  AccessibilityLintOptions,
+  A11yLintOptions,
   ClientSupport,
-  CompatibilityLintOptions,
+  CompatLintOptions,
   CompatibilityThresholds,
   DeliverabilityLintOptions,
   DeliverabilityThresholds,
-  LinksLintOptions,
+  LinkLintOptions,
   LintIssue,
   LintOptions,
   LocalizationLintOptions,
@@ -52,6 +52,7 @@ export type {
   Severity,
   StructureLintOptions,
 } from "./types";
+export type { LintCategory, RuleId } from "./rule-ids";
 export {
   DEFAULT_A11Y_THRESHOLDS,
   DEFAULT_DELIVERABILITY_THRESHOLDS,

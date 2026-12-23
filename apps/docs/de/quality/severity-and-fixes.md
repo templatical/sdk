@@ -6,22 +6,22 @@ Alle Linter teilen sich dasselbe Schweregrad-Modell und dieselbe Patch-Struktur,
 
 Jede Regel emittiert ein `LintIssue` mit einem von vier Schweregraden:
 
-| Schweregrad | Bedeutung | UI |
-|---|---|---|
-| `error` | Harter Defekt. Empfänger könnten ausgeschlossen sein, oder das Template ist strukturell beschädigt. | Roter Punkt auf dem Canvas, „Fehler"-Gruppe im Issues-Panel. |
-| `warning` | Wahrscheinliches Problem — beheben, außer Sie wissen es besser. | Gelber Punkt, „Warnungen"-Gruppe. |
-| `info` | Empfehlung; kein Defekt. | Kein Canvas-Badge, „Hinweise"-Gruppe. |
-| `off` | Override — deaktiviert die Regel komplett. | Nichts. |
+| Schweregrad | Bedeutung                                                                                           | UI                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `error`     | Harter Defekt. Empfänger könnten ausgeschlossen sein, oder das Template ist strukturell beschädigt. | Roter Punkt auf dem Canvas, „Fehler"-Gruppe im Issues-Panel. |
+| `warning`   | Wahrscheinliches Problem — beheben, außer Sie wissen es besser.                                     | Gelber Punkt, „Warnungen"-Gruppe.                            |
+| `info`      | Empfehlung; kein Defekt.                                                                            | Kein Canvas-Badge, „Hinweise"-Gruppe.                        |
+| `off`       | Override — deaktiviert die Regel komplett.                                                          | Nichts.                                                      |
 
-Schweregrade sind pro Regel über die `rules`-Map des jeweiligen Linters konfigurierbar — `accessibility.rules`, `structure.rules`, `links.rules`, `deliverability.rules`, `compatibility.rules`. Die dokumentierten Defaults sind nur die Basislinie.
+Schweregrade sind pro Regel über die zentrale Map `LintOptions.rules` konfigurierbar. Die dokumentierten Defaults sind nur die Basislinie.
 
 ```ts
 lintAccessibility(content, {
-  accessibility: { rules: { "a11y.text-all-caps": "off" } },
+  rules: { "a11y.text-all-caps": "off" },
 });
 ```
 
-Jedes Issue hat verpflichtend `message` (Problem), `suggestion` (Handlung) und eine absolute `reference`-URL. Kompatibilitätsmeldungen können zusätzlich `clients` und `excerpt` enthalten; `fix` bleibt optional.
+Jedes Issue hat verpflichtend `category` und `message` (Problem), `suggestion` (Handlung) und eine absolute `reference`-URL. Kompatibilitätsmeldungen können zusätzlich `clients` und `excerpt` enthalten; `fix` bleibt optional.
 
 ## Auto-Fix
 
@@ -46,11 +46,7 @@ Im Editor läuft `apply` über den bestehenden `editor.updateBlock` / `editor.up
 Headless-Aufrufer können einen eigenen `LintPatchContext` konstruieren und Patches programmatisch anwenden. `getBlock` liefert den Block so, wie die geprüfte Sprache ihn aktuell zeigt. Das Beispiel prüft und schreibt die Standardsprache. Sein Writer schreibt direkt in die gespeicherten Blöcke, die die Standardsprache enthalten; verwenden Sie ihn daher nicht für eine andere Sprache. Für eine andere Sprache prüfen Sie mit `contentLocale` und wenden jeden Fix über `useEditor` aus `@templatical/core` an, nachdem Sie `editor.setActiveLocale(contentLocale)` aufgerufen haben. Übergeben Sie `editor.updateBlock` und `editor.updateSettings` als Writer; sie schreiben in die Ebene dieser Sprache. `editor.removeBlock` entfernt den Block aus allen Sprachen; übergeben Sie dort daher ein `removeBlock`, das nichts tut, und wenden Sie Entfernungs-Fixes aus einer Prüfung der Standardsprache an, wie es der Editor tut. Lassen Sie `getBlock` aus `resolveLocale(editor.content.value, contentLocale)` lesen. Ein Fix ersetzt ganze Felder, daher kopieren Lookup und Writer in verschiedenen Sprachen den Text der einen Sprache über den der anderen:
 
 ```ts
-import {
-  lintTemplate,
-  walkBlocks,
-  type LintIssue,
-} from "@templatical/quality";
+import { lintTemplate, walkBlocks, type LintIssue } from "@templatical/quality";
 import type { Block, TemplateContent } from "@templatical/types";
 
 function findBlock(content: TemplateContent, id: string): Block | undefined {

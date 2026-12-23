@@ -14,7 +14,7 @@ import { lintTemplate } from "@templatical/quality";
 const issues = lintTemplate(content); // a11y, then structure, then link, then deliverability, compatibility and localization issues
 ```
 
-The per-linter functions — `lintAccessibility(content, options?)`, `lintStructure(content, options?)`, `lintLinks(content, options?)`, `lintDeliverability(content, options?)`, `lintCompatibility(content, options?)`, `lintLocalization(content, options?)` — return the same shape and stay exported for when you want to run only a subset. You can also run a subset through `lintTemplate` by disabling categories: `lintTemplate(content, { structure: false, links: false, deliverability: false, compatibility: false, localization: false })` runs accessibility only.
+The per-linter functions — `lintAccessibility(content, options?)`, `lintStructure(content, options?)`, `lintLinks(content, options?)`, `lintDeliverability(content, options?)`, `lintCompatibility(content, options?)`, `lintLocalization(content, options?)` — return the same shape and stay exported for when you want to run only a subset. You can also run a subset through `lintTemplate` by disabling categories: `lintTemplate(content, { structure: false, link: false, deliverability: false, compat: false, localization: false })` runs accessibility only.
 
 ## Validate before storing
 
@@ -64,7 +64,9 @@ for (const [name, content] of Object.entries(templates)) {
   console.error(`FAIL ${name}: ${issues.length} issue(s)`);
   for (const issue of issues) {
     const where = issue.blockId ? `block ${issue.blockId}` : "template";
-    console.error(`  [${issue.severity}] ${issue.ruleId} (${where}): ${issue.message}`);
+    console.error(
+      `  [${issue.severity}] ${issue.ruleId} (${where}): ${issue.message}`,
+    );
   }
 }
 
@@ -82,7 +84,9 @@ const issues = lintTemplate(content);
 const a11y = issues.filter((i) => i.ruleId.startsWith("a11y."));
 const structural = issues.filter((i) => i.ruleId.startsWith("structure."));
 const links = issues.filter((i) => i.ruleId.startsWith("link."));
-const deliverability = issues.filter((i) => i.ruleId.startsWith("deliverability."));
+const deliverability = issues.filter((i) =>
+  i.ruleId.startsWith("deliverability."),
+);
 ```
 
 ## Custom severity policy
@@ -90,9 +94,7 @@ const deliverability = issues.filter((i) => i.ruleId.startsWith("deliverability.
 A team may want errors-only in CI but the full info-level output in development:
 
 ```ts
-const SEVERITIES = process.env.CI
-  ? ["error"]
-  : ["error", "warning", "info"];
+const SEVERITIES = process.env.CI ? ["error"] : ["error", "warning", "info"];
 
 const issues = lintAccessibility(content).filter((i) =>
   SEVERITIES.includes(i.severity),

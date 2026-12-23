@@ -108,7 +108,7 @@ describe(RULE, () => {
 
   it("speaks the active locale", () => {
     const issues = hits([withMobile(createImageBlock(), { fontSize: 18 })], {
-      locale: "de",
+      messageLocale: "de",
     });
     expect(issues[0].message).toBe(
       "Die mobile Einstellung fontSize gilt für diesen Blocktyp nicht, deshalb ignorieren Smartphones sie.",

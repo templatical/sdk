@@ -72,7 +72,7 @@ function duplicateIdMessage(locale: string, count: number): string | undefined {
   const blocks = Array.from({ length: count }, () => createParagraphBlock());
   for (const block of blocks) block.id = blocks[0].id;
   content.blocks = blocks;
-  return lintTemplate(content, { locale }).find(
+  return lintTemplate(content, { messageLocale: locale }).find(
     (issue) => issue.ruleId === "structure.duplicate-block-id",
   )?.message;
 }
@@ -133,7 +133,7 @@ describe("localized lint output", () => {
     content.blocks = [
       createButtonBlock({ text: label, url: "https://example.com" }),
     ];
-    const issue = lintTemplate(content, { locale }).find(
+    const issue = lintTemplate(content, { messageLocale: locale }).find(
       (entry) => entry.ruleId === "a11y.button-vague-label",
     );
     expect(issue?.message).toBe(expected);

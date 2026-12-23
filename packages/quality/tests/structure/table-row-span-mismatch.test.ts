@@ -93,7 +93,7 @@ describe(RULE, () => {
         ],
       }),
     ];
-    const [issue] = lintStructure(content, { locale: "de" }).filter(
+    const [issue] = lintStructure(content, { messageLocale: "de" }).filter(
       (entry) => entry.ruleId === RULE,
     );
     expect(issue.message).toBe(
