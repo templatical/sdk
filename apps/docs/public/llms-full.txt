@@ -20010,9 +20010,13 @@ function removeFrom(list: Block[], id: string): boolean {
   });
 }
 
+// A fix writes from the content it was linted against, so two fixes from one
+// result can undo each other. Lint again after every fix, as the editor does.
 export function applyFixes(content: TemplateContent): void {
-  for (const issue of lintTemplate(content)) {
-    issue.fix?.apply({
+  for (let applied = 0; applied < 100; applied++) {
+    const issue = lintTemplate(content).find((candidate) => candidate.fix);
+    if (!issue) return;
+    issue.fix!.apply({
       getBlock: (id) => findBlock(content, id),
       updateBlock: (id, patch) => {
         const block = findBlock(content, id);
