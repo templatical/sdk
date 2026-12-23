@@ -69,7 +69,7 @@ npx -y @templatical/template-tools@0.67.5 render template.json --locale de --for
 
 Missing/stale warnings alone allow exit 0; merge-tag mismatches cause exit 1 even with `valid: true`. An unknown locale exits 1 with `unknown_locale` on stderr and no result document, including with `--json`. A missing or empty `--locale` value exits 2. If lint itself throws, validate exits 2 with a diagnostic on stderr and no result document. `--format html` needs the optional `mjml` dependency (exit 3 if absent). Read every issue, not just `valid`.
 
-Headless `lintTemplate(content, { contentLocale: "de", messageLocale: "en" })` checks German and returns English messages. Dictionaries remain a union across languages; `contentLocale` is not a spelling/dictionary locale. `lint.rules` overrides severity, and `localization: false` disables the category.
+Headless `lintTemplate(content, { contentLocale: "de", messageLocale: "en" })` checks German and returns English messages. Dictionaries remain a union across languages; `contentLocale` is not a spelling/dictionary locale. The top-level `rules` map overrides severity (`lintTemplate(content, { rules: { "localization.untranslated": "off" } })`), and `localization: false` disables the category.
 
 ## Change the default language
 

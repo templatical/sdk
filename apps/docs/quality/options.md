@@ -1,5 +1,5 @@
 ---
-description: LintOptions uses six rule-prefix categories, one full-ID rules map, and messageLocale for diagnostic language; the editor accepts false or EditorLintOptions.
+description: LintOptions uses the rule-prefix categories (a11y, structure, link, deliverability, compat, localization), one full-ID rules map, and messageLocale for diagnostic language; the editor accepts false or EditorLintOptions.
 ---
 
 # Options
@@ -44,7 +44,7 @@ const issues = lintTemplate(content, {
     "structure.empty-column": "info",
     "link.localhost-or-staging": "error",
     "deliverability.low-text": "off",
-    "compat.gmail-clipping": "off",
+    "compat.css-display-flex": "off",
     "localization.untranslated": "warning",
   },
 });
@@ -57,6 +57,10 @@ The rule catalogs list default severities. [Severity and fixes](./severity-and-f
 `messageLocale` selects diagnostic language and defaults to `"en"`; unbundled languages fall back to English. `contentLocale` selects the content language projected by `lintTemplate` and defaults to `content.settings.locale`. The editor sets both itself: its UI `locale` supplies `messageLocale`, and the active template language supplies `contentLocale`. Host applications cannot pass these fields through `init({ lint })`.
 
 ```ts
+import { lintTemplate } from "@templatical/quality";
+import { createDefaultTemplateContent } from "@templatical/types";
+
+const content = createDefaultTemplateContent();
 lintTemplate(content, { messageLocale: "en", contentLocale: "de" });
 ```
 
@@ -78,6 +82,10 @@ Every category accepts `false` to disable it. `a11y.thresholds` defaults are `al
 `link.nonProductionHosts` replaces the default host patterns. `*` matches any run of characters, including dots; patterns are anchored and case-insensitive. `deliverability.shortenerHosts` replaces `DEFAULT_SHORTENER_HOSTS`; spread that constant to extend it.
 
 ```ts
+import { lintTemplate } from "@templatical/quality";
+import { createDefaultTemplateContent } from "@templatical/types";
+
+const content = createDefaultTemplateContent();
 lintTemplate(content, {
   a11y: { thresholds: { minFontSize: 16 } },
   link: { nonProductionHosts: ["*.preview.*"] },
@@ -88,7 +96,7 @@ lintTemplate(content, {
 
 ## Disabling lint
 
-Headless callers can set `disabled: true` for a fast empty result. In the editor, pass `init({ container, lint: false })`: the quality package is not imported, and the Issues tab and inline badges do not render. `EditorLintOptions` omits `disabled`, `messageLocale`, `contentLocale`, `customBlocks`, and `mergeTagSyntax`. Setting all six categories to `false` also skips the quality import.
+Headless callers can set `disabled: true` for a fast empty result. In the editor, pass `init({ container, lint: false })`: the quality package is not imported, and the Issues tab and inline badges do not render. `EditorLintOptions` omits `disabled`, `messageLocale`, `contentLocale`, `customBlocks`, and `mergeTagSyntax`. Setting every category to `false` also skips the quality import.
 
 ## Check it
 

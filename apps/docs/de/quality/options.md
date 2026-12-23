@@ -1,5 +1,5 @@
 ---
-description: LintOptions verwendet sechs Kategorien mit Regelpräfixen, eine zentrale rules-Map und messageLocale für die Sprache der Meldungen; der Editor akzeptiert false oder EditorLintOptions.
+description: LintOptions verwendet die Kategorien der Regelpräfixe (a11y, structure, link, deliverability, compat, localization), eine zentrale rules-Map und messageLocale für die Sprache der Meldungen; der Editor akzeptiert false oder EditorLintOptions.
 ---
 
 # Optionen
@@ -44,7 +44,7 @@ const issues = lintTemplate(content, {
     "structure.empty-column": "info",
     "link.localhost-or-staging": "error",
     "deliverability.low-text": "off",
-    "compat.gmail-clipping": "off",
+    "compat.css-display-flex": "off",
     "localization.untranslated": "warning",
   },
 });
@@ -57,6 +57,10 @@ Die Regelkataloge nennen die Standardschweregrade. [Schweregrade und Fixes](./se
 `messageLocale` wählt die Sprache der Meldungen und ist standardmäßig `"en"`; nicht gebündelte Sprachen fallen auf Englisch zurück. `contentLocale` wählt die von `lintTemplate` geprüfte Inhaltsversion und ist standardmäßig `content.settings.locale`. Der Editor setzt beide selbst: sein UI-`locale` liefert `messageLocale`, die aktive Template-Sprache liefert `contentLocale`. Host-Anwendungen können diese Felder nicht über `init({ lint })` übergeben.
 
 ```ts
+import { lintTemplate } from "@templatical/quality";
+import { createDefaultTemplateContent } from "@templatical/types";
+
+const content = createDefaultTemplateContent();
 lintTemplate(content, { messageLocale: "en", contentLocale: "de" });
 ```
 
@@ -78,6 +82,10 @@ Jede Kategorie akzeptiert `false`. Die Standards für `a11y.thresholds` sind `al
 `link.nonProductionHosts` ersetzt die Standard-Hostmuster. `*` passt auf beliebig viele Zeichen einschließlich Punkten; Muster gelten für den ganzen Host und ignorieren Groß-/Kleinschreibung. `deliverability.shortenerHosts` ersetzt `DEFAULT_SHORTENER_HOSTS`; erweitern Sie die Konstante mit Spread-Syntax.
 
 ```ts
+import { lintTemplate } from "@templatical/quality";
+import { createDefaultTemplateContent } from "@templatical/types";
+
+const content = createDefaultTemplateContent();
 lintTemplate(content, {
   a11y: { thresholds: { minFontSize: 16 } },
   link: { nonProductionHosts: ["*.preview.*"] },
@@ -88,7 +96,7 @@ lintTemplate(content, {
 
 ## Lint deaktivieren
 
-Headless-Aufrufer können mit `disabled: true` sofort ein leeres Ergebnis erhalten. Im Editor verwenden Sie `init({ container, lint: false })`: Das Quality-Paket wird nicht importiert, der Tab „Probleme“ und Inline-Badges erscheinen nicht. `EditorLintOptions` lässt `disabled`, `messageLocale`, `contentLocale`, `customBlocks` und `mergeTagSyntax` aus. Wenn alle sechs Kategorien `false` sind, wird Quality ebenfalls nicht importiert.
+Headless-Aufrufer können mit `disabled: true` sofort ein leeres Ergebnis erhalten. Im Editor verwenden Sie `init({ container, lint: false })`: Das Quality-Paket wird nicht importiert, der Tab „Probleme“ und Inline-Badges erscheinen nicht. `EditorLintOptions` lässt `disabled`, `messageLocale`, `contentLocale`, `customBlocks` und `mergeTagSyntax` aus. Wenn alle Kategorien `false` sind, wird Quality ebenfalls nicht importiert.
 
 ## Prüfung
 
