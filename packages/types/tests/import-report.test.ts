@@ -1,83 +1,49 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { createDefaultTemplateContent } from "../src/template";
-import type {
-  ConversionStatus,
-  ImportReport,
-  ImportReportEntry,
-  ImportResult,
-} from "../src/import-report";
-import type { ImportReportEntry as MainEntry } from "../src/index";
 
-type Equal<A, B> =
-  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
-    ? true
-    : false;
-type Assert<T extends true> = T;
+// The types tests run without a type check, so the shapes are read from the
+// committed API report, which `api:check` keeps equal to the built `.d.ts`.
+const report = readFileSync(
+  new URL("../etc/types.api.md", import.meta.url),
+  "utf8",
+);
 
-const entry: ImportReportEntry = {
-  sourceType: "mj-text",
-  blockType: "paragraph",
-  status: "converted",
-};
-const skipped: ImportReportEntry = {
-  sourceType: "mj-raw",
-  blockType: null,
-  status: "skipped",
-  note: "empty",
-};
-const report: ImportReport = {
-  entries: [entry, skipped],
-  warnings: ['Dropped metadata "subject": the host owns this field.'],
-  summary: {
-    total: 2,
-    converted: 1,
-    approximated: 0,
-    htmlFallback: 0,
-    skipped: 1,
-  },
-};
+function declaration(name: string): string {
+  const start = report.search(
+    new RegExp(`^export (interface|type) ${name}\\b`, "m"),
+  );
+  expect(start).toBeGreaterThanOrEqual(0);
+  const end = report.indexOf("\n\n", start);
+  return report.slice(start, end);
+}
 
 describe("import report contract", () => {
-  it("names sourceType and blockType and counts every status", () => {
-    const same: Assert<Equal<ImportReportEntry, MainEntry>> = true;
-    const status: ConversionStatus = "html-fallback";
-    expect(same).toBe(true);
-    expect(status).toBe("html-fallback");
-    expect(report.entries).toEqual([
-      {
-        sourceType: "mj-text",
-        blockType: "paragraph",
-        status: "converted",
-      },
-      {
-        sourceType: "mj-raw",
-        blockType: null,
-        status: "skipped",
-        note: "empty",
-      },
-    ]);
-    expect(report.summary).toEqual({
-      total: 2,
-      converted: 1,
-      approximated: 0,
-      htmlFallback: 0,
-      skipped: 1,
-    });
-    expect(report.warnings).toEqual([
-      'Dropped metadata "subject": the host owns this field.',
-    ]);
+  it("names sourceType and blockType on an entry", () => {
+    expect(declaration("ImportReportEntry")).toBe(
+      [
+        "export interface ImportReportEntry {",
+        "    blockType: string | null;",
+        "    note?: string;",
+        "    sourceType: string;",
+        "    status: ConversionStatus;",
+        "}",
+      ].join("\n"),
+    );
+    expect(declaration("ConversionStatus")).toBe(
+      'export type ConversionStatus = "converted" | "approximated" | "html-fallback" | "skipped";',
+    );
   });
 
-  it("requires customFonts, empty when the source names none", () => {
-    const result: ImportResult = {
-      content: createDefaultTemplateContent(),
-      report,
-      customFonts: [],
-    };
-    expect(result.customFonts).toEqual([]);
-    expect(result.content.blocks).toEqual([]);
-    expect(result.report.summary.total).toBe(2);
+  it("requires customFonts on a result", () => {
+    expect(declaration("ImportResult")).toBe(
+      [
+        "export interface ImportResult {",
+        "    content: TemplateContent;",
+        "    customFonts: CustomFont[];",
+        "    report: ImportReport;",
+        "}",
+      ].join("\n"),
+    );
   });
 
   it("is exported from the main entry and not from internal", () => {
