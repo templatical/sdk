@@ -1156,6 +1156,21 @@ describe("menu inference", () => {
     });
   });
 
+  it.each([
+    ["color:#ff0000;color:bogus", "#ff0000"],
+    ["color:#ff0000;color: ", "#ff0000"],
+    ["color:#ff0000 !important", "#ff0000"],
+    // `currentColor` on `color` inherits, so the item has no colour of its own.
+    ["color:#ff0000;color:currentColor", undefined],
+  ])("reads the winning item colour of %j", (style, color) => {
+    const { result } = convert(
+      `<div style="mso-line-height-alt:21px"><a href="/" style="${style}">Home</a></div>`,
+    );
+
+    expect(result.block?.type).toBe("menu");
+    expect((result.block as MenuBlock).items[0].color).toBe(color);
+  });
+
   it("unwraps a Word menu wrapper with one anchor", () => {
     const { result } = convert(
       '<div style="mso-line-height-alt:21px"><a href="/">Home</a></div>',
@@ -1927,9 +1942,7 @@ describe("inherited anchor scan", () => {
         "#202224",
         { color: "", underline: true },
       ),
-    ).toBe(
-      '<font color="#f00" style="color:"><a style="color:#f00">Go</a></font>',
-    );
+    ).toBe('<font color="#f00" style="color:"><a>Go</a></font>');
     expect(
       stripInheritedAnchorStyles(
         '<font color=#f00><a style="color:#f00">Go</a></font>',
@@ -1938,6 +1951,51 @@ describe("inherited anchor scan", () => {
       ),
     ).toBe("<font color=#f00><a>Go</a></font>");
   });
+
+  it.each([
+    // A later `inherit` or `unset` takes the parent colour.
+    ['<span style="color:#ff0000;color:inherit">', "#00aa00"],
+    ['<span style="color:#ff0000;color:unset">', "#00aa00"],
+    [
+      '<span style="color:#ff0000!important;color:#0000ff!important">',
+      "#0000ff",
+    ],
+    // An empty or unreadable declaration is dropped.
+    ['<span style="color:#ff0000;color: ">', "#ff0000"],
+    ['<span style="color:#ff0000;color:currentColor">', "#00aa00"],
+    // A style `inherit` beats the font colour.
+    ['<font color="#ff0000" style="color:inherit">', "#00aa00"],
+  ])("reads the enclosing colour of %s as %s", (opener, enclosing) => {
+    const tag = opener.slice(1, opener.search(/[\s>]/));
+    const strip = (color: string) =>
+      stripInheritedAnchorStyles(
+        `<span style="color:#00aa00">${opener}<a style="color:${color}">Go</a></${tag}></span>`,
+        "#202224",
+        { color: "", underline: true },
+      );
+    expect(strip(enclosing)).toBe(
+      `<span style="color:#00aa00">${opener}<a>Go</a></${tag}></span>`,
+    );
+    const other = enclosing === "#123456" ? "#654321" : "#123456";
+    expect(strip(other)).toContain(`<a style="color:${other}">`);
+  });
+
+  it.each([
+    ['<span style="color:#ff0000;color:bogus">', "span"],
+    ['<span style="color:hsl(120,100%,50%)">', "span"],
+    ['<font color="#ff0000" style="color:hsl(120,100%,50%)">', "font"],
+  ])(
+    "keeps anchor colours under an enclosing colour it can't read: %s",
+    (opener, tag) => {
+      const html = `<span style="color:#00aa00">${opener}<a style="color:#ff0000">R</a><a style="color:#00aa00">G</a></${tag}></span>`;
+      expect(
+        stripInheritedAnchorStyles(html, "#202224", {
+          color: "",
+          underline: true,
+        }),
+      ).toBe(html);
+    },
+  );
 
   it("keeps translucent anchor color in paragraph content", () => {
     const { result } = convertWithHead(
