@@ -63,11 +63,9 @@ const editor = await init({
           handle(JSON.parse((event as MessageEvent<string>).data)),
         );
       on("batch", (batch) => handlers.onBatch(batch));
-      on("resync", ({ revision, actor }) => handlers.onResync(revision, actor));
+      on("resync", (event) => handlers.onResync(event));
       on("lock", (lock) => handlers.onLock(lock));
-      on("unlock", ({ blockId, sessionId, locale }) =>
-        handlers.onUnlock(blockId, sessionId, locale),
-      );
+      on("unlock", (event) => handlers.onUnlock(event));
       on("members", (members) => handlers.onMembers(members));
       // `failed` ends the join: the editor's abort, or the browser giving up
       // on the stream (it retries a dropped one on its own).
@@ -116,18 +114,18 @@ const editor = await init({
       api(`/api/templates/${templateId}/operations?after=${revision}`, {
         headers: { "X-Session-Id": sessionId },
       }),
-    acquireLock: (templateId, blockId, locale) =>
+    acquireLock: ({ templateId, blockId, locale }) =>
       api(`/api/templates/${templateId}/locks`, {
         method: "POST",
         headers: { "X-Session-Id": sessionId },
         body: JSON.stringify({ blockId, locale: locale ?? null }),
       }),
-    renewLock: (templateId, blockId, locale) =>
+    renewLock: ({ templateId, blockId, locale }) =>
       api(lockUrl(templateId, blockId, locale), {
         method: "PUT",
         headers: { "X-Session-Id": sessionId },
       }),
-    releaseLock: async (templateId, blockId, locale) => {
+    releaseLock: async ({ templateId, blockId, locale }) => {
       await fetch(lockUrl(templateId, blockId, locale), {
         method: "DELETE",
         headers: { "X-Session-Id": sessionId },

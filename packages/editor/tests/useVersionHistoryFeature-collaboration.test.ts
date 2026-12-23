@@ -122,7 +122,7 @@ describe("useVersionHistoryFeature with collaboration", () => {
     expect(s.collaboration.reportReplaceRefused).toHaveBeenCalledWith([]);
     expect(s.editor.setContent).toHaveBeenLastCalledWith(
       content("current"),
-      false,
+      { markDirty: false },
     );
     expect(s.collaboration.resume).toHaveBeenCalledOnce();
     expect(s.feature.isPreviewing.value).toBe(false);

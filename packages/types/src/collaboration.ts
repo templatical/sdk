@@ -19,8 +19,10 @@ export interface OperationBatch {
 }
 
 /** Who made a change. */
+export type ActorType = "user" | "guest" | "mcp" | "api" | "ai";
+
 export interface CollaborationActor {
-  type: "user" | "guest" | "mcp" | "api" | "ai";
+  type: ActorType;
   /**
    * The user id, `guest:{sessionId}` for a guest, `null` for `api`. For `mcp`,
    * the id of the user the agent acts for; for `ai`, of the user who asked.
@@ -57,9 +59,9 @@ export interface RevisionedBatch {
 export interface CollaborationMember {
   sessionId: string;
   /** `null` for a guest. */
-  userId: string | null;
+  id: string | null;
   name: string;
-  type: "user" | "guest";
+  type: Extract<ActorType, "user" | "guest">;
   avatarUrl?: string;
   /** A CSS colour the backend picks, so it is the same on every screen. */
   color: string;
@@ -68,7 +70,7 @@ export interface CollaborationMember {
 /** Who holds a lock. */
 export interface BlockLockHolder {
   sessionId: string;
-  type: "user" | "guest" | "mcp";
+  type: Extract<ActorType, "user" | "guest" | "mcp">;
   /** The user id, or `guest:{sessionId}`. */
   id: string;
   name: string;
@@ -149,9 +151,13 @@ export interface CollaborationHandlers {
    * agent's re-sync (`type: "mcp"`) in a notice ("Claude for Ada updated the
    * template").
    */
-  onResync(revision: number, actor?: CollaborationActor): void;
+  onResync(event: { revision: number; actor?: CollaborationActor }): void;
   onLock(lock: BlockLock): void;
-  onUnlock(blockId: string, sessionId: string, locale?: string | null): void;
+  onUnlock(event: {
+    blockId: string;
+    sessionId: string;
+    locale?: string | null;
+  }): void;
   /** Everyone with the template open, this session included. */
   onMembers(members: CollaborationMember[]): void;
   onConnectionChange(state: CollaborationConnectionState): void;
@@ -223,29 +229,29 @@ export interface CollaborationProvider {
    * Acquire the block's lock in `locale`; absent or `null` means the default
    * language and structure. A provider that ignores `locale` serializes per block.
    */
-  acquireLock?(
-    templateId: string,
-    blockId: string,
-    locale?: string | null,
-  ): Promise<BlockLock>;
+  acquireLock?(request: {
+    templateId: string;
+    blockId: string;
+    locale?: string | null;
+  }): Promise<BlockLock>;
   /**
    * Renew the block's lock in `locale`; absent or `null` means the default
    * language and structure. A provider that ignores `locale` serializes per block.
    */
-  renewLock?(
-    templateId: string,
-    blockId: string,
-    locale?: string | null,
-  ): Promise<BlockLock>;
+  renewLock?(request: {
+    templateId: string;
+    blockId: string;
+    locale?: string | null;
+  }): Promise<BlockLock>;
   /**
    * Release the block's lock in `locale`; absent or `null` means the default
    * language and structure. A provider that ignores `locale` serializes per block.
    */
-  releaseLock?(
-    templateId: string,
-    blockId: string,
-    locale?: string | null,
-  ): Promise<void>;
+  releaseLock?(request: {
+    templateId: string;
+    blockId: string;
+    locale?: string | null;
+  }): Promise<void>;
 }
 
 /** What `onRemoteChange` reports: a batch another session made. */

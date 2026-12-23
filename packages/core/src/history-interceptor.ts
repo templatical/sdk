@@ -6,6 +6,7 @@ import type {
   TableSpanChange,
 } from "@templatical/types";
 import type { UseHistoryReturn } from "./history";
+import type { BlockParent } from "./editor";
 
 /**
  * The mutable slice of an editor this wraps. It is structural so callers only
@@ -15,16 +16,12 @@ import type { UseHistoryReturn } from "./history";
 export interface HistoryInterceptorEditor {
   addBlock: (
     block: Block,
-    targetSectionId?: string,
-    columnIndex?: number,
-    index?: number,
+    options?: { parent?: BlockParent; index?: number },
   ) => void;
   removeBlock: (blockId: string) => void;
   moveBlock: (
     blockId: string,
-    newIndex: number,
-    targetSectionId?: string,
-    columnIndex?: number,
+    options: { parent?: BlockParent; index: number },
   ) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   updateSettings: (updates: Partial<TemplateSettings>) => void;
@@ -94,18 +91,10 @@ export function useHistoryInterceptor(
   // Skip recording when the underlying op is a no-op (e.g., a peer-locked
   // block or section), otherwise the undo stack fills with snapshots that
   // are identical to current state and undo silently does nothing.
-  editor.addBlock = (block, targetSectionId?, columnIndex?, index?) => {
-    if (
-      !canMutate(editor, "addBlock", [
-        block,
-        targetSectionId,
-        columnIndex,
-        index,
-      ])
-    )
-      return;
+  editor.addBlock = (block, options) => {
+    if (!canMutate(editor, "addBlock", [block, options])) return;
     history.record();
-    originalAddBlock(block, targetSectionId, columnIndex, index);
+    originalAddBlock(block, options);
   };
 
   editor.removeBlock = (blockId) => {
@@ -114,18 +103,10 @@ export function useHistoryInterceptor(
     originalRemoveBlock(blockId);
   };
 
-  editor.moveBlock = (blockId, newIndex, targetSectionId?, columnIndex?) => {
-    if (
-      !canMutate(editor, "moveBlock", [
-        blockId,
-        newIndex,
-        targetSectionId,
-        columnIndex,
-      ])
-    )
-      return;
+  editor.moveBlock = (blockId, options) => {
+    if (!canMutate(editor, "moveBlock", [blockId, options])) return;
     history.record();
-    originalMoveBlock(blockId, newIndex, targetSectionId, columnIndex);
+    originalMoveBlock(blockId, options);
   };
 
   inheritMutationGuard(originalAddBlock, editor.addBlock);

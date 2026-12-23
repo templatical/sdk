@@ -390,15 +390,15 @@ export function useCollaborationFeature(
   const people = computed<CollaborationPerson[]>(() => {
     const members = core.members.value;
     const self = members.find((member) => member.sessionId === core.sessionId);
-    const myUserId = self?.userId ?? options.user?.id ?? null;
+    const myUserId = self?.id ?? options.user?.id ?? null;
     const byPerson = new Map<string, CollaborationPerson>();
     for (const member of members) {
       if (member.sessionId === core.sessionId) continue;
-      if (member.userId !== null && member.userId === myUserId) continue;
+      // `!= null`: a missing id (a pre-1.0 backend sends `userId`) is a guest,
+      // or every such member would share one `user:undefined` key.
+      if (member.id != null && member.id === myUserId) continue;
       const key =
-        member.userId !== null
-          ? `user:${member.userId}`
-          : `guest:${member.sessionId}`;
+        member.id != null ? `user:${member.id}` : `guest:${member.sessionId}`;
       if (byPerson.has(key)) continue;
       byPerson.set(key, {
         key,

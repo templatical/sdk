@@ -148,7 +148,7 @@ function holderOf(who: SessionIdentity): BlockLockHolder {
 function memberOf(who: SessionIdentity): CollaborationMember {
   return {
     sessionId: who.sessionId,
-    userId: who.user?.id ?? null,
+    id: who.user?.id ?? null,
     name: who.user?.name ?? "Guest",
     type: who.user ? "user" : "guest",
     ...(who.user?.avatarUrl ? { avatarUrl: who.user.avatarUrl } : {}),

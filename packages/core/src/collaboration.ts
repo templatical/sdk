@@ -83,7 +83,10 @@ export interface CollaborationEditor {
   /** The live content the user edits. */
   content: Ref<TemplateContent>;
   selectBlock: (blockId: string | null) => void;
-  setContent: (content: TemplateContent, markDirty?: boolean) => void;
+  setContent: (
+    content: TemplateContent,
+    options?: { markDirty?: boolean },
+  ) => void;
   markDirty: () => void;
   /** Distinguishes a committed create/load from a save or a name change. */
   loadVersion?: Readonly<Ref<number>>;
@@ -501,11 +504,11 @@ export function useCollaboration(
         try {
           applyOperationsInPlace(live, ops);
         } catch {
-          editor.setContent(safeClone(view), false);
+          editor.setContent(safeClone(view), { markDirty: false });
         }
       }
       if (!deepEqual(editor.content.value, view)) {
-        editor.setContent(safeClone(view), false);
+        editor.setContent(safeClone(view), { markDirty: false });
       }
     } finally {
       writing = false;
@@ -1103,7 +1106,7 @@ export function useCollaboration(
       onBatch: (batch) => {
         if (live()) receive(session, batch);
       },
-      onResync: (at, actor) => {
+      onResync: ({ revision: at, actor }) => {
         if (!live() || at <= session.revision) return;
         if (actor) {
           try {
@@ -1117,8 +1120,8 @@ export function useCollaboration(
       onLock: (lock) => {
         if (live()) setLock(lock);
       },
-      onUnlock: (blockId, holderSession, locale) => {
-        if (live()) removeLock(blockId, holderSession, locale);
+      onUnlock: ({ blockId, sessionId, locale }) => {
+        if (live()) removeLock(blockId, sessionId, locale);
       },
       onMembers: (next) => {
         if (live()) setMembers(next);
@@ -1398,11 +1401,7 @@ export function useCollaboration(
         const releasing = held;
         held = null;
         stopRenewing();
-        await provider.releaseLock!(
-          releasing.templateId,
-          releasing.blockId,
-          releasing.locale,
-        );
+        await provider.releaseLock!({ ...releasing });
       }
       const target = wanted;
       if (
@@ -1414,11 +1413,9 @@ export function useCollaboration(
         return;
       }
       try {
-        const granted = await provider.acquireLock!(
-          target.templateId,
-          target.blockId,
-          target.locale,
-        );
+        // Each call gets its own copy: the provider owns its argument, and a
+        // rewrite there must not change the target this session releases.
+        const granted = await provider.acquireLock!({ ...target });
         held = target;
         startRenewing();
         forgetLock(granted.blockId, granted.locale ?? null);
@@ -1428,11 +1425,7 @@ export function useCollaboration(
           const releasing = held;
           held = null;
           stopRenewing();
-          await provider.releaseLock!(
-            releasing.templateId,
-            releasing.blockId,
-            releasing.locale,
-          ).catch(() => {});
+          await provider.releaseLock!({ ...releasing }).catch(() => {});
         }
         if (wanted !== target) return;
         refuseSelection(target.blockId, error);
@@ -1476,11 +1469,7 @@ export function useCollaboration(
         const current = held;
         if (!current) return;
         try {
-          await provider.renewLock!(
-            current.templateId,
-            current.blockId,
-            current.locale,
-          );
+          await provider.renewLock!({ ...current });
         } catch (error) {
           if (refusalCode(error) === "lock_lost") {
             held = null;
@@ -1514,11 +1503,7 @@ export function useCollaboration(
   function onPageHide(): void {
     flush();
     if (held && locking) {
-      void provider.releaseLock!(
-        held.templateId,
-        held.blockId,
-        held.locale,
-      ).catch(() => {});
+      void provider.releaseLock!({ ...held }).catch(() => {});
       held = null;
       stopRenewing();
     }
@@ -1678,12 +1663,7 @@ export function useCollaboration(
         if (!capturing || deepEqual(session.view, target.content.value)) return;
         const location = structural.findBlockLocation!(args[0]);
         if (!location) return;
-        const parent = location.targetSectionId
-          ? {
-              sectionId: location.targetSectionId,
-              column: location.columnIndex ?? 0,
-            }
-          : null;
+        const parent = location.parent;
         const section = parent
           ? target.content.value.blocks.find(
               (block) => block.id === parent.sectionId,

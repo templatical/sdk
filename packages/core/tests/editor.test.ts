@@ -26,6 +26,26 @@ function createEditorWithContent() {
 }
 
 describe('useEditor', () => {
+    it('uses object placement for blocks and returns a nullable parent', () => {
+        const editor = createEditorWithContent();
+        const section = editor.state.content.blocks[1];
+        const first = createParagraphBlock({ id: 'placed-first' });
+        const second = createParagraphBlock({ id: 'placed-second' });
+        editor.addBlock(first, { parent: { sectionId: section.id, column: 0 }, index: 0 });
+        editor.addBlock(second, { index: 0 });
+        expect(editor.findBlockLocation(first.id)).toEqual({ parent: { sectionId: section.id, column: 0 }, index: 0 });
+        expect(editor.findBlockLocation(second.id)).toEqual({ parent: null, index: 0 });
+        editor.moveBlock(second.id, { parent: { sectionId: section.id, column: 0 }, index: 1 });
+        expect(editor.findBlockLocation(second.id)).toEqual({ parent: { sectionId: section.id, column: 0 }, index: 1 });
+    });
+
+    it('marks setContent dirty by default and accepts markDirty false', () => {
+        const editor = useEditor({ content: createDefaultTemplateContent() });
+        editor.setContent(createDefaultTemplateContent(), { markDirty: false });
+        expect(editor.state.isDirty).toBe(false);
+        editor.setContent(createDefaultTemplateContent());
+        expect(editor.state.isDirty).toBe(true);
+    });
     it('initializes with provided content', () => {
         const content = createDefaultTemplateContent();
         const editor = useEditor({ content });
@@ -142,7 +162,7 @@ describe('useEditor', () => {
         const editor = createEditorWithContent();
         const newBlock = createParagraphBlock({ content: '<p>Inserted</p>' });
 
-        editor.addBlock(newBlock, undefined, undefined, 0);
+        editor.addBlock(newBlock, { index: 0 });
         expect(editor.state.content.blocks[0].id).toBe(newBlock.id);
     });
 
@@ -151,7 +171,7 @@ describe('useEditor', () => {
         const section = editor.state.content.blocks[1];
         const newBlock = createParagraphBlock({ content: '<p>In column</p>' });
 
-        editor.addBlock(newBlock, section.id, 0);
+        editor.addBlock(newBlock, { parent: { sectionId: section.id, column: 0 } });
         if (section.type === 'section') {
             expect(section.children[0]).toHaveLength(2);
         }
@@ -213,7 +233,7 @@ describe('useEditor', () => {
         content.blocks = [block1, block2];
         const editor = useEditor({ content });
 
-        editor.moveBlock(block2.id, 0);
+        editor.moveBlock(block2.id, { index: 0 });
         expect(editor.state.content.blocks[0].id).toBe(block2.id);
         expect(editor.state.content.blocks[1].id).toBe(block1.id);
     });
@@ -232,7 +252,7 @@ describe('useEditor', () => {
         const editor = createEditorWithContent();
         const newContent = createDefaultTemplateContent();
 
-        editor.setContent(newContent, false);
+        editor.setContent(newContent, { markDirty: false });
         expect(editor.state.isDirty).toBe(false);
     });
 });
@@ -286,11 +306,11 @@ describe('locked blocks', () => {
                 kind,
                 true,
             );
-            editor.moveBlock(container.id, 1);
+            editor.moveBlock(container.id, { index: 1 });
             expect(editor.state.content.blocks).toEqual(original);
 
             const unlocked = editorWithContainer(kind, false);
-            unlocked.editor.moveBlock(unlocked.container.id, 1);
+            unlocked.editor.moveBlock(unlocked.container.id, { index: 1 });
             expect(unlocked.editor.state.content.blocks).toEqual([
                 unlocked.sibling,
                 unlocked.container,
@@ -479,7 +499,7 @@ describe('locked blocks', () => {
 
     it('moveBlock does nothing when block is locked', () => {
         const { editor, lockedBlockId } = createEditorWithLockedBlocks();
-        editor.moveBlock(lockedBlockId, 1);
+        editor.moveBlock(lockedBlockId, { index: 1 });
         expect(editor.state.content.blocks[0].id).toBe(lockedBlockId);
         expect(editor.state.isDirty).toBe(false);
     });
@@ -492,7 +512,7 @@ describe('locked blocks', () => {
         const lockedBlocks = ref(new Map([[lockedSection.id, { id: 'other-user' }]]));
         const editor = useEditor({ content, lockedBlocks });
 
-        editor.moveBlock(block.id, 0, lockedSection.id, 0);
+        editor.moveBlock(block.id, { parent: { sectionId: lockedSection.id, column: 0 }, index: 0 });
 
         expect(editor.state.content.blocks[0].id).toBe(block.id);
         expect((editor.state.content.blocks[1] as any).children[0]).toHaveLength(0);
@@ -507,7 +527,7 @@ describe('locked blocks', () => {
         const editor = useEditor({ content, lockedBlocks });
         const newBlock = createParagraphBlock({ content: '<p>New</p>' });
 
-        editor.addBlock(newBlock, lockedSection.id, 0);
+        editor.addBlock(newBlock, { parent: { sectionId: lockedSection.id, column: 0 } });
 
         expect((editor.state.content.blocks[0] as any).children[0]).toHaveLength(0);
         expect(editor.state.isDirty).toBe(false);
@@ -536,7 +556,7 @@ describe('edge cases', () => {
         const content = createDefaultTemplateContent();
         const editor = useEditor({ content });
         const block = createParagraphBlock();
-        editor.addBlock(block, 'nonexistent-section', 0);
+        editor.addBlock(block, { parent: { sectionId: 'nonexistent-section', column: 0 } });
         expect(editor.state.content.blocks).toHaveLength(0);
     });
 
@@ -556,7 +576,7 @@ describe('edge cases', () => {
 
     it('moveBlock with non-existent ID does nothing', () => {
         const editor = createEditorWithContent();
-        editor.moveBlock('nonexistent-id', 0);
+        editor.moveBlock('nonexistent-id', { index: 0 });
         expect(editor.state.content.blocks).toHaveLength(2);
     });
 
@@ -592,7 +612,7 @@ describe('edge cases', () => {
         const originalLength = editor.state.content.blocks.length;
         const newBlock = createParagraphBlock({ content: '<p>Appended</p>' });
 
-        editor.addBlock(newBlock, undefined, undefined, originalLength);
+        editor.addBlock(newBlock, { index: originalLength });
         expect(editor.state.content.blocks).toHaveLength(originalLength + 1);
         expect(editor.state.content.blocks[originalLength].id).toBe(newBlock.id);
     });
@@ -604,7 +624,7 @@ describe('edge cases', () => {
         content.blocks = [block1, block2];
         const editor = useEditor({ content });
 
-        editor.moveBlock(block1.id, 0);
+        editor.moveBlock(block1.id, { index: 0 });
         expect(editor.state.content.blocks[0].id).toBe(block1.id);
         expect(editor.state.content.blocks[1].id).toBe(block2.id);
     });
@@ -616,7 +636,7 @@ describe('edge cases', () => {
         content.blocks = [block1, block2];
         const editor = useEditor({ content });
 
-        editor.moveBlock(block1.id, 0, 'nonexistent-section');
+        editor.moveBlock(block1.id, { parent: { sectionId: 'nonexistent-section', column: 0 }, index: 0 });
 
         expect(editor.state.content.blocks).toHaveLength(2);
         expect(editor.state.content.blocks[0].id).toBe(block1.id);
@@ -629,7 +649,7 @@ describe('edge cases', () => {
         expect(editor.state.isDirty).toBe(false);
         const newContent = createDefaultTemplateContent();
 
-        editor.setContent(newContent, false);
+        editor.setContent(newContent, { markDirty: false });
         expect(editor.state.isDirty).toBe(false);
     });
 
@@ -775,7 +795,7 @@ describe('addBlock to section column at specific index', () => {
         const editor = useEditor({ content });
 
         const inserted = createImageBlock({ src: 'inserted.png' });
-        editor.addBlock(inserted, section.id, 0, 0);
+        editor.addBlock(inserted, { parent: { sectionId: section.id, column: 0 }, index: 0 });
 
         const sec = editor.state.content.blocks[0];
         if (sec.type === 'section') {
@@ -797,7 +817,7 @@ describe('addBlock to section column at specific index', () => {
         const editor = useEditor({ content });
 
         const inserted = createImageBlock({ src: 'middle.png' });
-        editor.addBlock(inserted, section.id, 0, 1);
+        editor.addBlock(inserted, { parent: { sectionId: section.id, column: 0 }, index: 1 });
 
         const sec = editor.state.content.blocks[0];
         if (sec.type === 'section') {
@@ -820,7 +840,7 @@ describe('moveBlock into section column', () => {
         content.blocks = [rootBlock, section];
         const editor = useEditor({ content });
 
-        editor.moveBlock(rootBlock.id, 0, section.id, 0);
+        editor.moveBlock(rootBlock.id, { parent: { sectionId: section.id, column: 0 }, index: 0 });
 
         // Root block removed from root
         expect(editor.state.content.blocks).toHaveLength(1);
@@ -847,7 +867,7 @@ describe('moveBlock into section column', () => {
         // Hole after seed: moveBlock still initializes an undefined column.
         (section as any).children[1] = undefined;
 
-        editor.moveBlock(rootBlock.id, 0, section.id, 1);
+        editor.moveBlock(rootBlock.id, { parent: { sectionId: section.id, column: 1 }, index: 0 });
 
         expect(editor.state.content.blocks).toHaveLength(1);
         const sec = editor.state.content.blocks[0];
@@ -867,7 +887,7 @@ describe('prevents nesting a section inside a column (#292)', () => {
         const editor = useEditor({ content });
 
         const nested = createSectionBlock({ columns: '1' });
-        editor.addBlock(nested, section.id, 0);
+        editor.addBlock(nested, { parent: { sectionId: section.id, column: 0 } });
 
         const sec = editor.state.content.blocks[0];
         expect(sec.type).toBe('section');
@@ -899,7 +919,7 @@ describe('prevents nesting a section inside a column (#292)', () => {
         content.blocks = [rootSection, targetSection];
         const editor = useEditor({ content });
 
-        editor.moveBlock(rootSection.id, 0, targetSection.id, 0);
+        editor.moveBlock(rootSection.id, { parent: { sectionId: targetSection.id, column: 0 }, index: 0 });
 
         // Both sections stay at the top level; nothing nested.
         expect(editor.state.content.blocks).toHaveLength(2);
@@ -917,7 +937,7 @@ describe('prevents nesting a section inside a column (#292)', () => {
         content.blocks = [rootBlock, targetSection];
         const editor = useEditor({ content });
 
-        editor.moveBlock(rootBlock.id, 0, targetSection.id, 0);
+        editor.moveBlock(rootBlock.id, { parent: { sectionId: targetSection.id, column: 0 }, index: 0 });
 
         expect(editor.state.content.blocks).toHaveLength(1);
         const target = editor.state.content.blocks[0];
@@ -937,7 +957,7 @@ describe('column index validation', () => {
         const editor = useEditor({ content });
 
         const added = createParagraphBlock({ content: '<p>X</p>' });
-        editor.addBlock(added, section.id, 5);
+        editor.addBlock(added, { parent: { sectionId: section.id, column: 5 } });
 
         const sec = editor.state.content.blocks[0];
         expect(sec.type).toBe('section');
@@ -953,7 +973,7 @@ describe('column index validation', () => {
         const editor = useEditor({ content });
 
         const added = createParagraphBlock({ content: '<p>X</p>' });
-        editor.addBlock(added, section.id, 2);
+        editor.addBlock(added, { parent: { sectionId: section.id, column: 2 } });
 
         const sec = editor.state.content.blocks[0];
         if (sec.type === 'section') {
@@ -973,7 +993,7 @@ describe('column index validation', () => {
         const editor = useEditor({ content });
 
         const added = createParagraphBlock({ content: '<p>X</p>' });
-        editor.addBlock(added, section.id, 2);
+        editor.addBlock(added, { parent: { sectionId: section.id, column: 2 } });
 
         const sec = editor.state.content.blocks[0];
         if (sec.type === 'section') {
@@ -993,7 +1013,7 @@ describe('column index validation', () => {
         const editor = useEditor({ content });
 
         const added = createParagraphBlock({ content: '<p>X</p>' });
-        editor.addBlock(added, section.id, 3);
+        editor.addBlock(added, { parent: { sectionId: section.id, column: 3 } });
 
         const sec = editor.state.content.blocks[0];
         if (sec.type === 'section') {
@@ -1012,11 +1032,7 @@ describe('column index validation', () => {
         content.blocks = [section];
         const editor = useEditor({ content });
 
-        editor.addBlock(
-            createParagraphBlock({ content: '<p>X</p>' }),
-            section.id,
-            4,
-        );
+        editor.addBlock(createParagraphBlock({ content: '<p>X</p>' }), { parent: { sectionId: section.id, column: 4 } });
 
         const sec = editor.state.content.blocks[0];
         if (sec.type === 'section') {
@@ -1034,7 +1050,7 @@ describe('column index validation', () => {
         const editor = useEditor({ content });
 
         const added = createParagraphBlock({ content: '<p>X</p>' });
-        editor.addBlock(added, section.id, 2);
+        editor.addBlock(added, { parent: { sectionId: section.id, column: 2 } });
 
         const sec = editor.state.content.blocks[0];
         if (sec.type === 'section') {
@@ -1052,7 +1068,7 @@ describe('column index validation', () => {
         const editor = useEditor({ content });
 
         const added = createParagraphBlock({ content: '<p>X</p>' });
-        editor.addBlock(added, section.id, 1);
+        editor.addBlock(added, { parent: { sectionId: section.id, column: 1 } });
 
         const sec = editor.state.content.blocks[0];
         if (sec.type === 'section') {
@@ -1068,7 +1084,7 @@ describe('column index validation', () => {
         content.blocks = [rootBlock, section];
         const editor = useEditor({ content });
 
-        editor.moveBlock(rootBlock.id, 0, section.id, 7);
+        editor.moveBlock(rootBlock.id, { parent: { sectionId: section.id, column: 7 }, index: 0 });
 
         expect(editor.state.content.blocks).toHaveLength(2);
         expect(editor.state.content.blocks[0].id).toBe(rootBlock.id);
@@ -1092,8 +1108,7 @@ describe('findBlockLocation', () => {
 
         const location = editor.findBlockLocation(blockB.id);
         expect(location).toEqual({
-            targetSectionId: undefined,
-            columnIndex: undefined,
+            parent: null,
             index: 1,
         });
     });
@@ -1108,8 +1123,7 @@ describe('findBlockLocation', () => {
 
         const location = editor.findBlockLocation(childB.id);
         expect(location).toEqual({
-            targetSectionId: section.id,
-            columnIndex: 0,
+            parent: { sectionId: section.id, column: 0 },
             index: 1,
         });
     });
@@ -1122,8 +1136,8 @@ describe('findBlockLocation', () => {
         content.blocks = [section];
         const editor = useEditor({ content });
 
-        expect(editor.findBlockLocation(left.id)?.columnIndex).toBe(0);
-        expect(editor.findBlockLocation(right.id)?.columnIndex).toBe(1);
+        expect(editor.findBlockLocation(left.id)?.parent?.column).toBe(0);
+        expect(editor.findBlockLocation(right.id)?.parent?.column).toBe(1);
     });
 
     it('returns null for an unknown block id', () => {
@@ -1233,7 +1247,7 @@ describe('refuses slot and wrapper in content', () => {
         const section = createSectionBlock({ children: [[child]] });
         const editor = useEditor({ content: contentWithBlocks([section]) });
 
-        expect(() => editor.addBlock(createSlotBlock(), section.id, 0)).toThrow(
+        expect(() => editor.addBlock(createSlotBlock(), { parent: { sectionId: section.id, column: 0 } })).toThrow(
             SLOT_IN_CONTENT,
         );
         expect(editor.state.content.blocks).toHaveLength(1);

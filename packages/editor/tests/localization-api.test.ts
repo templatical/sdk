@@ -303,7 +303,7 @@ describe("localization API", () => {
         lists[0].vm.$emit("update:modelValue", []);
       } else if (kind === "resize")
         editor.updateBlock("s1", { columns: "1", children: [[child]] });
-      else editor.moveBlock("t1", 0, "s2", 0);
+      else editor.moveBlock("t1", { parent: { sectionId: "s2", column: 0 }, index: 0 });
       await nextTick();
       expect(wrapper.text()).toContain(
         "Structure changes apply to every language",
@@ -514,8 +514,8 @@ describe("locale lifecycle and collaboration locks", () => {
       await settle();
       editor.setActiveLocale("de");
       await settle();
-      expect(release).toHaveBeenCalledWith(server.templateId, "t1", null);
-      expect(acquire).toHaveBeenLastCalledWith(server.templateId, "t1", "de");
+      expect(release).toHaveBeenCalledWith({ templateId: server.templateId, blockId: "t1", locale: null });
+      expect(acquire).toHaveBeenLastCalledWith({ templateId: server.templateId, blockId: "t1", locale: "de" });
       const fallback = safeClone(seed);
       delete fallback.settings.locales;
       delete fallback.settings.l10n;
@@ -545,8 +545,8 @@ describe("locale lifecycle and collaboration locks", () => {
       }
       expect(editor.activeLocale.value).toBeNull();
       expect(onLocaleChange).toHaveBeenLastCalledWith("en");
-      expect(release).toHaveBeenCalledWith(server.templateId, "t1", "de");
-      expect(acquire).toHaveBeenLastCalledWith(server.templateId, "t1", null);
+      expect(release).toHaveBeenCalledWith({ templateId: server.templateId, blockId: "t1", locale: "de" });
+      expect(acquire).toHaveBeenLastCalledWith({ templateId: server.templateId, blockId: "t1", locale: null });
     },
   );
 });
@@ -687,8 +687,8 @@ describe("root drag routing", () => {
       if (enabled) {
         expect(editor.findBlockLocation("t1")).toEqual(
           toRoot
-            ? { targetSectionId: undefined, columnIndex: undefined, index: 1 }
-            : { targetSectionId: "s1", columnIndex: 0, index: 0 },
+            ? { parent: null, index: 1 }
+            : { parent: { sectionId: "s1", column: 0 }, index: 0 },
         );
         const moved = toRoot
           ? editor.content.value.blocks[1]
@@ -850,10 +850,10 @@ describe("Sortable adjacent reorder identity", () => {
           if (locked !== "dragged")
             expect
               .soft(
-                move.mock.calls.map(([id, index]) => [id, index]),
+                move.mock.calls.map(([id, options]) => [id, options]),
                 `${location}, dragged identity with lock ${locked}`,
               )
-              .toEqual([[pair[oldIndex].id, 1 - oldIndex]]);
+              .toEqual([[pair[oldIndex].id, { parent: location === "root" ? undefined : { sectionId: "s1", column: 0 }, index: 1 - oldIndex }]]);
           wrapper.unmount();
           wrappers.splice(wrappers.indexOf(wrapper), 1);
         }

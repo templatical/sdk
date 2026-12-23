@@ -9,8 +9,11 @@ import { diffContent } from "./diff-content";
 
 export interface UseHistoryOptions {
   content: Ref<TemplateContent>;
-  setContent: (content: TemplateContent, markDirty?: boolean) => void;
-  /** Marks an in-place restore dirty; defaults to setContent(live, true). */
+  setContent: (
+    content: TemplateContent,
+    options?: { markDirty?: boolean },
+  ) => void;
+  /** Marks an in-place restore dirty; defaults to setContent(live, { markDirty: true }). */
   markDirty?: () => void;
   maxSize?: number;
 }
@@ -131,12 +134,12 @@ export function useHistory(options: UseHistoryOptions): UseHistoryReturn {
       // An operation may have changed live content before a later one failed.
     }
     if (!applied) {
-      setContent(snapshot, true);
+      setContent(snapshot, { markDirty: true });
     } else if (markDirty) {
       markDirty();
     } else {
       // Existing headless callers supply only setContent for dirty tracking.
-      setContent(content.value, true);
+      setContent(content.value, { markDirty: true });
     }
   }
 

@@ -77,7 +77,7 @@ export class FakeCollaborationServer {
   members(): CollaborationMember[] {
     return [...this.clients.entries()].map(([sessionId, client]) => ({
       sessionId,
-      userId: client.name.toLowerCase(),
+      id: client.name.toLowerCase(),
       name: client.name,
       type: "user",
       color: "#3b82f6",
@@ -135,7 +135,7 @@ export class FakeCollaborationServer {
     };
     this.log.push(entry);
     const revision = this.revision;
-    this.broadcast(null, (h) => h.onResync(revision, safeClone(actor)));
+    this.broadcast(null, (h) => h.onResync({ revision: revision, actor: safeClone(actor) }));
     return entry;
   }
 
@@ -268,7 +268,7 @@ export class FakeCollaborationServer {
         revision: this.revision,
         batches: safeClone(this.log.filter((batch) => batch.revision > after)),
       }),
-      acquireLock: async (_templateId, blockId, locale = null) => {
+      acquireLock: async ({ blockId, locale = null }) => {
         const key = locale === null ? blockId : `${blockId}\u0000${locale}`;
         const existing = [...this.locks.values()].find(
           (lock) =>
@@ -286,7 +286,7 @@ export class FakeCollaborationServer {
           if (lock.holder.sessionId === sessionId && id !== key) {
             this.locks.delete(id);
             this.broadcast(sessionId, (h) =>
-              h.onUnlock(lock.blockId, sessionId!, lock.locale),
+              h.onUnlock({ blockId: lock.blockId, sessionId: sessionId!, locale: lock.locale }),
             );
           }
         }
@@ -300,7 +300,7 @@ export class FakeCollaborationServer {
         this.broadcast(sessionId, (h) => h.onLock(lock));
         return lock;
       },
-      renewLock: async (_templateId, blockId, locale = null) => {
+      renewLock: async ({ blockId, locale = null }) => {
         const existing = this.locks.get(
           locale === null ? blockId : `${blockId}\u0000${locale}`,
         );
@@ -309,13 +309,13 @@ export class FakeCollaborationServer {
         }
         return existing;
       },
-      releaseLock: async (_templateId, blockId, locale = null) => {
+      releaseLock: async ({ blockId, locale = null }) => {
         const key = locale === null ? blockId : `${blockId}\u0000${locale}`;
         const existing = this.locks.get(key);
         if (existing?.holder.sessionId !== sessionId) return;
         this.locks.delete(key);
         this.broadcast(sessionId, (h) =>
-          h.onUnlock(blockId, sessionId!, locale),
+          h.onUnlock({ blockId: blockId, sessionId: sessionId!, locale: locale }),
         );
       },
     };

@@ -5,6 +5,9 @@
 ```ts
 
 // @public
+export type ActorType = "user" | "guest" | "mcp" | "api" | "ai";
+
+// @public
 export interface AddBlockOperation {
     // (undocumented)
     after: string | null;
@@ -405,7 +408,7 @@ export interface BlockLockHolder {
     // (undocumented)
     sessionId: string;
     // (undocumented)
-    type: "user" | "guest" | "mcp";
+    type: Extract<ActorType, "user" | "guest" | "mcp">;
 }
 
 // @public
@@ -520,14 +523,14 @@ export function changeTableSpan(block: TableBlock, rowId: string, cellId: string
 // @public (undocumented)
 export function cloneBlock(block: Block): Block;
 
-// @public
+// @public (undocumented)
 export interface CollaborationActor {
     client?: string;
     id: string | null;
     name: string;
     sessionId: string | null;
     // (undocumented)
-    type: "user" | "guest" | "mcp" | "api" | "ai";
+    type: ActorType;
 }
 
 // @public
@@ -560,9 +563,16 @@ export interface CollaborationHandlers {
     // (undocumented)
     onLock(lock: BlockLock): void;
     onMembers(members: CollaborationMember[]): void;
-    onResync(revision: number, actor?: CollaborationActor): void;
+    onResync(event: {
+        revision: number;
+        actor?: CollaborationActor;
+    }): void;
     // (undocumented)
-    onUnlock(blockId: string, sessionId: string, locale?: string | null): void;
+    onUnlock(event: {
+        blockId: string;
+        sessionId: string;
+        locale?: string | null;
+    }): void;
 }
 
 // @public
@@ -584,24 +594,36 @@ export interface CollaborationMember {
     // (undocumented)
     avatarUrl?: string;
     color: string;
+    id: string | null;
     // (undocumented)
     name: string;
     // (undocumented)
     sessionId: string;
     // (undocumented)
-    type: "user" | "guest";
-    userId: string | null;
+    type: Extract<ActorType, "user" | "guest">;
 }
 
 // @public
 export interface CollaborationProvider {
-    acquireLock?(templateId: string, blockId: string, locale?: string | null): Promise<BlockLock>;
+    acquireLock?(request: {
+        templateId: string;
+        blockId: string;
+        locale?: string | null;
+    }): Promise<BlockLock>;
     // (undocumented)
     join(templateId: string, session: CollaborationJoinSession, handlers: CollaborationHandlers): Promise<CollaborationJoin>;
     // (undocumented)
     operationsAfter(templateId: string, revision: number): Promise<OperationsAfterResult>;
-    releaseLock?(templateId: string, blockId: string, locale?: string | null): Promise<void>;
-    renewLock?(templateId: string, blockId: string, locale?: string | null): Promise<BlockLock>;
+    releaseLock?(request: {
+        templateId: string;
+        blockId: string;
+        locale?: string | null;
+    }): Promise<void>;
+    renewLock?(request: {
+        templateId: string;
+        blockId: string;
+        locale?: string | null;
+    }): Promise<BlockLock>;
     // (undocumented)
     submit(templateId: string, batch: OperationBatch): Promise<{
         revision: number;

@@ -188,8 +188,11 @@ describe("collaboration and AI (BY9, BYO contract)", () => {
   });
 
   it("knows the ai actor", () => {
+    expect(collaboration).toContain(
+      'export type ActorType = "user" | "guest" | "mcp" | "api" | "ai";',
+    );
     expect(interfaceBody(collaboration, "CollaborationActor")).toContain(
-      'type: "user" | "guest" | "mcp" | "api" | "ai";',
+      "type: ActorType;",
     );
   });
 });

@@ -1,24 +1,21 @@
 import { canMutate } from "./mutation-guard";
 import type { Block, BlockDefaults, BlockType } from "@templatical/types";
 import { cloneBlock, createBlock } from "@templatical/types";
+import type { BlockParent } from "./editor";
 
 export interface UseBlockActionsOptions {
   addBlock: (
     block: Block,
-    targetSectionId?: string,
-    columnIndex?: number,
-    index?: number,
+    options?: { parent?: BlockParent; index?: number },
   ) => void;
   removeBlock: (blockId: string) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   selectBlock: (blockId: string | null) => void;
   /** Locate a block in the tree — used by `duplicateBlock` to insert the
    *  clone right after the source instead of appending to the end. */
-  findBlockLocation?: (blockId: string) => {
-    targetSectionId?: string;
-    columnIndex?: number;
-    index: number;
-  } | null;
+  findBlockLocation?: (
+    blockId: string,
+  ) => { parent: BlockParent | null; index: number } | null;
   /**
    * Defaults merged onto every block `createAndAddBlock` creates.
    *
@@ -65,7 +62,12 @@ export function useBlockActions(
         ? options.blockDefaults()
         : options.blockDefaults;
     const block = createBlock(type, defaults);
-    addBlock(block, targetSectionId, columnIndex);
+    addBlock(
+      block,
+      targetSectionId
+        ? { parent: { sectionId: targetSectionId, column: columnIndex ?? 0 } }
+        : undefined,
+    );
     selectBlock(block.id);
     return block;
   }
@@ -89,18 +91,21 @@ export function useBlockActions(
     // otherwise, resolve the source's location and bump index by 1. Falls
     // back to appending at the end if location is unknown.
     if (targetSectionId !== undefined || columnIndex !== undefined) {
-      addBlock(cloned, targetSectionId, columnIndex);
+      addBlock(
+        cloned,
+        targetSectionId
+          ? { parent: { sectionId: targetSectionId, column: columnIndex ?? 0 } }
+          : undefined,
+      );
     } else {
       const sourceLocation = findBlockLocation?.(block.id) ?? null;
       if (sourceLocation) {
-        addBlock(
-          cloned,
-          sourceLocation.targetSectionId,
-          sourceLocation.columnIndex,
-          sourceLocation.index + 1,
-        );
+        addBlock(cloned, {
+          parent: sourceLocation.parent ?? undefined,
+          index: sourceLocation.index + 1,
+        });
       } else {
-        addBlock(cloned, targetSectionId, columnIndex);
+        addBlock(cloned);
       }
     }
     selectBlock(cloned.id);

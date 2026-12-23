@@ -561,7 +561,10 @@ interface ContentWritingEditor {
     readonly isDirty: boolean;
   };
   content: Ref<TemplateContent>;
-  setContent: (content: TemplateContent, markDirty?: boolean) => void;
+  setContent: (
+    content: TemplateContent,
+    options?: { markDirty?: boolean },
+  ) => void;
 }
 
 /**
@@ -594,11 +597,8 @@ export function withNormalizedContentWrites<T extends ContentWritingEditor>(
     get content() {
       return editor.content;
     },
-    setContent: (content: TemplateContent, markDirty?: boolean) =>
-      editor.setContent(
-        normalizeContentForConfig(content, mergeTags),
-        markDirty,
-      ),
+    setContent: (content: TemplateContent, options?: { markDirty?: boolean }) =>
+      editor.setContent(normalizeContentForConfig(content, mergeTags), options),
   };
 }
 

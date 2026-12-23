@@ -4349,11 +4349,9 @@ const editor = await init({
           handle(JSON.parse((event as MessageEvent<string>).data)),
         );
       on("batch", (batch) => handlers.onBatch(batch));
-      on("resync", ({ revision, actor }) => handlers.onResync(revision, actor));
+      on("resync", (event) => handlers.onResync(event));
       on("lock", (lock) => handlers.onLock(lock));
-      on("unlock", ({ blockId, sessionId, locale }) =>
-        handlers.onUnlock(blockId, sessionId, locale),
-      );
+      on("unlock", (event) => handlers.onUnlock(event));
       on("members", (members) => handlers.onMembers(members));
       // `failed` ends the join: the editor's abort, or the browser giving up
       // on the stream (it retries a dropped one on its own).
@@ -4402,18 +4400,18 @@ const editor = await init({
       api(`/api/templates/${templateId}/operations?after=${revision}`, {
         headers: { "X-Session-Id": sessionId },
       }),
-    acquireLock: (templateId, blockId, locale) =>
+    acquireLock: ({ templateId, blockId, locale }) =>
       api(`/api/templates/${templateId}/locks`, {
         method: "POST",
         headers: { "X-Session-Id": sessionId },
         body: JSON.stringify({ blockId, locale: locale ?? null }),
       }),
-    renewLock: (templateId, blockId, locale) =>
+    renewLock: ({ templateId, blockId, locale }) =>
       api(lockUrl(templateId, blockId, locale), {
         method: "PUT",
         headers: { "X-Session-Id": sessionId },
       }),
-    releaseLock: async (templateId, blockId, locale) => {
+    releaseLock: async ({ templateId, blockId, locale }) => {
       await fetch(lockUrl(templateId, blockId, locale), {
         method: "DELETE",
         headers: { "X-Session-Id": sessionId },
@@ -4532,8 +4530,10 @@ export function applySubmittedOperations(
   }
 }
 
+export type ActorType = "user" | "guest" | "mcp" | "api" | "ai";
+
 export interface CollaborationActor {
-  type: "user" | "guest" | "mcp" | "api" | "ai";
+  type: ActorType;
   /**
    * The user id, `guest:{sessionId}` for a guest, `null` for `api`. For `mcp`,
    * the id of the user the agent acts for; for `ai`, of the user who asked.
@@ -4568,9 +4568,9 @@ export interface RevisionedBatch {
 export interface CollaborationMember {
   sessionId: string;
   /** `null` for a guest. */
-  userId: string | null;
+  id: string | null;
   name: string;
-  type: "user" | "guest";
+  type: Extract<ActorType, "user" | "guest">;
   avatarUrl?: string;
   /** A CSS colour the backend picks, so it is the same on every screen. */
   color: string;
@@ -4578,7 +4578,7 @@ export interface CollaborationMember {
 
 export interface BlockLockHolder {
   sessionId: string;
-  type: "user" | "guest" | "mcp";
+  type: Extract<ActorType, "user" | "guest" | "mcp">;
   /** The user id, or `guest:{sessionId}`. */
   id: string;
   name: string;
@@ -4612,9 +4612,9 @@ export interface CollaborationHandlers {
    * agent's re-sync (`type: "mcp"`) in a notice ("Claude for Ada updated the
    * template").
    */
-  onResync(revision: number, actor?: CollaborationActor): void;
+  onResync(event: { revision: number; actor?: CollaborationActor }): void;
   onLock(lock: BlockLock): void;
-  onUnlock(blockId: string, sessionId: string, locale?: string | null): void;
+  onUnlock(event: { blockId: string; sessionId: string; locale?: string | null; }): void;
   /** Everyone with the template open, this session included. */
   onMembers(members: CollaborationMember[]): void;
   onConnectionChange(state: CollaborationConnectionState): void;
@@ -4672,29 +4672,17 @@ export interface CollaborationProvider {
    * Acquire the block's lock in `locale`; absent or `null` means the default
    * language and structure. A provider that ignores `locale` serializes per block.
    */
-  acquireLock?(
-    templateId: string,
-    blockId: string,
-    locale?: string | null,
-  ): Promise<BlockLock>;
+  acquireLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<BlockLock>;
   /**
    * Renew the block's lock in `locale`; absent or `null` means the default
    * language and structure. A provider that ignores `locale` serializes per block.
    */
-  renewLock?(
-    templateId: string,
-    blockId: string,
-    locale?: string | null,
-  ): Promise<BlockLock>;
+  renewLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<BlockLock>;
   /**
    * Release the block's lock in `locale`; absent or `null` means the default
    * language and structure. A provider that ignores `locale` serializes per block.
    */
-  releaseLock?(
-    templateId: string,
-    blockId: string,
-    locale?: string | null,
-  ): Promise<void>;
+  releaseLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<void>;
 }
 
 export interface CollaborationRemoteChange {
@@ -4708,7 +4696,7 @@ export interface CollaborationRemoteChange {
 }
 ```
 
-The declarations give every field, optional value and nullability. `OperationBatch.ops` holds 1–100 operations in application order; `batchId` is an editor-generated UUID. `RevisionedBatch.createdAt` is optional; use ISO 8601 if your backend supplies a timestamp. `BlockLock.expiresAt` is ISO 8601. Because renewals are not broadcast, another session removes a lock on release or session departure, never by that time. `CollaborationActor.id` is `null` for `api`, `sessionId` is `null` for `api` and `mcp`, and `CollaborationMember.userId` is `null` for guests.
+The declarations give every field, optional value and nullability. `OperationBatch.ops` holds 1–100 operations in application order; `batchId` is an editor-generated UUID. `RevisionedBatch.createdAt` is optional; use ISO 8601 if your backend supplies a timestamp. `BlockLock.expiresAt` is ISO 8601. Because renewals are not broadcast, another session removes a lock on release or session departure, never by that time. `CollaborationActor.id` is `null` for `api`, `sessionId` is `null` for `api` and `mcp`, and `CollaborationMember.id` is `null` for guests.
 
 `OperationBatch` and `RevisionedBatch` require `schemaVersion: number` and `origin: BatchOrigin`. The editor writes `CURRENT_SCHEMA_VERSION`; the backend echoes both fields unchanged in broadcasts and `operationsAfter`. An API backend or agent writes `CURRENT_SCHEMA_VERSION` for its own operations and sets `origin: "edit"` unless another origin applies. `actor.type: "mcp"` identifies an agent independently of `origin`.
 
@@ -4738,13 +4726,13 @@ Apply the batch's operations to the template, in order and all or nothing, then 
 
 ### `operationsAfter`
 
-Answer with every batch after `revision`, in order. When you no longer have them all, answer `{ revision, resync: true }` and the editor reloads the template through `templates.load`. Call `onResync(revision, actor)` for a change batches can't describe, such as a `setContent`, a restored version or a broadcast too large for your transport. `actor` is who made the change, in the shape of a batch's; the editor uses it only for an agent's or the AI's notice, and leaving it out changes nothing else.
+Answer with every batch after `revision`, in order. When you no longer have them all, answer `{ revision, resync: true }` and the editor reloads the template through `templates.load`. Call `onResync({ revision, actor })` for a change batches can't describe, such as a `setContent`, a restored version or a broadcast too large for your transport. `actor` is who made the change, in the shape of a batch's; the editor uses it only for an agent's or the AI's notice, and leaving it out changes nothing else.
 
 ### Locks
 
 `acquireLock` grants the lock or refuses with `lock_held` and the holder; `renewLock` extends it or refuses with `lock_lost`; `releaseLock` lets it go and never fails. Send `onLock` and `onUnlock` to the other sessions. The three methods are optional together: without them the editor takes no locks.
 
-`BlockLock.locale?: string | null` distinguishes language locks; absence means `null`, the default language and structure. The signatures are `acquireLock?(templateId: string, blockId: string, locale?: string | null): Promise<BlockLock>`, `renewLock?(templateId: string, blockId: string, locale?: string | null): Promise<BlockLock>` and `releaseLock?(templateId: string, blockId: string, locale?: string | null): Promise<void>`. Forward locale to the backend and through `onLock` / `onUnlock(blockId, sessionId, locale?)`.
+`BlockLock.locale?: string | null` distinguishes language locks; absence means `null`, the default language and structure. The signatures are `acquireLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>`, `renewLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>` and `releaseLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<void>`. Forward locale to the backend and through `onLock` / `onUnlock({ blockId, sessionId, locale })`.
 
 `updateBlockLocale` on (X, de) conflicts with another session's (X, de) or (X, null) lock; (X, fr) can coexist. `updateBlock`, `moveBlock` and `deleteBlock` on X conflict with every other session's lock on X, and a move or delete also with locks on the blocks inside X; `addBlock` checks no locks. Pass `locale` through to `OperationLock` when calling `applyOperations`; a backend ignoring it serializes per block. Upgrade the backend before enabling [language versions](/guide/localized-templates#compatibility). Refuse `acquireLock` on (X, `locale`) with `lock_held` and the holder when another owner holds a lock on X and either lock's locale is `null` or both are equal; otherwise grant it, store its `locale`, and renew and release it by block and locale.
 

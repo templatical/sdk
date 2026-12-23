@@ -15,8 +15,7 @@ type StructuralMutation =
   "addBlock" | "removeBlock" | "moveBlock" | "duplicateBlock";
 
 interface Location {
-  targetSectionId?: string;
-  columnIndex?: number;
+  parent: { sectionId: string; column: number } | null;
   index: number;
 }
 
@@ -60,10 +59,7 @@ export function canEditStructure(
     )
   )
     return false;
-  if (
-    source?.targetSectionId &&
-    context.isBlockLocked(source.targetSectionId, true)
-  )
+  if (source?.parent && context.isBlockLocked(source.parent.sectionId, true))
     return false;
   if (adding && context.content) {
     const candidate = { ...context.content(), blocks: [block!] };
@@ -73,15 +69,19 @@ export function canEditStructure(
   if (method === "removeBlock") return true;
   const implicitDuplicate =
     duplicating && args[1] === undefined && args[2] === undefined;
-  const sectionId = (
-    implicitDuplicate
-      ? source?.targetSectionId
-      : args[method === "moveBlock" ? 2 : 1]
-  ) as string | undefined;
-  const columnIndex =
-    ((implicitDuplicate
-      ? source?.columnIndex
-      : args[method === "moveBlock" ? 3 : 2]) as number | undefined) ?? 0;
+  const placement = (args[1] ?? {}) as {
+    parent?: { sectionId: string; column: number };
+    index?: number;
+  };
+  const sectionId = duplicating
+    ? implicitDuplicate
+      ? source?.parent?.sectionId
+      : (args[1] as string | undefined)
+    : placement.parent?.sectionId;
+  const columnIndex = duplicating
+    ? (((implicitDuplicate ? source?.parent?.column : args[2]) as
+        number | undefined) ?? 0)
+    : (placement.parent?.column ?? 0);
   if (sectionId) {
     if (context.isBlockLocked(sectionId, true) || block?.type === "section")
       return false;
@@ -97,9 +97,9 @@ export function canEditStructure(
   }
   if (
     method === "moveBlock" &&
-    source?.targetSectionId === sectionId &&
-    (source?.columnIndex ?? 0) === columnIndex &&
-    source?.index === args[1]
+    (source?.parent?.sectionId ?? undefined) === sectionId &&
+    (source?.parent?.column ?? 0) === columnIndex &&
+    source?.index === placement.index
   )
     return false;
   return true;

@@ -485,7 +485,7 @@ describe("useCollaboration", () => {
         resync: true,
       });
 
-      server.clients.get(a.collaboration.sessionId)!.handlers.onResync(9);
+      server.clients.get(a.collaboration.sessionId)!.handlers.onResync({ revision: 9 });
       await settle();
 
       expect(ids(a.editor.content.value)).toEqual(["r1"]);
@@ -1196,7 +1196,7 @@ describe("useCollaboration", () => {
 
       await vi.advanceTimersByTimeAsync(COLLABORATION_LOCK_RENEW_MS);
       await settle();
-      expect(renew).toHaveBeenCalledWith(server.templateId, "p1", null);
+      expect(renew).toHaveBeenCalledWith({ templateId: server.templateId, blockId: "p1", locale: null });
 
       a.editor.selectBlock(null);
       await settle();
@@ -1369,13 +1369,10 @@ describe("useCollaboration", () => {
       const b = await openClient(server, "Grace");
 
       b.collaboration.suspend();
-      b.editor.setContent(
-        {
+      b.editor.setContent({
           blocks: [{ id: "v1", type: "paragraph" }],
           settings: { width: 600 },
-        } as unknown as TemplateContent,
-        false,
-      );
+        } as unknown as TemplateContent, { markDirty: false });
       await settle();
       a.editor.removeBlock("d1");
       await settle();
@@ -1687,8 +1684,8 @@ describe("useCollaboration", () => {
       const handlers = server.clients.get(a.collaboration.sessionId)!.handlers;
       const catchUp = vi.spyOn(a.provider, "operationsAfter");
 
-      handlers.onResync(0, AGENT);
-      handlers.onResync(1);
+      handlers.onResync({ revision: 0, actor: AGENT });
+      handlers.onResync({ revision: 1 });
       await settle();
 
       expect(onRemoteResync).not.toHaveBeenCalled();

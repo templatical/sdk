@@ -189,6 +189,7 @@ export { invertOperations } from "./invert-operations";
 
 // Collaboration (the bring-your-own realtime contract)
 export type {
+  ActorType,
   BatchOrigin,
   BlockLock,
   BlockLockHolder,

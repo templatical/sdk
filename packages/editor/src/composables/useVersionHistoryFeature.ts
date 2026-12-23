@@ -15,6 +15,7 @@ import type {
   VersionHistoryProvider,
 } from "@templatical/types";
 import { safeClone } from "@templatical/types";
+import type { UseEditorReturn } from "@templatical/core";
 import type { EditorCapabilities } from "../types/editor-capabilities";
 
 /** Minimal slice of the editor this feature needs. */
@@ -24,7 +25,7 @@ interface VersionHistoryEditor {
     readonly isDirty: boolean;
   };
   content: Ref<TemplateContent>;
-  setContent: (content: TemplateContent, markDirty?: boolean) => void;
+  setContent: UseEditorReturn["setContent"];
 }
 
 /**
@@ -200,13 +201,13 @@ export function useVersionHistoryFeature(
       const known = headless.peekContent(version);
       if (known) {
         previewingVersion.value = version;
-        editor.setContent(known, false);
+        editor.setContent(known, { markDirty: false });
         return;
       }
       const content = await headless.resolveContent(version);
       if (destroyed) return;
       previewingVersion.value = version;
-      editor.setContent(content, false);
+      editor.setContent(content, { markDirty: false });
       return;
     }
 
@@ -221,7 +222,7 @@ export function useVersionHistoryFeature(
     // the pre-preview snapshot with the first preview.
     if (previewingVersion.value) {
       previewingVersion.value = version;
-      editor.setContent(content, false);
+      editor.setContent(content, { markDirty: false });
       return;
     }
 
@@ -241,13 +242,13 @@ export function useVersionHistoryFeature(
     autoSave?.pause();
     collaboration?.suspend();
     previewingVersion.value = version;
-    editor.setContent(content, false);
+    editor.setContent(content, { markDirty: false });
   }
 
   async function requestRestore(): Promise<void> {
     if (!previewingVersion.value) return;
 
-    // `setContent(…, false)` is what puts a version on the canvas, so `isDirty`
+    // `setContent(…, { markDirty: false })` is what puts a version on the canvas, so `isDirty`
     // still describes the user's own work rather than the preview.
     if (editor.state.isDirty) {
       isConfirmingRestore.value = true;
@@ -268,7 +269,7 @@ export function useVersionHistoryFeature(
     // The canvas is showing the *previewed* version and a save persists whatever
     // the editor holds, so put the user's work back before saving — otherwise
     // "save first" would save the very version they are about to restore.
-    editor.setContent(before, false);
+    editor.setContent(before, { markDirty: false });
     isSavingBeforeRestore.value = true;
     try {
       await saver.save();
@@ -278,7 +279,7 @@ export function useVersionHistoryFeature(
       // the confirmation up: nothing was saved and nothing was restored.
       if (destroyed) return;
       const previewed = headless.peekContent(version);
-      if (previewed) editor.setContent(previewed, false);
+      if (previewed) editor.setContent(previewed, { markDirty: false });
       return;
     } finally {
       if (!destroyed) isSavingBeforeRestore.value = false;
@@ -324,7 +325,7 @@ export function useVersionHistoryFeature(
       // the backup — otherwise the user is silently left editing an un-restored
       // version with the banner gone, and the next autosave persists it.
       if (!destroyed && contentBeforePreview.value) {
-        editor.setContent(contentBeforePreview.value, false);
+        editor.setContent(contentBeforePreview.value, { markDirty: false });
       }
       const refusal = error as { code?: unknown; holders?: unknown };
       if (collaboration && refusal?.code === "locked_by_others") {
@@ -347,7 +348,7 @@ export function useVersionHistoryFeature(
   }
 
   function applyRestored(content: TemplateContent): void {
-    editor.setContent(content, false);
+    editor.setContent(content, { markDirty: false });
     history.clear();
     conditionPreview.reset();
   }
@@ -355,7 +356,7 @@ export function useVersionHistoryFeature(
   function cancelPreview(): void {
     if (!previewingVersion.value || !contentBeforePreview.value) return;
 
-    editor.setContent(contentBeforePreview.value, false);
+    editor.setContent(contentBeforePreview.value, { markDirty: false });
 
     previewingVersion.value = null;
     contentBeforePreview.value = null;

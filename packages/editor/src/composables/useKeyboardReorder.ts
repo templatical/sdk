@@ -123,7 +123,12 @@ export function useKeyboardReorder(
     if (!location) return;
     const target = location.index + delta;
     if (target < 0 || target >= location.total) return;
-    editor.moveBlock(blockId, target, location.sectionId, location.columnIndex);
+    editor.moveBlock(blockId, {
+      parent: location.sectionId
+        ? { sectionId: location.sectionId, column: location.columnIndex! }
+        : undefined,
+      index: target,
+    });
     announce(
       i18n.format(i18n.t.blockActions.moved, {
         block: blockLabel(blockId),
@@ -167,12 +172,15 @@ export function useKeyboardReorder(
       const movedWithinContainer =
         !!current && current.index !== originalLocation.index;
       if (current && (movedAcrossContainers || movedWithinContainer)) {
-        editor.moveBlock(
-          id,
-          originalLocation.index,
-          originalLocation.sectionId,
-          originalLocation.columnIndex,
-        );
+        editor.moveBlock(id, {
+          parent: originalLocation.sectionId
+            ? {
+                sectionId: originalLocation.sectionId,
+                column: originalLocation.columnIndex!,
+              }
+            : undefined,
+          index: originalLocation.index,
+        });
       }
       announce(
         i18n.format(i18n.t.blockActions.cancelled, {

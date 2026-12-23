@@ -418,9 +418,7 @@ describe('useSavedBlocksFeature', () => {
 
       expect(addBlock).toHaveBeenCalledWith(
         expect.anything(),
-        undefined,
-        undefined,
-        undefined,
+        { index: undefined },
       );
     });
 
@@ -434,7 +432,7 @@ describe('useSavedBlocksFeature', () => {
 
       feature.insert(saved, 2);
 
-      expect(addBlock.mock.calls.map((c) => c[3])).toEqual([2, 3, 4]);
+      expect(addBlock.mock.calls.map((c) => c[1].index)).toEqual([2, 3, 4]);
     });
 
     it('closes the browser after inserting', () => {

@@ -58,7 +58,7 @@ function member(
 ): CollaborationMember {
   return {
     sessionId,
-    userId,
+    id: userId,
     name,
     type: userId === null ? "guest" : "user",
     color,
@@ -234,6 +234,30 @@ describe("useCollaborationFeature", () => {
       { key: "user:u-2", type: "user", name: "Grace", color: "#ef4444" },
       { key: "guest:g-1", type: "guest", name: "Guest", color: "#10b981" },
       { key: "guest:g-2", type: "guest", name: "Guest", color: "#f59e0b" },
+    ]);
+  });
+
+  it("keeps members without an id apart, as guests", async () => {
+    // A pre-1.0 backend sends `userId` and no `id` during a rolling deploy.
+    const legacy = (sessionId: string, name: string, color: string) =>
+      ({
+        sessionId,
+        userId: "u-9",
+        name,
+        type: "user",
+        color,
+      }) as unknown as CollaborationMember;
+    const { feature } = await open({
+      members: (self) => [
+        member(self, "u-1", "Ada"),
+        legacy("s-legacy-1", "Lin", "#ef4444"),
+        legacy("s-legacy-2", "Max", "#f59e0b"),
+      ],
+    });
+
+    expect(feature.people.value).toEqual([
+      { key: "guest:s-legacy-1", type: "user", name: "Lin", color: "#ef4444" },
+      { key: "guest:s-legacy-2", type: "user", name: "Max", color: "#f59e0b" },
     ]);
   });
 
@@ -420,7 +444,7 @@ describe("useCollaborationFeature — agents' edits", () => {
     }
     /** Announce the next revision as a re-sync; its batch can follow with `deliver`. */
     async function resync(actor?: CollaborationActor): Promise<void> {
-      handlers.onResync(revision + 1, actor);
+      handlers.onResync({ revision: revision + 1, actor: actor });
       await settle();
     }
     return { ...opened, deliver, resync };
