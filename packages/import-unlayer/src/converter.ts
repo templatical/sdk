@@ -61,14 +61,10 @@ function isNode(value: unknown): value is Record<string, unknown> {
 
 /**
  * A present list must be an array of node objects. An absent (or null) list
- * reads as empty unless `required`.
+ * reads as empty; a missing `body.rows` is refused before this runs.
  */
-function assertObjectList(value: unknown, required = false): void {
-  if (value === undefined || value === null) {
-    if (required)
-      throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
-    return;
-  }
+function assertObjectList(value: unknown): void {
+  if (value === undefined || value === null) return;
   if (!Array.isArray(value))
     throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
   for (const item of value) {
@@ -95,7 +91,6 @@ function assertContentLists(values: unknown): void {
 
 /** Validate node lists before settings, warnings and conversions walk them. */
 function assertRowLists(body: UnlayerTemplate["body"]): void {
-  assertObjectList(body.rows, true);
   for (const rows of [body.headers, body.rows, body.footers]) {
     assertObjectList(rows);
     if (!Array.isArray(rows)) continue;

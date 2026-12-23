@@ -56,6 +56,44 @@ describe("malformed structural nodes", () => {
     ]));
 });
 
+describe("absent optional lists", () => {
+  it("accepts a row without columns and a column without contents", () => {
+    const result = convertUnlayerTemplate({
+      body: {
+        values: {},
+        rows: [{ values: {} }, { values: {}, columns: [{ values: {} }] }],
+      },
+    } as never);
+    expect(
+      result.content.blocks.map((block) => [
+        block.type,
+        block.type === "section" ? block.children : null,
+      ]),
+    ).toEqual([["section", [[]]]]);
+  });
+  it("skips a non-object translation", () => {
+    const result = convertUnlayerTemplate({
+      body: {
+        values: {},
+        rows: [
+          row([
+            {
+              type: "menu",
+              values: {
+                menu: {
+                  items: [{ text: "Home", link: { values: { href: "/" } } }],
+                },
+                _languages: { de: "Startseite" },
+              },
+            },
+          ]),
+        ],
+      },
+    } as never);
+    expect(result.content.blocks.map((b) => b.type)).toEqual(["section"]);
+  });
+});
+
 describe("malformed list containers", () => {
   it("refuses object-valued body.rows", () => {
     expectInvalidSource(() =>
