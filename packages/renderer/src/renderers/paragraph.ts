@@ -11,6 +11,7 @@ import { bgAttr } from "../utils";
 import {
   RICH_TEXT_CSS_CLASS,
   decodeStyleReferences,
+  inlineLinkStyles,
   resolveInlineFontFamilies,
   richTextGapClass,
   resolveParagraphGap,
@@ -46,11 +47,15 @@ export function renderParagraph(
   const bgColor = bgAttr(block.styles.backgroundColor, "container");
   // The canvas fills blank lines with the same helper, so the two agree.
   const content = addOutlookLineHeight(
-    decodeStyleReferences(
-      resolveInlineFontFamilies(
-        fillEmptyParagraphs(convertMergeTagsToValues(html)),
-        (family) => context.resolveFontFamily(family),
+    inlineLinkStyles(
+      decodeStyleReferences(
+        resolveInlineFontFamilies(
+          fillEmptyParagraphs(convertMergeTagsToValues(html)),
+          (family) => context.resolveFontFamily(family),
+        ),
       ),
+      context.documentLink,
+      context.documentText.color,
     ),
     { lineHeight: PARAGRAPH_LINE_HEIGHT, fontSizePx: DEFAULT_TEXT_FONT_SIZE },
   );

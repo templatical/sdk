@@ -46,6 +46,7 @@ import type {
 } from "./types";
 import {
   convertModule,
+  EMPTY_MODULE,
   FALLBACK_TEXT_COLOR,
   moduleKind,
   skippedModuleEntry,
@@ -64,6 +65,69 @@ import {
 export interface ConvertBeeFreeOptions {
   /** Used when the source declares no default language. */
   defaultLocale?: string;
+}
+
+const INVALID_TEMPLATE_MESSAGE =
+  "Invalid Beefree template: missing page.rows. Ensure you are passing a valid Beefree JSON export.";
+const MALFORMED_NODE_MESSAGE =
+  "Invalid Beefree template: a row, column, module or item list entry in page.rows is null or not an object. Ensure you are passing a valid Beefree JSON export.";
+
+function isNode(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * A present list must be an array of node objects. An absent (or null) list
+ * reads as empty unless `required`.
+ */
+function assertObjectList(value: unknown, required = false): void {
+  if (value === undefined || value === null) {
+    if (required)
+      throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
+    return;
+  }
+  if (!Array.isArray(value))
+    throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
+  for (const item of value) {
+    if (!isNode(item))
+      throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
+  }
+}
+
+/** Validate the structural lists the row and module converters dereference. */
+function assertRowLists(rows: BeeFreeeRow[]): void {
+  assertObjectList(rows);
+  for (const row of rows) {
+    // An empty row is skipped before anything reads its columns.
+    if (row.empty) continue;
+    assertObjectList(row.columns);
+    if (!Array.isArray(row.columns)) continue;
+    for (const column of row.columns) {
+      assertObjectList(column.modules, true);
+      for (const module of column.modules) {
+        // An empty module is skipped before anything reads its descriptor.
+        if (module.type === EMPTY_MODULE) continue;
+        const descriptor = module.descriptor;
+        if (!isNode(descriptor))
+          throw new SdkError(MALFORMED_NODE_MESSAGE, {
+            code: "invalid_source",
+          });
+        const iconsList = descriptor.iconsList;
+        if (isNode(iconsList)) assertObjectList(iconsList.icons);
+        const menuItemsList = descriptor.menuItemsList;
+        if (isNode(menuItemsList)) assertObjectList(menuItemsList.items);
+        const table = descriptor.table;
+        if (!isNode(table) || !isNode(table.content)) continue;
+        for (const tableRows of [table.content.headers, table.content.rows]) {
+          assertObjectList(tableRows);
+          if (!Array.isArray(tableRows)) continue;
+          for (const tableRow of tableRows) {
+            assertObjectList(tableRow.cells);
+          }
+        }
+      }
+    }
+  }
 }
 
 /**
@@ -1043,11 +1107,9 @@ export function convertBeeFreeTemplate(
 ): ImportResult {
   // Validate structure
   if (!Array.isArray(template?.page?.rows)) {
-    throw new SdkError(
-      "Invalid Beefree template: missing page.rows. Ensure you are passing a valid Beefree JSON export.",
-      { code: "invalid_source" },
-    );
+    throw new SdkError(INVALID_TEMPLATE_MESSAGE, { code: "invalid_source" });
   }
+  assertRowLists(template.page.rows);
 
   const entries: ImportReportEntry[] = [];
   const warnings: string[] = [];

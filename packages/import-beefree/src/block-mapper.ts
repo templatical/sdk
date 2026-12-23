@@ -128,7 +128,7 @@ const MODULE_TYPE_MAP: Record<string, string> = {
 };
 
 const ADDON_MODULE = "mailup-bee-newsletter-modules-addon";
-const EMPTY_MODULE = "mailup-bee-newsletter-modules-empty";
+export const EMPTY_MODULE = "mailup-bee-newsletter-modules-empty";
 const PARAGRAPH_MODULE = "mailup-bee-newsletter-modules-paragraph";
 const HTML_MODULE = "mailup-bee-newsletter-modules-html";
 

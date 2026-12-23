@@ -41,7 +41,11 @@ import {
   borderRadiusAttr,
   horizontalInset,
 } from "./utils";
-import { richTextStylesheet, collectParagraphGaps } from "./rich-text";
+import {
+  richTextStylesheet,
+  collectParagraphGaps,
+  firstSetColor,
+} from "./rich-text";
 import { mobileStylesheet } from "./mobile";
 import { columnWidthRules } from "./column-fallback";
 import { BUTTON_FULL_WIDTH_CSS_CLASS } from "./renderers/button";
@@ -236,6 +240,15 @@ export async function renderToMjml(
     defaultFallback: defaultFallbackFont,
   });
 
+  // `""` and whitespace are unset, the same read as `firstSetColor`. A quote
+  // in a link colour would open a CSS string in the raw head rule below.
+  const documentTextColor = firstSetColor(toRender.settings.textColor);
+  const trimmedLinkColor = firstSetColor(toRender.settings.linkColor);
+  const documentLinkColor =
+    trimmedLinkColor && !/['"]/.test(trimmedLinkColor)
+      ? trimmedLinkColor
+      : undefined;
+
   const renderContext = new RenderContext(
     toRender.settings.width,
     customFonts,
@@ -248,9 +261,12 @@ export async function renderToMjml(
     undefined,
     {
       fontFamily,
-      ...(toRender.settings.textColor
-        ? { color: toRender.settings.textColor }
-        : {}),
+      ...(documentTextColor ? { color: documentTextColor } : {}),
+    },
+    undefined,
+    {
+      color: documentLinkColor,
+      underline: toRender.settings.linkUnderline,
     },
   );
 
@@ -264,20 +280,17 @@ export async function renderToMjml(
   // Document-level default text color → the `<mj-text>` default below. Blocks
   // that set their own color (e.g. Title) or carry inline text-color marks
   // override it. Omitted when unset so existing templates render identically.
-  const textColorAttr = toRender.settings.textColor
-    ? ` color="${escapeAttr(toRender.settings.textColor)}"`
+  const textColorAttr = documentTextColor
+    ? ` color="${escapeAttr(documentTextColor)}"`
     : "";
-  // Document-level link styling → the global `a { … }` rule below, cascading to
-  // every link (rich-text and menu). An unset `linkColor` keeps `color: inherit`
-  // so links follow the text color and legacy content renders identically; a
-  // per-link/per-item color still overrides (inline styles beat this rule).
+  // The head rule gives clients that retain `<style>` a link fallback. Built-in
+  // rich-text and menu anchors also carry their resolved styles inline.
   // The rule is raw text in `<style>`. A CSS colour never contains `'` or
   // `"`. A quote opens a string that runs to the end of the line and nests
   // the following `@media` rules under `a`.
-  const linkColor =
-    toRender.settings.linkColor && !/['"]/.test(toRender.settings.linkColor)
-      ? escapeCssValue(toRender.settings.linkColor)
-      : "inherit";
+  const linkColor = documentLinkColor
+    ? escapeCssValue(documentLinkColor)
+    : "inherit";
   const linkDecoration = toRender.settings.linkUnderline ? "underline" : "none";
 
   const bodyContent = blocks
@@ -696,5 +709,6 @@ export {
 export type {
   BlockRenderer,
   BlockRendererMap,
+  DocumentLinkDefaults,
   DocumentTextDefaults,
 } from "./render-context";

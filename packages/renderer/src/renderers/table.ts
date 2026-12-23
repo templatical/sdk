@@ -10,7 +10,12 @@ import {
   escapeFontFamily,
   convertMergeTagsToValues,
 } from "../escape";
-import { decodeStyleReferences, resolveInlineFontFamilies } from "../rich-text";
+import {
+  decodeStyleReferences,
+  firstSetColor,
+  inlineLinkStyles,
+  resolveInlineFontFamilies,
+} from "../rich-text";
 import { toPaddingString } from "../padding";
 import { bgAttr } from "../utils";
 import { isHiddenOnAll, getCssClassAttr } from "../visibility";
@@ -38,9 +43,9 @@ export function renderTable(block: TableBlock, context: RenderContext): string {
   const visibilityAttr = getCssClassAttr(block);
   const fontFamilyAttr = renderFontFamilyAttr(block.fontFamily, context);
   const fontSize = block.fontSize;
-  // Emit the color only when set; otherwise the `mj-text` (and its cells,
-  // which carry no color of their own) inherit the document `textColor`.
-  const colorAttr = block.color ? `\n  color="${escapeAttr(block.color)}"` : "";
+  // `""` and whitespace are unset, so the cell inherits the document text colour.
+  const blockColor = firstSetColor(block.color);
+  const colorAttr = blockColor ? `\n  color="${escapeAttr(blockColor)}"` : "";
   const align = escapeAttr(block.textAlign);
 
   const tableHtml = renderTableElement(block, context);
@@ -119,10 +124,9 @@ function renderCell(
   if (isHeader) {
     styles.push("font-weight: bold");
 
-    if (block.headerBackgroundColor) {
-      styles.push(
-        `background-color: ${escapeCssValue(block.headerBackgroundColor)}`,
-      );
+    const headerBackground = firstSetColor(block.headerBackgroundColor);
+    if (headerBackground) {
+      styles.push(`background-color: ${escapeCssValue(headerBackground)}`);
     }
   }
 
@@ -132,11 +136,18 @@ function renderCell(
   const styleAttr = styles.join("; ");
   // A cell holds inline HTML, written like a paragraph's. Style attributes
   // lose their `;`-ending references before MJML's inliner reads them (#1075).
-  const content = decodeStyleReferences(
-    resolveInlineFontFamilies(
-      convertMergeTagsToValues(cell.content ?? ""),
-      (family) => context.resolveFontFamily(family),
+  // Cell HTML is rich text. Links take the same inline colour as a paragraph:
+  // the anchor, then the document link colour, then the nearest inline colour,
+  // then this block, then the document text colour.
+  const content = inlineLinkStyles(
+    decodeStyleReferences(
+      resolveInlineFontFamilies(
+        convertMergeTagsToValues(cell.content ?? ""),
+        (family) => context.resolveFontFamily(family),
+      ),
     ),
+    context.documentLink,
+    firstSetColor(block.color, context.documentText.color),
   );
 
   const tag = isHeader ? "th" : "td";

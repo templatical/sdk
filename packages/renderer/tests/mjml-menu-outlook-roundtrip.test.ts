@@ -19,8 +19,22 @@ async function compileMenu(): Promise<string> {
     blocks: [
       createMenuBlock({
         items: [
-          { id: "1", text: "agenda", url: "/agenda", openInNewTab: false, bold: true, underline: false },
-          { id: "2", text: "contact", url: "/contact", openInNewTab: false, bold: true, underline: false },
+          {
+            id: "1",
+            text: "agenda",
+            url: "/agenda",
+            openInNewTab: false,
+            bold: true,
+            underline: false,
+          },
+          {
+            id: "2",
+            text: "contact",
+            url: "/contact",
+            openInNewTab: false,
+            bold: true,
+            underline: false,
+          },
         ],
         separator: "|",
         separatorColor: "#cccccc",
@@ -50,13 +64,16 @@ describe("menu gap in classic Outlook (#1515)", () => {
 
   it("leaves non-Outlook clients only the inline menu", async () => {
     const html = await compileMenu();
-    const withoutOutlook = html.replace(/<!--\[if mso[\s\S]*?<!\[endif\]-->/g, "");
+    const withoutOutlook = html.replace(
+      /<!--\[if mso[\s\S]*?<!\[endif\]-->/g,
+      "",
+    );
     const start = withoutOutlook.indexOf('<a href="/agenda"');
     const end = withoutOutlook.indexOf("contact</a>") + "contact</a>".length;
     expect(withoutOutlook.slice(start, end)).toBe(
-      '<a href="/agenda" style="text-decoration: none; font-weight: bold">agenda</a>' +
+      '<a href="/agenda" style="color: #1a1a1a; text-decoration: none; font-weight: bold">agenda</a>' +
         '<span style="color: #cccccc; padding: 0 30px;">|</span>' +
-        '<a href="/contact" style="text-decoration: none; font-weight: bold">contact</a>',
+        '<a href="/contact" style="color: #1a1a1a; text-decoration: none; font-weight: bold">contact</a>',
     );
   });
 });

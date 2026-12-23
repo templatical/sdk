@@ -81,6 +81,7 @@ export function convertTopolTemplate(
       { code: "invalid_source" },
     );
   }
+  assertNodeChildren(topolDesign);
 
   const container = (topolDesign.children ?? []).find((child) =>
     CONTAINER_TAGS.has(child.tagName),
@@ -253,5 +254,16 @@ function safeParse(source: string): unknown {
     return JSON.parse(source);
   } catch {
     throw new SdkError(INVALID_DESIGN_MESSAGE, { code: "invalid_source" });
+  }
+}
+
+/** Every present child in the design tree must be a node object. */
+function assertNodeChildren(node: TopolDesign): void {
+  if (!Array.isArray(node.children)) return;
+  for (const child of node.children) {
+    if (typeof child !== "object" || child === null || Array.isArray(child)) {
+      throw new SdkError(INVALID_DESIGN_MESSAGE, { code: "invalid_source" });
+    }
+    assertNodeChildren(child);
   }
 }

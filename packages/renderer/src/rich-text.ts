@@ -7,6 +7,8 @@ import {
   quoteFontFamily,
 } from "@templatical/types/internal";
 import type { Block, ContentDirection } from "@templatical/types";
+import { escapeCssValue } from "./escape";
+import type { DocumentLinkDefaults } from "./render-context";
 
 /**
  * Marks the `mj-text` of a block whose content is editor-authored rich text
@@ -306,6 +308,276 @@ export function decodeStyleReferences(html: string): string {
   });
 }
 
+/** Elements with no closing tag never keep a color frame open. */
+const VOID_RICH_TEXT_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
+
+/**
+ * Give links the resolved styles on the anchor itself. The tag and attribute
+ * scans respect quoted `>` characters, while the stack carries the closest
+ * inline text color through nested rich-text elements.
+ */
+export function inlineLinkStyles(
+  html: string,
+  link: DocumentLinkDefaults,
+  blockColor?: string,
+): string {
+  const stack: { name: string; color: string | undefined }[] = [];
+  const openings = new Map<string, number[]>();
+  const popThrough = (name: string): void => {
+    const index = openings.get(name)?.at(-1);
+    if (index === undefined) return;
+    while (stack.length > index) {
+      const frame = stack.pop()!;
+      openings.get(frame.name)!.pop();
+    }
+  };
+  const output: string[] = [];
+  let copied = 0;
+  let open = html.indexOf("<");
+  while (open !== -1) {
+    if (html.startsWith("<!--", open)) {
+      const end = html.indexOf("-->", open + 4);
+      if (end === -1) break;
+      open = html.indexOf("<", end + 3);
+      continue;
+    }
+    const closing = html[open + 1] === "/";
+    const nameStart = open + (closing ? 2 : 1);
+    if (!TAG_NAME_START.test(html.charAt(nameStart))) {
+      open = html.indexOf("<", open + 1);
+      continue;
+    }
+    let nameEnd = nameStart;
+    while (/[a-z\d:-]/i.test(html.charAt(nameEnd)) && nameEnd < html.length)
+      nameEnd++;
+    const name = html.slice(nameStart, nameEnd).toLowerCase();
+    const end = findOpenTagEnd(html, nameEnd);
+    if (end === -1) break;
+    if (closing) {
+      popThrough(name);
+      open = html.indexOf("<", end + 1);
+      continue;
+    }
+
+    // HTML closes a paragraph when another paragraph starts.
+    if (name === "p") popThrough("p");
+
+    const tag = html.slice(open, end + 1);
+    let styleStart = -1;
+    let styleEnd = -1;
+    let quote = "";
+    let fontColor: string | undefined;
+    let i = nameEnd - open;
+    while (i < tag.length - 1) {
+      while (HTML_SPACE.test(tag.charAt(i)) || tag[i] === "/") i++;
+      const attributeStart = i;
+      while (i < tag.length - 1 && !/[\s=/>]/.test(tag[i])) i++;
+      if (i === attributeStart) {
+        i++;
+        continue;
+      }
+      const attribute = tag.slice(attributeStart, i).toLowerCase();
+      while (HTML_SPACE.test(tag.charAt(i))) i++;
+      if (tag[i] !== "=") continue;
+      i++;
+      while (HTML_SPACE.test(tag.charAt(i))) i++;
+      const delimiter = tag[i];
+      if (delimiter === '"' || delimiter === "'") {
+        const valueEnd = tag.indexOf(delimiter, i + 1);
+        if (attribute === "style") {
+          styleStart = i + 1;
+          styleEnd = valueEnd;
+          quote = delimiter;
+        }
+        if (name === "font" && attribute === "color") {
+          fontColor = decodeAttributeReferences(tag.slice(i + 1, valueEnd));
+        }
+        i = valueEnd + 1;
+      } else {
+        const valueStart = i;
+        while (i < tag.length - 1 && !HTML_SPACE.test(tag[i]) && tag[i] !== ">")
+          i++;
+        if (attribute === "style") {
+          styleStart = valueStart;
+          styleEnd = i;
+        }
+        if (name === "font" && attribute === "color") {
+          fontColor = decodeAttributeReferences(tag.slice(valueStart, i));
+        }
+      }
+    }
+
+    const parentColor = firstSetColor(stack.at(-1)?.color, blockColor);
+    let ownColor: string | undefined;
+    let hasColor = false;
+    let hasDecoration = false;
+    if (styleStart !== -1) {
+      transformStyleDeclarations(
+        tag.slice(styleStart, styleEnd),
+        quote,
+        (declaration) => {
+          const match = splitDeclaration(withoutCssComments(declaration));
+          if (match?.[1].toLowerCase() === "color") {
+            hasColor = true;
+            const value = withoutImportant(match[2]);
+            if (value && !/^(?:inherit|unset)$/i.test(value)) ownColor = value;
+          }
+          if (
+            match?.[1].toLowerCase() === "text-decoration" ||
+            match?.[1].toLowerCase() === "text-decoration-line"
+          )
+            hasDecoration = true;
+          return declaration;
+        },
+      );
+    }
+    if (name === "a") {
+      const color = firstSetColor(link.color, parentColor);
+      const additions: string[] = [];
+      if (!hasColor && color && color.length <= MAX_INLINE_LINK_COLOR_LENGTH)
+        additions.push(`color:${escapeCssValue(color)}`);
+      if (!hasDecoration && link.underline !== undefined)
+        additions.push(
+          `text-decoration:${link.underline ? "underline" : "none"}`,
+        );
+      if (additions.length > 0) {
+        let changed: string;
+        if (styleStart !== -1) {
+          const original = tag.slice(styleStart, styleEnd);
+          // Author declarations follow the defaults so decoration longhands win.
+          const updated = `${additions.join(";")}${original ? ";" : ""}${original}`;
+          if (quote === "'") {
+            changed = `${tag.slice(0, styleStart - 1)}"${updated.replace(/"/g, "&quot;")}"${tag.slice(styleEnd + 1)}`;
+          } else if (quote === "") {
+            changed = `${tag.slice(0, styleStart)}"${updated.replace(/"/g, "&quot;")}"${tag.slice(styleEnd)}`;
+          } else {
+            changed = `${tag.slice(0, styleStart)}${updated}${tag.slice(styleEnd)}`;
+          }
+        } else {
+          changed = `${tag.slice(0, -1)} style="${additions.join(";")}">`;
+        }
+        output.push(html.slice(copied, open), changed);
+        copied = end + 1;
+      }
+    }
+    if (!tag.endsWith("/>") && !VOID_RICH_TEXT_TAGS.has(name)) {
+      const indexes = openings.get(name) ?? [];
+      indexes.push(stack.length);
+      openings.set(name, indexes);
+      stack.push({
+        name,
+        color: firstSetColor(
+          ownColor,
+          name === "font" && !hasColor ? fontColor : undefined,
+          parentColor,
+        ),
+      });
+    }
+    open = html.indexOf("<", end + 1);
+  }
+  output.push(html.slice(copied));
+  return output.join("");
+}
+
+/**
+ * The longest colour copied onto a link. Real CSS colours are far shorter;
+ * a longer one is left to CSS inheritance, so one long value on a wrapper
+ * isn't repeated on every link inside it.
+ */
+export const MAX_INLINE_LINK_COLOR_LENGTH = 128;
+
+/** The first colour that is set, trimmed. Empty and whitespace-only mean unset. */
+export function firstSetColor(
+  ...colors: (string | null | undefined)[]
+): string | undefined {
+  for (const color of colors) {
+    const trimmed = color?.trim();
+    if (trimmed) return trimmed;
+  }
+  return undefined;
+}
+
+/** `color` when it is short enough to copy onto many elements, else undefined. */
+export function inlineableColor(color: string | undefined): string | undefined {
+  const trimmed = color?.trim();
+  return trimmed && trimmed.length <= MAX_INLINE_LINK_COLOR_LENGTH
+    ? trimmed
+    : undefined;
+}
+
+/**
+ * The longest font stack copied onto every heading, the BeeFree importer's
+ * limit for a stack. A longer one is left to the cell's font.
+ */
+export const MAX_INLINE_FONT_STACK_LENGTH = 256;
+
+/**
+ * `[_, property, value]` for one declaration, split at its first colon with
+ * both parts trimmed; null when there is no colon or the property is not a
+ * name. A regex with a lazy value and a trailing `\s*` backtracks
+ * quadratically on a long whitespace run.
+ */
+function splitDeclaration(
+  declaration: string,
+): [string, string, string] | null {
+  const colon = declaration.indexOf(":");
+  if (colon === -1) return null;
+  const property = declaration.slice(0, colon).trim();
+  if (!/^[\w-]+$/.test(property)) return null;
+  return [declaration, property, declaration.slice(colon + 1).trim()];
+}
+
+/** A trimmed declaration value without a trailing `!important`. */
+function withoutImportant(value: string): string {
+  const trimmed = value.trimEnd();
+  const bang = trimmed.lastIndexOf("!");
+  if (bang !== -1 && /^!\s*important$/i.test(trimmed.slice(bang))) {
+    return trimmed.slice(0, bang).trim();
+  }
+  return trimmed.trim();
+}
+
+/** A trailing `!important`, including the whitespace before it. */
+function importantSuffix(value: string): string {
+  const bang = value.lastIndexOf("!");
+  if (bang === -1 || !/^!\s*important$/i.test(value.slice(bang))) return "";
+  return value.slice(value.slice(0, bang).trimEnd().length);
+}
+
+/**
+ * Decode the numeric character references in an attribute value read as raw
+ * markup (`&#35;f00` is `#f00`). A colour needs no named reference, so those
+ * stay as written.
+ */
+function decodeAttributeReferences(value: string): string {
+  return value.replace(
+    /&#(?:(\d+)|x([0-9a-f]+));/gi,
+    (reference, decimal, hex) => {
+      const codePoint = Number(decimal ?? `0x${hex}`);
+      return codePoint > 0 &&
+        codePoint <= 0x10ffff &&
+        !(codePoint >= 0xd800 && codePoint <= 0xdfff)
+        ? String.fromCodePoint(codePoint)
+        : reference;
+    },
+  );
+}
+
 function decodeCssEscapes(value: string): string {
   return value.replace(
     /\\(?:([0-9a-f]{1,6})[ \t\n\r\f]?|([^\n\r\f]))/gi,
@@ -327,15 +599,22 @@ function resolveFontDeclaration(
   quote: string,
   resolveFontFamily: (family: string, important: boolean) => string,
 ): string {
-  const match = /^(\s*font-family\s*:\s*)([\s\S]*?)\s*$/i.exec(declaration);
-  if (!match) return declaration;
+  const match = splitDeclaration(declaration);
+  if (!match || match[1].toLowerCase() !== "font-family") return declaration;
+  const colon = declaration.indexOf(":");
+  const afterColon = declaration.slice(colon + 1);
+  const prefix = declaration.slice(
+    0,
+    colon + 1 + afterColon.length - afterColon.trimStart().length,
+  );
   const value = match[2];
+  const suffix = declaration.slice(prefix.length + value.length);
   const decoded = value.replace(
     STYLE_REFERENCE,
     (reference, decimal, hex, named) =>
       decodeStyleReference(reference, "", decimal, hex, named),
   );
-  const priority = /\s*!\s*important$/i.exec(decoded)?.[0] ?? "";
+  const priority = importantSuffix(decoded);
   const familyValue = priority ? decoded.slice(0, -priority.length) : decoded;
   const unescaped = /^[\s]*['"]/.test(familyValue)
     ? familyValue
@@ -373,7 +652,7 @@ function resolveFontDeclaration(
       : needsQuoting
         ? formatFontFamilies(families).replace(/"/g, "\\22 ")
         : resolved;
-  return `${match[1]}${safe}${priority}${declaration.slice(match[1].length + value.length)}`;
+  return `${prefix}${safe}${priority}${suffix}`;
 }
 
 /** Walk declarations with the same CSS separator rules used for font expansion. */
@@ -478,7 +757,7 @@ function withoutCssComments(value: string): string {
 const FONT_SIZE_UNIT =
   "(?:px|cm|mm|q|in|pc|pt|em|ex|ch|rem|lh|rlh|cap|ic|(?:s|l|d)?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max)|%)";
 const FONT_SHORTHAND_FAMILY = new RegExp(
-  `(?:^|\\s)(?:\\d*\\.?\\d+${FONT_SIZE_UNIT}|xx-small|x-small|small|medium|large|x-large|xx-large|smaller|larger)(?:\\s*\\/\\s*(?:normal|\\d*\\.?\\d+(?:[a-z]+|%)?))?\\s+(.+)$`,
+  `(?:^|\\s)(?:(?:\\d+(?:\\.\\d+)?|\\.\\d+)${FONT_SIZE_UNIT}|xx-small|x-small|small|medium|large|x-large|xx-large|smaller|larger)(?:\\s*\\/\\s*(?:normal|(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[a-z]+|%)?))?\\s+(.+)$`,
   "i",
 );
 
@@ -491,15 +770,16 @@ export function effectiveInlineFontFamily(
   let important = false;
   transformStyleAttributes(openTag, (style, quote) => {
     transformStyleDeclarations(style, quote, (declaration) => {
-      const match = /^\s*(font-family|font)\s*:\s*([\s\S]*?)\s*$/i.exec(
-        withoutCssComments(declaration),
-      );
-      if (!match) return declaration;
-      const priority = /\s*!\s*important\s*$/i.exec(match[2]);
+      const match = splitDeclaration(withoutCssComments(declaration));
+      const property = match?.[1].toLowerCase();
+      if (!match || (property !== "font-family" && property !== "font")) {
+        return declaration;
+      }
+      const priority = importantSuffix(match[2]);
       const value = priority
-        ? match[2].slice(0, priority.index).trim()
-        : match[2].trim();
-      const isShorthand = match[1].toLowerCase() === "font";
+        ? match[2].slice(0, -priority.length).trim()
+        : match[2];
+      const isShorthand = property === "font";
       const wideValue = /^(?:inherit|initial|unset|revert|revert-layer)$/i.test(
         value,
       );
