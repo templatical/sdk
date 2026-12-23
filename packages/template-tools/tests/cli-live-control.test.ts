@@ -65,11 +65,9 @@ describe("live --port", () => {
     );
   });
 
-  it("rejects --port= with an empty value instead of using the default", async () => {
-    await expect(
-      runLive(parseArgs(["live", "--cwd", dir, "--port="])),
-    ).rejects.toThrow(
-      new UsageError('--port must be a whole number from 0 to 65535, got "".'),
+  it("rejects --port= with an empty value instead of using the default", () => {
+    expect(() => parseArgs(["live", "--cwd", dir, "--port="])).toThrow(
+      new UsageError("--port needs a value."),
     );
     expect(live.startBridgePreferring).not.toHaveBeenCalled();
   });

@@ -227,7 +227,8 @@ export async function runLive(args: ParsedArgs): Promise<number> {
   }
 
   // start
-  // A flag given with no value (`--port`, `--port=`) is a mistake, not a
+  // A missing or empty `--port` is rejected while parsing. A present value
+  // that is not a whole number from 0 to 65535 is a usage error here, not a
   // request for the default port.
   const portFlag = args.flags.port;
   const preferredPort =

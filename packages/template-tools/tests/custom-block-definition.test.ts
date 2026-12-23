@@ -46,7 +46,7 @@ describe("schemaIssues", () => {
     expect(schemaIssues(undefined)).toEqual([]);
   });
 
-  it("uses / for an empty pointer and names a missing ajv message", () => {
+  it("uses an empty pointer for the root and names a missing ajv message", () => {
     expect(
       schemaIssues([
         {
@@ -60,7 +60,7 @@ describe("schemaIssues", () => {
       {
         ruleId: "schema.type",
         severity: "error",
-        path: "/",
+        path: "",
         message: "is invalid",
       },
     ]);
@@ -95,10 +95,26 @@ describe("validateCustomBlockDefinition", () => {
     });
   });
 
-  it("rejects a non-object", () => {
-    const r = validateCustomBlockDefinition([]);
-    expect(r.valid).toBe(false);
-    expect(ids(r)).toEqual(["schema.type"]);
+  it("rejects a non-object at the root pointer", () => {
+    expect(validateCustomBlockDefinition([])).toEqual({
+      valid: false,
+      issues: [
+        {
+          ruleId: "schema.type",
+          severity: "error",
+          path: "",
+          message: "A custom block definition must be a JSON object.",
+        },
+      ],
+    });
+    expect(validateCustomBlockDefinition(null).issues).toEqual([
+      {
+        ruleId: "schema.type",
+        severity: "error",
+        path: "",
+        message: "A custom block definition must be a JSON object.",
+      },
+    ]);
   });
 
   it("reports a missing required property with its path", () => {

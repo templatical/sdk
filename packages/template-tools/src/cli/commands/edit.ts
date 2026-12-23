@@ -21,9 +21,9 @@ import { readDefinitions } from "../definitions";
 function parseOperations(args: ParsedArgs, cwd: string): unknown[] {
   const inline = flagValue(args, "op");
   const batchFile = flagValue(args, "ops");
-  // !== undefined, not truthy: flagValue returns "" for an explicitly-empty
-  // flag, and a truthy check would let --op "" --ops <file> silently run the
-  // batch instead of reporting that both were passed.
+  // !== undefined, not truthy. The parser rejects an empty operand, and a
+  // truthy check would still hide a present flag whose value is empty if one
+  // ever arrived, then silently run the other batch.
   if (inline !== undefined && batchFile !== undefined) {
     throw new UsageError("Pass either --op or --ops, not both.");
   }

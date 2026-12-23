@@ -177,6 +177,20 @@ describe("--json envelope", () => {
     });
   });
 
+  it.each(["render", "schema", "import"])(
+    "%s --out= exits 2 with a usage envelope",
+    async (command) => {
+      await runCli([command, "--out=", "--json"]);
+      expect(process.exitCode).toBe(2);
+      expect(stderr.join("")).toBe("");
+      expect(envelope()).toEqual({
+        ok: false,
+        version: 1,
+        error: { code: "usage", message: "--out needs a value." },
+      });
+    },
+  );
+
   it("prints a usage envelope when --json is set before a flag parse error", async () => {
     await runCli(["--cwd", "--json"]);
     expect(process.exitCode).toBe(2);

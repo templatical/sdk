@@ -62,7 +62,7 @@ export function schemaIssues(
     return {
       ruleId: `schema.${e.keyword}`,
       severity: "error" as const,
-      path: path || "/",
+      path: path || "",
       message: `${base}${e.instancePath || ""} ${e.message ?? "is invalid"}${
         e.keyword === "additionalProperties"
           ? ` (\`${(e.params as { additionalProperty: string }).additionalProperty}\`)`
@@ -225,7 +225,7 @@ export function validateCustomBlockDefinition(
         {
           ruleId: "schema.type",
           severity: "error",
-          path: "/",
+          path: "",
           message: "A custom block definition must be a JSON object.",
         },
       ],

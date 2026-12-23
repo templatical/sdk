@@ -265,9 +265,7 @@ describe("edit command", () => {
     ).toThrow(/not both/);
   });
 
-  it("refuses both --op and --ops together even when --op is empty", () => {
-    // flagValue returns "" (not undefined) for an explicitly-empty flag, so a
-    // truthy check on `inline` would miss this and silently run the batch.
+  it("rejects an empty --op instead of running the --ops batch", () => {
     const before = readFileSync(file, "utf8");
     const ops = join(dir, "ops.json");
     writeFileSync(
@@ -280,9 +278,9 @@ describe("edit command", () => {
         },
       ]),
     );
-    expect(() =>
-      runEdit(parseArgs(["edit", file, "--op", "", "--ops", ops])),
-    ).toThrow(/not both/);
+    expect(() => parseArgs(["edit", file, "--op", "", "--ops", ops])).toThrow(
+      new UsageError("--op needs a value."),
+    );
     expect(readFileSync(file, "utf8")).toBe(before);
   });
 });

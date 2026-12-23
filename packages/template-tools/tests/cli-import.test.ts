@@ -243,7 +243,7 @@ describe("import command", () => {
     );
   });
 
-  it.each(["{{lang}}", "not a tag", ""])(
+  it.each(["{{lang}}", "not a tag"])(
     "refuses --default-locale %j as misuse and writes nothing",
     async (value) => {
       const src = join(dir, "german.html");
@@ -258,6 +258,14 @@ describe("import command", () => {
       expect(stdout.join("")).toBe("");
     },
   );
+
+  it("refuses an empty --default-locale= before it writes", () => {
+    const src = join(dir, "german.html");
+    writeFileSync(src, "<p>Hallo</p>", "utf8");
+    expect(() =>
+      parseArgs(["import", src, "--default-locale=", "--cwd", dir]),
+    ).toThrow(new UsageError("--default-locale needs a value."));
+  });
 
   it("accepts --default-locale with an underscore, as the importers do", async () => {
     const src = join(dir, "german.html");

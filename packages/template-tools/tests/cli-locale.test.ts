@@ -209,21 +209,32 @@ describe("CLI language versions", () => {
     "%s rejects missing --locale values as usage errors",
     (command) => {
       fixture();
-      for (const flags of [["--locale"], ["--locale="]]) {
-        const result = spawnSync(
-          process.execPath,
-          [
-            resolve(import.meta.dirname, "../dist/bin.js"),
-            command,
-            file,
-            ...flags,
-          ],
-          { encoding: "utf8" },
-        );
-        expect(result.status).toBe(2);
-        expect(result.stderr).toContain("--locale needs a language tag.");
-        expect(result.stdout).toBe("");
-      }
+      const missing = spawnSync(
+        process.execPath,
+        [
+          resolve(import.meta.dirname, "../dist/bin.js"),
+          command,
+          file,
+          "--locale",
+        ],
+        { encoding: "utf8" },
+      );
+      expect(missing.status).toBe(2);
+      expect(missing.stderr).toContain("--locale needs a language tag.");
+      expect(missing.stdout).toBe("");
+      const empty = spawnSync(
+        process.execPath,
+        [
+          resolve(import.meta.dirname, "../dist/bin.js"),
+          command,
+          file,
+          "--locale=",
+        ],
+        { encoding: "utf8" },
+      );
+      expect(empty.status).toBe(2);
+      expect(empty.stderr).toContain("--locale needs a value.");
+      expect(empty.stdout).toBe("");
       const json = spawnSync(
         process.execPath,
         [
