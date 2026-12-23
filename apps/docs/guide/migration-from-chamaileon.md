@@ -172,7 +172,7 @@ There is no round-trip oracle. Templatical does not render Chamaileon JSON, and 
 | Colours | — | A fully transparent `rgba()` is unset; a partly transparent one keeps its `rgba()` string, as the editor does. |
 | `image` | `ImageBlock` | `src` from `attrs` then `style`; `altText` → `alt`. A px `style.width` becomes `"full"` once it reaches the column less the image's side padding. |
 | `dynamic-image` | `ImageBlock` | `approximated`; the note names the source type. |
-| `divider` | `DividerBlock` | 2.0 `attrs.lineStyle` and 4.1 `style.width` / `type` / `color` (line thickness, not block width). |
+| `divider` | `DividerBlock`, `SpacerBlock`, or no block | 2.0 `attrs.lineStyle` and 4.1 `style.width` / `type` / `color` (line thickness, not block width). An undrawn line becomes a spacer whose height is vertical padding plus transparent border width, `converted` with a height note; at 0px it is `skipped`. |
 | `social` | `SocialIconsBlock` | `elements[]` is the source of truth. Unknown platform names become `website`. Icon size snaps to 24 / 32 / 48 px. |
 | `video` | `VideoBlock` | `link` → `url`; `src` → `thumbnailUrl`. A missing thumbnail stays the factory empty string. |
 | `code` | `HtmlBlock` | From `attrs.html` / `attrs.code` / `attrs.content` (first set). |

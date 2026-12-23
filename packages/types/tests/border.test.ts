@@ -17,6 +17,15 @@ describe("toBorderCss", () => {
     );
   });
 
+  it("never interpolates a missing border colour", () => {
+    expect(
+      toBorderCss({ ...SIDE, color: undefined as unknown as string }),
+    ).toBe("1px solid ");
+    expect(toBorderCss({ ...SIDE, color: null as unknown as string })).toBe(
+      "1px solid ",
+    );
+  });
+
   it("returns null when the side is absent", () => {
     expect(toBorderCss(undefined)).toBeNull();
   });

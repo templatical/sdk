@@ -1,3 +1,4 @@
+import { parseColor as parseSharedColor } from "@templatical/types/internal";
 import type {
   BackgroundImage,
   BackgroundPositionX,
@@ -146,39 +147,6 @@ export function parseWidthPercent(value: string | undefined): number {
   return 100;
 }
 
-const NAMED_COLORS: Record<string, string> = {
-  black: "#000000",
-  white: "#ffffff",
-  red: "#ff0000",
-  green: "#008000",
-  blue: "#0000ff",
-  yellow: "#ffff00",
-  cyan: "#00ffff",
-  magenta: "#ff00ff",
-  gray: "#808080",
-  grey: "#808080",
-  silver: "#c0c0c0",
-  maroon: "#800000",
-  olive: "#808000",
-  lime: "#00ff00",
-  aqua: "#00ffff",
-  teal: "#008080",
-  navy: "#000080",
-  fuchsia: "#ff00ff",
-  purple: "#800080",
-  orange: "#ffa500",
-  pink: "#ffc0cb",
-};
-
-function rgbToHex(r: number, g: number, b: number): string {
-  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
-  const hex = (n: number) => clamp(n).toString(16).padStart(2, "0");
-  return `#${hex(r)}${hex(g)}${hex(b)}`;
-}
-
-const RGB_COLOR =
-  /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+%?)\s*)?\)$/;
-
 /**
  * Normalizes an opaque CSS color value to a 6-digit lowercase hex string.
  * - 3-digit hex expands to 6-digit
@@ -189,47 +157,8 @@ const RGB_COLOR =
  * - "transparent" / unknown returns ""
  */
 export function parseColor(value: string | undefined): string {
-  if (!value) return "";
-  const trimmed = value.trim().toLowerCase();
-  if (trimmed === "transparent" || trimmed === "inherit" || trimmed === "none")
-    return "";
-
-  if (/^#[0-9a-f]{6}$/.test(trimmed)) return trimmed;
-
-  if (/^#[0-9a-f]{3}$/.test(trimmed)) {
-    const r = trimmed[1];
-    const g = trimmed[2];
-    const b = trimmed[3];
-    return `#${r}${r}${g}${g}${b}${b}`;
-  }
-
-  const rgb = RGB_COLOR.exec(trimmed);
-  if (rgb) {
-    const raw = rgb[4];
-    const alpha =
-      raw === undefined
-        ? 1
-        : raw.endsWith("%")
-          ? Number(raw.slice(0, -1)) / 100
-          : Number(raw);
-    if (!Number.isFinite(alpha) || alpha === 0) return "";
-    // One spelling per colour, so two writings of it compare equal.
-    if (alpha < 1) {
-      const [r, g, b] = [rgb[1], rgb[2], rgb[3]].map((c) =>
-        Math.min(255, Number(c)),
-      );
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
-    return rgbToHex(
-      parseInt(rgb[1], 10),
-      parseInt(rgb[2], 10),
-      parseInt(rgb[3], 10),
-    );
-  }
-
-  if (NAMED_COLORS[trimmed]) return NAMED_COLORS[trimmed];
-
-  return "";
+  const parsed = parseSharedColor(value);
+  return parsed.kind === "color" ? parsed.value : "";
 }
 
 /**
@@ -361,6 +290,7 @@ export function parseAlignment(
  * `parseColor` reads only an rgba() alpha, so ask this before it.
  */
 export function isTransparentColor(value: string | undefined): boolean {
+  if (parseSharedColor(value).kind === "transparent") return true;
   if (!value) return false;
   const color = value.trim().toLowerCase();
   if (color === "transparent") return true;
@@ -861,6 +791,22 @@ export function parseBackgroundShorthand(value: string): BackgroundShorthand {
  */
 export function backgroundShorthandColor(value: string | undefined): string {
   return value ? parseBackgroundShorthand(value).color : "";
+}
+
+/** Read a button fill while preserving a stated transparent colour. */
+export function buttonFill(
+  backgroundColor: string | undefined,
+  background: string | undefined,
+  bgcolor?: string,
+  fallback = "#4f46e5",
+): string {
+  for (const raw of [backgroundColor, backgroundShorthandColor(background)]) {
+    if (isTransparentColor(raw)) return "transparent";
+    const color = parseColor(raw);
+    if (color) return color;
+  }
+  if (isTransparentColor(bgcolor)) return "transparent";
+  return parseLegacyColor(bgcolor) || fallback;
 }
 
 /**

@@ -4,6 +4,8 @@
  */
 
 export { isPluralString } from "./plural";
+export { parseColor, COLOR_FIELDS } from "./color";
+export type { ParsedColor } from "./color";
 
 export type { BorderSide } from "./blocks";
 

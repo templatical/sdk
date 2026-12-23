@@ -24,6 +24,7 @@ import type { ImportReportEntry } from "./types";
 import {
   CSS_LENGTH_UNITS,
   backgroundShorthandColor,
+  buttonFill,
   boxSideValue,
   isTransparentColor,
   parseAlignment,
@@ -1526,10 +1527,7 @@ function convertButton(
     text,
     url,
     openInNewTab: target === "_blank" || undefined,
-    backgroundColor:
-      parseColor(styles["background-color"]) ||
-      parseColor(styles.background) ||
-      "#4f46e5",
+    backgroundColor: buttonFill(styles["background-color"], styles.background),
     textColor: parseColor(styles.color) || "#ffffff",
     borderRadius: parsePxValue(styles["border-radius"]),
     fontSize,

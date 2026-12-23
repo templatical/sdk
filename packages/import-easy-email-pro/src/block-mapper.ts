@@ -470,6 +470,32 @@ function convertDivider(node: EasyEmailProNode, map: MapContext): Converted {
   const thickness = parsePx(readAttr(node, "border-width", map.resolve));
   const lineStyle = asLineStyle(readAttr(node, "border-style", map.resolve));
   const styles = leafStyles(node, map);
+  const rawStyle = readAttr(node, "border-style", map.resolve);
+  const undrawn =
+    color === "transparent" ||
+    thickness === 0 ||
+    rawStyle === "none" ||
+    rawStyle === "hidden";
+  if (undrawn) {
+    const { top, bottom } = styles.styles.padding;
+    const height =
+      Math.max(0, top) +
+      Math.max(0, bottom) +
+      (color === "transparent" && rawStyle !== "none" && rawStyle !== "hidden"
+        ? Math.max(0, thickness ?? 1)
+        : 0);
+    const entry = report(
+      "standard-divider",
+      height > 0 ? "spacer" : null,
+      height > 0 ? "converted" : "skipped",
+      height > 0
+        ? `Undrawn divider imported as a ${height}px spacer.`
+        : undefined,
+    );
+    return height > 0
+      ? finish(createSpacerBlock({ height }), node, entry)
+      : { blocks: [], entries: [entry] };
+  }
   const { left, right } = styles.styles.padding;
   const room =
     map.contentWidth === undefined
@@ -932,7 +958,7 @@ function readVisibility(node: EasyEmailProNode): BlockVisibility | undefined {
 
 function report(
   sourceTag: string,
-  templaticalBlockType: string,
+  templaticalBlockType: string | null,
   status: ConversionStatus,
   note?: string,
 ): ImportReportEntry {

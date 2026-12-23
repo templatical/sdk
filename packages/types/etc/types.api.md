@@ -418,7 +418,6 @@ export type BlockParent = null | {
 
 // @public (undocumented)
 export interface BlockStyles {
-    // (undocumented)
     backgroundColor?: string;
     // (undocumented)
     padding: SpacingValue;
@@ -443,7 +442,6 @@ export type BorderRadiusValue = number | CornerRadius;
 
 // @public
 export interface BorderSideValue {
-    // (undocumented)
     color: string;
     // (undocumented)
     style: BorderStyle;
@@ -487,7 +485,6 @@ export const BUTTON_LINE_HEIGHT = 1.2;
 // @public (undocumented)
 export interface ButtonBlock extends BaseBlock {
     align: "left" | "center" | "right";
-    // (undocumented)
     backgroundColor: string;
     border?: BorderValue;
     borderRadius: BorderRadiusValue;
@@ -503,7 +500,6 @@ export interface ButtonBlock extends BaseBlock {
     openInNewTab?: boolean;
     // (undocumented)
     text: string;
-    // (undocumented)
     textColor: string;
     // (undocumented)
     type: "button";
@@ -744,9 +740,7 @@ export function countdownAltText(block: CountdownBlock, locale: string | undefin
 
 // @public
 export interface CountdownBlock extends BaseBlock {
-    // (undocumented)
     backgroundColor: string;
-    // (undocumented)
     digitColor: string;
     // (undocumented)
     digitFontSize: number;
@@ -758,7 +752,6 @@ export interface CountdownBlock extends BaseBlock {
     fontFamily?: string;
     // (undocumented)
     hideOnExpiry: boolean;
-    // (undocumented)
     labelColor: string;
     // (undocumented)
     labelDays: string;
@@ -1107,7 +1100,6 @@ export const DIVIDER_BLOCK_DEFAULTS: BlockDefaultsFor<DividerBlock>;
 
 // @public (undocumented)
 export interface DividerBlock extends BaseBlock {
-    // (undocumented)
     color: string;
     // (undocumented)
     lineStyle: "solid" | "dashed" | "dotted";
@@ -1599,11 +1591,9 @@ export interface MenuBlock extends BaseBlock {
     fontSize: number;
     // (undocumented)
     items: MenuItemData[];
-    // (undocumented)
     linkColor?: string;
     // (undocumented)
     separator: string;
-    // (undocumented)
     separatorColor: string;
     // (undocumented)
     spacing: number;
@@ -1617,7 +1607,6 @@ export interface MenuBlock extends BaseBlock {
 export interface MenuItemData {
     // (undocumented)
     bold: boolean;
-    // (undocumented)
     color?: string;
     // (undocumented)
     id: string;
@@ -1995,7 +1984,6 @@ export interface SectionHero {
 
 // @public
 export interface SectionWrapper {
-    // (undocumented)
     backgroundColor?: string;
     backgroundImage?: BackgroundImage;
     borderRadius?: BorderRadiusValue;
@@ -2128,7 +2116,6 @@ export const TABLE_BLOCK_DEFAULTS: BlockDefaultsFor<TableBlock>;
 
 // @public (undocumented)
 export interface TableBlock extends BaseBlock {
-    // (undocumented)
     borderColor: string;
     // (undocumented)
     borderWidth: number;
@@ -2141,7 +2128,6 @@ export interface TableBlock extends BaseBlock {
     fontSize: number;
     // (undocumented)
     hasHeaderRow: boolean;
-    // (undocumented)
     headerBackgroundColor?: string;
     // (undocumented)
     rows: TableRowData[];
@@ -2228,7 +2214,6 @@ export type TemplateSchemaVersionErrorCode = "schema_version_unsupported" | "sch
 
 // @public (undocumented)
 export interface TemplateSettings {
-    // (undocumented)
     backgroundColor: string;
     direction?: ContentDirection;
     // (undocumented)

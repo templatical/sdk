@@ -28,6 +28,14 @@ The rules `lintStructure` ships. Each rule lives in `packages/quality/src/struct
 | `structure.hero-not-applied` | warning | — | A section has `hero` set but renders as a regular section: it has more than one column, no background image, or `height: "image"` without the image's size (a merge-tag URL, or an image added outside the editor). The message names which. Switch to one column, add the image, set a fixed height, or give the image its `naturalWidth` and `naturalHeight`. |
 | `structure.column-widths-ignored` | warning | — | A section's `columnWidths` is ignored and the layout's split renders. `count`: the list length differs from the column count. `value`: a share is not a finite number above 0. The message names which. Give one positive number per column, or remove the widths. |
 
+## Colours
+
+| Rule | Default severity | Auto-fix | What it checks |
+|---|---|---|---|
+| `structure.color-invalid` | warning | — | A colour field cannot be read as hex, RGB, or a CSS named colour. Merge-tag values are skipped. Replace it with a supported colour or remove the field. |
+| `structure.color-non-canonical` | info | yes | A readable colour uses a non-canonical spelling, such as `#abc` or `rgb(1, 2, 3)`. The fix writes lowercase `#rrggbb` or partial-alpha `rgba(r, g, b, a)`. |
+| `structure.color-alpha` | info | — | A colour has partial alpha. It renders consistently only where the email client supports alpha; choose a solid hex if consistent appearance is required. |
+
 ## Mobile overrides {#mobile-overrides}
 
 | Rule | Default severity | Auto-fix | What it checks |

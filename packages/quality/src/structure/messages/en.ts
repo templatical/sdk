@@ -1,6 +1,19 @@
 import type { PluralString } from "@templatical/types";
 
 const en = {
+  "structure.color-invalid": {
+    message: "Colour field {field} cannot be read.",
+    suggestion: "Use a hex, RGB, or CSS named colour, or remove the field.",
+  },
+  "structure.color-non-canonical": {
+    message: "Colour field {field} is not in canonical form.",
+    suggestion: "Apply the fix to store the canonical colour.",
+  },
+  "structure.color-alpha": {
+    message:
+      "Colour field {field} has partial alpha. It renders consistently only where the email client supports alpha.",
+    suggestion: "Choose a solid hex colour for consistent rendering.",
+  },
   "structure.duplicate-block-id": {
     message: {
       one: "Block id appears {count} time in the tree.",

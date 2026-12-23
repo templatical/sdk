@@ -38,6 +38,7 @@ interface LintPatch {
 }
 
 interface LintPatchContext {
+  getBlock: (blockId: string) => Block | undefined;
   updateBlock: (blockId: string, patch: Partial<Block>) => void;
   updateSettings: (patch: Partial<TemplateSettings>) => void;
   removeBlock: (blockId: string) => void;
@@ -46,19 +47,65 @@ interface LintPatchContext {
 
 In the editor, `apply` runs through the existing `editor.updateBlock` / `editor.updateSettings` / `editor.removeBlock` path — which is wrapped by the history interceptor — so each fix lands as its own undo entry. Users can press Cmd/Ctrl+Z to revert a fix without losing surrounding work.
 
-Headless callers can construct their own `LintPatchContext` and apply patches programmatically:
+Headless callers can construct their own `LintPatchContext` and apply patches programmatically. `getBlock` returns the block as the linted language shows it now. The example lints and writes the default language. Its writer assigns into the stored blocks, which hold the default language, so don't reuse it for another language. To fix a non-default language, lint with `contentLocale`, then apply each fix through `useEditor` from `@templatical/core` after `editor.setActiveLocale(contentLocale)`. Pass `editor.updateBlock` and `editor.updateSettings` as the writers, which write that language's layer. `editor.removeBlock` removes the block from every language, so pass a `removeBlock` that does nothing there and apply removal fixes from a default-language lint, as the editor does. Have `getBlock` read `resolveLocale(editor.content.value, contentLocale)`. A fix replaces whole fields, so a lookup and a writer in different languages copy one language's text over the other's:
 
 ```ts
-import { lintTemplate } from "@templatical/quality";
+import {
+  lintTemplate,
+  walkBlocks,
+  type LintIssue,
+} from "@templatical/quality";
+import type { Block, TemplateContent } from "@templatical/types";
 
-const fixable = lintTemplate(content).filter((i) => i.fix);
-
-for (const issue of fixable) {
-  issue.fix!.apply({
-    updateBlock: (id, patch) => mutateBlock(content, id, patch),
-    updateSettings: (patch) => Object.assign(content.settings, patch),
-    removeBlock: (id) => removeBlockFromTree(content, id),
+function findBlock(content: TemplateContent, id: string): Block | undefined {
+  let found: Block | undefined;
+  walkBlocks(content, (block) => {
+    if (block.id === id) found = block;
   });
+  return found;
+}
+
+// Sections hold columns (Block[][]); wrappers hold blocks (Block[]).
+function removeFrom(list: Block[], id: string): boolean {
+  const index = list.findIndex((block) => block.id === id);
+  if (index >= 0) {
+    list.splice(index, 1);
+    return true;
+  }
+  return list.some((block) => {
+    const children = (block as { children?: unknown }).children;
+    if (!Array.isArray(children)) return false;
+    return Array.isArray(children[0])
+      ? (children as Block[][]).some((column) => removeFrom(column, id))
+      : removeFrom(children as Block[], id);
+  });
+}
+
+// A fix writes from the content it was linted against, so two fixes from one
+// result can undo each other. Lint again after every fix, as the editor does,
+// and try each fix once so one that doesn't clear its issue can't loop.
+export function applyFixes(content: TemplateContent): void {
+  const tried = new Set<string>();
+  const key = (issue: LintIssue) =>
+    JSON.stringify([issue.ruleId, issue.blockId, issue.fix?.fieldPath]);
+  for (;;) {
+    const issue = lintTemplate(content).find(
+      (candidate) => candidate.fix && !tried.has(key(candidate)),
+    );
+    if (!issue) return;
+    tried.add(key(issue));
+    issue.fix!.apply({
+      getBlock: (id) => findBlock(content, id),
+      updateBlock: (id, patch) => {
+        const block = findBlock(content, id);
+        if (block) Object.assign(block, patch);
+      },
+      updateSettings: (patch) => Object.assign(content.settings, patch),
+      removeBlock: (id) => {
+        removeFrom(content.blocks, id);
+      },
+    });
+  }
 }
 ```
 

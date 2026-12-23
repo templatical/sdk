@@ -35,7 +35,10 @@ describe("richTextFragments", () => {
     } as unknown as Block;
     expect(richTextFragments(malformed)).toEqual([]);
     expect(
-      richTextFragments({ ...tableWith([]).block, rows: "x" } as unknown as Block),
+      richTextFragments({
+        ...tableWith([]).block,
+        rows: "x",
+      } as unknown as Block),
     ).toEqual([]);
   });
 
@@ -100,8 +103,7 @@ describe("accessibility link rules in table cells", () => {
 
   it("does not flag a descriptive link in a cell", () => {
     const found = ids(
-      tableWith([['<a href="https://example.com">Spring pricing</a>']])
-        .content,
+      tableWith([['<a href="https://example.com">Spring pricing</a>']]).content,
     );
     expect(found).not.toContain("a11y.link-vague-text");
     expect(found).not.toContain("a11y.link-empty");
@@ -126,6 +128,7 @@ describe("accessibility link rules in table cells", () => {
       updateBlock: (_id, patch) => {
         patched = patch as { rows: unknown[] };
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
     expect(patched!.rows).toEqual([
@@ -159,6 +162,7 @@ describe("accessibility link rules in table cells", () => {
       updateBlock: (id, patch) => {
         if (id === block.id) patched = patch;
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
 

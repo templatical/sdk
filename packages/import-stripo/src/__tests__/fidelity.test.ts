@@ -55,6 +55,107 @@ function line(width: string, border = "1px solid #cccccc", align = ""): string {
 </table>`;
 }
 
+it("keeps alpha rounded to zero transparent on a button and divider", () => {
+  const fill = "rgba(255,0,0,0.0004)";
+  const html = compiled(
+    contentBody(
+      `<tr><td><a class="es-button" href="https://example.test" style="background-color:${fill}">Go</a>${line("100%", `1px solid ${fill}`)}</td></tr>`,
+    ),
+  );
+  const { content } = convertStripoTemplate(html);
+  const button = flat(content.blocks).find((block) => block.type === "button");
+  expect(button?.type).toBe("button");
+  if (button?.type === "button")
+    expect(button.backgroundColor).toBe("transparent");
+  expect(dividers(content.blocks)).toHaveLength(0);
+});
+
+it("keeps transparent border width as spacer height", () => {
+  const { content, report } = convertStripoTemplate(
+    compiled(
+      contentBody(`<tr><td>${line("100%", "3px solid transparent")}</td></tr>`),
+    ),
+  );
+  const spacer = flat(content.blocks).find((block) => block.type === "spacer");
+  expect(spacer?.type).toBe("spacer");
+  if (spacer?.type === "spacer") expect(spacer.height).toBe(3);
+  expect(
+    report.entries.find((entry) => entry.templaticalBlockType === "spacer")
+      ?.status,
+  ).toBe("converted");
+});
+
+it("keeps a spacer cell's padding with an undrawn border", () => {
+  const { content } = convertStripoTemplate(
+    compiled(
+      contentBody(
+        `<tr><td><table><tr><td style="padding:2px 0 4px">${line("100%", "3px solid transparent")}</td></tr></table></td></tr>`,
+      ),
+    ),
+  );
+  const spacer = flat(content.blocks).find((block) => block.type === "spacer");
+  expect(spacer?.type).toBe("spacer");
+  if (spacer?.type === "spacer") expect(spacer.height).toBe(9);
+});
+
+it("shows a painted parent through a transparent anchor fill", () => {
+  for (const [outer, expected] of [
+    ["background-color:#ff0000", "#ff0000"],
+    ["", "transparent"],
+  ]) {
+    const { content } = convertStripoTemplate(
+      compiled(
+        contentBody(
+          `<tr><td><span style="${outer}"><a class="es-button" style="background-color:transparent">Go</a></span></td></tr>`,
+        ),
+      ),
+    );
+    const button = flat(content.blocks).find(
+      (block) => block.type === "button",
+    );
+    expect(button?.type).toBe("button");
+    if (button?.type === "button")
+      expect(button.backgroundColor).toBe(expected);
+  }
+  const { content } = convertStripoTemplate(
+    compiled(
+      contentBody(
+        '<tr><td><span style="background-color:#0000ff"><a class="es-button" style="background-color:#ff0000">Go</a></span></td></tr>',
+      ),
+    ),
+  );
+  const button = flat(content.blocks).find((block) => block.type === "button");
+  expect(button?.type).toBe("button");
+  if (button?.type === "button") expect(button.backgroundColor).toBe("#ff0000");
+});
+
+it("keeps a transparent button fill from shorthand or the parent cell", () => {
+  for (const fill of ["rgba(255,0,0,0.0004)", "rgba(0,0,0,0)"]) {
+    for (const [anchorStyle, cellStyle] of [
+      [`background:${fill}`, ""],
+      ["", `background-color:${fill}`],
+      ["", `background:${fill}`],
+    ]) {
+      const { content, report } = convertStripoTemplate(
+        compiled(
+          contentBody(
+            `<tr><td style="${cellStyle}"><a class="es-button" href="https://example.test" style="${anchorStyle}">Go</a></td></tr>`,
+          ),
+        ),
+      );
+      const button = flat(content.blocks).find(
+        (block) => block.type === "button",
+      );
+      if (button?.type !== "button") throw new Error("expected button");
+      expect(button.backgroundColor).toBe("transparent");
+      expect(
+        report.entries.find((entry) => entry.templaticalBlockType === "button")
+          ?.note,
+      ).toBeUndefined();
+    }
+  }
+});
+
 const ZERO: SpacingValue = { top: 0, right: 0, bottom: 0, left: 0 };
 
 describe("compiled structure rows", () => {
@@ -1129,6 +1230,42 @@ ${structure}
       width: "full",
       styles: { padding: { top: 10, right: 0, bottom: 10, left: 0 } },
     });
+  });
+
+  it("adds wrapper padding to an undrawn spacer border without counting inner padding", () => {
+    const html = editorDoc(
+      `<td class="esd-structure"><table><tr><td class="esd-container-frame"><table><tr>
+<td class="esd-block-spacer" style="padding:2px 0 4px">
+<table class="es-spacer" width="100%"><tr><td style="border-bottom:3px solid transparent"></td></tr></table>
+</td>
+</tr></table></td></tr></table></td>`,
+    );
+    const { content, report } = convertStripoTemplate(html);
+    const spacer = flat(content.blocks).find(
+      (block) => block.type === "spacer",
+    );
+    expect(spacer?.type).toBe("spacer");
+    if (spacer?.type === "spacer") expect(spacer.height).toBe(9);
+    expect(
+      report.entries.find((entry) => entry.templaticalBlockType === "spacer")
+        ?.status,
+    ).toBe("converted");
+  });
+
+  it("counts inner spacer padding once when the wrapper has none", () => {
+    const html = editorDoc(
+      `<td class="esd-structure"><table><tr><td class="esd-container-frame"><table><tr>
+<td class="esd-block-spacer">
+<table class="es-spacer" width="100%" style="padding:2px 0 4px"><tr><td style="border-bottom:3px solid transparent"></td></tr></table>
+</td>
+</tr></table></td></tr></table></td>`,
+    );
+    const { content } = convertStripoTemplate(html);
+    const spacer = flat(content.blocks).find(
+      (block) => block.type === "spacer",
+    );
+    expect(spacer?.type).toBe("spacer");
+    if (spacer?.type === "spacer") expect(spacer.height).toBe(9);
   });
 
   it("reads padding and centre placement from a nested spacer table", () => {

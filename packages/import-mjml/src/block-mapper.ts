@@ -16,6 +16,7 @@ import {
   parseAlignment,
   parseBorderStyle,
   parseColor,
+  isTransparentColor,
   parsePaddingShorthand,
   parsePxValue,
 } from "./attribute-parser";
@@ -267,7 +268,9 @@ function convertButton(
     };
   }
 
-  const backgroundColor = parseColor(attrs["background-color"]);
+  const backgroundColor = isTransparentColor(attrs["background-color"])
+    ? "transparent"
+    : parseColor(attrs["background-color"]);
   const textColor = parseColor(attrs.color);
   const parsedFontSize = parsePxValue(attrs["font-size"]);
   // The defaults type marks every field optional. `fontSize` is 15, and
@@ -363,9 +366,46 @@ function convertCarousel(
  * note.
  */
 function convertDivider(attrs: Attrs, ctx: ConvertContext): Converted {
+  const transparent = isTransparentColor(attrs["border-color"]);
   const color = parseColor(attrs["border-color"]);
   const thickness = parsePxValue(attrs["border-width"]);
   const base = baseFields(attrs);
+  const borderStyle = attrs["border-style"]?.trim().toLowerCase();
+  if (
+    transparent ||
+    (attrs["border-width"] !== undefined && thickness === 0) ||
+    borderStyle === "none" ||
+    borderStyle === "hidden"
+  ) {
+    const { top, bottom } = base.styles.padding;
+    const height =
+      Math.max(0, top) +
+      Math.max(0, bottom) +
+      (transparent && borderStyle !== "none" && borderStyle !== "hidden"
+        ? Math.max(0, attrs["border-width"] === undefined ? 1 : thickness)
+        : 0);
+    return {
+      block:
+        height > 0
+          ? createSpacerBlock({
+              height,
+              ...base,
+              styles: {
+                ...base.styles,
+                padding: { top: 0, right: 0, bottom: 0, left: 0 },
+              },
+            })
+          : null,
+      entry: {
+        sourceTag: "mj-divider",
+        templaticalBlockType: height > 0 ? "spacer" : null,
+        status: height > 0 ? "converted" : "skipped",
+        ...(height > 0
+          ? { note: `Undrawn divider imported as a ${height}px spacer.` }
+          : {}),
+      },
+    };
+  }
   const { left, right } = base.styles.padding;
 
   const notes: string[] = [];

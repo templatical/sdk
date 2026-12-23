@@ -1,3 +1,4 @@
+import { parseColor as parseSharedColor } from "@templatical/types/internal";
 import type {
   BackgroundImage,
   BackgroundPositionX,
@@ -30,11 +31,17 @@ export function parsePercent(value: unknown): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
-/** Return the colour string as-is when set. No named-colour expansion. */
+/** Return canonical colours, preserving a stated zero-alpha colour as transparent. */
 export function parseColor(value: unknown): string | undefined {
-  if (isUnset(value)) return undefined;
-  if (typeof value !== "string") return undefined;
-  return value;
+  if (isUnset(value) || typeof value !== "string") return undefined;
+  const parsed = parseSharedColor(value);
+  return parsed.kind === "color"
+    ? parsed.value
+    : parsed.kind === "transparent"
+      ? "transparent"
+      : parsed.kind === "invalid"
+        ? value
+        : undefined;
 }
 
 /** Read CSS padding shorthand and side overrides via a callback (typically wrapping `readAttr`). */

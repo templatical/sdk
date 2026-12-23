@@ -1,6 +1,20 @@
 import type en from "./en";
 
 const pl: typeof en = {
+  "structure.color-invalid": {
+    message: "Nie można odczytać pola koloru {field}.",
+    suggestion:
+      "Użyj koloru szesnastkowego, RGB lub nazwanego koloru CSS albo usuń pole.",
+  },
+  "structure.color-non-canonical": {
+    message: "Pole koloru {field} nie ma postaci kanonicznej.",
+    suggestion: "Zastosuj poprawkę, aby zapisać kolor w postaci kanonicznej.",
+  },
+  "structure.color-alpha": {
+    message:
+      "Pole koloru {field} ma częściową przezroczystość. Wyświetla się spójnie tylko tam, gdzie klient poczty obsługuje kanał alfa.",
+    suggestion: "Wybierz pełny kolor szesnastkowy dla spójnego wyglądu.",
+  },
   "structure.duplicate-block-id": {
     message: {
       one: "Identyfikator bloku występuje w drzewie {count} raz.",

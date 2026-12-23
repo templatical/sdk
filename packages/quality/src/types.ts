@@ -32,6 +32,13 @@ export interface ClientSupport {
 }
 
 export interface LintPatchContext {
+  /**
+   * The block with this id as the linted language shows it now
+   * (`resolveLocale(content, contentLocale)` for a non-default language).
+   * A fix replaces whole fields from it, so the default-language block would
+   * write that language's text over a translation.
+   */
+  getBlock: (blockId: string) => Block | undefined;
   updateBlock: (blockId: string, patch: Partial<Block>) => void;
   updateSettings: (patch: Partial<TemplateSettings>) => void;
   removeBlock: (blockId: string) => void;
@@ -39,6 +46,8 @@ export interface LintPatchContext {
 
 export interface LintPatch {
   description: string;
+  /** Field path for distinguishing fixes from the same rule on one block. */
+  fieldPath?: string;
   /** Removal fixes change the shared tree and are omitted in language views. */
   removesBlock?: boolean;
   apply: (ctx: LintPatchContext) => void;

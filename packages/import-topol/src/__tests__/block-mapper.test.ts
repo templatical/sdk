@@ -489,6 +489,55 @@ describe("mj-text", () => {
 });
 
 describe("mj-button", () => {
+  it("keeps alpha rounded to zero transparent on a button and divider", () => {
+    const fill = "rgba(255,0,0,0.0004)";
+    const button = convertLeaf(
+      node("mj-button", { "background-color": fill }, "Go"),
+      ctx(),
+    )!;
+    const divider = convertLeaf(
+      node(
+        "mj-divider",
+        {
+          "border-color": fill,
+          "border-width": "3px",
+          "padding-top": "2px",
+          "padding-bottom": "4px",
+          "container-background-color": "#123456",
+        },
+        "",
+      ),
+      ctx(),
+    )!;
+    expect((button.block as ButtonBlock).backgroundColor).toBe("transparent");
+    expect(divider.block?.type).toBe("spacer");
+    expect((divider.block as SpacerBlock).height).toBe(9);
+    expect(divider.entry.status).toBe("converted");
+    expect(divider.entry.note).toContain("9px");
+    expect(divider.block?.styles.backgroundColor).toBe("#123456");
+    expect(divider.block?.styles.padding).toEqual({
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    });
+    const empty = convertLeaf(
+      node("mj-divider", {
+        "border-color": fill,
+        "border-width": "0px",
+        padding: "0",
+      }),
+      ctx(),
+    )!;
+    expect(empty.block).toBeNull();
+    expect(empty.entry.status).toBe("skipped");
+    const opaqueZero = convertLeaf(
+      node("mj-divider", { "border-color": "#ff0000", "border-width": "0px" }),
+      ctx(),
+    )!;
+    expect(opaqueZero.block).toBeNull();
+    expect(opaqueZero.entry.status).toBe("skipped");
+  });
   it("keeps a fully transparent fill transparent and a partial alpha intact", () => {
     const transparent = convertLeaf(
       node("mj-button", { "background-color": "rgba(0,0,0,0)" }, "Go"),
@@ -519,7 +568,7 @@ describe("mj-button", () => {
       ctx(),
     )!;
     expect((partial.block as ButtonBlock).backgroundColor).toBe(
-      "rgba(255,0,0,0.5)",
+      "rgba(255, 0, 0, 0.5)",
     );
     expect(partial.entry.status).toBe("converted");
 

@@ -2670,6 +2670,12 @@ bun add @templatical/types
 
 :::
 
+## Colours
+
+Colour fields use `string`. Store opaque colours as lowercase six-digit hex (`#rrggbb`), and partial alpha as `rgba(r, g, b, a)` with integer channels and at most three alpha decimals. Use `"transparent"` to override an inherited colour with transparency. An unset optional colour is omitted; an unset required colour is stored as `""`. An older stored `""` also reads as unset. The editor core normalizes known colour fields on `updateBlock` and `updateSettings`. Other CSS colour syntax, such as `hsl()` and `currentColor`, is not normalized and may not be understood by lint rules. A value the parser cannot read is rendered as written.
+
+`@templatical/types/internal` exports `parseColor(input)` for the SDK's own packages. It returns `{ kind: "color", value }`, `{ kind: "transparent" }`, `{ kind: "unset" }`, or `{ kind: "invalid", value }`. It reads hex, CSS `rgb()`/`rgba()` and named colours. Use `npx -y @templatical/template-tools validate <file>` to check a stored template and `lintStructure` to find unreadable or non-canonical colour values.
+
 ## Template Structure
 
 ### TemplateContent
@@ -15249,7 +15255,7 @@ Global template settings are converted where possible:
 - **Row border** -- `content.style` `border-top`, `border-right`, `border-bottom` and `border-left` map onto the section border with the same rules as a column border. On a single-column row the column border wins when both paint and they differ, with one warning: `Row border was dropped; the column border is kept on the section.` In a multi-column row, drawn row-border sides merge with promoted column sides when they do not overlap, without a warning. If they overlap, the row border stays and the column borders are dropped with the column-box warning.
 - **Background images** -- A row's `content.style` `background-image` becomes its section's `backgroundImage`, with `background-size`, `background-position` and `background-repeat` (CSS's initial values where unset), and wraps a single-column row in a section as a color does. The `container.style` band's image becomes `wrapper.backgroundImage` with `wrapper.fullWidth: true`, including behind a painted content area. A content image stays on the section. A size that fills a side (`100%`, or a px width at least the email's) becomes `cover` and any other length or percentage `auto`; a percentage position snaps to the nearest of left, center and right (top, center and bottom); `repeat-x` and `repeat-y` become `repeat`. `report.warnings` names every value with no exact keyword.
 - **Text color** -- `page.body.content.style.color` maps to `settings.textColor`, `#1a1a1a` when it is unset. Text, paragraph, list, heading, menu and table modules with no color of their own follow it.
-- **Colours** -- hex and `rgb()` import as 6-digit hex. An `rgb()` or `rgba()` with an alpha between 0 and 1 is kept as `rgba(r, g, b, a)`, with the alpha as a number (`50%` becomes `0.5`), so two spellings of one colour match. An alpha of 0 is unset, like `transparent`, so the module's default applies, except a button fill, which imports as `transparent`. A text or label colour with an alpha of 0 makes the item `approximated`, since its text now shows. Other notations, such as `hsl()` or a colour name, are kept as written.
+- **Colours** -- hex and `rgb()` import as 6-digit hex. A partial alpha is rounded to three decimals; when the rounded value stays between 0 and 1, it is stored as `rgba(r, g, b, a)`. `50%` becomes `0.5`, so two spellings of one colour match. An alpha of 0 is unset, like `transparent`, so the module's default applies, except a button fill, which imports as `transparent`. A text or label colour with an alpha of 0 makes the item `approximated`, since its text now shows. Recognised CSS colour names are stored as lowercase 6-digit hex (`#rrggbb`); `hsl()` is not read. Other unreadable notations are kept as written.
 - **Links** -- `page.body.content.computedStyle.linkColor` maps to `settings.linkColor`. `settings.linkUnderline` is `true`: Beefree sets underlines per link, in each link's markup.
 - **Font family** -- The default font family carries over to `settings.fontFamily`. The whole stack carries over, so its fallbacks survive; a stack that is exactly a built-in font's own (`Arial, sans-serif`) is stored as the bare name. A module whose `font-family` is `inherit`, `initial`, `unset` or `revert` sets no font of its own and takes `settings.fontFamily`. A heading keeps that family, plus its color and alignment (from the heading style, then the heading tag, then the module). The title block has no font size, weight, line height or letter spacing fields, so a heading's `font-size`, `font-weight`, `line-height` and `letter-spacing` are written on the text and override the level's size, the bold weight and the 1.3 line-height. The level is the nearest of h1–h4 (36, 28, 22 and 18px) to that font size — the module style, or the font-size on the heading tag when the style omits it — and a tie stays on the source level, so the line box follows the size. A chosen size more than 1px away is reported approximated (`h4 chosen for 16px (source h1); line box differs`). A percentage line-height becomes a unitless ratio. `letter-spacing` of `0` or `normal` is omitted. A `font-size` on the heading tag is kept when the style omits it.
 - **Merge tags** -- HTML character references inside <code v-pre>{{ }}</code>, `{% %}` and `{# #}` are decoded on every copied string: rich text, headings, button labels, links and image addresses, alt text, HTML and the preheader. `&#39;` becomes `'`, `&quot;` a quote, `&gt;` `>`, `&amp;` `&`, and `&nbsp;` a plain space (Twig does not read a non-breaking space as whitespace). A double quote inside a token in an HTML attribute stays encoded as `&quot;`. The same references outside a token stay encoded in rich text, except a doubled `&amp;nbsp;` (and `&amp;#160;` / `&amp;#xa0;`), which is written back as the single reference. A button label is plain text, so references there are decoded as well: the renderer escapes the label, and an encoded `&nbsp;` would show as the letters `&amp;nbsp;`. A table cell is inline HTML and keeps its references, as rich text does. A token with no closer is left as written. A `<code data-bee-type="mergetag">` wrapper around a merge tag in text, a heading, a list or a button label is removed and the token inside is kept; a `<code data-bee-type="speciallink">` link chip is removed and its inner HTML, link included, is kept as written, as Beefree's own export does; any other `<code>` stays. A chip that holds only whitespace keeps each non-breaking space (U+00A0, or a reference that decodes to it: `&nbsp;`, `&#160;`, `&#xa0;`, any case) as `&nbsp;`, and writes each run of other whitespace as one plain space, in source order. A chip of plain whitespace only becomes one plain space. The chip sits outside any <code v-pre>{{ }}</code> or `{% %}` token. A chip that holds one token keeps a leading non-breaking space and a space after the token. Its plain leading space separates the token from the text before it, so it is kept, unless that text already ends in whitespace (a space, U+00A0, or `&nbsp;`, `&#160;` or `&#xa0;` in any case, including Beefree's doubled `&amp;nbsp;`) or the chip starts a block: no visible text comes between it and the start of the string, a `<br>`, or the opening or closing tag of a block element such as `<p>`, `<div>`, `<li>` or `<td>`. Inline tags such as `<span>` or `<strong>` and HTML comments between the text and the chip don't count, an image before the chip counts as text, a `<` that opens no tag is text, and in two chips in a row the second keeps the space after the first chip's token. A `<code>` without `data-bee-type` that only highlights one token always drops its plain leading space, as Beefree's own export does; it keeps a leading non-breaking space and the space after the token, and the `<code>` stays.
@@ -15446,7 +15452,7 @@ There is no round-trip oracle. Templatical does not render Chamaileon JSON, and 
 | Colours | — | A fully transparent `rgba()` is unset; a partly transparent one keeps its `rgba()` string, as the editor does. |
 | `image` | `ImageBlock` | `src` from `attrs` then `style`; `altText` → `alt`. A px `style.width` becomes `"full"` once it reaches the column less the image's side padding. |
 | `dynamic-image` | `ImageBlock` | `approximated`; the note names the source type. |
-| `divider` | `DividerBlock` | 2.0 `attrs.lineStyle` and 4.1 `style.width` / `type` / `color` (line thickness, not block width). |
+| `divider` | `DividerBlock`, `SpacerBlock`, or no block | 2.0 `attrs.lineStyle` and 4.1 `style.width` / `type` / `color` (line thickness, not block width). An undrawn line becomes a spacer whose height is vertical padding plus transparent border width, `converted` with a height note; at 0px it is `skipped`. |
 | `social` | `SocialIconsBlock` | `elements[]` is the source of truth. Unknown platform names become `website`. Icon size snaps to 24 / 32 / 48 px. |
 | `video` | `VideoBlock` | `link` → `url`; `src` → `thumbnailUrl`. A missing thumbnail stays the factory empty string. |
 | `code` | `HtmlBlock` | From `attrs.html` / `attrs.code` / `attrs.content` (first set). |
@@ -15683,7 +15689,7 @@ There is no round-trip oracle. Templatical does not render Easy Email Pro JSON, 
 | `standard-h1`–`h4` | `TitleBlock` | `level` 1–4 from the type. |
 | `standard-button` | `ButtonBlock` | Label from children, not `data.content`. `href` → `url`. `width`: missing → the button fits its label; `100%` → `"full"`; a percentage above 0 and below `100%` → that percentage to two decimals (`"40%"`), a share of the column less the button's padding, so the button shrinks with its column on a phone; above `100%` → `"full"`, `approximated`; `0%` or below → fits its label, `approximated`; px stays px. `font-size` becomes `fontSize` when it is a px length or a bare number, rounded to whole pixels; any other value, or one that rounds to 0 or below, imports at the factory 15px, `approximated`. `line-height` becomes `lineHeight`, a multiple of the label size: `150%` is `1.5`, a number or `em` length is itself, and a px length is over the button's font size (`font-size: 18px` with `line-height: 27px` is `1.5`); a percentage or `em` beside a `font-size` it can't read keeps its ratio to that 15px label; `120%`, `normal` and a missing value stay unset, and a value it can't read imports at 1.2, `approximated`. Unset fill plus `border-enabled` is outlined — fill becomes `#ffffff` (not the factory `#333333`), `approximated`. |
 | `standard-image` | `ImageBlock` | `src`, `alt`; `href` → `linkUrl`. `width`: missing or `100%` → `"full"`; px stays px, and becomes `"full"` once it fills the column's content width less the image's padding; a percentage under `100%` becomes px of that room, `approximated`. |
-| `standard-divider` | `DividerBlock` | `border-color` / `border-width` / `border-style`. `width`: missing or `100%` → `"full"`; another percentage stays a percentage, clamped to 0–100; px stays px, and becomes `"full"` once it fills the column's content width less the divider's padding. |
+| `standard-divider` | `DividerBlock`, `SpacerBlock`, or no block | `border-color` / `border-width` / `border-style`. `width`: missing or `100%` → `"full"`; another percentage stays a percentage, clamped to 0–100; px stays px, and becomes `"full"` once it fills the column's content width less the divider's padding. An undrawn line becomes a spacer whose height is vertical padding plus transparent border width, `converted` with a height note; at 0px it is `skipped`. |
 | `standard-spacer` | `SpacerBlock` | Height from `height` px. |
 | `standard-navbar` + `standard-navbar-link` | `MenuBlock` | Link text from children; `href` → `url`; `target === "_blank"` → `openInNewTab`. |
 | `standard-social` + `standard-social-element` | `SocialIconsBlock` | Platform inferred from the `href` hostname, matched on whole domain labels (`notfacebook.example` is not Facebook), then the `src` path. An unrecognised icon with an image becomes a custom icon (its own image, link and alt) in the same social block. A recognised platform with a custom `src` stays that platform, and the entry is `approximated`. Without an image, an unrecognised icon becomes a `website` icon and is reported approximated. |
@@ -16019,7 +16025,7 @@ A spacer renders at its height, so a spacer at a cell's edge takes that side's p
 
 For best fidelity, inline your styles before importing. Most production marketing emails are already inlined by their sending pipeline.
 
-Colours: hex, `rgb()` and named colours import as 6-digit hex. An `rgb()` or `rgba()` with an alpha between 0 and 1 is kept as `rgba(r, g, b, a)`, with the alpha as a number (`50%` becomes `0.5`), so two spellings of one colour match. An alpha of 0 is unset, like `transparent`, so the block's default applies. `hsl()` and `hsla()` are not read and are unset.
+Colours: hex, `rgb()` and named colours import as 6-digit hex. A partial alpha is rounded to three decimals; when the rounded value stays between 0 and 1, it is stored as `rgba(r, g, b, a)`. `50%` becomes `0.5`, so two spellings of one colour match. An alpha of 0 is unset, like `transparent`, except on a button fill: it is stored as `"transparent"` and overrides the block default. `hsl()` and `hsla()` are not read and are unset.
 
 ## Template Settings
 
@@ -16242,7 +16248,7 @@ Run a diff between the original and Templatical-generated MJML to spot structura
 | `mj-text` | `TitleBlock` / `TableBlock` / `MenuBlock` / `ParagraphBlock` | Resolved structurally: a single heading root becomes `TitleBlock`, a single `<table>` becomes `TableBlock`, span-separated top-level anchors with no paragraph wrapper and no non-whitespace text-node siblings become `MenuBlock`, a sentence of copy plus a trailing `<a>` becomes `ParagraphBlock`, anything else becomes `ParagraphBlock`. A heading or `<table>` beside other content (`<h2>Offer</h2>Ends Friday`) splits into separate blocks in source order, a `TitleBlock` or `TableBlock` and a `ParagraphBlock`, since a paragraph can't hold a heading or table. A paragraph's `align`, `color` and `font-size` go into its markup: `text-align` on each `<p>`, color and size on one `<span>` inside it (`ParagraphBlock` has no field for them). Alignment to the start edge (`left`, or `right` in an RTL template) and a 14px size are left out. |
 | `mj-image` | `ImageBlock` | `src`, `alt`, `href`, `width` (see [Image width](#image-width)), padding, `border-radius`, `border` (see [Borders and corners](#borders-and-corners)). `fluid-on-mobile` holds on an image that fills its column; on a narrower one it is `approximated`, since the image [keeps its width on phones](/guide/images#width-on-phones). |
 | `mj-button` | `ButtonBlock` | `href`, `background-color`, `color`, `font-size`, `font-family`, padding, `width` (see [Button width](#button-width)), `line-height` (see [Button line height](#button-line-height)), `border-radius`, `border` (see [Borders and corners](#borders-and-corners)). A button whose label is only markup, such as an image, becomes an `HtmlBlock` holding the linked markup, `approximated`. |
-| `mj-divider` | `DividerBlock` | `border-color`, `border-width`, `width` (see [Divider width](#divider-width)), padding. |
+| `mj-divider` | `DividerBlock`, `SpacerBlock`, or no block | `border-color`, `border-width`, `width` (see [Divider width](#divider-width)), padding. An undrawn line becomes a spacer whose height is vertical padding plus transparent border width, `converted` with a height note; at 0px it is `skipped`. |
 | `mj-spacer` | `SpacerBlock` | `height`. |
 | `mj-social` (with `mj-social-element`) | `SocialIconsBlock` | Each `mj-social-element` → a `SocialIcon` entry. Platform comes from `name`, the `src` filename (pack suffixes such as `-round-outlined` stripped), or, only when there is no `src`, `alt`. An unrecognised icon with an image, including one whose `alt` names a network, becomes a custom icon (its own image, link and alt) in the same social block. A custom icon Templatical rendered carries `css-class="tpl-social-custom"` and stays custom even when its file is named after a network. Without an image it becomes a `website` icon and is reported approximated. |
 | `mj-navbar` (with `mj-navbar-link`) | `MenuBlock` | Each link → `MenuItemData`. The navbar's `base-url` is prefixed to each `href` as MJML does; a link with no `href` stays without one. |
@@ -16535,7 +16541,7 @@ An image behind several sections, such as a body image or a stripe image across 
 - **Block IDs** — every imported block gets a freshly generated ID.
 - **AMP / timers / modules** — no Templatical equivalent; inner markup lands as `html` or is skipped with a warning.
 - **Plugin CSS** — pass `options.css` with plugin storage. Rules that live only in that stylesheet are applied to the converted blocks. Compiled exports already inline them.
-- **Colours** — hex (with or without `#`) and `rgb()` import as 6-digit hex. An `rgb()` or `rgba()` with an alpha between 0 and 1 is kept as `rgba(r, g, b, a)`, with the alpha as a number (`50%` becomes `0.5`), so two spellings of one colour match. An alpha of 0 is unset, like `transparent`. A fill, border or button colour written as `hsl()`, `hsla()` or a colour name is not read.
+- **Colours** — hex (with or without `#`) and `rgb()` import as 6-digit hex. A partial alpha is rounded to three decimals; when the rounded value stays between 0 and 1, it is stored as `rgba(r, g, b, a)`. `50%` becomes `0.5`, so two spellings of one colour match. An alpha of 0 is unset, like `transparent`, except on a button fill: it is stored as `"transparent"` and overrides the block default. Recognised CSS colour names are stored as lowercase 6-digit hex (`#rrggbb`); `hsl()` is not read. `hsla()` is also not read.
 
 ## Things that don't map automatically
 
@@ -16714,7 +16720,7 @@ A visual comparison catches what the report can't. Several of the losses below a
 | `mj-button` | `ButtonBlock` | `href`, `background-color`, `color`, font, and `padding` as the block's outer spacing — its `margin` does not survive. `line-height` (the node's, else the `mj-button` or `button:` default) becomes `lineHeight`, a multiple of the label size: `150%` is `1.5`, a number or `em` length is itself, and a px length is over the button's `font-size`. `font-size` is a px length or a bare number, rounded to whole pixels; an unset one leaves the factory 15px, and any other value, or one that rounds to 0 or below, imports at 15px, `approximated`. `120%` (MJML's default), `normal` and a missing value stay unset. A value it can't read imports at 1.2, `approximated`. |
 | `mj-image` | `ImageBlock` | `src`, `alt`, `href`, `width`, padding. `width` is `"full"` at `widthPercent` 100, when missing, or once it reaches the column less the image's side padding. |
 | `mj-gif` | `ImageBlock` | Same fields as `mj-image` — Templatical has no dedicated GIF block. |
-| `mj-divider` | `DividerBlock` | `border-color`, `border-width`, `border-style`, padding. |
+| `mj-divider` | `DividerBlock`, `SpacerBlock`, or no block | `border-color`, `border-width`, `border-style`, padding. An undrawn line becomes a spacer whose height is vertical padding plus transparent border width, `converted` with a height note; at 0px it is `skipped`. |
 | `mj-spacer` | `SpacerBlock` | `height`. |
 | `mj-social` | `SocialIconsBlock` | Each platform named in the node's `display` list with a matching `<platform>-href` becomes a `SocialIcon`. Topol packs every icon onto this one node's attributes, rather than nesting `mj-social-element` children the way hand-written MJML does. |
 | Root `attributes` (plus the `background-color` of `mj-container` or `mj-body`) | Template `settings` | A bare `:color` / `a:color` sets the document's text/link colour; per-selector defaults (`h1:font-family` and similar) seed a heading's font when the heading sets none itself. A node's own attribute always wins over these. A font stack carries over whole, so its fallbacks survive. |
@@ -17003,7 +17009,7 @@ Global template settings are converted where possible:
 - **Background color** — `body.values.backgroundColor` maps to `settings.backgroundColor`
 - **Background image** — `body.values.backgroundImage` has no Templatical equivalent, since the email body takes a colour only. It's dropped, and `report.warnings` names it.
 - **Text color** — `body.values.textColor` maps to `settings.textColor`. Headings, menus and paragraphs with no colour of their own inherit it.
-- **Colours** — hex and `rgb()` import as 6-digit hex. An `rgb()` or `rgba()` with an alpha between 0 and 1 is kept as `rgba(r, g, b, a)`, with the alpha as a number (`50%` becomes `0.5`), so two spellings of one colour match. An alpha of 0 is unset, like `transparent`, so the block's default applies; on a text colour, button label or button fill the item is `approximated`, with a note naming the default. Other notations, such as `hsl()` or a colour name, are kept as written.
+- **Colours** — hex and `rgb()` import as 6-digit hex. A partial alpha is rounded to three decimals; when the rounded value stays between 0 and 1, it is stored as `rgba(r, g, b, a)`. `50%` becomes `0.5`, so two spellings of one colour match. An alpha of 0 is unset, like `transparent`, so the block's default applies to other colour fields; a transparent button fill is stored as `"transparent"` and overrides the default. A text colour or button label that becomes unset is `approximated`, with a note naming the default. Recognised CSS colour names are stored as lowercase 6-digit hex (`#rrggbb`); `hsl()` is not read. Other unreadable notations are kept as written.
 - **Links** — `body.values.linkStyle.linkColor` maps to `settings.linkColor`, and `linkStyle.linkUnderline` to `settings.linkUnderline`. When `linkStyle` sets no `linkUnderline`, links are underlined, as in Unlayer.
 - **Preheader** — `body.values.preheaderText` maps to `settings.preheaderText`, omitted when empty
 - **Font family** — `body.values.fontFamily.value` carries over to `settings.fontFamily`. The whole stack carries over, so its fallbacks survive; a stack that is exactly a built-in font's own (`Arial, sans-serif`) is stored as the bare name.
@@ -20067,6 +20073,7 @@ interface LintPatch {
 }
 
 interface LintPatchContext {
+  getBlock: (blockId: string) => Block | undefined;
   updateBlock: (blockId: string, patch: Partial<Block>) => void;
   updateSettings: (patch: Partial<TemplateSettings>) => void;
   removeBlock: (blockId: string) => void;
@@ -20075,19 +20082,65 @@ interface LintPatchContext {
 
 In the editor, `apply` runs through the existing `editor.updateBlock` / `editor.updateSettings` / `editor.removeBlock` path — which is wrapped by the history interceptor — so each fix lands as its own undo entry. Users can press Cmd/Ctrl+Z to revert a fix without losing surrounding work.
 
-Headless callers can construct their own `LintPatchContext` and apply patches programmatically:
+Headless callers can construct their own `LintPatchContext` and apply patches programmatically. `getBlock` returns the block as the linted language shows it now. The example lints and writes the default language. Its writer assigns into the stored blocks, which hold the default language, so don't reuse it for another language. To fix a non-default language, lint with `contentLocale`, then apply each fix through `useEditor` from `@templatical/core` after `editor.setActiveLocale(contentLocale)`. Pass `editor.updateBlock` and `editor.updateSettings` as the writers, which write that language's layer. `editor.removeBlock` removes the block from every language, so pass a `removeBlock` that does nothing there and apply removal fixes from a default-language lint, as the editor does. Have `getBlock` read `resolveLocale(editor.content.value, contentLocale)`. A fix replaces whole fields, so a lookup and a writer in different languages copy one language's text over the other's:
 
 ```ts
-import { lintTemplate } from "@templatical/quality";
+import {
+  lintTemplate,
+  walkBlocks,
+  type LintIssue,
+} from "@templatical/quality";
+import type { Block, TemplateContent } from "@templatical/types";
 
-const fixable = lintTemplate(content).filter((i) => i.fix);
-
-for (const issue of fixable) {
-  issue.fix!.apply({
-    updateBlock: (id, patch) => mutateBlock(content, id, patch),
-    updateSettings: (patch) => Object.assign(content.settings, patch),
-    removeBlock: (id) => removeBlockFromTree(content, id),
+function findBlock(content: TemplateContent, id: string): Block | undefined {
+  let found: Block | undefined;
+  walkBlocks(content, (block) => {
+    if (block.id === id) found = block;
   });
+  return found;
+}
+
+// Sections hold columns (Block[][]); wrappers hold blocks (Block[]).
+function removeFrom(list: Block[], id: string): boolean {
+  const index = list.findIndex((block) => block.id === id);
+  if (index >= 0) {
+    list.splice(index, 1);
+    return true;
+  }
+  return list.some((block) => {
+    const children = (block as { children?: unknown }).children;
+    if (!Array.isArray(children)) return false;
+    return Array.isArray(children[0])
+      ? (children as Block[][]).some((column) => removeFrom(column, id))
+      : removeFrom(children as Block[], id);
+  });
+}
+
+// A fix writes from the content it was linted against, so two fixes from one
+// result can undo each other. Lint again after every fix, as the editor does,
+// and try each fix once so one that doesn't clear its issue can't loop.
+export function applyFixes(content: TemplateContent): void {
+  const tried = new Set<string>();
+  const key = (issue: LintIssue) =>
+    JSON.stringify([issue.ruleId, issue.blockId, issue.fix?.fieldPath]);
+  for (;;) {
+    const issue = lintTemplate(content).find(
+      (candidate) => candidate.fix && !tried.has(key(candidate)),
+    );
+    if (!issue) return;
+    tried.add(key(issue));
+    issue.fix!.apply({
+      getBlock: (id) => findBlock(content, id),
+      updateBlock: (id, patch) => {
+        const block = findBlock(content, id);
+        if (block) Object.assign(block, patch);
+      },
+      updateSettings: (patch) => Object.assign(content.settings, patch),
+      removeBlock: (id) => {
+        removeFrom(content.blocks, id);
+      },
+    });
+  }
 }
 ```
 
@@ -20186,6 +20239,14 @@ The rules `lintStructure` ships. Each rule lives in `packages/quality/src/struct
 | `structure.empty-column` | warning | — | A multi-column section has at least one column with no blocks. Renders awkwardly (uneven gaps, collapsed columns on mobile) and almost always means the author intended fewer columns. No auto-fix because the right answer (merge into a sibling vs. drop the section vs. change the `columns` layout) depends on intent. |
 | `structure.hero-not-applied` | warning | — | A section has `hero` set but renders as a regular section: it has more than one column, no background image, or `height: "image"` without the image's size (a merge-tag URL, or an image added outside the editor). The message names which. Switch to one column, add the image, set a fixed height, or give the image its `naturalWidth` and `naturalHeight`. |
 | `structure.column-widths-ignored` | warning | — | A section's `columnWidths` is ignored and the layout's split renders. `count`: the list length differs from the column count. `value`: a share is not a finite number above 0. The message names which. Give one positive number per column, or remove the widths. |
+
+## Colours
+
+| Rule | Default severity | Auto-fix | What it checks |
+|---|---|---|---|
+| `structure.color-invalid` | warning | — | A colour field cannot be read as hex, RGB, or a CSS named colour. Merge-tag values are skipped. Replace it with a supported colour or remove the field. |
+| `structure.color-non-canonical` | info | yes | A readable colour uses a non-canonical spelling, such as `#abc` or `rgb(1, 2, 3)`. The fix writes lowercase `#rrggbb` or partial-alpha `rgba(r, g, b, a)`. |
+| `structure.color-alpha` | info | — | A colour has partial alpha. It renders consistently only where the email client supports alpha; choose a solid hex if consistent appearance is required. |
 
 ## Mobile overrides {#mobile-overrides}
 

@@ -22,6 +22,49 @@ function makeContent(
   return { type, values: values as UnlayerContentValues };
 }
 
+it("keeps alpha rounded to zero transparent on a button and divider", () => {
+  const fill = "rgba(255,0,0,0.0004)";
+  const button = convertContent(
+    makeContent("button", {
+      text: "Go",
+      buttonColors: { backgroundColor: fill },
+    }),
+    [],
+  );
+  const divider = convertContent(
+    makeContent("divider", {
+      border: {
+        borderTopWidth: "1px",
+        borderTopStyle: "solid",
+        borderTopColor: fill,
+      },
+      width: "100%",
+    }),
+    [],
+    { columnWidth: 600 },
+  );
+  expect(button.block.type).toBe("button");
+  if (button.block.type === "button")
+    expect(button.block.backgroundColor).toBe("transparent");
+  expect(divider.block.type).toBe("spacer");
+});
+
+it("reports the transparent button fill it stores", () => {
+  for (const fill of ["rgba(255,0,0,0.0004)", "rgba(0,0,0,0)"]) {
+    const { block, entry } = convertContent(
+      makeContent("button", {
+        text: "Go",
+        buttonColors: { backgroundColor: fill },
+      }),
+      [],
+    );
+    if (block.type !== "button") throw new Error("expected button");
+    expect(block.backgroundColor).toBe("transparent");
+    expect(entry.status).toBe("converted");
+    expect(entry.note).toBeUndefined();
+  }
+});
+
 describe("convertContent", () => {
   describe("text", () => {
     it("reports a dropped unsafe Lexical link as an approximation", () => {
@@ -2061,9 +2104,8 @@ describe("partly transparent colours", () => {
     expect(button.entry.note).toContain(
       'The label colour "rgba(0, 0, 0, 0)" draws nothing; it imports as white text.',
     );
-    expect(button.entry.note).toContain(
-      'The button fill "transparent" draws nothing; it imports as the default fill #4f46e5.',
-    );
+    if (button.block.type !== "button") throw new Error("expected button");
+    expect(button.block.backgroundColor).toBe("transparent");
 
     const opaque = convertContent(
       makeContent("text", { text: "<p>Shown</p>", color: "rgb(255, 0, 0)" }),

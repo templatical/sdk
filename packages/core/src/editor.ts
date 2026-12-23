@@ -39,6 +39,8 @@ import {
   assertNoSlotInContent,
   assertNoWrapperInContent,
   toCurrentTemplate,
+  COLOR_FIELDS,
+  parseColor,
 } from "@templatical/types/internal";
 import {
   changedLayer,
@@ -66,6 +68,51 @@ import {
   type DeepReadonly,
   type Ref,
 } from "@vue/reactivity";
+
+function normalizeColorPath(
+  value: unknown,
+  parts: string[],
+  required: boolean,
+  at = 0,
+): unknown {
+  if (value === null || typeof value !== "object") return value;
+  if (parts[at] === "*") {
+    if (Array.isArray(value))
+      return value.map((item) =>
+        normalizeColorPath(item, parts, required, at + 1),
+      );
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        normalizeColorPath(item, parts, required, at + 1),
+      ]),
+    );
+  }
+  const record = value as Record<string, unknown>;
+  const key = parts[at];
+  if (!Object.hasOwn(record, key)) return value;
+  const copy = { ...record };
+  if (at === parts.length - 1) {
+    const parsed = parseColor(copy[key]);
+    if (parsed.kind === "unset") {
+      if (required) copy[key] = "";
+      else if (at === 0) copy[key] = undefined;
+      else delete copy[key];
+    } else if (parsed.kind === "transparent") copy[key] = "transparent";
+    else if (parsed.kind === "color") copy[key] = parsed.value;
+  } else {
+    copy[key] = normalizeColorPath(copy[key], parts, required, at + 1);
+  }
+  return copy;
+}
+
+function normalizeColorPatch<T extends object>(type: string, patch: T): T {
+  const fields = [...COLOR_FIELDS["*"], ...(COLOR_FIELDS[type] ?? [])];
+  let result: unknown = patch;
+  for (const field of fields)
+    result = normalizeColorPath(result, field.path.split("."), field.required);
+  return result as T;
+}
 
 export interface EditorState {
   /**
@@ -673,9 +720,10 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
   }
 
   function updateBlock(blockId: string, updates: Partial<Block>): void {
-    if (!canUpdateBlock(blockId, updates)) return;
     const block = findBlockById(state.content.blocks, blockId);
     if (!block) return;
+    updates = normalizeColorPatch(updates.type ?? block.type, updates);
+    if (!canUpdateBlock(blockId, updates)) return;
     const locale = activeLocale.value;
     if (!locale) {
       if (isBlockLocked(blockId, "children" in updates || "columns" in updates))
@@ -750,14 +798,20 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   function updateSettings(updates: Partial<TemplateSettings>): void {
     if (!canEditLocale()) return;
+    updates = normalizeColorPatch("settings", updates);
     validateSettingsUpdate(updates);
     const locale = activeLocale.value;
-    if (!locale)
+    if (!locale) {
       state.content.settings = pruneSettingsLocaleOrphans({
         ...state.content.settings,
         ...updates,
       });
-    else {
+      for (const [key, value] of Object.entries(updates))
+        if (value === undefined)
+          delete (state.content.settings as unknown as Record<string, unknown>)[
+            key
+          ];
+    } else {
       const settings = state.content.settings;
       const view = resolveLocale(state.content, locale).settings;
       const next = { ...view, locale: settings.locale, ...updates };

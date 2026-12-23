@@ -4,6 +4,7 @@ import {
   numAttr,
   parseAlignment,
   parseBorderStyle,
+  isZeroAlphaRgba,
   parseColor,
   parsePadding,
   parsePercent,
@@ -114,6 +115,12 @@ describe("parsePxValue", () => {
 });
 
 describe("parseColor", () => {
+  it("treats alpha rounded to zero as transparent", () => {
+    expect(isZeroAlphaRgba("rgba(255,0,0,0.0004)")).toBe(true);
+  });
+  it("uses the canonical colour contract", () => {
+    expect(parseColor("rebeccapurple")).toBe("#663399");
+  });
   it("lowercases 6-digit hex", () => {
     expect(parseColor("#AABBCC")).toBe("#aabbcc");
   });
@@ -153,8 +160,8 @@ describe("parseColor", () => {
   it("returns empty for a missing value", () => {
     expect(parseColor(undefined)).toBe("");
   });
-  it("returns empty for an unrecognized named color", () => {
-    expect(parseColor("chartreuse")).toBe("");
+  it("reads the full CSS named-colour list", () => {
+    expect(parseColor("chartreuse")).toBe("#7fff00");
   });
 });
 

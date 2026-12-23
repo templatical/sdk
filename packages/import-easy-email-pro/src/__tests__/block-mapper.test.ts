@@ -51,6 +51,61 @@ function dividerWidth(
 }
 
 describe("convertLeaf", () => {
+  it("keeps alpha-zero button fills and divider lines transparent", () => {
+    for (const fill of ["rgba(0,0,0,0)", "rgba(255,0,0,0.0004)"]) {
+      const button = map({
+        type: "standard-button",
+        data: {},
+        attributes: { "background-color": fill },
+        children: [{ text: "Go" }],
+      }).blocks[0] as ButtonBlock;
+      expect(button.backgroundColor).toBe("transparent");
+      const divider = map({
+        type: "standard-divider",
+        data: {},
+        visible: "desktop",
+        attributes: {
+          "border-color": fill,
+          "border-width": "3px",
+          "padding-top": "2px",
+          "padding-bottom": "4px",
+        },
+        children: [],
+      });
+      expect(divider.blocks[0].type).toBe("spacer");
+      expect((divider.blocks[0] as SpacerBlock).height).toBe(9);
+      expect(divider.entries[0].status).toBe("converted");
+      expect(divider.entries[0].note).toContain("9px");
+      expect(divider.blocks[0].visibility).toEqual({
+        desktop: true,
+        mobile: false,
+      });
+      const empty = map({
+        type: "standard-divider",
+        data: {},
+        attributes: { "border-color": fill, "border-width": "0px" },
+        children: [],
+      });
+      expect(empty.blocks).toEqual([]);
+      expect(empty.entries[0].status).toBe("skipped");
+      const defaultWidth = map({
+        type: "standard-divider",
+        data: {},
+        attributes: { "border-color": fill },
+        children: [],
+      });
+      expect(defaultWidth.blocks[0].type).toBe("spacer");
+      expect((defaultWidth.blocks[0] as SpacerBlock).height).toBe(1);
+      const opaqueZero = map({
+        type: "standard-divider",
+        data: {},
+        attributes: { "border-color": "#ff0000", "border-width": "0px" },
+        children: [],
+      });
+      expect(opaqueZero.blocks).toEqual([]);
+      expect(opaqueZero.entries[0].status).toBe("skipped");
+    }
+  });
   it("maps a paragraph from children text, not from a missing field", () => {
     const { blocks, entries } = map({
       type: "standard-paragraph",
@@ -250,7 +305,7 @@ describe("convertLeaf", () => {
     const b = blocks[0] as ButtonBlock;
     expect(b.text).toBe("Book a table");
     expect(b.url).toBe("https://x.test");
-    expect(b.backgroundColor).toBe("#C5900C");
+    expect(b.backgroundColor).toBe("#c5900c");
     expect(b.width).toBe("full");
   });
 
@@ -432,7 +487,7 @@ describe("convertLeaf", () => {
     });
     const b = blocks[0] as ButtonBlock;
     expect(b.backgroundColor).toBe("#ffffff");
-    expect(b.textColor).toBe("#C5900C");
+    expect(b.textColor).toBe("#c5900c");
     expect(entries[0].status).toBe("approximated");
     expect(entries[0].note).toMatch(/outline/i);
   });
@@ -566,7 +621,7 @@ describe("convertLeaf", () => {
       page,
     );
     expect((blocks[0] as ParagraphBlock).content).toBe(
-      '<p style="color: #FFFFFF">Hi</p>',
+      '<p style="color: #ffffff">Hi</p>',
     );
   });
 

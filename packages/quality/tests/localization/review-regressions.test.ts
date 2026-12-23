@@ -221,6 +221,7 @@ describe("localized lint review regressions", () => {
       expect(english?.fix).toBeDefined();
       english!.fix!.apply({
         updateBlock: vi.fn(),
+        getBlock: (id) => content.blocks.find((block) => block.id === id),
         updateSettings: vi.fn(),
         removeBlock,
       });
@@ -249,7 +250,12 @@ describe("localized lint review regressions", () => {
     expect(patch).toBeDefined();
     const updateBlock = vi.fn();
     const removeBlock = vi.fn();
-    patch!.apply({ updateBlock, updateSettings: vi.fn(), removeBlock });
+    patch!.apply({
+      getBlock: (id) => content.blocks.find((block) => block.id === id),
+      updateBlock,
+      updateSettings: vi.fn(),
+      removeBlock,
+    });
     expect(updateBlock).toHaveBeenCalledExactlyOnceWith("decorative", {
       alt: "",
     });

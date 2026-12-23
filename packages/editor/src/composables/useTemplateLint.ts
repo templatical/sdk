@@ -9,6 +9,12 @@ import type {
   TemplateContent,
   TemplateSettings,
 } from "@templatical/types";
+import {
+  defaultLocaleOf,
+  isSection,
+  isWrapper,
+  resolveLocale,
+} from "@templatical/types";
 // Type-only import — runtime is dynamically loaded.
 import type {
   LintIssue,
@@ -167,9 +173,7 @@ export function useTemplateLint(
 
   function applyFix(issue: LintIssue): void {
     if (!issue.fix) return;
-    // A fix rewrites fields from the content it was linted against, so an
-    // issue from before the last edit would write that edit back. Relint the
-    // current content and apply the same rule's fix on the same block, if it
+    // Relint the current content and apply the same rule's fix on the same block, if it
     // still applies. Always: an edit made in the same task as this call has
     // not reached the version counters yet.
     if (loaded.value) {
@@ -178,12 +182,30 @@ export function useTemplateLint(
         (candidate) =>
           candidate.ruleId === issue.ruleId &&
           candidate.blockId === issue.blockId &&
+          candidate.fix?.fieldPath === issue.fix?.fieldPath &&
           candidate.fix,
       );
       if (!fresh) return;
       issue = fresh;
     }
     issue.fix!.apply({
+      // The block as the linted language shows it, so a whole-field fix
+      // carries that language's text rather than the default language's.
+      getBlock: (blockId) => {
+        const content = opts.content.value;
+        const view = resolveLocale(
+          content,
+          opts.options.contentLocale ?? defaultLocaleOf(content),
+        );
+        const pending = [...view.blocks];
+        while (pending.length > 0) {
+          const block = pending.pop()!;
+          if (block.id === blockId) return block;
+          if (isSection(block)) pending.push(...block.children.flat());
+          else if (isWrapper(block)) pending.push(...block.children);
+        }
+        return undefined;
+      },
       updateBlock: opts.updateBlock,
       updateSettings: opts.updateSettings,
       removeBlock: (blockId) => {

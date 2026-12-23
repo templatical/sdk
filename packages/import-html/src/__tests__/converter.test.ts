@@ -29,6 +29,28 @@ function findBlock<T extends Block["type"]>(
   return undefined;
 }
 
+it("keeps alpha rounded to zero transparent on a button and divider", () => {
+  const fill = "rgba(255,0,0,0.0004)";
+  const { content } = convertHtmlTemplate(
+    `<html><body><table><tr><td><a href="https://example.test" style="background-color:${fill};padding:10px">Go</a><hr style="border-top:1px solid ${fill}"></td></tr></table></body></html>`,
+  );
+  expect(findBlock(content.blocks, "button")?.backgroundColor).toBe(
+    "transparent",
+  );
+  expect(findBlock(content.blocks, "divider")).toBeUndefined();
+});
+
+it("keeps a transparent background shorthand on a standalone button", () => {
+  for (const fill of ["rgba(255,0,0,0.0004)", "rgba(0,0,0,0)"]) {
+    const { content } = convertHtmlTemplate(
+      `<html><body><table><tr><td><a href="https://example.test" style="background:${fill};padding:10px">Go</a><p>After</p></td></tr></table></body></html>`,
+    );
+    expect(findBlock(content.blocks, "button")?.backgroundColor).toBe(
+      "transparent",
+    );
+  }
+});
+
 describe("convertHtmlTemplate — input validation", () => {
   it("throws on non-string input", () => {
     // @ts-expect-error - intentional bad input

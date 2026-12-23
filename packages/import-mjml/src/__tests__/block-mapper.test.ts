@@ -54,6 +54,43 @@ function convert(
   return { result: oneBlock(convertElement($el, ctx)), warnings: ctx.warnings };
 }
 
+it("keeps alpha rounded to zero transparent on a button and divider", () => {
+  const fill = "rgba(255,0,0,0.0004)";
+  const button = convert(
+    `<mj-button background-color="${fill}">Go</mj-button>`,
+    "mj-button",
+  ).result;
+  const divider = convert(
+    `<mj-divider border-color="${fill}" border-width="3px" padding="2px 0 4px" css-class="tpl-hide-mobile" container-background-color="#123456" />`,
+    "mj-divider",
+  ).result;
+  expect((button?.block as ButtonBlock).backgroundColor).toBe("transparent");
+  expect(divider?.block?.type).toBe("spacer");
+  expect((divider?.block as SpacerBlock).height).toBe(9);
+  expect(divider?.entry.status).toBe("converted");
+  expect(divider?.entry.note).toContain("9px");
+  expect(divider?.block?.visibility).toEqual({ desktop: true, mobile: false });
+  expect(divider?.block?.styles.backgroundColor).toBe("#123456");
+  expect(divider?.block?.styles.padding).toEqual({
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  });
+  const empty = convert(
+    `<mj-divider border-color="${fill}" border-width="0px" padding="0" />`,
+    "mj-divider",
+  ).result;
+  expect(empty?.block).toBeNull();
+  expect(empty?.entry.status).toBe("skipped");
+  const defaultWidth = convert(
+    `<mj-divider border-color="${fill}" />`,
+    "mj-divider",
+  ).result;
+  expect(defaultWidth?.block?.type).toBe("spacer");
+  expect((defaultWidth?.block as SpacerBlock).height).toBe(1);
+});
+
 describe("mj-image", () => {
   it("converts src, alt and align", () => {
     const { result } = convert(
@@ -858,9 +895,10 @@ describe("mj-divider", () => {
     expect((result!.block as DividerBlock).thickness).toBe(1);
   });
 
-  it("honours an explicit zero border-width rather than falling back", () => {
+  it("skips an explicit zero border-width that takes no room", () => {
     const { result } = convert('<mj-divider border-width="0" />', "mj-divider");
-    expect((result!.block as DividerBlock).thickness).toBe(0);
+    expect(result!.block).toBeNull();
+    expect(result!.entry.status).toBe("skipped");
   });
 });
 

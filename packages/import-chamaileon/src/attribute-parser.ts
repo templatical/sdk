@@ -1,3 +1,4 @@
+import { parseColor as parseSharedColor } from "@templatical/types/internal";
 import { canonicalFontStack } from "@templatical/types";
 import type {
   BackgroundImage,
@@ -27,36 +28,6 @@ export function parsePx(value: unknown): number | undefined {
   return match ? Math.round(parseFloat(match[1])) : undefined;
 }
 
-const NAMED_COLORS: Record<string, string> = {
-  black: "#000000",
-  white: "#ffffff",
-  red: "#ff0000",
-  green: "#008000",
-  blue: "#0000ff",
-  yellow: "#ffff00",
-  cyan: "#00ffff",
-  magenta: "#ff00ff",
-  gray: "#808080",
-  grey: "#808080",
-  silver: "#c0c0c0",
-  maroon: "#800000",
-  olive: "#808000",
-  lime: "#00ff00",
-  aqua: "#00ffff",
-  teal: "#008080",
-  navy: "#000080",
-  fuchsia: "#ff00ff",
-  purple: "#800080",
-  orange: "#ffa500",
-  pink: "#ffc0cb",
-};
-
-function rgbToHex(r: number, g: number, b: number): string {
-  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
-  const hex = (n: number) => clamp(n).toString(16).padStart(2, "0");
-  return `#${hex(r)}${hex(g)}${hex(b)}`;
-}
-
 /**
  * Normalize opaque colours to 6-digit lowercase hex; keep partial rgba as CSS.
  *
@@ -65,29 +36,12 @@ function rgbToHex(r: number, g: number, b: number): string {
  */
 export function parseColor(value: unknown): string | undefined {
   if (isUnset(value)) return undefined;
-  if (typeof value !== "string") return undefined;
-  const trimmed = value.trim().toLowerCase();
-  if (trimmed === "transparent" || trimmed === "inherit" || trimmed === "none")
-    return undefined;
-  if (/^#[0-9a-f]{6}$/.test(trimmed)) return trimmed;
-  if (/^#[0-9a-f]{3}$/.test(trimmed)) {
-    const [, r, g, b] = trimmed;
-    return `#${r}${r}${g}${g}${b}${b}`;
-  }
-  const rgb = trimmed.match(
-    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/,
-  );
-  if (rgb) {
-    if (rgb[4] !== undefined) {
-      const alpha = Number(rgb[4]);
-      if (alpha === 0) return undefined;
-      if (alpha > 0 && alpha < 1) return value.trim();
-    }
-    return rgbToHex(+rgb[1], +rgb[2], +rgb[3]);
-  }
-  return Object.prototype.hasOwnProperty.call(NAMED_COLORS, trimmed)
-    ? NAMED_COLORS[trimmed]
-    : undefined;
+  const parsed = parseSharedColor(value);
+  return parsed.kind === "color" ? parsed.value : undefined;
+}
+
+export function isTransparentColor(value: unknown): boolean {
+  return parseSharedColor(value).kind === "transparent";
 }
 
 /** Read split padding sides from a normalized style map; missing sides are 0. */
@@ -160,7 +114,10 @@ function parseCssBorder(value: unknown): CssBorder | undefined {
   }
   i = skipSpaces(s, i);
   if (i >= s.length) return undefined;
-  const color = parseColor(s.slice(i));
+  const rawColor = s.slice(i);
+  const color = isTransparentColor(rawColor)
+    ? "transparent"
+    : parseColor(rawColor);
   if (color === undefined || width === 0) return undefined;
   return { width, style: styleWord, color };
 }

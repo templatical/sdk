@@ -15,6 +15,7 @@ import { nestedSection } from "./rules/nested-section";
 import { sectionColumnMismatch } from "./rules/section-column-mismatch";
 import { tableRowSpanMismatch } from "./rules/table-row-span-mismatch";
 import { wrapperColorOverBackgroundImage } from "./rules/wrapper-color-over-background-image";
+import { colorInvalid, colorNonCanonical, colorAlpha } from "./rules/color";
 
 export const STRUCTURE_RULES: Rule[] = [
   duplicateBlockId,
@@ -29,6 +30,9 @@ export const STRUCTURE_RULES: Rule[] = [
   socialIconMissingImage,
   tableRowSpanMismatch,
   mobileOverrideIgnored,
+  colorInvalid,
+  colorNonCanonical,
+  colorAlpha,
 ];
 
 export function lintStructure(

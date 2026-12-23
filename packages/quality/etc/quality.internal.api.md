@@ -47,11 +47,13 @@ interface LintPatch {
     apply: (ctx: LintPatchContext) => void;
     // (undocumented)
     description: string;
+    fieldPath?: string;
     removesBlock?: boolean;
 }
 
 // @public (undocumented)
 interface LintPatchContext {
+    getBlock: (blockId: string) => Block | undefined;
     // (undocumented)
     removeBlock: (blockId: string) => void;
     // (undocumented)

@@ -21,6 +21,90 @@ const ctx = (): MapContext => ({
 const node = (partial: ChamaileonNode): ChamaileonNode => partial;
 
 describe("button", () => {
+  it("keeps alpha rounded to zero transparent on a button and divider", () => {
+    const fill = "rgba(255,0,0,0.0004)";
+    const button = convertLeaf(
+      node({
+        type: "button",
+        attrs: { text: "Go" },
+        style: { backgroundColor: fill },
+      }),
+      ctx(),
+    );
+    const divider = convertLeaf(
+      node({
+        type: "divider",
+        attrs: { hideOnMobile: true },
+        style: { color: fill, width: 3, paddingTop: 2, paddingBottom: 4 },
+      }),
+      ctx(),
+    );
+    expect((button.block as ButtonBlock).backgroundColor).toBe("transparent");
+    const keywordButton = convertLeaf(
+      node({
+        type: "button",
+        attrs: { text: "Go" },
+        style: { backgroundColor: "transparent" },
+      }),
+      ctx(),
+    );
+    expect((keywordButton.block as ButtonBlock).backgroundColor).toBe(
+      "transparent",
+    );
+    expect(divider.block?.type).toBe("spacer");
+    expect(
+      (divider.block as import("@templatical/types").SpacerBlock).height,
+    ).toBe(9);
+    expect(divider.entry.status).toBe("converted");
+    expect(divider.entry.note).toContain("9px");
+    expect(divider.block?.visibility).toEqual({ desktop: true, mobile: false });
+    const empty = convertLeaf(
+      node({ type: "divider", attrs: {}, style: { color: fill, width: 0 } }),
+      ctx(),
+    );
+    expect(empty.block).toBeNull();
+    expect(empty.entry.status).toBe("skipped");
+    const defaultWidth = convertLeaf(
+      node({ type: "divider", attrs: {}, style: { color: "transparent" } }),
+      ctx(),
+    );
+    expect(defaultWidth.block?.type).toBe("spacer");
+    expect(
+      (defaultWidth.block as import("@templatical/types").SpacerBlock).height,
+    ).toBe(1);
+    const opaqueZero = convertLeaf(
+      node({
+        type: "divider",
+        attrs: {},
+        style: { color: "#ff0000", width: 0 },
+      }),
+      ctx(),
+    );
+    expect(opaqueZero.block).toBeNull();
+    expect(opaqueZero.entry.status).toBe("skipped");
+    const hidden = convertLeaf(
+      node({
+        type: "divider",
+        attrs: {},
+        style: { type: "none", width: 4, paddingTop: 2 },
+      }),
+      ctx(),
+    );
+    expect(hidden.block?.type).toBe("spacer");
+    expect(
+      (hidden.block as import("@templatical/types").SpacerBlock).height,
+    ).toBe(2);
+    const legacyZero = convertLeaf(
+      node({
+        type: "divider",
+        attrs: { lineStyle: "0px solid #ff0000" },
+        style: {},
+      }),
+      ctx(),
+    );
+    expect(legacyZero.block).toBeNull();
+    expect(legacyZero.entry.status).toBe("skipped");
+  });
   it("keeps a partly transparent fill without treating it as an outline", () => {
     const { block, entry } = convertLeaf(
       node({
@@ -30,7 +114,7 @@ describe("button", () => {
       }),
       ctx(),
     );
-    expect((block as ButtonBlock).backgroundColor).toBe("rgba(0,0,0,0.5)");
+    expect((block as ButtonBlock).backgroundColor).toBe("rgba(0, 0, 0, 0.5)");
     expect(entry.status).toBe("converted");
     expect(entry.note).toBeUndefined();
   });
