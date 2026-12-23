@@ -648,6 +648,28 @@ describe("table inference", () => {
     ]);
   });
 
+  it("keeps an anchor colour whose source the cell drops", () => {
+    // The cell keeps no style on `<b>`, so the anchor's own colour is the
+    // only one left to show red.
+    const { result } = convert(
+      '<table><tr><td><b style="color:#ff0000"><a href="/" style="color:#ff0000">Go</a></b></td></tr></table>',
+    );
+
+    expect((result.block as TableBlock).rows[0].cells[0].content).toBe(
+      '<b><a href="/" style="color:#ff0000">Go</a></b>',
+    );
+  });
+
+  it("drops an anchor colour a kept cell span supplies", () => {
+    const { result } = convert(
+      '<table><tr><td><span style="color:#ff0000"><a href="/" style="color:#ff0000">Go</a></span></td></tr></table>',
+    );
+
+    expect((result.block as TableBlock).rows[0].cells[0].content).toBe(
+      '<span style="color:#ff0000"><a href="/">Go</a></span>',
+    );
+  });
+
   it("keeps a column span and drops a row span with a note", () => {
     const { results } = convert(
       '<table><tr><td colspan="2" rowspan="3">Wide</td></tr><tr><td>A</td><td>B</td></tr></table>',

@@ -712,12 +712,10 @@ function convertTable(
       .children()
       .toArray()
       .map((cellEl) => {
+        // Strip after normalizing: only an ancestor the cell keeps (a `<span>`
+        // colour, not a `<b>` one) is a colour the rendered anchor inherits.
         const cell = toTableCellHtml(
-          stripInheritedAnchorStyles(
-            stripOutlookLineHeight($inner(cellEl).html()!),
-            color || doc.textColor,
-            doc,
-          ),
+          stripOutlookLineHeight($inner(cellEl).html()!),
         );
         if (cell.flattened) flattened = true;
         if (spansRows($inner(cellEl).attr("rowspan"))) {
@@ -726,7 +724,11 @@ function convertTable(
         const colSpan = parseHtmlSpan($inner(cellEl).attr("colspan"));
         return {
           id: generateId(),
-          content: cell.html,
+          content: stripInheritedAnchorStyles(
+            cell.html,
+            color || doc.textColor,
+            doc,
+          ),
           ...(colSpan > 1 ? { colSpan } : {}),
         };
       }),
