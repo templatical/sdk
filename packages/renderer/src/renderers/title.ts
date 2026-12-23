@@ -63,10 +63,16 @@ export function renderTitle(block: TitleBlock, context: RenderContext): string {
     lineHeight: TITLE_LINE_HEIGHT,
     fontSizePx: fontSize,
   });
-  const { content, fontFamily: paragraphFontFamily } = unwrapParagraph(
-    richText.html,
-    (family) => context.resolveFontFamily(family),
+  const unwrapped = unwrapParagraph(richText.html, (family) =>
+    context.resolveFontFamily(family),
   );
+  // A paragraph font the heading can't carry keeps its paragraph, whose own
+  // style still sets it; moving it would drop the font.
+  const keepParagraph =
+    unwrapped.fontFamily !== undefined &&
+    cappedFontStack(unwrapped.fontFamily) === undefined;
+  const content = keepParagraph ? richText.html : unwrapped.content;
+  const paragraphFontFamily = keepParagraph ? undefined : unwrapped.fontFamily;
   const headingFontSize =
     content === richText.html
       ? fontSize
@@ -89,11 +95,12 @@ export function renderTitle(block: TitleBlock, context: RenderContext): string {
   // produces a valid heading element.
   const safeLevel = HEADING_LEVEL_FONT_SIZE[block.level] ? block.level : 2;
   const tag = `h${safeLevel}`;
-  // A rejected paragraph font stays unset: the paragraph's own style still
-  // carries it, and the block font would not be the font it showed.
+  // The paragraph font moved off an unwrapped paragraph is the heading's;
+  // otherwise the block or document font is, and a kept paragraph's own
+  // style still sets the text's.
   const resolvedHeadingFamily =
     paragraphFontFamily !== undefined
-      ? cappedFontStack(paragraphFontFamily)
+      ? paragraphFontFamily
       : cappedFontStack(
           (block.fontFamily
             ? context.resolveFontFamily(block.fontFamily)

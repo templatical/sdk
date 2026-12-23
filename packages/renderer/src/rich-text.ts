@@ -425,6 +425,8 @@ export function inlineLinkStyles(
     }
 
     const parentColor = firstSetColor(stack.at(-1)?.color, blockColor);
+    // The last non-empty `color` declaration wins; `inherit` and `unset`
+    // take the parent colour.
     let ownColor: string | undefined;
     let hasColor = false;
     let hasDecoration = false;
@@ -435,9 +437,13 @@ export function inlineLinkStyles(
         (declaration) => {
           const match = splitDeclaration(withoutCssComments(declaration));
           if (match?.[1].toLowerCase() === "color") {
-            hasColor = true;
             const value = withoutImportant(match[2]);
-            if (value && !/^(?:inherit|unset)$/i.test(value)) ownColor = value;
+            if (value) {
+              hasColor = true;
+              ownColor = /^(?:inherit|unset)$/i.test(value)
+                ? parentColor
+                : value;
+            }
           }
           if (
             match?.[1].toLowerCase() === "text-decoration" ||
@@ -483,11 +489,9 @@ export function inlineLinkStyles(
       openings.set(name, indexes);
       stack.push({
         name,
-        color: firstSetColor(
-          ownColor,
-          name === "font" && !hasColor ? fontColor : undefined,
-          parentColor,
-        ),
+        color: hasColor
+          ? ownColor
+          : firstSetColor(name === "font" ? fontColor : undefined, parentColor),
       });
     }
     open = html.indexOf("<", end + 1);
