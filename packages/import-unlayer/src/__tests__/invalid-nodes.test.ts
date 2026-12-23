@@ -90,7 +90,17 @@ describe("absent optional lists", () => {
         ],
       },
     } as never);
-    expect(result.content.blocks.map((b) => b.type)).toEqual(["section"]);
+    const [section] = result.content.blocks;
+    expect(section.type).toBe("section");
+    const children = section.type === "section" ? section.children : [];
+    expect(
+      children.map((column) =>
+        column.map((block) =>
+          block.type === "menu" ? block.items.map((item) => item.text) : [],
+        ),
+      ),
+    ).toEqual([[["Home"]]]);
+    expect(JSON.stringify(result.content)).not.toContain("Startseite");
   });
 });
 
