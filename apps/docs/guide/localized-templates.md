@@ -207,7 +207,7 @@ npx -y @templatical/template-tools render template.json --locale de --format mjm
 | Exit | `validate` and `render` | `strings import` |
 | --- | --- | --- |
 | `0` | Success; warnings such as `localization.untranslated` and `localization.stale` can remain | No string was rejected (entries without `text` are skipped) |
-| `1` | Invalid structure (`ok` is false and `data` is `{ valid, issues }`), an unknown locale (`invalid_input`, no `data`), or for `validate` an error-severity lint issue (`severity: "error"`, including `localization.merge-tags-differ`) | A string was rejected (`ok` is false and `data` holds the result), the template is invalid, or `targetLocale` isn't a version of it (nothing is written) |
+| `1` | Invalid structure for `validate` (`ok` is false, `data` is `{ valid, issues }`, no `error`), an unknown locale (`invalid_input`, no `data`), or for `validate` an error-severity lint issue (`severity: "error"`, including `localization.merge-tags-differ`). `render` of a structurally invalid template has `error.code` `invalid_input` and no `data` | A string was rejected (`ok` is false and `data` holds the result), the template is invalid, or `targetLocale` isn't a version of it (nothing is written) |
 | `2` | Misuse (`usage`) or a tool failure (`internal`, including an exception inside quality lint, with no `data`): a missing or empty `--locale` value | Misuse (`usage`): missing arguments, or a strings file from another default language. An unreadable or invalid strings, definitions or terms file is exit `1`, `invalid_input` |
 | `3` | A missing optional dependency: `mjml` for `render --format html` and `validate --html` | Not used |
 

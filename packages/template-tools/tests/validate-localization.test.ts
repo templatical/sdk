@@ -13,6 +13,7 @@ import {
   createDefaultTemplateContent,
   createMenuBlock,
   createParagraphBlock,
+  createTitleBlock,
   createSectionBlock,
   createTableBlock,
   createSocialIconsBlock,
@@ -681,6 +682,53 @@ it.each([
     expect(result.issues.map((issue) => issue.message).join("\n")).toContain("de");
   },
 );
+
+it("keeps a projected issue on the block that owns the override when an earlier block is hidden", () => {
+  const content = createDefaultTemplateContent();
+  content.settings.locales = ["de"];
+  const hidden = createParagraphBlock({ content: "Hidden" });
+  hidden.l10n = { de: { hidden: true } };
+  const broken = createTitleBlock();
+  broken.l10n = { de: { set: { "styles.fontSize": "large" } } };
+  const trailing = createParagraphBlock({ content: "Still here" });
+  content.blocks = [hidden, broken, trailing];
+
+  const result = validateTemplate(content);
+  expect(result.valid).toBe(false);
+  const projected = result.issues.filter((issue) =>
+    issue.message.startsWith('Locale "de"'),
+  );
+  expect(projected).toEqual([
+    {
+      ruleId: "schema.additionalProperties",
+      severity: "error",
+      message:
+        'Locale "de": blocks[0] (title)/styles must NOT have additional properties (fontSize)',
+      blockId: broken.id,
+    },
+  ]);
+  expect(result.issues.some((issue) => issue.path?.startsWith("/blocks/0"))).toBe(
+    false,
+  );
+});
+
+it("omits the path of a projected settings issue and does not invent a block id", () => {
+  const content = localized();
+  content.settings.l10n.de = { set: { width: null } };
+  const result = validateTemplate(content);
+  expect(result.valid).toBe(false);
+  const projected = result.issues.filter((issue) =>
+    issue.message.startsWith('Locale "de"'),
+  );
+  expect(projected).toEqual([
+    {
+      ruleId: "schema.required",
+      severity: "error",
+      message:
+        'Locale "de": settings must have required property \'width\'',
+    },
+  ]);
+});
 
 describe("built-in list element structure", () => {
   const folder = join(

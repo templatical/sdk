@@ -979,13 +979,24 @@ test.describe("MCP server example", () => {
       content: read.body.content,
     });
     expect(validated.body.valid).toBe(true);
-    expect(validated.body.errors).toEqual([]);
+    expect(
+      (validated.body.issues as { severity: string }[]).every(
+        (issue) => issue.severity !== "error",
+      ),
+    ).toBe(true);
 
     const broken = await mcpTool(request, "validate_template", {
       content: { blocks: [{ id: "x", type: "nope" }], settings: {} },
     });
     expect(broken.body.valid).toBe(false);
-    expect((broken.body.errors as string[]).length).toBeGreaterThan(0);
+    expect(broken.body.issues).toContainEqual({
+      ruleId: "schema.unknown-block-type",
+      severity: "error",
+      message:
+        'blocks[0] has unknown or missing block type "nope" (expected one of: section, title, paragraph, image, button, divider, video, social, spacer, html, menu, table, countdown, custom, slot, wrapper)',
+      path: "/blocks/0/type",
+      blockId: "x",
+    });
 
     const rendered = await mcpTool(request, "render_template", {
       templateId: seeded.id,

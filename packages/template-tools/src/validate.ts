@@ -139,6 +139,30 @@ function blockIdOf(block: Record<string, unknown> | null): string | undefined {
   return typeof block?.id === "string" ? block.id : undefined;
 }
 
+/**
+ * Id of the block a projected JSON pointer names. `resolveLocale` drops
+ * hidden blocks, so the pointer is not a pointer into the input template.
+ * The block id is the same in both. A pointer that does not name a block
+ * (settings, the root) returns undefined.
+ */
+function blockIdAtPointer(
+  content: TemplateContent,
+  pointer: string,
+): string | undefined {
+  if (!pointer.startsWith("/blocks/")) return undefined;
+  const flat: FlatBlock[] = [];
+  flattenBlocks(content.blocks, "blocks", "/blocks", flat);
+  let blockId: string | undefined;
+  for (const entry of flat) {
+    // A trailing slash makes an exact block pointer and a path inside it
+    // share one comparison: `/blocks/0/` is a prefix of both.
+    if (`${pointer}/`.startsWith(`${entry.pointer}/`)) {
+      blockId = blockIdOf(entry.block);
+    }
+  }
+  return blockId;
+}
+
 function flattenBlocks(
   blocks: unknown,
   basePath: string,
@@ -611,14 +635,24 @@ export function validateTemplate(
   if (issues.length === 0) {
     const content = data as TemplateContent;
     for (const locale of content.settings.locales ?? []) {
-      const projection = validateTemplate(resolveLocale(content, locale), {
+      const projected = resolveLocale(content, locale);
+      const projection = validateTemplate(projected, {
         definitions,
       });
+      // The projection's pointer can name a different block once an earlier
+      // block is hidden in this language. Keep the projected block's id and
+      // drop the pointer; the message names the language.
       issues.push(
-        ...projection.issues.map((found) => ({
-          ...found,
-          message: `Locale "${locale}": ${found.message}`,
-        })),
+        ...projection.issues.map((found) => {
+          // `issue()` always sets path, so the cast only drops the optional type.
+          const blockId = blockIdAtPointer(projected, found.path as string);
+          return {
+            ruleId: found.ruleId,
+            severity: found.severity,
+            message: `Locale "${locale}": ${found.message}`,
+            ...(blockId !== undefined ? { blockId } : {}),
+          };
+        }),
       );
     }
   }

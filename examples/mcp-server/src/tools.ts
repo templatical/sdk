@@ -215,7 +215,7 @@ export function createTemplaticalMcpServer(): McpServer {
     {
       title: "Check an email template",
       description:
-        "Structural errors (valid is false when there are any) and quality issues: accessibility, links, deliverability, client compatibility.",
+        "Returns valid and issues. Structural issues come first, then quality lint. Each issue is { ruleId, severity, message, path?, blockId? }; lint issues add their own fields. valid is false when any issue has severity error, structural or lint.",
       inputSchema: z.object({ content }),
       annotations: { readOnlyHint: true },
     },
