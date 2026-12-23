@@ -103,8 +103,8 @@ function removeHiddenContent(
       if (node !== preheaderNode) {
         // The skipped-entry shape matches the other elements discarded before conversion.
         entries.push({
-          sourceTag: node.tagName.toLowerCase(),
-          templaticalBlockType: null,
+          sourceType: node.tagName.toLowerCase(),
+          blockType: null,
           status: "skipped",
           note: "Hidden content was not imported because @media rules that could reveal it are not applied.",
         });
@@ -172,8 +172,8 @@ function extractSettings(
  */
 function wrapInSection(blocks: Block[], entries: ImportReportEntry[]): Block {
   entries.push({
-    sourceTag: "body",
-    templaticalBlockType: "section",
+    sourceType: "body",
+    blockType: "section",
     status: "converted",
     note: "Loose top-level content was grouped into a synthetic single-column section.",
   });
@@ -421,5 +421,5 @@ export function convertHtmlTemplate(
 
   const report: ImportReport = { entries, warnings, summary };
 
-  return { content, report };
+  return { content, report, customFonts: [] };
 }

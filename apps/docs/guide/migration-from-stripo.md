@@ -73,6 +73,8 @@ const editor = await init({
 - `content` — the converted `TemplateContent` ready for the editor
 - `report` — a conversion report with the status of each source element (`converted`, `approximated`, `html-fallback`, or `skipped`)
 
+`ImportReportEntry.sourceTag` is now `sourceType`, and `templaticalBlockType` is now `blockType`. `customFonts` is required and is `[]`, because this importer does not read web fonts from the source. `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` are defined in `@templatical/types` and re-exported by this package.
+
 Pass `options.css` with plugin storage (`getTemplateData().css`). Those rules apply to each cell the HTML importer converts. A compiled File → HTML export already inlines the same rules.
 
 Unrecognized HTML (no Stripo class attributes) is converted through `@templatical/import-html` and the report carries a warning naming that fallback.
@@ -109,7 +111,7 @@ console.log(report.summary);
 
 for (const entry of report.entries) {
   if (entry.status === 'approximated') {
-    console.warn(`<${entry.sourceTag}> approximated:`, entry.note);
+    console.warn(`<${entry.sourceType}> approximated:`, entry.note);
   }
 }
 ```

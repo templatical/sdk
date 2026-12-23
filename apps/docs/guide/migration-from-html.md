@@ -72,6 +72,8 @@ The function returns an `ImportResult` with:
 - `content` — the converted `TemplateContent` ready for the editor
 - `report` — a conversion report with the status of each element (`converted`, `approximated`, `html-fallback`, or `skipped`)
 
+`ImportReportEntry.sourceTag` is now `sourceType`, and `templaticalBlockType` is now `blockType`. `customFonts` is required and is `[]`, because this importer does not read web fonts from the source. `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` are defined in `@templatical/types` and re-exported by this package.
+
 ## Options {#options}
 
 `convertHtmlTemplate` accepts a second argument of type `ConvertHtmlOptions`. `defaultLocale?: string` supplies `settings.locale` when the source declares no default language; the fallback is `"en"`. A declared default wins. Locale codes normalize `_` to `-`. A declared default or `defaultLocale` that still isn't a language tag, such as a templated <code v-pre>{{lang}}</code>, is ignored with a `report.warnings` entry naming it, and the next valid value or `"en"` applies.
@@ -319,7 +321,7 @@ console.log(report.summary);
 for (const entry of report.entries) {
   if (entry.status === 'html-fallback') {
     console.warn(
-      `Element <${entry.sourceTag}> preserved as HTML:`,
+      `Element <${entry.sourceType}> preserved as HTML:`,
       entry.note,
     );
   }
@@ -334,14 +336,14 @@ for (const warning of report.warnings) {
 
 `report.entries` accounts for the sections alongside the leaf blocks, so the entries reconcile against `content.blocks`:
 
-- One entry per section, with `sourceTag: 'tr'` and `templaticalBlockType: 'section'`. Its status is `converted` when every cell kept its own column and its fill, and `approximated` with a note when cells were merged, when the ratio had no equivalent, or when its cells rendered on different fills.
-- One entry with `sourceTag: 'body'` and a note when loose top-level content is grouped into a synthetic single-column section.
-- One entry with `templaticalBlockType: null` and a note for a nested row whose columns were dropped.
+- One entry per section, with `sourceType: 'tr'` and `blockType: 'section'`. Its status is `converted` when every cell kept its own column and its fill, and `approximated` with a note when cells were merged, when the ratio had no equivalent, or when its cells rendered on different fills.
+- One entry with `sourceType: 'body'` and a note when loose top-level content is grouped into a synthetic single-column section.
+- One entry with `blockType: null` and a note for a nested row whose columns were dropped.
 
 A wrapper the importer descends through contributes no entry of its own: nothing is created and nothing lost. So a heading lifted out of a `<div>` is reported under its own tag, and a cell's column containers appear nowhere.
 
 ::: warning Entry counts changed
-Sections and lost layouts are reported where they previously were not, so `report.summary.total` is higher for the same document, and `approximated` now covers cases that raised only a `warnings` string or went unreported. Code that asserts on exact totals needs updating; code that filters by `status` or `templaticalBlockType` does not.
+Sections and lost layouts are reported where they previously were not, so `report.summary.total` is higher for the same document, and `approximated` now covers cases that raised only a `warnings` string or went unreported. Code that asserts on exact totals needs updating. A filter on `status` or `blockType` still matches this report; `sourceTag` is `sourceType` and `templaticalBlockType` is `blockType`.
 :::
 
 HTML fallback blocks remain pass-through content. Check their client support with the [compatibility linter](/quality/compatibility/) and [caniemail](https://www.caniemail.com/) after import.

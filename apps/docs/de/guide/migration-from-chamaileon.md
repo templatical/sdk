@@ -66,6 +66,8 @@ console.log(report);
 - `content` — das konvertierte `TemplateContent`, bereit für den Editor
 - `report` — ein Konvertierungsbericht mit dem Status jedes erzeugten Blocks (`converted`, `approximated`, `html-fallback` oder `skipped`)
 
+`ImportReportEntry.sourceTag` heißt jetzt `sourceType`, und `templaticalBlockType` heißt jetzt `blockType`. `customFonts` ist erforderlich und hier `[]`, weil dieser Importer keine Webfonts aus der Quelle liest. `ConversionStatus`, `ImportReportEntry`, `ImportReport` und `ImportResult` sind in `@templatical/types` definiert und werden von diesem Paket re-exportiert.
+
 Es akzeptiert das Dokument auch als serialisierten JSON-String, für Aufrufer, die es auf diese Weise speichern oder übertragen.
 
 ::: tip
@@ -103,7 +105,7 @@ console.log(report.summary);
 
 for (const entry of report.entries) {
   if (entry.status === 'approximated') {
-    console.warn(`${entry.sourceTag} approximiert:`, entry.note);
+    console.warn(`${entry.sourceType} approximiert:`, entry.note);
   }
 }
 ```

@@ -273,7 +273,7 @@ describe("round trip: renderToMjml -> mjml2html -> convertHtmlTemplate", () => {
     const original = buildGroundTruth();
     const { content, report } = await roundTrip(original);
     const sectionEntries = report.entries.filter(
-      (entry) => entry.templaticalBlockType === "section",
+      (entry) => entry.blockType === "section",
     );
 
     // Desired. The report accounts for the sections as well as the leaves:
@@ -308,13 +308,13 @@ describe("round trip: renderToMjml -> mjml2html -> convertHtmlTemplate", () => {
       isParagraph,
     ).length;
     expect([
-      ...new Set(report.entries.map((entry) => entry.sourceTag)),
+      ...new Set(report.entries.map((entry) => entry.sourceType)),
     ]).toEqual(["h3", "div", "tr"]);
     expect(
-      report.entries.filter((entry) => entry.sourceTag === "h3"),
+      report.entries.filter((entry) => entry.sourceType === "h3"),
     ).toHaveLength(sourceTitleCount);
     expect(
-      report.entries.filter((entry) => entry.sourceTag === "div"),
+      report.entries.filter((entry) => entry.sourceType === "div"),
     ).toHaveLength(sourceBodyCount);
     expect(sourceTitleCount + sourceBodyCount).toBe(sourceLeafCount);
 

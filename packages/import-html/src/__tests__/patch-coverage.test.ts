@@ -181,10 +181,10 @@ describe("patch coverage — imported content", () => {
     expect(button.text).toBe("Go");
     expect(button.url).toBe("https://x.test");
     expect(
-      result.report.entries.find((entry) => entry.sourceTag === "td"),
+      result.report.entries.find((entry) => entry.sourceType === "td"),
     ).toEqual({
-      sourceTag: "td",
-      templaticalBlockType: "button",
+      sourceType: "td",
+      blockType: "button",
       status: "approximated",
       note: "An SVG inside the link is not carried.",
     });
@@ -213,9 +213,7 @@ describe("patch coverage — nested painted bands", () => {
     expect(section.wrapper?.backgroundColor).toBe("#222222");
     expect(section.wrapper?.backgroundImage).toBeUndefined();
     expect(
-      result.report.entries.find(
-        (entry) => entry.templaticalBlockType === "section",
-      ),
+      result.report.entries.find((entry) => entry.blockType === "section"),
     ).toMatchObject({
       status: "approximated",
       note: expect.stringContaining(
@@ -235,9 +233,7 @@ describe("patch coverage — nested painted bands", () => {
     if (section.type !== "section") throw new Error("expected a section");
     expect(section.wrapper?.backgroundColor).toBe("#222222");
     expect(
-      result.report.entries.find(
-        (entry) => entry.templaticalBlockType === "section",
-      ),
+      result.report.entries.find((entry) => entry.blockType === "section"),
     ).toMatchObject({ status: "converted" });
   });
 
@@ -255,7 +251,7 @@ describe("patch coverage — nested painted bands", () => {
         sections[0].wrapper?.backgroundImage?.url,
     ).toBe("https://x.test/inner.png");
     const notes = result.report.entries
-      .filter((entry) => entry.templaticalBlockType === "section")
+      .filter((entry) => entry.blockType === "section")
       .map((entry) => entry.note);
     expect(notes).toHaveLength(2);
     expect(notes[0]).toContain("behind 2 sections");
@@ -271,7 +267,7 @@ describe("patch coverage — nested painted bands", () => {
     );
     expect(result.content.settings.width).toBe(480);
     const notes = result.report.entries
-      .filter((entry) => entry.templaticalBlockType === "section")
+      .filter((entry) => entry.blockType === "section")
       .map((entry) => entry.note);
     expect(notes).toHaveLength(2);
     expect(notes[0]).toContain("behind 2 sections");

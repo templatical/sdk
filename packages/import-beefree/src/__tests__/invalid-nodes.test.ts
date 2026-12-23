@@ -95,8 +95,8 @@ describe("empty modules", () => {
     } as never);
     expect(content.blocks).toEqual([]);
     expect(report.entries).toContainEqual({
-      beeFreeModuleType: "mailup-bee-newsletter-modules-empty",
-      templaticalBlockType: null,
+      sourceType: "mailup-bee-newsletter-modules-empty",
+      blockType: null,
       status: "skipped",
       note: "The module is empty.",
     });

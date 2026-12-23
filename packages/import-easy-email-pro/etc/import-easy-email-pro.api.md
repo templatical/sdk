@@ -4,10 +4,12 @@
 
 ```ts
 
-import { TemplateContent } from '@templatical/types';
+import { ConversionStatus } from '@templatical/types';
+import { ImportReport } from '@templatical/types';
+import { ImportReportEntry } from '@templatical/types';
+import { ImportResult } from '@templatical/types';
 
-// @public (undocumented)
-export type ConversionStatus = "converted" | "approximated" | "html-fallback" | "skipped";
+export { ConversionStatus }
 
 // @public (undocumented)
 export interface ConvertEasyEmailProOptions {
@@ -94,40 +96,11 @@ interface EasyEmailProTextNode {
     underline?: boolean;
 }
 
-// @public (undocumented)
-export interface ImportReport {
-    // (undocumented)
-    entries: ImportReportEntry[];
-    // (undocumented)
-    summary: {
-        total: number;
-        converted: number;
-        approximated: number;
-        htmlFallback: number;
-        skipped: number;
-    };
-    // (undocumented)
-    warnings: string[];
-}
+export { ImportReport }
 
-// @public (undocumented)
-export interface ImportReportEntry {
-    // (undocumented)
-    note?: string;
-    sourceTag: string;
-    // (undocumented)
-    status: ConversionStatus;
-    // (undocumented)
-    templaticalBlockType: string | null;
-}
+export { ImportReportEntry }
 
-// @public (undocumented)
-export interface ImportResult {
-    // (undocumented)
-    content: TemplateContent;
-    // (undocumented)
-    report: ImportReport;
-}
+export { ImportResult }
 
 // (No @packageDocumentation comment for this package)
 

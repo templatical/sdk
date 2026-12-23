@@ -145,7 +145,7 @@ describe("button", () => {
     expect(b.textColor).toBe("#ffffff");
     expect(b.borderRadius).toBe(5);
     expect(entry.status).toBe("converted");
-    expect(entry.sourceTag).toBe("button");
+    expect(entry.sourceType).toBe("button");
   });
 
   it("strips a 4.x HTML label and unwraps a variable fill", () => {
@@ -399,7 +399,7 @@ describe("text", () => {
     const b = block as TitleBlock;
     expect(b.type).toBe("title");
     expect(b.level).toBe(1);
-    expect(entry.templaticalBlockType).toBe("title");
+    expect(entry.blockType).toBe("title");
   });
 });
 
@@ -423,8 +423,8 @@ describe("video", () => {
     expect(b.thumbnailUrl).toBe("https://placehold.co/600x338.png");
     expect(b.alt).toBe("Clip");
     expect(JSON.stringify(b)).not.toContain("#333333");
-    expect(entry.sourceTag).toBe("video");
-    expect(entry.templaticalBlockType).toBe("video");
+    expect(entry.sourceType).toBe("video");
+    expect(entry.blockType).toBe("video");
     expect(entry.status).toBe("converted");
   });
 });
@@ -443,8 +443,8 @@ describe("typed-text", () => {
     expect(b.type).toBe("title");
     expect(b.content).toBe("Welcome");
     expect(b.level).toBe(1);
-    expect(entry.sourceTag).toBe("typed-text");
-    expect(entry.templaticalBlockType).toBe("title");
+    expect(entry.sourceType).toBe("typed-text");
+    expect(entry.blockType).toBe("title");
     expect(entry.status).toBe("converted");
   });
 
@@ -460,8 +460,8 @@ describe("typed-text", () => {
     const b = block as ParagraphBlock;
     expect(b.type).toBe("paragraph");
     expect(b.content).toBe("<ul><li>One</li></ul>");
-    expect(entry.sourceTag).toBe("typed-text");
-    expect(entry.templaticalBlockType).toBe("paragraph");
+    expect(entry.sourceType).toBe("typed-text");
+    expect(entry.blockType).toBe("paragraph");
     expect(entry.status).toBe("approximated");
     expect(entry.note).toMatch(/list/);
   });
@@ -480,8 +480,8 @@ describe("code", () => {
     const b = block as HtmlBlock;
     expect(b.type).toBe("html");
     expect(b.content).toBe("<table><tr><td>X</td></tr></table>");
-    expect(entry.sourceTag).toBe("code");
-    expect(entry.templaticalBlockType).toBe("html");
+    expect(entry.sourceType).toBe("code");
+    expect(entry.blockType).toBe("html");
     expect(entry.status).toBe("converted");
   });
 });
@@ -500,8 +500,8 @@ describe("dynamic-image", () => {
     expect(b.type).toBe("image");
     expect(b.src).toBe("https://cdn.test/dyn.png");
     expect(b.alt).toBe("Hero");
-    expect(entry.sourceTag).toBe("dynamic-image");
-    expect(entry.templaticalBlockType).toBe("image");
+    expect(entry.sourceType).toBe("dynamic-image");
+    expect(entry.blockType).toBe("image");
     expect(entry.status).toBe("approximated");
     expect(entry.note).toMatch(/dynamic-image/);
   });
@@ -511,7 +511,7 @@ describe("unknown type", () => {
   it("quotes at most 80 characters of an unknown type in its note", () => {
     const type = "x".repeat(81);
     const { entry } = convertLeaf(node({ type }), ctx());
-    expect(entry.sourceTag).toBe(type);
+    expect(entry.sourceType).toBe(type);
     expect(entry.note).toBe(
       `${"x".repeat(80)}… has no Templatical block equivalent; the original node is preserved as JSON.`,
     );

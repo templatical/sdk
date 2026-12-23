@@ -30,7 +30,7 @@ console.log(result.report);    // → conversion report (per-content status, war
 for (const entry of result.report.entries) {
   if (entry.status !== 'converted') {
     console.warn(
-      `${entry.unlayerContentType} → ${entry.templaticalBlockType ?? 'n/a'} ` +
+      `${entry.sourceType} → ${entry.blockType ?? 'n/a'} ` +
       `(${entry.status})${entry.note ? `: ${entry.note}` : ''}`,
     );
   }
@@ -61,13 +61,13 @@ Unknown or partially-supported content types are flagged in `result.report` so y
 
 ## API
 
-- `convertUnlayerTemplate(template)` — converts an Unlayer design JSON, returns `{ content, report }`
+- `convertUnlayerTemplate(template)` — `template` is an Unlayer design object or JSON text. Returns `{ content, report, customFonts }`. `customFonts` is `[]`. Text that is not JSON throws `SdkError` with code `invalid_source`.
 
-Types:
+Types (defined in `@templatical/types` and re-exported here, except `UnlayerTemplate`):
 - `UnlayerTemplate` — input shape (see source for full structure)
-- `ImportResult` — `{ content: TemplateContent, report: ImportReport }`
+- `ImportResult` — `{ content: TemplateContent, report: ImportReport, customFonts: CustomFont[] }`
 - `ImportReport` — `{ entries: ImportReportEntry[], warnings: string[], summary: { total, converted, approximated, htmlFallback, skipped } }`
-- `ImportReportEntry` — `{ unlayerContentType, templaticalBlockType, status, note? }`
+- `ImportReportEntry` — `{ sourceType, blockType, status, note? }`
 - `ConversionStatus` — `'converted' | 'approximated' | 'html-fallback' | 'skipped'`
 
 ## Documentation

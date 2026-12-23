@@ -4,8 +4,10 @@
 
 ```ts
 
-import { CustomFont } from '@templatical/types';
-import { TemplateContent } from '@templatical/types';
+import { ConversionStatus } from '@templatical/types';
+import { ImportReport } from '@templatical/types';
+import { ImportReportEntry } from '@templatical/types';
+import { ImportResult } from '@templatical/types';
 
 // @public (undocumented)
 interface BeeFreeeBody {
@@ -372,8 +374,7 @@ export interface BeeFreeTemplate {
 // @public (undocumented)
 type BeeFreeTranslations = Record<string, Record<string, unknown>>;
 
-// @public
-export type ConversionStatus = "converted" | "approximated" | "html-fallback" | "skipped";
+export { ConversionStatus }
 
 // @public (undocumented)
 export interface ConvertBeeFreeOptions {
@@ -381,44 +382,13 @@ export interface ConvertBeeFreeOptions {
 }
 
 // @public
-export function convertBeeFreeTemplate(template: BeeFreeTemplate, options?: ConvertBeeFreeOptions): ImportResult;
+export function convertBeeFreeTemplate(template: BeeFreeTemplate | string, options?: ConvertBeeFreeOptions): ImportResult;
 
-// @public
-export interface ImportReport {
-    // (undocumented)
-    entries: ImportReportEntry[];
-    // (undocumented)
-    summary: {
-        total: number;
-        converted: number;
-        approximated: number;
-        htmlFallback: number;
-        skipped: number;
-    };
-    // (undocumented)
-    warnings: string[];
-}
+export { ImportReport }
 
-// @public
-export interface ImportReportEntry {
-    // (undocumented)
-    beeFreeModuleType: string;
-    // (undocumented)
-    note?: string;
-    // (undocumented)
-    status: ConversionStatus;
-    // (undocumented)
-    templaticalBlockType: string | null;
-}
+export { ImportReportEntry }
 
-// @public
-export interface ImportResult {
-    // (undocumented)
-    content: TemplateContent;
-    customFonts: CustomFont[];
-    // (undocumented)
-    report: ImportReport;
-}
+export { ImportResult }
 
 // (No @packageDocumentation comment for this package)
 

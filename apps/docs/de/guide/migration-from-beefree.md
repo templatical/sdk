@@ -80,12 +80,14 @@ Die Funktion gibt ein `ImportResult` zurück mit:
 - `report` — einen Konvertierungsbericht mit dem Status jedes Blocks (`converted`, `approximated`, `html-fallback` oder `skipped`)
 - `customFonts` — `{ name, url }[]` aus `page.body.webFonts`-Einträgen mit URL. Das Array geht an `init({ fonts: { customFonts } })` und an `renderToMjml`. System-Stacks (`Arial`, `Helvetica Neue`, …) und `inherit` fehlen. Eine Schrift, die das Template nutzt, die keine URL hat und kein solcher Stack ist, steht in `report.warnings`.
 
+`ImportReportEntry.beeFreeModuleType` heißt jetzt `sourceType`, und `templaticalBlockType` heißt jetzt `blockType`. `convertBeeFreeTemplate` akzeptiert das Beefree-JSON-Objekt oder denselben Wert als JSON-Text. Text, der kein JSON ist, wirft `SdkError` mit dem Code `invalid_source`. `ConversionStatus`, `ImportReportEntry`, `ImportReport` und `ImportResult` sind in `@templatical/types` definiert und werden von diesem Paket re-exportiert.
+
 | Status          | Bedeutung                                                                                                                                                                                                                                                                                                                                                                               |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `converted`     | Ohne Verlust auf einen Templatical-Block abgebildet.                                                                                                                                                                                                                                                                                                                                    |
 | `approximated`  | Eine verlustbehaftete Abbildung. Die `note` nennt, wenn sie gesetzt ist, die genaue Änderung, etwa einen Clamp, einen nicht übernommenen Zeichenabstand eines Buttons oder eine Bild-Prozentbreite, die als px gespeichert wird. Markup in Tabellenzellen, das eine Zelle nicht aufnehmen kann und zu Zeilenumbrüchen abgeflacht oder verworfen wird, wird hier gemeldet und in `report.warnings` genannt.                  |
 | `html-fallback` | Kein Block-Äquivalent — ein unbekannter Modultyp (Formulare eingeschlossen), ein [Icons](#icons)-Modul mit Icons außer einem einzelnen Icon ohne Text, mit nicht-leerem Bild und positiver px-Dateibreite und -höhe, oder ein [Addon](#addons) ohne Payload, das der Importer liest. Die Ausgabe ist ein `HtmlBlock`; seinen Inhalt beschreibt die [Block-Zuordnung](#block-zuordnung). |
-| `skipped`       | Keine Ausgabe, und `templaticalBlockType` ist `null`: ein leeres Modul, ein Icons-Modul ohne Icons, ein Spacer mit 0px Höhe oder ein [Divider ohne Linie](#undrawn-dividers), der keinen Platz einnimmt.                                                                                                                                                                                |
+| `skipped`       | Keine Ausgabe, und `blockType` ist `null`: ein leeres Modul, ein Icons-Modul ohne Icons, ein Spacer mit 0px Höhe oder ein [Divider ohne Linie](#undrawn-dividers), der keinen Platz einnimmt.                                                                                                                                                                                |
 
 Das JSON, das Beefrees Editor speichert (`page.rows`), ist die Eingabe. Ein kompiliertes HTML-Export ist ein anderes Envelope — [`@templatical/import-html`](/de/guide/migration-from-html).
 
@@ -236,7 +238,7 @@ Beide Ergebnisse verwerfen `href` oder `image` eines Icons, wenn die HTML-URL-Re
 
 ### Addons {#addons}
 
-Ein Addon-Modul (`mailup-bee-newsletter-modules-addon`) behält das Payload des Moduls, für das es steht. Es wird deshalb wie dieses Modul konvertiert: Das Payload bestimmt den Block und seinen Status. Sein Berichtseintrag behält `beeFreeModuleType: "mailup-bee-newsletter-modules-addon"`. Der Importer sucht diese Payloads im Descriptor, in dieser Reihenfolge:
+Ein Addon-Modul (`mailup-bee-newsletter-modules-addon`) behält das Payload des Moduls, für das es steht. Es wird deshalb wie dieses Modul konvertiert: Das Payload bestimmt den Block und seinen Status. Sein Berichtseintrag behält `sourceType: "mailup-bee-newsletter-modules-addon"`. Der Importer sucht diese Payloads im Descriptor, in dieser Reihenfolge:
 
 | Payload                 | Konvertiert als |
 | ----------------------- | --------------- |

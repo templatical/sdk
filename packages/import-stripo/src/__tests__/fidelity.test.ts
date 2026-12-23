@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { ImportReportEntry } from "@templatical/import-html";
+import type { ImportReportEntry } from "@templatical/types";
 import type {
   Block,
   DividerBlock,
@@ -80,8 +80,7 @@ it("keeps transparent border width as spacer height", () => {
   expect(spacer?.type).toBe("spacer");
   if (spacer?.type === "spacer") expect(spacer.height).toBe(3);
   expect(
-    report.entries.find((entry) => entry.templaticalBlockType === "spacer")
-      ?.status,
+    report.entries.find((entry) => entry.blockType === "spacer")?.status,
   ).toBe("converted");
 });
 
@@ -149,8 +148,7 @@ it("keeps a transparent button fill from shorthand or the parent cell", () => {
       if (button?.type !== "button") throw new Error("expected button");
       expect(button.backgroundColor).toBe("transparent");
       expect(
-        report.entries.find((entry) => entry.templaticalBlockType === "button")
-          ?.note,
+        report.entries.find((entry) => entry.blockType === "button")?.note,
       ).toBeUndefined();
     }
   }
@@ -719,8 +717,7 @@ describe("compiled paint and padding", () => {
     expect(content.settings.backgroundColor).toBe("#f3f4f6");
     expect(
       report.entries.some(
-        (e) =>
-          e.templaticalBlockType === "section" && e.status === "approximated",
+        (e) => e.blockType === "section" && e.status === "approximated",
       ),
     ).toBe(false);
   });
@@ -775,12 +772,10 @@ describe("compiled paint and padding", () => {
       },
       fullWidth: true,
     });
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -847,11 +842,10 @@ describe("compiled report", () => {
         contentBody(`<tr><td style="padding:0"><p>Only copy</p></td></tr>`),
       ),
     );
-    expect(report.entries.some((e) => e.sourceTag === "tr")).toBe(false);
+    expect(report.entries.some((e) => e.sourceType === "tr")).toBe(false);
     expect(
       report.entries.some(
-        (e) =>
-          e.sourceTag === "es-content" && e.templaticalBlockType === "section",
+        (e) => e.sourceType === "es-content" && e.blockType === "section",
       ),
     ).toBe(true);
   });
@@ -859,7 +853,7 @@ describe("compiled report", () => {
 
 describe("compiled background images", () => {
   const sectionEntries = (entries: ImportReportEntry[]) =>
-    entries.filter((e) => e.templaticalBlockType === "section");
+    entries.filter((e) => e.blockType === "section");
 
   it("maps the content body's image onto the section", () => {
     const html = compiled(
@@ -878,8 +872,8 @@ describe("compiled background images", () => {
     expect(section.styles.backgroundColor).toBe("#ffffff");
     expect(sectionEntries(report.entries)).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -987,8 +981,8 @@ describe("compiled background images", () => {
     );
     expect(sectionEntries(report.entries)).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -1133,12 +1127,10 @@ ${structure}
       fullWidth: true,
     });
     expect(content.settings.backgroundColor).toBe("#ffffff");
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -1160,13 +1152,11 @@ ${structure}
     expect(section.wrapper).toBeUndefined();
     expect(JSON.stringify(section)).toContain("Stripe copy");
     expect(
-      report.entries.filter(
-        (entry) => entry.templaticalBlockType === "section",
-      ),
+      report.entries.filter((entry) => entry.blockType === "section"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -1184,7 +1174,9 @@ ${structure}
     expect(section.styles.backgroundColor).toBe("#112233");
     expect(section.wrapper).toBeUndefined();
     expect(JSON.stringify(section)).toContain("Stripe Copy");
-    expect(report.entries.some((e) => e.sourceTag === "esd-stripe")).toBe(true);
+    expect(report.entries.some((e) => e.sourceType === "esd-stripe")).toBe(
+      true,
+    );
   });
 
   it("paints a stripe with no body and no structure with the stripe's image", () => {
@@ -1206,9 +1198,9 @@ ${structure}
       },
       fullWidth: true,
     });
-    expect(report.entries.find((e) => e.sourceTag === "esd-stripe")).toEqual({
-      sourceTag: "esd-stripe",
-      templaticalBlockType: "section",
+    expect(report.entries.find((e) => e.sourceType === "esd-stripe")).toEqual({
+      sourceType: "esd-stripe",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -1247,8 +1239,7 @@ ${structure}
     expect(spacer?.type).toBe("spacer");
     if (spacer?.type === "spacer") expect(spacer.height).toBe(9);
     expect(
-      report.entries.find((entry) => entry.templaticalBlockType === "spacer")
-        ?.status,
+      report.entries.find((entry) => entry.blockType === "spacer")?.status,
     ).toBe("converted");
   });
 
@@ -1313,12 +1304,10 @@ ${structure}
       position: { x: "center", y: "center" },
       repeat: false,
     });
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -1347,11 +1336,9 @@ ${structure}
     );
     expect(sections(content.blocks)[0].wrapper?.fullWidth).toBe(true);
     expect(sections(content.blocks)[0].styles.backgroundColor).toBe("#ffffff");
-    expect(
-      report.entries.find((e) => e.templaticalBlockType === "section"),
-    ).toEqual({
-      sourceTag: "esd-structure",
-      templaticalBlockType: "section",
+    expect(report.entries.find((e) => e.blockType === "section")).toEqual({
+      sourceType: "esd-structure",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -1371,7 +1358,7 @@ describe("Launchpad sample", () => {
     expect(content.settings.backgroundColor).toBe("#f3f4f6");
     expect(report.summary.htmlFallback).toBe(0);
     expect(report.summary.skipped).toBe(0);
-    expect(report.entries.some((e) => e.sourceTag === "tr")).toBe(false);
+    expect(report.entries.some((e) => e.sourceType === "tr")).toBe(false);
     expect(
       content.blocks.filter(
         (block) => block.type === "section" && block.children.length === 2,
@@ -1428,9 +1415,9 @@ describe("partly transparent colours", () => {
       "rgba(255, 255, 255, 0.8)",
     );
     for (const type of ["paragraph", "divider", "button"]) {
-      expect(
-        report.entries.find((e) => e.templaticalBlockType === type)?.status,
-      ).toBe("converted");
+      expect(report.entries.find((e) => e.blockType === type)?.status).toBe(
+        "converted",
+      );
     }
   });
 

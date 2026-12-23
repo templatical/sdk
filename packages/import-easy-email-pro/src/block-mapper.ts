@@ -729,8 +729,8 @@ function convertCountdown(node: EasyEmailProNode, map: MapContext): Converted {
     }
     for (const entry of inner.entries) {
       entries.push({
-        sourceTag: "marketing-countdown",
-        templaticalBlockType: entry.templaticalBlockType,
+        sourceType: "marketing-countdown",
+        blockType: entry.blockType,
         status: "approximated",
         note: entry.note ? `${entry.note} marketing-countdown` : COUNTDOWN_NOTE,
       });
@@ -747,8 +747,8 @@ function convertCountdown(node: EasyEmailProNode, map: MapContext): Converted {
     if (visibility) image.visibility = visibility;
     blocks.push(image);
     entries.push({
-      sourceTag: "marketing-countdown",
-      templaticalBlockType: "image",
+      sourceType: "marketing-countdown",
+      blockType: "image",
       status: "approximated",
       note: COUNTDOWN_NOTE,
     });
@@ -758,8 +758,8 @@ function convertCountdown(node: EasyEmailProNode, map: MapContext): Converted {
   // gets an entry.
   if (entries.length === 0) {
     entries.push({
-      sourceTag: "marketing-countdown",
-      templaticalBlockType: null,
+      sourceType: "marketing-countdown",
+      blockType: null,
       status: "skipped",
       note: "marketing-countdown has no GIF src and no overlay text; nothing to import.",
     });
@@ -796,7 +796,7 @@ function convertRaw(node: EasyEmailProNode, map: MapContext): Converted {
 }
 
 function convertUnknown(node: EasyEmailProNode, map: MapContext): Converted {
-  const sourceTag = node.type ?? "unknown";
+  const sourceType = node.type ?? "unknown";
   return finish(
     createHtmlBlock({
       content: JSON.stringify(node),
@@ -804,10 +804,10 @@ function convertUnknown(node: EasyEmailProNode, map: MapContext): Converted {
     }),
     node,
     report(
-      sourceTag,
+      sourceType,
       "html",
       "html-fallback",
-      `Unknown Easy Email Pro type "${noteValue(sourceTag)}"; preserved as HTML.`,
+      `Unknown Easy Email Pro type "${noteValue(sourceType)}"; preserved as HTML.`,
     ),
   );
 }
@@ -957,14 +957,14 @@ function readVisibility(node: EasyEmailProNode): BlockVisibility | undefined {
 }
 
 function report(
-  sourceTag: string,
-  templaticalBlockType: string | null,
+  sourceType: string,
+  blockType: string | null,
   status: ConversionStatus,
   note?: string,
 ): ImportReportEntry {
   return {
-    sourceTag,
-    templaticalBlockType,
+    sourceType,
+    blockType,
     status,
     ...(note ? { note } : {}),
   };

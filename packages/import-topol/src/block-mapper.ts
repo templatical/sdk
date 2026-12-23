@@ -379,8 +379,8 @@ function convertText(node: TopolNode, ctx: MapContext): Converted {
         ...baseStyles(node, ctx),
       }),
       entry: {
-        sourceTag: "mj-text",
-        templaticalBlockType: "paragraph",
+        sourceType: "mj-text",
+        blockType: "paragraph",
         status: notes.length ? "approximated" : "converted",
         ...(notes.length ? { note: notes.join(" ") } : {}),
       },
@@ -419,8 +419,8 @@ function convertText(node: TopolNode, ctx: MapContext): Converted {
   return {
     block,
     entry: {
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: notes.length ? "approximated" : "converted",
       ...(notes.length ? { note: notes.join(" ") } : {}),
     },
@@ -522,8 +522,8 @@ function convertButton(node: TopolNode, ctx: MapContext): Converted | null {
       ...baseStyles(node, ctx),
     }),
     entry: {
-      sourceTag: node.tagName,
-      templaticalBlockType: "button",
+      sourceType: node.tagName,
+      blockType: "button",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
@@ -533,7 +533,7 @@ function convertButton(node: TopolNode, ctx: MapContext): Converted | null {
 function convertImage(
   node: TopolNode,
   ctx: MapContext,
-  sourceTag: string,
+  sourceType: string,
 ): Converted | null {
   const src = attr(node, "src");
   if (!src) return null;
@@ -552,7 +552,7 @@ function convertImage(
       ? ("full" as const)
       : Math.round(pxWidth);
 
-  const isGif = sourceTag === "mj-gif";
+  const isGif = sourceType === "mj-gif";
 
   return {
     block: createImageBlock({
@@ -564,8 +564,8 @@ function convertImage(
       ...base,
     }),
     entry: {
-      sourceTag,
-      templaticalBlockType: "image",
+      sourceType,
+      blockType: "image",
       status: isGif ? "approximated" : "converted",
       ...(isGif
         ? {
@@ -584,8 +584,8 @@ function convertSpacer(node: TopolNode, ctx: MapContext): Converted {
       ...baseStyles(node, ctx),
     }),
     entry: {
-      sourceTag: "mj-spacer",
-      templaticalBlockType: "spacer",
+      sourceType: "mj-spacer",
+      blockType: "spacer",
       status: "converted",
     },
   };
@@ -626,8 +626,8 @@ function convertDivider(node: TopolNode, ctx: MapContext): Converted {
             })
           : null,
       entry: {
-        sourceTag: "mj-divider",
-        templaticalBlockType: height > 0 ? "spacer" : null,
+        sourceType: "mj-divider",
+        blockType: height > 0 ? "spacer" : null,
         status: height > 0 ? "converted" : "skipped",
         ...(height > 0
           ? { note: `Undrawn divider imported as a ${height}px spacer.` }
@@ -645,8 +645,8 @@ function convertDivider(node: TopolNode, ctx: MapContext): Converted {
       ...styles,
     }),
     entry: {
-      sourceTag: "mj-divider",
-      templaticalBlockType: "divider",
+      sourceType: "mj-divider",
+      blockType: "divider",
       status: "converted",
     },
   };
@@ -683,8 +683,8 @@ export function convertLeaf(
           ...baseStyles(node, ctx),
         }),
         entry: {
-          sourceTag: node.tagName,
-          templaticalBlockType: "html",
+          sourceType: node.tagName,
+          blockType: "html",
           status: "html-fallback",
           note: `<${node.tagName}> has no Templatical block equivalent; the original node is preserved as JSON.`,
         },

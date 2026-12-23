@@ -672,8 +672,8 @@ function convertTitle(
   return {
     block,
     entry: {
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
@@ -760,8 +760,8 @@ function convertTable(
   return {
     block,
     entry: {
-      sourceTag: "mj-text",
-      templaticalBlockType: "table",
+      sourceType: "mj-text",
+      blockType: "table",
       ...tableStyleEntry(local, flattened, rowSpanDropped),
     },
   };
@@ -1105,8 +1105,8 @@ function convertMenu(
   return {
     block,
     entry: {
-      sourceTag: "mj-text",
-      templaticalBlockType: "menu",
+      sourceType: "mj-text",
+      blockType: "menu",
       status: "converted",
     },
   };
@@ -1285,8 +1285,8 @@ function convertParagraph(
   return {
     block,
     entry: {
-      sourceTag: "mj-text",
-      templaticalBlockType: "paragraph",
+      sourceType: "mj-text",
+      blockType: "paragraph",
       status: "converted",
     },
   };

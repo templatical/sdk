@@ -176,8 +176,8 @@ export function convertSocial(
       ...baseStyles(node, _ctx),
     }),
     entry: {
-      sourceTag: "mj-social",
-      templaticalBlockType: "social",
+      sourceType: "mj-social",
+      blockType: "social",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },

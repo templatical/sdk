@@ -601,9 +601,7 @@ describe("convertBeeFreeTemplate", () => {
       expect(block.type).toBe("button");
       if (block.type !== "button") return;
       expect(block.width).toBe(width);
-      const entry = report.entries.find(
-        (item) => item.templaticalBlockType === "button",
-      );
+      const entry = report.entries.find((item) => item.blockType === "button");
       expect(entry?.status).toBe(status);
       expect(entry?.note).toBe(note);
     },
@@ -645,9 +643,7 @@ describe("convertBeeFreeTemplate", () => {
       expect(block.type).toBe("button");
       if (block.type !== "button") return;
       expect(block.width).toBeUndefined();
-      const entry = report.entries.find(
-        (item) => item.templaticalBlockType === "button",
-      );
+      const entry = report.entries.find((item) => item.blockType === "button");
       expect(entry?.status).toBe("approximated");
       expect(entry?.note).toBe(note);
     },
@@ -685,9 +681,7 @@ describe("convertBeeFreeTemplate", () => {
       expect(block.type).toBe("button");
       if (block.type !== "button") return;
       expect(block.width).toBeUndefined();
-      const entry = report.entries.find(
-        (item) => item.templaticalBlockType === "button",
-      );
+      const entry = report.entries.find((item) => item.blockType === "button");
       expect(entry?.status).toBe("converted");
       expect(entry?.note).toBeUndefined();
     },
@@ -723,9 +717,7 @@ describe("convertBeeFreeTemplate", () => {
     expect(block.type).toBe("button");
     if (block.type !== "button") return;
     expect(block.width).toBeUndefined();
-    const entry = report.entries.find(
-      (item) => item.templaticalBlockType === "button",
-    );
+    const entry = report.entries.find((item) => item.blockType === "button");
     expect(entry?.note).toBe("letter spacing 1px, width 2em are not carried");
   });
 
@@ -838,9 +830,7 @@ describe("convertBeeFreeTemplate", () => {
         item.type === "section" ? item.children.flat() : [item],
       )[0];
       if (block?.type !== "button") throw new Error("expected a button block");
-      const entry = report.entries.find(
-        (item) => item.templaticalBlockType === "button",
-      );
+      const entry = report.entries.find((item) => item.blockType === "button");
       if (!entry) throw new Error("expected a button entry");
       return { block, entry };
     }
@@ -1912,7 +1902,7 @@ describe("convertBeeFreeTemplate", () => {
             : b.type,
       ),
     ).toEqual(["spacer 30", "spacer 30", "spacer 40", "divider 1 #bbbbbb"]);
-    expect(report.entries.map((e) => e.templaticalBlockType)).toEqual([
+    expect(report.entries.map((e) => e.blockType)).toEqual([
       "spacer",
       "spacer",
       "spacer",
@@ -1955,8 +1945,8 @@ describe("convertBeeFreeTemplate", () => {
         ["paragraph"],
       ]);
       expect(report.entries[0]).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-empty",
-        templaticalBlockType: null,
+        sourceType: "mailup-bee-newsletter-modules-empty",
+        blockType: null,
         status: "skipped",
         note: "The module is empty.",
       });
@@ -2003,8 +1993,8 @@ describe("convertBeeFreeTemplate", () => {
         "paragraph",
       ]);
       expect(report.entries[1]).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-divider",
-        templaticalBlockType: null,
+        sourceType: "mailup-bee-newsletter-modules-divider",
+        blockType: null,
         status: "skipped",
         note: "The divider draws no line and takes no space.",
       });
@@ -2038,14 +2028,14 @@ describe("convertBeeFreeTemplate", () => {
         ["spacer", 60],
       ]);
       expect(report.entries[1]).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-spacer",
-        templaticalBlockType: null,
+        sourceType: "mailup-bee-newsletter-modules-spacer",
+        blockType: null,
         status: "skipped",
         note: "The spacer is 0px tall.",
       });
       expect(report.entries[3]).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-spacer",
-        templaticalBlockType: "spacer",
+        sourceType: "mailup-bee-newsletter-modules-spacer",
+        blockType: "spacer",
         status: "converted",
       });
       expect(report.summary).toMatchObject({
@@ -2114,8 +2104,8 @@ describe("convertBeeFreeTemplate", () => {
       expect(content.blocks).toEqual([]);
       expect(report.entries).toEqual([
         {
-          beeFreeModuleType: "mailup-bee-newsletter-modules-icons",
-          templaticalBlockType: null,
+          sourceType: "mailup-bee-newsletter-modules-icons",
+          blockType: null,
           status: "skipped",
           note: "The Icons module has no icons.",
         },
@@ -5055,14 +5045,14 @@ describe("real menu, table and video exports", () => {
     );
     expect(video.width).toBe("full");
     expect(
-      report.entries.map(({ templaticalBlockType, status }) => ({
-        templaticalBlockType,
+      report.entries.map(({ blockType, status }) => ({
+        blockType,
         status,
       })),
     ).toEqual([
-      { templaticalBlockType: "menu", status: "approximated" },
-      { templaticalBlockType: "table", status: "approximated" },
-      { templaticalBlockType: "video", status: "converted" },
+      { blockType: "menu", status: "approximated" },
+      { blockType: "table", status: "approximated" },
+      { blockType: "video", status: "converted" },
     ]);
     expect(report.warnings).toEqual([]);
   });

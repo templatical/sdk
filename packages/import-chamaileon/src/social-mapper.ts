@@ -187,14 +187,14 @@ function readVisibility(
 }
 
 function report(
-  sourceTag: string,
-  templaticalBlockType: string | null,
+  sourceType: string,
+  blockType: string | null,
   status: ConversionStatus,
   note?: string,
 ): ImportReportEntry {
   return {
-    sourceTag,
-    templaticalBlockType,
+    sourceType,
+    blockType,
     status,
     ...(note ? { note } : {}),
   };

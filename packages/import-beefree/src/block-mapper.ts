@@ -4100,12 +4100,12 @@ function convertHtmlFallback(module: BeeFreeeModule): Block {
  * Converts a single Beefree module to a Templatical block.
  * Returns the block and a report entry.
  */
-function convertModuleBase(
+export function convertModuleBase(
   module: BeeFreeeModule,
   warnings: string[],
   context: ModuleContext = {},
+  mappedType: string | undefined = moduleKind(module),
 ): { block: Block; entry: ImportReportEntry } {
-  const mappedType = moduleKind(module);
   const descriptor = module.descriptor;
   const textColor = context.textColor ?? FALLBACK_TEXT_COLOR;
 
@@ -4113,8 +4113,8 @@ function convertModuleBase(
     return {
       block: convertHtmlFallback(module),
       entry: {
-        beeFreeModuleType: module.type,
-        templaticalBlockType: "html",
+        sourceType: module.type,
+        blockType: "html",
         status: "html-fallback",
         note:
           module.type === ADDON_MODULE
@@ -4224,8 +4224,8 @@ function convertModuleBase(
         return {
           block: result.block,
           entry: {
-            beeFreeModuleType: module.type,
-            templaticalBlockType: "html",
+            sourceType: module.type,
+            blockType: "html",
             status: "html-fallback",
             note: "Icons module rebuilt as an HTML table.",
           },
@@ -4278,8 +4278,8 @@ function convertModuleBase(
       return {
         block,
         entry: {
-          beeFreeModuleType: module.type,
-          templaticalBlockType: "html",
+          sourceType: module.type,
+          blockType: "html",
           status: "html-fallback",
         },
       };
@@ -4289,8 +4289,8 @@ function convertModuleBase(
     block,
     ...(extras.length > 0 ? { extras } : {}),
     entry: {
-      beeFreeModuleType: module.type,
-      templaticalBlockType: block.type,
+      sourceType: module.type,
+      blockType: block.type,
       status: isApproximation ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
@@ -4306,8 +4306,8 @@ export function skippedModuleEntry(
   module: BeeFreeeModule,
 ): ImportReportEntry | undefined {
   const skip = (note: string): ImportReportEntry => ({
-    beeFreeModuleType: module.type,
-    templaticalBlockType: null,
+    sourceType: module.type,
+    blockType: null,
     status: "skipped",
     note,
   });

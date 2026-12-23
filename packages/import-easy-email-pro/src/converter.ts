@@ -209,7 +209,7 @@ export function convertEasyEmailProTemplate(
     skipped: entries.filter((e) => e.status === "skipped").length,
   };
 
-  return { content, report: { entries, warnings, summary } };
+  return { content, report: { entries, warnings, summary }, customFonts: [] };
 }
 
 function readSettings(
@@ -255,7 +255,7 @@ function readSettings(
 }
 
 function walkNode(
-  node: EasyEmailProNode,
+  node: EasyEmailProNode & { type: string },
   map: MapContext,
   entries: ImportReportEntry[],
   blocks: Block[],
@@ -269,8 +269,8 @@ function walkNode(
     !(isPageBand(node) ? bandContent(node).length > 0 : hasNodeContent(node))
   ) {
     entries.push({
-      sourceTag: node.type ?? "logic",
-      templaticalBlockType: null,
+      sourceType: node.type,
+      blockType: null,
       status: "skipped",
       note: `Skipped empty logic (${noteValue(logicExpression(logic))})`,
     });
@@ -294,7 +294,7 @@ function walkNode(
       from,
       `${noteValue(node.type)} flattened; $var resolved from data.input`,
       {
-        sourceTag: node.type,
+        sourceType: node.type,
       },
     );
     if (logicOn) {
@@ -312,7 +312,10 @@ function walkNode(
     const converted = buildTopLevel(node, map);
     for (const block of converted.blocks) blocks.push(block);
     for (const entry of converted.entries) entries.push(entry);
-  } else if (isPageBand(node)) {
+  } else if (PAGE_BAND_TYPES.has(node.type)) {
+    // `PAGE_BAND_TYPES.has` rather than `isPageBand`: the parameter is already
+    // `EasyEmailProNode & { type: string }`, and that predicate's false branch
+    // would erase `node` to `never`.
     walkBand(node, map, entries, blocks);
   } else {
     const converted = convertLeaf(node, map);
@@ -354,8 +357,8 @@ function walkBand(
   }
   if (bandBlocks.length === 0 && bandEntries.length === 0) {
     entries.push({
-      sourceTag: node.type,
-      templaticalBlockType: null,
+      sourceType: node.type,
+      blockType: null,
       status: "skipped",
       note: `An empty ${noteValue(node.type)} produces nothing.`,
     });
@@ -372,11 +375,13 @@ function isPageBand(node: EasyEmailProNode): node is PageBand {
   return typeof node.type === "string" && PAGE_BAND_TYPES.has(node.type);
 }
 
-function bandContent(node: EasyEmailProNode): EasyEmailProNode[] {
+function bandContent(
+  node: EasyEmailProNode,
+): Array<EasyEmailProNode & { type: string }> {
   const content = isPlainObject(node.data) ? node.data.content : undefined;
   if (!Array.isArray(content)) return [];
   return content.filter(
-    (child): child is EasyEmailProNode =>
+    (child): child is EasyEmailProNode & { type: string } =>
       isPlainObject(child) && isElement(child as EasyEmailProNode),
   );
 }
@@ -392,11 +397,11 @@ function markApproximated(
   entries: ImportReportEntry[],
   from: number,
   extra: string,
-  rewrite?: { sourceTag: string },
+  rewrite?: { sourceType: string },
 ): void {
   for (let i = from; i < entries.length; i++) {
     const entry = entries[i];
-    if (rewrite) entry.sourceTag = rewrite.sourceTag;
+    if (rewrite) entry.sourceType = rewrite.sourceType;
     if (entry.status === "converted") entry.status = "approximated";
     entry.note = entry.note ? `${entry.note} ${extra}` : extra;
   }

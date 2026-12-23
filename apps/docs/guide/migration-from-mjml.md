@@ -68,6 +68,8 @@ console.log(report);
 - `content` — the converted `TemplateContent` ready for the editor
 - `report` — a conversion report with the status of each source element (`converted`, `approximated`, `html-fallback`, or `skipped`)
 
+`ImportReportEntry.sourceTag` is now `sourceType`, and `templaticalBlockType` is now `blockType`. `customFonts` is required and is `[]`, because this importer does not read web fonts from the source. `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` are defined in `@templatical/types` and re-exported by this package.
+
 ## Options {#options}
 
 `convertMjmlTemplate` accepts a second argument of type `ConvertMjmlOptions`. `defaultLocale?: string` supplies `settings.locale` when the source declares no default language; the fallback is `"en"`. A declared default wins. Locale codes normalize `_` to `-`. A declared default or `defaultLocale` that still isn't a language tag, such as a templated <code v-pre>{{lang}}</code>, is ignored with a `report.warnings` entry naming it, and the next valid value or `"en"` applies.
@@ -89,7 +91,7 @@ Each `report.entries` item describes one source element:
 | `converted` | Every attribute with a Templatical home was carried across. |
 | `approximated` | Mapped to the right block, but a value was coerced to fit a closed range — `note` states the original value. |
 | `html-fallback` | No block equivalent exists; the element becomes an `HtmlBlock` holding the HTML its markup draws. Nested MJML tags are flattened into HTML (an `mj-image` into a linked `<img>`, an `mj-button` into a link, an `mj-divider` into `<hr>`), and the note names the tags that were flattened. |
-| `skipped` | Nothing was produced (`templaticalBlockType: null`). |
+| `skipped` | Nothing was produced (`blockType: null`). |
 
 ```ts
 console.log(report.summary);
@@ -97,7 +99,7 @@ console.log(report.summary);
 
 for (const entry of report.entries) {
   if (entry.status === 'approximated') {
-    console.warn(`<${entry.sourceTag}> approximated:`, entry.note);
+    console.warn(`<${entry.sourceType}> approximated:`, entry.note);
   }
 }
 // <mj-section> approximated: Column widths 20%, 20%, 20%, 20%, 20% have no exact Templatical layout; resolved to "4". Templatical supports up to four columns.

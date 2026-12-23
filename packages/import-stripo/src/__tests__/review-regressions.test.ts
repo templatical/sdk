@@ -21,8 +21,8 @@ describe("Stripo review regressions", () => {
     expect(contents(content.blocks)[1]).toContain("Footer action");
     expect(
       report.entries
-        .filter((entry) => entry.templaticalBlockType === "section")
-        .map((entry) => [entry.sourceTag, entry.status]),
+        .filter((entry) => entry.blockType === "section")
+        .map((entry) => [entry.sourceType, entry.status]),
     ).toEqual([
       ["esd-structure", "converted"],
       ["esd-stripe", "converted"],
@@ -37,8 +37,8 @@ describe("Stripo review regressions", () => {
     expect(contents(content.blocks)[1]).toContain("Stripe copy");
     expect(
       report.entries
-        .filter((entry) => entry.templaticalBlockType === "section")
-        .map((entry) => entry.sourceTag),
+        .filter((entry) => entry.blockType === "section")
+        .map((entry) => entry.sourceType),
     ).toEqual(["esd-structure", "esd-stripe"]);
   });
 
@@ -50,8 +50,7 @@ describe("Stripo review regressions", () => {
     expect(
       report.entries.some(
         (entry) =>
-          entry.templaticalBlockType === "paragraph" &&
-          entry.status === "converted",
+          entry.blockType === "paragraph" && entry.status === "converted",
       ),
     ).toBe(true);
   });
@@ -61,12 +60,12 @@ describe("Stripo review regressions", () => {
     const { content, report } = convertStripoTemplate(html);
     expect(contents(content.blocks)).toEqual(["[[]]"]);
     expect(
-      report.entries.some((entry) => entry.sourceTag === "esd-block-button"),
+      report.entries.some((entry) => entry.sourceType === "esd-block-button"),
     ).toBe(false);
     expect(
       report.entries.some(
         (entry) =>
-          entry.sourceTag === "esd-container-frame" &&
+          entry.sourceType === "esd-container-frame" &&
           entry.status === "skipped" &&
           entry.note === "Hidden frame omitted.",
       ),
@@ -80,8 +79,7 @@ describe("Stripo review regressions", () => {
     expect(
       report.entries.some(
         (entry) =>
-          entry.templaticalBlockType === "paragraph" &&
-          entry.status === "converted",
+          entry.blockType === "paragraph" && entry.status === "converted",
       ),
     ).toBe(true);
   });
@@ -93,8 +91,7 @@ describe("Stripo review regressions", () => {
     expect(
       report.entries.some(
         (entry) =>
-          entry.templaticalBlockType === "paragraph" &&
-          entry.status === "converted",
+          entry.blockType === "paragraph" && entry.status === "converted",
       ),
     ).toBe(true);
   });
@@ -106,8 +103,8 @@ describe("Stripo review regressions", () => {
     expect(contents(content.blocks)[0]).toContain("Cell stripe copy");
     expect(
       report.entries
-        .filter((entry) => entry.templaticalBlockType === "section")
-        .map((entry) => [entry.sourceTag, entry.status]),
+        .filter((entry) => entry.blockType === "section")
+        .map((entry) => [entry.sourceType, entry.status]),
     ).toEqual([["es-content", "converted"]]);
   });
 });

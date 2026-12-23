@@ -107,9 +107,9 @@ describe("buildFullwidth", () => {
     });
     expect(section.children.flat().map((b) => b.type)).not.toContain("button");
 
-    const entry = entries.find((e) => e.sourceTag === "fullwidth");
+    const entry = entries.find((e) => e.sourceType === "fullwidth");
     expect(entry?.status).toBe("converted");
-    expect(entry?.templaticalBlockType).toBe("section");
+    expect(entry?.blockType).toBe("section");
   });
 
   it("keeps 360/240 as column widths, converted", () => {
@@ -134,7 +134,7 @@ describe("buildFullwidth", () => {
     );
     expect("wrapper" in section).toBe(false);
 
-    const entry = entries.find((e) => e.sourceTag === "fullwidth");
+    const entry = entries.find((e) => e.sourceType === "fullwidth");
     expect(entry?.status).toBe("converted");
     expect(entry?.note).toBeUndefined();
   });
@@ -152,7 +152,7 @@ describe("buildFullwidth", () => {
 
     expect(section.columns).toBe("2");
     expect(section.columnWidths).toBeUndefined();
-    const entry = entries.find((e) => e.sourceTag === "fullwidth");
+    const entry = entries.find((e) => e.sourceType === "fullwidth");
     expect(entry?.status).toBe("approximated");
     expect(entry?.note).toBe(
       'Column widths 0px, 300px have no exact Templatical layout; resolved to "2".',
@@ -178,7 +178,7 @@ describe("buildFullwidth", () => {
       section.children.map((column) => (column[0] as ParagraphBlock).content),
     ).toEqual(["<p>1</p>", "<p>2</p>", "<p>3</p>", "<p>4</p>"]);
 
-    const entry = entries.find((e) => e.sourceTag === "fullwidth");
+    const entry = entries.find((e) => e.sourceType === "fullwidth");
     expect(entry?.status).toBe("converted");
     expect(entry?.note).toBeUndefined();
   });
@@ -203,7 +203,7 @@ describe("buildFullwidth", () => {
     expect((section.children[3][0] as ParagraphBlock).content).toBe("<p>4</p>");
     expect((section.children[3][1] as ParagraphBlock).content).toBe("<p>5</p>");
 
-    const entry = entries.find((e) => e.sourceTag === "fullwidth");
+    const entry = entries.find((e) => e.sourceType === "fullwidth");
     expect(entry?.status).toBe("approximated");
     expect(entry?.note).toBe(
       'Column widths 120px, 120px, 120px, 120px, 120px have no exact Templatical layout; resolved to "4". Templatical supports up to four columns.',
@@ -248,8 +248,8 @@ describe("buildFullwidth", () => {
       (e) => e.note === "nested multicolumn flattened (3 columns)",
     );
     expect(nested?.status).toBe("approximated");
-    expect(nested?.sourceTag).toBe("multicolumn");
-    expect(nested?.templaticalBlockType).toBeNull();
+    expect(nested?.sourceType).toBe("multicolumn");
+    expect(nested?.blockType).toBeNull();
   });
 
   it("silently flattens a transparent box", () => {
@@ -277,8 +277,8 @@ describe("buildFullwidth", () => {
     expect((section.children[0][0] as ParagraphBlock).content).toBe(
       "<p>Inside</p>",
     );
-    expect(entries.filter((e) => e.sourceTag === "box")).toEqual([]);
-    expect(entries.find((e) => e.sourceTag === "fullwidth")?.status).toBe(
+    expect(entries.filter((e) => e.sourceType === "box")).toEqual([]);
+    expect(entries.find((e) => e.sourceType === "fullwidth")?.status).toBe(
       "converted",
     );
   });
@@ -302,8 +302,8 @@ describe("buildFullwidth", () => {
     expect((section.children[0][0] as ParagraphBlock).content).toBe(
       "<p>Card</p>",
     );
-    expect(entries.filter((e) => e.sourceTag === "box")).toEqual([]);
-    expect(entries.find((e) => e.sourceTag === "fullwidth")?.status).toBe(
+    expect(entries.filter((e) => e.sourceType === "box")).toEqual([]);
+    expect(entries.find((e) => e.sourceType === "fullwidth")?.status).toBe(
       "converted",
     );
   });
@@ -330,15 +330,15 @@ describe("buildFullwidth", () => {
     expect((section.children[0][0] as ParagraphBlock).content).toBe(
       "<p>Inside</p>",
     );
-    expect(entries.filter((e) => e.sourceTag === "box")).toEqual([
+    expect(entries.filter((e) => e.sourceType === "box")).toEqual([
       {
-        sourceTag: "box",
-        templaticalBlockType: null,
+        sourceType: "box",
+        blockType: null,
         status: "approximated",
         note: "box padding/radius dropped",
       },
     ]);
-    expect(entries.find((e) => e.sourceTag === "fullwidth")?.status).toBe(
+    expect(entries.find((e) => e.sourceType === "fullwidth")?.status).toBe(
       "converted",
     );
   });
@@ -366,10 +366,10 @@ describe("buildFullwidth", () => {
     expect((section.children[0][0] as ParagraphBlock).content).toBe(
       "<p>Card</p>",
     );
-    expect(entries.filter((e) => e.sourceTag === "box")).toEqual([
+    expect(entries.filter((e) => e.sourceType === "box")).toEqual([
       {
-        sourceTag: "box",
-        templaticalBlockType: null,
+        sourceType: "box",
+        blockType: null,
         status: "approximated",
         note: "box padding/radius dropped",
       },
@@ -406,17 +406,17 @@ describe("buildFullwidth", () => {
     expect((section.children[0][2] as DividerBlock).width).toBe("full");
     expect((section.children[1][0] as ParagraphBlock).content).toBe("<p>B</p>");
 
-    const entry = entries.find((e) => e.sourceTag === "fullwidth");
+    const entry = entries.find((e) => e.sourceType === "fullwidth");
     expect(entry?.status).toBe("approximated");
     expect(entry?.note).toBe(
       "fullwidth mixes a multicolumn with sibling leaves; siblings were placed in column 0.",
     );
-    expect(entries.filter((e) => e.sourceTag === "box")).toEqual([]);
+    expect(entries.filter((e) => e.sourceType === "box")).toEqual([]);
   });
 
   const droppedBox = (note: string) => ({
-    sourceTag: "box",
-    templaticalBlockType: null,
+    sourceType: "box",
+    blockType: null,
     status: "approximated",
     note,
   });
@@ -525,9 +525,9 @@ describe("buildFullwidth", () => {
       ],
     });
     expect(section.backgroundImage?.url).toBe("https://cdn.test/box.jpg");
-    expect(entries.filter((entry) => entry.sourceTag === "box")).toEqual([]);
+    expect(entries.filter((entry) => entry.sourceType === "box")).toEqual([]);
     expect(
-      entries.find((entry) => entry.sourceTag === "fullwidth")?.status,
+      entries.find((entry) => entry.sourceType === "fullwidth")?.status,
     ).toBe("converted");
   });
 
@@ -537,15 +537,15 @@ describe("buildFullwidth", () => {
       children: [{ type: "box", style: { paddingTop: "20px" } }],
     });
     expect(blocks).toEqual([]);
-    expect(entries.filter((e) => e.sourceTag === "box")).toEqual([
+    expect(entries.filter((e) => e.sourceType === "box")).toEqual([
       {
-        sourceTag: "box",
-        templaticalBlockType: null,
+        sourceType: "box",
+        blockType: null,
         status: "approximated",
         note: "box padding/radius dropped",
       },
     ]);
-    expect(entries.some((e) => e.sourceTag === "fullwidth")).toBe(false);
+    expect(entries.some((e) => e.sourceType === "fullwidth")).toBe(false);
   });
 
   it("returns nothing for an empty fullwidth", () => {
@@ -573,7 +573,7 @@ describe("buildFullwidth", () => {
       ],
     });
     expect(none.section.stackOnMobile).toBe(false);
-    expect(none.entries.find((e) => e.sourceTag === "fullwidth")?.status).toBe(
+    expect(none.entries.find((e) => e.sourceType === "fullwidth")?.status).toBe(
       "converted",
     );
 
@@ -591,7 +591,7 @@ describe("buildFullwidth", () => {
       ],
     });
     expect(
-      unknown.entries.find((e) => e.sourceTag === "fullwidth")?.note,
+      unknown.entries.find((e) => e.sourceType === "fullwidth")?.note,
     ).toContain("unknown stacking");
 
     const hidden = sectionOf({
@@ -616,7 +616,7 @@ describe("buildFullwidth", () => {
     });
     expect(
       painted.entries.some(
-        (e) => e.sourceTag === "box" && e.note?.includes("#00ff00"),
+        (e) => e.sourceType === "box" && e.note?.includes("#00ff00"),
       ),
     ).toBe(true);
 
@@ -652,7 +652,7 @@ describe("buildFullwidth background images", () => {
   ): ChamaileonNode => ({ type: "box", style, children });
 
   const fullwidthEntry = (entries: ImportReportEntry[]) =>
-    entries.find((entry) => entry.sourceTag === "fullwidth");
+    entries.find((entry) => entry.sourceType === "fullwidth");
 
   it("maps the content-area image exactly", () => {
     const { section, entries } = sectionOf({
@@ -696,7 +696,7 @@ describe("buildFullwidth background images", () => {
       position: { x: "center", y: "center" },
       repeat: false,
     });
-    expect(entries.some((entry) => entry.sourceTag === "box")).toBe(false);
+    expect(entries.some((entry) => entry.sourceType === "box")).toBe(false);
     expect(fullwidthEntry(entries)?.status).toBe("converted");
   });
 
@@ -725,8 +725,8 @@ describe("buildFullwidth background images", () => {
       fullWidth: true,
     });
     expect(fullwidthEntry(entries)).toEqual({
-      sourceTag: "fullwidth",
-      templaticalBlockType: "section",
+      sourceType: "fullwidth",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -820,8 +820,8 @@ describe("buildFullwidth background images", () => {
       ],
     });
     expect(entries).toContainEqual({
-      sourceTag: "box",
-      templaticalBlockType: null,
+      sourceType: "box",
+      blockType: null,
       status: "approximated",
       note: "box background image dropped",
     });
@@ -839,10 +839,10 @@ describe("buildFullwidth background images", () => {
       ],
     });
     expect(section.backgroundImage?.url).toBe("https://cdn.test/hero.jpg");
-    expect(entries.filter((entry) => entry.sourceTag === "box")).toEqual([
+    expect(entries.filter((entry) => entry.sourceType === "box")).toEqual([
       {
-        sourceTag: "box",
-        templaticalBlockType: null,
+        sourceType: "box",
+        blockType: null,
         status: "approximated",
         note: "box background image dropped",
       },
@@ -865,10 +865,10 @@ describe("buildFullwidth background images", () => {
     });
     expect(section.styles.backgroundColor).toBe("#123456");
     expect(section.backgroundImage?.url).toBe("https://cdn.test/hero.jpg");
-    expect(entries.filter((entry) => entry.sourceTag === "box")).toEqual([
+    expect(entries.filter((entry) => entry.sourceType === "box")).toEqual([
       {
-        sourceTag: "box",
-        templaticalBlockType: null,
+        sourceType: "box",
+        blockType: null,
         status: "approximated",
         note: "box background image dropped",
       },

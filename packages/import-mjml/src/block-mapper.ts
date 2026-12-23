@@ -124,8 +124,8 @@ function convertImage(
       ...base,
     }),
     entry: {
-      sourceTag: "mj-image",
-      templaticalBlockType: "image",
+      sourceType: "mj-image",
+      blockType: "image",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
@@ -260,8 +260,8 @@ function convertButton(
         ...baseFields(attrs),
       }),
       entry: {
-        sourceTag: "mj-button",
-        templaticalBlockType: "html",
+        sourceType: "mj-button",
+        blockType: "html",
         status: "approximated",
         note: "Button HTML and link were kept; MJML button styling was not retained.",
       },
@@ -313,8 +313,8 @@ function convertButton(
       ...base,
     }),
     entry: {
-      sourceTag: "mj-button",
-      templaticalBlockType: "button",
+      sourceType: "mj-button",
+      blockType: "button",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
@@ -350,8 +350,8 @@ function convertCarousel(
       ...baseFields(attrs),
     }),
     entry: {
-      sourceTag: "mj-carousel",
-      templaticalBlockType: "html",
+      sourceType: "mj-carousel",
+      blockType: "html",
       status: "approximated",
       note,
     },
@@ -397,8 +397,8 @@ function convertDivider(attrs: Attrs, ctx: ConvertContext): Converted {
             })
           : null,
       entry: {
-        sourceTag: "mj-divider",
-        templaticalBlockType: height > 0 ? "spacer" : null,
+        sourceType: "mj-divider",
+        blockType: height > 0 ? "spacer" : null,
         status: height > 0 ? "converted" : "skipped",
         ...(height > 0
           ? { note: `Undrawn divider imported as a ${height}px spacer.` }
@@ -431,8 +431,8 @@ function convertDivider(attrs: Attrs, ctx: ConvertContext): Converted {
       ...base,
     }),
     entry: {
-      sourceTag: "mj-divider",
-      templaticalBlockType: "divider",
+      sourceType: "mj-divider",
+      blockType: "divider",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
@@ -482,8 +482,8 @@ export function convertElement(
     return {
       block: null,
       entry: {
-        sourceTag: tag,
-        templaticalBlockType: null,
+        sourceType: tag,
+        blockType: null,
         status: "skipped",
         note: `Cannot resolve <mj-include path="${path}"> — the importer reads a single string and has no filesystem access. Inline the include before importing.`,
       },
@@ -523,8 +523,8 @@ export function convertElement(
     return {
       block: convertSpacer(attrs),
       entry: {
-        sourceTag: tag,
-        templaticalBlockType: "spacer",
+        sourceType: tag,
+        blockType: "spacer",
         status: "converted",
       },
     };
@@ -537,8 +537,8 @@ export function convertElement(
         ...baseFields(attrs),
       }),
       entry: {
-        sourceTag: tag,
-        templaticalBlockType: "html",
+        sourceType: tag,
+        blockType: "html",
         status: "converted",
       },
     };
@@ -552,8 +552,8 @@ export function convertElement(
     return {
       block: convertHtmlFallback($el, ctx, attrs),
       entry: {
-        sourceTag: tag,
-        templaticalBlockType: "html",
+        sourceType: tag,
+        blockType: "html",
         status: "html-fallback",
         note: `<${tag}> has no Templatical block equivalent; flattened ${fallbackTagList($el)} into HTML.`,
       },
@@ -566,8 +566,8 @@ export function convertElement(
   return {
     block: convertHtmlFallback($el, ctx, attrs),
     entry: {
-      sourceTag: tag,
-      templaticalBlockType: "html",
+      sourceType: tag,
+      blockType: "html",
       status: "html-fallback",
       note: flattened
         ? `<${tag}> is not a known MJML element (a custom component?); flattened ${flattened} into HTML.`

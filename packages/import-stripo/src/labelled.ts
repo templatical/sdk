@@ -168,7 +168,7 @@ function lineHeightSource(
 
 export function buttonFrom(
   $el: Cheerio<Element>,
-  sourceTag: string,
+  sourceType: string,
   ctx: ConvertCtx,
 ): Block {
   const $a = firstAnchor($el);
@@ -216,7 +216,7 @@ export function buttonFrom(
   );
   pushEntry(
     ctx,
-    sourceTag,
+    sourceType,
     "button",
     notes.length > 0 ? "approximated" : "converted",
     notes.length > 0 ? notes.join(" ") : undefined,
@@ -416,7 +416,7 @@ function dividerBlock(
  */
 export function spacerFrom(
   $el: Cheerio<Element>,
-  sourceTag: string,
+  sourceType: string,
   ctx: ConvertCtx,
   $: CheerioAPI,
   room?: number,
@@ -434,7 +434,7 @@ export function spacerFrom(
       spacerHeight($spacer, undrawnWidth > 0 ? 0 : 24) +
       outerHeight +
       undrawnWidth;
-    pushEntry(ctx, sourceTag, "spacer", "converted");
+    pushEntry(ctx, sourceType, "spacer", "converted");
     return createSpacerBlock({ height });
   }
 
@@ -456,7 +456,7 @@ export function spacerFrom(
   }
   pushEntry(
     ctx,
-    sourceTag,
+    sourceType,
     "divider",
     notes.length > 0 ? "approximated" : "converted",
     notes.length > 0 ? notes.join(" ") : undefined,
@@ -493,7 +493,7 @@ function menuItems($table: Cheerio<Element>, $: CheerioAPI): MenuItemData[] {
 export function menuFrom(
   $el: Cheerio<Element>,
   $: CheerioAPI,
-  sourceTag: string,
+  sourceType: string,
   ctx: ConvertCtx,
 ): Block | null {
   const $table = $el.is("table") ? $el : $el.find("table").first();
@@ -505,7 +505,7 @@ export function menuFrom(
   if (itemCells.length < 2) return null;
   const items = menuItems($table, $);
   if (items.length < 2) return null;
-  pushEntry(ctx, sourceTag, "menu", "converted");
+  pushEntry(ctx, sourceType, "menu", "converted");
   return createMenuBlock({ items });
 }
 
@@ -518,7 +518,7 @@ function genericWebsiteNote(count: number): string {
 export function socialFrom(
   $el: Cheerio<Element>,
   $: CheerioAPI,
-  sourceTag: string,
+  sourceType: string,
   ctx: ConvertCtx,
 ): Block {
   const icons: SocialIcon[] = [];
@@ -554,7 +554,7 @@ export function socialFrom(
   const note = generic > 0 ? genericWebsiteNote(generic) : undefined;
   pushEntry(
     ctx,
-    sourceTag,
+    sourceType,
     "social",
     note ? "approximated" : "converted",
     note,

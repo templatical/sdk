@@ -107,7 +107,7 @@ describe("processTable — promoted packaging", () => {
       fullWidth: true,
     });
     expect(
-      report.entries.find((entry) => entry.templaticalBlockType === "section"),
+      report.entries.find((entry) => entry.blockType === "section"),
     ).toMatchObject({
       status: "approximated",
       note: expect.stringContaining("#111111"),
@@ -135,9 +135,7 @@ describe("processTable — fixed-width content inside a full-width band", () => 
       bottom: 10,
       left: 0,
     });
-    expect(
-      entries.find((entry) => entry.templaticalBlockType === "section")?.note,
-    ).toBe(
+    expect(entries.find((entry) => entry.blockType === "section")?.note).toBe(
       "The band cell's horizontal inset (left 20px, right 20px) was dropped: MJML caps a full-width wrapper with side padding.",
     );
   });
@@ -161,9 +159,7 @@ describe("processTable — fixed-width content inside a full-width band", () => 
       type: "image",
       width: "full",
     });
-    expect(
-      entries.find((entry) => entry.templaticalBlockType === "section")?.note,
-    ).toBe(
+    expect(entries.find((entry) => entry.blockType === "section")?.note).toBe(
       "The band cell's horizontal inset (left 20px, right 20px) was dropped: MJML caps a full-width wrapper with side padding.",
     );
   });
@@ -196,7 +192,7 @@ describe("processTable — fixed-width content inside a full-width band", () => 
       "https://cdn.example/outer.png",
     ]);
     const nearNotes = mostlyNear.entries
-      .filter((entry) => entry.templaticalBlockType === "section")
+      .filter((entry) => entry.blockType === "section")
       .map((entry) => entry.note);
     expect(nearNotes[0]).toContain(
       "The outer band background image https://cdn.example/outer.png was dropped",
@@ -223,7 +219,7 @@ describe("processTable — fixed-width content inside a full-width band", () => 
       "https://cdn.example/outer.png",
     ]);
     const outerNotes = mostlyOuter.entries
-      .filter((entry) => entry.templaticalBlockType === "section")
+      .filter((entry) => entry.blockType === "section")
       .map((entry) => entry.note);
     expect(outerNotes[0]).toContain(
       "The outer band background image https://cdn.example/outer.png was dropped",
@@ -254,7 +250,7 @@ describe("processTable — fixed-width content inside a full-width band", () => 
       left: 0,
     });
     expect(
-      entries.find((entry) => entry.templaticalBlockType === "section")?.note,
+      entries.find((entry) => entry.blockType === "section")?.note,
     ).not.toContain("outer band background image");
   });
 
@@ -284,7 +280,7 @@ describe("processTable — fixed-width content inside a full-width band", () => 
       "https://cdn.example/outer.png",
     ]);
     const notes = entries
-      .filter((entry) => entry.templaticalBlockType === "section")
+      .filter((entry) => entry.blockType === "section")
       .map((entry) => entry.note ?? "");
     expect(notes[0]).toContain(
       "outer band background image https://cdn.example/outer.png was dropped",
@@ -313,7 +309,7 @@ describe("processTable — fixed-width content inside a full-width band", () => 
     expect(fallback.styles.padding.top).toBe(20);
     expect(fallback.styles.backgroundColor).toBe("#eeeeee");
     expect(
-      report.entries.find((entry) => entry.templaticalBlockType === "html"),
+      report.entries.find((entry) => entry.blockType === "html"),
     ).toMatchObject({ status: "html-fallback" });
     if (section.type !== "section") throw new Error("expected a section");
     expect(section.wrapper).toEqual({
@@ -336,7 +332,7 @@ describe("processTable — fixed-width content inside a full-width band", () => 
     const fallback = content.blocks.find((block) => block.type === "html");
     expect(fallback?.styles.backgroundColor).toBe("#2255aa");
     expect(
-      report.entries.find((entry) => entry.templaticalBlockType === "html"),
+      report.entries.find((entry) => entry.blockType === "html"),
     ).toMatchObject({
       status: "approximated",
       note: expect.stringContaining(
@@ -354,7 +350,7 @@ describe("processTable — fixed-width content inside a full-width band", () => 
     const [fallback, section] = content.blocks;
     expect(fallback.type).toBe("html");
     expect(
-      report.entries.find((entry) => entry.templaticalBlockType === "html"),
+      report.entries.find((entry) => entry.blockType === "html"),
     ).toMatchObject({
       status: "approximated",
       note: expect.stringContaining("https://cdn.example/band.png"),
@@ -384,17 +380,17 @@ describe("processTable — fixed-width content inside a full-width band", () => 
       "#eeeeee",
     ]);
     expect(
-      report.entries.filter((entry) => entry.templaticalBlockType === "html"),
+      report.entries.filter((entry) => entry.blockType === "html"),
     ).toEqual([
       {
-        sourceTag: "table",
-        templaticalBlockType: "html",
+        sourceType: "table",
+        blockType: "html",
         status: "html-fallback",
         note: "Data table preserved as HTML block.",
       },
       {
-        sourceTag: "table",
-        templaticalBlockType: "html",
+        sourceType: "table",
+        blockType: "html",
         status: "html-fallback",
         note: "Data table preserved as HTML block.",
       },
@@ -417,7 +413,7 @@ describe("processTable — fixed-width content inside a full-width band", () => 
       content.blocks.filter((block) => block.type === "html"),
     ).toHaveLength(2);
     const htmlEntries = report.entries.filter(
-      (entry) => entry.templaticalBlockType === "html",
+      (entry) => entry.blockType === "html",
     );
     expect(htmlEntries).toHaveLength(2);
     expect(htmlEntries.map((entry) => entry.status)).toEqual([
@@ -480,7 +476,7 @@ describe("processTable — fixed-width content inside a full-width band", () => 
     expect(content.blocks[0]?.type).toBe("html");
     expect(content.blocks[0]?.styles.backgroundColor).toBe("#eeeeee");
     expect(
-      report.entries.find((entry) => entry.templaticalBlockType === "html"),
+      report.entries.find((entry) => entry.blockType === "html"),
     ).toMatchObject({
       status: "approximated",
       note: expect.stringContaining(
@@ -551,7 +547,7 @@ describe("processTable — fixed-width content inside a full-width band", () => 
     ]);
     expect(
       report.entries
-        .filter((entry) => entry.templaticalBlockType === "section")
+        .filter((entry) => entry.blockType === "section")
         .map(({ status, note }) => ({ status, note })),
     ).toEqual([
       {
@@ -588,7 +584,7 @@ describe("processTable — fixed-width content inside a full-width band", () => 
       fullWidth: true,
     });
     expect(
-      report.entries.find((entry) => entry.templaticalBlockType === "section"),
+      report.entries.find((entry) => entry.blockType === "section"),
     ).toMatchObject({
       status: "approximated",
       note: "The band cell's horizontal inset (left 10px, right 10px) was dropped: MJML caps a full-width wrapper with side padding.",
@@ -612,10 +608,10 @@ describe("processTable — fixed-width content inside a full-width band", () => 
       fullWidth: true,
     });
     expect(
-      report.entries.find((entry) => entry.templaticalBlockType === "section"),
+      report.entries.find((entry) => entry.blockType === "section"),
     ).toEqual({
-      sourceTag: "tr",
-      templaticalBlockType: "section",
+      sourceType: "tr",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -723,7 +719,7 @@ describe("processTable — styled loose anchor in a cell becomes a button", () =
 
     // Entry metadata: the styled anchor reports as a converted button.
     const buttonEntry = entries.find(
-      (e) => e.sourceTag === "a" && e.templaticalBlockType === "button",
+      (e) => e.sourceType === "a" && e.blockType === "button",
     );
     expect(buttonEntry).toBeDefined();
     expect(buttonEntry!.status).toBe("converted");
@@ -735,8 +731,8 @@ describe("processTable — data table preserved as HTML fallback", () => {
     const { blocks, entries } = runTable("<div>No table</div>");
     expect(blocks.map((block) => block.type)).toEqual(["html"]);
     expect(entries[0]).toEqual({
-      sourceTag: "table",
-      templaticalBlockType: "html",
+      sourceType: "table",
+      blockType: "html",
       status: "html-fallback",
       note: "Data table preserved as HTML block.",
     });
@@ -784,8 +780,8 @@ describe("processTable — data table preserved as HTML fallback", () => {
     expect(blocks[0].type).toBe("html");
     expect(entries).toHaveLength(1);
     expect(entries[0]).toEqual({
-      sourceTag: "table",
-      templaticalBlockType: "html",
+      sourceType: "table",
+      blockType: "html",
       status: "html-fallback",
       note: "Data table preserved as HTML block.",
     });
@@ -815,11 +811,11 @@ describe("extractCellBlocks — inline formatting stays in the text around it", 
     expect(para.content).toBe("<p>Hello<br>World</p>");
     expect(entries).toEqual([
       {
-        sourceTag: "td",
-        templaticalBlockType: "paragraph",
+        sourceType: "td",
+        blockType: "paragraph",
         status: "converted",
       },
-      { sourceTag: "tr", templaticalBlockType: "section", status: "converted" },
+      { sourceType: "tr", blockType: "section", status: "converted" },
     ]);
   });
 
@@ -871,7 +867,7 @@ describe("extractCellBlocks — inline formatting stays in the text around it", 
     const para = blocks[1];
     if (para.type !== "paragraph") throw new Error("expected paragraph block");
     expect(para.content).toBe("<p><br>A kitten is a juvenile cat.</p>");
-    expect(entries.map((e) => [e.sourceTag, e.status])).toEqual([
+    expect(entries.map((e) => [e.sourceType, e.status])).toEqual([
       ["h3", "converted"],
       ["td", "converted"],
       ["tr", "converted"],
@@ -909,14 +905,14 @@ describe("extractCellBlocks — inline formatting stays in the text around it", 
     // Naming the tags rather than counting them: the heading and the row's
     // section are the only two entries, so a paragraph for the whitespace
     // would show up as a third rather than merely shifting a length.
-    expect(entries.map((e) => e.sourceTag)).toEqual(["h3", "tr"]);
+    expect(entries.map((e) => e.sourceType)).toEqual(["h3", "tr"]);
   });
 
   it("emits nothing for a run of nbsp and line breaks", () => {
     const { blocks, entries } = runCell("&nbsp;<br><br><h3>Only</h3>");
 
     expect(blocks.map((b) => b.type)).toEqual(["title"]);
-    expect(entries.map((e) => e.sourceTag)).toEqual(["h3", "tr"]);
+    expect(entries.map((e) => e.sourceType)).toEqual(["h3", "tr"]);
   });
 
   it("does not let a comment split a run", () => {
@@ -948,8 +944,8 @@ describe("extractCellBlocks — inline formatting stays in the text around it", 
     if (fallback.type !== "html") throw new Error("expected html block");
     expect(fallback.content).toContain("<marquee>scroll</marquee>");
     expect(entries[1]).toEqual({
-      sourceTag: "marquee",
-      templaticalBlockType: "html",
+      sourceType: "marquee",
+      blockType: "html",
       status: "html-fallback",
       note: 'Unknown element "marquee" preserved as HTML block.',
     });
@@ -972,11 +968,11 @@ describe("extractCellBlocks — inline formatting stays in the text around it", 
     );
     expect(entries).toEqual([
       {
-        sourceTag: "td",
-        templaticalBlockType: "paragraph",
+        sourceType: "td",
+        blockType: "paragraph",
         status: "converted",
       },
-      { sourceTag: "tr", templaticalBlockType: "section", status: "converted" },
+      { sourceType: "tr", blockType: "section", status: "converted" },
     ]);
     // Nothing was approximated, so nothing carries a note.
     expect(entries.filter((entry) => "note" in entry)).toEqual([]);
@@ -1012,17 +1008,17 @@ describe("extractCellBlocks — inline formatting stays in the text around it", 
     expect(button.backgroundColor).toBe("#ff0000");
     expect(entries).toEqual([
       {
-        sourceTag: "td",
-        templaticalBlockType: "paragraph",
+        sourceType: "td",
+        blockType: "paragraph",
         status: "converted",
       },
-      { sourceTag: "a", templaticalBlockType: "button", status: "converted" },
+      { sourceType: "a", blockType: "button", status: "converted" },
       {
-        sourceTag: "td",
-        templaticalBlockType: "paragraph",
+        sourceType: "td",
+        blockType: "paragraph",
         status: "converted",
       },
-      { sourceTag: "tr", templaticalBlockType: "section", status: "converted" },
+      { sourceType: "tr", blockType: "section", status: "converted" },
     ]);
   });
 
@@ -1043,8 +1039,8 @@ describe("extractCellBlocks — inline formatting stays in the text around it", 
     if (copy.type !== "paragraph") throw new Error("expected paragraph block");
     expect(copy.content).toBe("<p>Just text</p>");
     expect(entries[0]).toEqual({
-      sourceTag: "td",
-      templaticalBlockType: "paragraph",
+      sourceType: "td",
+      blockType: "paragraph",
       status: "converted",
     });
     expect(entries.filter((entry) => "note" in entry)).toEqual([]);
@@ -1061,9 +1057,9 @@ describe("extractCellBlocks — a button cell is one whose whole content is the 
     expect(
       (blocks[0] as import("@templatical/types").ButtonBlock).backgroundColor,
     ).toBe("#ff0000");
-    expect(
-      entries.find((entry) => entry.templaticalBlockType === "button")?.status,
-    ).toBe("converted");
+    expect(entries.find((entry) => entry.blockType === "button")?.status).toBe(
+      "converted",
+    );
   });
   it("keeps transparent only when no button paint layer draws", () => {
     const transparent = runCell(
@@ -1097,8 +1093,7 @@ describe("extractCellBlocks — a button cell is one whose whole content is the 
         if (button.type !== "button") throw new Error("expected button");
         expect(button.backgroundColor).toBe("transparent");
         expect(
-          entries.find((entry) => entry.templaticalBlockType === "button")
-            ?.note,
+          entries.find((entry) => entry.blockType === "button")?.note,
         ).toBeUndefined();
       }
     }
@@ -1113,13 +1108,13 @@ describe("extractCellBlocks — a button cell is one whose whole content is the 
     if (button?.type !== "button") throw new Error("expected a button");
     expect(button.url).toBe("https://x.test/buy");
     expect(button.text).toBe("BuyNow");
-    expect(report.entries.find((entry) => entry.sourceTag === "td")).toEqual({
-      sourceTag: "td",
-      templaticalBlockType: "button",
+    expect(report.entries.find((entry) => entry.sourceType === "td")).toEqual({
+      sourceType: "td",
+      blockType: "button",
       status: "approximated",
       note: "A divider inside the link is not carried.",
     });
-    expect(report.entries.some((entry) => entry.sourceTag === "hr")).toBe(
+    expect(report.entries.some((entry) => entry.sourceType === "hr")).toBe(
       false,
     );
   });
@@ -1135,7 +1130,7 @@ describe("extractCellBlocks — a button cell is one whose whole content is the 
     );
     expect(blocks.map((block) => block.type)).toEqual(["button"]);
     expect(
-      entries.slice(0, 4).map((entry) => [entry.sourceTag, entry.note]),
+      entries.slice(0, 4).map((entry) => [entry.sourceType, entry.note]),
     ).toEqual([
       ["img", "The image's max-width of zero draws nothing."],
       ["img", "The image's width 0 draws nothing in its column."],
@@ -1175,9 +1170,9 @@ describe("extractCellBlocks — a button cell is one whose whole content is the 
         600,
       );
       expect(blocks.map((block) => block.type)).toEqual(["button"]);
-      expect(entries.filter((entry) => entry.sourceTag === "img")).toHaveLength(
-        100,
-      );
+      expect(
+        entries.filter((entry) => entry.sourceType === "img"),
+      ).toHaveLength(100);
     } finally {
       indexOf.mockRestore();
     }
@@ -1199,8 +1194,8 @@ describe("extractCellBlocks — a button cell is one whose whole content is the 
     expect(button.borderRadius).toBe(9);
     expect(button.fontSize).toBe(19);
     expect(entries).toEqual([
-      { sourceTag: "td", templaticalBlockType: "button", status: "converted" },
-      { sourceTag: "tr", templaticalBlockType: "section", status: "converted" },
+      { sourceType: "td", blockType: "button", status: "converted" },
+      { sourceType: "tr", blockType: "section", status: "converted" },
     ]);
   });
 
@@ -1217,16 +1212,14 @@ describe("extractCellBlocks — a button cell is one whose whole content is the 
     expect(button.text).toBe("Buy");
     expect(button.url).toBe("https://shop.test/buy");
     expect(button.backgroundColor).toBe("#0b7285");
-    expect(
-      entries.filter((entry) => entry.templaticalBlockType !== "section"),
-    ).toEqual([
+    expect(entries.filter((entry) => entry.blockType !== "section")).toEqual([
       {
-        sourceTag: "hr",
-        templaticalBlockType: null,
+        sourceType: "hr",
+        blockType: null,
         status: "skipped",
         note: "The divider draws no line and takes no space.",
       },
-      { sourceTag: "td", templaticalBlockType: "button", status: "converted" },
+      { sourceType: "td", blockType: "button", status: "converted" },
     ]);
   });
 
@@ -1265,10 +1258,7 @@ describe("extractCellBlocks — a button cell is one whose whole content is the 
       bottom: 14,
       left: 14,
     });
-    expect(entries.map((e) => e.templaticalBlockType)).toEqual([
-      "paragraph",
-      "section",
-    ]);
+    expect(entries.map((e) => e.blockType)).toEqual(["paragraph", "section"]);
   });
 
   it("keeps an outer cell's prose while the nested cell stays a button", () => {
@@ -1291,12 +1281,12 @@ describe("extractCellBlocks — a button cell is one whose whole content is the 
     expect(button.backgroundColor).toBe("#0b7285");
     expect(entries).toEqual([
       {
-        sourceTag: "td",
-        templaticalBlockType: "paragraph",
+        sourceType: "td",
+        blockType: "paragraph",
         status: "converted",
       },
-      { sourceTag: "td", templaticalBlockType: "button", status: "converted" },
-      { sourceTag: "tr", templaticalBlockType: "section", status: "converted" },
+      { sourceType: "td", blockType: "button", status: "converted" },
+      { sourceType: "tr", blockType: "section", status: "converted" },
     ]);
   });
 });
@@ -1308,7 +1298,7 @@ describe("extractCellBlocks — a linked image is an image, not a button or a pa
   const IMG = `<img src="${SRC}" alt="${ALT}">`;
 
   function imageEntryOf(entries: ImportReportEntry[]) {
-    const entry = entries.find((e) => e.templaticalBlockType === "image");
+    const entry = entries.find((e) => e.blockType === "image");
     if (!entry) throw new Error("expected an image report entry");
     return entry;
   }
@@ -1377,11 +1367,9 @@ describe("extractCellBlocks — a linked image is an image, not a button or a pa
     expect(button.text).toBe("Buy");
     expect(button.url).toBe("https://shop.test/buy");
     expect(button.backgroundColor).toBe("#0b7285");
-    expect(
-      entries.filter((entry) => entry.templaticalBlockType !== "section"),
-    ).toEqual([
-      { sourceTag: "img", templaticalBlockType: "image", status: "converted" },
-      { sourceTag: "a", templaticalBlockType: "button", status: "converted" },
+    expect(entries.filter((entry) => entry.blockType !== "section")).toEqual([
+      { sourceType: "img", blockType: "image", status: "converted" },
+      { sourceType: "a", blockType: "button", status: "converted" },
     ]);
   });
 
@@ -1405,11 +1393,9 @@ describe("extractCellBlocks — a linked image is an image, not a button or a pa
     expect(second.src).toBe("https://cdn.test/two.jpg");
     expect(second.alt).toBe("Two");
     expect(second.linkUrl).toBe("https://shop.test/look");
-    expect(
-      entries.filter((entry) => entry.templaticalBlockType === "image"),
-    ).toEqual([
-      { sourceTag: "a", templaticalBlockType: "image", status: "converted" },
-      { sourceTag: "a", templaticalBlockType: "image", status: "converted" },
+    expect(entries.filter((entry) => entry.blockType === "image")).toEqual([
+      { sourceType: "a", blockType: "image", status: "converted" },
+      { sourceType: "a", blockType: "image", status: "converted" },
     ]);
   });
 
@@ -1432,12 +1418,12 @@ describe("extractCellBlocks — a linked image is an image, not a button or a pa
     expect(fullImages[0].width).toBe("full");
     expect(fullImages[1].src).toBe("https://cdn.test/two.jpg");
     expect(fullImages[1].width).toBe("full");
-    expect(
-      full.entries.filter((entry) => entry.templaticalBlockType === "image"),
-    ).toEqual([
-      { sourceTag: "a", templaticalBlockType: "image", status: "converted" },
-      { sourceTag: "a", templaticalBlockType: "image", status: "converted" },
-    ]);
+    expect(full.entries.filter((entry) => entry.blockType === "image")).toEqual(
+      [
+        { sourceType: "a", blockType: "image", status: "converted" },
+        { sourceType: "a", blockType: "image", status: "converted" },
+      ],
+    );
 
     const half = runCell(link("50%"), "", 600);
     const halfImages = half.blocks.filter((block) => block.type === "image");
@@ -1449,22 +1435,22 @@ describe("extractCellBlocks — a linked image is an image, not a button or a pa
     expect(halfImages[0].width).toBe(300);
     expect(halfImages[1].src).toBe("https://cdn.test/two.jpg");
     expect(halfImages[1].width).toBe(300);
-    expect(
-      half.entries.filter((entry) => entry.templaticalBlockType === "image"),
-    ).toEqual([
-      {
-        sourceTag: "a",
-        templaticalBlockType: "image",
-        status: "approximated",
-        note,
-      },
-      {
-        sourceTag: "a",
-        templaticalBlockType: "image",
-        status: "approximated",
-        note,
-      },
-    ]);
+    expect(half.entries.filter((entry) => entry.blockType === "image")).toEqual(
+      [
+        {
+          sourceType: "a",
+          blockType: "image",
+          status: "approximated",
+          note,
+        },
+        {
+          sourceType: "a",
+          blockType: "image",
+          status: "approximated",
+          note,
+        },
+      ],
+    );
   });
 
   it("still converts a styled text anchor to a button with its label and url", () => {
@@ -1505,7 +1491,7 @@ describe("extractCellBlocks — a linked image is an image, not a button or a pa
     expect(image.alt).toBe("Ceramic vase");
     expect("linkUrl" in image).toBe(false);
     const entry = imageEntryOf(entries);
-    expect(entry.sourceTag).toBe("img");
+    expect(entry.sourceType).toBe("img");
     expect(entry.status).toBe("converted");
     expect("note" in entry).toBe(false);
   });
@@ -1568,7 +1554,7 @@ describe("extractCellBlocks — a plain anchor folds, a styled one does not", ()
     if (firstRow.type !== "section") throw new Error("expected section block");
     // Entries are emitted in order, so the first cell's end where its row's
     // own entry begins.
-    const rowEntry = entries.findIndex((entry) => entry.sourceTag === "tr");
+    const rowEntry = entries.findIndex((entry) => entry.sourceType === "tr");
     return {
       blocks: firstRow.children.flat(),
       entries: entries.slice(0, rowEntry),
@@ -1590,8 +1576,8 @@ describe("extractCellBlocks — a plain anchor folds, a styled one does not", ()
       '<p><a href="https://x.test/read">Read the full story</a></p>',
     );
     expect(entries[0]).toEqual({
-      sourceTag: "td",
-      templaticalBlockType: "paragraph",
+      sourceType: "td",
+      blockType: "paragraph",
       status: "converted",
     });
   });
@@ -1643,7 +1629,7 @@ describe("extractCellBlocks — a plain anchor folds, a styled one does not", ()
     if (spacer.type !== "spacer") throw new Error("expected spacer block");
     expect(spacer.height).toBe(42);
     expect(entries).toEqual([
-      { sourceTag: "td", templaticalBlockType: "spacer", status: "converted" },
+      { sourceType: "td", blockType: "spacer", status: "converted" },
     ]);
   });
 
@@ -1755,7 +1741,7 @@ describe("processTable — a one-cell wrapper row is not a layout row", () => {
     // The <br> carries no text, so no block and no entry stands for it. Each
     // table's own row reports the section it emits, right after that row's
     // cells — so the two sections are what mark the boundary between them.
-    expect(entries.map((e) => e.templaticalBlockType)).toEqual([
+    expect(entries.map((e) => e.blockType)).toEqual([
       "title",
       "paragraph",
       "section",
@@ -1911,17 +1897,17 @@ describe("processTable — the section a row produces is in the report", () => {
     expect(section.children).toHaveLength(2);
 
     const sectionEntries = entries.filter(
-      (entry) => entry.templaticalBlockType === "section",
+      (entry) => entry.blockType === "section",
     );
     expect(sectionEntries).toHaveLength(1);
-    expect(sectionEntries[0].sourceTag).toBe("tr");
+    expect(sectionEntries[0].sourceType).toBe("tr");
     expect(sectionEntries[0].status).toBe("converted");
     // A faithful conversion carries no note at all. `toEqual` cannot see an
     // `undefined`-valued key, so the absence needs `in`.
     expect("note" in sectionEntries[0]).toBe(false);
 
     // The cells' own blocks keep their entries; the section adds one.
-    expect(entries.map((entry) => entry.sourceTag)).toEqual(["h2", "p", "tr"]);
+    expect(entries.map((entry) => entry.sourceType)).toEqual(["h2", "p", "tr"]);
   });
 
   it("a faithful single-cell row reports converted with no note", () => {
@@ -1934,7 +1920,7 @@ describe("processTable — the section a row produces is in the report", () => {
     expect(section.children).toHaveLength(1);
 
     const sectionEntries = entries.filter(
-      (entry) => entry.templaticalBlockType === "section",
+      (entry) => entry.blockType === "section",
     );
     expect(sectionEntries).toHaveLength(1);
     expect(sectionEntries[0].status).toBe("converted");
@@ -1960,12 +1946,12 @@ describe("processTable — the section a row produces is in the report", () => {
     ]);
 
     const sectionEntries = entries.filter(
-      (entry) => entry.templaticalBlockType === "section",
+      (entry) => entry.blockType === "section",
     );
     expect(sectionEntries).toHaveLength(1);
     expect(sectionEntries[0]).toEqual({
-      sourceTag: "tr",
-      templaticalBlockType: "section",
+      sourceType: "tr",
+      blockType: "section",
       status: "converted",
     });
     expect(warnings).toEqual([]);
@@ -1985,11 +1971,11 @@ describe("processTable — the section a row produces is in the report", () => {
     expect(section.children[0]).toHaveLength(5);
 
     const sectionEntries = entries.filter(
-      (entry) => entry.templaticalBlockType === "section",
+      (entry) => entry.blockType === "section",
     );
     expect(sectionEntries[0]).toEqual({
-      sourceTag: "tr",
-      templaticalBlockType: "section",
+      sourceType: "tr",
+      blockType: "section",
       status: "approximated",
       note: "Row of 5 columns was merged into a single column. Templatical supports up to four columns.",
     });
@@ -2026,8 +2012,8 @@ describe("processTable — the section a row produces is in the report", () => {
     );
     expect(flattened).toHaveLength(1);
     expect(flattened[0]).toEqual({
-      sourceTag: "tr",
-      templaticalBlockType: null,
+      sourceType: "tr",
+      blockType: null,
       status: "approximated",
       note: "Nested row of 2 columns lost its columns. A Templatical section cannot nest inside a column, so its columns were merged into the surrounding column.",
     });
@@ -2051,7 +2037,7 @@ describe("processTable — the section a row produces is in the report", () => {
     expect(entries.filter((entry) => entry.status === "approximated")).toEqual(
       [],
     );
-    expect(entries.map((entry) => entry.sourceTag)).toEqual(["h2", "p", "tr"]);
+    expect(entries.map((entry) => entry.sourceType)).toEqual(["h2", "p", "tr"]);
   });
 
   it("a wrapper row descended through contributes no section entry", () => {
@@ -2071,7 +2057,7 @@ describe("processTable — the section a row produces is in the report", () => {
     expect(section.children).toHaveLength(2);
 
     const sectionEntries = entries.filter(
-      (entry) => entry.templaticalBlockType === "section",
+      (entry) => entry.blockType === "section",
     );
     expect(sectionEntries).toHaveLength(1);
     expect(sectionEntries[0].status).toBe("converted");
@@ -2086,10 +2072,10 @@ describe("processTable — the section a row produces is in the report", () => {
     );
 
     expect(entries).toHaveLength(1);
-    expect(entries[0].templaticalBlockType).toBe("html");
-    expect(
-      entries.filter((entry) => entry.templaticalBlockType === "section"),
-    ).toEqual([]);
+    expect(entries[0].blockType).toBe("html");
+    expect(entries.filter((entry) => entry.blockType === "section")).toEqual(
+      [],
+    );
   });
 });
 
@@ -2120,13 +2106,13 @@ describe("extractCellBlocks — a container in a cell is descended to its table"
     // A descended container contributes no entry of its own, matching a
     // descended wrapper row: nothing is created and nothing is lost. The
     // trailing `tr` is the section the outer wrapper row emits.
-    expect(
-      entries.map((entry) => [entry.sourceTag, entry.templaticalBlockType]),
-    ).toEqual([
-      ["h2", "title"],
-      ["p", "paragraph"],
-      ["tr", "section"],
-    ]);
+    expect(entries.map((entry) => [entry.sourceType, entry.blockType])).toEqual(
+      [
+        ["h2", "title"],
+        ["p", "paragraph"],
+        ["tr", "section"],
+      ],
+    );
   });
 
   it("flattens a multi-column table a container hides", () => {
@@ -2160,11 +2146,9 @@ describe("extractCellBlocks — a container in a cell is descended to its table"
       false,
     );
 
-    const flattened = entries.filter(
-      (entry) => entry.templaticalBlockType === null,
-    );
+    const flattened = entries.filter((entry) => entry.blockType === null);
     expect(flattened).toHaveLength(1);
-    expect(flattened[0].sourceTag).toBe("tr");
+    expect(flattened[0].sourceType).toBe("tr");
     expect(flattened[0].status).toBe("approximated");
     expect(flattened[0].note).toBe(
       "Nested row of 2 columns lost its columns. A Templatical section cannot nest inside a column, so its columns were merged into the surrounding column.",
@@ -2228,8 +2212,8 @@ describe("extractCellBlocks — a container in a cell is descended to its table"
 
     // The run is styled by, and reported against, the container it sits in —
     // the nearest element that could carry a colour, size or alignment.
-    expect(entries[0].sourceTag).toBe("div");
-    expect(entries[0].templaticalBlockType).toBe("paragraph");
+    expect(entries[0].sourceType).toBe("div");
+    expect(entries[0].blockType).toBe("paragraph");
   });
 
   it("keeps a container holding no table as one paragraph", () => {
@@ -2246,8 +2230,8 @@ describe("extractCellBlocks — a container in a cell is descended to its table"
     expect(copy.content).toBe(
       '<p><span style="color: #334455">Just prose, no table.</span></p>',
     );
-    expect(entries[0].sourceTag).toBe("div");
-    expect(entries[0].templaticalBlockType).toBe("paragraph");
+    expect(entries[0].sourceType).toBe("div");
+    expect(entries[0].blockType).toBe("paragraph");
     expect(entries[0].status).toBe("converted");
   });
 
@@ -2258,7 +2242,7 @@ describe("extractCellBlocks — a container in a cell is descended to its table"
     // widening it to every element would turn a tag with no mapping into a
     // silent traversal step and lose its markup.
     expect(blocks.map((b) => b.type)).toEqual(["html"]);
-    expect(entries[0].sourceTag).toBe("section");
+    expect(entries[0].sourceType).toBe("section");
     expect(entries[0].status).toBe("html-fallback");
   });
 });
@@ -2445,7 +2429,7 @@ describe("processTable — a container does not hide a wrapper cell's layout row
     expect(copy.content).toBe(
       '<p><span style="color: #334455">Just prose, no table.</span></p>',
     );
-    expect(entries[0].sourceTag).toBe("div");
+    expect(entries[0].sourceType).toBe("div");
   });
 
   it("keeps an unknown element holding a table as an html fallback", () => {
@@ -2538,13 +2522,13 @@ describe("processTable — a container does not hide a wrapper cell's layout row
     // Neither the wrapper row nor the container creates a block, so only the
     // layout row reports a section.
     const sectionEntries = entries.filter(
-      (entry) => entry.templaticalBlockType === "section",
+      (entry) => entry.blockType === "section",
     );
     expect(sectionEntries).toHaveLength(1);
-    expect(sectionEntries[0].sourceTag).toBe("tr");
+    expect(sectionEntries[0].sourceType).toBe("tr");
     expect(sectionEntries[0].status).toBe("converted");
     expect("note" in sectionEntries[0]).toBe(false);
-    expect(entries.map((entry) => entry.sourceTag)).toEqual(["h2", "p", "tr"]);
+    expect(entries.map((entry) => entry.sourceType)).toEqual(["h2", "p", "tr"]);
   });
 });
 
@@ -2645,10 +2629,10 @@ describe("processTable — a row of blank cells around one is a centring device"
     expect(section.children).toHaveLength(1);
 
     const sectionEntries = entries.filter(
-      (entry) => entry.templaticalBlockType === "section",
+      (entry) => entry.blockType === "section",
     );
     expect(sectionEntries).toHaveLength(1);
-    expect(sectionEntries[0].sourceTag).toBe("tr");
+    expect(sectionEntries[0].sourceType).toBe("tr");
     // Nothing was merged: the gutters were never columns, so the entry must
     // not claim the three-column collapse.
     expect(sectionEntries[0].status).toBe("converted");
@@ -2874,7 +2858,7 @@ describe("processTable — declared widths choose between same-count layouts", (
   }
 
   function sectionEntriesOf(entries: ImportReportEntry[]): ImportReportEntry[] {
-    return entries.filter((entry) => entry.templaticalBlockType === "section");
+    return entries.filter((entry) => entry.blockType === "section");
   }
 
   it("reads a mailchimp 350/190 sidebar row as 2-1", () => {
@@ -3159,9 +3143,7 @@ describe("processTable — sibling column divs in one cell are a column set", ()
 
     expect(section.columns).toBe("3");
     expect(section.children.map((column) => column.length)).toEqual([1, 1, 1]);
-    const sectionEntry = entries.find(
-      (entry) => entry.templaticalBlockType === "section",
-    );
+    const sectionEntry = entries.find((entry) => entry.blockType === "section");
     expect(sectionEntry?.status).toBe("converted");
   });
 
@@ -3175,9 +3157,7 @@ describe("processTable — sibling column divs in one cell are a column set", ()
     // layouts of the same count.
     expect(section.columns).toBe("2");
     expect(section.children.map((column) => column.length)).toEqual([1, 1]);
-    const sectionEntry = entries.find(
-      (entry) => entry.templaticalBlockType === "section",
-    );
+    const sectionEntry = entries.find((entry) => entry.blockType === "section");
     expect(sectionEntry?.status).toBe("converted");
     expect(sectionEntry && "note" in sectionEntry).toBe(false);
   });
@@ -3390,9 +3370,7 @@ describe("processTable — a section's background is the nearest fill", () => {
   }
 
   function sectionEntryOf(entries: ImportReportEntry[]): ImportReportEntry {
-    const found = entries.filter(
-      (entry) => entry.templaticalBlockType === "section",
-    );
+    const found = entries.filter((entry) => entry.blockType === "section");
     expect(found).toHaveLength(1);
     return found[0];
   }
@@ -3404,8 +3382,8 @@ describe("processTable — a section's background is the nearest fill", () => {
 
     expect(onlySection(blocks).styles.backgroundColor).toBe("#123456");
     expect(sectionEntryOf(entries)).toEqual({
-      sourceTag: "tr",
-      templaticalBlockType: "section",
+      sourceType: "tr",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -3467,8 +3445,8 @@ describe("processTable — a section's background is the nearest fill", () => {
 
     expect(onlySection(blocks).styles.backgroundColor).toBe("#222222");
     expect(sectionEntryOf(entries)).toEqual({
-      sourceTag: "tr",
-      templaticalBlockType: "section",
+      sourceType: "tr",
+      blockType: "section",
       status: "approximated",
       note: "Cell backgrounds #333333 differ from the section background #222222. A Templatical section has one background colour.",
     });
@@ -3609,7 +3587,7 @@ describe("processTable — a section's background is the nearest fill", () => {
       sections[0].wrapper?.backgroundImage,
     );
     const notes = entries
-      .filter((entry) => entry.templaticalBlockType === "section")
+      .filter((entry) => entry.blockType === "section")
       .map((entry) => entry.note);
     expect(notes[0]).toContain("background-size");
     expect(notes[0]).toContain("2 sections");
@@ -3628,8 +3606,8 @@ describe("processTable — a section's background is the nearest fill", () => {
     expect(section.styles.backgroundColor).toBeUndefined();
     expect(section.wrapper).toBeUndefined();
     expect(sectionEntryOf(entries)).toEqual({
-      sourceTag: "tr",
-      templaticalBlockType: "section",
+      sourceType: "tr",
+      blockType: "section",
       status: "approximated",
       note: "The band colour #112233 was dropped: Outlook desktop paints a wrapper colour over the section's background image.",
     });
@@ -3677,18 +3655,18 @@ describe("processTable — a section's background is the nearest fill", () => {
       fullWidth: true,
     });
     const sectionEntries = entries.filter(
-      (entry) => entry.templaticalBlockType === "section",
+      (entry) => entry.blockType === "section",
     );
     expect(sectionEntries).toEqual([
       {
-        sourceTag: "tr",
-        templaticalBlockType: "section",
+        sourceType: "tr",
+        blockType: "section",
         status: "approximated",
         note: "The band colour #112233 was dropped: Outlook desktop paints a wrapper colour over the section's background image.",
       },
       {
-        sourceTag: "tr",
-        templaticalBlockType: "section",
+        sourceType: "tr",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -3733,8 +3711,8 @@ describe("processTable — a section's background is the nearest fill", () => {
     expect(section.columns).toBe("2");
     expect(section.styles.backgroundColor).toBe("#ffffff");
     expect(sectionEntryOf(entries)).toEqual({
-      sourceTag: "tr",
-      templaticalBlockType: "section",
+      sourceType: "tr",
+      blockType: "section",
       status: "approximated",
       note: "Cell backgrounds #ff0000 / #ffffff differ from the section background #ffffff. A Templatical section has one background colour.",
     });
@@ -3763,8 +3741,8 @@ describe("processTable — a section's background is the nearest fill", () => {
     );
 
     expect(sectionEntryOf(entries)).toEqual({
-      sourceTag: "tr",
-      templaticalBlockType: "section",
+      sourceType: "tr",
+      blockType: "section",
       status: "approximated",
       note:
         "Row of 5 columns was merged into a single column. Templatical supports up to four columns. " +
@@ -4030,12 +4008,12 @@ describe("processTable — a section's background image is the nearest image", (
   }
 
   function sectionEntries(entries: ImportReportEntry[]): ImportReportEntry[] {
-    return entries.filter((entry) => entry.templaticalBlockType === "section");
+    return entries.filter((entry) => entry.blockType === "section");
   }
 
   const CONVERTED: ImportReportEntry = {
-    sourceTag: "tr",
-    templaticalBlockType: "section",
+    sourceType: "tr",
+    blockType: "section",
     status: "converted",
   };
 
@@ -4100,8 +4078,8 @@ describe("processTable — a section's background image is the nearest image", (
     expect(onlySection(blocks).backgroundImage).toBeUndefined();
     expect(sectionEntries(entries)).toEqual([
       {
-        sourceTag: "tr",
-        templaticalBlockType: "section",
+        sourceType: "tr",
+        blockType: "section",
         status: "approximated",
         note: "Background images on columns 1, 2 were dropped. A Templatical section has one background image.",
       },

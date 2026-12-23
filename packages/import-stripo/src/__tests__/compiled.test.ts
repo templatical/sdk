@@ -63,7 +63,7 @@ function socialBlocks(blocks: Block[]): SocialIconsBlock[] {
 function socialEntry(
   report: ReturnType<typeof convertStripoTemplate>["report"],
 ) {
-  const entry = report.entries.find((e) => e.sourceTag === "es-social");
+  const entry = report.entries.find((e) => e.sourceType === "es-social");
   if (!entry) throw new Error("missing es-social entry");
   return entry;
 }
@@ -185,9 +185,7 @@ describe("compiled pipeline", () => {
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)).toEqual([]);
     expect(
-      report.entries.filter(
-        (entry) => entry.templaticalBlockType === "section",
-      ),
+      report.entries.filter((entry) => entry.blockType === "section"),
     ).toEqual([]);
   });
 
@@ -198,11 +196,12 @@ describe("compiled pipeline", () => {
     expect(JSON.stringify(content.blocks)).toContain("Visible");
     expect(JSON.stringify(content.blocks)).not.toContain("Secret");
     expect(
-      report.entries.filter(
-        (entry) => entry.templaticalBlockType === "section",
-      ),
+      report.entries.filter((entry) => entry.blockType === "section"),
     ).toEqual([
-      expect.objectContaining({ sourceTag: "es-content", status: "converted" }),
+      expect.objectContaining({
+        sourceType: "es-content",
+        status: "converted",
+      }),
     ]);
   });
   it("maps header/content/footer stripes to three sections", () => {
@@ -228,13 +227,11 @@ describe("compiled pipeline", () => {
     expect(section.wrapper).toBeUndefined();
     expect(JSON.stringify(section)).toContain("Stripe copy");
     expect(
-      report.entries.filter(
-        (entry) => entry.templaticalBlockType === "section",
-      ),
+      report.entries.filter((entry) => entry.blockType === "section"),
     ).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -263,9 +260,7 @@ describe("compiled pipeline", () => {
       .flatMap((b) => (b.type === "section" ? b.children.flat() : [b]))
       .find((b) => b.type === "button");
     if (button?.type !== "button") throw new Error("expected a button");
-    const entry = report.entries.find(
-      (e) => e.templaticalBlockType === "button",
-    );
+    const entry = report.entries.find((e) => e.blockType === "button");
     return {
       fontSize: button.fontSize,
       lineHeight: button.lineHeight,
@@ -546,7 +541,7 @@ describe("compiled pipeline", () => {
     );
     expect(
       report.entries.some(
-        (e) => e.status === "approximated" && e.sourceTag === "es-content",
+        (e) => e.status === "approximated" && e.sourceType === "es-content",
       ),
     ).toBe(false);
   });
@@ -584,12 +579,10 @@ describe("compiled pipeline", () => {
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("1-2");
     expect(sections(content.blocks)[0].columnWidths).toBeUndefined();
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -633,12 +626,10 @@ describe("compiled pipeline", () => {
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("3");
     expect(sections(content.blocks)[0].columnWidths).toEqual([30, 40, 30]);
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -658,12 +649,10 @@ describe("compiled pipeline", () => {
     expect(sections(content.blocks)[0].columnWidths).toEqual([
       16.67, 33.33, 25, 25,
     ]);
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -682,12 +671,10 @@ describe("compiled pipeline", () => {
     );
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("2");
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -707,12 +694,10 @@ describe("compiled pipeline", () => {
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("2");
     expect(sections(content.blocks)[0].columnWidths).toEqual([30, 70]);
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -732,12 +717,10 @@ describe("compiled pipeline", () => {
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("2");
     expect(sections(content.blocks)[0].columnWidths).toEqual([30, 70]);
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -753,12 +736,10 @@ describe("compiled pipeline", () => {
     );
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("3");
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "approximated",
         note: "Columns of 200px, 400px and an unstated width became three equal columns.",
       },
@@ -775,12 +756,10 @@ describe("compiled pipeline", () => {
     );
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("3");
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -795,12 +774,10 @@ describe("compiled pipeline", () => {
     );
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("2");
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -818,12 +795,10 @@ describe("compiled pipeline", () => {
     );
     const { content, report } = convertStripoTemplate(html);
     expect(sections(content.blocks)[0].columns).toBe("4");
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "approximated",
         note: "Row with 5 columns was flattened; extra columns merged into the fourth slot. Templatical supports up to four columns per section. Columns of 100px, 200px, 300px, 400px and 500px became four equal columns.",
       },
@@ -865,8 +840,8 @@ describe("compiled pipeline", () => {
     ]);
     expect(icons[0].icons[0].url).toBe("https://facebook.com/brand");
     expect(socialEntry(report)).toEqual({
-      sourceTag: "es-social",
-      templaticalBlockType: "social",
+      sourceType: "es-social",
+      blockType: "social",
       status: "converted",
     });
   });
@@ -890,8 +865,8 @@ describe("compiled pipeline", () => {
       alt: "Artsy",
     });
     expect(socialEntry(report)).toEqual({
-      sourceTag: "es-social",
-      templaticalBlockType: "social",
+      sourceType: "es-social",
+      blockType: "social",
       status: "converted",
     });
   });
@@ -913,8 +888,8 @@ describe("compiled pipeline", () => {
       "imageUrl",
     );
     expect(socialEntry(report)).toEqual({
-      sourceTag: "es-social",
-      templaticalBlockType: "social",
+      sourceType: "es-social",
+      blockType: "social",
       status: "converted",
     });
   });
@@ -977,8 +952,8 @@ describe("compiled pipeline", () => {
       url: "https://example.com/xing",
     });
     expect(socialEntry(report)).toEqual({
-      sourceTag: "es-social",
-      templaticalBlockType: "social",
+      sourceType: "es-social",
+      blockType: "social",
       status: "converted",
     });
   });
@@ -996,8 +971,8 @@ describe("compiled pipeline", () => {
       socialBlocks(content.blocks)[0].icons.map((i) => i.platform),
     ).toEqual(["facebook", "website"]);
     expect(socialEntry(report)).toEqual({
-      sourceTag: "es-social",
-      templaticalBlockType: "social",
+      sourceType: "es-social",
+      blockType: "social",
       status: "approximated",
       note: "1 icon became a generic website icon.",
     });
@@ -1049,8 +1024,8 @@ describe("compiled pipeline", () => {
       socialBlocks(content.blocks)[0].icons.map((i) => i.platform),
     ).toEqual(["website", "website", "website", "website"]);
     expect(socialEntry(report)).toEqual({
-      sourceTag: "es-social",
-      templaticalBlockType: "social",
+      sourceType: "es-social",
+      blockType: "social",
       status: "converted",
     });
   });

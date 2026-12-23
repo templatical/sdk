@@ -30,7 +30,7 @@ console.log(result.customFonts);  // → { name, url }[] for fonts.customFonts a
 for (const entry of result.report.entries) {
   if (entry.status !== 'converted') {
     console.warn(
-      `${entry.beeFreeModuleType} → ${entry.templaticalBlockType ?? 'n/a'} ` +
+      `${entry.sourceType} → ${entry.blockType ?? 'n/a'} ` +
       `(${entry.status})${entry.note ? `: ${entry.note}` : ''}`,
     );
   }
@@ -60,13 +60,15 @@ Unknown or partially-supported modules are flagged in `result.report` so you can
 
 ## API
 
-- `convertBeeFreeTemplate(template)` — converts a Beefree JSON template, returns `{ content, report, customFonts }`
+- `convertBeeFreeTemplate(template)` — `template` is a Beefree JSON object or JSON text. Returns `{ content, report, customFonts }`. Text that is not JSON throws `SdkError` with code `invalid_source`.
 
 Types:
-- `BeeFreeTemplate` — input shape (see source for full structure)
+- `BeeFreeTemplate` — input shape, defined in this package (see source for full structure)
+
+Defined in `@templatical/types` and re-exported here:
 - `ImportResult` — `{ content: TemplateContent, report: ImportReport, customFonts: CustomFont[] }`
 - `ImportReport` — `{ entries: ImportReportEntry[], warnings: string[], summary: { total, converted, approximated, htmlFallback, skipped } }`
-- `ImportReportEntry` — `{ beeFreeModuleType, templaticalBlockType, status, note? }`
+- `ImportReportEntry` — `{ sourceType, blockType, status, note? }`
 - `ConversionStatus` — `'converted' | 'approximated' | 'html-fallback' | 'skipped'`
 
 ## Documentation

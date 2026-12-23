@@ -125,10 +125,10 @@ describe("button line height", () => {
     const button = (content.blocks[0] as SectionBlock).children[0]![0];
     expect(button?.type === "button" && button.lineHeight).toBe(2.5);
     expect(
-      report.entries.find((entry) => entry.sourceTag === "button"),
+      report.entries.find((entry) => entry.sourceType === "button"),
     ).toEqual({
-      sourceTag: "button",
-      templaticalBlockType: "button",
+      sourceType: "button",
+      blockType: "button",
       status: "converted",
     });
   });
@@ -189,7 +189,7 @@ describe("custom column widths", () => {
     ).toEqual([["full"], [239]]);
     expect(
       report.entries
-        .filter((entry) => entry.sourceTag === "fullwidth")
+        .filter((entry) => entry.sourceType === "fullwidth")
         .map((entry) => entry.status),
     ).toEqual(["converted", "converted"]);
   });
@@ -340,7 +340,7 @@ describe("convertChamaileonTemplate end to end", () => {
     expect(
       report.entries.some(
         (e) =>
-          e.sourceTag === "fullwidth" &&
+          e.sourceType === "fullwidth" &&
           e.status === "approximated" &&
           (e.note ?? "").includes("150px"),
       ),
@@ -358,17 +358,17 @@ describe("convertChamaileonTemplate end to end", () => {
     const nested = report.entries.find(
       (e) => e.note === "nested multicolumn flattened (3 columns)",
     );
-    expect(nested?.sourceTag).toBe("multicolumn");
+    expect(nested?.sourceType).toBe("multicolumn");
     expect(nested?.status).toBe("approximated");
   });
 
   it("skips an empty block-level-loop and names the type and expression", () => {
     const { report } = convertChamaileonTemplate(NEWSLETTER);
     const skipped = report.entries.find(
-      (e) => e.sourceTag === "block-level-loop",
+      (e) => e.sourceType === "block-level-loop",
     );
     expect(skipped?.status).toBe("skipped");
-    expect(skipped?.templaticalBlockType).toBeNull();
+    expect(skipped?.blockType).toBeNull();
     expect(skipped?.note).toContain("block-level-loop");
     expect(skipped?.note).toContain("items");
   });
@@ -402,7 +402,7 @@ describe("convertChamaileonTemplate end to end", () => {
     expect(outlined?.backgroundColor).toBe("#ffffff");
     expect(outlined?.backgroundColor).not.toBe("#333333");
     const entry = report.entries.find(
-      (e) => e.sourceTag === "button" && e.status === "approximated",
+      (e) => e.sourceType === "button" && e.status === "approximated",
     );
     expect(entry?.note).toMatch(/outlined/i);
   });
@@ -538,12 +538,12 @@ describe("convertChamaileonTemplate loops", () => {
         "42 has no Templatical block equivalent; the original node is preserved as JSON.",
       ],
     ]);
-    expect(report.entries[0].sourceTag).toBe("42");
+    expect(report.entries[0].sourceType).toBe("42");
 
     const missingType = convertChamaileonTemplate(
       JSON.stringify({ body: { type: "body", children: [{}] } }),
     );
-    expect(missingType.report.entries[0].sourceTag).toBe("unknown");
+    expect(missingType.report.entries[0].sourceType).toBe("unknown");
     expect(missingType.report.entries[0].status).toBe("html-fallback");
   });
 
@@ -611,12 +611,12 @@ describe("convertChamaileonTemplate loops", () => {
       ParagraphBlock | undefined;
     expect(paragraph?.content).toBe("<p>Row</p>");
 
-    const fullwidth = report.entries.find((e) => e.sourceTag === "fullwidth");
+    const fullwidth = report.entries.find((e) => e.sourceType === "fullwidth");
     expect(fullwidth?.status).toBe("approximated");
     expect(fullwidth?.note).toContain("block-level-loop");
     expect(fullwidth?.note).toContain("products");
     expect(
-      report.entries.filter((e) => e.sourceTag === "block-level-loop"),
+      report.entries.filter((e) => e.sourceType === "block-level-loop"),
     ).toEqual([]);
   });
 
@@ -644,11 +644,11 @@ describe("convertChamaileonTemplate loops", () => {
       ParagraphBlock | undefined;
     expect(paragraph?.type).toBe("paragraph");
     expect(paragraph?.content).toBe("<p>VIP</p>");
-    const textEntry = report.entries.find((e) => e.sourceTag === "text");
+    const textEntry = report.entries.find((e) => e.sourceType === "text");
     expect(textEntry?.status).toBe("approximated");
     expect(textEntry?.note).toContain("loop");
     expect(textEntry?.note).toContain("user.vip");
-    expect(textEntry?.templaticalBlockType).toBe("paragraph");
+    expect(textEntry?.blockType).toBe("paragraph");
   });
 });
 
@@ -693,8 +693,8 @@ describe("convertChamaileonTemplate document warnings", () => {
     expect(button.type).toBe("button");
     expect(button.backgroundColor).toBe("#00a591");
     expect(report.entries[0]).toEqual({
-      sourceTag: "button",
-      templaticalBlockType: "button",
+      sourceType: "button",
+      blockType: "button",
       status: "converted",
     });
   });

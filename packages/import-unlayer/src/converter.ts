@@ -499,10 +499,28 @@ function extractSettings(
   };
 }
 
+function parseUnlayerTemplate(
+  input: UnlayerTemplate | string,
+): UnlayerTemplate {
+  const parsed: unknown = typeof input === "string" ? safeParse(input) : input;
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new SdkError(INVALID_TEMPLATE_MESSAGE, { code: "invalid_source" });
+  }
+  return parsed as UnlayerTemplate;
+}
+
+function safeParse(source: string): unknown {
+  try {
+    return JSON.parse(source);
+  } catch {
+    throw new SdkError(INVALID_TEMPLATE_MESSAGE, { code: "invalid_source" });
+  }
+}
+
 /**
  * Converts an Unlayer design JSON to Templatical TemplateContent.
  *
- * @param template - The parsed Unlayer JSON object (the result of `editor.saveDesign(...)`)
+ * @param template - An Unlayer design, as an object or as JSON text (the result of `editor.saveDesign(...)`)
  * @returns An ImportResult with the converted content and a detailed report
  *
  * @example
@@ -519,8 +537,15 @@ function extractSettings(
  * ```
  */
 export function convertUnlayerTemplate(
-  template: UnlayerTemplate,
+  template: UnlayerTemplate | string,
   options: ConvertUnlayerOptions = {},
+): ImportResult {
+  return convertParsedUnlayerTemplate(parseUnlayerTemplate(template), options);
+}
+
+function convertParsedUnlayerTemplate(
+  template: UnlayerTemplate,
+  options: ConvertUnlayerOptions,
 ): ImportResult {
   if (!template?.body?.rows) {
     throw new SdkError(INVALID_TEMPLATE_MESSAGE, { code: "invalid_source" });
@@ -647,5 +672,5 @@ export function convertUnlayerTemplate(
 
   const report: ImportReport = { entries, warnings, summary };
 
-  return { content, report };
+  return { content, report, customFonts: [] };
 }

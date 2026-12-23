@@ -38,6 +38,9 @@ export function buildTopLevel(
   node: EasyEmailProNode,
   map: MapContext,
 ): Converted {
+  // The index signature stops `switch (node.type)` from narrowing `node`, so
+  // the element guard is what makes `type` a string for the builders below.
+  if (!isElement(node)) return empty();
   switch (node.type) {
     case "standard-wrapper":
       return buildWrapper(node, map);
@@ -67,7 +70,10 @@ function columnPercent(
   return (px / innerWidth) * 100;
 }
 
-function buildSection(node: EasyEmailProNode, map: MapContext): Converted {
+function buildSection(
+  node: EasyEmailProNode & { type: string },
+  map: MapContext,
+): Converted {
   const plan = collectSlots(node);
   const rawWidths = plan.columns.map((column) =>
     readAttr(column, "width", map.resolve),
@@ -184,7 +190,10 @@ function buildSection(node: EasyEmailProNode, map: MapContext): Converted {
  * that finds none and the source leaves `background-color` out, it is
  * mj-hero's own white.
  */
-function buildHero(node: EasyEmailProNode, map: MapContext): Converted {
+function buildHero(
+  node: EasyEmailProNode & { type: string },
+  map: MapContext,
+): Converted {
   const entries: ImportReportEntry[] = [];
   const inner = convertFlow(
     node.children ?? [],
@@ -226,7 +235,10 @@ function buildHero(node: EasyEmailProNode, map: MapContext): Converted {
   return { blocks: [section], entries };
 }
 
-function buildWrapper(node: EasyEmailProNode, map: MapContext): Converted {
+function buildWrapper(
+  node: EasyEmailProNode & { type: string },
+  map: MapContext,
+): Converted {
   const blocks: Block[] = [];
   const entries: ImportReportEntry[] = [];
   const childMap = withContentWidth(
@@ -245,8 +257,8 @@ function buildWrapper(node: EasyEmailProNode, map: MapContext): Converted {
       blocks: [],
       entries: [
         {
-          sourceTag: "standard-wrapper",
-          templaticalBlockType: null,
+          sourceType: "standard-wrapper",
+          blockType: null,
           status: "skipped",
           note: "An empty standard-wrapper produces nothing.",
         },
@@ -326,7 +338,7 @@ export function applyWrapper(
   if (sections.length > 1) {
     const note = `${noteValue(node.type ?? "standard-wrapper")} holding ${sections.length} sections was applied to each of them — Templatical has no multi-section band.`;
     for (const entry of entries) {
-      if (entry.templaticalBlockType !== "section") continue;
+      if (entry.blockType !== "section") continue;
       // Section entries are converted or approximated; one approximated for
       // another reason keeps that reason too.
       entry.status = "approximated";
@@ -335,12 +347,12 @@ export function applyWrapper(
   }
   if (notes.length > 0) {
     const sectionEntries = entries.filter(
-      (entry) => entry.templaticalBlockType === "section",
+      (entry) => entry.blockType === "section",
     );
     if (sectionEntries.length === 0) {
       entries.push({
-        sourceTag: node.type ?? "standard-wrapper",
-        templaticalBlockType: "section",
+        sourceType: node.type ?? "standard-wrapper",
+        blockType: "section",
         status: "approximated",
         note: notes.join(" "),
       });
@@ -356,8 +368,8 @@ export function applyWrapper(
     const entry = sectionEntryByBlock.get(section);
     if (!entry) {
       const bandEntry: ImportReportEntry = {
-        sourceTag: node.type ?? "standard-wrapper",
-        templaticalBlockType: "section",
+        sourceType: node.type ?? "standard-wrapper",
+        blockType: "section",
         status: "approximated",
         note: extra,
       };
@@ -471,8 +483,8 @@ function convertFlow(
     const logicOn = hasLogic(logic);
     if (logicOn && !hasNodeContent(child)) {
       entries.push({
-        sourceTag: child.type,
-        templaticalBlockType: null,
+        sourceType: child.type,
+        blockType: null,
         status: "skipped",
         note: `Skipped empty logic (${noteValue(logicExpression(logic))})`,
       });
@@ -484,8 +496,8 @@ function convertFlow(
         (node) => node.type === "standard-column",
       );
       entries.push({
-        sourceTag: "standard-group",
-        templaticalBlockType: null,
+        sourceType: "standard-group",
+        blockType: null,
         status: "approximated",
         note: `nested group flattened (${innerColumns.length} columns)`,
       });
@@ -707,13 +719,13 @@ function groupWidthLoss(text: string): string {
 }
 
 function sectionEntry(
-  node: EasyEmailProNode,
+  node: EasyEmailProNode & { type: string },
   status: ConversionStatus,
   note?: string,
 ): ImportReportEntry {
   return {
-    sourceTag: node.type ?? "standard-section",
-    templaticalBlockType: "section",
+    sourceType: node.type,
+    blockType: "section",
     status,
     ...(note ? { note } : {}),
   };
