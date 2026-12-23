@@ -43,7 +43,7 @@ interface LintPatchContext {
 
 Im Editor läuft `apply` über den bestehenden `editor.updateBlock` / `editor.updateSettings` / `editor.removeBlock`-Pfad — der vom History-Interceptor umschlossen ist — sodass jeder Fix als eigener Undo-Eintrag landet. Nutzer können einen Fix per Cmd/Ctrl+Z rückgängig machen, ohne umliegende Arbeit zu verlieren.
 
-Headless-Aufrufer können einen eigenen `LintPatchContext` konstruieren und Patches programmatisch anwenden:
+Headless-Aufrufer können einen eigenen `LintPatchContext` konstruieren und Patches programmatisch anwenden. `getBlock` liefert den Block so, wie die geprüfte Sprache ihn aktuell zeigt. Das Beispiel prüft die Standardsprache; mit einer `contentLocale` suchen Sie Blöcke stattdessen in `resolveLocale(content, contentLocale)`, sonst schreibt ein Fix Text der Standardsprache über die Übersetzung:
 
 ```ts
 import { lintTemplate, walkBlocks } from "@templatical/quality";

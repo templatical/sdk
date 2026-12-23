@@ -53,7 +53,6 @@ interface LintPatch {
 
 // @public (undocumented)
 interface LintPatchContext {
-    // (undocumented)
     getBlock: (blockId: string) => Block | undefined;
     // (undocumented)
     removeBlock: (blockId: string) => void;

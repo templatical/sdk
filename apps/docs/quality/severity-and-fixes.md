@@ -47,7 +47,7 @@ interface LintPatchContext {
 
 In the editor, `apply` runs through the existing `editor.updateBlock` / `editor.updateSettings` / `editor.removeBlock` path — which is wrapped by the history interceptor — so each fix lands as its own undo entry. Users can press Cmd/Ctrl+Z to revert a fix without losing surrounding work.
 
-Headless callers can construct their own `LintPatchContext` and apply patches programmatically:
+Headless callers can construct their own `LintPatchContext` and apply patches programmatically. `getBlock` returns the block as the linted language shows it now. The example lints the default language; with a `contentLocale`, look blocks up in `resolveLocale(content, contentLocale)` instead, or a fix writes default-language text over the translation:
 
 ```ts
 import { lintTemplate, walkBlocks } from "@templatical/quality";

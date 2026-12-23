@@ -532,7 +532,6 @@ export interface LintPatch {
 
 // @public (undocumented)
 export interface LintPatchContext {
-    // (undocumented)
     getBlock: (blockId: string) => Block | undefined;
     // (undocumented)
     removeBlock: (blockId: string) => void;
