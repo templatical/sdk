@@ -34,6 +34,24 @@ describe("import report contract", () => {
     );
   });
 
+  it("counts every status in the summary", () => {
+    expect(declaration("ImportReport")).toBe(
+      [
+        "export interface ImportReport {",
+        "    entries: ImportReportEntry[];",
+        "    summary: {",
+        "        total: number;",
+        "        converted: number;",
+        "        approximated: number;",
+        "        htmlFallback: number;",
+        "        skipped: number;",
+        "    };",
+        "    warnings: string[];",
+        "}",
+      ].join("\n"),
+    );
+  });
+
   it("requires customFonts on a result", () => {
     expect(declaration("ImportResult")).toBe(
       [
