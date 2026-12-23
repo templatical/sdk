@@ -223,6 +223,10 @@ export function createTemplaticalMcpServer(): McpServer {
       const structural = validateTemplate(content);
       // The linter assumes a structurally valid template.
       const lint = structural.valid ? runQualityLint(content) : { issues: [] };
+      // A lint pass that threw checked nothing, so it can't report valid.
+      if ("error" in lint && lint.error !== undefined) {
+        return refuse({ code: "lint_failed", message: lint.error });
+      }
       const issues = [...structural.issues, ...lint.issues];
       return ok({
         valid: issues.every((issue) => issue.severity !== "error"),
