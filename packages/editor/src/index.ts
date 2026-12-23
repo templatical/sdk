@@ -777,15 +777,27 @@ export interface TemplaticalEditorConfig {
 
   /**
    * Template linter (`@templatical/quality`) configuration. Runs every
-   * linter exported by the package (accessibility + structure).
+   * linter exported by the package.
    *
-   * - When unset, the linter loads on demand once the user opens the panel.
-   * - When `disabled: true`, the optional peer is never imported (saves the
+   * - When unset, linting starts after editor mount.
+   * - When `lint: false`, the optional peer is never imported (saves the
    *   chunk download) and the sidebar tab + inline badges are suppressed.
-   * - `rules`/`thresholds` follow the shape exported by `@templatical/quality`.
+   * - Top-level `rules` overrides full rule IDs; category objects hold thresholds
+   *   and host lists.
    */
-  lint?: import("@templatical/quality").LintOptions;
+  lint?: false | EditorLintOptions;
 }
+
+/** Lint configuration supplied by the host; editor-owned fields are set by init. */
+export type EditorLintOptions = Omit<
+  import("@templatical/quality").LintOptions,
+  | "messageLocale"
+  | "contentLocale"
+  | "customBlocks"
+  | "mergeTagSyntax"
+  | "disabled"
+>;
+export type { RuleId } from "@templatical/quality";
 
 export interface HeaderOptions {
   /**

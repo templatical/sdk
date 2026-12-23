@@ -3180,7 +3180,7 @@ describe("useAiFeature alt text", () => {
         altMaxLength: () =>
           effectiveAltMaxLength(
             resolveLintOptions({
-              lint: { accessibility: { thresholds: { altMaxLength: 60 } } },
+              lint: { a11y: { thresholds: { altMaxLength: 60 } } },
             }),
           ),
       },

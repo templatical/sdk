@@ -198,7 +198,7 @@ async function openGerman(
     localization: { locales: TAGS.slice(0, languages) },
     translation: { translate: async () => ({ fields: [] }) },
     // The Issues panel lints on its own schedule; this measures the language UI.
-    lint: { disabled: true },
+    lint: false,
   });
   editor.setActiveLocale("de");
   await nextTick();

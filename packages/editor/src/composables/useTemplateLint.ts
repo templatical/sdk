@@ -30,15 +30,18 @@ export type { LintIssue, LintOptions } from "@templatical/quality";
  * defeat the editor's lazy-load gate. All category keys must be false;
  * keep this check in sync with the quality package.
  */
-export function isLintFullyDisabled(options: LintOptions | undefined): boolean {
+export function isLintFullyDisabled(
+  options: false | LintOptions | undefined,
+): boolean {
+  if (options === false) return true;
   if (!options) return false;
   if (options.disabled === true) return true;
   return (
-    options.accessibility === false &&
+    options.a11y === false &&
     options.structure === false &&
-    options.links === false &&
+    options.link === false &&
     options.deliverability === false &&
-    options.compatibility === false &&
+    options.compat === false &&
     options.localization === false
   );
 }
@@ -79,9 +82,9 @@ let warnedUnavailable = false;
  * debounced 500ms. Lazy-imports the quality package on first call so the
  * OSS bundle pays nothing for the chunk until linting actually starts.
  *
- * When all linting is turned off — either `options.disabled === true` or
- * every per-tool key (`accessibility`, `structure`, `links`,
- * `deliverability`, `compatibility`, `localization`) is set to
+ * When all linting is turned off — `init({ lint: false })` or
+ * every category key (`a11y`, `structure`, `link`,
+ * `deliverability`, `compat`, `localization`) is set to
  * `false` — the dynamic import is skipped entirely and `issues` stays
  * empty. Saves the chunk download for consumers that turn the linter off.
  */

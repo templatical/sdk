@@ -10,22 +10,22 @@ Every linter shares the same severity model and patch shape, so this page covers
 
 Every rule emits a `LintIssue` with one of four severities:
 
-| Severity | Meaning | UI |
-|---|---|---|
-| `error` | Hard failure. Recipient may be excluded, or the template is structurally corrupt. | Red dot on canvas, "Errors" group in the Issues panel. |
-| `warning` | Likely problem — fix unless you know better. | Yellow dot, "Warnings" group. |
-| `info` | Recommendation; not a defect. | No canvas badge, "Info" group. |
-| `off` | Override — disables the rule entirely. | Nothing. |
+| Severity  | Meaning                                                                           | UI                                                     |
+| --------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `error`   | Hard failure. Recipient may be excluded, or the template is structurally corrupt. | Red dot on canvas, "Errors" group in the Issues panel. |
+| `warning` | Likely problem — fix unless you know better.                                      | Yellow dot, "Warnings" group.                          |
+| `info`    | Recommendation; not a defect.                                                     | No canvas badge, "Info" group.                         |
+| `off`     | Override — disables the rule entirely.                                            | Nothing.                                               |
 
-Severity is configurable per rule via the linter's own `rules` map — `accessibility.rules`, `structure.rules`, `links.rules`, `deliverability.rules`, `compatibility.rules`. Each rule's documented default is just the baseline.
+Severity is configurable per rule via the top-level `LintOptions.rules` map. Each rule's documented default is just the baseline.
 
 ```ts
 lintAccessibility(content, {
-  accessibility: { rules: { "a11y.text-all-caps": "off" } },
+  rules: { "a11y.text-all-caps": "off" },
 });
 ```
 
-Every emitted issue has a required `message` (problem), `suggestion` (one action) and absolute `reference` URL. Compatibility findings can also carry affected `clients` and a short `excerpt`; `fix` remains optional. The editor displays the suggestion and a Learn more link.
+Every emitted issue has a required `category` and `message` (problem), `suggestion` (one action) and absolute `reference` URL. Compatibility findings can also carry affected `clients` and a short `excerpt`; `fix` remains optional. The editor displays the suggestion and a Learn more link.
 
 ## Auto-fix
 
@@ -50,11 +50,7 @@ In the editor, `apply` runs through the existing `editor.updateBlock` / `editor.
 Headless callers can construct their own `LintPatchContext` and apply patches programmatically. `getBlock` returns the block as the linted language shows it now. The example lints and writes the default language. Its writer assigns into the stored blocks, which hold the default language, so don't reuse it for another language. To fix a non-default language, lint with `contentLocale`, then apply each fix through `useEditor` from `@templatical/core` after `editor.setActiveLocale(contentLocale)`. Pass `editor.updateBlock` and `editor.updateSettings` as the writers, which write that language's layer. `editor.removeBlock` removes the block from every language, so pass a `removeBlock` that does nothing there and apply removal fixes from a default-language lint, as the editor does. Have `getBlock` read `resolveLocale(editor.content.value, contentLocale)`. A fix replaces whole fields, so a lookup and a writer in different languages copy one language's text over the other's:
 
 ```ts
-import {
-  lintTemplate,
-  walkBlocks,
-  type LintIssue,
-} from "@templatical/quality";
+import { lintTemplate, walkBlocks, type LintIssue } from "@templatical/quality";
 import type { Block, TemplateContent } from "@templatical/types";
 
 function findBlock(content: TemplateContent, id: string): Block | undefined {

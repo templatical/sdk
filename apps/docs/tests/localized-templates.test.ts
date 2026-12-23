@@ -136,7 +136,7 @@ describe("localized template guide", () => {
         "utf8",
       );
       expect(headless).toContain("lintLocalization(content, options?)");
-      expect(headless).toContain("compatibility: false, localization: false");
+      expect(headless).toContain("compat: false, localization: false");
       const contributing = readFileSync(
         join(DOCS, `${prefix}quality/contributing-locales.md`),
         "utf8",

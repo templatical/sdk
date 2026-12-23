@@ -103,7 +103,7 @@ describe("lintLinks integration", () => {
   it("silences localhost-or-staging when nonProductionHosts is empty", () => {
     const { content } = buildTroubledTemplate();
     const issues = lintLinks(content, {
-      links: { nonProductionHosts: [] },
+      link: { nonProductionHosts: [] },
     });
     expect(
       issues.filter((i) => i.ruleId === "link.localhost-or-staging"),
@@ -117,7 +117,7 @@ describe("lintLinks integration", () => {
       createButtonBlock({ url: "http://localhost:3000" }),
     ];
     const issues = lintLinks(content, {
-      links: { nonProductionHosts: ["*.preview.*"] },
+      link: { nonProductionHosts: ["*.preview.*"] },
     }).filter((i) => i.ruleId === "link.localhost-or-staging");
     expect(issues).toHaveLength(1);
     expect(issues[0].message).toContain("preview");

@@ -4,6 +4,7 @@ import {
   type TemplateContent,
 } from "@templatical/types";
 import { toCurrentTemplate } from "@templatical/types/internal";
+import { knownRuleOverrides } from "../rule-ids";
 import type { LintIssue, LintOptions } from "../types";
 import { resolveOptions, runRules } from "../run-rules";
 import { formatIssueMessage } from "../format-issue";
@@ -16,6 +17,7 @@ export function lintLocalization(
   options: LintOptions = {},
 ): LintIssue[] {
   content = toCurrentTemplate(content);
+  knownRuleOverrides(options.rules);
   if (options.disabled === true || options.localization === false) return [];
   const contentLocale = options.contentLocale ?? defaultLocaleOf(content);
   if (contentLocale === defaultLocaleOf(content)) return [];
@@ -24,9 +26,9 @@ export function lintLocalization(
     resolveLocale(content, contentLocale);
   const resolved = {
     ...resolveOptions({
-      locale: options.locale,
+      locale: options.messageLocale,
       rules: LOCALIZATION_RULES,
-      overrides: options.localization?.rules,
+      overrides: options.rules,
       thresholds: undefined,
       nonProductionHosts: undefined,
     }),

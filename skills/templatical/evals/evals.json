@@ -282,6 +282,12 @@
       "prompt": "We embed the Templatical editor to make printed PDF tickets. Authors should not see phone-only settings. How do we configure it, and what happens to tickets that already carry mobile values?",
       "expected_output": "Routes through integrate.md's Host capability map to api/editor#mobile-overrides. Uses init({ mobileOverrides: false }) to hide the Mobile section and turn off structure.mobile-override-ignored in editor linting. May also set header.viewportToggle: false to hide the phone preview, independently. Stored block.mobile values still round-trip through getContent() and render in MJML, so clear them from loaded content if unwanted. Does not treat the option as a security boundary.",
       "files": []
+    },
+    {
+      "id": 48,
+      "prompt": "I want German template text checked with English diagnostics, suppress the missing-preheader rule, and turn off the editor Issues UI in another instance. What lint config should I use?",
+      "expected_output": "For headless lintTemplate use { contentLocale: 'de', messageLocale: 'en', rules: { 'a11y.missing-preheader': 'off' } }. The same top-level rules map works with lintAccessibility. LintIssue.category is 'a11y' for that rule. For the editor instance pass init({ lint: false }); this prevents the quality import, Issues tab, and inline badges. Do not use the removed locale, accessibility, nested category.rules, or editor disabled option.",
+      "files": []
     }
   ]
 }

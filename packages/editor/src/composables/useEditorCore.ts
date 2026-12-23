@@ -279,7 +279,7 @@ export interface UseEditorCoreOptions {
     prefetchMedia?: (() => void) | null;
     resolvePreview?: ResolvePreview;
     resolveImageUrl?: ResolveImageUrl | null;
-    lint?: LintOptions;
+    lint?: false | LintOptions;
     locale?: string;
   };
 
