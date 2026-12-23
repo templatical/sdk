@@ -28,6 +28,7 @@ import {
 } from "@templatical/types/internal";
 import { escapeAttr, escapeCssValue } from "./escape";
 import type { RenderContext } from "./render-context";
+import { firstSetColor } from "./rich-text";
 
 /**
  * Where the MJML element accepts a background-color attribute.
@@ -46,14 +47,16 @@ export function bgAttr(
   backgroundColor: string | undefined,
   placement: BgPlacement,
 ): string {
-  if (!backgroundColor) {
+  // Same unset rule as inline text colour: `""` and whitespace read as unset.
+  const color = firstSetColor(backgroundColor);
+  if (!color) {
     return "";
   }
 
   const name =
     placement === "native" ? "background-color" : "container-background-color";
 
-  return ` ${name}="${escapeCssValue(backgroundColor)}"`;
+  return ` ${name}="${escapeCssValue(color)}"`;
 }
 
 /**

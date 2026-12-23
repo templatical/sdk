@@ -65,12 +65,15 @@ function isNode(value: unknown): value is Record<string, unknown> {
  */
 function assertObjectList(value: unknown, required = false): void {
   if (value === undefined || value === null) {
-    if (required) throw new Error(MALFORMED_NODE_MESSAGE);
+    if (required)
+      throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
     return;
   }
-  if (!Array.isArray(value)) throw new Error(MALFORMED_NODE_MESSAGE);
+  if (!Array.isArray(value))
+    throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
   for (const item of value) {
-    if (!isNode(item)) throw new Error(MALFORMED_NODE_MESSAGE);
+    if (!isNode(item))
+      throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
   }
 }
 

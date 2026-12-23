@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SdkError } from "@templatical/types";
 import { convertChamaileonTemplate } from "../converter";
 
 const INVALID_MESSAGE =
@@ -9,6 +10,17 @@ function rejects(children: unknown[]): void {
     convertChamaileonTemplate({ body: { type: "body", children } } as never);
   expect(run).toThrow(INVALID_MESSAGE);
   expect(run).not.toThrow(TypeError);
+  let caught: unknown;
+  try {
+    run();
+  } catch (error) {
+    caught = error;
+  }
+  expect(caught).toBeInstanceOf(SdkError);
+  expect(caught).toMatchObject({
+    code: "invalid_source",
+    message: INVALID_MESSAGE,
+  });
 }
 
 describe("malformed structural nodes", () => {

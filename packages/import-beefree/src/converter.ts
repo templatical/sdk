@@ -82,12 +82,15 @@ function isNode(value: unknown): value is Record<string, unknown> {
  */
 function assertObjectList(value: unknown, required = false): void {
   if (value === undefined || value === null) {
-    if (required) throw new Error(MALFORMED_NODE_MESSAGE);
+    if (required)
+      throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
     return;
   }
-  if (!Array.isArray(value)) throw new Error(MALFORMED_NODE_MESSAGE);
+  if (!Array.isArray(value))
+    throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
   for (const item of value) {
-    if (!isNode(item)) throw new Error(MALFORMED_NODE_MESSAGE);
+    if (!isNode(item))
+      throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
   }
 }
 
@@ -105,7 +108,10 @@ function assertRowLists(rows: BeeFreeeRow[]): void {
         // An empty module is skipped before anything reads its descriptor.
         if (module.type === EMPTY_MODULE) continue;
         const descriptor = module.descriptor;
-        if (!isNode(descriptor)) throw new Error(MALFORMED_NODE_MESSAGE);
+        if (!isNode(descriptor))
+          throw new SdkError(MALFORMED_NODE_MESSAGE, {
+            code: "invalid_source",
+          });
         const iconsList = descriptor.iconsList;
         if (isNode(iconsList)) assertObjectList(iconsList.icons);
         const menuItemsList = descriptor.menuItemsList;

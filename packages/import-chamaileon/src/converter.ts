@@ -260,7 +260,7 @@ function assertNodeChildren(node: ChamaileonNode): void {
   if (!Array.isArray(node.children)) return;
   for (const child of node.children) {
     if (typeof child !== "object" || child === null || Array.isArray(child)) {
-      throw new Error(INVALID_MESSAGE);
+      throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
     }
     assertNodeChildren(child);
   }

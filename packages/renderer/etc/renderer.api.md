@@ -34,6 +34,13 @@ export { convertMergeTagsToValues }
 export const DEFAULT_SOCIAL_ICONS_BASE_URL: string;
 
 // @public
+export interface DocumentLinkDefaults {
+    // (undocumented)
+    color?: string;
+    underline?: boolean;
+}
+
+// @public
 export interface DocumentTextDefaults {
     color?: string;
     fontFamily?: string;
@@ -77,7 +84,7 @@ export class RenderContext {
     blockRenderers?: BlockRendererMap,
     contentDirection?: ContentDirection, contentWidth?: number,
     documentText?: DocumentTextDefaults,
-    columnWidths?: Set<number>);
+    columnWidths?: Set<number>, documentLink?: DocumentLinkDefaults);
     // (undocumented)
     readonly allowHtmlBlocks: boolean;
     readonly blockRenderers: BlockRendererMap;
@@ -90,6 +97,8 @@ export class RenderContext {
     readonly customFonts: CustomFont[];
     // (undocumented)
     readonly defaultFallbackFont: string;
+    // (undocumented)
+    readonly documentLink: DocumentLinkDefaults;
     readonly documentText: DocumentTextDefaults;
     resolveFontFamily(fontFamily: string): string;
     readonly socialIconsBaseUrl: string;

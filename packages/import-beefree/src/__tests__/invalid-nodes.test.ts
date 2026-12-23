@@ -1,13 +1,30 @@
 import { describe, expect, it } from "vitest";
+import { SdkError } from "@templatical/types";
 import { convertBeeFreeTemplate } from "../converter";
 
 const INVALID_MESSAGE =
   "Invalid Beefree template: a row, column, module or item list entry in page.rows is null or not an object. Ensure you are passing a valid Beefree JSON export.";
 
-function rejects(rows: unknown[]): void {
-  const run = () => convertBeeFreeTemplate({ page: { rows } } as never);
+function expectInvalidSource(run: () => void): void {
   expect(run).toThrow(INVALID_MESSAGE);
   expect(run).not.toThrow(TypeError);
+  let caught: unknown;
+  try {
+    run();
+  } catch (error) {
+    caught = error;
+  }
+  expect(caught).toBeInstanceOf(SdkError);
+  expect(caught).toMatchObject({
+    code: "invalid_source",
+    message: INVALID_MESSAGE,
+  });
+}
+
+function rejects(rows: unknown[]): void {
+  expectInvalidSource(() =>
+    convertBeeFreeTemplate({ page: { rows } } as never),
+  );
 }
 
 const module = (type: string, descriptor: unknown) => ({ type, descriptor });
@@ -87,12 +104,24 @@ describe("empty modules", () => {
 });
 
 describe("malformed list containers", () => {
-  const rejectsPage = (page: unknown) => {
-    const run = () => convertBeeFreeTemplate({ page } as never);
-    expect(run).toThrow(INVALID_MESSAGE);
+  it("refuses object-valued page.rows with the missing-rows error", () => {
+    // v1 treats a non-array page.rows as missing, already an SdkError.
+    // converter.test.ts locks that message; #1597's malformed message is for
+    // entries inside a real row list.
+    const message =
+      "Invalid Beefree template: missing page.rows. Ensure you are passing a valid Beefree JSON export.";
+    const run = () => convertBeeFreeTemplate({ page: { rows: {} } } as never);
+    expect(run).toThrow(message);
     expect(run).not.toThrow(TypeError);
-  };
-  it("refuses object-valued page.rows", () => rejectsPage({ rows: {} }));
+    let caught: unknown;
+    try {
+      run();
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(SdkError);
+    expect(caught).toMatchObject({ code: "invalid_source", message });
+  });
   it("refuses object-valued columns", () => rejects([{ columns: {} }]));
   it("refuses object-valued modules", () =>
     rejects([{ columns: [{ modules: {} }] }]));

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createParagraphBlock } from "@templatical/types";
-import { renderBlock, RenderContext } from "../src";
+import { renderBlock } from "../src";
+// v1 exports `RenderContext` as a type only. The class stays constructable
+// from its module for fragment callers inside this package.
+import { RenderContext } from "../src/render-context";
 
 describe("renderBlock without a document link policy", () => {
   it("leaves an unstyled link's decoration to the host stylesheet", async () => {

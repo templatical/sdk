@@ -20,6 +20,7 @@ import type {
   MenuBlock,
   ParagraphBlock,
   SectionBlock,
+  TableBlock,
   TemplateContent,
   TemplateSettings,
   TitleBlock,
@@ -998,6 +999,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("imports renderer-derived heading and link styles as inheritance (#1608)", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: {
         width: 600,
         backgroundColor: "#ffffff",
@@ -1073,6 +1075,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("converts a title whose first paragraph has a uniform span size", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: {
         width: 600,
         backgroundColor: "#ffffff",
@@ -1106,6 +1109,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("keeps a title colour that equals the document text colour (#1608)", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: {
         width: 600,
         backgroundColor: "#ffffff",
@@ -1142,6 +1146,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("keeps a title font that equals the document font (#1608)", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: {
         width: 600,
         backgroundColor: "#ffffff",
@@ -1178,6 +1183,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("drops a link colour copied from an ancestor colour marked important (#1608)", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: {
         width: 600,
         backgroundColor: "#ffffff",
@@ -1317,6 +1323,7 @@ describe("round trip: an explicit link colour inside <font color> (#1608)", () =
     "keeps the anchor's #202224 after re-export in $kind content",
     async ({ block }) => {
       const original: TemplateContent = {
+        schemaVersion: CURRENT_SCHEMA_VERSION,
         settings: {
           width: 600,
           backgroundColor: "#ffffff",
@@ -1339,4 +1346,123 @@ describe("round trip: an explicit link colour inside <font color> (#1608)", () =
       expect(anchorStyles(secondMjml)).toEqual(anchorStyles(firstMjml));
     },
   );
+});
+
+/**
+ * A table cell's anchor takes the same cascade the renderer inlines
+ * (`renderers/table.ts`): the anchor, then `settings.linkColor`, then the
+ * nearest inline colour, then the table's colour, then `settings.textColor`.
+ * Colour and underline the renderer copied on must not stay in the cell, or
+ * a later document link colour cannot reach the link (#1608).
+ */
+function tableCellTemplate(
+  cell: string,
+  options: { linkColor?: string; tableColor?: string } = {},
+): TemplateContent {
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    settings: {
+      width: 600,
+      backgroundColor: "#ffffff",
+      textColor: "#202224",
+      linkUnderline: true,
+      fontFamily: "Arial",
+      locale: "en",
+      ...(options.linkColor !== undefined
+        ? { linkColor: options.linkColor }
+        : {}),
+    },
+    blocks: [
+      createTableBlock({
+        hasHeaderRow: false,
+        ...(options.tableColor !== undefined
+          ? { color: options.tableColor }
+          : {}),
+        rows: [
+          {
+            id: generateId(),
+            cells: [{ id: generateId(), content: cell }],
+          },
+        ],
+      }),
+    ],
+  };
+}
+
+function importedTableCell(content: TemplateContent): string {
+  const section = content.blocks[0] as SectionBlock;
+  const table = section.children[0][0];
+  if (table.type !== "table") {
+    throw new Error(`expected a table, received ${table.type}`);
+  }
+  return table.rows[0].cells[0].content;
+}
+
+describe("round trip: table-cell links inherit colour (#1608)", () => {
+  it("drops the colour and underline the renderer wrote, so a new linkColor reaches the cell", async () => {
+    const original = tableCellTemplate('<a href="/x">X</a>', {
+      linkColor: "#ff6600",
+    });
+
+    const mjml = await renderToMjml(original);
+    expect(mjml).toContain(
+      '<a href="/x" style="color:#ff6600;text-decoration:underline">X</a>',
+    );
+
+    const { content } = convertMjmlTemplate(mjml);
+    expect(importedTableCell(content)).toBe('<a href="/x">X</a>');
+
+    content.settings.linkColor = "#0000ff";
+    const again = await renderToMjml(content);
+    expect(again).toContain(
+      '<a href="/x" style="color:#0000ff;text-decoration:underline">X</a>',
+    );
+  });
+
+  it("keeps a cell anchor colour the source set, and drops only the inherited underline", async () => {
+    const original = tableCellTemplate(
+      '<a href="/x" style="color:#112233">X</a>',
+      { linkColor: "#ff6600" },
+    );
+
+    const mjml = await renderToMjml(original);
+    expect(mjml).toContain(
+      '<a href="/x" style="text-decoration:underline;color:#112233">X</a>',
+    );
+
+    const { content } = convertMjmlTemplate(mjml);
+    expect(importedTableCell(content)).toBe(
+      '<a href="/x" style="color:#112233">X</a>',
+    );
+
+    content.settings.linkColor = "#0000ff";
+    const again = await renderToMjml(content);
+    expect(again).toContain(
+      '<a href="/x" style="text-decoration:underline;color:#112233">X</a>',
+    );
+    expect(again).not.toContain("color:#0000ff");
+  });
+
+  it("drops a colour inherited from the table block, so a later linkColor reaches the cell", async () => {
+    const original = tableCellTemplate('<a href="/x">X</a>', {
+      tableColor: "#123456",
+    });
+
+    const mjml = await renderToMjml(original);
+    expect(mjml).toContain(
+      '<a href="/x" style="color:#123456;text-decoration:underline">X</a>',
+    );
+
+    const { content } = convertMjmlTemplate(mjml);
+    const table = (content.blocks[0] as SectionBlock)
+      .children[0][0] as TableBlock;
+    expect(table.color).toBe("#123456");
+    expect(importedTableCell(content)).toBe('<a href="/x">X</a>');
+
+    content.settings.linkColor = "#0000ff";
+    const again = await renderToMjml(content);
+    expect(again).toContain(
+      '<a href="/x" style="color:#0000ff;text-decoration:underline">X</a>',
+    );
+  });
 });

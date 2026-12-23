@@ -9,13 +9,13 @@ import {
   createTableBlock,
   createTitleBlock,
   DEFAULT_TEMPLATE_DEFAULTS,
-  findOpenTagEnd,
   generateId,
-  HEADING_LEVEL_FONT_SIZE,
   RICH_TEXT_SPACING,
   roundHundredths,
 } from "@templatical/types";
 import {
+  findOpenTagEnd,
+  HEADING_LEVEL_FONT_SIZE,
   toTableCellHtml,
   parseHtmlSpan,
   TITLE_FONT_WEIGHT,
@@ -32,12 +32,7 @@ import {
   parseColor,
   parsePxValue,
 } from "./attribute-parser";
-import {
-  ownAttr,
-  readParagraphGap,
-  type Attrs,
-  type AttributeCascade,
-} from "./attribute-resolver";
+import { ownAttr, readParagraphGap, type Attrs } from "./attribute-resolver";
 import {
   baseFields,
   readBlockPadding,
@@ -688,8 +683,10 @@ function convertTitle(
 function convertTable(
   html: string,
   attrs: Attrs,
-  cascade: AttributeCascade,
+  ctx: ConvertContext,
 ): Converted {
+  const cascade = ctx.cascade;
+  const doc = documentTextLink(ctx);
   const $inner = parseInner(html);
   // Only the outer table's own rows: a nested table stays inside its cell's
   // markup. cheerio's default parser puts every row in a thead / tbody /
@@ -697,6 +694,13 @@ function convertTable(
   const $table = $inner("body").children("table").first();
   const $rows = $table.children("thead, tbody, tfoot").children("tr");
   const local = readTableStyle($table.attr("style"));
+  // The same colour `renderers/table.ts` passes `inlineLinkStyles` as the
+  // cell's fallback: the table's own colour, else the document text colour.
+  // `settings.linkColor` and any enclosing inline colour are applied inside
+  // `stripInheritedAnchorStyles`, ahead of this fallback.
+  const color = parseColor(
+    local.color ?? ownAttr(attrs, "color", "mj-text", cascade),
+  );
 
   // A cell holds inline HTML; markup it can't hold is flattened. A column
   // span is kept; a row span is dropped.
@@ -709,7 +713,11 @@ function convertTable(
       .toArray()
       .map((cellEl) => {
         const cell = toTableCellHtml(
-          stripOutlookLineHeight($inner(cellEl).html()!),
+          stripInheritedAnchorStyles(
+            stripOutlookLineHeight($inner(cellEl).html()!),
+            color || doc.textColor,
+            doc,
+          ),
         );
         if (cell.flattened) flattened = true;
         if (spansRows($inner(cellEl).attr("rowspan"))) {
@@ -731,9 +739,7 @@ function convertTable(
   // convertTitle above: table.ts also emits color/font-family only when the
   // block sets its own (renderers/table.ts:34,29).
   // The table's own style wins over the mj-text's, as it does in a browser.
-  const color = parseColor(
-    local.color ?? ownAttr(attrs, "color", "mj-text", cascade),
-  );
+  // `color` is already parsed above, where the cell strip reads it too.
   const fontSize = parsePxValue(local.fontSize ?? attrs["font-size"]);
   const fontFamily = canonicalFontStack(
     local.fontFamily ?? ownAttr(attrs, "font-family", "mj-text", cascade),
@@ -1448,7 +1454,7 @@ export function convertTextElement(
         );
       }
       if (part.kind === "table") {
-        return convertTable(part.html, partAttrs, ctx.cascade);
+        return convertTable(part.html, partAttrs, ctx);
       }
       const paragraph = convertParagraph(part.html, partAttrs, ctx);
       return part.note
@@ -1504,7 +1510,7 @@ function inferTextElement(
   }
 
   if (root.count === 1 && root.tag === "table") {
-    return convertTable(html, attrs, ctx.cascade);
+    return convertTable(html, attrs, ctx);
   }
 
   if (root.count === 1 && root.tag === "div") {
