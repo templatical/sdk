@@ -612,6 +612,7 @@ export interface CollaborationProvider {
     }): Promise<BlockLock>;
     // (undocumented)
     join(templateId: string, session: CollaborationJoinSession, handlers: CollaborationHandlers): Promise<CollaborationJoin>;
+    onRemoteChange?: (change: CollaborationRemoteChange) => void;
     // (undocumented)
     operationsAfter(templateId: string, revision: number): Promise<OperationsAfterResult>;
     releaseLock?(request: {
@@ -1589,6 +1590,7 @@ interface MediaProvider_2 extends MediaOptions {
     frequentlyUsed: false | (() => Promise<MediaAsset[]>);
     importFromUrl: false | ((url: string, folderId?: string | null, templateId?: string) => Promise<MediaAsset>);
     list(params?: MediaListParams): Promise<MediaListPage>;
+    onRequest?: OnRequestMedia;
     replace: false | ((id: string, file: File) => Promise<MediaAsset>);
     storage: false | (() => Promise<MediaStorageInfo | null>);
     update: false | ((id: string, patch: MediaAssetPatch) => Promise<MediaAsset>);
@@ -1600,6 +1602,12 @@ export interface MediaRequestContext {
     // (undocumented)
     accept?: MediaCategory[];
     files?: File[];
+}
+
+// @public
+export interface MediaRequestOptions {
+    // (undocumented)
+    onRequest: OnRequestMedia;
 }
 
 // @public (undocumented)
@@ -1732,6 +1740,9 @@ export interface MoveBlockOperation {
 export function normalizeUrlForSchemeCheck(value: string): string;
 
 // @public
+export type OnRequestMedia = (context?: MediaRequestContext) => Promise<MediaResult | null>;
+
+// @public
 export type Operation = AddBlockOperation | MoveBlockOperation | DeleteBlockOperation | UpdateBlockOperation | UpdateSettingsOperation | SetContentOperation | AddLocaleOperation | RemoveLocaleOperation | SetDefaultLocaleOperation | UpdateBlockLocaleOperation | UpdateSettingsLocaleOperation;
 
 // @public
@@ -1861,6 +1872,7 @@ export interface RenderPayload {
 // @public
 export interface RenderProvider {
     compileMjml?(mjml: string): Promise<string>;
+    socialIconsBaseUrl?: string;
     toHtml?(payload: RenderPayload): Promise<string>;
     toMjml?(payload: RenderPayload): Promise<string>;
 }

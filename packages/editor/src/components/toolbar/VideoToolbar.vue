@@ -30,7 +30,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const onRequestMedia = inject(ON_REQUEST_MEDIA_KEY, null);
+const onRequest = inject(ON_REQUEST_MEDIA_KEY, null);
 const prefetchMedia = inject(PREFETCH_MEDIA_KEY, null);
 const mergeTagSyntax = inject(MERGE_TAG_SYNTAX_KEY, SYNTAX_PRESETS.liquid);
 const aliveFlag = useAliveFlag();
@@ -39,7 +39,7 @@ const WIDTH_PRESETS = [300, 400, 500];
 const DEFAULT_CUSTOM_WIDTH = 350;
 const DEFAULT_CUSTOM_HEIGHT = 200;
 
-const canBrowseMedia = computed(() => !!onRequestMedia);
+const canBrowseMedia = computed(() => !!onRequest);
 const urlHasMergeTag = computed(() =>
   containsMergeTag(props.block.url, mergeTagSyntax),
 );
@@ -103,7 +103,7 @@ function updateCustomHeight(raw: string): void {
 }
 
 async function openMediaBrowser(): Promise<void> {
-  const result = await onRequestMedia?.({ accept: ["images"] });
+  const result = await onRequest?.({ accept: ["images"] });
   if (!aliveFlag.alive) return;
   if (result) {
     updateField("thumbnailUrl", result.url);

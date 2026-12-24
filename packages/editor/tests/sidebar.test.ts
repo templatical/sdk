@@ -832,27 +832,13 @@ describe('Sidebar — blocks (palette allowlist + order)', () => {
     expect(paletteTypes(wrapper)).toEqual(['hero', 'section']);
   });
 
-  it('treats an empty blocks array as the full default palette', () => {
+  it('shows no palette entries when the blocks array is empty', () => {
     const { editor } = makeEditor();
     const wrapper = mountSidebar({
       [EDITOR_KEY]: editor,
       [PALETTE_BLOCKS_KEY]: [],
     });
-    expect(paletteTypes(wrapper)).toEqual([
-      'section',
-      'hero',
-      'image',
-      'title',
-      'paragraph',
-      'button',
-      'divider',
-      'video',
-      'social',
-      'menu',
-      'table',
-      'spacer',
-      'html',
-    ]);
+    expect(paletteTypes(wrapper)).toEqual([]);
   });
 
   it('interleaves a custom block among built-ins via the custom: prefix', () => {

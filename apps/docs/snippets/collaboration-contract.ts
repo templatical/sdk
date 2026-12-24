@@ -235,6 +235,12 @@ export interface CollaborationProvider {
    * language and structure. A provider that ignores `locale` serializes per block.
    */
   releaseLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<void>;
+  /**
+   * A batch of edits from another session landed on the canvas: who made it
+   * and the operations. Not called for this editor's own edits, and not for
+   * a re-sync that reloads the whole template.
+   */
+  onRemoteChange?: (change: CollaborationRemoteChange) => void;
 }
 
 export interface CollaborationRemoteChange {

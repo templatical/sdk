@@ -958,15 +958,13 @@ editor.unmount();
 | `onError`            | `(error: Error) => void`                                                                   | No       | Called when an error occurs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `onDirtyChange`      | `(isDirty: boolean) => void`                                                               | No       | Called whenever the unsaved-changes state flips. Works with or without a `templates` provider — use it to guard a client-side router, which `beforeunload` cannot cover. See [Saving & Loading](/backend/templates#unsaved-changes)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `templates`          | `TemplatesProvider`                                                                        | No       | Storage backend for the template itself — the save/load lifecycle. The same object also carries `autoSave`, `unsavedChangesGuard` and `nameField` config, plus the `onSaved` / `onCreated` / `onLoaded` events — none of it means anything without somewhere to save to. The editor provides the name field, save button, save status and Cmd+S; you provide persistence. Omit `templates` and the feature is off entirely: no name field, no save button, no status indicator. See [Saving & Loading](/backend/templates)                                                                                                                                                                                                                                                               |
-| `render`             | `RenderProvider`                                                                           | No       | Rendering backend for `toMjml()` / `toHtml()`. Every method (`toMjml`, `toHtml`, `compileMjml`) is independently optional and resolved separately. Omit and `toMjml()` renders locally while `toHtml()` rejects — the SDK bundles no MJML compiler. See [Rendering & Export](/backend/render)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `render`             | `RenderProvider`                                                                           | No       | Rendering backend for `toMjml()` / `toHtml()`. Every method (`toMjml`, `toHtml`, `compileMjml`) is independently optional and resolved separately. Omit and `toMjml()` renders locally while `toHtml()` rejects — the SDK bundles no MJML compiler. `socialIconsBaseUrl` on this object is the base URL for social-icon PNGs on that local path (a `toMjml` implementation passes the URL to its own `renderToMjml`; omit it for the version-pinned jsDelivr default). See [Rendering & Export](/backend/render)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `ai`                 | `AiProvider`                                                                               | No       | AI over your own backend: the AI assistant with Undo and attachments, **Import from screenshot or PDF**, rewrite and static localized chat starters. `chat`, `fixFinding`, `rewrite` and `altText` are functions or `false`. `chatAttachments` is a boolean flag with an effect only when `chat` is a function; entry points appear after `create()` or `load()`. Omit to disable the feature and its UI chunks. See [AI](/backend/ai).                                                                                                                                                                                                                                                                                                                                                  |
 | `versionHistory`     | `VersionHistoryProvider`                                                                   | No       | Storage backend for the template's version history — the past states a user can browse, preview and restore. The editor provides the header control, preview banner and restore flow; you provide the storage. The same object also carries the `onCreated` and `onRestored` events. It never records a version itself: your `templates.save` decides that. Omit to disable the feature entirely. See [Version History](/backend/version-history)                                                                                                                                                                                                                                                                                                                                        |
 | `comments`           | `CommentsProvider`                                                                         | No       | Storage backend for review comments — threads anchored to a block or the template. The same object also carries the `onCreated`, `onUpdated`, `onDeleted`, `onResolved` and `onUnresolved` events. The editor provides the sidebar, the composer, resolve/reply and the block indicators; you provide persistence. **Requires `user`**: without an identity the feature reports itself unavailable rather than writing anonymous comments. An optional `subscribe` pushes remote changes in. See [Comments](/backend/comments)                                                                                                                                                                                                                                                           |
-| `collaboration`      | `CollaborationProvider`                                                                    | No       | Real-time collaboration over your backend: every edit is sent as a batch of [operations](/api/operations) through `submit`, other sessions' batches are applied in revision order, selecting a block takes its lock, the header shows who else is here, and undo sends inverse operations your backend can refuse. **Requires `templates`**, whose `load` returns the template's `revision`; `templates.save` then receives only renames. The three lock methods are optional together. See [Collaboration](/backend/collaboration)                                                                                                                                                                                                                                                      |
-| `onRemoteChange`     | `(change: CollaborationRemoteChange) => void`                                              | No       | Called with `{ actor, ops }` after another session's batch is applied on the canvas. Not called for this editor's own edits, nor for a re-sync that reloads the template                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `collaboration`      | `CollaborationProvider`                                                                    | No       | Real-time collaboration over your backend: every edit is sent as a batch of [operations](/api/operations) through `submit`, other sessions' batches are applied in revision order, selecting a block takes its lock, the header shows who else is here, and undo sends inverse operations your backend can refuse. **Requires `templates`**, whose `load` returns the template's `revision`; `templates.save` then receives only renames. The three lock methods are optional together. `onRemoteChange` on this object reports another session's batch after it is applied on the canvas (not this editor's own edits, and not a re-sync that reloads the template). See [Collaboration](/backend/collaboration)                                                                                                                                                                                                                                                      |
 | `user`               | `EditorUser`                                                                               | No       | Who is using the editor — `{ id, name }`. Needed by any feature that attributes work to a person: `comments`, and `collaboration`, whose header bar leaves this user's own sessions out. Not a security boundary: it identifies the user to the editor's UI, in the user's own browser. Attribute writes server-side from the session your backend already trusts                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `changeDebounce`     | `number`                                                                                   | No       | How long the editor waits after the last edit before `onChange` fires and, when `templates.autoSave` is on, before it saves. One timer drives both, so it paces `onChange` even with no `templates` provider configured. Defaults to `2000`. See [Saving & Loading](/backend/templates#autosave)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `onRequestMedia`     | `(context?: MediaRequestContext) => Promise<MediaResult \| null>`                          | No       | UI override for the media picker (Bynder, Cloudinary widget, a host modal). Wins over `media` when both are set. Return `{ url, alt?, width?, height? }` or `null`. See [Images](/guide/images) and [Media](/backend/media)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `resolveImageUrl`    | `(src: string) => string \| null \| Promise<string \| null>`                               | No       | Display-only resolver for image `src` values, and for the background image URLs of sections, section wrappers and layout wrapper bands (never for a merge-tag URL): maps a canonical src to a preview URL for the canvas. Content and `toMjml()` output keep the canonical value. Return `null` to use the src as-is. Called once per committed src (debounced), cached per src. See [Images](/guide/images#display-only-url-resolution)                                                                                                                                                                                                                                                                                                                                                 |
 | `mergeTags`          | `MergeTagsConfig`                                                                          | No       | Merge tag configuration. Each tag may carry an optional `sample` — an example value previews render in its place. `showRawValue: false` keeps the raw token out of the authoring UI. See [Merge Tags](/guide/merge-tags)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `resolvePreview`     | `ResolvePreview`                                                                           | No       | Resolves the template for preview surfaces — typically evaluating logic tags against real data on your backend. Display-only: never in `getContent()`, a send or an export. See [Preview Rendering](/guide/preview-rendering)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -974,25 +972,22 @@ editor.unmount();
 | `logicTags`          | `LogicTagsConfig`                                                                          | No       | Logic tag configuration — template-language control flow (conditionals, loops) inserted inline in rich text and text inputs. See [Logic Tags](/guide/logic-tags)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `customBlocks`       | `CustomBlockDefinition[]`                                                                  | No       | Custom block type definitions. See [Custom Blocks](/guide/custom-blocks)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `savedBlocks`        | `SavedBlocksProvider`                                                                      | No       | Storage backend for saved blocks — reusable block groups users save and re-insert. The editor provides the UI; you provide persistence. Optional `listCategories` supplies fixed categories for save and rename. The same object also carries the `onCreated`, `onUpdated`, `onDeleted` and `onInserted` events. Omit to disable the feature entirely. Use `createLocalStorageSavedBlocksProvider()` for a zero-backend option. See [Saved Blocks](/backend/saved-blocks)                                                                                                                                                                                                                                                                                                                |
-| `media`              | `MediaProvider`                                                                            | No       | Storage backend for the media library — the picker behind Browse on image fields, video thumbnails and custom-block image fields. The editor provides the modal, grid, crop and insertion; you provide persistence. `list` is required; every other method is `false \| fn`. The same object also carries `onCreated` / `onUpdated` / `onDeleted`. Omit and image fields stay URL-only unless `onRequestMedia` is set. Use `createLocalStorageMediaProvider()` for a zero-backend option. See [Media](/backend/media)                                                                                                                                                                                                                                                                    |
+| `media`              | `MediaProvider \| MediaRequestOptions`                                                                            | No       | Storage backend for the media library — the picker behind Browse on image fields, video thumbnails and custom-block image fields. The editor provides the modal, grid, crop and insertion; you provide persistence. `list` is required; every other method is `false \| fn`. The same object also carries `onCreated` / `onUpdated` / `onDeleted`. Omit and image fields stay URL-only unless `media.onRequest` is set. `{ onRequest }` alone is the host picker and never mounts the library; a provider is an object whose `list` is a function, and `onRequest` wins when both are set. Use `createLocalStorageMediaProvider()` for a zero-backend option. See [Media](/backend/media)                                                                                                                                                                                                                                                                    |
 | `testEmail`          | `TestEmailProvider`                                                                        | No       | Sending backend for test emails — lets users mail themselves the template they are editing. The editor provides the trigger, dialog, validation and states; you provide delivery. The same object also carries the `onSent` event. Omit to disable the feature entirely. `allowedRecipients` restricts the picker but is **not** a security boundary — validate server-side. See [Test Emails](/backend/test-email)                                                                                                                                                                                                                                                                                                                                                                      |
-| `paletteBlocks`      | `string[]`                                                                                 | No       | Allowlist + order for the block palette. Only the listed types appear, in this order; unlisted built-ins are hidden. Built-ins use their bare type (`'image'`), custom blocks the `custom:`-prefixed type (`'custom:qrcode'`). See [Customizing the block palette](#customizing-the-block-palette)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `htmlBlockPreview`   | `boolean \| { enabled: boolean }`                                                          | No       | Render each HTML block's content as a live preview in the canvas — inside a sandboxed `<iframe>` with no script execution — instead of the static placeholder. Defaults to `false`. Preview-only; the MJML/HTML export renders HTML blocks regardless. See [Previewing HTML blocks](#previewing-html-blocks)                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `paletteBlocks`      | `PaletteEntry[]`                                                                                 | No       | Allowlist + order for the block palette. Only the listed types appear, in this order; unlisted built-ins are hidden. Built-ins use their bare type (`'image'`), custom blocks the `custom:`-prefixed type (`'custom:qrcode'`). See [Customizing the block palette](#customizing-the-block-palette)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `htmlBlockPreview`   | `boolean`                                                          | No       | Render each HTML block's content as a live preview in the canvas — inside a sandboxed `<iframe>` with no script execution — instead of the static placeholder. Defaults to `false`. Preview-only; the MJML/HTML export renders HTML blocks regardless. See [Previewing HTML blocks](#previewing-html-blocks)                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `blockDefaults`      | `BlockDefaults`                                                                            | No       | Default property overrides for new blocks. See [Defaults](/guide/defaults)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `templateDefaults`   | `TemplateDefaults`                                                                         | No       | Default template settings for empty templates. See [Defaults](/guide/defaults)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `fonts`              | `FontsConfig`                                                                              | No       | Font configuration. See [Custom Fonts](/guide/fonts)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `socialIconsBaseUrl` | `string`                                                                                   | No       | Base URL for the social-icon PNGs in exported MJML, forwarded to the renderer’s [`socialIconsBaseUrl`](/api/renderer-typescript#social-icons). Set it to self-host the icons, mirroring every folder, including the `{style}-{tone}` folders for an `iconTone` of `dark` or `light`; omit to use the version-pinned jsDelivr default. Applies to the local `toMjml()` / `toHtml()` (via `compileMjml`) path only — a `render.toMjml` provider passes the URL to its own `renderToMjml`                                                                                                                                                                                                                                                                                                   |
 | `colors`             | `ColorsConfig`                                                                             | No       | Color-picker palette. `presets` render as a clickable grid in every picker; `allowCustom: false` locks authors to them. See [Preset colors](#preset-colors)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `templateSettings`   | `TemplateSettingsConfig`                                                                   | No       | Which template settings the Settings panel exposes. `fields` is an allowlist over `Exclude<keyof TemplateSettings, "locales" \| "l10n">`, or `false` for none (which removes the tab). Omit for every setting. See [Restricting the settings panel](#restricting-the-settings-panel)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `mobileOverrides`    | `boolean`                                                                                  | No       | Show the Mobile section in block properties. Defaults to `true`; `false` hides it and turns off `structure.mobile-override-ignored`. See [Hiding mobile overrides](#mobile-overrides).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `theme`              | `ThemeOverrides`                                                                           | No       | Color token overrides. Supports a `dark` key for dark mode overrides. See [Theming](/guide/theming)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `uiTheme`            | `'light' \| 'dark' \| 'auto'`                                                              | No       | UI color scheme. `'auto'` follows system preference. Defaults to `'auto'`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `localization`       | `{ locales: string[]; doNotTranslate?: string[]; languageNames?: Record<string, string> }` | No       | Enables template language versions. Omitted: no language UI; existing layers survive. Upgrade renderer, validator and collaboration backend first. See [Localized templates](/guide/localized-templates). `doNotTranslate` accepts at most 500 terms, each 1–100 characters after trimming; matching terms survive Translate byte for byte. Invalid lists reject with `SdkError`: `localization.doNotTranslate must be an array of at most 500 terms, each 1–100 characters.` `languageNames` sets a label per language tag exactly as written; a missing or blank label keeps the default name. An invalid map rejects with `SdkError`: `localization.languageNames must be an object that maps language tags to label strings.` See [masking](/backend/translation#provider-contract). |
 | `translation`        | `TranslationProvider`                                                                      | No       | Translates eligible fields in an enabled non-default language view; requires `localization`. Omitted: no Translate UI. Independent of `ai`. A value that isn't an object with a `translate` function rejects `init()` with `SdkError`: `translation must be an object with a translate function.` See [Translation](/backend/translation).                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `onLocaleChange`     | `(locale: string) => void`                                                                 | No       | Called with the language the canvas shows (`getLocale()`) whenever it changes: selecting a version, falling back to the default, and a new default while the default is shown (Make default, its undo or redo, another session's `setDefaultLocale`, or a loaded or restored template whose default differs). Promoting the version on screen doesn't call it. Active language is view state and is not saved.                                                                                                                                                                                                                                                                                                                                                                           |
-| `locale`             | `string`                                                                                   | No       | Locale code (e.g. `'en'`, `'de'`, `'pt-BR'`, `'es'`, `'ca'`, `'fr'`, `'nl'`, `'ja'`, `'da'`, `'pl'`, `'ro'`, `'ru'`, `'tr'`). Defaults to `'en'`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `branding`           | `boolean`                                                                                  | No       | Show the "Powered by Templatical" footer. Defaults to `true`. Set to `false` to hide it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `smallScreenNotice`  | `boolean`                                                                                  | No       | Show a "use a larger screen" notice instead of the editor on viewports narrower than ~768px. Defaults to `true`. The drag-and-drop editor is a desktop-class tool and can't lay out usably on a phone. Set to `false` to render the editor at any width if you handle small screens yourself                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `uiLocale`           | `string`                                                                                   | No       | Editor UI language (e.g. `'en'`, `'de'`, `'pt-BR'`, `'es'`, `'ca'`, `'fr'`, `'nl'`, `'ja'`, `'da'`, `'pl'`, `'ro'`, `'ru'`, `'tr'`). Defaults to `'en'`. Also seeds a blank template's `settings.locale` unless `templateDefaults.locale` is set. `getLocale` / `setLocale` stay the template's content language. See [Internationalization](/guide/i18n)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `chrome`             | `ChromeOptions`                                                                            | No       | `{ branding?, smallScreenNotice?, mobileOverrides? }`. Each is on unless set to `false`. `branding: false` hides "Powered by Templatical". `smallScreenNotice: false` renders the editor below a ~768px viewport. `mobileOverrides: false` hides the Mobile section and turns off `structure.mobile-override-ignored`. `header` stays its own object. See [Hiding mobile overrides](#mobile-overrides). |
 | `lint`               | `false \| EditorLintOptions`                                                               | No       | Template linter configuration. `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. Unset, linting starts at editor mount. `lint: false` skips the import entirely and hides the sidebar tab and inline badges. See [Quality options](/quality/options)                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `header`             | `HeaderOptions`                                                                            | No       | Host-owned `actions?: HTMLElement` before Test email and Save; `darkModeToggle`, `previewToggle` and `viewportToggle` default to `true` and hide their controls when `false`. See [Header actions](#header-actions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
@@ -1060,7 +1055,7 @@ const editor = await init({
 - **Unknown entries are skipped.** A typo, an unregistered custom block, or `countdown` is logged to the console with a warning and left out of the palette.
 - **Filtering the palette never affects rendering.** Hiding a block type only removes it from the palette — existing content that already uses that type still renders correctly. `paletteBlocks` controls what users can _insert_, not what the editor can _display_.
 
-Omit `paletteBlocks` (or pass an empty array) to show the full default palette.
+Omit `paletteBlocks` to show the full default palette. An empty array shows no entries, as `templateSettings.fields: []` removes every setting.
 
 ### Previewing HTML blocks {#previewing-html-blocks}
 
@@ -1069,11 +1064,11 @@ By default, an HTML block shows a placeholder card in the canvas rather than ren
 ```ts
 const editor = await init({
   container: "#editor",
-  htmlBlockPreview: true, // shorthand for { enabled: true }
+  htmlBlockPreview: true,
 });
 ```
 
-- **Off by default.** Omit the option (or pass `false` / `{ enabled: false }`) to keep the static placeholder.
+- **Off by default.** Omit the option, or pass `false`, to keep the static placeholder. Only the boolean is accepted.
 - **Content limit.** An HTML block with more than 100,000 characters shows the static placeholder without syntax matching or HTML parsing in the canvas.
 - **Rendered in a sandboxed iframe.** Visible markup is shown inside an `<iframe sandbox="allow-same-origin">` with **no** `allow-scripts` — scripts and inline event handlers do not execute, and the fragment's styles stay inside the frame. Logic tags recognized by the configured merge-tag syntax, the same tokens the editor shows as logic chips, are omitted from the preview. All other text, including value tokens, stays intact, although Sample mode can replace configured value tokens with sample values. A block with no visible body content after stripping shows a compact logic placeholder. The frame's base styles cap wide tables and images at the email column, and the frame shrinks when its content gets shorter. Stored content and export are unchanged.
 - **Preview-only.** This setting controls the editor canvas, not output — `renderToMjml()` / `editor.toMjml()` render HTML blocks regardless.
@@ -1129,18 +1124,18 @@ The fields are `width`, `backgroundColor`, `textColor`, `linkColor`, `linkUnderl
 - **Cards follow their fields.** A card renders while at least one of its settings survives, so excluding both `locale` and `direction` removes the Language card and excluding `preheaderText` removes the Preheader card. `width` is the Layout card; the five colour and font settings are the Appearance card.
 - **The list narrows, it never reorders.** Settings sit in fixed cards, so unlike [`paletteBlocks`](#customizing-the-block-palette) there is no order to express.
 - **An unknown entry is skipped with a console warning.** TypeScript rejects one at compile time; a JavaScript caller's typo narrows the panel rather than silently restoring every setting.
-- **Hiding a setting never changes its value.** Whatever the loaded content carries keeps rendering and keeps round-tripping through `getContent()` and the export. Set the ones you hide from the content you hand the editor — `init({ content })`, or the `templates` provider's own `load`, which is the seam for "this template's locale comes from my application". [`templateDefaults`](/guide/defaults) will not do it for a template you **load**: it applies only when no content is provided. For a _blank_ template it does, and `locale` has a shortcut there — `init({ locale })` seeds the content language when you set no `templateDefaults.locale`, so hiding the field still yields the right `<html lang>`.
+- **Hiding a setting never changes its value.** Whatever the loaded content carries keeps rendering and keeps round-tripping through `getContent()` and the export. Set the ones you hide from the content you hand the editor — `init({ content })`, or the `templates` provider's own `load`, which is the seam for "this template's locale comes from my application". [`templateDefaults`](/guide/defaults) will not do it for a template you **load**: it applies only when no content is provided. For a _blank_ template it does, and `locale` has a shortcut there — `init({ uiLocale })` seeds the content language when you set no `templateDefaults.locale`, so hiding the field still yields the right `<html lang>`.
 - **Not a security boundary.** The allowlist lives in the user's browser, like every other client-side constraint. Validate what you persist.
 - **Excluding `locale` also pins the language of new blocks.** A template's `locale` drives the recipient-facing defaults a newly inserted block starts with — a video's `alt`, a countdown's labels and expired message — so with the field gone, those follow whatever locale the loaded content carries and the author can no longer move them. That is usually the point, but it means the value you set matters for more than `<html lang>`.
 - **Excluding `preheaderText` leaves one linter rule unactionable.** `a11y.missing-preheader` (severity `info`) reports a template with no preheader, and with the field gone the author cannot act on it. Either set a preheader in the content you load, or turn the rule off: `lint: { rules: { 'a11y.missing-preheader': 'off' } }`. No other rule reads a template setting.
 
 ::: tip Related restrictions
-Other parts of the editor's chrome have their own keys: [`paletteBlocks`](#customizing-the-block-palette) for the block palette, [`mobileOverrides`](#mobile-overrides) for the Mobile section, [`fonts.builtIns`](/guide/fonts) for the font picker, [`colors.allowCustom`](#preset-colors) for free-form colours, and `templates.nameField` for the header's name field.
+Other parts of the editor's chrome have their own keys: [`paletteBlocks`](#customizing-the-block-palette) for the block palette, [`chrome.mobileOverrides`](#mobile-overrides) for the Mobile section, [`fonts.builtIns`](/guide/fonts) for the font picker, [`colors.allowCustom`](#preset-colors) for free-form colours, and `templates.nameField` for the header's name field.
 :::
 
 ### Hiding mobile overrides {#mobile-overrides}
 
-Set `mobileOverrides: false` when the host has no phone viewport, such as a printed PDF ticket. This hides the Mobile section of every block's properties and turns off the editor lint rule `structure.mobile-override-ignored`.
+Set `chrome.mobileOverrides` to `false` (`init({ chrome: { mobileOverrides: false } })`) when the host has no phone viewport, such as a printed PDF ticket. This hides the Mobile section of every block's properties and turns off the editor lint rule `structure.mobile-override-ignored`.
 
 Stored `block.mobile` values still render and round-trip through `getContent()`; hiding the controls never strips them. Clear those values from the content you load if you do not want them. This option is independent of `header.viewportToggle`: hide that control too when a phone preview means nothing for the host. This client-side setting is not a security boundary.
 
@@ -1219,17 +1214,17 @@ The block is inserted as given. A block from the palette is built with the edito
 
 The editor inserts a copy with fresh ids, section children included, so the same block can be inserted any number of times. Look the block up by the returned id, not by `block.id`. Bare merge tags in its text are converted the same way `setContent` converts them. A slot or wrapper block throws, as it does in `setContent`.
 
-### `setTheme(theme)`
+### `setUiTheme(uiTheme)`
 
 Switches the UI color scheme at runtime without re-initializing the editor.
 
 ```ts
-editor.setTheme("dark");
-editor.setTheme("light");
-editor.setTheme("auto"); // follow system preference
+editor.setUiTheme("dark");
+editor.setUiTheme("light");
+editor.setUiTheme("auto"); // follow system preference
 ```
 
-**Parameter:** `theme: 'light' | 'dark' | 'auto'`
+**Parameter:** `uiTheme: 'light' | 'dark' | 'auto'`
 
 ### `setMergeTags(tags)`
 
@@ -1525,7 +1520,7 @@ const editor = await init({
 
 ## Request Events
 
-### `onRequestMedia`
+### `media.onRequest`
 
 UI override for the media picker. Called when the user clicks Browse (e.g. in the image block settings) **or drags an image file onto an image block/field**. Return a `MediaResult` object, or `null` if the user cancels. When `alt` is provided, the editor automatically fills in the image's alt text.
 
@@ -1538,15 +1533,17 @@ import type { MediaResult } from '@templatical/types';
 
 const editor = await init({
   container: '#editor',
-  async onRequestMedia(context?): Promise<MediaResult | null> {
-    const image = await openMediaPicker();
-    if (!image) return null;
-    return { url: image.url, alt: image.alt };
+  media: {
+    async onRequest(context?): Promise<MediaResult | null> {
+      const image = await openMediaPicker();
+      if (!image) return null;
+      return { url: image.url, alt: image.alt };
+    },
   },
 });
 ```
 
-If you provide neither `onRequestMedia` nor `media`, the editor shows a text input where users type or paste image URLs directly.
+If you provide neither `media.onRequest` nor `media`, the editor shows a text input where users type or paste image URLs directly.
 
 ### `mergeTags.onRequest`
 
@@ -1840,7 +1837,7 @@ Other languages' current text is re-stamped against the new base. Stale text kee
 
 `localeHiddenBlocks(content, locale): string[]` lists, depth first, the ids of blocks whose own `l10n[locale].hidden` is `true`; it also looks inside hidden blocks, so a hidden child of a hidden section is listed separately and needs its own `hidden: false`. It returns `[]` for the default or an unknown locale. `defaultLocaleGaps(content, locale, definitions?): string[]` lists translatable field ids with a nonempty default that keep the old base because the version has neither text nor an applicable property override. Stale text is promoted and is not a gap; neither is an empty default, as in `localeCoverage`. Both helpers are pure; pass custom-block definitions to count their text fields.
 
-An unknown version or the current default is `invalid_operation`: `"<locale>" is not a language version of this template.` Hidden blocks refuse with `invalid_operation`, the first hidden `blockId`, and a message that counts them, for the version `de`: `1 block is hidden in "de". Show it before making it the default.` or `2 blocks are hidden in "de". Show them before making it the default.` Any other session's lock refuses it with `locked_by_others`, as for `setContent`; `onRemoteChange.locale` is `null` for this operation. The checks run in that order: the tag, the version, hidden blocks, then locks, so hidden blocks win over a lock. AI batches in a language view refuse it.
+An unknown version or the current default is `invalid_operation`: `"<locale>" is not a language version of this template.` Hidden blocks refuse with `invalid_operation`, the first hidden `blockId`, and a message that counts them, for the version `de`: `1 block is hidden in "de". Show it before making it the default.` or `2 blocks are hidden in "de". Show them before making it the default.` Any other session's lock refuses it with `locked_by_others`, as for `setContent`; `collaboration.onRemoteChange` reports `locale: null` for this operation. The checks run in that order: the tag, the version, hidden blocks, then locks, so hidden blocks win over a lock. AI batches in a language view refuse it.
 
 `applyOperations` and `applyOperationsInPlace` prepare older or unversioned documents before applying a batch. Every successful document has `CURRENT_SCHEMA_VERSION`. A `setContent` snapshot with an explicit older `schemaVersion` is migrated from that version even in a current batch; without a content version, migration starts at the batch version. An explicit current snapshot stays as written.
 
@@ -4259,7 +4256,7 @@ With a [collaboration provider](/backend/collaboration), the AI's operations tra
 
 ## Events
 
-Failures reach `init({ onError })`. Batches from another session, an AI's included, reach `init({ onRemoteChange })` as for any collaboration batch.
+Failures reach `init({ onError })`. Batches from another session, an AI's included, reach `collaboration.onRemoteChange` as for any collaboration batch.
 
 ## Headless use
 
@@ -4691,6 +4688,12 @@ export interface CollaborationProvider {
    * language and structure. A provider that ignores `locale` serializes per block.
    */
   releaseLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<void>;
+  /**
+   * A batch of edits from another session landed on the canvas: who made it
+   * and the operations. Not called for this editor's own edits, and not for
+   * a re-sync that reloads the whole template.
+   */
+  onRemoteChange?: (change: CollaborationRemoteChange) => void;
 }
 
 export interface CollaborationRemoteChange {
@@ -4840,7 +4843,7 @@ A backend without a realtime channel can still collaborate in order: `join` answ
 
 ## Events
 
-`init({ onRemoteChange })` is called with `{ actor, ops, locale }` after another session's batch is applied on the canvas. It isn't called for this editor's own edits, nor for a re-sync that reloads the template.
+`collaboration.onRemoteChange` is called with `{ actor, ops, locale }` after another session's batch is applied on the canvas. It isn't called for this editor's own edits, nor for a re-sync that reloads the template.
 
 `locale: string | null` reports the first locale operation's language in a remote batch, excluding `setDefaultLocale`, otherwise `null`. A `setDefaultLocale` batch reports `null` because it changes the template's default.
 
@@ -5207,7 +5210,7 @@ type OnRequestMedia = (context?: MediaRequestContext) => Promise<MediaResult | n
 type ResolvePreview = (context: PreviewResolveContext) => Promise<TemplateContent>;
 ```
 
-- **`onRequestMedia`** is a **UI override** for the media picker (Bynder, Cloudinary widget, a host modal). It is not the store — that is the [`media`](/backend/media) provider. When both are set, the callback wins. Documented with the rest of image handling in [Images](/guide/images).
+- **`media.onRequest`** is a **UI override** for the media picker (Bynder, Cloudinary widget, a host modal). It is not the store — that is the [`media`](/backend/media) provider. When both are set, the callback wins. Documented with the rest of image handling in [Images](/guide/images).
 - **`resolvePreview`** hands the template to your backend and renders what comes back, so a preview shows real recipient data instead of merge-tag labels. Display-only: the result reaches preview surfaces and is never saved, sent or exported. See [Preview rendering](/guide/preview-rendering).
 
 ## Headless use
@@ -5641,7 +5644,7 @@ Source: https://docs.templatical.com/backend/media
 
 The editor owns the picker: Browse on image fields, video thumbnails and custom-block image fields, drag-and-drop upload, crop, folders, search. **You own storage.**
 
-`onRequestMedia` is a separate seam — a UI override for a host widget (Bynder, Cloudinary, a modal of your own). It is not this store. When both are set, the callback wins and the built-in modal never opens. See [Images](/guide/images).
+`media.onRequest` is a separate seam — a UI override for a host widget (Bynder, Cloudinary, a modal of your own). It is not this store. When both are set, the callback wins and the built-in modal never opens. See [Images](/guide/images).
 
 ## Quick start
 
@@ -5686,7 +5689,7 @@ bun add @templatical/media-library
 
 That package takes `vue` as a peer. Skip it when:
 
-- you pass `onRequestMedia` and no `media` key — the host widget never mounts the modal
+- you pass `media: { onRequest }` and no provider whose `list` is a function — the host widget never mounts the modal
 - you omit `media` entirely — image fields stay URL-only
 - you call provider methods yourself — they are ordinary functions
 
@@ -5696,7 +5699,7 @@ There is nothing to install. The CDN editor inlines the same chunk that the npm 
 
 ## The contract
 
-`media` takes any object implementing `MediaProvider`. `list` is a method; every other member is **either a function or `false`**:
+`media` is a `MediaProvider` or `{ onRequest }`. The editor treats it as a provider only when `list` is a function; `{ onRequest }` alone never mounts the library, and `onRequest` wins when both are set. On a provider, `list` is a method and every storage member below is **either a function or `false`**. `onRequest` is an optional callback, not `false | fn`:
 
 ```ts
 interface MediaProvider {
@@ -5861,23 +5864,23 @@ Failed `create` does not prepend. `importFromUrl` keeps an inline field error.
 
 The surface is a **picker**. There is no sidebar rail and no "manage media" chrome.
 
-- **Browse** — an image field (and the video thumbnail, and a custom-block image field) shows a browse button when `media` **or** `onRequestMedia` is configured. With a `media` provider and no callback, the click opens the library modal. With `onRequestMedia`, the callback runs instead — the modal never mounts. Image fields and the video thumbnail pass `accept: ["images"]`; custom blocks may pass other categories. The modal forces `list({ category })` to that set and hides other tabs.
+- **Browse** — an image field (and the video thumbnail, and a custom-block image field) shows a browse button when `media` **or** `media.onRequest` is configured. With a `media` provider and no callback, the click opens the library modal. With `media.onRequest`, the callback runs instead — the modal never mounts. Image fields and the video thumbnail pass `accept: ["images"]`; custom blocks may pass other categories. The modal forces `list({ category })` to that set and hides other tabs.
 - **Confirm** — Confirm or double-click commits **one** previewed asset that matches `accept`, as `{ url: asset.url, alt: asset.alt }`. Multi-select is for bulk delete and move only. Close, Escape or backdrop returns `null`.
 - **Drop** — dragging an image file onto an image block or field:
 
   | Config | Drop |
   | --- | --- |
-  | `onRequestMedia` | yes — `context.files` |
+  | `media.onRequest` | yes — `context.files` |
   | provider, `create` is a function | yes — `provider.create({ file, templateId? })` |
   | provider, `create: false` | no |
   | neither | no |
 
   The drop zone pre-filters to `image/` MIME types. Size and type after that are `MediaOptions`, then the server. Don't return a `blob:` URL: `URL.createObjectURL(file)` is session-local and breaks export.
-- **Lazy load** — omit `media` and none of the library UI is downloaded. `onRequestMedia` alone never mounts the modal.
+- **Lazy load** — omit `media` and none of the library UI is downloaded. `media.onRequest` alone never mounts the modal.
 
 ## Off by default
 
-Omit `media` and image fields stay URL-only, unless you passed `onRequestMedia`.
+Omit `media` and image fields stay URL-only. `media: { onRequest }` alone opens your own picker and mounts no media library.
 
 ## Events
 
@@ -6005,7 +6008,7 @@ The **Media** setup passes a `media` provider with a seeded gallery in this brow
 
 [Open in playground](https://play.templatical.com/scenes/media)
 
-The **Media on request** setup passes `onRequestMedia` instead: Browse opens a picker the host page owns, and a dropped file comes back as a `data:` URL.
+The **Media on request** setup passes `media.onRequest` instead: Browse opens a picker the host page owns, and a dropped file comes back as a `data:` URL.
 
 [Open in playground](https://play.templatical.com/scenes/media-on-request)
 
@@ -6121,10 +6124,12 @@ interface RenderProvider {
   toMjml?(payload: RenderPayload): Promise<string>;
   toHtml?(payload: RenderPayload): Promise<string>;
   compileMjml?(mjml: string): Promise<string>;
+  /** Base URL of the social-icon PNGs for the local renderer; a trailing slash is optional. */
+  socialIconsBaseUrl?: string;
 }
 ```
 
-Every method is **independently optional**, and the editor resolves each on its own:
+Every method is **independently optional**, so `render: { socialIconsBaseUrl }` alone is valid. The editor forwards that base URL to the local renderer. A `toMjml` implementation never receives it; pass the URL into that implementation's own `renderToMjml`. The editor resolves each method on its own:
 
 <!-- prettier-ignore -->
 | Call | Order |
@@ -10308,7 +10313,7 @@ Height caps are a **percentage of the backdrop**, not `vh`. A host ancestor with
 
 ## Chrome vs canvas
 
-Header, rails and dialogs follow `init({ locale })` and the UI theme (`data-tpl-theme`). The email canvas follows `settings.locale` and `settings.direction` — those become `<html lang>` / `<mjml dir>` on export. A German editor writing an English campaign keeps English countdown labels and `lang="en"` on the canvas.
+Header, rails and dialogs follow `init({ uiLocale })` and the UI theme (`data-tpl-theme`). The email canvas follows `settings.locale` and `settings.direction` — those become `<html lang>` / `<mjml dir>` on export. A German editor writing an English campaign keeps English countdown labels and `lang="en"` on the canvas.
 
 Nested block chrome (action bar on a section child) uses `--tpl-chrome-*` tokens so a dark UI does not inherit the canvas's forced-light colors.
 
@@ -10673,7 +10678,7 @@ A custom icon (`platform: 'custom'`) draws your own image in the row, for a netw
 - It sits in the same row as the built-in icons, in its place in `icons`, and links to `url`.
 - It is drawn as wide as the block's `iconSize` (24, 32 or 48px), and its height follows the image's proportions, so a square image lines up with the built-in icons.
 - `iconStyle` and `iconTone` don't apply to it: the image is shown as it is, with no badge, tint or rounded corners.
-- In the editor, choose **Custom icon** in an icon's platform list. The image field has the same Browse button and drag-and-drop upload as the image block, through your `onRequestMedia` handler.
+- In the editor, choose **Custom icon** in an icon's platform list. The image field has the same Browse button and drag-and-drop upload as the image block, through your `media.onRequest` handler.
 - The linter reports a custom icon with no image (`structure.social-icon-missing-image`, an error) and one with no alt text (`a11y.social-icon-missing-alt`, a warning).
 - In a [localized template](./localized-templates.md), `alt` is translated per language like an image's alt text.
 
@@ -12622,7 +12627,7 @@ of a *localized* value rather than of an English one:
 ```ts
 const editor = await init({
   container: '#editor',
-  locale: 'de',
+  uiLocale: 'de',
   blockDefaults: {
     // Without these, a new Title reads "Geben Sie Ihren Titel ein" and a new
     // Button "Hier klicken".
@@ -13225,22 +13230,22 @@ Source: https://docs.templatical.com/guide/i18n
 
 The editor UI supports locale switching. Every label, tooltip, placeholder and message is driven by a translation key — no hardcoded strings.
 
-Two languages are in play, and they are not the same thing. `init({ locale })` sets the language of the **editor's own interface**. A template's `settings.locale` — the "Content language" field in Template Settings — sets the language of the **email being written**, and becomes `<html lang>` in the rendered output. A German-speaking marketer writing an English campaign sets the first to `de` and the second to `en`.
+Two languages are in play, and they are not the same thing. `init({ uiLocale })` sets the language of the **editor's own interface**. A template's `settings.locale` — the "Content language" field in Template Settings — sets the language of the **email being written**, and becomes `<html lang>` in the rendered output. A German-speaking marketer writing an English campaign sets the first to `de` and the second to `en`.
 
-Writing direction is a third, independent setting. `settings.direction` (`"ltr"` or `"rtl"`) is the canvas `dir` and the rendered `<mjml dir>`. When unset, it follows the content language (`ar`, `he`, `fa`, `ur`, … → RTL). It does not follow `init({ locale })` or the host page. The "Right-to-left" toggle in Template Settings writes an explicit value; after that, locale no longer drives it.
+Writing direction is a third, independent setting. `settings.direction` (`"ltr"` or `"rtl"`) is the canvas `dir` and the rendered `<mjml dir>`. When unset, it follows the content language (`ar`, `he`, `fa`, `ur`, … → RTL). It does not follow `init({ uiLocale })` or the host page. The "Right-to-left" toggle in Template Settings writes an explicit value; after that, locale no longer drives it.
 
 `localization: { locales: ["en", "de"] }` enables [language versions of one template](/guide/localized-templates), independently of the UI language. The author adds versions in **Languages**; `settings.locales` lists them and `l10n` stores their text, overrides and hidden blocks. Upgrade rendering, validation and collaboration before enabling it.
 
 ## Setting the locale {#setting-the-locale}
 
-Pass the `locale` option to `init()`:
+Pass the `uiLocale` option to `init()`:
 
 ```ts
 import { init } from '@templatical/editor';
 
 const editor = await init({
   container: '#editor',
-  locale: 'de',
+  uiLocale: 'de',
 });
 ```
 
@@ -13288,7 +13293,7 @@ async function switchLocale(newLocale: string) {
   editor.unmount();
   editor = await init({
     container: '#editor',
-    locale: newLocale,
+    uiLocale: newLocale,
   });
 }
 ```
@@ -13335,13 +13340,13 @@ Some strings support placeholder interpolation using `{placeholder}` syntax:
 ## Default block text
 
 New blocks start with placeholder text, and it follows the locale — a Button
-dragged in under `locale: 'de'` reads "Hier klicken", not "Click Here".
+dragged in under `uiLocale: 'de'` reads "Hier klicken", not "Click Here".
 
 Which locale depends on who the text is for:
 
 | Default | Follows | Why |
 |---|---|---|
-| Title, Paragraph, Button text | `init({ locale })` | Author-facing prompts. They exist to be overwritten, so they match the interface around them. |
+| Title, Paragraph, Button text | `init({ uiLocale })` | Author-facing prompts. They exist to be overwritten, so they match the interface around them. |
 | Video `alt`, Countdown unit labels and expired message | the template's `settings.locale` | This text ships in the delivered email, so it follows the email's language — not the language of whoever is editing. |
 
 Override any of it with [`blockDefaults`](/guide/defaults), which wins over both:
@@ -13349,7 +13354,7 @@ Override any of it with [`blockDefaults`](/guide/defaults), which wins over both
 ```ts
 const editor = await init({
   container: '#editor',
-  locale: 'de',
+  uiLocale: 'de',
   blockDefaults: {
     // Your own wording, in any language you like.
     button: { text: 'Jetzt kaufen' },
@@ -13370,7 +13375,7 @@ byte-identical to the factory values.
 
 Relative labels ("5m ago") come from translation keys. Absolute dates and times —
 version history entries, saved-block tooltips, the template's write-time line —
-are built by `Intl` from `init({ locale })`, so they read in the same language as
+are built by `Intl` from `init({ uiLocale })`, so they read in the same language as
 the chrome beside them rather than in the browser's language.
 
 The canvas also carries the template's `settings.locale` as a `lang` attribute,
@@ -13390,7 +13395,7 @@ To add a new language:
 
 Use a `{ one, other }` plural entry for a string whose number must agree with a word. A language can add `few` and `many` forms, as Polish and Russian do. `Intl.PluralRules` selects the form for the locale; missing `few` or `many` forms fall back to `other`. A guard test rejects a string with `{count}` that is not a plural entry.
 
-There is no registration step. The supported-locale list is derived from the files in `locales/` at build time, so dropping in `<locale>.ts` is all it takes — `init({ locale: '<locale>' })` picks it up automatically.
+There is no registration step. The supported-locale list is derived from the files in `locales/` at build time, so dropping in `<locale>.ts` is all it takes — `init({ uiLocale: '<locale>' })` picks it up automatically.
 
 Example structure for a new locale:
 
@@ -13433,23 +13438,25 @@ When a user adds an image block, the editor shows a text field where they can pa
 
 ## Browse and pick {#browse-and-pick}
 
-A browse button appears alongside the URL input when **either** a [`media`](/backend/media) provider **or** `onRequestMedia` is configured.
+A browse button appears alongside the URL input when **either** a [`media`](/backend/media) provider **or** `media.onRequest` is configured.
 
 <img src="/images/image-picker.png" alt="Media picker button" style="max-width: 360px;" />
 
-`media` opens the built-in library modal. `onRequestMedia` is a **UI override** (Bynder, Cloudinary widget, a host modal): the editor calls it instead of opening the library, and it wins when both are set. Return a `MediaResult`, or `null` if the user cancels. When `alt` is provided, the editor fills in the image's alt text.
+`media` opens the built-in library modal. `media.onRequest` is a **UI override** (Bynder, Cloudinary widget, a host modal): the editor calls it instead of opening the library, and it wins when both are set. Return a `MediaResult`, or `null` if the user cancels. When `alt` is provided, the editor fills in the image's alt text.
 
 ```ts
 import { init } from '@templatical/editor';
 
 const editor = await init({
   container: '#editor',
-  async onRequestMedia() {
+  media: {
+    async onRequest() {
     // Open your own modal, file browser, or asset manager
     const image = await openMyMediaModal();
     if (!image) return null;
 
     return { url: image.url, alt: image.alt };
+    },
   },
 });
 ```
@@ -13486,12 +13493,13 @@ type OnRequestMedia = (context?: MediaRequestContext) => Promise<MediaResult | n
 
 Users can drag an image file from their computer straight onto an image block (empty or filled), the sidebar image field, or a custom block's image field.
 
-With `onRequestMedia`, the editor calls that handler with the dropped file in `context.files`:
+With `media.onRequest`, the editor calls that handler with the dropped file in `context.files`:
 
 ```ts
 const editor = await init({
   container: '#editor',
-  async onRequestMedia(context) {
+  media: {
+    async onRequest(context) {
     // A file was dropped — upload it and return its hosted URL.
     if (context?.files?.length) {
       const url = await uploadToMyBackend(context.files[0]);
@@ -13501,6 +13509,7 @@ const editor = await init({
     // No file — the user clicked "Browse Media". Open your picker.
     const image = await openMyMediaModal();
     return image ? { url: image.url, alt: image.alt } : null;
+    },
   },
 });
 ```
@@ -13511,15 +13520,15 @@ A few notes:
 
 - **One file per drop.** `files` is an array for forward-compatibility, but the editor currently sends a single file (`files[0]`).
 - **Images only.** The editor pre-filters dropped files to image MIME types before calling you.
-- **No picker, no drop.** Without `onRequestMedia` and without a `media` provider whose `create` is a function, the drop affordance doesn't appear and drops are ignored.
+- **No picker, no drop.** Without `media.onRequest` and without a `media` provider whose `create` is a function, the drop affordance doesn't appear and drops are ignored.
 - **A late upload never replaces a newer URL.** If the field's URL changes while the upload runs (the user types or picks another URL, or drops a file on the same image's other drop zone, on the canvas or in the sidebar), the editor ignores the result and keeps the newer URL. The upload itself isn't undone: the file stays wherever your handler stored it.
 - **Don't return a `blob:` URL.** `URL.createObjectURL(file)` is session-local and breaks export. Upload the file and return a durable URL. [Base64 images fail in Gmail](https://www.caniemail.com/features/image-base64/).
 
-With a `media` provider whose `create` is a function, dropped files upload through that provider — no `onRequestMedia` needed. A custom handler still takes precedence.
+With a `media` provider whose `create` is a function, dropped files upload through that provider — no `media.onRequest` needed. A custom handler still takes precedence.
 
 ## Display-only URL resolution
 
-Some integrations store canonical image references that aren't directly displayable — for example, an offline-capable app whose templates reference images by plain file name (`logo.png`), displayable only via ephemeral `blob:` URLs created from local storage. `onRequestMedia` covers the media-browser path, but when a user types or pastes such a value into the `src` input, the canvas has nothing to show.
+Some integrations store canonical image references that aren't directly displayable — for example, an offline-capable app whose templates reference images by plain file name (`logo.png`), displayable only via ephemeral `blob:` URLs created from local storage. `media.onRequest` covers the media-browser path, but when a user types or pastes such a value into the `src` input, the canvas has nothing to show.
 
 The `resolveImageUrl` callback closes that gap. It maps a src value to a **preview URL for the canvas only** — the content model keeps the canonical value, and `toMjml()` exports it untouched:
 
@@ -13549,7 +13558,7 @@ How the editor calls it:
 - **Merge-tag srcs are skipped.** A src like <code v-pre>{{product.image}}</code> is never passed to the resolver; its `placeholderUrl` (if set) is resolved instead.
 - **Video thumbnails are covered too.** An explicit video `thumbnailUrl` (and a video block's `placeholderUrl`) resolves the same way. Thumbnails auto-derived from a YouTube/Vimeo URL are already real URLs and are never passed to the resolver.
 - **Background images are covered too.** The `backgroundImage.url` of a section, a section wrapper or a layout wrapper band resolves the same way, for the canvas only. A merge-tag background URL is never passed to the resolver, and the canvas shows the element's fallback color for it.
-- **Display-only, by design.** Unlike returning a `blob:` URL from `onRequestMedia` (which would end up in the export — see above), a URL from `resolveImageUrl` never enters the template content.
+- **Display-only, by design.** Unlike returning a `blob:` URL from `media.onRequest` (which would end up in the export — see above), a URL from `resolveImageUrl` never enters the template content.
 
 ## Image Block Properties
 
@@ -13579,7 +13588,7 @@ Setting both `width` and `height` **stretches** the image to that box. It does n
 
 When the image file's size is known, the Height row in the image settings has a link toggle that keeps the image's proportions, on by default. Under the lock, typing a height sets the width (the height times the file's ratio) and the stored `height` stays unset, so the image keeps its ratio on every screen. A height that would make the image wider than its column sets the width to Full, and the field notes the height the image lands at.
 
-The file's size is `naturalWidth` / `naturalHeight` on the block. A media pick fills them from the asset's `width` / `height`, or from the `width` / `height` an `onRequestMedia` result returns. The Unlayer and Beefree importers fill them from the source file. Otherwise the editor measures the image while it is selected, and stores the size only with the edit that uses it. A merge-tag `src` names no file, so it gets no lock unless the block already stores a size. An image whose stored `height` stretches it opens unlocked, and turning the lock on clears that height.
+The file's size is `naturalWidth` / `naturalHeight` on the block. A media pick fills them from the asset's `width` / `height`, or from the `width` / `height` a `media.onRequest` result returns. The Unlayer and Beefree importers fill them from the source file. Otherwise the editor measures the image while it is selected, and stores the size only with the edit that uses it. A merge-tag `src` names no file, so it gets no lock unless the block already stores a size. An image whose stored `height` stretches it opens unlocked, and turning the lock on clears that height.
 
 ::: tip
 A stored height under a px width squashes the image on any phone narrower than that width: MJML shrinks the width to fit and keeps the stated height. That is why the lock leaves the height on Auto.
@@ -13922,7 +13931,7 @@ const editor = await init({
 
 `localization.locales` lists the BCP 47 tags authors can add. The template's `settings.locale` is its default language; a blank template starts in English (`"en"`). Configuring the list writes nothing into the template: the **Languages** menu appears in the header, and an author adds a version from it. For a static page without a bundler, mount from the CDN as in the [Quick Start](/getting-started/quick-start#mount-the-editor) and pass the same `localization` key.
 
-Add `translation` for Translate and `localization.doNotTranslate` for brand names; see [Translating](#translating). The editor's UI language (`init({ locale })`) is independent of template languages; see [Internationalization](/guide/i18n). Existing templates need no migration; see [Compatibility](#compatibility).
+Add `translation` for Translate and `localization.doNotTranslate` for brand names; see [Translating](#translating). The editor's UI language (`init({ uiLocale })`) is independent of template languages; see [Internationalization](/guide/i18n). Existing templates need no migration; see [Compatibility](#compatibility).
 
 ## Adding a language
 
@@ -14205,7 +14214,7 @@ Pass the merge-tag syntax and `doNotTranslate` list your editor uses; the exampl
 
 Apply them with `applyOperations` and undo them with `invertOperations` from `@templatical/types`, run them through `template-tools edit`, or send them as a collaboration batch. Both operation functions migrate an older stored document before applying or inverting the change; undo records the migrated content and its current stamp, including for an explicit-version snapshot. Only these operations change localization fields: `updateBlock` and `updateSettings` refuse them, `addBlock` may carry a new block's `l10n`, and `setContent` replaces everything. A failed `expect` guard is `precondition_failed`; an invalid path, language or text field is `invalid_operation`. [Operations](/api/operations#locale-operations) gives the exact shapes, the order updates apply in and the undo guards.
 
-`BlockLock.locale?: string | null` and `OperationLock.locale?: string | null` use `null`, or an absent value, for the default language and structure. A localized edit to (block X, `de`) conflicts with another session's lock on (X, `de`) or (X, `null`); a lock on (X, `fr`) can coexist. `updateBlock`, `moveBlock` and `deleteBlock` on X conflict with any other session's lock on X (a move or delete also with locks inside X), `addBlock` checks no locks, and `setDefaultLocale` conflicts with every lock. `onRemoteChange.locale` is the language of the batch's first locale operation, excluding `setDefaultLocale`, otherwise `null`; a `setDefaultLocale` batch reports `null` because it changes the template's default. See [Collaboration](/backend/collaboration) for the exact contracts.
+`BlockLock.locale?: string | null` and `OperationLock.locale?: string | null` use `null`, or an absent value, for the default language and structure. A localized edit to (block X, `de`) conflicts with another session's lock on (X, `de`) or (X, `null`); a lock on (X, `fr`) can coexist. `updateBlock`, `moveBlock` and `deleteBlock` on X conflict with any other session's lock on X (a move or delete also with locks inside X), `addBlock` checks no locks, and `setDefaultLocale` conflicts with every lock. `collaboration.onRemoteChange` reports `locale`, the language of the batch's first locale operation, excluding `setDefaultLocale`, otherwise `null`; a `setDefaultLocale` batch reports `null` because it changes the template's default. See [Collaboration](/backend/collaboration) for the exact contracts.
 
 ## Compatibility
 
@@ -17816,7 +17825,7 @@ const banner = createSectionBlock({
 banner.styles.backgroundColor = '#1f2937';
 ```
 
-`height: 'image'` makes the box as tall as the image drawn across its desktop width, which needs the image file's size in `backgroundImage.naturalWidth` / `naturalHeight`. A phone keeps that height and crops the image at the sides to cover the narrower box. A media pick that knows the size (`width` / `height` on the asset or the `onRequestMedia` result) stores it with the URL; otherwise the editor measures the image. A number is a fixed height in px, padding included. In the editor, the **Background** panel's **Height** switches between **Fit content** (no hero), **Match image** and **Fixed**, and **Content position** places the content. The palette's **Hero** shortcut inserts one to fill in: a hero-mode section with a title, a paragraph and a button on a dark fill. See the [Section block](/guide/blocks#section) for the email client notes.
+`height: 'image'` makes the box as tall as the image drawn across its desktop width, which needs the image file's size in `backgroundImage.naturalWidth` / `naturalHeight`. A phone keeps that height and crops the image at the sides to cover the narrower box. A media pick that knows the size (`width` / `height` on the asset or the `media.onRequest` result) stores it with the URL; otherwise the editor measures the image. A number is a fixed height in px, padding included. In the editor, the **Background** panel's **Height** switches between **Fit content** (no hero), **Match image** and **Fixed**, and **Content position** places the content. The palette's **Hero** shortcut inserts one to fill in: a hero-mode section with a title, a paragraph and a button on a dark fill. See the [Section block](/guide/blocks#section) for the email client notes.
 
 ### Outer frame (wrapper)
 
@@ -18436,9 +18445,9 @@ const editor = await init({
 Switch the theme without re-initializing:
 
 ```ts
-editor.setTheme("dark");
-editor.setTheme("light");
-editor.setTheme("auto"); // follow system preference
+editor.setUiTheme("dark");
+editor.setUiTheme("light");
+editor.setUiTheme("auto"); // follow system preference
 ```
 
 ### Dark overrides via `ThemeOverrides`
@@ -19856,7 +19865,7 @@ The rule catalogs list default severities. [Severity and fixes](./severity-and-f
 
 ## `messageLocale` and `contentLocale`
 
-`messageLocale` selects diagnostic language and defaults to `"en"`; unbundled languages fall back to English. `contentLocale` selects the content language projected by `lintTemplate` and defaults to `content.settings.locale`. The editor sets both itself: its UI `locale` supplies `messageLocale`, and the active template language supplies `contentLocale`. Host applications cannot pass these fields through `init({ lint })`.
+`messageLocale` selects diagnostic language and defaults to `"en"`; unbundled languages fall back to English. `contentLocale` selects the content language projected by `lintTemplate` and defaults to `content.settings.locale`. The editor sets both itself: its UI `uiLocale` supplies `messageLocale`, and the active template language supplies `contentLocale`. Host applications cannot pass these fields through `init({ lint })`.
 
 ```ts
 import { lintTemplate } from "@templatical/quality";

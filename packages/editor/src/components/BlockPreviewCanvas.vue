@@ -191,7 +191,7 @@ const documentStyle = computed(() =>
  * the same binding the editing canvas carries, so a preview is checked by the
  * same rules as the block it mirrors.
  *
- * From `settings.locale`, never `config.locale`: the chrome's language says
+ * From `settings.locale`, never `config.uiLocale`: the chrome's language says
  * nothing about the content's. Read from the *current* template for the same
  * reason `documentStyle` is — a saved block stores only `Block[]`. Undefined
  * rather than `""`, which would declare "unknown language" and suppress

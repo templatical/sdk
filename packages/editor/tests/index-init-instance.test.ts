@@ -147,7 +147,7 @@ describe("OSS init — instance methods", () => {
     expect(instance.getContent()).toEqual(next);
 
     // setTheme is a silent no-op pre-ready (no throw, nothing to assert but state).
-    instance.setTheme("dark" as never);
+    instance.setUiTheme("dark" as never);
 
     expect(instance.getCustomBlockStylesheet("custom-x")).toBeUndefined();
     await expect(instance.renderCustomBlock({} as never)).rejects.toThrow(
@@ -185,7 +185,7 @@ describe("OSS init — instance methods", () => {
     const fakeEditor = {
       getContent: vi.fn(() => ({ blocks: [{ id: "live" }] })),
       setContent: vi.fn(),
-      setTheme: vi.fn(),
+      setUiTheme: vi.fn(),
       renderCustomBlock: vi.fn(() => Promise.resolve("<div>cb</div>")),
       getCustomBlockStylesheet: vi.fn(() => ".cb{color:red}"),
     };
@@ -199,8 +199,8 @@ describe("OSS init — instance methods", () => {
       blocks: [],
     });
 
-    instance.setTheme("light" as never);
-    expect(fakeEditor.setTheme).toHaveBeenCalledWith("light");
+    instance.setUiTheme("light" as never);
+    expect(fakeEditor.setUiTheme).toHaveBeenCalledWith("light");
 
     const html = await instance.renderCustomBlock({ id: "cb1" } as never);
     expect(html).toBe("<div>cb</div>");
@@ -218,7 +218,7 @@ describe("OSS init — instance methods", () => {
     const fakeEditor = {
       getContent: vi.fn(() => live),
       setContent: vi.fn(),
-      setTheme: vi.fn(),
+      setUiTheme: vi.fn(),
       renderCustomBlock: vi.fn(),
       getCustomBlockStylesheet: vi.fn(),
     };
@@ -247,7 +247,7 @@ describe("OSS init — instance methods", () => {
       container,
       shadowDom: false,
       content: { blocks: [] },
-      socialIconsBaseUrl: "https://cdn.example.com/social",
+      render: { socialIconsBaseUrl: "https://cdn.example.com/social" },
     } as unknown as Parameters<typeof initFn>[0]);
     (captured.props!.ref as Ref<unknown>).value = {
       getContent: vi.fn(() => ({ blocks: [] })),
@@ -320,7 +320,7 @@ describe("OSS init — instance methods", () => {
       (captured.props!.ref as Ref<unknown>).value = {
         getContent: vi.fn(() => ({ blocks: [] })),
         setContent: vi.fn(),
-        setTheme: vi.fn(),
+        setUiTheme: vi.fn(),
         renderCustomBlock: vi.fn(),
         getCustomBlockStylesheet: vi.fn(),
       };
@@ -401,7 +401,7 @@ describe("OSS init — instance methods", () => {
       return {
         getContent: vi.fn(() => ({})),
         setContent: vi.fn(),
-        setTheme: vi.fn(),
+        setUiTheme: vi.fn(),
         renderCustomBlock: vi.fn(),
         getCustomBlockStylesheet: vi.fn(),
         ...extra,
@@ -498,7 +498,7 @@ describe("OSS init — instance methods", () => {
       const fakeEditor = {
         getContent: vi.fn(() => ({})),
         setContent: vi.fn(),
-        setTheme: vi.fn(),
+        setUiTheme: vi.fn(),
         renderCustomBlock: vi.fn(),
         getCustomBlockStylesheet: vi.fn(),
         create: vi.fn(() => Promise.resolve({ id: "t1", content: {} })),

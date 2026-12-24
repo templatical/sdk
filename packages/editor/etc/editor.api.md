@@ -480,6 +480,13 @@ interface ButtonBlock extends BaseBlock {
     width?: number | "full" | PercentWidth;
 }
 
+// @public
+export interface ChromeOptions {
+    branding?: boolean;
+    mobileOverrides?: boolean;
+    smallScreenNotice?: boolean;
+}
+
 // @public (undocumented)
 export interface CollaborationActor {
     client?: string;
@@ -553,6 +560,7 @@ export interface CollaborationProvider {
     }): Promise<BlockLock>;
     // (undocumented)
     join(templateId: string, session: CollaborationJoinSession, handlers: CollaborationHandlers): Promise<CollaborationJoin>;
+    onRemoteChange?: (change: CollaborationRemoteChange) => void;
     // (undocumented)
     operationsAfter(templateId: string, revision: number): Promise<OperationsAfterResult>;
     releaseLock?(request: {
@@ -1036,6 +1044,9 @@ export interface HeaderOptions {
 type HeadingLevel = 1 | 2 | 3 | 4;
 
 // @public
+const HERO_PALETTE_TYPE: "hero";
+
+// @public
 type HeroVerticalAlign = "top" | "middle" | "bottom";
 
 // @public (undocumented)
@@ -1045,11 +1056,6 @@ interface HtmlBlock extends BaseBlock {
     // (undocumented)
     type: "html";
 }
-
-// @public
-export type HtmlBlockPreviewConfig = boolean | {
-    enabled: boolean;
-};
 
 // @public (undocumented)
 interface ImageBlock extends BaseBlock {
@@ -1307,6 +1313,7 @@ interface MediaProvider_2 extends MediaOptions {
     frequentlyUsed: false | (() => Promise<MediaAsset[]>);
     importFromUrl: false | ((url: string, folderId?: string | null, templateId?: string) => Promise<MediaAsset>);
     list(params?: MediaListParams): Promise<MediaListPage>;
+    onRequest?: OnRequestMedia;
     replace: false | ((id: string, file: File) => Promise<MediaAsset>);
     storage: false | (() => Promise<MediaStorageInfo | null>);
     update: false | ((id: string, patch: MediaAssetPatch) => Promise<MediaAsset>);
@@ -1318,6 +1325,12 @@ export interface MediaRequestContext {
     // (undocumented)
     accept?: MediaCategory[];
     files?: File[];
+}
+
+// @public
+export interface MediaRequestOptions {
+    // (undocumented)
+    onRequest: OnRequestMedia;
 }
 
 // @public (undocumented)
@@ -1464,6 +1477,9 @@ export type OperationsAfterResult = {
     resync: true;
 };
 
+// @public
+export type PaletteEntry = Block["type"] | typeof HERO_PALETTE_TYPE | `custom:${string}`;
+
 // @public (undocumented)
 interface ParagraphBlock extends BaseBlock {
     // (undocumented)
@@ -1514,6 +1530,7 @@ export interface RenderPayload {
 // @public
 export interface RenderProvider {
     compileMjml?(mjml: string): Promise<string>;
+    socialIconsBaseUrl?: string;
     toHtml?(payload: RenderPayload): Promise<string>;
     toMjml?(payload: RenderPayload): Promise<string>;
 }
@@ -1939,7 +1956,7 @@ interface TemplaticalEditorBase {
     setLocale(locale: string): void;
     setMergeTags(tags: MergeTag[]): void;
     // (undocumented)
-    setTheme(theme: UiTheme): void;
+    setUiTheme(uiTheme: UiTheme): void;
     toHtml(options?: {
         locale?: string;
     }): Promise<string>;
@@ -1954,8 +1971,8 @@ export interface TemplaticalEditorConfig {
     ai?: AiProvider;
     // (undocumented)
     blockDefaults?: BlockDefaults;
-    branding?: boolean;
     changeDebounce?: number;
+    chrome?: ChromeOptions;
     collaboration?: CollaborationProvider;
     colors?: ColorsConfig;
     comments?: CommentsProvider;
@@ -1970,21 +1987,18 @@ export interface TemplaticalEditorConfig {
     // (undocumented)
     fonts?: FontsConfig;
     header?: HeaderOptions;
-    htmlBlockPreview?: HtmlBlockPreviewConfig;
+    htmlBlockPreview?: boolean;
     layout?: TemplateContent;
     lint?: false | EditorLintOptions;
-    // (undocumented)
-    locale?: string;
     localization?: {
         locales: string[];
         doNotTranslate?: string[];
         languageNames?: Record<string, string>;
     };
     logicTags?: LogicTagsConfig;
-    media?: MediaProvider_2;
+    media?: MediaProvider_2 | MediaRequestOptions;
     // (undocumented)
     mergeTags?: MergeTagsConfig;
-    mobileOverrides?: boolean;
     // (undocumented)
     onChange?: (content: TemplateContent) => void;
     onDirtyChange?: (isDirty: boolean) => void;
@@ -1992,18 +2006,13 @@ export interface TemplaticalEditorConfig {
     onError?: (error: Error) => void;
     // (undocumented)
     onLocaleChange?: (locale: string) => void;
-    onRemoteChange?: (change: CollaborationRemoteChange) => void;
-    // (undocumented)
-    onRequestMedia?: OnRequestMedia;
-    paletteBlocks?: string[];
+    paletteBlocks?: PaletteEntry[];
     render?: RenderProvider;
     resolveImageUrl?: ResolveImageUrl;
     resolvePreview?: ResolvePreview;
     savedBlocks?: SavedBlocksProvider;
     sectionWrapper?: boolean;
     shadowDom?: boolean;
-    smallScreenNotice?: boolean;
-    socialIconsBaseUrl?: string;
     // (undocumented)
     templateDefaults?: TemplateDefaults;
     templates?: TemplatesProvider;
@@ -2012,6 +2021,7 @@ export interface TemplaticalEditorConfig {
     // (undocumented)
     theme?: ThemeOverrides;
     translation?: TranslationProvider;
+    uiLocale?: string;
     // (undocumented)
     uiTheme?: UiTheme;
     user?: EditorUser;

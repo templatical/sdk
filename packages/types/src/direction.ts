@@ -1,7 +1,7 @@
 /**
  * Writing direction of the delivered email — the canvas `dir` and the
  * rendered `<mjml dir>`. Independent of the editor chrome language
- * (`init({ locale })`).
+ * (`init({ uiLocale })`).
  */
 export type ContentDirection = "ltr" | "rtl";
 

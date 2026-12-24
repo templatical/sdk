@@ -57,7 +57,7 @@ describe("live locale lint", () => {
     ];
     const options = computed(() =>
       resolveLintOptions({
-        locale: "en",
+        uiLocale: "en",
         content: content.value,
         contentLocale: activeLocale.value ?? undefined,
       }),

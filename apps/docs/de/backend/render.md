@@ -111,10 +111,12 @@ interface RenderProvider {
   toMjml?(payload: RenderPayload): Promise<string>;
   toHtml?(payload: RenderPayload): Promise<string>;
   compileMjml?(mjml: string): Promise<string>;
+  /** Basis-URL der Social-Icon-PNGs für den lokalen Renderer; ein abschließender Schrägstrich ist optional. */
+  socialIconsBaseUrl?: string;
 }
 ```
 
-Jede Methode ist **unabhängig optional**, und der Editor löst jede für sich auf:
+Jede Methode ist **unabhängig optional**, sodass `render: { socialIconsBaseUrl }` allein gültig ist. Der Editor reicht diese Basis-URL an den lokalen Renderer weiter. Eine `toMjml`-Implementierung erhält sie nicht; übergeben Sie die URL an deren eigenes `renderToMjml`. Der Editor löst jede Methode für sich auf:
 
 <!-- prettier-ignore -->
 | Aufruf | Reihenfolge |

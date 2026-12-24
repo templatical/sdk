@@ -115,6 +115,8 @@ export type {
   MediaOptions,
   MediaProvider,
   MediaRequestContext,
+  MediaRequestOptions,
+  OnRequestMedia,
   MediaStorageInfo,
   MediaUsageInfo,
 } from "./media";

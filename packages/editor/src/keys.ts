@@ -11,6 +11,7 @@ import type {
   UseBlockActionsReturn,
   UseConditionPreviewReturn,
 } from "@templatical/core";
+import type { PaletteEntry } from "./utils/resolvePaletteBlocks";
 import type {
   BlockDefaults,
   CountdownProvider,
@@ -25,6 +26,7 @@ import type {
   SyntaxPreset,
   TemplateContent,
   LocaleCoverage,
+  OnRequestMedia,
 } from "@templatical/types";
 import type { Translations } from "./i18n";
 import type { UseSavedBlocksReturn } from "@templatical/core";
@@ -35,7 +37,6 @@ import type { UseAiFeatureReturn } from "./composables/useAiFeature";
 import type { UseBlockRegistryReturn } from "./composables/useBlockRegistry";
 import type { UseKeyboardReorderReturn } from "./composables/useKeyboardReorder";
 import type { EditorCapabilities } from "./types/editor-capabilities";
-import type { OnRequestMedia } from "./index";
 
 // ---------------------------------------------------------------------------
 // Shared keys (provided by useEditorCore, consumed by all components)
@@ -137,7 +138,7 @@ export const UI_THEME_KEY: InjectionKey<ComputedRef<string>> =
 
 /**
  * The editor's UI locale, exactly as the consumer passed it to
- * `init({ locale })` — unresolved, so it may be unsupported or malformed.
+ * `init({ uiLocale })` — unresolved, so it may be unsupported or malformed.
  *
  * For `Intl` formatting only. Translated *strings* come from
  * `TRANSLATIONS_KEY`, which is already resolved to a supported bundle; this is
@@ -169,8 +170,9 @@ export const CUSTOM_BLOCK_DEFINITIONS_KEY: InjectionKey<
  * Consumer-supplied block-palette allowlist + order (`config.paletteBlocks`).
  * `undefined` means the default full palette. Consumed by `Sidebar.vue`.
  */
-export const PALETTE_BLOCKS_KEY: InjectionKey<string[] | undefined> =
-  Symbol("paletteBlocks");
+export const PALETTE_BLOCKS_KEY: InjectionKey<
+  readonly PaletteEntry[] | undefined
+> = Symbol("paletteBlocks");
 
 /**
  * Whether HTML blocks render a live sandboxed-iframe preview in the canvas
@@ -394,12 +396,12 @@ export const ON_REQUEST_LOGIC_TAG_KEY: InjectionKey<
 > = Symbol("onRequestLogic");
 
 export const ON_REQUEST_MEDIA_KEY: InjectionKey<OnRequestMedia | null> =
-  Symbol("onRequestMedia");
+  Symbol("media.onRequest");
 
 /**
  * Whether a dropped image file may be uploaded. Distinct from Browse: a
  * read-only provider (`create: false`) still opens the library, but the
- * drop zone must not highlight. True when a host `onRequestMedia` is set
+ * drop zone must not highlight. True when a host `media.onRequest` is set
  * (the callback receives `files`) or when `provider.create` is a function.
  *
  * `null` when neither a provider nor a callback is configured — image
@@ -412,7 +414,7 @@ export const CAN_DROP_MEDIA_KEY: InjectionKey<ComputedRef<boolean> | null> =
 /**
  * Starts downloading the built-in media library before Browse opens it, for a
  * Browse button's hover and focus. `null` when Browse does not open the
- * built-in library (no provider, or a host `onRequestMedia` that wins).
+ * built-in library (no provider, or a host `media.onRequest` that wins).
  */
 export const PREFETCH_MEDIA_KEY: InjectionKey<(() => void) | null> =
   Symbol("prefetchMedia");

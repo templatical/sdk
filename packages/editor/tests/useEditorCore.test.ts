@@ -205,7 +205,7 @@ describe('useEditorCore', () => {
     ];
     editor.content.value = content;
     editor.activeLocale = ref<string | null>(null);
-    const { wrapper, captured } = mountCore({ editor, config: { locale: 'en', customBlocks, mergeTags: { syntax: 'mailchimp', tags: [] } } });
+    const { wrapper, captured } = mountCore({ editor, config: { uiLocale: 'en', customBlocks, mergeTags: { syntax: 'mailchimp', tags: [] } } });
     try {
       const lint = captured.core!.templateLint!;
       await vi.waitFor(() => expect(lint.ready.value).toBe(true));

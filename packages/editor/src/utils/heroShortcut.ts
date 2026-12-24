@@ -9,7 +9,7 @@ import {
 } from "@templatical/types";
 
 /** The Hero palette entry's id: a shortcut to a hero-mode section, not a block type. */
-export const HERO_PALETTE_TYPE = "hero";
+export const HERO_PALETTE_TYPE = "hero" as const;
 
 /** The fill the starter hero shows until it has an image, and with images off. */
 const HERO_FALLBACK_COLOR = "#1f2937";

@@ -177,7 +177,7 @@ Mit einem [Zusammenarbeits-Provider](/de/backend/collaboration) werden die Opera
 
 ## Events
 
-Fehler erreichen `init({ onError })`. Batches aus einer anderen Sitzung, auch die einer KI, erreichen `init({ onRemoteChange })` wie jeder Zusammenarbeits-Batch.
+Fehler erreichen `init({ onError })`. Batches aus einer anderen Sitzung, auch die einer KI, erreichen `collaboration.onRemoteChange` wie jeder Zusammenarbeits-Batch.
 
 ## Headless-Nutzung
 

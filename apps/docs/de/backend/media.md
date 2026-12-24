@@ -7,7 +7,7 @@ description: Hinterlegen Sie die Bildauswahl des Editors mit Ihrer eigenen Galer
 
 Der Editor übernimmt die Auswahl: Durchsuchen an Bildfeldern, Video-Thumbnails und Bildfeldern benutzerdefinierter Blöcke, Drag-and-Drop-Upload, Zuschnitt, Ordner, Suche. **Der Speicher liegt bei Ihnen.**
 
-`onRequestMedia` ist eine eigene Schnittstelle — eine UI-Überschreibung für ein Host-Widget (Bynder, Cloudinary, ein eigenes Modal). Das ist nicht dieser Speicher. Sind beide gesetzt, hat der Callback Vorrang und das eingebaute Modal öffnet sich nie. Siehe [Bilder](/de/guide/images).
+`media.onRequest` ist eine eigene Schnittstelle — eine UI-Überschreibung für ein Host-Widget (Bynder, Cloudinary, ein eigenes Modal). Das ist nicht dieser Speicher. Sind beide gesetzt, hat der Callback Vorrang und das eingebaute Modal öffnet sich nie. Siehe [Bilder](/de/guide/images).
 
 ## Schnellstart
 
@@ -52,7 +52,7 @@ bun add @templatical/media-library
 
 Dieses Paket hat `vue` als Peer. Es entfällt, wenn:
 
-- Sie `onRequestMedia` ohne `media`-Schlüssel übergeben — das Host-Widget mountet das Modal nie
+- Sie `media: { onRequest }` übergeben und keinen Provider, dessen `list` eine Funktion ist — das Host-Widget mountet das Modal nie
 - Sie `media` ganz weglassen — Bildfelder bleiben URL-only
 - Sie die Provider-Methoden selbst aufrufen — das sind gewöhnliche Funktionen
 
@@ -62,7 +62,7 @@ Dann gibt es nichts zu installieren. Der CDN-Editor enthält denselben Chunk, de
 
 ## Der Vertrag
 
-`media` akzeptiert jedes Objekt, das `MediaProvider` implementiert. `list` ist eine Methode; jedes andere Mitglied ist **entweder eine Funktion oder `false`**:
+`media` ist ein `MediaProvider` oder `{ onRequest }`. Der Editor behandelt es nur dann als Provider, wenn `list` eine Funktion ist; `{ onRequest }` allein mountet die Bibliothek nie, und `onRequest` gewinnt, wenn beides gesetzt ist. Bei einem Provider ist `list` eine Methode und jedes Speicher-Mitglied unten **entweder eine Funktion oder `false`**. `onRequest` ist ein optionaler Callback, nicht `false | fn`:
 
 ```ts
 interface MediaProvider {
@@ -227,23 +227,23 @@ Ein fehlgeschlagenes `create` stellt nichts voran. `importFromUrl` behält einen
 
 Die Oberfläche ist eine **Auswahl**. Es gibt keine Leiste und kein „Medien verwalten"-Chrome.
 
-- **Durchsuchen** — ein Bildfeld (und das Video-Thumbnail und ein Bildfeld eines benutzerdefinierten Blocks) zeigt eine Durchsuchen-Schaltfläche, sobald `media` **oder** `onRequestMedia` konfiguriert ist. Mit einem `media`-Provider und ohne Callback öffnet der Klick das Bibliotheks-Modal. Mit `onRequestMedia` läuft der Callback stattdessen — das Modal wird nie gemountet. Bildfelder und das Video-Thumbnail übergeben `accept: ["images"]`; benutzerdefinierte Blöcke können andere Kategorien übergeben. Das Modal zwingt `list({ category })` auf diese Menge und blendet andere Tabs aus.
+- **Durchsuchen** — ein Bildfeld (und das Video-Thumbnail und ein Bildfeld eines benutzerdefinierten Blocks) zeigt eine Durchsuchen-Schaltfläche, sobald `media` **oder** `media.onRequest` konfiguriert ist. Mit einem `media`-Provider und ohne Callback öffnet der Klick das Bibliotheks-Modal. Mit `media.onRequest` läuft der Callback stattdessen — das Modal wird nie gemountet. Bildfelder und das Video-Thumbnail übergeben `accept: ["images"]`; benutzerdefinierte Blöcke können andere Kategorien übergeben. Das Modal zwingt `list({ category })` auf diese Menge und blendet andere Tabs aus.
 - **Bestätigen** — Bestätigen oder Doppelklick übernimmt **ein** in der Vorschau gezeigtes Asset, das zu `accept` passt, als `{ url: asset.url, alt: asset.alt }`. Mehrfachauswahl gilt nur für gesammeltes Löschen und Verschieben. Schließen, Escape oder Backdrop gibt `null` zurück.
 - **Drop** — eine Bilddatei auf einen Bildblock oder ein Bildfeld ziehen:
 
   | Konfiguration | Drop |
   | --- | --- |
-  | `onRequestMedia` | ja — `context.files` |
+  | `media.onRequest` | ja — `context.files` |
   | Provider, `create` ist eine Funktion | ja — `provider.create({ file, templateId? })` |
   | Provider, `create: false` | nein |
   | keines von beiden | nein |
 
   Die Drop-Zone filtert zuvor auf MIME-Typen `image/`. Größe und Typ danach sind `MediaOptions`, dann der Server. Geben Sie keine `blob:`-URL zurück: `URL.createObjectURL(file)` ist sitzungslokal und bricht den Export.
-- **Verzögertes Laden** — lassen Sie `media` weg, wird keine Bibliotheks-Oberfläche geladen. `onRequestMedia` allein mountet das Modal nie.
+- **Verzögertes Laden** — lassen Sie `media` weg, wird keine Bibliotheks-Oberfläche geladen. `media.onRequest` allein mountet das Modal nie.
 
 ## Standardmäßig deaktiviert
 
-Lassen Sie `media` weg, bleiben Bildfelder URL-only, sofern Sie nicht `onRequestMedia` übergeben haben.
+Lassen Sie `media` weg, bleiben Bildfelder URL-only. `media: { onRequest }` allein öffnet Ihre eigene Auswahl und bindet keine Medienbibliothek ein.
 
 ## Events
 
@@ -371,6 +371,6 @@ Das Setup **Media** übergibt einen `media`-Provider mit einer vorbefüllten Gal
 
 [Im Playground öffnen](https://play.templatical.com/scenes/media)
 
-Das Setup **Media on request** übergibt stattdessen `onRequestMedia`: „Browse Media“ öffnet eine Auswahl, die der Host-Seite gehört, und eine abgelegte Datei kommt als `data:`-URL zurück.
+Das Setup **Media on request** übergibt stattdessen `media.onRequest`: „Browse Media“ öffnet eine Auswahl, die der Host-Seite gehört, und eine abgelegte Datei kommt als `data:`-URL zurück.
 
 [Im Playground öffnen](https://play.templatical.com/scenes/media-on-request)

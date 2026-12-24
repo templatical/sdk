@@ -11,19 +11,19 @@ import type { TemplateContent } from "@templatical/types";
  * keep full control.
  */
 export function resolveLintOptions(config: {
-  locale?: string;
+  uiLocale?: string;
   lint?: false | EditorLintOptions;
   contentLocale?: string;
   content?: Pick<TemplateContent, "settings">;
-  mobileOverrides?: boolean;
+  chrome?: { mobileOverrides?: boolean };
 }): LintOptions {
   const contentLocale = config.contentLocale ?? config.content?.settings.locale;
   const lint = config.lint || undefined;
   return {
     ...lint,
-    messageLocale: config.locale,
+    messageLocale: config.uiLocale,
     ...(contentLocale !== undefined ? { contentLocale } : {}),
-    ...(config.mobileOverrides === false
+    ...(config.chrome?.mobileOverrides === false
       ? {
           rules: {
             ...lint?.rules,

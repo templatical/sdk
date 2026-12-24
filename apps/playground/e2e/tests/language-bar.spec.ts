@@ -33,7 +33,7 @@ async function mountPreview(page: Page, shadowDom: boolean, scale = 1) {
           content: () => content,
           config: () => ({
             shadowDom,
-            branding: false,
+            chrome: { branding: false },
             localization: { locales: ["de"] },
             templates: {
               load: async (id: string) => ({ id, content }),

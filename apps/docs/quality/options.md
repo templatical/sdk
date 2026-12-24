@@ -54,7 +54,7 @@ The rule catalogs list default severities. [Severity and fixes](./severity-and-f
 
 ## `messageLocale` and `contentLocale`
 
-`messageLocale` selects diagnostic language and defaults to `"en"`; unbundled languages fall back to English. `contentLocale` selects the content language projected by `lintTemplate` and defaults to `content.settings.locale`. The editor sets both itself: its UI `locale` supplies `messageLocale`, and the active template language supplies `contentLocale`. Host applications cannot pass these fields through `init({ lint })`.
+`messageLocale` selects diagnostic language and defaults to `"en"`; unbundled languages fall back to English. `contentLocale` selects the content language projected by `lintTemplate` and defaults to `content.settings.locale`. The editor sets both itself: its UI `uiLocale` supplies `messageLocale`, and the active template language supplies `contentLocale`. Host applications cannot pass these fields through `init({ lint })`.
 
 ```ts
 import { lintTemplate } from "@templatical/quality";

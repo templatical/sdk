@@ -105,7 +105,7 @@ describe.each([true, false])(
       const { editor, container } = await open(shadowDom, { actions });
       expect(actions.getAttribute("data-tpl-compact")).toBe("false");
       expect(actions.getAttribute("data-tpl-theme")).toBe("light");
-      editor.setTheme("dark");
+      editor.setUiTheme("dark");
       await nextTick();
       expect(actions.getAttribute("data-tpl-theme")).toBe("dark");
       editor.unmount();

@@ -205,7 +205,7 @@ const canvasStyle = computed(() =>
 // The email's own language, for the browser's spellchecker and hyphenation.
 // Without it the canvas inherits the HOST page's `lang`, so German copy is
 // spellchecked by English rules — every word underlined. `settings.locale`,
-// never `config.locale`: the chrome's language says nothing about the content's,
+// never `config.uiLocale`: the chrome's language says nothing about the content's,
 // and an author writing English in a German editor must not have their copy
 // declared German. Undefined rather than `""`, which would explicitly declare
 // "unknown language" and suppress spellcheck outright.

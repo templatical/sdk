@@ -97,4 +97,11 @@ export interface RenderProvider {
    * to stand up a Node sidecar first.
    */
   compileMjml?(mjml: string): Promise<string>;
+  /**
+   * Base URL for the social-icon PNGs the local renderer writes into exported
+   * MJML. Trailing slash optional. When omitted, the renderer uses its
+   * version-pinned jsDelivr default. A `toMjml` implementation never receives
+   * this: pass the URL into your own renderer.
+   */
+  socialIconsBaseUrl?: string;
 }

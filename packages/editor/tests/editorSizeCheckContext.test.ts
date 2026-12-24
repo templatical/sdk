@@ -50,7 +50,7 @@ describe("Editor HTML size context", () => {
     const renderHtml = vi.fn(async () => "<html>ready</html>");
     const canRenderHtml = vi.fn(() => true);
     const context = await sizeContext(
-      { locale: "de" },
+      { uiLocale: "de" },
       { renderHtml, canRenderHtml },
     );
     expect(context.canRenderHtml()).toBe(true);

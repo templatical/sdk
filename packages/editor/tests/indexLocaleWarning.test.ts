@@ -32,14 +32,14 @@ async function initWithLocale(locale?: string): Promise<string[]> {
     // Light DOM: `dom-stubs` has no `attachShadow`, and the mount mode is
     // irrelevant to which locale bundle the entry picks.
     shadowDom: false,
-    ...(locale === undefined ? {} : { locale }),
+    ...(locale === undefined ? {} : { uiLocale: locale }),
   });
 
   const messages = warn.mock.calls.map((call) => call.join(" "));
   warn.mockRestore();
   // No teardown: `dom-stubs`' minimal element has no `remove()`, and each case
   // mounts onto its own fresh container, so nothing leaks between them.
-  return messages.filter((m) => m.includes("config.locale"));
+  return messages.filter((m) => m.includes("config.uiLocale"));
 }
 
 describe("init() warns about an unusable locale", () => {
@@ -65,7 +65,7 @@ describe("init() warns about an unusable locale", () => {
   // option. Regions and whitespace are covered below as the NON-typo case.
   it("names the locale and what it fell back to", async () => {
     const [message] = await initWithLocale("it");
-    expect(message).toContain("config.locale");
+    expect(message).toContain("config.uiLocale");
     expect(message).toContain("it");
     expect(message).toContain("English");
   });

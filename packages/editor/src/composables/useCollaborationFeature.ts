@@ -20,7 +20,6 @@ import type {
   CollaborationActor,
   CollaborationConflictCode,
   CollaborationProvider,
-  CollaborationRemoteChange,
   EditorUser,
   MergeTagsConfig,
   Operation,
@@ -153,7 +152,6 @@ export interface UseCollaborationFeatureOptions {
    * tags with it as it arrives, the way loaded content does.
    */
   mergeTags?: MergeTagsConfig;
-  onRemoteChange?: (change: CollaborationRemoteChange) => void;
   onError?: (error: Error) => void;
 }
 
@@ -367,7 +365,7 @@ export function useCollaborationFeature(
       try {
         noteAgent(change.actor, summarizeAgentEdit(change.ops));
       } finally {
-        options.onRemoteChange?.(change);
+        options.provider.onRemoteChange?.(change);
       }
     },
     // An agent's replace or restore, an AI's built template, or a batch too

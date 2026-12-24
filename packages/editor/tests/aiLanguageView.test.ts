@@ -496,7 +496,7 @@ describe("language-aware AI", () => {
     const { editor, ai, scope } = state;
     const options = computed(() =>
       resolveLintOptions({
-        locale: "en",
+        uiLocale: "en",
         content: editor.content.value,
         contentLocale: editor.activeLocale.value ?? undefined,
         structure: false,

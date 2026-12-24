@@ -54,7 +54,7 @@ Die Regelkataloge nennen die Standardschweregrade. [Schweregrade und Fixes](./se
 
 ## `messageLocale` und `contentLocale`
 
-`messageLocale` wählt die Sprache der Meldungen und ist standardmäßig `"en"`; nicht gebündelte Sprachen fallen auf Englisch zurück. `contentLocale` wählt die von `lintTemplate` geprüfte Inhaltsversion und ist standardmäßig `content.settings.locale`. Der Editor setzt beide selbst: sein UI-`locale` liefert `messageLocale`, die aktive Template-Sprache liefert `contentLocale`. Host-Anwendungen können diese Felder nicht über `init({ lint })` übergeben.
+`messageLocale` wählt die Sprache der Meldungen und ist standardmäßig `"en"`; nicht gebündelte Sprachen fallen auf Englisch zurück. `contentLocale` wählt die von `lintTemplate` geprüfte Inhaltsversion und ist standardmäßig `content.settings.locale`. Der Editor setzt beide selbst: sein UI-`uiLocale` liefert `messageLocale`, die aktive Template-Sprache liefert `contentLocale`. Host-Anwendungen können diese Felder nicht über `init({ lint })` übergeben.
 
 ```ts
 import { lintTemplate } from "@templatical/quality";
