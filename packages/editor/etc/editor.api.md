@@ -34,10 +34,10 @@ interface AddLocaleOperation {
 }
 
 // @public
-export const AI_ALT_TEXT_RULES: readonly ["a11y.img-missing-alt", "a11y.img-alt-is-filename", "a11y.img-alt-too-long", "a11y.img-linked-no-context"];
+export const AI_ALT_TEXT_RULES: readonly string[];
 
 // @public
-export const AI_FIXABLE_RULES: readonly ["a11y.link-vague-text", "a11y.button-vague-label", "a11y.link-empty", "a11y.text-all-caps", "a11y.missing-preheader", "deliverability.link-text-domain-mismatch", "deliverability.low-text"];
+export const AI_FIXABLE_RULES: readonly string[];
 
 // @public
 export interface AiAltTextRequest {

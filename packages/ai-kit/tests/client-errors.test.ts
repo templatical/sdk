@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CollaborationConflict, SdkError, ThrottledError } from "../src";
+import {
+  CollaborationConflict,
+  SdkError,
+  ThrottledError,
+  type AiErrorEvent,
+} from "../src";
 import {
   errorFromEvent,
   errorFromResponse,
@@ -216,7 +221,7 @@ describe("client error responses", () => {
       code: "backend_busy",
       message: "Try later.",
       requestId: "r-1",
-    });
+    } as AiErrorEvent);
     expect({
       name: error.name,
       message: error.message,

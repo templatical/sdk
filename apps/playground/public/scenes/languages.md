@@ -137,7 +137,7 @@ const editor = await init({
   ai: createMockAiProvider({
     ...AI_RECORDINGS,
     rewrite: (request) => request.locale === "de"
-      ? [{ type: "done", html: "<p>Entdecken Sie die Highlights unserer Herbstkollektion.</p>" }]
+      ? [{ type: "done", kind: "rewrite", html: "<p>Entdecken Sie die Highlights unserer Herbstkollektion.</p>" }]
       : typeof AI_RECORDINGS.rewrite === "function"
         ? AI_RECORDINGS.rewrite(request)
         : [],

@@ -51,7 +51,7 @@ describe("aiEventStream (D32)", () => {
   it("writes each event as a data line, with the wire's headers", async () => {
     const response = aiEventStream(async (stream) => {
       stream.send({ type: "text", text: "Hi" });
-      stream.send({ type: "done", messageId: "m-1" });
+      stream.send({ type: "done", kind: "turn", messageId: "m-1" });
       stream.send({ type: "text", text: "ignored after done" });
     });
 
@@ -60,7 +60,7 @@ describe("aiEventStream (D32)", () => {
     expect(response.headers.get("X-Accel-Buffering")).toBe("no");
     expect(response.headers.get("Templatical-AI-Wire")).toBe("1");
     expect(await response.text()).toBe(
-      'data: {"type":"text","text":"Hi"}\n\ndata: {"type":"done","messageId":"m-1"}\n\n',
+      'data: {"type":"text","text":"Hi"}\n\ndata: {"type":"done","kind":"turn","messageId":"m-1"}\n\n',
     );
   });
 
@@ -98,7 +98,7 @@ describe("aiEventStream (D32)", () => {
       (stream) =>
         new Promise<void>((resolve) => {
           finish = () => {
-            stream.send({ type: "done", html: "<p>Done</p>" });
+            stream.send({ type: "done", kind: "rewrite", html: "<p>Done</p>" });
             resolve();
           };
         }),
@@ -110,7 +110,7 @@ describe("aiEventStream (D32)", () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(await response.text()).toBe(
-      ': ping\n\ndata: {"type":"done","html":"<p>Done</p>"}\n\n',
+      ': ping\n\ndata: {"type":"done","kind":"rewrite","html":"<p>Done</p>"}\n\n',
     );
   });
 
@@ -155,7 +155,7 @@ describe("aiEventStream (D32)", () => {
     const response = aiEventStream(
       async (stream) => {
         seen = stream.signal;
-        stream.send({ type: "done", messageId: "m-1" });
+        stream.send({ type: "done", kind: "turn", messageId: "m-1" });
       },
       { signal: external.signal },
     );
@@ -255,7 +255,9 @@ describe("errors before the stream", () => {
         body: "not JSON",
       },
     );
-    const refusal = await readAiRequest(request).catch((error: unknown) => error);
+    const refusal = await readAiRequest(request).catch(
+      (error: unknown) => error,
+    );
     expect(refusal).toBeInstanceOf(SdkError);
     expect(refusal).toMatchObject({
       message: "Send a JSON body.",

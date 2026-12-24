@@ -67,7 +67,7 @@ export interface AiRequestBase {
   content: TemplateContent;
   /** The collaboration revision `content` is at, or `null` without collaboration. */
   revision: number | null;
-  /** The editor session (`X-Templatical-Session` on the wire). */
+  /** The editor session (`Templatical-Session` on the wire). */
   sessionId: string;
   /** The editor syntax and declared tags; `tags` is empty when none are declared. */
   mergeTags: AiMergeTags;
@@ -881,21 +881,21 @@ AI requests also carry the active `locale` (`null` in the default view); alt tex
 
 ## The wire
 
-Every request and response carries `Templatical-AI-Wire: 1`; turns, alt text, Undo, Redo and replay settlement carry `X-Templatical-Session`. A cross-origin backend allows `Templatical-AI-Wire`, `X-Templatical-Session` and its auth header in `Access-Control-Allow-Headers` for preflight, and exposes `Templatical-AI-Wire` in `Access-Control-Expose-Headers`. Routes are relative to your base URL; `{t}` is the template id.
+Every request and response carries `Templatical-AI-Wire: 1`; turns, alt text, Undo, Redo and replay settlement carry `Templatical-Session`. A cross-origin backend allows `Templatical-AI-Wire`, `Templatical-Session` and its auth header in `Access-Control-Allow-Headers` for preflight, and exposes `Templatical-AI-Wire` in `Access-Control-Expose-Headers`. Routes are relative to your base URL; `{t}` is the template id.
 
 | Route | Request | Response |
 | --- | --- | --- |
-| `POST /templates/{template}/translate` | JSON `TranslationRequest` | JSON `TranslationResult`; `Templatical-AI-Wire: 1` |
+| `POST /templates/{template}/ai/translate` | JSON `TranslationRequest` | JSON `TranslationResult`; `Templatical-AI-Wire: 1` |
 | `POST /templates/{t}/ai/generate` | JSON `{ locale, message, selectedBlockId, mergeTags, content, revision }`, or multipart with repeated `attachment` parts | SSE |
 | `POST /templates/{t}/ai/fix-finding` | JSON `{ locale, finding, mergeTags, content, revision }` | SSE |
-| `POST /templates/{t}/ai/rewrite-text` | JSON `{ locale, html, preset, language, instruction, mergeTags }` | SSE: `text`*, `done { html }` |
-| `POST /templates/{t}/ai/alt-text` | JSON `{ blockId, image: { url }, currentAlt, linkHref, nearbyText, locale, maxLength }` | SSE: `done { alt }` |
+| `POST /templates/{t}/ai/rewrite-text` | JSON `{ locale, html, preset, language, instruction, mergeTags }` | SSE: `text`*, `done { kind: "rewrite", html }` |
+| `POST /templates/{t}/ai/alt-text` | JSON `{ blockId, image: { url }, currentAlt, linkHref, nearbyText, locale, maxLength }` | SSE: `done { kind: "alt", alt }` |
 | `GET /templates/{t}/ai/conversation-messages` | — | JSON `{ data: AiChatMessage[] }` |
 | `POST /templates/{t}/ai/messages/{m}/undo`, `…/redo` | — | JSON `{ data: { operations, replayId } }` or `{ data: { batchId, revision } }` |
-| `POST /templates/{t}/ai/messages/{m}/replays/{replayId}` | JSON `{ direction, applied }`, `X-Templatical-Session` | 204 |
+| `POST /templates/{t}/ai/messages/{m}/replays/{replayId}` | JSON `{ direction, applied }`, `Templatical-Session` | 204 |
 | `DELETE /templates/{t}/ai/conversation` | — | 204 |
 
-**Events** are `data: {json}` lines, each with a `type`; `: ping` comments keep the connection alive. `text { text }`; `operations { ops }` (the editor applies them); `applied { batchId, revision, operationCount }`; `done { messageId }` (turns: a string, or `null` without history), `done { html }` (rewrite), `done { alt }` (alt text); `error { code, message }`. `done` or `error` is the last event.
+**Events** are `data: {json}` lines, each with a `type`; `: ping` comments keep the connection alive. `text { text }`; `operations { ops }` (the editor applies them); `applied { batchId, revision, operationCount }`; `done { kind: "turn", messageId }` (turns: a string, or `null` without history), `done { kind: "rewrite", html }` (rewrite), `done { kind: "alt", alt }` (alt text); `error { code, message }`. `done` or `error` is the last event.
 
 **Errors before the stream** are JSON `{ message, code, …details }` with the status of the code: `feature_unavailable` and `limit_reached` 403, `rate_limited` 429 with `Retry-After`, `ai_turn_running` 409, `content_too_large` 413, `ai_output_invalid` 422, `ai_provider_error` 502, `not_found` 404, an operation's code 409 (`invalid_operation` 422). A validation failure is a 422 `{ message }`.
 
@@ -1321,7 +1321,7 @@ const css = editor.getCustomBlockStylesheet("qrcode");
 
 ## AI rule lists
 
-`@templatical/editor` exports `AI_FIXABLE_RULES` and `AI_ALT_TEXT_RULES` as readonly tuples of lint rule ids. `AI_FIXABLE_RULES` identifies rules for [Fix with AI](/backend/ai#fix-with-ai); `AI_ALT_TEXT_RULES` identifies image rules for alt text. The constant alone enables no alt-text UI. See [Quality](/quality/) for the findings.
+`@templatical/editor` exports `AI_FIXABLE_RULES` and `AI_ALT_TEXT_RULES` as readonly string arrays (`readonly string[]`) of lint rule ids. `AI_FIXABLE_RULES` identifies rules for [Fix with AI](/backend/ai#fix-with-ai); `AI_ALT_TEXT_RULES` identifies image rules for alt text. The constant alone enables no alt-text UI. See [Quality](/quality/) for the findings.
 
 ## Core Composables
 
@@ -3900,7 +3900,7 @@ export interface AiRequestBase {
   content: TemplateContent;
   /** The collaboration revision `content` is at, or `null` without collaboration. */
   revision: number | null;
-  /** The editor session (`X-Templatical-Session` on the wire). */
+  /** The editor session (`Templatical-Session` on the wire). */
   sessionId: string;
   /** The editor syntax and declared tags; `tags` is empty when none are declared. */
   mergeTags: AiMergeTags;
@@ -7250,7 +7250,7 @@ Reject with a readable message and one of these string `code` values, for exampl
 
 `createHttpTranslationProvider({ url, headers?, fetch? })` uses a base `url`, an optional `headers: () => Record<string, string> | Promise<Record<string, string>>`, and optional `fetch: typeof fetch`. Keep service credentials on your backend; use `headers` for your application's authentication.
 
-The route name is `translate`: `POST /templates/{template}/translate`, relative to `url`. Use `_` for `{template}` when `templateId` is `null`. The JSON body is the full `TranslationRequest`, and 200 returns `TranslationResult` as JSON. Requests and responses carry `Templatical-AI-Wire: 1`; this route uses no SSE and needs no session header. Errors use `{ message, code, ...details }` with the status above. Cross-origin servers allow `Templatical-AI-Wire`, `Content-Type` and their auth header, and expose `Templatical-AI-Wire`.
+The route name is `translate`: `POST /templates/{template}/ai/translate`, relative to `url`. Use `_` for `{template}` when `templateId` is `null`. The JSON body is the full `TranslationRequest`, and 200 returns `TranslationResult` as JSON. Requests and responses carry `Templatical-AI-Wire: 1`; this route uses no SSE and needs no session header. Errors use `{ message, code, ...details }` with the status above. Cross-origin servers allow `Templatical-AI-Wire`, `Content-Type` and their auth header, and expose `Templatical-AI-Wire`.
 
 ## Server implementation
 
@@ -7265,7 +7265,7 @@ import {
   type AiModelAdapter,
 } from "@templatical/ai-kit/server";
 
-// Mount at POST /templates/{template}/translate after authentication and authorization.
+// Mount at POST /templates/{template}/ai/translate after authentication and authorization.
 export async function handleTranslation(
   request: Request,
   model: AiModelAdapter,
@@ -10949,7 +10949,7 @@ export async function handle(request: Request): Promise<Response> {
           write: stream.send,
           signal: stream.signal,
         });
-        stream.send({ type: 'done', messageId: null });
+        stream.send({ type: 'done', kind: 'turn', messageId: null });
       });
     }
     case 'altText': {
@@ -10970,7 +10970,7 @@ export async function handle(request: Request): Promise<Response> {
             if (part.type === 'text') answer += part.text;
           }
         }
-        stream.send({ type: 'done', alt: checkAltText(answer, { maxLength: body.maxLength }) });
+        stream.send({ type: 'done', kind: 'alt', alt: checkAltText(answer, { maxLength: body.maxLength }) });
       });
     }
     case 'rewriteText': {
@@ -10982,7 +10982,7 @@ export async function handle(request: Request): Promise<Response> {
           check = checkRewrite(await complete(rewriteInstructions, buildRewriteRepairPrompt(prompt, check.reason), stream.signal), body.html, body.mergeTags);
         }
         if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, { statusCode: 422, code: 'ai_output_invalid' });
-        stream.send({ type: 'done', html: check.html });
+        stream.send({ type: 'done', kind: 'rewrite', html: check.html });
       });
     }
     default:

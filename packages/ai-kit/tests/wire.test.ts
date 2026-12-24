@@ -15,7 +15,7 @@ describe("the wire", () => {
   it("names its version and session headers", () => {
     expect(AI_WIRE_HEADER).toBe("Templatical-AI-Wire");
     expect(AI_WIRE_VERSION).toBe("1");
-    expect(AI_SESSION_HEADER).toBe("X-Templatical-Session");
+    expect(AI_SESSION_HEADER).toBe("Templatical-Session");
   });
 
   it("has the routes including replay settlement, relative to the integrator's base URL", () => {
@@ -27,7 +27,7 @@ describe("the wire", () => {
         ]),
       ),
     ).toEqual({
-      translate: "POST /templates/{template}/translate",
+      translate: "POST /templates/{template}/ai/translate",
       generate: "POST /templates/{template}/ai/generate",
       fixFinding: "POST /templates/{template}/ai/fix-finding",
       rewriteText: "POST /templates/{template}/ai/rewrite-text",
@@ -59,6 +59,12 @@ describe("the wire", () => {
     expect(matchAiRoute("POST", "/templates/t-1/ai/messages/m-9/redo")).toEqual(
       { route: "redoMessage", template: "t-1", message: "m-9" },
     );
+    expect(matchAiRoute("POST", "/templates/t-1/translate")).toBe(null);
+    expect(matchAiRoute("POST", "/templates/t-1/ai/translate")).toEqual({
+      route: "translate",
+      template: "t-1",
+      message: null,
+    });
     expect(matchAiRoute("GET", "/templates/t-1/ai/generate")).toBe(null);
     expect(matchAiRoute("POST", "/templates/t-1/ai/generate/extra")).toBe(null);
   });

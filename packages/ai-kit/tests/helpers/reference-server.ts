@@ -223,7 +223,7 @@ export function createReferenceHandler(
               .flatMap((batch) => batch.inverse),
             after: result.content,
           });
-          stream.send({ type: "done", messageId: assistant.id });
+          stream.send({ type: "done", kind: "turn", messageId: assistant.id });
         });
       }
       case "altText": {
@@ -265,6 +265,7 @@ export function createReferenceHandler(
           }
           stream.send({
             type: "done",
+            kind: "alt",
             alt: checkAltText(answer, { maxLength: body.maxLength }),
           });
         });
@@ -302,7 +303,7 @@ export function createReferenceHandler(
               code: "ai_output_invalid",
             });
           }
-          stream.send({ type: "done", html: check.html });
+          stream.send({ type: "done", kind: "rewrite", html: check.html });
         });
       }
       case "conversationMessages":

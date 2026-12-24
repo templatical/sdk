@@ -350,7 +350,7 @@ describe("runAiProviderConformance (the suite tests itself)", () => {
                 type: "operations",
                 ops: [{ op: "deleteBlock", blockId: "nope" }],
               },
-              { type: "done", messageId: null },
+              { type: "done", kind: "turn", messageId: null },
             ],
           },
         ],
@@ -540,7 +540,7 @@ describe("runAiProviderConformance: precise diagnostics", () => {
           {
             events: [
               ...batches.map((batch) => ({ type: "applied", ...batch })),
-              { type: "done", messageId: null },
+              { type: "done", kind: "turn", messageId: null },
             ] as never,
           },
         ],
@@ -558,7 +558,7 @@ describe("runAiProviderConformance: precise diagnostics", () => {
   it("skips replay when a conversation has no assistant changes", async () => {
     const report = await runAiProviderConformance(
       createMockAiProvider({
-        rewrite: [{ type: "done", html: "<p>Rewritten.</p>" }],
+        rewrite: [{ type: "done", kind: "rewrite", html: "<p>Rewritten.</p>" }],
         conversation: true,
       }),
     );
@@ -667,7 +667,7 @@ describe("runAiProviderConformance: precise diagnostics", () => {
     },
   ])("checks a $label server-applied replay", async ({ applied, ok }) => {
     const provider = createMockAiProvider({
-      rewrite: [{ type: "done", html: "<p>Rewritten.</p>" }],
+      rewrite: [{ type: "done", kind: "rewrite", html: "<p>Rewritten.</p>" }],
     });
     provider.conversation = {
       list: async () => [assistant] as never,
@@ -731,7 +731,7 @@ describe("altText conformance", () => {
   it("passes a valid recorded alt draft and records disabled members as off", async () => {
     const report = await runAiProviderConformance(
       createMockAiProvider({
-        altText: [{ type: "done", alt: "Shop arrivals" }],
+        altText: [{ type: "done", kind: "alt", alt: "Shop arrivals" }],
       }),
     );
     expect(report.ok).toBe(true);
@@ -740,7 +740,7 @@ describe("altText conformance", () => {
     ).toMatchObject({ ok: true });
     const off = await runAiProviderConformance(
       createMockAiProvider({
-        rewrite: [{ type: "done", html: "<p>Hi</p>" }],
+        rewrite: [{ type: "done", kind: "rewrite", html: "<p>Hi</p>" }],
         altText: false,
       }),
     );
@@ -798,7 +798,7 @@ it.each(["chat", "fixFinding", "rewrite", "altText"] as const)("fails live cance
 
 it.each([undefined, "https://example.com/override.png"])("uses the versioned alt-text probe or override %s in provider conformance", async (altTextImageUrl) => {
   const expectedDefault = `https://raw.githubusercontent.com/templatical/sdk/v${version}/packages/ai-kit/eval/images/probe.png`;
-  const provider = createMockAiProvider({ altText: [{ type: "done", alt: "A teal mug" }] });
+  const provider = createMockAiProvider({ altText: [{ type: "done", kind: "alt", alt: "A teal mug" }] });
   if (!provider.altText) throw new Error("Expected alt text");
   const altText = vi.fn(provider.altText);
   const report = await runAiProviderConformance({ ...provider, altText }, { altTextImageUrl });
