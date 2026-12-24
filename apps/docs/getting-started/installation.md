@@ -114,7 +114,7 @@ If you call `editor.toMjml()` without the renderer installed, it throws a clear 
 | `@templatical/quality`         | Template linters (accessibility, structure, links, deliverability, compatibility) that drive the editor's Issues panel and a headless / CI check.                             | Optional dependency of the editor, installed by default                        |
 | `@templatical/media-library`   | Standalone media SDK (`init()`, `useMediaLibrary`, `MediaLibraryModal` in a Vue app). The editor's Browse UI is bundled into `@templatical/editor`. | Optional — only for standalone use, not for `init({ media })` |
 | `@templatical/types`           | Shared TypeScript types, block factory functions, type guards.                                                                           | Only if you build templates programmatically without the editor (e.g. server-side workflows)        |
-| `@templatical/core`            | Framework-agnostic editor logic (state, history) for headless setups.                                                                    | Only for headless / non-editor consumers                                                            |
+| `@templatical/core`            | Framework-agnostic editor logic (state, history) for headless setups.                                                                    | Only for headless / non-editor consumers. Needs `@vue/reactivity` as a peer; see [Headless core](#headless-core). |
 | `@templatical/template-tools`  | CLI and library for validating, rendering, editing, importing, and live-previewing templates outside the editor.                        | Optional — run via `npx`, nothing to install; for CI checks, scripts, or generating templates without a mounted editor |
 | `@templatical/ai-kit`             | AI over your own backend: `createHttpAiProvider` for `init({ ai })`, plus a server kit and a test kit for your backend. MIT. | Optional — install where you use AI (client and server) |
 | `@templatical/import-beefree`  | Converts Beefree JSON templates to Templatical format.                                                                                   | Optional                                                                                            |
@@ -129,6 +129,34 @@ If you call `editor.toMjml()` without the renderer installed, it throws a clear 
 `@templatical/editor` ships as a single self-contained ESM bundle: its required editor runtime (Vue, TipTap, vue-draggable-plus, `@templatical/core` and `@templatical/types`) is inlined. You do not install the bundled runtime separately. Quality installs its own `@templatical/types` dependency.
 
 **Keep every `@templatical/*` package on the same version.** They release together under one version number, and a template saved by a newer editor can use fields an older renderer or validator doesn't know.
+
+## Headless core
+
+Skip this if you use `@templatical/editor` — core is already bundled, and editor users install nothing extra.
+
+Install `@templatical/core` when you want the editor logic without the visual editor: a custom UI, a CLI, or a headless pipeline.
+
+Core expects `@vue/reactivity` (`^3.5.0`) as a required peer. npm 7+ and pnpm 8+ install a required peer automatically; with Yarn 1 or an older pnpm, add `@vue/reactivity` yourself. A Vue app adds it too, at the version its `vue` uses, so Vue and core share one reactivity instance: Vue's own copy doesn't satisfy core's peer.
+
+::: code-group
+
+```bash [npm]
+npm install @templatical/core @vue/reactivity
+```
+
+```bash [pnpm]
+pnpm add @templatical/core @vue/reactivity
+```
+
+```bash [yarn]
+yarn add @templatical/core @vue/reactivity
+```
+
+```bash [bun]
+bun add @templatical/core @vue/reactivity
+```
+
+:::
 
 ## Optional peers
 
@@ -398,7 +426,7 @@ overrides:
 
 npm and Yarn do the same thing with `overrides` and `resolutions` in `package.json`.
 
-**Third-party dependencies still come from a registry.** `@templatical/types`, `@templatical/renderer`, `@templatical/import-beefree`, `@templatical/import-unlayer`, `@templatical/import-topol`, `@templatical/import-chamaileon` and `@templatical/import-easy-email-pro` install with nothing else at runtime. The rest pull packages that aren't ours: `@templatical/core` needs `@vue/reactivity`, `@templatical/quality` needs `htmlparser2`, `@templatical/import-html`, `@templatical/import-mjml` and `@templatical/import-stripo` need `cheerio` and `domhandler`, and `@templatical/media-library` needs `@lucide/vue`, `@vueuse/core` and `vue-advanced-cropper`. Installing those without a registry needs a mirror for them too.
+**Third-party dependencies still come from a registry.** `@templatical/types`, `@templatical/renderer`, `@templatical/import-beefree`, `@templatical/import-unlayer`, `@templatical/import-topol`, `@templatical/import-chamaileon` and `@templatical/import-easy-email-pro` install with nothing else at runtime. The rest pull packages that aren't ours: `@templatical/core` expects `@vue/reactivity` as a peer, `@templatical/quality` needs `htmlparser2`, `@templatical/import-html`, `@templatical/import-mjml` and `@templatical/import-stripo` need `cheerio` and `domhandler`, and `@templatical/media-library` needs `@lucide/vue`, `@vueuse/core` and `vue-advanced-cropper`. Installing those without a registry needs a mirror for them too.
 
 **The source archives on that page are not a substitute.** "Source code (zip)" and "Source code (tar.gz)" are snapshots of the repository, as is a `github:templatical/sdk` dependency. Neither contains a built `dist/`, and both refer to sibling packages as `workspace:*`, which resolves to nothing outside this repo.
 

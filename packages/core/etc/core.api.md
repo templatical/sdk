@@ -22,7 +22,6 @@ import { CommentPatch } from '@templatical/types';
 import { CommentsListParams } from '@templatical/types';
 import { CommentsProvider } from '@templatical/types';
 import { ComputedRef } from '@vue/reactivity';
-import { ComputedRef as ComputedRef_2 } from 'vue';
 import { CustomBlock } from '@templatical/types';
 import { CustomBlockDefinition } from '@templatical/types';
 import { DeepReadonly } from '@vue/reactivity';
@@ -31,7 +30,6 @@ import { MediaProvider as MediaProvider_2 } from '@templatical/types';
 import { Operation } from '@templatical/types';
 import { OperationError } from '@templatical/types';
 import { Ref } from '@vue/reactivity';
-import { Ref as Ref_2 } from 'vue';
 import { SavedBlock } from '@templatical/types';
 import { SavedBlockPatch } from '@templatical/types';
 import { SavedBlocksListParams } from '@templatical/types';
@@ -353,6 +351,7 @@ export interface UseCommentListenerOptions {
     comments: UseCommentsReturn;
     // (undocumented)
     getTemplateId: () => string | null;
+    onError?: (error: Error) => void;
     // (undocumented)
     provider: CommentsProvider;
 }
@@ -376,27 +375,27 @@ export interface UseCommentsReturn {
     applyRemoteDelete: (commentId: string, parentId?: string | null) => void;
     // (undocumented)
     applyRemoteUpdate: (comment: Comment_2) => void;
-    canCreate: ComputedRef_2<boolean>;
+    canCreate: ComputedRef<boolean>;
     // (undocumented)
-    canDelete: ComputedRef_2<boolean>;
+    canDelete: ComputedRef<boolean>;
     // (undocumented)
-    canResolve: ComputedRef_2<boolean>;
+    canResolve: ComputedRef<boolean>;
     // (undocumented)
-    canUpdate: ComputedRef_2<boolean>;
-    commentCountByBlock: ComputedRef_2<Map<string, number>>;
-    comments: Ref_2<Comment_2[]>;
+    canUpdate: ComputedRef<boolean>;
+    commentCountByBlock: ComputedRef<Map<string, number>>;
+    comments: Ref<Comment_2[]>;
     create: (input: CommentInput) => Promise<Comment_2>;
     find: (commentId: string) => Comment_2 | null;
     // (undocumented)
-    isLoading: Ref_2<boolean>;
+    isLoading: Ref<boolean>;
     isOwn: (comment: Comment_2) => boolean;
     // (undocumented)
-    isSubmitting: Ref_2<boolean>;
+    isSubmitting: Ref<boolean>;
     load: (params?: CommentsListParams) => Promise<void>;
     remove: (commentId: string) => Promise<void>;
     setResolved: (commentId: string, resolved: boolean) => Promise<Comment_2>;
-    totalCount: ComputedRef_2<number>;
-    unresolvedCount: ComputedRef_2<number>;
+    totalCount: ComputedRef<number>;
+    unresolvedCount: ComputedRef<number>;
     update: (commentId: string, patch: CommentPatch) => Promise<Comment_2>;
 }
 
@@ -588,27 +587,27 @@ export interface UseSavedBlocksOptions {
 
 // @public (undocumented)
 export interface UseSavedBlocksReturn {
-    canCreate: ComputedRef_2<boolean>;
+    canCreate: ComputedRef<boolean>;
     // (undocumented)
-    canDelete: ComputedRef_2<boolean>;
+    canDelete: ComputedRef<boolean>;
     // (undocumented)
     canDeleteBlock: (block: SavedBlock) => boolean;
     // (undocumented)
-    canUpdate: ComputedRef_2<boolean>;
+    canUpdate: ComputedRef<boolean>;
     canUpdateBlock: (block: SavedBlock) => boolean;
-    categories: ComputedRef_2<string[]>;
-    categoryList: Ref_2<string[] | null>;
-    categoryListStatus: Ref_2<"idle" | "loading" | "ready" | "failed">;
+    categories: ComputedRef<string[]>;
+    categoryList: Ref<string[] | null>;
+    categoryListStatus: Ref<"idle" | "loading" | "ready" | "failed">;
     create: (name: string, content: Block[], category?: string) => Promise<SavedBlock>;
-    hasCategoryList: ComputedRef_2<boolean>;
+    hasCategoryList: ComputedRef<boolean>;
     // (undocumented)
-    isLoading: Ref_2<boolean>;
+    isLoading: Ref<boolean>;
     load: (params?: SavedBlocksListParams) => Promise<void>;
     loadCategories: () => Promise<void>;
     remove: (id: string) => Promise<void>;
-    savedBlocks: Ref_2<SavedBlock[]>;
+    savedBlocks: Ref<SavedBlock[]>;
     update: (id: string, patch: SavedBlockPatch) => Promise<SavedBlock>;
-    usesCategoryList: ComputedRef_2<boolean>;
+    usesCategoryList: ComputedRef<boolean>;
 }
 
 // @public
@@ -624,22 +623,22 @@ export interface UseVersionHistoryOptions {
 
 // @public (undocumented)
 export interface UseVersionHistoryReturn {
-    canCreate: ComputedRef_2<boolean>;
+    canCreate: ComputedRef<boolean>;
     // (undocumented)
-    canRestore: ComputedRef_2<boolean>;
+    canRestore: ComputedRef<boolean>;
     create: (content: TemplateContent, meta?: {
         label?: string;
     }) => Promise<TemplateVersion>;
     // (undocumented)
-    isLoading: Ref_2<boolean>;
+    isLoading: Ref<boolean>;
     // (undocumented)
-    isRestoring: Ref_2<boolean>;
+    isRestoring: Ref<boolean>;
     load: (params?: VersionHistoryListParams) => Promise<void>;
-    nextCursor: Ref_2<string | undefined>;
+    nextCursor: Ref<string | undefined>;
     peekContent: (version: TemplateVersion) => TemplateContent | null;
     resolveContent: (version: TemplateVersion) => Promise<TemplateContent>;
     restore: (versionId: string) => Promise<Template>;
-    versions: Ref_2<TemplateVersion[]>;
+    versions: Ref<TemplateVersion[]>;
 }
 
 // (No @packageDocumentation comment for this package)

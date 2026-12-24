@@ -12,8 +12,10 @@ Built on `@vue/reactivity` (no full Vue runtime), so it works anywhere reactive 
 ## Install
 
 ```bash
-npm install @templatical/core @templatical/types
+npm install @templatical/core @templatical/types @vue/reactivity
 ```
+
+Core needs `@vue/reactivity` (`^3.5.0`) as a peer at runtime. Install it yourself, as above: the Usage example imports it, and a peer your package manager adds for core isn't something your own code can import under pnpm's isolated layout. In a Vue app, install the version your `vue` uses, so Vue and core share one reactivity instance; installing `vue` alone doesn't satisfy the peer. `@templatical/editor` users need nothing: the editor already bundles core.
 
 ## Usage
 
