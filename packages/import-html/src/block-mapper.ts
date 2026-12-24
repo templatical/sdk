@@ -1552,7 +1552,7 @@ const DIVIDER_WIDTH = /^(-?\d+(?:\.\d+)?)\s*(%|px)?$/i;
  * No width, `auto` and `100%` are the whole column, which is how a
  * block-level `<hr>` renders. Any other percentage stays a share of the
  * column, clamped to 0–100% and rounded to two decimals, which keeps it inside
- * `DividerPercentWidth`'s pattern. A px width stays px until it reaches
+ * `PercentWidth`'s pattern. A px width stays px until it reaches
  * `room` less the divider's own side padding, which is the width `mj-divider`
  * draws 100% across; past that it is the whole column, and it keeps narrowing
  * with the column on a phone. An unknown `room` keeps every px width.

@@ -3,7 +3,7 @@ import {
   createDefaultTemplateContent,
   createTableBlock,
   type Block,
-  type TableRowData,
+  type TableRow,
 } from "@templatical/types";
 import { lintAccessibility, lintLinks, walkUrls } from "../src";
 import { richTextFragments } from "../src/rich-text-html";
@@ -11,7 +11,7 @@ import { richTextFragments } from "../src/rich-text-html";
 /** Table cells hold inline HTML, so their links are linted like a paragraph's. */
 
 function tableWith(cells: string[][]) {
-  const rows: TableRowData[] = cells.map((row, r) => ({
+  const rows: TableRow[] = cells.map((row, r) => ({
     id: `r${r}`,
     cells: row.map((content, c) => ({ id: `c${r}${c}`, content })),
   }));

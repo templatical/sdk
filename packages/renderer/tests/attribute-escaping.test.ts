@@ -7,7 +7,7 @@ import {
   createMenuBlock,
   createParagraphBlock,
   createSectionBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   createTableBlock,
 } from "@templatical/types";
@@ -106,7 +106,7 @@ describe("template values in MJML attributes", () => {
   it("keeps social icon source parts inside their attribute", async () => {
     const content = createDefaultTemplateContent();
     content.blocks = [
-      createSocialIconsBlock({
+      createSocialBlock({
         icons: [
           {
             platform: `facebook" data-unsafe="yes` as "facebook",

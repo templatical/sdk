@@ -1,4 +1,4 @@
-import type { CustomSocialIcon, SocialIconsBlock } from "@templatical/types";
+import type { CustomSocialIcon, SocialBlock } from "@templatical/types";
 import { socialIconAssetDir } from "@templatical/types/internal";
 import type { RenderContext } from "../render-context";
 import { escapeAttr } from "../escape";
@@ -46,7 +46,7 @@ function altText(icon: CustomSocialIcon): string {
  * last. A block with nothing left to emit renders nothing.
  */
 export function renderSocialIcons(
-  block: SocialIconsBlock,
+  block: SocialBlock,
   context: RenderContext,
 ): string {
   if (isHiddenOnAll(block)) {

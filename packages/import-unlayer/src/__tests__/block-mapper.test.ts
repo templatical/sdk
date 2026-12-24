@@ -1000,7 +1000,7 @@ describe("convertContent", () => {
       expect(dividerWith({ width: "0%" }).block.width).toBe("0%");
     });
 
-    // `DividerPercentWidth` is patterned; a tiny float would print as
+    // `PercentWidth` is patterned; a tiny float would print as
     // `1e-7%`, which the schema rejects.
     it("rounds a percentage to two decimals", () => {
       expect(dividerWith({ width: "33.3333%" }).block.width).toBe("33.33%");

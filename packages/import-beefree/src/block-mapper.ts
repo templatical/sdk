@@ -19,7 +19,7 @@ import {
   createDividerBlock,
   createSpacerBlock,
   createHtmlBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createMenuBlock,
   createTableBlock,
   createVideoBlock,
@@ -38,12 +38,12 @@ import type {
   SocialIcon,
   SocialIconSize,
   SocialIconStyle,
-  SocialIconsBlock,
+  SocialBlock,
   SocialIconTone,
-  MenuItemData,
+  MenuItem,
   SpacingValue,
-  TableRowData,
-  TableCellData,
+  TableRow,
+  TableCell,
   VideoBlock,
 } from "@templatical/types";
 import type {
@@ -3022,7 +3022,7 @@ function resolveDividerWidth(
     if (percent !== parsed.value) {
       notes.push(`Divider width ${raw} was clamped to ${percent}%.`);
     }
-    // Two decimals keep the value inside `DividerPercentWidth`'s pattern,
+    // Two decimals keep the value inside `PercentWidth`'s pattern,
     // which a float printed in exponent form would leave.
     const share = Math.round(percent * 100) / 100;
     return share === 100 ? "full" : `${share}%`;
@@ -3423,7 +3423,7 @@ function socialSetShape(set: string): SocialIconStyle | undefined {
 function socialAppearance(descriptor: BeeFreeeModuleDescriptor): {
   appearance: Partial<
     Pick<
-      SocialIconsBlock,
+      SocialBlock,
       "align" | "spacing" | "iconSize" | "iconStyle" | "iconTone"
     >
   >;
@@ -3487,7 +3487,7 @@ function convertSocial(
   }
   if (!iconsList?.icons) {
     return {
-      block: createSocialIconsBlock({ styles, ...appearance }),
+      block: createSocialBlock({ styles, ...appearance }),
       extras: [],
       notes,
     };
@@ -3528,7 +3528,7 @@ function convertSocial(
   }
 
   return {
-    block: createSocialIconsBlock({ icons, styles, ...appearance }),
+    block: createSocialBlock({ icons, styles, ...appearance }),
     extras: [],
     notes,
   };
@@ -3882,7 +3882,7 @@ function convertMenu(
 
   const style = descriptor.style ?? {};
   const computed = descriptor.computedStyle ?? {};
-  const items: MenuItemData[] = (list.items ?? []).map((item) => ({
+  const items: MenuItem[] = (list.items ?? []).map((item) => ({
     id: generateId(),
     text: decodeEntitiesInTokens(item.text || ""),
     url: decodeEntitiesInTokens(item.link?.href || "#"),
@@ -4021,9 +4021,9 @@ function convertTable(
   // entities are read as in a paragraph, then markup a cell can't hold (more
   // than one paragraph, lists, images) is flattened, which approximates.
   let cellHtmlStripped = false;
-  const toRow = (row: BeeFreeeTableRow): TableRowData => ({
+  const toRow = (row: BeeFreeeTableRow): TableRow => ({
     id: generateId(),
-    cells: (row.cells ?? []).map((cell): TableCellData => {
+    cells: (row.cells ?? []).map((cell): TableCell => {
       const { html: content, flattened } = toTableCellHtml(
         importedHtml(cell.html ?? ""),
       );

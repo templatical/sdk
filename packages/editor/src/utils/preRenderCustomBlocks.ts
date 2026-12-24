@@ -1,5 +1,5 @@
 import type { Block, CustomBlock, TemplateContent } from "@templatical/types";
-import { isCustomBlock, isSection, isWrapper } from "@templatical/types";
+import { isCustom, isSection, isWrapper } from "@templatical/types";
 
 /**
  * The only things this needs from the block registry. Named as a slice rather
@@ -32,7 +32,7 @@ export async function preRenderCustomBlocks(
   registry: CustomBlockResolver,
 ): Promise<void> {
   const renderBlock = async (block: Block): Promise<void> => {
-    if (isCustomBlock(block)) {
+    if (isCustom(block)) {
       const customBlock = block as CustomBlock;
       try {
         customBlock.renderedHtml =

@@ -177,7 +177,7 @@ import ImageBlock from "../components/blocks/ImageBlock.vue";
 import MenuBlock from "../components/blocks/MenuBlock.vue";
 import ParagraphBlock from "../components/blocks/ParagraphBlock.vue";
 import SectionBlock from "../components/blocks/SectionBlock.vue";
-import SocialIconsBlock from "../components/blocks/SocialIconsBlock.vue";
+import SocialBlock from "../components/blocks/SocialBlock.vue";
 import SpacerBlock from "../components/blocks/SpacerBlock.vue";
 import TableBlock from "../components/blocks/TableBlock.vue";
 import TitleBlock from "../components/blocks/TitleBlock.vue";
@@ -191,7 +191,7 @@ const BLOCK_COMPONENT_MAP: Record<string, Component> = {
   button: ButtonBlock,
   divider: DividerBlock,
   video: VideoBlock,
-  social: SocialIconsBlock,
+  social: SocialBlock,
   menu: MenuBlock,
   table: TableBlock,
   spacer: SpacerBlock,

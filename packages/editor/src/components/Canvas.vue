@@ -46,7 +46,7 @@ import ButtonBlock from "./blocks/ButtonBlock.vue";
 import DividerBlock from "./blocks/DividerBlock.vue";
 import SpacerBlock from "./blocks/SpacerBlock.vue";
 import HtmlBlock from "./blocks/HtmlBlock.vue";
-import SocialIconsBlock from "./blocks/SocialIconsBlock.vue";
+import SocialBlock from "./blocks/SocialBlock.vue";
 import MenuBlock from "./blocks/MenuBlock.vue";
 import TableBlock from "./blocks/TableBlock.vue";
 import CustomBlock from "./blocks/CustomBlock.vue";
@@ -69,7 +69,7 @@ const blockComponentMap: Record<string, Component> = {
   divider: DividerBlock,
   spacer: SpacerBlock,
   html: HtmlBlock,
-  social: SocialIconsBlock,
+  social: SocialBlock,
   menu: MenuBlock,
   table: TableBlock,
   video: VideoBlock,

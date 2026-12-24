@@ -8,8 +8,8 @@ import type {
   SectionBlock,
   SyntaxPreset,
   TableBlock,
-  TableCellData,
-  TableRowData,
+  TableCell,
+  TableRow,
   TemplateContent,
   TemplatesProvider,
   WrapperBlock,
@@ -394,17 +394,17 @@ function normalizeRows(
       if (
         !cell ||
         typeof cell !== "object" ||
-        typeof (cell as TableCellData).content !== "string"
+        typeof (cell as TableCell).content !== "string"
       ) {
         return cell;
       }
-      const before = (cell as TableCellData).content;
+      const before = (cell as TableCell).content;
       const content = normalizeMergeTagsInHtml(before, mergeTags, syntax);
       if (content === before) return cell;
-      hashes?.set(
-        `rows.${row.id}.cells.${(cell as TableCellData).id}.content`,
-        [sourceHash(before), sourceHash(content)],
-      );
+      hashes?.set(`rows.${row.id}.cells.${(cell as TableCell).id}.content`, [
+        sourceHash(before),
+        sourceHash(content),
+      ]);
       rowChanged = true;
       return { ...cell, content };
     });
@@ -441,7 +441,7 @@ function normalizeTable(
     );
   return {
     ...block,
-    rows: rows as TableRowData[],
+    rows: rows as TableRow[],
     ...(l10n ? { l10n } : {}),
   };
 }

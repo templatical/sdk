@@ -9,7 +9,7 @@ the notes around it are hand-written. Read them together — the generated line
 says what a field is typed as, the notes say what it means. In a generated line
 `int` is a pixel value, a `string` named `color` / `*Color` is a hex string, a
 `string` named `url` / `src` / `*Url` is an absolute URL, and a capitalised name
-(`SpacingValue`, `ColumnLayout`, `MenuItemData`) is a shape or enum declared in
+(`SpacingValue`, `ColumnLayout`, `MenuItem`) is a shape or enum declared in
 `schema.json` — the notes under each block spell out the ones you need.
 
 In the `Settings` list below, a field marked _optional_ may be omitted;
@@ -122,7 +122,7 @@ renderer drops it on export.
 ### divider
 
 <!-- BEGIN GENERATED FIELDS: divider -->
-**Required** — `lineStyle` ("solid" | "dashed" | "dotted"), `color` (string), `thickness` (int), `width` (int | "full" | DividerPercentWidth).
+**Required** — `lineStyle` ("solid" | "dashed" | "dotted"), `color` (string), `thickness` (int), `width` (int | "full" | PercentWidth).
 **Optional** — `l10n` (object).
 <!-- END GENERATED FIELDS: divider -->
 
@@ -163,7 +163,7 @@ pixel width does not shrink on a phone.
 Horizontal nav row of links.
 
 <!-- BEGIN GENERATED FIELDS: menu -->
-**Required** — `items` (MenuItemData[]), `fontSize` (int), `textAlign` ("left" | "center" | "right"), `separator` (string), `separatorColor` (string), `spacing` (int).
+**Required** — `items` (MenuItem[]), `fontSize` (int), `textAlign` ("left" | "center" | "right"), `separator` (string), `separatorColor` (string), `spacing` (int).
 **Optional** — `l10n` (object), `fontFamily` (string), `color` (string), `linkColor` (string).
 <!-- END GENERATED FIELDS: menu -->
 
@@ -174,7 +174,7 @@ underline: bool, color?: hex }`.
 ### table
 
 <!-- BEGIN GENERATED FIELDS: table -->
-**Required** — `rows` (TableRowData[]), `hasHeaderRow` (bool), `borderColor` (string), `borderWidth` (int), `cellPadding` (int), `fontSize` (int), `textAlign` ("left" | "center" | "right").
+**Required** — `rows` (TableRow[]), `hasHeaderRow` (bool), `borderColor` (string), `borderWidth` (int), `cellPadding` (int), `fontSize` (int), `textAlign` ("left" | "center" | "right").
 **Optional** — `l10n` (object), `headerBackgroundColor` (string), `fontFamily` (string), `color` (string).
 <!-- END GENERATED FIELDS: table -->
 

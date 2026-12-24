@@ -8,7 +8,7 @@ import {
   createMenuBlock,
   createParagraphBlock,
   createSectionBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   createTableBlock,
   createTitleBlock,
@@ -162,7 +162,7 @@ function buildFixtureTemplate(): TemplateContent {
             createDividerBlock({ width: 150 }),
           ]),
           col([
-            createSocialIconsBlock({
+            createSocialBlock({
               icons: [
                 {
                   id: generateId(),

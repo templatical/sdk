@@ -1,4 +1,4 @@
-import type { TableCellData, TableRowData } from "@templatical/types";
+import type { TableCell, TableRow } from "@templatical/types";
 import { cellColSpan, rowSpanTotal } from "@templatical/types/internal";
 import { generateId, tableColumnCount } from "@templatical/types";
 
@@ -8,18 +8,18 @@ import { generateId, tableColumnCount } from "@templatical/types";
  * not change keeps its object, so Vue skips it.
  */
 
-function emptyCell(): TableCellData {
+function emptyCell(): TableCell {
   return { id: generateId(), content: "" };
 }
 
 /** The cell with `colSpan` set to `span`, or removed when `span` is 1. */
-function withSpan(cell: TableCellData, span: number): TableCellData {
+function withSpan(cell: TableCell, span: number): TableCell {
   const { colSpan: _colSpan, ...rest } = cell;
   return span > 1 ? { ...rest, colSpan: span } : rest;
 }
 
 /** A new row of single-column cells, one per column (3 for an empty table). */
-export function appendRow(rows: TableRowData[]): TableRowData[] {
+export function appendRow(rows: TableRow[]): TableRow[] {
   const count = tableColumnCount({ rows }) || 3;
   return [
     ...rows,
@@ -28,7 +28,7 @@ export function appendRow(rows: TableRowData[]): TableRowData[] {
 }
 
 /** A new single-column cell at the end of every row. */
-export function appendColumn(rows: TableRowData[]): TableRowData[] {
+export function appendColumn(rows: TableRow[]): TableRow[] {
   return rows.map((row) => ({ ...row, cells: [...row.cells, emptyCell()] }));
 }
 
@@ -37,7 +37,7 @@ export function appendColumn(rows: TableRowData[]): TableRowData[] {
  * cell that sits in it alone is removed. A row too short to reach the last
  * column is left as it is.
  */
-export function removeLastColumn(rows: TableRowData[]): TableRowData[] {
+export function removeLastColumn(rows: TableRow[]): TableRow[] {
   const count = tableColumnCount({ rows });
   return rows.map((row) => {
     if (row.cells.length === 0 || rowSpanTotal(row.cells) < count) return row;

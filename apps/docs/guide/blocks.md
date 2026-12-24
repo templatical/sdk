@@ -190,7 +190,7 @@ A horizontal navigation menu with text links.
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `items` | `MenuItemData[]` | Menu items |
+| `items` | `MenuItem[]` | Menu items |
 | `fontSize` | `number` | Font size in px |
 | `fontFamily` | `string` | Font family override |
 | `color` | `string` | Text color |
@@ -200,10 +200,10 @@ A horizontal navigation menu with text links.
 | `separatorColor` | `string` | Separator color |
 | `spacing` | `number` | Space around separator |
 
-Each `MenuItemData` has:
+Each `MenuItem` has:
 
 ```ts
-interface MenuItemData {
+interface MenuItem {
   id: string;
   text: string;
   url: string;
@@ -222,7 +222,7 @@ A data table with optional header row styling.
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `rows` | `TableRowData[]` | Table rows |
+| `rows` | `TableRow[]` | Table rows |
 | `hasHeaderRow` | `boolean` | Style first row as header |
 | `headerBackgroundColor` | `string` (optional) | Header row background |
 | `borderColor` | `string` | Border color |
@@ -234,12 +234,12 @@ A data table with optional header row styling.
 | `textAlign` | `'left' \| 'center' \| 'right'` | Cell text alignment |
 
 ```ts
-interface TableRowData {
+interface TableRow {
   id: string;
-  cells: TableCellData[];
+  cells: TableCell[];
 }
 
-interface TableCellData {
+interface TableCell {
   id: string;
   content: string;
   colSpan?: number; // integer 2–1000; absent means 1

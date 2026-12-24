@@ -8,11 +8,11 @@ import {
   isDivider,
   isSpacer,
   isHtml,
-  isSocialIcons,
+  isSocial,
   isMenu,
   isTable,
   isVideo,
-  isCustomBlock,
+  isCustom,
 } from "@templatical/types";
 import type { RenderContext } from "../render-context";
 import { isHiddenOnAll } from "../visibility";
@@ -80,7 +80,7 @@ export function renderBlock(block: Block, context: RenderContext): string {
     return renderHtml(block, context);
   }
 
-  if (isSocialIcons(block)) {
+  if (isSocial(block)) {
     return renderSocialIcons(block, context);
   }
 
@@ -96,7 +96,7 @@ export function renderBlock(block: Block, context: RenderContext): string {
     return renderVideo(block, context);
   }
 
-  if (isCustomBlock(block)) {
+  if (isCustom(block)) {
     return renderCustom(block, context);
   }
 

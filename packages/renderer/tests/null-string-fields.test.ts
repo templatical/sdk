@@ -7,7 +7,7 @@ import {
   createImageBlock,
   createMenuBlock,
   createParagraphBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createTableBlock,
   createTitleBlock,
   createVideoBlock,
@@ -23,7 +23,7 @@ import type {
   ImageBlock,
   MenuBlock,
   ParagraphBlock,
-  SocialIconsBlock,
+  SocialBlock,
   TableBlock,
   TemplateContent,
   TitleBlock,
@@ -84,8 +84,8 @@ const table = (): TableBlock => {
   }
   return block;
 };
-const social = (): SocialIconsBlock =>
-  createSocialIconsBlock({
+const social = (): SocialBlock =>
+  createSocialBlock({
     icons: [{ id: 'f', platform: 'facebook', url: 'https://facebook.com/x' }],
   });
 
@@ -114,8 +114,8 @@ const FIELD_CASES: FieldCase<Block>[] = [
   fieldCase<TitleBlock>({ name: 'title content', make: title, set: (b, v) => { b.content = v; }, fragment: '></h2></mj-text>' }),
   fieldCase<DividerBlock>({ name: 'divider color', make: createDividerBlock, set: (b, v) => { b.color = v; }, fragment: 'border-color=""' }),
   fieldCase<DividerBlock>({ name: 'divider lineStyle', make: createDividerBlock, set: (b, v) => { b.lineStyle = v as DividerBlock['lineStyle']; }, fragment: 'border-style=""' }),
-  fieldCase<SocialIconsBlock>({ name: 'social align', make: social, set: (b, v) => { b.align = v as SocialIconsBlock['align']; }, fragment: 'align=""' }),
-  fieldCase<SocialIconsBlock>({ name: 'social icon url', make: social, set: (b, v) => { b.icons[0].url = v; }, fragment: 'href=""' }),
+  fieldCase<SocialBlock>({ name: 'social align', make: social, set: (b, v) => { b.align = v as SocialBlock['align']; }, fragment: 'align=""' }),
+  fieldCase<SocialBlock>({ name: 'social icon url', make: social, set: (b, v) => { b.icons[0].url = v; }, fragment: 'href=""' }),
   fieldCase<MenuBlock>({ name: 'menu textAlign', make: menu, set: (b, v) => { b.textAlign = v as MenuBlock['textAlign']; }, fragment: 'align=""' }),
   fieldCase<MenuBlock>({ name: 'menu separator', make: menu, set: (b, v) => { b.separator = v; }, fragment: 'px;"></span>' }),
   fieldCase<MenuBlock>({ name: 'menu separatorColor', make: menu, set: (b, v) => { b.separatorColor = v; }, fragment: '<span style="color: ; padding:' }),

@@ -5,12 +5,12 @@ import {
     createMenuBlock,
     createParagraphBlock,
     createSectionBlock,
-    createSocialIconsBlock,
+    createSocialBlock,
     createTableBlock,
     createTitleBlock,
     type BlockDefaults,
     type MenuBlock,
-    type SocialIconsBlock,
+    type SocialBlock,
     type TableBlock,
 } from '@templatical/types';
 import { useBlockActions, useEditor } from '../src';
@@ -195,14 +195,14 @@ describe('useBlockActions', () => {
     it('duplicates social icons block with unique icon IDs', () => {
         const opts = createMockOptions();
         const actions = useBlockActions(opts);
-        const original = createSocialIconsBlock({
+        const original = createSocialBlock({
             icons: [
                 { id: 'icon-1', platform: 'twitter', url: 'https://twitter.com/x' },
                 { id: 'icon-2', platform: 'facebook', url: 'https://facebook.com/x' },
             ],
         });
 
-        const cloned = actions.duplicateBlock(original) as SocialIconsBlock;
+        const cloned = actions.duplicateBlock(original) as SocialBlock;
         expect(cloned.type).toBe('social');
         expect(cloned.icons).toHaveLength(2);
 

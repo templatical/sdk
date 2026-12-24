@@ -2422,7 +2422,7 @@ describe("convertModule", () => {
     });
 
     // A float printed in exponent form ("1e-7%") would fall outside
-    // `DividerPercentWidth`'s pattern and fail validation.
+    // `PercentWidth`'s pattern and fail validation.
     it("keeps a percentage to two decimals", () => {
       expect(
         dividerWith({ divider: { style: { width: "37.5%" } } }).block.width,

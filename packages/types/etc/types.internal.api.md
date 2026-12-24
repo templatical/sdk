@@ -72,7 +72,7 @@ interface BaseBlock {
 }
 
 // @public (undocumented)
-type Block = SectionBlock | TitleBlock | ParagraphBlock | ImageBlock | ButtonBlock | DividerBlock | VideoBlock | SocialIconsBlock | SpacerBlock | HtmlBlock | MenuBlock | TableBlock | CountdownBlock | CustomBlock | SlotBlock | WrapperBlock;
+type Block = SectionBlock | TitleBlock | ParagraphBlock | ImageBlock | ButtonBlock | DividerBlock | VideoBlock | SocialBlock | SpacerBlock | HtmlBlock | MenuBlock | TableBlock | CountdownBlock | CustomBlock | SlotBlock | WrapperBlock;
 
 // @public
 export function blockIdsOf(block: unknown): string[];
@@ -183,13 +183,13 @@ interface ButtonBlock extends BaseBlock {
 }
 
 // @public
-export function canMergeTableCell(rows: readonly TableRowData[], rowId: string, cellId: string): boolean;
+export function canMergeTableCell(rows: readonly TableRow[], rowId: string, cellId: string): boolean;
 
 // @public
-export function canSplitTableCell(rows: readonly TableRowData[], rowId: string, cellId: string): boolean;
+export function canSplitTableCell(rows: readonly TableRow[], rowId: string, cellId: string): boolean;
 
 // @public
-export function cellColSpan(cell: Pick<TableCellData, "colSpan">): number;
+export function cellColSpan(cell: Pick<TableCell, "colSpan">): number;
 
 // @public
 export const COLOR_FIELDS: Readonly<Record<string, readonly {
@@ -321,11 +321,8 @@ interface DividerBlock extends BaseBlock {
     thickness: number;
     // (undocumented)
     type: "divider";
-    width: number | "full" | DividerPercentWidth;
+    width: number | "full" | PercentWidth;
 }
-
-// @public
-type DividerPercentWidth = PercentWidth;
 
 // @public
 export function encodeCssUrl(url: string): string;
@@ -443,7 +440,7 @@ interface MenuBlock extends BaseBlock {
     // (undocumented)
     fontSize: number;
     // (undocumented)
-    items: MenuItemData[];
+    items: MenuItem[];
     linkColor?: string;
     // (undocumented)
     separator: string;
@@ -457,7 +454,7 @@ interface MenuBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-interface MenuItemData {
+interface MenuItem {
     // (undocumented)
     bold: boolean;
     color?: string;
@@ -678,6 +675,23 @@ export const SOCIAL_ICON_STYLES: readonly SocialIconStyle[];
 // @public (undocumented)
 export const SOCIAL_ICON_TONES: readonly SocialIconTone[];
 
+// @public (undocumented)
+interface SocialBlock extends BaseBlock {
+    // (undocumented)
+    align: "left" | "center" | "right";
+    // (undocumented)
+    icons: SocialIcon[];
+    // (undocumented)
+    iconSize: SocialIconSize;
+    // (undocumented)
+    iconStyle: SocialIconStyle;
+    iconTone?: SocialIconTone;
+    // (undocumented)
+    spacing: number;
+    // (undocumented)
+    type: "social";
+}
+
 // @public
 type SocialIcon = BuiltInSocialIcon | CustomSocialIcon;
 
@@ -705,23 +719,6 @@ export function socialIconHalo(style: SocialIconStyle, tone: SocialIconTone | un
     opacity: number;
     width: number;
 } | undefined;
-
-// @public (undocumented)
-interface SocialIconsBlock extends BaseBlock {
-    // (undocumented)
-    align: "left" | "center" | "right";
-    // (undocumented)
-    icons: SocialIcon[];
-    // (undocumented)
-    iconSize: SocialIconSize;
-    // (undocumented)
-    iconStyle: SocialIconStyle;
-    iconTone?: SocialIconTone;
-    // (undocumented)
-    spacing: number;
-    // (undocumented)
-    type: "social";
-}
 
 // @public (undocumented)
 type SocialIconSize = "small" | "medium" | "large";
@@ -798,7 +795,7 @@ interface TableBlock extends BaseBlock {
     hasHeaderRow: boolean;
     headerBackgroundColor?: string;
     // (undocumented)
-    rows: TableRowData[];
+    rows: TableRow[];
     // (undocumented)
     textAlign: "left" | "center" | "right";
     // (undocumented)
@@ -806,7 +803,7 @@ interface TableBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-interface TableCellData {
+interface TableCell {
     colSpan?: number;
     content: string;
     // (undocumented)
@@ -820,9 +817,9 @@ interface TableCellHtml {
 }
 
 // @public (undocumented)
-interface TableRowData {
+interface TableRow {
     // (undocumented)
-    cells: TableCellData[];
+    cells: TableCell[];
     // (undocumented)
     id: string;
 }

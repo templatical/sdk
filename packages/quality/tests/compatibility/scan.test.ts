@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createCustomBlock,
   createSectionBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createTableBlock,
   createVideoBlock,
   createWrapperBlock,
@@ -98,7 +98,7 @@ describe("CSS scanner", () => {
   it("collects a custom social icon image URL and not the icon link", () => {
     expect(
       scanBlock(
-        createSocialIconsBlock({
+        createSocialBlock({
           icons: [
             { id: "fb", platform: "facebook", url: "https://facebook.com" },
             {
@@ -115,7 +115,7 @@ describe("CSS scanner", () => {
   });
 
   it("does not collect a non-string custom image URL", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         {
           id: "ok",

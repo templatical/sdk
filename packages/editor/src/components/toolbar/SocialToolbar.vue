@@ -17,7 +17,7 @@ import type {
   CustomSocialIcon,
   SocialIcon,
   SocialIconTone,
-  SocialIconsBlock,
+  SocialBlock,
   SocialIconStyle,
   SocialPlatform,
 } from "@templatical/types";
@@ -25,17 +25,17 @@ import { generateId } from "@templatical/types";
 import { AlignCenter, AlignLeft, AlignRight, Plus, X } from "@lucide/vue";
 
 const props = defineProps<{
-  block: SocialIconsBlock;
+  block: SocialBlock;
 }>();
 
 const emit = defineEmits<{
-  (e: "update", updates: Partial<SocialIconsBlock>): void;
+  (e: "update", updates: Partial<SocialBlock>): void;
 }>();
 
 const { t } = useI18n();
 
 function updateField(field: string, value: unknown): void {
-  emit("update", { [field]: value } as Partial<SocialIconsBlock>);
+  emit("update", { [field]: value } as Partial<SocialBlock>);
 }
 
 function addSocialIcon(): void {

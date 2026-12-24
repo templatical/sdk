@@ -14,7 +14,7 @@ import {
   MAX_TABLE_COL_SPAN,
   tableColumnCount,
 } from "../src";
-import type { TableBlock, TableRowData as Row } from "../src";
+import type { TableBlock, TableRow as Row } from "../src";
 import { rebaseDefaultLocale } from "../src/localization";
 
 describe("cellColSpan", () => {

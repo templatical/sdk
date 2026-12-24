@@ -324,7 +324,7 @@ interface BaseBlock {
 export type BatchOrigin = "edit" | "undo" | "redo" | "ai" | "migration";
 
 // @public (undocumented)
-type Block = SectionBlock | TitleBlock | ParagraphBlock | ImageBlock | ButtonBlock | DividerBlock | VideoBlock | SocialIconsBlock | SpacerBlock | HtmlBlock | MenuBlock | TableBlock | CountdownBlock | CustomBlock | SlotBlock | WrapperBlock;
+type Block = SectionBlock | TitleBlock | ParagraphBlock | ImageBlock | ButtonBlock | DividerBlock | VideoBlock | SocialBlock | SpacerBlock | HtmlBlock | MenuBlock | TableBlock | CountdownBlock | CustomBlock | SlotBlock | WrapperBlock;
 
 // @public (undocumented)
 export interface BlockDefaults {
@@ -345,7 +345,7 @@ export interface BlockDefaults {
     // (undocumented)
     section?: BlockDefaultsFor<SectionBlock>;
     // (undocumented)
-    social?: BlockDefaultsFor<SocialIconsBlock>;
+    social?: BlockDefaultsFor<SocialBlock>;
     // (undocumented)
     spacer?: BlockDefaultsFor<SpacerBlock>;
     // (undocumented)
@@ -985,11 +985,8 @@ interface DividerBlock extends BaseBlock {
     thickness: number;
     // (undocumented)
     type: "divider";
-    width: number | "full" | DividerPercentWidth;
+    width: number | "full" | PercentWidth;
 }
-
-// @public
-type DividerPercentWidth = PercentWidth;
 
 // @public
 export type EditorLintOptions = Omit<LintOptions, "messageLocale" | "contentLocale" | "customBlocks" | "mergeTagSyntax" | "disabled">;
@@ -1358,7 +1355,7 @@ interface MenuBlock extends BaseBlock {
     // (undocumented)
     fontSize: number;
     // (undocumented)
-    items: MenuItemData[];
+    items: MenuItem[];
     linkColor?: string;
     // (undocumented)
     separator: string;
@@ -1372,7 +1369,7 @@ interface MenuBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-interface MenuItemData {
+interface MenuItem {
     // (undocumented)
     bold: boolean;
     color?: string;
@@ -1715,11 +1712,8 @@ interface SlotBlock extends BaseBlock {
     type: "slot";
 }
 
-// @public
-type SocialIcon = BuiltInSocialIcon | CustomSocialIcon;
-
 // @public (undocumented)
-interface SocialIconsBlock extends BaseBlock {
+interface SocialBlock extends BaseBlock {
     // (undocumented)
     align: "left" | "center" | "right";
     // (undocumented)
@@ -1734,6 +1728,9 @@ interface SocialIconsBlock extends BaseBlock {
     // (undocumented)
     type: "social";
 }
+
+// @public
+type SocialIcon = BuiltInSocialIcon | CustomSocialIcon;
 
 // @public (undocumented)
 type SocialIconSize = "small" | "medium" | "large";
@@ -1799,7 +1796,7 @@ interface TableBlock extends BaseBlock {
     hasHeaderRow: boolean;
     headerBackgroundColor?: string;
     // (undocumented)
-    rows: TableRowData[];
+    rows: TableRow[];
     // (undocumented)
     textAlign: "left" | "center" | "right";
     // (undocumented)
@@ -1807,7 +1804,7 @@ interface TableBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-interface TableCellData {
+interface TableCell {
     colSpan?: number;
     content: string;
     // (undocumented)
@@ -1815,9 +1812,9 @@ interface TableCellData {
 }
 
 // @public (undocumented)
-interface TableRowData {
+interface TableRow {
     // (undocumented)
-    cells: TableCellData[];
+    cells: TableCell[];
     // (undocumented)
     id: string;
 }

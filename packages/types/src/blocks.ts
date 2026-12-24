@@ -560,9 +560,6 @@ export interface ButtonBlock extends BaseBlock {
  */
 export type PercentWidth = `${number}%`;
 
-/** The same type as `PercentWidth`. */
-export type DividerPercentWidth = PercentWidth;
-
 export interface DividerBlock extends BaseBlock {
   type: "divider";
   lineStyle: "solid" | "dashed" | "dotted";
@@ -574,7 +571,7 @@ export interface DividerBlock extends BaseBlock {
    * of the column: MJML renders it natively, and it shrinks with the column on
    * a phone where a pixel width would overflow.
    */
-  width: number | "full" | DividerPercentWidth;
+  width: number | "full" | PercentWidth;
 }
 
 export interface VideoBlock extends BaseBlock {
@@ -664,7 +661,7 @@ export interface CustomSocialIcon {
 /** One icon in a social block: a built-in platform glyph, or a custom image when `platform` is `"custom"`. */
 export type SocialIcon = BuiltInSocialIcon | CustomSocialIcon;
 
-export interface SocialIconsBlock extends BaseBlock {
+export interface SocialBlock extends BaseBlock {
   type: "social";
   icons: SocialIcon[];
   iconStyle: SocialIconStyle;
@@ -685,7 +682,7 @@ export interface HtmlBlock extends BaseBlock {
   content: string;
 }
 
-export interface MenuItemData {
+export interface MenuItem {
   id: string;
   text: string;
   url: string;
@@ -698,7 +695,7 @@ export interface MenuItemData {
 
 export interface MenuBlock extends BaseBlock {
   type: "menu";
-  items: MenuItemData[];
+  items: MenuItem[];
   fontSize: number;
   fontFamily?: string;
   /** Base text/link color. Unset = inherit the document-level `textColor`.
@@ -714,7 +711,7 @@ export interface MenuBlock extends BaseBlock {
   spacing: number;
 }
 
-export interface TableCellData {
+export interface TableCell {
   id: string;
   /**
    * The cell's inline HTML, as the editor writes it: text with `<strong>`,
@@ -738,14 +735,14 @@ export interface TableCellData {
   colSpan?: number;
 }
 
-export interface TableRowData {
+export interface TableRow {
   id: string;
-  cells: TableCellData[];
+  cells: TableCell[];
 }
 
 export interface TableBlock extends BaseBlock {
   type: "table";
-  rows: TableRowData[];
+  rows: TableRow[];
   hasHeaderRow: boolean;
   /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   headerBackgroundColor?: string;
@@ -857,7 +854,7 @@ export type Block =
   | ButtonBlock
   | DividerBlock
   | VideoBlock
-  | SocialIconsBlock
+  | SocialBlock
   | SpacerBlock
   | HtmlBlock
   | MenuBlock

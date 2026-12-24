@@ -2,7 +2,7 @@ import type { Cheerio } from "cheerio";
 import {
   canonicalFontStack,
   createMenuBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createTableBlock,
   generateId,
 } from "@templatical/types";
@@ -13,13 +13,13 @@ import {
   SOCIAL_ICON_STYLES,
 } from "@templatical/types/internal";
 import type {
-  MenuItemData,
+  MenuItem,
   SocialIcon,
   SocialIconTone,
   SocialIconSize,
   SocialIconStyle,
   BuiltInSocialPlatform,
-  TableRowData,
+  TableRow,
 } from "@templatical/types";
 import type { Element } from "domhandler";
 import { parseAlignment, parseColor, parsePxValue } from "./attribute-parser";
@@ -267,7 +267,7 @@ export function convertSocial(
     }
   }
 
-  const block = createSocialIconsBlock({
+  const block = createSocialBlock({
     icons,
     align: parseAlignment(attrs.align, "center"),
     ...(iconSize ? { iconSize } : {}),
@@ -298,7 +298,7 @@ export function convertNavbar(
   );
   if (links.length === 0) return null;
 
-  const items: MenuItemData[] = links.map(($link) => {
+  const items: MenuItem[] = links.map(($link) => {
     const linkAttrs = resolveAttributes($link, ctx.cascade);
     // ownAttr, not linkAttrs directly — same cascade-vs-own distinction as
     // the block-level font-family read below: a hand-written document's own
@@ -367,7 +367,7 @@ export function convertNativeTable(
   // span is kept; a row span is dropped.
   let flattened = false;
   let rowSpanDropped = false;
-  const rows: TableRowData[] = rowEls.map((rowEl) => ({
+  const rows: TableRow[] = rowEls.map((rowEl) => ({
     id: generateId(),
     cells: $(rowEl)
       .children()

@@ -13,7 +13,7 @@ import {
   applyLayout,
   defaultLocaleOf,
   createCustomBlockLiquid,
-  isCustomBlock,
+  isCustom,
   isSection,
   isWrapper,
   resolveContentDirection,
@@ -560,7 +560,7 @@ async function resolveCustomBlockDefinitions(
 
 function collectCustomBlocks(blocks: Block[], out: CustomBlock[]): void {
   for (const block of blocks) {
-    if (isCustomBlock(block)) {
+    if (isCustom(block)) {
       out.push(block);
       continue;
     }

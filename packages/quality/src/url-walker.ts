@@ -5,7 +5,7 @@ import {
   isImage,
   isMenu,
   isParagraph,
-  isSocialIcons,
+  isSocial,
   isTable,
   isTitle,
   isVideo,
@@ -116,7 +116,7 @@ export function walkUrls(content: TemplateContent): UrlOccurrence[] {
       return;
     }
 
-    if (isSocialIcons(block)) {
+    if (isSocial(block)) {
       for (const icon of block.icons) {
         occurrences.push({
           url: icon.url,

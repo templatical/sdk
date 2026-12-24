@@ -81,7 +81,7 @@ type Block =
   | DividerBlock
   | VideoBlock
   | SpacerBlock
-  | SocialIconsBlock
+  | SocialBlock
   | MenuBlock
   | TableBlock
   | HtmlBlock
@@ -365,9 +365,6 @@ interface SectionHero {
 /** "0%" to "100%" */
 type PercentWidth = `${number}%`;
 
-/** The same type as PercentWidth. */
-type DividerPercentWidth = PercentWidth;
-
 /** The number when `value` is a PercentWidth string above 0 and at most 100. Otherwise null. */
 function parsePercentWidth(value: unknown): number | null;
 
@@ -392,7 +389,7 @@ interface DividerBlock extends BaseBlock {
   lineStyle: 'solid' | 'dashed' | 'dotted';
   color: string;
   thickness: number;
-  width: number | 'full' | DividerPercentWidth;
+  width: number | 'full' | PercentWidth;
 }
 ```
 
@@ -439,10 +436,10 @@ interface SpacerBlock extends BaseBlock {
 }
 ```
 
-### SocialIconsBlock
+### SocialBlock
 
 ```ts
-interface SocialIconsBlock extends BaseBlock {
+interface SocialBlock extends BaseBlock {
   type: 'social';
   icons: SocialIcon[];
   iconStyle: SocialIconStyle;
@@ -491,7 +488,7 @@ type SocialIconSize = 'small' | 'medium' | 'large';
 ```ts
 interface MenuBlock extends BaseBlock {
   type: 'menu';
-  items: MenuItemData[];
+  items: MenuItem[];
   fontSize: number;
   fontFamily?: string;
   color: string;
@@ -502,7 +499,7 @@ interface MenuBlock extends BaseBlock {
   spacing: number;
 }
 
-interface MenuItemData {
+interface MenuItem {
   id: string;
   text: string;
   url: string;
@@ -518,7 +515,7 @@ interface MenuItemData {
 ```ts
 interface TableBlock extends BaseBlock {
   type: 'table';
-  rows: TableRowData[];
+  rows: TableRow[];
   hasHeaderRow: boolean;
   headerBackgroundColor?: string;
   borderColor: string;
@@ -530,12 +527,12 @@ interface TableBlock extends BaseBlock {
   textAlign: 'left' | 'center' | 'right';
 }
 
-interface TableRowData {
+interface TableRow {
   id: string;
-  cells: TableCellData[];
+  cells: TableCell[];
 }
 
-interface TableCellData {
+interface TableCell {
   id: string;
   content: string;
 }
@@ -774,7 +771,7 @@ import {
   createDividerBlock,
   createVideoBlock,
   createSpacerBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createMenuBlock,
   createTableBlock,
   createHtmlBlock,
@@ -820,8 +817,8 @@ const id = generateId();
 ```ts
 import {
   isTitle, isParagraph, isImage, isButton, isSection,
-  isDivider, isVideo, isSpacer, isSocialIcons,
-  isMenu, isTable, isHtml, isCountdown, isCustomBlock,
+  isDivider, isVideo, isSpacer, isSocial,
+  isMenu, isTable, isHtml, isCountdown, isCustom,
 } from '@templatical/types';
 
 if (isTitle(block)) {

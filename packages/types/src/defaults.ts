@@ -7,7 +7,7 @@ import type {
   MenuBlock,
   ParagraphBlock,
   SectionBlock,
-  SocialIconsBlock,
+  SocialBlock,
   SpacerBlock,
   TableBlock,
   TitleBlock,
@@ -25,7 +25,7 @@ export interface BlockDefaults {
   divider?: BlockDefaultsFor<DividerBlock>;
   section?: BlockDefaultsFor<SectionBlock>;
   video?: BlockDefaultsFor<VideoBlock>;
-  social?: BlockDefaultsFor<SocialIconsBlock>;
+  social?: BlockDefaultsFor<SocialBlock>;
   spacer?: BlockDefaultsFor<SpacerBlock>;
   html?: BlockDefaultsFor<HtmlBlock>;
   menu?: BlockDefaultsFor<MenuBlock>;
@@ -88,7 +88,7 @@ export const VIDEO_BLOCK_DEFAULTS: BlockDefaultsFor<VideoBlock> = {
   align: "center",
 };
 
-export const SOCIAL_ICONS_BLOCK_DEFAULTS: BlockDefaultsFor<SocialIconsBlock> = {
+export const SOCIAL_BLOCK_DEFAULTS: BlockDefaultsFor<SocialBlock> = {
   iconStyle: "solid",
   iconSize: "medium",
   spacing: 10,
@@ -154,7 +154,7 @@ export const DEFAULT_BLOCK_DEFAULTS: Required<BlockDefaults> = {
   divider: DIVIDER_BLOCK_DEFAULTS,
   section: SECTION_BLOCK_DEFAULTS,
   video: VIDEO_BLOCK_DEFAULTS,
-  social: SOCIAL_ICONS_BLOCK_DEFAULTS,
+  social: SOCIAL_BLOCK_DEFAULTS,
   spacer: SPACER_BLOCK_DEFAULTS,
   html: HTML_BLOCK_DEFAULTS,
   menu: MENU_BLOCK_DEFAULTS,

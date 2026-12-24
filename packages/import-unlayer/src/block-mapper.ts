@@ -9,7 +9,7 @@ import {
   createDividerBlock,
   createSpacerBlock,
   createHtmlBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createMenuBlock,
   createVideoBlock,
   generateId,
@@ -24,7 +24,7 @@ import type {
   ImageBlock,
   BuiltInSocialPlatform,
   SocialIcon,
-  MenuItemData,
+  MenuItem,
 } from "@templatical/types";
 import type {
   UnlayerContent,
@@ -670,7 +670,7 @@ function resolveDividerWidth(
     if (percent !== parsed.value) {
       notes.push(`Divider width ${raw} was clamped to ${percent}%.`);
     }
-    // Two decimals keep the value inside `DividerPercentWidth`'s pattern,
+    // Two decimals keep the value inside `PercentWidth`'s pattern,
     // which a float printed in exponent form would leave.
     const share = Math.round(percent * 100) / 100;
     return share === 100 ? "full" : `${share}%`;
@@ -792,7 +792,7 @@ function convertSocial(
     });
   }
 
-  return createSocialIconsBlock({
+  return createSocialBlock({
     icons,
     align: toAlign(values.textAlign, "center"),
     styles: makeStyles(values),
@@ -812,7 +812,7 @@ function convertVideo(values: UnlayerContentValues): Block {
 
 function convertMenu(values: UnlayerContentValues): Block {
   const menu = values.menu;
-  const items: MenuItemData[] = (menu?.items ?? []).map((item) => ({
+  const items: MenuItem[] = (menu?.items ?? []).map((item) => ({
     id: generateId(),
     text: item.text || "",
     url: item.link?.values?.href || "#",

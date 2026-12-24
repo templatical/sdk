@@ -6,7 +6,7 @@ import {
   createButtonBlock,
   createDividerBlock,
   createMenuBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   generateId,
   roundHundredths,
@@ -14,7 +14,7 @@ import {
 import type {
   Block,
   DividerBlock,
-  MenuItemData,
+  MenuItem,
   SocialIcon,
   SpacingValue,
 } from "@templatical/types";
@@ -464,8 +464,8 @@ export function spacerFrom(
   return dividerBlock(border, padding, width);
 }
 
-function menuItems($table: Cheerio<Element>, $: CheerioAPI): MenuItemData[] {
-  const items: MenuItemData[] = [];
+function menuItems($table: Cheerio<Element>, $: CheerioAPI): MenuItem[] {
+  const items: MenuItem[] = [];
   $table.find("td").each((_, td) => {
     const $td = $(td) as Cheerio<Element>;
     if (isHidden($td)) return;
@@ -559,7 +559,7 @@ export function socialFrom(
     note ? "approximated" : "converted",
     note,
   );
-  return createSocialIconsBlock({ icons });
+  return createSocialBlock({ icons });
 }
 
 export function labelledInnerBlocks(

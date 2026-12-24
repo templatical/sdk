@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type {
   ParagraphBlock,
   SectionBlock,
-  SocialIconsBlock,
+  SocialBlock,
 } from "@templatical/types";
 import { convertTopolTemplate } from "../converter";
 import { NEWSLETTER } from "./fixtures/newsletter";
@@ -406,7 +406,7 @@ describe("convertTopolTemplate end to end", () => {
     expect(elementIdIssues(content)).toEqual([]);
     const social = third.children[3].find(
       (b) => b.type === "social",
-    ) as SocialIconsBlock;
+    ) as SocialBlock;
     expect(social.icons.map((i) => i.platform)).toEqual([
       "facebook",
       "twitter",

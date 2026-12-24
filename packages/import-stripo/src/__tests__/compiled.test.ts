@@ -1,7 +1,7 @@
 import { elementIdIssues } from "@templatical/types";
 import { describe, expect, it } from "vitest";
 import { convertStripoTemplate } from "../converter";
-import type { Block, SectionBlock, SocialIconsBlock } from "@templatical/types";
+import type { Block, SectionBlock, SocialBlock } from "@templatical/types";
 
 function sections(blocks: Block[]): SectionBlock[] {
   return blocks.filter((b): b is SectionBlock => b.type === "section");
@@ -54,10 +54,10 @@ function iconCell(href: string, img: string): string {
   return `<td><a href="${href}">${img}</a></td>`;
 }
 
-function socialBlocks(blocks: Block[]): SocialIconsBlock[] {
+function socialBlocks(blocks: Block[]): SocialBlock[] {
   return blocks
     .flatMap((b) => (b.type === "section" ? b.children.flat() : [b]))
-    .filter((b): b is SocialIconsBlock => b.type === "social");
+    .filter((b): b is SocialBlock => b.type === "social");
 }
 
 function socialEntry(

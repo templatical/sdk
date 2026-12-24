@@ -17,7 +17,7 @@ import {
   createTitleBlock,
   createSectionBlock,
   createTableBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSlotBlock,
   createWrapperBlock,
   type CustomBlockDefinition,
@@ -660,7 +660,7 @@ describe("structural locale overrides", () => {
       () => createTableBlock({ rows: [{ id: "row", cells: [] }] }),
       [],
     ],
-    ["icons", () => createSocialIconsBlock(), []],
+    ["icons", () => createSocialBlock(), []],
   ] as const)("refuses the structural path %s", (path, make, value) => {
     const content = localized();
     const block = make();
@@ -789,7 +789,7 @@ describe("built-in list element structure", () => {
         ? createMenuBlock(source)
         : source.type === "table"
           ? createTableBlock(source)
-          : createSocialIconsBlock(source);
+          : createSocialBlock(source);
     block.l10n = { de: { set: fixture.ops[0].set } };
     const content = createDefaultTemplateContent();
     content.settings.locales = ["de"];

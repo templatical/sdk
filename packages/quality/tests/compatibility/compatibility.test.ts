@@ -4,7 +4,7 @@ import {
   createHtmlBlock,
   createImageBlock,
   createParagraphBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
 } from "@templatical/types";
 import {
   lintCompatibility,
@@ -271,7 +271,7 @@ describe("curated detector coverage", () => {
     const imageIssue = lintCompatibility(content).find(
       (issue) => issue.ruleId === "compat.image-base64",
     );
-    const social = createSocialIconsBlock({
+    const social = createSocialBlock({
       icons: [
         {
           id: "c",
