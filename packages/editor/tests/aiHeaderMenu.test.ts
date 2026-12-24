@@ -55,8 +55,8 @@ describe("AiHeaderMenu", () => {
 
     await button.trigger("click");
     expect(button.attributes("aria-pressed")).toBe("true");
-    expect(el.style.backgroundColor).toBe("var(--tpl-primary-light)");
-    expect(el.style.borderColor).toBe("var(--tpl-primary-light)");
+    expect(el.style.backgroundColor).toBe("var(--tpl-primary-subtle)");
+    expect(el.style.borderColor).toBe("var(--tpl-primary-subtle)");
 
     ai.close();
     await nextTick();

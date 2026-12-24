@@ -553,7 +553,7 @@ defineExpose({ filterByBlock, focusNewComment });
             <!-- Block anchor indicator -->
             <span
               v-if="thread.blockId && isBlockMissing(thread.blockId)"
-              class="tpl:mt-1 tpl:inline-flex tpl:items-center tpl:gap-1 tpl:rounded tpl:px-1.5 tpl:py-0.5 tpl:text-[10px] tpl:font-medium tpl:bg-[var(--tpl-warning-light)] tpl:text-[var(--tpl-warning)]"
+              class="tpl:mt-1 tpl:inline-flex tpl:items-center tpl:gap-1 tpl:rounded tpl:px-1.5 tpl:py-0.5 tpl:text-[10px] tpl:font-medium tpl:bg-[var(--tpl-warning-subtle)] tpl:text-[var(--tpl-warning)]"
             >
               {{ t.comments.missingBlock }}
             </span>
@@ -602,7 +602,7 @@ defineExpose({ filterByBlock, focusNewComment });
             <!-- Delete confirmation -->
             <div
               v-if="deletingId === thread.id"
-              class="tpl:mt-2 tpl:flex tpl:items-center tpl:gap-2 tpl:rounded-md tpl:px-2.5 tpl:py-2 tpl:text-xs tpl:bg-[var(--tpl-danger-light)] tpl:text-[var(--tpl-danger)]"
+              class="tpl:mt-2 tpl:flex tpl:items-center tpl:gap-2 tpl:rounded-md tpl:px-2.5 tpl:py-2 tpl:text-xs tpl:bg-[var(--tpl-danger-subtle)] tpl:text-[var(--tpl-danger)]"
             >
               <span class="tpl:flex-1">
                 {{ t.comments.deleteConfirm }}
@@ -776,7 +776,7 @@ defineExpose({ filterByBlock, focusNewComment });
                 <!-- Delete confirmation for reply -->
                 <div
                   v-if="deletingId === reply.id"
-                  class="tpl:mt-2 tpl:flex tpl:items-center tpl:gap-2 tpl:rounded-md tpl:px-2.5 tpl:py-2 tpl:text-xs tpl:bg-[var(--tpl-danger-light)] tpl:text-[var(--tpl-danger)]"
+                  class="tpl:mt-2 tpl:flex tpl:items-center tpl:gap-2 tpl:rounded-md tpl:px-2.5 tpl:py-2 tpl:text-xs tpl:bg-[var(--tpl-danger-subtle)] tpl:text-[var(--tpl-danger)]"
                 >
                   <span class="tpl:flex-1">
                     {{ t.comments.deleteConfirm }}
@@ -908,7 +908,7 @@ defineExpose({ filterByBlock, focusNewComment });
 }
 
 .tpl-comment-filter--active {
-  background-color: var(--tpl-primary-light);
+  background-color: var(--tpl-primary-subtle);
   color: var(--tpl-primary);
 }
 
@@ -923,7 +923,7 @@ defineExpose({ filterByBlock, focusNewComment });
 }
 
 .tpl-comment-delete:hover {
-  background-color: var(--tpl-danger-light);
+  background-color: var(--tpl-danger-subtle);
   color: var(--tpl-danger);
 }
 

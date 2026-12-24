@@ -330,8 +330,8 @@ onBeforeUnmount(() => {
           :style="
             comments.isOpen.value
               ? {
-                  backgroundColor: 'var(--tpl-primary-light)',
-                  borderColor: 'var(--tpl-primary-light)',
+                  backgroundColor: 'var(--tpl-primary-subtle)',
+                  borderColor: 'var(--tpl-primary-subtle)',
                 }
               : undefined
           "

@@ -693,28 +693,43 @@ Details zu den Feldtypen finden Sie unter [Benutzerdefinierte Blöcke](/de/guide
 
 ```ts
 interface ThemeOverrides {
+  baseSize?: string;
   bg?: string;
   bgElevated?: string;
   bgHover?: string;
   bgActive?: string;
   border?: string;
-  borderLight?: string;
+  borderSubtle?: string;
   text?: string;
   textMuted?: string;
   textDim?: string;
   primary?: string;
   primaryHover?: string;
-  primaryLight?: string;
+  primarySubtle?: string;
+  onPrimary?: string;
   secondary?: string;
   secondaryHover?: string;
-  secondaryLight?: string;
+  secondarySubtle?: string;
   success?: string;
-  successLight?: string;
+  successSubtle?: string;
   warning?: string;
-  warningLight?: string;
+  warningSubtle?: string;
   danger?: string;
-  dangerLight?: string;
+  dangerSubtle?: string;
   canvasBg?: string;
+  radius?: string;
+  radiusSm?: string;
+  radiusLg?: string;
+  fontFamily?: string;
+  shadowSm?: string;
+  shadow?: string;
+  shadowMd?: string;
+  shadowLg?: string;
+  shadowXl?: string;
+  overlay?: string;
+  ring?: string;
+  transition?: string;
+  panelTransition?: string;
   dark?: Omit<ThemeOverrides, 'dark'>;
 }
 ```

@@ -81,7 +81,7 @@ Host-page CSS can set CSS variables on the container, and the values inherit acr
 #editor {
   --tpl-user-primary: oklch(65% 0.2 280);
   --tpl-user-primary-hover: oklch(58% 0.2 280);
-  --tpl-user-primary-light: oklch(94% 0.05 280);
+  --tpl-user-primary-subtle: oklch(94% 0.05 280);
 
   /* Dark-mode equivalents live in the --tpl-user-dark-* namespace */
   --tpl-user-dark-primary: oklch(75% 0.16 280);

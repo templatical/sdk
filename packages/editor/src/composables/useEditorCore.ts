@@ -258,7 +258,7 @@ export interface UseEditorCoreOptions {
 
   config: {
     uiTheme?: UiTheme;
-    theme?: ThemeOverrides;
+    themeOverrides?: ThemeOverrides;
     blockDefaults?: BlockDefaults;
     templateDefaults?: TemplateDefaults;
     customBlocks?: CustomBlockDefinition[];
@@ -441,7 +441,7 @@ export function useEditorCore(
   const { resolvedTheme } = useUiTheme(uiThemeRef);
 
   // --- Theme styles ---
-  const themeOverrides = ref<ThemeOverrides>(config.theme ?? {});
+  const themeOverrides = ref<ThemeOverrides>(config.themeOverrides ?? {});
   const { themeStyles } = useThemeStyles({
     themeOverrides,
     resolvedTheme,

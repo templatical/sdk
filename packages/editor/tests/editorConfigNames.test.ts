@@ -109,6 +109,20 @@ describe("uiLocale reaches the chrome through init's config", () => {
   });
 });
 
+describe("themeOverrides reaches the editor root through Editor.vue", () => {
+  it("inlines primarySubtle as --tpl-primary-subtle", async () => {
+    const wrapper = await mountEditor({
+      themeOverrides: { primarySubtle: "rgb(255, 228, 230)" },
+    });
+    mounted.push(wrapper);
+    await settle();
+
+    expect(
+      wrapper.get(".tpl").element.style.getPropertyValue("--tpl-primary-subtle"),
+    ).toBe("rgb(255, 228, 230)");
+  });
+});
+
 describe("setUiTheme on the real Editor.vue", () => {
   it("switches the rendered theme and is the exposed method", async () => {
     const wrapper = await mountEditor();

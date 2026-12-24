@@ -143,7 +143,7 @@ describe('styleConstants', () => {
         expect(recipe, name).toContain('tpl:border-[var(--tpl-danger)]');
         expect(recipe, name).toContain('tpl:text-[var(--tpl-danger)]');
         expect(recipe, name).toContain('tpl:bg-[var(--tpl-bg)]');
-        expect(recipe, name).toContain('tpl:hover:bg-[var(--tpl-danger-light)]');
+        expect(recipe, name).toContain('tpl:hover:bg-[var(--tpl-danger-subtle)]');
         // Not a filled surface, and never faded on hover.
         expect(recipe, name).not.toContain('tpl:bg-[var(--tpl-danger)]');
         expect(recipe, name).not.toContain('opacity-90');

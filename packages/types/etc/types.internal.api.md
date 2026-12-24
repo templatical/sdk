@@ -852,6 +852,50 @@ interface TemplateSettings {
 }
 
 // @public
+export const THEME_MODE_INDEPENDENT_TOKENS: ReadonlySet<string>;
+
+// @public
+export const THEME_OVERRIDE_TOKENS: {
+    readonly baseSize: "base-size";
+    readonly bg: "bg";
+    readonly bgElevated: "bg-elevated";
+    readonly bgHover: "bg-hover";
+    readonly bgActive: "bg-active";
+    readonly border: "border";
+    readonly borderSubtle: "border-subtle";
+    readonly text: "text";
+    readonly textMuted: "text-muted";
+    readonly textDim: "text-dim";
+    readonly primary: "primary";
+    readonly primaryHover: "primary-hover";
+    readonly primarySubtle: "primary-subtle";
+    readonly onPrimary: "on-primary";
+    readonly secondary: "secondary";
+    readonly secondaryHover: "secondary-hover";
+    readonly secondarySubtle: "secondary-subtle";
+    readonly success: "success";
+    readonly successSubtle: "success-subtle";
+    readonly warning: "warning";
+    readonly warningSubtle: "warning-subtle";
+    readonly danger: "danger";
+    readonly dangerSubtle: "danger-subtle";
+    readonly canvasBg: "canvas-bg";
+    readonly radius: "radius";
+    readonly radiusSm: "radius-sm";
+    readonly radiusLg: "radius-lg";
+    readonly fontFamily: "font-family";
+    readonly shadowSm: "shadow-sm";
+    readonly shadow: "shadow";
+    readonly shadowMd: "shadow-md";
+    readonly shadowLg: "shadow-lg";
+    readonly shadowXl: "shadow-xl";
+    readonly overlay: "overlay";
+    readonly ring: "ring";
+    readonly transition: "transition";
+    readonly panelTransition: "panel-transition";
+};
+
+// @public
 export const TITLE_FONT_WEIGHT = 700;
 
 // @public

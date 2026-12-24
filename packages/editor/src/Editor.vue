@@ -538,7 +538,7 @@ const core = useEditorCore({
   containerEl: rootEl,
   config: {
     uiTheme: props.config.uiTheme,
-    theme: props.config.theme,
+    themeOverrides: props.config.themeOverrides,
     blockDefaults: props.config.blockDefaults,
     templateDefaults: props.config.templateDefaults,
     customBlocks: props.config.customBlocks,

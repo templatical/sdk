@@ -2018,8 +2018,7 @@ export interface TemplaticalEditorConfig {
     templates?: TemplatesProvider;
     templateSettings?: TemplateSettingsConfig;
     testEmail?: TestEmailProvider;
-    // (undocumented)
-    theme?: ThemeOverrides;
+    themeOverrides?: ThemeOverrides;
     translation?: TranslationProvider;
     uiLocale?: string;
     // (undocumented)
@@ -2050,8 +2049,10 @@ export interface TestEmailProvider extends TestEmailOptions {
     send(payload: TestEmailPayload): Promise<void>;
 }
 
-// @public (undocumented)
+// @public
 export interface ThemeOverrides {
+    // (undocumented)
+    baseSize?: string;
     // (undocumented)
     bg?: string;
     // (undocumented)
@@ -2063,31 +2064,57 @@ export interface ThemeOverrides {
     // (undocumented)
     border?: string;
     // (undocumented)
-    borderLight?: string;
+    borderSubtle?: string;
     // (undocumented)
     canvasBg?: string;
     // (undocumented)
     danger?: string;
     // (undocumented)
-    dangerLight?: string;
+    dangerSubtle?: string;
     // (undocumented)
     dark?: Omit<ThemeOverrides, "dark">;
+    // (undocumented)
+    fontFamily?: string;
+    // (undocumented)
+    onPrimary?: string;
+    // (undocumented)
+    overlay?: string;
+    // (undocumented)
+    panelTransition?: string;
     // (undocumented)
     primary?: string;
     // (undocumented)
     primaryHover?: string;
     // (undocumented)
-    primaryLight?: string;
+    primarySubtle?: string;
+    // (undocumented)
+    radius?: string;
+    // (undocumented)
+    radiusLg?: string;
+    // (undocumented)
+    radiusSm?: string;
+    // (undocumented)
+    ring?: string;
     // (undocumented)
     secondary?: string;
     // (undocumented)
     secondaryHover?: string;
     // (undocumented)
-    secondaryLight?: string;
+    secondarySubtle?: string;
+    // (undocumented)
+    shadow?: string;
+    // (undocumented)
+    shadowLg?: string;
+    // (undocumented)
+    shadowMd?: string;
+    // (undocumented)
+    shadowSm?: string;
+    // (undocumented)
+    shadowXl?: string;
     // (undocumented)
     success?: string;
     // (undocumented)
-    successLight?: string;
+    successSubtle?: string;
     // (undocumented)
     text?: string;
     // (undocumented)
@@ -2095,9 +2122,11 @@ export interface ThemeOverrides {
     // (undocumented)
     textMuted?: string;
     // (undocumented)
+    transition?: string;
+    // (undocumented)
     warning?: string;
     // (undocumented)
-    warningLight?: string;
+    warningSubtle?: string;
 }
 
 // @public (undocumented)

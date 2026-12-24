@@ -31,7 +31,7 @@ test.describe("Scene rail", () => {
     }
     const theming = rail.getByTestId("rail-scene-theming");
     await expect(theming).toHaveAttribute("aria-current", "page");
-    await expect(theming.locator("code")).toHaveText("theme");
+    await expect(theming.locator("code")).toHaveText("themeOverrides");
     await expect(
       rail.getByTestId("rail-scene-shadow-dom-off").locator("code"),
     ).toHaveText("shadowDom: false");
