@@ -111,7 +111,7 @@ Wenn Sie `editor.toMjml()` aufrufen, ohne dass der Renderer installiert ist, wir
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `@templatical/editor`          | Visueller Drag-and-Drop-Editor und `init()`-Einstiegspunkt                                                              | Ja                                                                                                           |
 | `@templatical/types`           | Gemeinsame TypeScript-Typen, Block-Factory-Funktionen, Type Guards                                                      | Nur für Headless-Nutzung außerhalb des Editors; Quality installiert seine eigene Types-Abhängigkeit |
-| `@templatical/core`            | Framework-agnostische Editor-Logik (State, History)                                                                     | Nur für Headless-Nutzung außerhalb des Editors. Erwartet `@vue/reactivity` (oder `vue`) als Peer; siehe [Headless-Core](#headless-core). |
+| `@templatical/core`            | Framework-agnostische Editor-Logik (State, History)                                                                     | Nur für Headless-Nutzung außerhalb des Editors. Erwartet `@vue/reactivity` als Peer; siehe [Headless-Core](#headless-core). |
 | `@templatical/renderer`        | Rendert Templates zu MJML                                                                                               | Optional – installieren, wo Sie `editor.toMjml()` (Browser) oder `renderToMjml()` (Node.js, Server) aufrufen |
 | `@templatical/quality`         | Template-Linter (Barrierefreiheit, Struktur, Links, Zustellbarkeit, Kompatibilität) für das Panel „Probleme“ des Editors und Headless- / CI-Checks                | Optionale Abhängigkeit des Editors, standardmäßig mitinstalliert                 |
 | `@templatical/media-library`   | Eigenständiges Medien-SDK (`init()`, `useMediaLibrary`, `MediaLibraryModal` in einer Vue-App). Die Durchsuchen-Oberfläche des Editors ist in `@templatical/editor` gebündelt. | Optional – nur für eigenständige Nutzung, nicht für `init({ media })` |
@@ -136,7 +136,7 @@ Der Editor bündelt Vue, TipTap, `@templatical/core` und `@templatical/types` in
 
 Installieren Sie `@templatical/core`, wenn Sie die Editor-Logik ohne den visuellen Editor wollen: eine eigene Oberfläche, eine CLI oder eine Headless-Pipeline.
 
-Core erwartet `@vue/reactivity` als erforderlichen Peer. `vue` enthält es, eine Vue-App kann also `vue` stattdessen installieren. npm 7+ und pnpm installieren einen erforderlichen Peer automatisch. Yarn 1 tut das nicht — fügen Sie `@vue/reactivity` (oder `vue`) selbst hinzu.
+Core erwartet `@vue/reactivity` (`^3.5.0`) als erforderlichen Peer. npm 7+ und pnpm installieren einen erforderlichen Peer automatisch. Yarn 1 tut das nicht — fügen Sie `@vue/reactivity` selbst hinzu. Auch eine Vue-App fügt es hinzu: Die eigene Kopie von Vue erfüllt den Peer von Core nicht.
 
 ::: code-group
 

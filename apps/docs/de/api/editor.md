@@ -425,7 +425,7 @@ const css = editor.getCustomBlockStylesheet("qrcode");
 
 ## Core-Composables
 
-Für fortgeschrittene Anwendungsfälle können Sie die Composables aus `@templatical/core` direkt verwenden. Installieren Sie es mit `@vue/reactivity` (oder `vue`) wie unter [Headless-Core](/de/getting-started/installation#headless-core) beschrieben. Editor-Nutzer haben Core bereits gebündelt und brauchen nichts extra.
+Für fortgeschrittene Anwendungsfälle können Sie die Composables aus `@templatical/core` direkt verwenden. Installieren Sie es mit `@vue/reactivity` wie unter [Headless-Core](/de/getting-started/installation#headless-core) beschrieben. Editor-Nutzer haben Core bereits gebündelt und brauchen nichts extra.
 
 ### `useEditor(options)`
 

@@ -1330,7 +1330,7 @@ const css = editor.getCustomBlockStylesheet("qrcode");
 
 ## Core Composables
 
-For advanced use cases, you can use the composables from `@templatical/core` directly. Install it with `@vue/reactivity` (or `vue`) as described in [Headless core](/getting-started/installation#headless-core). Editor users already have core bundled and need nothing extra.
+For advanced use cases, you can use the composables from `@templatical/core` directly. Install it with `@vue/reactivity` as described in [Headless core](/getting-started/installation#headless-core). Editor users already have core bundled and need nothing extra.
 
 ### `useEditor(options)`
 
@@ -9676,7 +9676,7 @@ If you call `editor.toMjml()` without the renderer installed, it throws a clear 
 | `@templatical/quality`         | Template linters (accessibility, structure, links, deliverability, compatibility) that drive the editor's Issues panel and a headless / CI check.                             | Optional dependency of the editor, installed by default                        |
 | `@templatical/media-library`   | Standalone media SDK (`init()`, `useMediaLibrary`, `MediaLibraryModal` in a Vue app). The editor's Browse UI is bundled into `@templatical/editor`. | Optional — only for standalone use, not for `init({ media })` |
 | `@templatical/types`           | Shared TypeScript types, block factory functions, type guards.                                                                           | Only if you build templates programmatically without the editor (e.g. server-side workflows)        |
-| `@templatical/core`            | Framework-agnostic editor logic (state, history) for headless setups.                                                                    | Only for headless / non-editor consumers. Needs `@vue/reactivity` (or `vue`) as a peer; see [Headless core](#headless-core). |
+| `@templatical/core`            | Framework-agnostic editor logic (state, history) for headless setups.                                                                    | Only for headless / non-editor consumers. Needs `@vue/reactivity` as a peer; see [Headless core](#headless-core). |
 | `@templatical/template-tools`  | CLI and library for validating, rendering, editing, importing, and live-previewing templates outside the editor.                        | Optional — run via `npx`, nothing to install; for CI checks, scripts, or generating templates without a mounted editor |
 | `@templatical/ai-kit`             | AI over your own backend: `createHttpAiProvider` for `init({ ai })`, plus a server kit and a test kit for your backend. MIT. | Optional — install where you use AI (client and server) |
 | `@templatical/import-beefree`  | Converts Beefree JSON templates to Templatical format.                                                                                   | Optional                                                                                            |
@@ -9698,7 +9698,7 @@ Skip this if you use `@templatical/editor` — core is already bundled, and edit
 
 Install `@templatical/core` when you want the editor logic without the visual editor: a custom UI, a CLI, or a headless pipeline.
 
-Core expects `@vue/reactivity` as a required peer. `vue` includes it, so a Vue app can install `vue` instead. npm 7+ and pnpm install a required peer automatically. Yarn 1 does not — add `@vue/reactivity` (or `vue`) yourself.
+Core expects `@vue/reactivity` (`^3.5.0`) as a required peer. npm 7+ and pnpm install a required peer automatically. Yarn 1 does not — add `@vue/reactivity` yourself. A Vue app adds it too: Vue's own copy doesn't satisfy core's peer.
 
 ::: code-group
 
