@@ -378,8 +378,8 @@ export interface BlockDefaults {
     video?: BlockDefaultsFor<VideoBlock>;
 }
 
-// @public (undocumented)
-type BlockDefaultsFor<T> = Partial<Omit<T, "id" | "type">>;
+// @public
+export type BlockDefaultsFor<T> = Partial<Omit<T, "id" | "type">>;
 
 // @public
 export interface BlockLocaleLayer {
@@ -653,10 +653,7 @@ export const COLUMN_LAYOUT_PERCENTS: Readonly<Record<ColumnLayout, readonly numb
 export type ColumnLayout = "1" | "2" | "3" | "4" | "2-1" | "1-2" | "3-1" | "1-3" | "1-2-1";
 
 // @public
-export function columnWidthsIssue(section: ColumnWidthsSection): "count" | "value" | null;
-
-// @public (undocumented)
-type ColumnWidthsSection = Pick<SectionBlock, "columns" | "columnWidths">;
+export function columnWidthsIssue(section: Pick<SectionBlock, "columns" | "columnWidths">): "count" | "value" | null;
 
 // @public
 interface Comment_2 {
@@ -1177,9 +1174,6 @@ export interface FontsConfig {
 }
 
 // @public (undocumented)
-type Format = "html" | "text";
-
-// @public (undocumented)
 export function generateId(): string;
 
 // @public
@@ -1364,9 +1358,6 @@ export function isVideo(block: Block): block is VideoBlock;
 // @public (undocumented)
 export function isWrapper(block: Block): block is WrapperBlock;
 
-// @public (undocumented)
-type Json = Record<string, unknown>;
-
 // @public
 export function layoutWrapsSlot(layout: TemplateContent): boolean;
 
@@ -1459,7 +1450,7 @@ export interface LogicTagsConfig {
 }
 
 // @public
-export function maskTags(text: string, syntax: SyntaxPreset, format: Format, options?: {
+export function maskTags(text: string, syntax: SyntaxPreset, format: "html" | "text", options?: {
     doNotTranslate?: readonly string[];
 }): {
     text: string;
@@ -2035,7 +2026,7 @@ export interface SectionBlock extends BaseBlock {
 }
 
 // @public
-export function sectionColumnPercents(section: ColumnWidthsSection): number[];
+export function sectionColumnPercents(section: Pick<SectionBlock, "columns" | "columnWidths">): number[];
 
 // @public
 export interface SectionHero {
@@ -2665,7 +2656,7 @@ export interface WrapperBlock extends BaseBlock {
 }
 
 // @public
-export function writePath(target: Json, path: string, value: unknown): boolean;
+export function writePath(target: Record<string, unknown>, path: string, value: unknown): boolean;
 
 // (No @packageDocumentation comment for this package)
 

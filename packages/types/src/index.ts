@@ -301,7 +301,11 @@ export {
 } from "./locale-strings";
 
 // Defaults
-export type { BlockDefaults, TemplateDefaults } from "./defaults";
+export type {
+  BlockDefaults,
+  BlockDefaultsFor,
+  TemplateDefaults,
+} from "./defaults";
 export {
   DEFAULT_BLOCK_DEFAULTS,
   DEFAULT_TEMPLATE_DEFAULTS,

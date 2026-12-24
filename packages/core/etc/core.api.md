@@ -124,7 +124,7 @@ export interface CollaborationRemoteResync {
 export type CollaborationTemplate = DeepReadonly<Pick<Template, "id" | "revision" | "content">>;
 
 // @public
-interface ConditionPreviewEditor {
+export interface ConditionPreviewEditor {
     // (undocumented)
     selectBlock: (blockId: string | null) => void;
     // (undocumented)
@@ -169,7 +169,7 @@ export interface EditorState {
 }
 
 // @public
-interface HistoryInterceptorEditor {
+export interface HistoryInterceptorEditor {
     // (undocumented)
     activeLocale?: Ref<string | null>;
     // (undocumented)

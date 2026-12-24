@@ -20,8 +20,6 @@ export const COLUMN_LAYOUT_PERCENTS: Readonly<
   "1-2-1": [25, 50, 25],
 };
 
-type ColumnWidthsSection = Pick<SectionBlock, "columns" | "columnWidths">;
-
 /** A preset row, or `[100]` when `layout` is not one of the keys. */
 function layoutPercents(layout: string): readonly number[] {
   if (Object.hasOwn(COLUMN_LAYOUT_PERCENTS, layout)) {
@@ -40,7 +38,7 @@ function isPositiveFinite(value: unknown): value is number {
  * when a value is also unusable. Every index is read, so a hole is `"value"`.
  */
 export function columnWidthsIssue(
-  section: ColumnWidthsSection,
+  section: Pick<SectionBlock, "columns" | "columnWidths">,
 ): "count" | "value" | null {
   const widths = section.columnWidths;
   if (widths === undefined) return null;
@@ -133,7 +131,9 @@ function scaleToHundred(values: readonly number[]): number[] {
  * 100. Anything else is the preset's row, or `[100]` when `columns` is not
  * a known layout.
  */
-export function sectionColumnPercents(section: ColumnWidthsSection): number[] {
+export function sectionColumnPercents(
+  section: Pick<SectionBlock, "columns" | "columnWidths">,
+): number[] {
   if (
     section.columnWidths !== undefined &&
     columnWidthsIssue(section) === null

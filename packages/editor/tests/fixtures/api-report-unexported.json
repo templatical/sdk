@@ -6,7 +6,7 @@
   "packages/ai-kit/etc/ai-kit.client.api.md": 0,
   "packages/ai-kit/etc/ai-kit.server.api.md": 2,
   "packages/ai-kit/etc/ai-kit.testing.api.md": 2,
-  "packages/core/etc/core.api.md": 2,
+  "packages/core/etc/core.api.md": 0,
   "packages/editor/etc/editor.api.md": 135,
   "packages/import-beefree/etc/import-beefree.api.md": 26,
   "packages/import-chamaileon/etc/import-chamaileon.api.md": 3,
@@ -22,6 +22,6 @@
   "packages/renderer/etc/renderer.api.md": 0,
   "packages/template-tools/etc/template-tools.api.md": 2,
   "packages/template-tools/etc/template-tools.live.api.md": 0,
-  "packages/types/etc/types.api.md": 4,
+  "packages/types/etc/types.api.md": 0,
   "packages/types/etc/types.internal.api.md": 9
 }
