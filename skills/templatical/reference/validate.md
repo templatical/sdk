@@ -13,7 +13,7 @@ existing file is a draft under `.templatical/drafts/` that replaces the working
 file only after it passes (see [working-files.md](working-files.md)).
 
 ```
-npx -y @templatical/template-tools@0.67.7 validate <file> --json
+npx -y @templatical/template-tools@0.67.8 validate <file> --json
 ```
 
 ## Reading the result
@@ -40,6 +40,6 @@ returns exit 1. Warnings and info are advisory. `localization.merge-tags-differ`
 `deliverability.*` issues are warning or info advice in this CLI and never
 cause exit 1.
 
-For compiled size, run `npx -y @templatical/template-tools@0.67.7 validate <file> --html --json`. Read `data.htmlBytes` and any `compat.gmail-clipping` warning. This flag needs the optional `mjml` peer; if it is missing, exit `3` with `error.code` `missing_dependency` and the install hint in `message`. `compat.*` issues are warning/info for template validation and never cause exit `1` by themselves. Each lint issue supplies `suggestion` and `reference`; use them when repairing the template.
+For compiled size, run `npx -y @templatical/template-tools@0.67.8 validate <file> --html --json`. Read `data.htmlBytes` and any `compat.gmail-clipping` warning. This flag needs the optional `mjml` peer; if it is missing, exit `3` with `error.code` `missing_dependency` and the install hint in `message`. `compat.*` issues are warning/info for template validation and never cause exit `1` by themselves. Each lint issue supplies `suggestion` and `reference`; use them when repairing the template.
 
 For language versions, follow [localize.md](localize.md). An unknown locale exits 1 as `invalid_input` (`unknown_locale` in `error.message` with `--json`, on stderr in human mode) with no `data`. Missing or empty `--locale` values exit 2 (`usage`). For custom `text` and `textarea` translations, pass `--definitions definitions.json`, a JSON array of `CustomBlockDefinition`, to `validate` and `render`. The same definitions reach structural validation, quality lint and `validate --html` rendering; invalid definitions exit 1 (`invalid_input`). The library route remains `validateTemplate(content, { definitions })` and `lintTemplate(content, { customBlocks: definitions, contentLocale: "de" })`, followed by rendering with `renderCustomBlock` and `getCustomBlockStylesheet`.

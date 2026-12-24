@@ -18,8 +18,24 @@
     "@templatical/template-tools",
     "@templatical/types"
   ],
-  "latest": "0.67.7",
+  "latest": "0.67.8",
   "versions": [
+    {
+      "version": "0.67.8",
+      "date": "2026-12-23",
+      "changes": [
+        {
+          "hash": "436ed59",
+          "level": "patch",
+          "title": "Links take the enclosing colour the cascade picks: a later `color: inherit` or `unset` takes the parent colour and an empty `color:` is ignored. A title whose paragraph font can't be copied onto the heading keeps its paragraph, so the font is no longer lost. The MJML importer reads colours back the same way, and a menu link's unreadable later colour no longer replaces a valid one.",
+          "body": "",
+          "packages": [
+            "@templatical/import-mjml",
+            "@templatical/renderer"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.67.7",
       "date": "2026-12-22",

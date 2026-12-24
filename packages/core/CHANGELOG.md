@@ -1,5 +1,11 @@
 # @templatical/core
 
+## 0.67.8
+
+### Patch Changes
+
+- @templatical/types@0.67.8
+
 ## 0.67.7
 
 ### Patch Changes

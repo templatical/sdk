@@ -337,18 +337,41 @@ function withoutImportant(value: string): string {
   return trimmed.trim();
 }
 
-/** The last non-inherited `color` in a style, parsed, or "". */
-function inlineColor(style: string): string {
+/** What `inlineColor` reads for `inherit`, `unset` or `currentColor`. */
+const INHERITED_COLOR = "inherit";
+
+/** An enclosing colour the scan can't read, which no anchor colour matches. */
+const UNKNOWN_COLOR = "unknown";
+
+/**
+ * The `color` declarations of a style as the renderer reads them, where the
+ * last non-empty one, `winner`, wins. `color` is the last readable one,
+ * parsed, or `INHERITED_COLOR` for `inherit`, `unset` or `currentColor`; `""`
+ * when none is readable. `unreadable` is true when `winner` is a value
+ * `parseColor` can't read, valid (`hsl()`) or not, so the colour CSS shows is
+ * unknown.
+ */
+function inlineColor(style: string | undefined): {
+  color: string;
+  winner: string;
+  unreadable: boolean;
+} {
   let color = "";
-  for (const part of splitStyleParts(style)) {
+  let winner = "";
+  let unreadable = false;
+  for (const part of splitStyleParts(style ?? "")) {
     const decl = declOf(part);
     if (!decl || decl.name !== "color") continue;
     const value = withoutImportant(decl.value);
-    if (/^(?:inherit|unset)$/i.test(value)) continue;
-    const parsed = parseColor(value);
+    if (!value) continue;
+    const parsed = /^(?:inherit|unset|currentcolor)$/i.test(value)
+      ? INHERITED_COLOR
+      : parseColor(value);
+    winner = value;
+    unreadable = !parsed;
     if (parsed) color = parsed;
   }
-  return color;
+  return { color, winner, unreadable };
 }
 
 /**
@@ -468,9 +491,10 @@ export function stripInheritedAnchorStyles(
     const parentColor =
       stack.length > 0 ? stack[stack.length - 1].color : fallbackColor;
     if (name === "a" && span) {
+      const derived = link.color || parentColor;
       const next = inheritedAnchorStyle(
         style,
-        link.color || parentColor,
+        derived === UNKNOWN_COLOR ? "" : derived,
         decoration,
       );
       if (next !== null) {
@@ -487,37 +511,37 @@ export function stripInheritedAnchorStyles(
       const indexes = openings.get(name) ?? [];
       indexes.push(stack.length);
       openings.set(name, indexes);
+      // A style colour beats a font colour; `inherit` takes the parent's. An
+      // unreadable or translucent winner leaves the colour unknown, so no
+      // anchor below it is stripped: a translucent parent blends with
+      // whatever sits behind it, which the scan can't see.
+      const own = inlineColor(style);
+      const ownColor =
+        own.unreadable || colorOpacity(own.winner) < 1
+          ? UNKNOWN_COLOR
+          : own.color;
+      const fontSpan =
+        name === "font" && !ownColor ? styleSpan(tag, "color") : null;
+      const fontValue = fontSpan
+        ? tag.slice(fontSpan.valueStart, fontSpan.valueEnd).trim()
+        : "";
+      // The same holds for a font colour the scan can't read exactly.
       const fontColor =
-        name === "font" &&
-        ![...styleDeclarations(style)].some(
-          (match) => match[1].toLowerCase() === "color",
-        )
-          ? styleSpan(tag, "color")
-          : null;
-      const ownColor = inlineColor(style);
+        fontValue && (!parseColor(fontValue) || colorOpacity(fontValue) < 1)
+          ? UNKNOWN_COLOR
+          : parseColor(fontValue);
       stack.push({
         name,
         color:
-          ownColor ||
-          (fontColor
-            ? parseColor(tag.slice(fontColor.valueStart, fontColor.valueEnd))
-            : "") ||
-          parentColor,
+          ownColor === INHERITED_COLOR
+            ? parentColor
+            : ownColor || fontColor || parentColor,
       });
     }
     open = html.indexOf("<", end + 1);
   }
   if (copied === 0) return html;
   return output + html.slice(copied);
-}
-
-/** The last `color` declaration in a style attribute. */
-function declaredColor(style: string | undefined): string {
-  let value = "";
-  for (const [, name, raw] of styleDeclarations(style)) {
-    if (name.toLowerCase() === "color") value = raw.trim();
-  }
-  return value;
 }
 
 /** A uniform inline size also sets the heading size in the renderer. */
@@ -1051,13 +1075,19 @@ function convertMenu(
   // colour, else this menu's colour, else the document text colour.
   const color = parseColor(ownAttr(attrs, "color", "mj-text", cascade));
   const derivedItemColor = doc.color || color || doc.textColor;
+  let unreadableColor = false;
 
   const items: MenuItemData[] = $inner("body")
     .children("a")
     .toArray()
     .map((el) => {
       const $a = $inner(el);
-      const itemColor = parseColor(declaredColor($a.attr("style")));
+      // An unreadable later colour can't be stored; the last readable stands
+      // and the conversion is reported as approximated.
+      const declared = inlineColor($a.attr("style"));
+      if (declared.unreadable) unreadableColor = true;
+      const itemColor =
+        declared.color === INHERITED_COLOR ? "" : declared.color;
       const ownItemColor =
         itemColor && itemColor !== derivedItemColor ? itemColor : "";
       return {
@@ -1107,7 +1137,14 @@ function convertMenu(
     entry: {
       sourceType: "mj-text",
       blockType: "menu",
-      status: "converted",
+      // v1's colour contract stores partial alpha as rgba(), so a translucent
+      // item colour is kept exactly; only an unreadable one is approximated.
+      ...(unreadableColor
+        ? {
+            status: "approximated" as const,
+            note: "A menu link colour could not be read; the last readable colour was kept.",
+          }
+        : { status: "converted" as const }),
     },
   };
 }
