@@ -10,6 +10,7 @@ import { AiChatAttachment } from '@templatical/types';
 import { AiChatMessage } from '@templatical/types';
 import { AiChatRequest } from '@templatical/types';
 import { AiConversationProvider } from '@templatical/types';
+import { AiErrorCode } from '@templatical/types';
 import { AiFeatureName } from '@templatical/types';
 import { AiFixFinding } from '@templatical/types';
 import { AiFixRequest } from '@templatical/types';
@@ -37,15 +38,7 @@ import { TemplateContent } from '@templatical/types';
 import { ThrottledError } from '@templatical/types';
 
 // @public
-export const AI_ERROR_MESSAGES: {
-    readonly feature_unavailable: "This AI feature isn't available.";
-    readonly limit_reached: "You've used up your AI allowance for now.";
-    readonly rate_limited: "Too many AI requests. Try again in a moment.";
-    readonly ai_turn_running: "An AI request is already running on this template.";
-    readonly content_too_large: "This template is too large for AI.";
-    readonly ai_output_invalid: "The AI couldn't produce a valid result. Try again.";
-    readonly ai_provider_error: "AI is unavailable right now. Try again later.";
-};
+export const AI_ERROR_MESSAGES: Readonly<Record<AiErrorCode, string>>;
 
 // @public
 export const AI_ERROR_STATUS: {
@@ -147,15 +140,13 @@ export type AiDoneEvent = {
     alt: string;
 };
 
-// @public (undocumented)
-export type AiErrorCode = keyof typeof AI_ERROR_STATUS;
+export { AiErrorCode }
 
 // @public
 export interface AiErrorEvent {
     // (undocumented)
     [detail: string]: unknown;
-    // (undocumented)
-    code: AiErrorCode;
+    code: AiWireErrorCode | (string & {});
     // (undocumented)
     message: string;
     // (undocumented)
@@ -306,6 +297,9 @@ export interface AiTextEvent {
 export { AiTurnHandlers }
 
 export { AiTurnResult }
+
+// @public
+export type AiWireErrorCode = keyof typeof AI_ERROR_STATUS;
 
 // @public (undocumented)
 export type AiWireEvent = AiTextEvent | AiOperationsEvent | AiAppliedEvent | AiDoneEvent | AiErrorEvent;

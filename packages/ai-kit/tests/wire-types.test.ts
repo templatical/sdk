@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { resolve } from "node:path";
 import ts from "typescript";
 
-it("requires kind on done events and derives AiErrorCode from the status list", () => {
+it("requires kind on done events and derives AiWireErrorCode from the status list", () => {
   const program = ts.createProgram([resolve(import.meta.dirname, "done-contract.fixture.ts")], {
     noEmit: true,
     strict: true,

@@ -1,4 +1,5 @@
 import type {
+  AiErrorCode,
   AiAltTextRequest,
   AiChatMessage,
   AiChatAttachment,
@@ -161,7 +162,8 @@ export type AiDoneEvent =
 /** The last event of a failed stream; other fields are the error's details. */
 export interface AiErrorEvent {
   type: "error";
-  code: AiErrorCode;
+  /** One of {@link AiWireErrorCode}, or a backend's own code, passed through unchanged. */
+  code: AiWireErrorCode | (string & {});
   message: string;
   [detail: string]: unknown;
 }
@@ -231,8 +233,8 @@ export interface AiReplayResponse {
 
 /**
  * The HTTP status each code answers with before a stream starts.
- * One object, so the code list exists once: `AiErrorCode` is its keys.
- * The value type is a subtype of `Readonly<Record<AiErrorCode, number>>`.
+ * One object, so the code list exists once: `AiWireErrorCode` is its keys.
+ * The value type is a subtype of `Readonly<Record<AiWireErrorCode, number>>`.
  */
 export const AI_ERROR_STATUS = {
   feature_unavailable: 403,
@@ -253,14 +255,15 @@ export const AI_ERROR_STATUS = {
   invalid_operation: 422,
 } as const;
 
-export type AiErrorCode = keyof typeof AI_ERROR_STATUS;
+/** A code the AI wire answers with, each with its HTTP status in {@link AI_ERROR_STATUS}. */
+export type AiWireErrorCode = keyof typeof AI_ERROR_STATUS;
 
 /**
- * Default messages for the user-presentable AI codes. Collaboration and
- * translation statuses keep the message from the throw site, so this map is
- * not keyed on every {@link AiErrorCode}.
+ * Default messages for the codes an AI provider rejects with
+ * (`@templatical/types`' `AiErrorCode`). Collaboration and translation
+ * statuses keep the message from the throw site.
  */
-export const AI_ERROR_MESSAGES = {
+export const AI_ERROR_MESSAGES: Readonly<Record<AiErrorCode, string>> = {
   feature_unavailable: "This AI feature isn't available.",
   limit_reached: "You've used up your AI allowance for now.",
   rate_limited: "Too many AI requests. Try again in a moment.",
@@ -268,7 +271,7 @@ export const AI_ERROR_MESSAGES = {
   content_too_large: "This template is too large for AI.",
   ai_output_invalid: "The AI couldn't produce a valid result. Try again.",
   ai_provider_error: "AI is unavailable right now. Try again later.",
-} as const satisfies Readonly<Partial<Record<AiErrorCode, string>>>;
+};
 
 /** The wire's request limits (S7 Y3), shared by the client and the kit. */
 export const AI_LIMITS = {

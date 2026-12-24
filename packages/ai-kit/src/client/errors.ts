@@ -7,7 +7,7 @@ import {
 import {
   AI_ERROR_MESSAGES,
   AI_ERROR_STATUS,
-  type AiErrorCode,
+  type AiWireErrorCode,
   type AiErrorEvent,
 } from "../wire";
 
@@ -27,7 +27,7 @@ const CONFLICT_CODES: ReadonlySet<string> = new Set([
 
 const DEFAULT_RETRY_AFTER_MS = 1000;
 
-function isAiErrorCode(code: string): code is AiErrorCode {
+function isAiWireErrorCode(code: string): code is AiWireErrorCode {
   return Object.hasOwn(AI_ERROR_STATUS, code);
 }
 
@@ -110,7 +110,7 @@ export async function errorFromResponse(response: Response): Promise<SdkError> {
 /** A stream's `error` event, with the status its code has before a stream (S7 D2). */
 export function errorFromEvent(event: AiErrorEvent): SdkError {
   return build(
-    isAiErrorCode(event.code) ? AI_ERROR_STATUS[event.code] : undefined,
+    isAiWireErrorCode(event.code) ? AI_ERROR_STATUS[event.code] : undefined,
     event,
     DEFAULT_RETRY_AFTER_MS,
   );

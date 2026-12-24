@@ -62,15 +62,11 @@ type AiDoneEvent = {
     alt: string;
 };
 
-// @public (undocumented)
-export type AiErrorCode = keyof typeof AI_ERROR_STATUS;
-
 // @public
 interface AiErrorEvent {
     // (undocumented)
     [detail: string]: unknown;
-    // (undocumented)
-    code: AiErrorCode;
+    code: AiWireErrorCode | (string & {});
     // (undocumented)
     message: string;
     // (undocumented)
@@ -248,6 +244,9 @@ export interface AiUsage {
     // (undocumented)
     outputTokens: number;
 }
+
+// @public
+export type AiWireErrorCode = keyof typeof AI_ERROR_STATUS;
 
 // @public (undocumented)
 type AiWireEvent = AiTextEvent | AiOperationsEvent | AiAppliedEvent | AiDoneEvent | AiErrorEvent;

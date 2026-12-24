@@ -1,4 +1,4 @@
-import type { AiDoneEvent, AiErrorCode } from "../src/wire";
+import type { AiDoneEvent, AiWireErrorCode } from "../src/wire";
 import { AI_ERROR_STATUS } from "../src/wire";
 
 const turn: AiDoneEvent = { type: "done", kind: "turn", messageId: null };
@@ -21,7 +21,7 @@ type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
     ? true
     : false;
-const errorCodes: Equal<AiErrorCode, keyof typeof AI_ERROR_STATUS> = true;
+const errorCodes: Equal<AiWireErrorCode, keyof typeof AI_ERROR_STATUS> = true;
 
 void [
   turn,
