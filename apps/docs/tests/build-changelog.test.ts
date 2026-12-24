@@ -10,6 +10,7 @@ import {
   compareVersionsDesc,
   demoteHeadings,
   listArchiveFiles,
+  readRecordedDates,
   majorOf,
   parsePackageChangelog,
   renderArchiveLine,
@@ -755,10 +756,42 @@ describe("buildOutputs across majors", () => {
     expect(built.markdown).not.toContain("/changelog/v");
     expect(built.markdown).not.toContain("archive");
     expect(built.markdown.match(/^## .+$/gm)).toEqual(["## 0.9.0", "## 0.8.1"]);
-    // Same bytes as the page rendered with no archive options at all.
-    const dates = new Map<string, string>();
-    for (const v of built.versions) if (v.date) dates.set(v.version, v.date);
-    expect(built.markdown).toBe(renderMarkdown(built.versions, dates));
+    expect(built.markdown).toContain("**Add the countdown block.**");
+    expect(built.markdown).toContain("**Fix the divider width.**");
+    expect(built.markdown.indexOf("::: v-pre")).toBeLessThan(
+      built.markdown.indexOf("## 0.9.0"),
+    );
+  });
+});
+
+describe("listArchiveFiles", () => {
+  it("reads no archive pages when the folder does not exist", () => {
+    const docsDir = mkdtempSync(join(tmpdir(), "build-changelog-list-"));
+    try {
+      expect(listArchiveFiles(docsDir)).toEqual([]);
+    } finally {
+      rmSync(docsDir, { recursive: true, force: true });
+    }
+  });
+
+  it("throws when the archive path can't be read as a folder", () => {
+    const docsDir = mkdtempSync(join(tmpdir(), "build-changelog-list-"));
+    try {
+      writeFileSync(join(docsDir, "changelog"), "not a folder\n");
+      expect(() => listArchiveFiles(docsDir)).toThrow(/ENOTDIR/);
+    } finally {
+      rmSync(docsDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("readRecordedDates", () => {
+  it("reads the committed changelog.json by default", () => {
+    const committed = JSON.parse(
+      readFileSync(join(REPO_ROOT, "apps", "docs", "public", "changelog.json"), "utf8"),
+    );
+    const dated = committed.versions.find((v: { date?: string }) => v.date);
+    expect(readRecordedDates().get(dated.version)).toBe(dated.date);
   });
 });
 

@@ -269,7 +269,9 @@ export function readTagDates(repoRoot = REPO_ROOT) {
 }
 
 /** Reads the dates already recorded in a previously committed changelog.json. */
-export function readRecordedDates(jsonPath = JSON_OUT) {
+export function readRecordedDates(
+  jsonPath = join(DOCS_DIR, "public", "changelog.json"),
+) {
   const dates = new Map();
   try {
     const prev = JSON.parse(readFileSync(jsonPath, "utf8"));
@@ -488,8 +490,8 @@ export function renderArchiveLine(currentMajor, archiveMajors) {
  * Renders the full docs page.
  *
  * `versions` is what the page lists; `archiveMajors` names the earlier majors
- * that have their own archive page. With no archives the page is the same,
- * byte for byte, as before archives existed.
+ * that have their own archive page. With no archives the page is byte for
+ * byte what this renders without archive options.
  *
  * @param {Array<{version: string}>} versions
  * @param {Map<string, string>} dates
@@ -631,8 +633,9 @@ export function buildOutputs({ repoRoot = REPO_ROOT, today } = {}) {
 export function listArchiveFiles(docsDir = DOCS_DIR) {
   try {
     return readdirSync(join(docsDir, ARCHIVE_DIR)).filter((name) => ARCHIVE_FILE.test(name)).sort();
-  } catch {
-    return [];
+  } catch (error) {
+    if (error?.code === "ENOENT") return [];
+    throw error;
   }
 }
 
