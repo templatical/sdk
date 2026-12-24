@@ -477,15 +477,22 @@ export function useCommentListener(options: UseCommentListenerOptions): void {
   // one is ignored: a subscribe that changes the template re-enters before its
   // own handle is returned.
   let generation = 0;
+  // The id and generation of the last connect(), so a change that keeps the id
+  // (a rename replaces the template object) leaves a live subscription alone.
+  let connectedId: string | null = null;
+  let connectedGeneration = -1;
 
   function stop(): void {
     generation++;
-    unsubscribe?.();
+    const previous = unsubscribe;
     unsubscribe = null;
+    if (previous) notifyHandler(onError ?? reportSubscribeError, previous);
   }
 
   function connect(templateId: string | null): void {
     stop();
+    connectedId = templateId;
+    connectedGeneration = generation;
     if (!templateId) return;
     const mine = generation;
     let handle: (() => void) | null = null;
@@ -519,8 +526,14 @@ export function useCommentListener(options: UseCommentListenerOptions): void {
   // content.
   watch(() => getTemplateId(), connect, {
     immediate: true,
-    scheduler: (job, isFirstRun) => {
-      if (isFirstRun) {
+    // Only later changes reach the scheduler: `immediate` runs the first
+    // subscription inline.
+    scheduler: (job) => {
+      if (
+        getTemplateId() === connectedId &&
+        generation === connectedGeneration
+      ) {
+        // Same id and nothing pending: the watcher skips its callback.
         job();
         return;
       }
