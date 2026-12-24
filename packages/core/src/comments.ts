@@ -444,7 +444,10 @@ export interface UseCommentListenerOptions {
   comments: UseCommentsReturn;
   provider: CommentsProvider;
   getTemplateId: () => string | null;
-  /** Receives an error a provider's `subscribe` throws. */
+  /**
+   * Receives an error a provider's `subscribe` throws. Without it the error is
+   * logged with `console.error`.
+   */
   onError?: (error: Error) => void;
 }
 
@@ -460,6 +463,10 @@ export interface UseCommentListenerOptions {
  * so a session that loads a second template does not keep receiving the first
  * one's comments.
  */
+function reportSubscribeError(error: Error): void {
+  console.error("[Templatical] Comments subscribe failed:", error);
+}
+
 export function useCommentListener(options: UseCommentListenerOptions): void {
   const { comments, provider, getTemplateId, onError } = options;
   const { subscribe } = provider;
@@ -482,7 +489,7 @@ export function useCommentListener(options: UseCommentListenerOptions): void {
     if (!templateId) return;
     const mine = generation;
     let handle: (() => void) | null = null;
-    notifyHandler(onError, () => {
+    notifyHandler(onError ?? reportSubscribeError, () => {
       handle = subscribe!(templateId, (change: CommentChange) => {
         if (mine !== generation) return;
         switch (change.type) {
@@ -513,8 +520,14 @@ export function useCommentListener(options: UseCommentListenerOptions): void {
   watch(() => getTemplateId(), connect, {
     immediate: true,
     scheduler: (job, isFirstRun) => {
-      if (isFirstRun) job();
-      else queueMicrotask(() => job());
+      if (isFirstRun) {
+        job();
+        return;
+      }
+      // The open subscription stops counting now; its events until the
+      // microtask runs belong to the template that was replaced.
+      generation++;
+      queueMicrotask(() => job());
     },
   });
 

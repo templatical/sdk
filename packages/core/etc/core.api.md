@@ -342,7 +342,7 @@ export interface UseCollaborationReturn {
     undo: () => void;
 }
 
-// @public
+// @public (undocumented)
 export function useCommentListener(options: UseCommentListenerOptions): void;
 
 // @public (undocumented)

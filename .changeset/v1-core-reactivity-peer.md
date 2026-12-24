@@ -1,5 +1,6 @@
 ---
 "@templatical/core": major
+"@templatical/editor": patch
 ---
 
 Breaking changes:
@@ -9,4 +10,4 @@ Breaking changes:
 Fixes:
 
 - `@templatical/core` no longer imports `vue` at runtime or in its type declarations. `useComments`, `useSavedBlocks` and `useVersionHistory` imported `vue`, which core never declared, so a headless install without `vue` failed when the module loaded.
-- `useCommentListener` re-subscribes after a template change in a microtask, so a `subscribe` that throws or changes the template can't interrupt `load()`. A new optional `onError` option receives an error `subscribe` throws; the editor passes its own `onError`.
+- `useCommentListener` re-subscribes after a template change in a microtask, so a `subscribe` that throws or changes the template can't interrupt `load()`. A new optional `onError` option receives an error `subscribe` throws (without it the error is logged), and events from a replaced subscription are ignored. The editor passes its own `onError` to it.

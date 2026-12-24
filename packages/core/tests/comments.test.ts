@@ -862,6 +862,76 @@ describe("useCommentListener", () => {
     expect(subscribe.mock.calls.map((call) => call[0])).toEqual(["tpl-1"]);
   });
 
+  it("ignores an event from the old template once the id changed, before re-subscribing", async () => {
+    const emits = new Map<string, (c: CommentChange) => void>();
+    const templateId = ref<string | null>("tpl-1");
+    const { comments } = listen((id, onChange) => {
+      emits.set(id, onChange);
+      return () => {};
+    }, templateId);
+
+    templateId.value = "tpl-2";
+    emits.get("tpl-1")!({ type: "created", comment: comment("stale") });
+    expect(comments.comments.value).toEqual([]);
+
+    await nextTick();
+    emits.get("tpl-2")!({ type: "created", comment: comment("fresh") });
+    expect(comments.comments.value.map((c) => c.id)).toEqual(["fresh"]);
+  });
+
+  it("unsubscribes once when the scope is disposed inside the first subscribe", () => {
+    const unsubscribe = vi.fn();
+    let scope: ReturnType<typeof effectScope> | null = null;
+    const result = listen(() => {
+      scope?.stop();
+      return unsubscribe;
+    }, ref<string | null>(null));
+    scope = result.scope;
+
+    result.templateId.value = "tpl-1";
+    return nextTick().then(() => {
+      expect(unsubscribe).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("unsubscribes once when the scope is disposed inside a re-subscribe", async () => {
+    const unsubscribe = vi.fn();
+    const templateId = ref<string | null>("tpl-1");
+    let scope: ReturnType<typeof effectScope> | null = null;
+    const result = listen((id) => {
+      if (id === "tpl-2") {
+        scope?.stop();
+        return unsubscribe;
+      }
+      return () => {};
+    }, templateId);
+    scope = result.scope;
+
+    templateId.value = "tpl-2";
+    await nextTick();
+
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs a subscribe error when no onError is given", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const templateId = ref<string | null>("tpl-1");
+    listen((id) => {
+      if (id === "tpl-2") throw new Error("transport down");
+      return () => {};
+    }, templateId);
+
+    templateId.value = "tpl-2";
+    await nextTick();
+
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0][0]).toBe(
+      "[Templatical] Comments subscribe failed:",
+    );
+    expect((error.mock.calls[0][1] as Error).message).toBe("transport down");
+    error.mockRestore();
+  });
+
   it("unsubscribes when the scope is disposed", () => {
     const unsubscribe = vi.fn();
     const { scope } = listen(() => unsubscribe);
