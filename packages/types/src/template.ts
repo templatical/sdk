@@ -53,7 +53,7 @@ export interface TemplateSettings {
   /**
    * Writing direction of the delivered email: the canvas `dir` and the
    * rendered `<mjml dir>`. Independent of the editor chrome
-   * (`init({ locale })`). Optional: when unset, `resolveContentDirection`
+   * (`init({ uiLocale })`). Optional: when unset, `resolveContentDirection`
    * falls through to the content language (`ar` / `he` / `fa` / … → `"rtl"`,
    * otherwise `"ltr"`). An explicit `"ltr"` on an Arabic template is a
    * stated decision, not a missing value.

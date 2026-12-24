@@ -3,7 +3,7 @@
  *
  * `toLocaleString()` and `toLocaleDateString(undefined, …)` format in the
  * *runtime's* locale, which is the browser's or the OS's — not the one the
- * consumer passed to `init({ locale })`. So a German editor opened in an
+ * consumer passed to `init({ uiLocale })`. So a German editor opened in an
  * English browser rendered "Mar 4, 2026" beside fully German chrome, and an
  * English editor in a German browser did the mirror image. The editor's own
  * locale is the only one that agrees with the surrounding labels.
