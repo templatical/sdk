@@ -28,7 +28,53 @@ const unexportedBaselines = JSON.parse(
   ),
 ) as Record<string, number>;
 const unexportedDeclaration =
-  /^(?:declare )?(?:type|interface|class|function|const|enum|namespace) /;
+  /^(?:declare )?(?:type|interface|class|function|const|enum|namespace) ([A-Za-z0-9_$]+)/;
+const exportedDeclaration =
+  /^export (?:declare )?(?:abstract )?(?:type|interface|class|function|const|enum|namespace) ([A-Za-z0-9_$]+)/;
+const exportList = /^export \{ ([A-Za-z0-9_$]+)(?: as ([A-Za-z0-9_$]+))? \}/;
+
+// api-extractor renames a declaration that collides with a global
+// (`Comment` → `Comment_2`); the suffix is not part of the public name.
+const publicName = (name: string) => name.replace(/_\d+$/, "");
+
+/** Names a report exports, under the name consumers import. */
+function exportedNames(report: string): Set<string> {
+  const names = new Set<string>();
+  for (const line of report.split("\n")) {
+    const declared = exportedDeclaration.exec(line);
+    if (declared) names.add(declared[1]);
+    const listed = exportList.exec(line);
+    if (listed) names.add(listed[2] ?? listed[1]);
+  }
+  return names;
+}
+
+/**
+ * Top-level declarations a report holds without exporting them: types a
+ * public signature uses that consumers can't import by name. A declaration
+ * exported through an `export { X as Y }` list is exported, and so is one a
+ * sibling entry of the same package exports under the same name, since a
+ * consumer can import it from there.
+ */
+function unexportedNames(
+  report: string,
+  siblingExports: ReadonlySet<string> = new Set(),
+): string[] {
+  const listed = new Set<string>();
+  for (const line of report.split("\n")) {
+    const match = exportList.exec(line);
+    if (match) listed.add(match[1]);
+  }
+  return report
+    .split("\n")
+    .map((line) => unexportedDeclaration.exec(line)?.[1])
+    .filter(
+      (name): name is string =>
+        name !== undefined &&
+        !listed.has(name) &&
+        !siblingExports.has(publicName(name)),
+    );
+}
 
 interface Manifest {
   name: string;
@@ -59,6 +105,45 @@ describe("reportName", () => {
     expect(reportName("@templatical/template-tools", "./live")).toBe(
       "template-tools.live",
     );
+  });
+});
+
+describe("unexportedNames", () => {
+  it("does not count a declaration exported under an alias", () => {
+    const report = [
+      "interface Comment_2 {",
+      "    body: string;",
+      "}",
+      "export { Comment_2 as Comment }",
+      "interface Hidden {",
+      "    id: string;",
+      "}",
+      "export interface Shown {",
+      "    hidden: Hidden;",
+      "}",
+    ].join("\n");
+    expect(unexportedNames(report)).toEqual(["Hidden"]);
+    expect([...exportedNames(report)].sort()).toEqual(["Comment", "Shown"]);
+  });
+
+  it("does not count a declaration a sibling entry exports", () => {
+    const report = [
+      "interface AiModelAdapter {",
+      "    id: string;",
+      "}",
+      "interface Comment_2 {",
+      "    body: string;",
+      "}",
+      "type StreamParams = string;",
+    ].join("\n");
+    expect(unexportedNames(report)).toEqual([
+      "AiModelAdapter",
+      "Comment_2",
+      "StreamParams",
+    ]);
+    expect(
+      unexportedNames(report, new Set(["AiModelAdapter", "Comment"])),
+    ).toEqual(["StreamParams"]);
   });
 });
 
@@ -133,10 +218,24 @@ describe("the committed reports match the packages' exports", () => {
     expect(Object.keys(unexportedBaselines).sort()).toEqual(
       reportPaths.slice().sort(),
     );
+    const reports = new Map(
+      entries.map((entry, i) => [
+        reportPaths[i],
+        {
+          packageName: entry.packageName,
+          text: readFileSync(join(repoRoot, reportPaths[i]), "utf8"),
+        },
+      ]),
+    );
     for (const reportPath of reportPaths) {
-      const declarations = readFileSync(join(repoRoot, reportPath), "utf8")
-        .split("\n")
-        .filter((line) => unexportedDeclaration.test(line));
+      const { packageName, text } = reports.get(reportPath)!;
+      const siblingExports = new Set<string>();
+      for (const [otherPath, other] of reports) {
+        if (otherPath === reportPath || other.packageName !== packageName)
+          continue;
+        for (const name of exportedNames(other.text)) siblingExports.add(name);
+      }
+      const declarations = unexportedNames(text, siblingExports);
       const baseline = unexportedBaselines[reportPath];
       expect(
         declarations.length,
