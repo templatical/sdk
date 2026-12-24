@@ -16,7 +16,15 @@ describe("live-mode locale", () => {
   it("passes a locale to init()", () => {
     const call = /init\(\{([\s\S]*?)\n\s*\}\);/.exec(html)?.[1];
     expect(call).toBeDefined();
-    expect(call).toContain("locale: readLocale()");
+    expect(call).toContain("uiLocale: readLocale()");
+    expect(call).toContain("    locale: readLocale()");
+  });
+
+  it("switches the UI theme with setUiTheme, falling back to a 0.x setTheme", () => {
+    expect(html).toContain("editor.setUiTheme(stored)");
+    expect(html.indexOf("editor.setUiTheme(stored)")).toBeLessThan(
+      html.indexOf("editor.setTheme(stored)"),
+    );
   });
 
   // Nothing stored: the browser that opens the harness belongs to the person
