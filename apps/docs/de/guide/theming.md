@@ -290,7 +290,7 @@ CSS-Variablen auf dem Container sind einfacher, wenn:
 - Sie in einem Framework arbeiten, das nicht natürlich ein einzelnes gestyltes Container-Element bereitstellt.
 - Sie eine einzige typisierte API-Oberfläche möchten und Variablennamen nicht von Hand schreiben wollen.
 
-Beide Oberflächen lassen sich kombinieren: Container-Variablen liefern den Standard, `ThemeOverrides` flickt spezifische Tokens darüber. Die `themeOverrides`-Option des Editors gewinnt immer, weil sie als Inline-Stil angewendet wird.
+Beide Oberflächen lassen sich kombinieren: Container-Variablen liefern den Standard, `ThemeOverrides` flickt spezifische Tokens darüber. Die `themeOverrides`-Option des Editors gewinnt, weil sie als Inline-Stil angewendet wird. Im Dunkelmodus nimmt ein Farb-Token nur seinen Wert aus `themeOverrides.dark`; setzt `dark` ihn nicht, gilt weiter die `--tpl-user-dark-*`-Variable des Containers. `baseSize`, `fontFamily`, `radius`, `radiusSm`, `radiusLg`, `transition` und `panelTransition` haben keine Dunkel-Variante: Ihr Basiswert gilt in beiden Modi, ein `dark`-Wert ersetzt ihn im Dunkelmodus.
 
 ## Eigene UI an das Editor-Theme anpassen
 

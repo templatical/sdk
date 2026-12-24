@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { THEME_OVERRIDE_TOKENS } from "@templatical/types/internal";
+import {
+  THEME_MODE_INDEPENDENT_TOKENS,
+  THEME_OVERRIDE_TOKENS,
+} from "@templatical/types/internal";
 
 /**
  * One table drives `ThemeOverrides` and the editor's inline styles. It has to
@@ -17,7 +20,10 @@ describe("THEME_OVERRIDE_TOKENS matches the editor token surface", () => {
     ),
   ) as string[];
   const light = surface
-    .filter((name) => name.startsWith("--tpl-user-") && !name.startsWith("--tpl-user-dark-"))
+    .filter(
+      (name) =>
+        name.startsWith("--tpl-user-") && !name.startsWith("--tpl-user-dark-"),
+    )
     .map((name) => name.slice("--tpl-user-".length))
     .sort();
   const dark = surface
@@ -36,6 +42,12 @@ describe("THEME_OVERRIDE_TOKENS matches the editor token surface", () => {
     expect(dark).toContain("on-primary");
     const missing = dark.filter((name) => !tokens.includes(name));
     expect(missing).toEqual([]);
+  });
+
+  it("marks exactly the tokens with no dark hook as mode-independent", () => {
+    const independent = tokens.filter((name) => !dark.includes(name)).sort();
+    expect([...THEME_MODE_INDEPENDENT_TOKENS].sort()).toEqual(independent);
+    expect(independent).toContain("radius");
   });
 
   it("maps primarySubtle to the primary-subtle token", () => {

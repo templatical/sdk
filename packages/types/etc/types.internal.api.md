@@ -852,6 +852,9 @@ interface TemplateSettings {
 }
 
 // @public
+export const THEME_MODE_INDEPENDENT_TOKENS: ReadonlySet<string>;
+
+// @public
 export const THEME_OVERRIDE_TOKENS: {
     readonly baseSize: "base-size";
     readonly bg: "bg";

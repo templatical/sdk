@@ -87,6 +87,42 @@ describe("useThemeStyles", () => {
     unmount();
   });
 
+  it("applies a base radius or font in dark mode, where no dark hook exists", () => {
+    const { result, unmount } = withSetup(() =>
+      useThemeStyles({
+        themeOverrides: ref<ThemeOverrides>({
+          primary: "#ff0000",
+          radius: "12px",
+          fontFamily: "Inter",
+          dark: { radiusSm: "2px" },
+        }),
+        resolvedTheme: computed(() => "dark"),
+      }),
+    );
+
+    expect(result.themeStyles.value).toEqual({
+      "--tpl-radius": "12px",
+      "--tpl-font-family": "Inter",
+      "--tpl-radius-sm": "2px",
+    });
+    unmount();
+  });
+
+  it("prefers the dark value of a mode-independent token in dark mode", () => {
+    const { result, unmount } = withSetup(() =>
+      useThemeStyles({
+        themeOverrides: ref<ThemeOverrides>({
+          radius: "12px",
+          dark: { radius: "4px" },
+        }),
+        resolvedTheme: computed(() => "dark"),
+      }),
+    );
+
+    expect(result.themeStyles.value).toEqual({ "--tpl-radius": "4px" });
+    unmount();
+  });
+
   it("skips falsy values in overrides", () => {
     const { result, unmount } = withSetup(() =>
       useThemeStyles({

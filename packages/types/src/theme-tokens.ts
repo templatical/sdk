@@ -94,3 +94,18 @@ export const THEME_OVERRIDE_TOKENS = {
   transition: "transition",
   panelTransition: "panel-transition",
 } as const satisfies Record<keyof Omit<ThemeOverrides, "dark">, string>;
+
+/**
+ * Tokens the dark block doesn't redeclare: no `--tpl-user-dark-*` hook reads
+ * them. A base `themeOverrides` value for one of these applies in both modes,
+ * because inlining it in dark mode pins nothing the dark palette sets.
+ */
+export const THEME_MODE_INDEPENDENT_TOKENS: ReadonlySet<string> = new Set([
+  "base-size",
+  "font-family",
+  "panel-transition",
+  "radius",
+  "radius-lg",
+  "radius-sm",
+  "transition",
+]);

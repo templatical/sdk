@@ -18537,7 +18537,7 @@ CSS variables on the container are simpler when:
 - You're working in a framework that doesn't naturally expose a single styled container element.
 - You want a single typed API surface and don't want to spell variable names by hand.
 
-Both surfaces compose: container variables provide the default, `ThemeOverrides` patches specific tokens on top. The editor's `themeOverrides` option always wins because it applies as inline styles.
+Both surfaces compose: container variables provide the default, `ThemeOverrides` patches specific tokens on top. The editor's `themeOverrides` option wins because it applies as inline styles. In dark mode a colour token takes only its `themeOverrides.dark` value, so a container's `--tpl-user-dark-*` variable still applies when `dark` doesn't set it. `baseSize`, `fontFamily`, `radius`, `radiusSm`, `radiusLg`, `transition` and `panelTransition` have no dark variant: their base value applies in both modes, and a `dark` value replaces it in dark mode.
 
 ## Matching your own UI to the editor's theme
 
