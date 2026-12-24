@@ -335,7 +335,8 @@ describe("createMockAiProvider (D35)", () => {
 
   it("requires rewrite's done event to contain HTML", async () => {
     const ai = createMockAiProvider({
-      rewrite: [{ type: "done", kind: "turn", messageId: null }],
+      // The right kind with no html: only the missing html can fail it.
+      rewrite: [{ type: "done", kind: "rewrite" } as never],
     });
     await expect(
       (ai.rewrite as Function)(
