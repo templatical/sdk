@@ -256,7 +256,7 @@ const editor = await init({
 });
 ```
 
-**Prioritätskette.** Wenn der Dark-Modus aktiv ist, werden nur `themeOverrides.dark`-Überschreibungen als Inline-Stile angewendet. Nicht gesetzte Dark-Tokens fallen über `--tpl-user-dark-*` (wenn auf dem Container gesetzt) auf die eingebauten Dark-Standardwerte zurück.
+**Prioritätskette.** Wenn der Dark-Modus aktiv ist, nimmt ein Token mit Dark-Variante nur seinen Wert aus `themeOverrides.dark` als Inline-Stil. Nicht gesetzte Dark-Tokens fallen über `--tpl-user-dark-*` (wenn auf dem Container gesetzt) auf die eingebauten Dark-Standardwerte zurück. Die sieben Tokens ohne Dark-Variante (`baseSize`, `fontFamily`, `radius`, `radiusSm`, `radiusLg`, `transition`, `panelTransition`) nehmen ihren `dark`-Wert, sonst ihren Basiswert.
 
 | Szenario                                      | Was gilt                                                                                        |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------- |

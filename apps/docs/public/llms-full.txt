@@ -18503,7 +18503,7 @@ const editor = await init({
 });
 ```
 
-**Priority chain.** When dark mode is active, only `themeOverrides.dark` overrides are applied as inline styles. Unset dark tokens fall back through `--tpl-user-dark-*` (if set on the container) to the built-in dark defaults.
+**Priority chain.** When dark mode is active, a token that has a dark variant takes only its `themeOverrides.dark` value as an inline style. Unset dark tokens fall back through `--tpl-user-dark-*` (if set on the container) to the built-in dark defaults. The seven tokens without a dark variant (`baseSize`, `fontFamily`, `radius`, `radiusSm`, `radiusLg`, `transition`, `panelTransition`) take their `dark` value, else their base value.
 
 | Scenario                                    | What applies                                                                     |
 | ------------------------------------------- | -------------------------------------------------------------------------------- |
