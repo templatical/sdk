@@ -451,6 +451,10 @@ export interface UseCommentListenerOptions {
   onError?: (error: Error) => void;
 }
 
+function reportSubscribeError(error: Error): void {
+  console.error("[Templatical] Comments subscribe failed:", error);
+}
+
 /**
  * Wire {@link CommentsProvider.subscribe} into the three `applyRemote*` paths.
  *
@@ -463,10 +467,6 @@ export interface UseCommentListenerOptions {
  * so a session that loads a second template does not keep receiving the first
  * one's comments.
  */
-function reportSubscribeError(error: Error): void {
-  console.error("[Templatical] Comments subscribe failed:", error);
-}
-
 export function useCommentListener(options: UseCommentListenerOptions): void {
   const { comments, provider, getTemplateId, onError } = options;
   const { subscribe } = provider;
