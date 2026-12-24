@@ -1066,6 +1066,55 @@ describe("useCommentListener", () => {
     expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 
+  it("reports a throwing handle returned after disposal inside the first subscribe", () => {
+    const onError = vi.fn();
+    const provider: CommentsProvider = {
+      list: vi.fn(async () => []),
+      create: false,
+      update: false,
+      delete: false,
+      setResolved: false,
+      subscribe: () => {
+        scope.stop();
+        return () => {
+          throw new Error("close failed");
+        };
+      },
+    };
+    const comments = useComments({
+      provider,
+      getTemplateId: () => "tpl-1",
+      getUser: () => USER,
+    });
+    const scope = effectScope();
+    scope.run(() => {
+      useCommentListener({
+        comments,
+        provider,
+        getTemplateId: () => "tpl-1",
+        onError,
+      });
+    });
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0].message).toBe("close failed");
+  });
+
+  it("opens no new subscription when the old unsubscribe disposes the scope", async () => {
+    const templateId = ref<string | null>("tpl-1");
+    let scope: ReturnType<typeof effectScope> | null = null;
+    const subscribe = vi.fn((id: string) =>
+      id === "tpl-1" ? () => scope?.stop() : () => {},
+    );
+    const result = listen(subscribe, templateId);
+    scope = result.scope;
+
+    templateId.value = "tpl-2";
+    await nextTick();
+
+    expect(subscribe.mock.calls.map((call) => call[0])).toEqual(["tpl-1"]);
+  });
+
   it("unsubscribes when the scope is disposed", () => {
     const unsubscribe = vi.fn();
     const { scope } = listen(() => unsubscribe);

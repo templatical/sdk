@@ -491,6 +491,8 @@ export function useCommentListener(options: UseCommentListenerOptions): void {
 
   function connect(templateId: string | null): void {
     stop();
+    // The old unsubscribe may have disposed the scope.
+    if (disposed) return;
     connectedId = templateId;
     connectedGeneration = generation;
     if (!templateId) return;
@@ -514,7 +516,7 @@ export function useCommentListener(options: UseCommentListenerOptions): void {
     });
     const returned = handle as (() => void) | null;
     if (mine !== generation) {
-      returned?.();
+      if (returned) notifyHandler(onError ?? reportSubscribeError, returned);
       return;
     }
     unsubscribe = returned;
