@@ -9,7 +9,7 @@
   "devDependencies": {
     "@jsquash/oxipng": "^2.3.0",
     "@resvg/resvg-js": "^2.6.2",
-    "liquidjs": "^10.31.0",
+    "liquidjs": "^10.31.1",
     "mjml": "^5.4.1",
     "mjml-browser": "^5.4.1",
     "typescript": "^6.0.3",

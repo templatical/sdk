@@ -28,7 +28,7 @@
     "es-module-lexer": "^3.0.6",
     "happy-dom": "^21.0.4",
     "jsdom": "31.3.0",
-    "liquidjs": "^10.31.0",
+    "liquidjs": "^10.31.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vanilla-colorful": "^0.7.2",
