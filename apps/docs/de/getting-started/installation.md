@@ -136,7 +136,7 @@ Der Editor bündelt Vue, TipTap, `@templatical/core` und `@templatical/types` in
 
 Installieren Sie `@templatical/core`, wenn Sie die Editor-Logik ohne den visuellen Editor wollen: eine eigene Oberfläche, eine CLI oder eine Headless-Pipeline.
 
-Core erwartet `@vue/reactivity` (`^3.5.0`) als erforderlichen Peer. npm 7+ und pnpm installieren einen erforderlichen Peer automatisch. Yarn 1 tut das nicht — fügen Sie `@vue/reactivity` selbst hinzu. Auch eine Vue-App fügt es hinzu: Die eigene Kopie von Vue erfüllt den Peer von Core nicht.
+Core erwartet `@vue/reactivity` (`^3.5.0`) als erforderlichen Peer. npm 7+ und pnpm 8+ installieren einen erforderlichen Peer automatisch; mit Yarn 1 oder einem älteren pnpm fügen Sie `@vue/reactivity` selbst hinzu. Auch eine Vue-App fügt es hinzu, in der Version, die ihr `vue` verwendet, damit Vue und Core eine Reaktivitätsinstanz teilen: Die eigene Kopie von Vue erfüllt den Peer von Core nicht.
 
 ::: code-group
 

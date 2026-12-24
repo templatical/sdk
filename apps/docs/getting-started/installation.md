@@ -136,7 +136,7 @@ Skip this if you use `@templatical/editor` — core is already bundled, and edit
 
 Install `@templatical/core` when you want the editor logic without the visual editor: a custom UI, a CLI, or a headless pipeline.
 
-Core expects `@vue/reactivity` (`^3.5.0`) as a required peer. npm 7+ and pnpm install a required peer automatically. Yarn 1 does not — add `@vue/reactivity` yourself. A Vue app adds it too: Vue's own copy doesn't satisfy core's peer.
+Core expects `@vue/reactivity` (`^3.5.0`) as a required peer. npm 7+ and pnpm 8+ install a required peer automatically; with Yarn 1 or an older pnpm, add `@vue/reactivity` yourself. A Vue app adds it too, at the version its `vue` uses, so Vue and core share one reactivity instance: Vue's own copy doesn't satisfy core's peer.
 
 ::: code-group
 
