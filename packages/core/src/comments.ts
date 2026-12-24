@@ -526,10 +526,20 @@ export function useCommentListener(options: UseCommentListenerOptions): void {
       }
       // The open subscription stops counting now; its events until the
       // microtask runs belong to the template that was replaced.
-      generation++;
-      queueMicrotask(() => job());
+      const invalidated = ++generation;
+      queueMicrotask(() => {
+        job();
+        // The watcher skips its callback when the id changed and came back
+        // before this ran (A → B → A), yet the subscription was invalidated.
+        // Reconnect only if nothing connected or re-scheduled since.
+        if (generation === invalidated && !disposed) connect(getTemplateId());
+      });
     },
   });
 
-  onScopeDispose(stop);
+  let disposed = false;
+  onScopeDispose(() => {
+    disposed = true;
+    stop();
+  });
 }

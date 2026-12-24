@@ -932,6 +932,27 @@ describe("useCommentListener", () => {
     error.mockRestore();
   });
 
+  it("re-subscribes when the id changes and comes back before the microtask", async () => {
+    const emits = new Map<string, (c: CommentChange) => void>();
+    const subscribe = vi.fn((id: string, onChange: (c: CommentChange) => void) => {
+      emits.set(id, onChange);
+      return () => {};
+    });
+    const templateId = ref<string | null>("tpl-1");
+    const { comments } = listen(subscribe, templateId);
+
+    templateId.value = "tpl-2";
+    templateId.value = "tpl-1";
+    await nextTick();
+
+    expect(subscribe.mock.calls.map((call) => call[0])).toEqual([
+      "tpl-1",
+      "tpl-1",
+    ]);
+    emits.get("tpl-1")!({ type: "created", comment: comment("back") });
+    expect(comments.comments.value.map((c) => c.id)).toEqual(["back"]);
+  });
+
   it("unsubscribes when the scope is disposed", () => {
     const unsubscribe = vi.fn();
     const { scope } = listen(() => unsubscribe);
