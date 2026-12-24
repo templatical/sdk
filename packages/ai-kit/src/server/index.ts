@@ -57,6 +57,7 @@ export type {
   AiEventStreamOptions,
 } from "./event-stream";
 export { aiErrorEvent, aiErrorResponse, aiJsonResponse } from "./errors";
+export { AI_ERROR_STATUS, type AiErrorCode } from "../wire";
 export { readAiRequest } from "./read-request";
 export type { AiWireRequest } from "./read-request";
 export {

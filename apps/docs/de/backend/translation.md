@@ -1,6 +1,6 @@
 ---
 title: Übersetzung
-description: Verbinden Sie init({ translation }) mit einem TranslationProvider für maskierte Felder oder bedienen Sie POST /templates/{template}/translate mit dem KI-Kit und prüfen Sie mit runTranslationConformance.
+description: Verbinden Sie init({ translation }) mit einem TranslationProvider für maskierte Felder oder bedienen Sie POST /templates/{template}/ai/translate mit dem KI-Kit und prüfen Sie mit runTranslationConformance.
 ---
 
 # Übersetzung
@@ -61,7 +61,7 @@ Lehnen Sie mit verständlicher Nachricht und einem dieser String-`code`-Werte ab
 
 `createHttpTranslationProvider({ url, headers?, fetch? })` verwendet eine Basis-`url`, optional `headers: () => Record<string, string> | Promise<Record<string, string>>` und optional `fetch: typeof fetch`. Dienstschlüssel bleiben im Backend; `headers` dient der Authentifizierung Ihrer Anwendung.
 
-Der Routenname ist `translate`: `POST /templates/{template}/translate`, relativ zu `url`. Bei `templateId: null` ist `{template}` gleich `_`. Der JSON-Body ist die vollständige `TranslationRequest`; 200 liefert `TranslationResult` als JSON. Anfragen und Antworten tragen `Templatical-AI-Wire: 1`; diese Route verwendet kein SSE und benötigt keinen Sitzungsheader. Fehler verwenden `{ message, code, ...details }` mit dem obigen Status. Cross-Origin-Server erlauben `Templatical-AI-Wire`, `Content-Type` und ihren Auth-Header und exponieren `Templatical-AI-Wire`.
+Der Routenname ist `translate`: `POST /templates/{template}/ai/translate`, relativ zu `url`. Bei `templateId: null` ist `{template}` gleich `_`. Der JSON-Body ist die vollständige `TranslationRequest`; 200 liefert `TranslationResult` als JSON. Anfragen und Antworten tragen `Templatical-AI-Wire: 1`; diese Route verwendet kein SSE und benötigt keinen Sitzungsheader. Fehler verwenden `{ message, code, ...details }` mit dem obigen Status. Cross-Origin-Server erlauben `Templatical-AI-Wire`, `Content-Type` und ihren Auth-Header und exponieren `Templatical-AI-Wire`.
 
 ## Server-Implementierung
 

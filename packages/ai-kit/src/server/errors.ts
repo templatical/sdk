@@ -8,6 +8,7 @@ import {
   AI_ERROR_STATUS,
   AI_WIRE_HEADER,
   AI_WIRE_VERSION,
+  type AiErrorCode,
   type AiErrorEvent,
 } from "../wire";
 import { requestRefusals } from "./request-refusals";
@@ -19,6 +20,15 @@ const PROVIDER_ERROR = {
 
 function known(error: unknown): error is SdkError & { code: string } {
   return error instanceof SdkError && typeof error.code === "string";
+}
+
+function isAiErrorCode(code: string): code is AiErrorCode {
+  return Object.hasOwn(AI_ERROR_STATUS, code);
+}
+
+/** `SdkError.code` is an open string. Codes outside the status map stay on the event. */
+function eventCode(code: string): AiErrorCode {
+  return isAiErrorCode(code) ? code : (code as AiErrorCode);
 }
 
 function conflictDetails(error: unknown): Record<string, unknown> {
@@ -37,7 +47,7 @@ export function aiErrorEvent(error: unknown): AiErrorEvent {
     ...error.details,
     ...conflictDetails(error),
     type: "error",
-    code: error.code,
+    code: eventCode(error.code),
     message: error.message,
   };
 }
@@ -64,7 +74,9 @@ export function aiErrorResponse(error: unknown): Response {
       : undefined;
   const status =
     error.statusCode ??
-    (code !== undefined ? AI_ERROR_STATUS[code] : undefined) ??
+    (code !== undefined && isAiErrorCode(code)
+      ? AI_ERROR_STATUS[code]
+      : undefined) ??
     400;
   const response = aiJsonResponse(
     {

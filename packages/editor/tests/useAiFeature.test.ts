@@ -2901,7 +2901,7 @@ it("reloads a stopped HTTP turn after its buffered applied fact arrives", async 
         revision: 2,
         operationCount: 1,
       },
-      { type: "done", messageId: null },
+      { type: "done", kind: "turn", messageId: null },
     ]
       .map((event) => `data: ${JSON.stringify(event)}\n\n`)
       .join(""),
@@ -2972,7 +2972,7 @@ it("replays a mock merge-tag turn with guarded Redo and refuses a later user edi
               },
             ],
           },
-          { type: "done", messageId: null },
+          { type: "done", kind: "turn", messageId: null },
         ],
       },
     ],

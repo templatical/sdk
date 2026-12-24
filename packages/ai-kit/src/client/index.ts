@@ -8,4 +8,5 @@ export {
   errorFromResponse,
   parseRetryAfter,
 } from "./errors";
+export { AI_ERROR_STATUS, type AiErrorCode } from "../wire";
 export { createHttpTranslationProvider } from "./http-translation-provider";

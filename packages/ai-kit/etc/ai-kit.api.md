@@ -10,7 +10,6 @@ import { AiChatAttachment } from '@templatical/types';
 import { AiChatMessage } from '@templatical/types';
 import { AiChatRequest } from '@templatical/types';
 import { AiConversationProvider } from '@templatical/types';
-import { AiErrorCode } from '@templatical/types';
 import { AiFeatureName } from '@templatical/types';
 import { AiFixFinding } from '@templatical/types';
 import { AiFixRequest } from '@templatical/types';
@@ -38,10 +37,35 @@ import { TemplateContent } from '@templatical/types';
 import { ThrottledError } from '@templatical/types';
 
 // @public
-export const AI_ERROR_MESSAGES: Readonly<Record<AiErrorCode, string>>;
+export const AI_ERROR_MESSAGES: {
+    readonly feature_unavailable: "This AI feature isn't available.";
+    readonly limit_reached: "You've used up your AI allowance for now.";
+    readonly rate_limited: "Too many AI requests. Try again in a moment.";
+    readonly ai_turn_running: "An AI request is already running on this template.";
+    readonly content_too_large: "This template is too large for AI.";
+    readonly ai_output_invalid: "The AI couldn't produce a valid result. Try again.";
+    readonly ai_provider_error: "AI is unavailable right now. Try again later.";
+};
 
 // @public
-export const AI_ERROR_STATUS: Readonly<Record<string, number>>;
+export const AI_ERROR_STATUS: {
+    readonly feature_unavailable: 403;
+    readonly limit_reached: 403;
+    readonly rate_limited: 429;
+    readonly ai_turn_running: 409;
+    readonly content_too_large: 413;
+    readonly ai_output_invalid: 422;
+    readonly ai_provider_error: 502;
+    readonly translation_failed: 502;
+    readonly not_found: 404;
+    readonly block_exists: 409;
+    readonly block_missing: 409;
+    readonly anchor_missing: 409;
+    readonly precondition_failed: 409;
+    readonly lock_held: 409;
+    readonly locked_by_others: 409;
+    readonly invalid_operation: 422;
+};
 
 // @public
 export const AI_GENERATE_FIELDS: {
@@ -73,7 +97,7 @@ export const AI_LIMITS: {
 export const AI_ROUTES: Readonly<Record<AiRouteName, AiRoute>>;
 
 // @public
-export const AI_SESSION_HEADER = "X-Templatical-Session";
+export const AI_SESSION_HEADER = "Templatical-Session";
 
 // @public (undocumented)
 export const AI_WIRE_HEADER = "Templatical-AI-Wire";
@@ -111,28 +135,27 @@ export interface AiConversationResponse {
 // @public
 export type AiDoneEvent = {
     type: "done";
-} & ({
+    kind: "turn";
     messageId: string | null;
-    html?: never;
-    alt?: never;
 } | {
+    type: "done";
+    kind: "rewrite";
     html: string;
-    messageId?: never;
-    alt?: never;
 } | {
+    type: "done";
+    kind: "alt";
     alt: string;
-    messageId?: never;
-    html?: never;
-});
+};
 
-export { AiErrorCode }
+// @public (undocumented)
+export type AiErrorCode = keyof typeof AI_ERROR_STATUS;
 
 // @public
 export interface AiErrorEvent {
     // (undocumented)
     [detail: string]: unknown;
     // (undocumented)
-    code: string;
+    code: AiErrorCode;
     // (undocumented)
     message: string;
     // (undocumented)

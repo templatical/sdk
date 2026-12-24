@@ -19,7 +19,6 @@ export type {
   Operation,
   TemplateContent,
   AiAppliedBatch,
-  AiErrorCode,
   AiFeatureName,
   AiLimitDetails,
   AiFixRequest,

@@ -1,3 +1,5 @@
+import { resolve } from "node:path";
+import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_A11Y_THRESHOLDS, type LintIssue } from "@templatical/quality";
 import {
@@ -11,6 +13,26 @@ import {
   AI_FIXABLE_RULES,
   toAiFixFinding,
 } from "../src/utils/aiFixableRules";
+
+it("types the rule lists as readonly string arrays", () => {
+  const program = ts.createProgram(
+    [resolve(import.meta.dirname, "ai-rule-lists.fixture.ts")],
+    {
+      noEmit: true,
+      strict: true,
+      skipLibCheck: true,
+      types: [],
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      module: ts.ModuleKind.Preserve,
+      target: ts.ScriptTarget.ES2022,
+    },
+  );
+  expect(
+    ts.getPreEmitDiagnostics(program).map((diagnostic) =>
+      ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
+    ),
+  ).toEqual([]);
+});
 
 describe("AI lint rule projection", () => {
   it("offers only rule ids that quality actually emits", () => {

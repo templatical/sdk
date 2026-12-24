@@ -176,7 +176,12 @@ export function createMockAiProvider(script: AiMockScript): AiProvider {
         });
       }
     });
-    let messageId = done.messageId ?? null;
+    if (
+      done.kind !== "turn" ||
+      (done.messageId !== null && typeof done.messageId !== "string")
+    )
+      throw failure();
+    let messageId = done.messageId;
     if (script.conversation) {
       const history = conversations.get(request.templateId) ?? [];
       conversations.set(request.templateId, history);
@@ -275,7 +280,8 @@ export function createMockAiProvider(script: AiMockScript): AiProvider {
               if (event.type === "text") on.onText(event.text);
             },
           );
-          if (typeof done.html !== "string") throw failure();
+          if (done.kind !== "rewrite" || typeof done.html !== "string")
+            throw failure();
           return { html: done.html };
         }
       : false,
@@ -287,7 +293,8 @@ export function createMockAiProvider(script: AiMockScript): AiProvider {
             signal,
             () => {},
           );
-          if (typeof done.alt !== "string") throw failure();
+          if (done.kind !== "alt" || typeof done.alt !== "string")
+            throw failure();
           return { alt: done.alt };
         }
       : false,

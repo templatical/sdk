@@ -78,10 +78,10 @@ it.each(["de", null])(
       seen.push(read && "body" in read ? read.body : null);
       const done =
         read?.route === "rewriteText"
-          ? { html: "<p>Hallo</p>" }
+          ? { kind: "rewrite" as const, html: "<p>Hallo</p>" }
           : read?.route === "altText"
-            ? { alt: "Hallo" }
-            : { messageId: null };
+            ? { kind: "alt" as const, alt: "Hallo" }
+            : { kind: "turn" as const, messageId: null };
       return new Response(
         `data: ${JSON.stringify({ type: "done", ...done })}\n\n`,
         { headers: { "Content-Type": "text/event-stream" } },
@@ -259,7 +259,7 @@ it("round-trips an older attachment request with locale omitted", async () => {
   let received: Awaited<ReturnType<typeof readAiRequest>> = null;
   vi.stubGlobal("fetch", async (input: string, init: RequestInit) => {
     received = await readAiRequest(new Request(input, init));
-    return new Response('data: {"type":"done","messageId":null}\n\n', {
+    return new Response('data: {"type":"done","kind":"turn","messageId":null}\n\n', {
       headers: { "Content-Type": "text/event-stream" },
     });
   });

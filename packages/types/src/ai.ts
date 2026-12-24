@@ -43,7 +43,7 @@ export interface AiRequestBase {
   content: TemplateContent;
   /** The collaboration revision `content` is at, or `null` without collaboration. */
   revision: number | null;
-  /** The editor session (`X-Templatical-Session` on the wire). */
+  /** The editor session (`Templatical-Session` on the wire). */
   sessionId: string;
   /** The editor syntax and declared tags; `tags` is empty when none are declared. */
   mergeTags: AiMergeTags;
@@ -254,7 +254,7 @@ export interface AiReplayOutcome {
   sessionId: string;
 }
 
-/** Who asks for an Undo or Redo: the editor session (`X-Templatical-Session` on the wire). */
+/** Who asks for an Undo or Redo: the editor session (`Templatical-Session` on the wire). */
 export interface AiReplayContext {
   sessionId: string;
 }

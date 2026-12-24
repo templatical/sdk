@@ -7,7 +7,6 @@ import type {
   Operation,
   TemplateContent,
   AiAppliedBatch,
-  AiErrorCode,
   AiRewritePreset,
 } from "@templatical/types";
 import {
@@ -18,8 +17,8 @@ import {
 /** Sent as {@link AI_WIRE_HEADER} on every request and response. */
 export const AI_WIRE_VERSION = "1";
 export const AI_WIRE_HEADER = "Templatical-AI-Wire";
-/** The editor session, on turns, Undo, Redo and replay settlement. */
-export const AI_SESSION_HEADER = "X-Templatical-Session";
+/** The editor session, on turns, alt text, Undo, Redo and replay settlement. */
+export const AI_SESSION_HEADER = "Templatical-Session";
 
 export type AiRouteName =
   | "translate"
@@ -41,7 +40,7 @@ export interface AiRoute {
 
 /** The wire's routes (A1 §4). */
 export const AI_ROUTES: Readonly<Record<AiRouteName, AiRoute>> = {
-  translate: { method: "POST", path: "/templates/{template}/translate" },
+  translate: { method: "POST", path: "/templates/{template}/ai/translate" },
   generate: { method: "POST", path: "/templates/{template}/ai/generate" },
   fixFinding: { method: "POST", path: "/templates/{template}/ai/fix-finding" },
   rewriteText: {
@@ -153,19 +152,16 @@ export interface AiAppliedEvent extends AiAppliedBatch {
   type: "applied";
 }
 
-/** The last event of a successful stream: turns require `messageId`, or `null`
- * without history; rewrite requires `html`.
- */
-export type AiDoneEvent = { type: "done" } & (
-  | { messageId: string | null; html?: never; alt?: never }
-  | { html: string; messageId?: never; alt?: never }
-  | { alt: string; messageId?: never; html?: never }
-);
+/** The last event of a successful stream. `kind` selects the result. */
+export type AiDoneEvent =
+  | { type: "done"; kind: "turn"; messageId: string | null }
+  | { type: "done"; kind: "rewrite"; html: string }
+  | { type: "done"; kind: "alt"; alt: string };
 
 /** The last event of a failed stream; other fields are the error's details. */
 export interface AiErrorEvent {
   type: "error";
-  code: string;
+  code: AiErrorCode;
   message: string;
   [detail: string]: unknown;
 }
@@ -233,8 +229,12 @@ export interface AiReplayResponse {
 // Errors and limits
 // ---------------------------------------------------------------------------
 
-/** The HTTP status each code answers with before a stream starts. */
-export const AI_ERROR_STATUS: Readonly<Record<string, number>> = {
+/**
+ * The HTTP status each code answers with before a stream starts.
+ * One object, so the code list exists once: `AiErrorCode` is its keys.
+ * The value type is a subtype of `Readonly<Record<AiErrorCode, number>>`.
+ */
+export const AI_ERROR_STATUS = {
   feature_unavailable: 403,
   limit_reached: 403,
   rate_limited: 429,
@@ -251,10 +251,16 @@ export const AI_ERROR_STATUS: Readonly<Record<string, number>> = {
   lock_held: 409,
   locked_by_others: 409,
   invalid_operation: 422,
-};
+} as const;
 
-/** Default messages, user-presentable, for the AI codes. */
-export const AI_ERROR_MESSAGES: Readonly<Record<AiErrorCode, string>> = {
+export type AiErrorCode = keyof typeof AI_ERROR_STATUS;
+
+/**
+ * Default messages for the user-presentable AI codes. Collaboration and
+ * translation statuses keep the message from the throw site, so this map is
+ * not keyed on every {@link AiErrorCode}.
+ */
+export const AI_ERROR_MESSAGES = {
   feature_unavailable: "This AI feature isn't available.",
   limit_reached: "You've used up your AI allowance for now.",
   rate_limited: "Too many AI requests. Try again in a moment.",
@@ -262,7 +268,7 @@ export const AI_ERROR_MESSAGES: Readonly<Record<AiErrorCode, string>> = {
   content_too_large: "This template is too large for AI.",
   ai_output_invalid: "The AI couldn't produce a valid result. Try again.",
   ai_provider_error: "AI is unavailable right now. Try again later.",
-};
+} as const satisfies Readonly<Partial<Record<AiErrorCode, string>>>;
 
 /** The wire's request limits (S7 Y3), shared by the client and the kit. */
 export const AI_LIMITS = {
