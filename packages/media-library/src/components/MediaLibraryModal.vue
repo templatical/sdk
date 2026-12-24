@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import MediaLibraryChrome from "./MediaLibraryChrome.vue";
-import type {
-  MediaAsset,
-  MediaCategory,
-  MediaProvider,
-} from "@templatical/types";
+import type { MediaAsset } from "@templatical/types";
 import { useEventListener } from "@vueuse/core";
 import { useFocusTrap } from "../composables/useFocusTrap";
 import { computed, provide, ref, toRef, watch } from "vue";
@@ -15,51 +11,9 @@ import {
   UI_THEME_KEY,
 } from "../keys";
 import { loadMediaTranslations, type MediaTranslations } from "../i18n";
+import type { MediaLibraryModalProps } from "./mediaLibraryModalProps";
 
-const props = defineProps<{
-  visible: boolean;
-  /**
-   * Storage backend. **A prop, not an injection.** An injection would have
-   * to agree with the host on key identity: a bare string never resolves
-   * the `Symbol` a host provides, and the miss is silent. A prop is checked
-   * at compile time.
-   */
-  provider: MediaProvider;
-  accept?: MediaCategory[];
-  popoverTarget?: HTMLElement | null;
-  /**
-   * BCP-47 locale for this package's own strings, defaulting to English.
-   *
-   * A locale rather than the strings themselves: media-library owns its
-   * translations and loads them here, so a host passes a value it already has
-   * and never handles media copy. That also keeps the load lazy — the host
-   * imports nothing from this package's i18n, so nothing is fetched until this
-   * modal mounts.
-   */
-  locale?: string;
-  /**
-   * Resolved UI theme (`"light"` / `"dark"`) for the overlay chrome.
-   *
-   * A plain string rather than the host's ref: props are reactive, so the
-   * computed below tracks a host theme toggle without this package depending on
-   * how the host stores it.
-   */
-  uiTheme?: string;
-  /** Forwarded on list / create / importFromUrl when a template is loaded. */
-  templateId?: string;
-  /**
-   * Failures from the storage provider. The composable already reports
-   * them here; a host that wants them on its own `onError` passes that
-   * function through. Standalone `init()` has no such config, so this
-   * stays optional.
-   */
-  onError?: (error: Error) => void;
-  /**
-   * Skips the panel's scale-in. A host that showed its own loading frame
-   * first sets it, so the panel doesn't play a second opening animation.
-   */
-  skipEntrance?: boolean;
-}>();
+const props = defineProps<MediaLibraryModalProps>();
 
 const emit = defineEmits<{
   (e: "close"): void;

@@ -3,7 +3,7 @@ import type { ImportReportEntry, ImportResult } from "@templatical/types";
 import { describe, expect, it } from "vitest";
 import { convertModuleBase } from "../block-mapper";
 import { convertBeeFreeTemplate } from "../converter";
-import type { BeeFreeTemplate, BeeFreeeModule } from "../types";
+import type { BeeFreeTemplate, BeeFreeModule } from "../types";
 import type {
   ImportReportEntry as PackageEntry,
   ImportResult as PackageResult,
@@ -88,7 +88,7 @@ describe("BeeFree import report contract", () => {
       {
         type: "mailup-bee-newsletter-modules-text",
         descriptor: {},
-      } as BeeFreeeModule,
+      } as BeeFreeModule,
       [],
       {},
       "not-a-kind",

@@ -10,7 +10,7 @@ import { ImportReportEntry } from '@templatical/types';
 import { ImportResult } from '@templatical/types';
 
 // @public (undocumented)
-interface BeeFreeeBody {
+interface BeeFreeBody {
     // (undocumented)
     container?: {
         style?: Record<string, string>;
@@ -28,11 +28,11 @@ interface BeeFreeeBody {
     // (undocumented)
     type?: string;
     // (undocumented)
-    webFonts?: BeeFreeeWebFont[];
+    webFonts?: BeeFreeWebFont[];
 }
 
 // @public (undocumented)
-interface BeeFreeeButtonContent {
+interface BeeFreeButtonContent {
     // (undocumented)
     href?: string;
     // (undocumented)
@@ -44,11 +44,11 @@ interface BeeFreeeButtonContent {
 }
 
 // @public (undocumented)
-interface BeeFreeeColumn {
+interface BeeFreeColumn {
     // (undocumented)
     "grid-columns"?: number;
     // (undocumented)
-    modules: BeeFreeeModule[];
+    modules: BeeFreeModule[];
     // (undocumented)
     style?: Record<string, string>;
     // (undocumented)
@@ -56,13 +56,26 @@ interface BeeFreeeColumn {
 }
 
 // @public (undocumented)
-interface BeeFreeeeDividerContent {
+interface BeeFreeDividerContent {
     // (undocumented)
     style?: Record<string, string>;
 }
 
+// @public
+interface BeeFreeHead {
+    // (undocumented)
+    meta?: {
+        preheader?: string;
+        subject?: string;
+        title?: string;
+        description?: string;
+        lang?: string;
+        translations?: BeeFreeTranslations;
+    };
+}
+
 // @public (undocumented)
-interface BeeFreeeHeadingContent {
+interface BeeFreeHeadingContent {
     // (undocumented)
     style?: Record<string, string>;
     // (undocumented)
@@ -74,13 +87,13 @@ interface BeeFreeeHeadingContent {
 }
 
 // @public (undocumented)
-interface BeeFreeeHtmlContent {
+interface BeeFreeHtmlContent {
     // (undocumented)
     html: string;
 }
 
 // @public
-interface BeeFreeeIconItem {
+interface BeeFreeIconItem {
     // (undocumented)
     alt?: string;
     // (undocumented)
@@ -100,13 +113,13 @@ interface BeeFreeeIconItem {
 }
 
 // @public (undocumented)
-interface BeeFreeeIconsContent {
+interface BeeFreeIconsContent {
     // (undocumented)
-    icons: BeeFreeeIconItem[];
+    icons: BeeFreeIconItem[];
 }
 
 // @public (undocumented)
-interface BeeFreeeImageContent {
+interface BeeFreeImageContent {
     // (undocumented)
     alt?: string;
     dynamicSrc?: string;
@@ -128,7 +141,7 @@ interface BeeFreeeImageContent {
 }
 
 // @public (undocumented)
-interface BeeFreeeMenuItem {
+interface BeeFreeMenuItem {
     // (undocumented)
     link?: {
         href?: string;
@@ -140,17 +153,17 @@ interface BeeFreeeMenuItem {
 }
 
 // @public
-interface BeeFreeeMenuItemsList {
+interface BeeFreeMenuItemsList {
     // (undocumented)
-    items: BeeFreeeMenuItem[];
+    items: BeeFreeMenuItem[];
     // (undocumented)
     translations?: BeeFreeTranslations;
 }
 
 // @public (undocumented)
-interface BeeFreeeModule {
+interface BeeFreeModule {
     // (undocumented)
-    descriptor: BeeFreeeModuleDescriptor;
+    descriptor: BeeFreeModuleDescriptor;
     // (undocumented)
     locked?: boolean;
     // (undocumented)
@@ -162,41 +175,41 @@ interface BeeFreeeModule {
 }
 
 // @public (undocumented)
-interface BeeFreeeModuleDescriptor {
+interface BeeFreeModuleDescriptor {
     // (undocumented)
-    button?: BeeFreeeButtonContent;
+    button?: BeeFreeButtonContent;
     computedStyle?: Record<string, unknown>;
     // (undocumented)
-    divider?: BeeFreeeeDividerContent;
+    divider?: BeeFreeDividerContent;
     // (undocumented)
-    heading?: BeeFreeeHeadingContent;
+    heading?: BeeFreeHeadingContent;
     // (undocumented)
-    html?: BeeFreeeHtmlContent;
-    iconsList?: BeeFreeeSocialContent | BeeFreeeIconsContent;
+    html?: BeeFreeHtmlContent;
+    iconsList?: BeeFreeSocialContent | BeeFreeIconsContent;
     // (undocumented)
-    image?: BeeFreeeImageContent;
+    image?: BeeFreeImageContent;
     // (undocumented)
-    list?: BeeFreeeTextContent;
-    menuItemsList?: BeeFreeeMenuItemsList;
+    list?: BeeFreeTextContent;
+    menuItemsList?: BeeFreeMenuItemsList;
     mobileStyle?: Record<string, unknown>;
     // (undocumented)
-    paragraph?: BeeFreeeTextContent;
+    paragraph?: BeeFreeTextContent;
     // (undocumented)
-    spacer?: BeeFreeeSpacerContent;
+    spacer?: BeeFreeSpacerContent;
     // (undocumented)
     style?: Record<string, string>;
     // (undocumented)
-    table?: BeeFreeeTableContent;
+    table?: BeeFreeTableContent;
     // (undocumented)
-    text?: BeeFreeeTextContent;
+    text?: BeeFreeTextContent;
     // (undocumented)
-    video?: BeeFreeeVideoContent;
+    video?: BeeFreeVideoContent;
 }
 
 // @public (undocumented)
-interface BeeFreeePage {
+interface BeeFreePage {
     // (undocumented)
-    body?: BeeFreeeBody;
+    body?: BeeFreeBody;
     // (undocumented)
     description?: string;
     head?: BeeFreeHead;
@@ -206,15 +219,15 @@ interface BeeFreeePage {
         value: string;
     };
     // (undocumented)
-    rows: BeeFreeeRow[];
+    rows: BeeFreeRow[];
     // (undocumented)
     title?: string;
 }
 
 // @public (undocumented)
-interface BeeFreeeRow {
+interface BeeFreeRow {
     // (undocumented)
-    columns: BeeFreeeColumn[];
+    columns: BeeFreeColumn[];
     // (undocumented)
     container?: {
         style?: Record<string, string>;
@@ -237,13 +250,13 @@ interface BeeFreeeRow {
 }
 
 // @public (undocumented)
-interface BeeFreeeSocialContent {
+interface BeeFreeSocialContent {
     // (undocumented)
-    icons: BeeFreeeSocialIcon[];
+    icons: BeeFreeSocialIcon[];
 }
 
 // @public (undocumented)
-interface BeeFreeeSocialIcon {
+interface BeeFreeSocialIcon {
     // (undocumented)
     id?: string;
     // (undocumented)
@@ -266,36 +279,50 @@ interface BeeFreeeSocialIcon {
 }
 
 // @public (undocumented)
-interface BeeFreeeSpacerContent {
+interface BeeFreeSpacerContent {
     // (undocumented)
     style?: Record<string, string>;
 }
 
 // @public (undocumented)
-interface BeeFreeeTableCell {
+interface BeeFreeTableCell {
     // (undocumented)
     html?: string;
 }
 
 // @public
-interface BeeFreeeTableContent {
+interface BeeFreeTableContent {
     computedStyle?: Record<string, string>;
     // (undocumented)
     content?: {
-        headers?: BeeFreeeTableRow[];
-        rows?: BeeFreeeTableRow[];
+        headers?: BeeFreeTableRow[];
+        rows?: BeeFreeTableRow[];
     };
     style?: Record<string, string>;
 }
 
 // @public (undocumented)
-interface BeeFreeeTableRow {
+interface BeeFreeTableRow {
     // (undocumented)
-    cells: BeeFreeeTableCell[];
+    cells: BeeFreeTableCell[];
 }
 
 // @public (undocumented)
-interface BeeFreeeTextContent {
+export interface BeeFreeTemplate {
+    // (undocumented)
+    comments?: Record<string, unknown>;
+    head?: BeeFreeHead;
+    // (undocumented)
+    language?: {
+        label?: string;
+        value: string;
+    };
+    // (undocumented)
+    page: BeeFreePage;
+}
+
+// @public (undocumented)
+interface BeeFreeTextContent {
     // (undocumented)
     computedStyle?: Record<string, string>;
     // (undocumented)
@@ -306,8 +333,11 @@ interface BeeFreeeTextContent {
     translations?: BeeFreeTranslations;
 }
 
+// @public (undocumented)
+type BeeFreeTranslations = Record<string, Record<string, unknown>>;
+
 // @public
-interface BeeFreeeVideoContent {
+interface BeeFreeVideoContent {
     // (undocumented)
     controls?: boolean;
     // (undocumented)
@@ -335,7 +365,7 @@ interface BeeFreeeVideoContent {
 }
 
 // @public (undocumented)
-interface BeeFreeeWebFont {
+interface BeeFreeWebFont {
     // (undocumented)
     fontFamily?: string;
     // (undocumented)
@@ -343,36 +373,6 @@ interface BeeFreeeWebFont {
     // (undocumented)
     url?: string;
 }
-
-// @public
-interface BeeFreeHead {
-    // (undocumented)
-    meta?: {
-        preheader?: string;
-        subject?: string;
-        title?: string;
-        description?: string;
-        lang?: string;
-        translations?: BeeFreeTranslations;
-    };
-}
-
-// @public (undocumented)
-export interface BeeFreeTemplate {
-    // (undocumented)
-    comments?: Record<string, unknown>;
-    head?: BeeFreeHead;
-    // (undocumented)
-    language?: {
-        label?: string;
-        value: string;
-    };
-    // (undocumented)
-    page: BeeFreeePage;
-}
-
-// @public (undocumented)
-type BeeFreeTranslations = Record<string, Record<string, unknown>>;
 
 export { ConversionStatus }
 

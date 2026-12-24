@@ -8,7 +8,7 @@ import type {
   ImageBlock,
 } from "@templatical/types";
 import { convertBeeFreeTemplate } from "../converter";
-import type { BeeFreeeRow, BeeFreeTemplate } from "../types";
+import type { BeeFreeRow, BeeFreeTemplate } from "../types";
 import fixture from "./fixtures/example-1.json";
 import { realMenu, realTable, realVideo } from "./fixtures/real-modules";
 
@@ -2820,7 +2820,7 @@ describe("convertBeeFreeTemplate", () => {
       descriptor: { text: { html } },
     });
 
-    function convertRow(row: BeeFreeeRow, messageWidth = "600px") {
+    function convertRow(row: BeeFreeRow, messageWidth = "600px") {
       return convertBeeFreeTemplate({
         page: {
           body: {
@@ -2832,7 +2832,7 @@ describe("convertBeeFreeTemplate", () => {
       });
     }
 
-    function sectionOf(row: BeeFreeeRow, messageWidth = "600px") {
+    function sectionOf(row: BeeFreeRow, messageWidth = "600px") {
       const { content, report } = convertRow(row, messageWidth);
       const block = content.blocks[0];
       if (block?.type !== "section") {
@@ -3417,7 +3417,7 @@ describe("convertBeeFreeTemplate", () => {
       const kept = { top: 0, right: 60, bottom: 0, left: 0 };
 
       function snapped(
-        module: BeeFreeeRow["columns"][number]["modules"][number],
+        module: BeeFreeRow["columns"][number]["modules"][number],
       ) {
         return sectionOf({
           columns: [
@@ -3428,7 +3428,7 @@ describe("convertBeeFreeTemplate", () => {
       }
 
       function leftBlock(
-        module: BeeFreeeRow["columns"][number]["modules"][number],
+        module: BeeFreeRow["columns"][number]["modules"][number],
       ) {
         return snapped(module).section.children[0][0];
       }
@@ -4542,7 +4542,7 @@ describe("percentage media width", () => {
     };
   }
 
-  function imported(row: BeeFreeeRow) {
+  function imported(row: BeeFreeRow) {
     return convertBeeFreeTemplate({
       page: {
         body: { content: { computedStyle: { messageWidth: "600px" } } },
@@ -4552,7 +4552,7 @@ describe("percentage media width", () => {
   }
 
   function halfColumns(
-    left: BeeFreeeRow["columns"][number]["modules"][number],
+    left: BeeFreeRow["columns"][number]["modules"][number],
     columnStyle?: Record<string, string>,
     rowStyle?: Record<string, string>,
   ) {

@@ -5,14 +5,14 @@ import {
   findStyleAttr,
   skippedModuleEntry,
 } from "../block-mapper";
-import type { BeeFreeeImageContent, BeeFreeeModule } from "../types";
+import type { BeeFreeImageContent, BeeFreeModule } from "../types";
 import { realMenu, realTable, realVideo } from "./fixtures/real-modules";
 import { expectLinear } from "./expectLinear";
 
 function makeModule(
   type: string,
-  descriptor: BeeFreeeModule["descriptor"],
-): BeeFreeeModule {
+  descriptor: BeeFreeModule["descriptor"],
+): BeeFreeModule {
   return { type, descriptor };
 }
 
@@ -766,7 +766,7 @@ describe("convertModule", () => {
 
     describe("shown width", () => {
       function shown(
-        descriptor: BeeFreeeModule["descriptor"],
+        descriptor: BeeFreeModule["descriptor"],
         columnWidth?: number,
       ) {
         const block = convertModule(
@@ -1026,7 +1026,7 @@ describe("convertModule", () => {
       expect(square.borderRadius).toBeUndefined();
     });
 
-    function imageWith(image: BeeFreeeImageContent) {
+    function imageWith(image: BeeFreeImageContent) {
       const block = convertModule(
         makeModule("mailup-bee-newsletter-modules-image", { image }),
         [],
@@ -2343,7 +2343,7 @@ describe("convertModule", () => {
     });
 
     function dividerWith(
-      descriptor: BeeFreeeModule["descriptor"],
+      descriptor: BeeFreeModule["descriptor"],
       context?: Parameters<typeof convertModule>[2],
     ) {
       const { block, entry } = convertModule(
@@ -2385,7 +2385,7 @@ describe("convertModule", () => {
     // MJML draws a full divider across the column minus the divider's own
     // padding, so a px width that reaches that already renders as full.
     it("reads a px width that reaches the column's content width as full", () => {
-      const descriptor = (width: string): BeeFreeeModule["descriptor"] => ({
+      const descriptor = (width: string): BeeFreeModule["descriptor"] => ({
         divider: { style: { width } },
         style: { "padding-left": "10px", "padding-right": "10px" },
       });
@@ -2605,8 +2605,8 @@ describe("convertModule", () => {
 
     function iconsModule(
       icons: Array<Record<string, string>>,
-      overrides: Partial<BeeFreeeModule["descriptor"]> = {},
-    ): BeeFreeeModule {
+      overrides: Partial<BeeFreeModule["descriptor"]> = {},
+    ): BeeFreeModule {
       return makeModule(ICONS, {
         iconsList: { icons },
         computedStyle: {
@@ -2687,7 +2687,7 @@ describe("convertModule", () => {
       expect(block.type === "image" && block.width).toBe(34);
     });
 
-    function html(module: BeeFreeeModule): { content: string; entry: unknown } {
+    function html(module: BeeFreeModule): { content: string; entry: unknown } {
       const { block, entry } = convertModule(module, [], { columnWidth: 600 });
       if (block.type !== "html") throw new Error("expected an html block");
       return { content: block.content, entry };
@@ -3109,7 +3109,7 @@ describe("convertModule", () => {
             url: "https://giphy.com/gifs/cat",
             width: "480px",
             height: "480px",
-          } as BeeFreeeImageContent,
+          } as BeeFreeImageContent,
           style: { width: "100%" },
           computedStyle: { class: "center fixedwidth", width: "354.75px" },
         }),
@@ -3155,7 +3155,7 @@ describe("convertModule", () => {
     });
 
     it("converts an addon carrying text, a button or icons as that module", () => {
-      const typeOf = (descriptor: BeeFreeeModule["descriptor"]) =>
+      const typeOf = (descriptor: BeeFreeModule["descriptor"]) =>
         convertModule(makeModule(ADDON, descriptor), [], { columnWidth: 600 })
           .block.type;
       expect(typeOf({ paragraph: { html: "<p>Hi</p>" } })).toBe("paragraph");
@@ -3580,7 +3580,7 @@ describe("convertModule", () => {
     it("drops a rejected scheme on a recognised network and keeps a safe link", () => {
       const icon = (
         href: string,
-      ): BeeFreeeModule["descriptor"]["iconsList"] => ({
+      ): BeeFreeModule["descriptor"]["iconsList"] => ({
         icons: [
           {
             id: "f232c9a3-1c03-4a9f-abf7-93fae3155a76",
@@ -4509,15 +4509,15 @@ describe("convertModule", () => {
   describe("video", () => {
     function video(
       fields: Record<string, unknown>,
-      descriptor: Partial<BeeFreeeModule["descriptor"]> = {},
-    ): BeeFreeeModule {
+      descriptor: Partial<BeeFreeModule["descriptor"]> = {},
+    ): BeeFreeModule {
       return makeModule("mailup-bee-newsletter-modules-video", {
         video: {
           src: "https://www.youtube.com/watch?v=abcdefghijk",
           ...fields,
         },
         ...descriptor,
-      } as BeeFreeeModule["descriptor"]);
+      } as BeeFreeModule["descriptor"]);
     }
 
     it("converts video without video descriptor to empty video block", () => {
@@ -4719,8 +4719,8 @@ describe("convertModule", () => {
 
   describe("menu", () => {
     function menu(
-      descriptor: Partial<BeeFreeeModule["descriptor"]>,
-    ): BeeFreeeModule {
+      descriptor: Partial<BeeFreeModule["descriptor"]>,
+    ): BeeFreeModule {
       return makeModule("mailup-bee-newsletter-modules-menu", {
         menuItemsList: {
           items: [
@@ -4729,7 +4729,7 @@ describe("convertModule", () => {
           ],
         },
         ...descriptor,
-      } as BeeFreeeModule["descriptor"]);
+      } as BeeFreeModule["descriptor"]);
     }
 
     it("imports a real corpus menu", () => {
@@ -4790,7 +4790,7 @@ describe("convertModule", () => {
               { text: "None", link: { href: "", target: "_self" } },
             ],
           },
-        } as BeeFreeeModule["descriptor"]),
+        } as BeeFreeModule["descriptor"]),
         [],
       );
       if (block.type !== "menu") throw new Error("expected a menu");
@@ -4916,7 +4916,7 @@ describe("convertModule", () => {
       const { block } = convertModule(
         makeModule("mailup-bee-newsletter-modules-menu", {
           menu: { items: [{ text: "Old", link: "https://x.test" }] },
-        } as unknown as BeeFreeeModule["descriptor"]),
+        } as unknown as BeeFreeModule["descriptor"]),
         [],
       );
       if (block.type !== "menu") throw new Error("expected a menu");
@@ -4935,7 +4935,7 @@ describe("convertModule", () => {
         style?: Record<string, string>;
         computedStyle?: Record<string, string>;
       } = {},
-    ): BeeFreeeModule {
+    ): BeeFreeModule {
       return makeModule("mailup-bee-newsletter-modules-table", {
         table: {
           content: {
@@ -4945,7 +4945,7 @@ describe("convertModule", () => {
           style: fields.style ?? {},
           computedStyle: fields.computedStyle ?? {},
         },
-      } as BeeFreeeModule["descriptor"]);
+      } as BeeFreeModule["descriptor"]);
     }
     const contents = (block: { rows: { cells: { content: string }[] }[] }) =>
       block.rows.map((r) => r.cells.map((c) => c.content));
@@ -5317,7 +5317,7 @@ describe("convertModule", () => {
       const { block } = convertModule(
         makeModule("mailup-bee-newsletter-modules-table", {
           table: { rows: [{ cells: [{ content: "Old" }] }] },
-        } as unknown as BeeFreeeModule["descriptor"]),
+        } as unknown as BeeFreeModule["descriptor"]),
         [],
       );
       if (block.type !== "table") throw new Error("expected a table");
