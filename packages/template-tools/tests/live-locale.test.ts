@@ -20,11 +20,48 @@ describe("live-mode locale", () => {
     expect(call).toContain("    locale: readLocale()");
   });
 
-  it("switches the UI theme with setUiTheme, falling back to a 0.x setTheme", () => {
-    expect(html).toContain("editor.setUiTheme(stored)");
-    expect(html.indexOf("editor.setUiTheme(stored)")).toBeLessThan(
-      html.indexOf("editor.setTheme(stored)"),
+  // Runs the harness's own applyTheme against a stand-in document, once
+  // with a 1.0 editor (setUiTheme only) and once with a 0.x one (setTheme).
+  function applyThemeWith(editor: Record<string, unknown>, theme: string) {
+    const start = html.indexOf("function applyTheme(stored)");
+    const end = html.indexOf("\n      }\n", start);
+    expect(start).toBeGreaterThan(-1);
+    const source = html.slice(start, end + "\n      }".length);
+    const document = {
+      documentElement: { setAttribute() {}, removeAttribute() {} },
+      querySelector: () => null,
+    };
+    new Function(
+      "document",
+      "editor",
+      "theme",
+      `${source}\napplyTheme(theme);`,
+    )(document, editor, theme);
+  }
+
+  it("switches the UI theme with setUiTheme on a 1.0 editor", () => {
+    const calls: string[] = [];
+    applyThemeWith({ setUiTheme: (t: string) => calls.push(t) }, "dark");
+    expect(calls).toEqual(["dark"]);
+  });
+
+  it("falls back to setTheme on a 0.x editor", () => {
+    const calls: string[] = [];
+    applyThemeWith({ setTheme: (t: string) => calls.push(t) }, "light");
+    expect(calls).toEqual(["light"]);
+  });
+
+  it("calls only setUiTheme when an editor has both", () => {
+    const ui: string[] = [];
+    const legacy: string[] = [];
+    applyThemeWith(
+      {
+        setUiTheme: (t: string) => ui.push(t),
+        setTheme: (t: string) => legacy.push(t),
+      },
+      "dark",
     );
+    expect([ui, legacy]).toEqual([["dark"], []]);
   });
 
   // Nothing stored: the browser that opens the harness belongs to the person
