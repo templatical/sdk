@@ -1115,6 +1115,46 @@ describe("useCommentListener", () => {
     expect(subscribe.mock.calls.map((call) => call[0])).toEqual(["tpl-1"]);
   });
 
+  it("opens no new subscription when onError disposes the scope after a throwing unsubscribe", async () => {
+    const templateId = ref<string | null>("tpl-1");
+    const subscribe = vi.fn((id: string) =>
+      id === "tpl-1"
+        ? () => {
+            throw new Error("close failed");
+          }
+        : () => {},
+    );
+    const provider: CommentsProvider = {
+      list: vi.fn(async () => []),
+      create: false,
+      update: false,
+      delete: false,
+      setResolved: false,
+      subscribe,
+    };
+    const comments = useComments({
+      provider,
+      getTemplateId: () => templateId.value,
+      getUser: () => USER,
+    });
+    const scope = effectScope();
+    const onError = vi.fn(() => scope.stop());
+    scope.run(() => {
+      useCommentListener({
+        comments,
+        provider,
+        getTemplateId: () => templateId.value,
+        onError,
+      });
+    });
+
+    templateId.value = "tpl-2";
+    await nextTick();
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(subscribe.mock.calls.map((call) => call[0])).toEqual(["tpl-1"]);
+  });
+
   it("unsubscribes when the scope is disposed", () => {
     const unsubscribe = vi.fn();
     const { scope } = listen(() => unsubscribe);
