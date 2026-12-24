@@ -337,7 +337,18 @@ describe("createMockAiProvider (D35)", () => {
 
   it("rejects a chat done event of another kind", async () => {
     const ai = createMockAiProvider({
-      chat: [{ events: [{ type: "done", kind: "rewrite", html: "<p>x</p>" }] }],
+      chat: [
+        {
+          events: [
+            {
+              type: "done",
+              kind: "rewrite",
+              html: "<p>x</p>",
+              messageId: null,
+            },
+          ],
+        },
+      ],
     } as never);
     await expect(
       (ai.chat as Function)(
@@ -366,7 +377,7 @@ describe("createMockAiProvider (D35)", () => {
 
   it("rejects an alt-text done event of another kind", async () => {
     const ai = createMockAiProvider({
-      altText: [{ type: "done", kind: "turn", messageId: null }],
+      altText: [{ type: "done", kind: "turn", messageId: null, alt: "A bike" }],
     } as never);
     await expect(
       (ai.altText as Function)(
