@@ -15,7 +15,7 @@ import {
   watch,
   type ComputedRef,
   type Ref,
-} from "vue";
+} from "@vue/reactivity";
 import { notifyHandler, wrapReportedError } from "./error-reporting";
 
 export interface UseCommentsOptions {

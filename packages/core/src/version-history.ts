@@ -6,7 +6,7 @@ import type {
   VersionHistoryProvider,
 } from "@templatical/types";
 import { SdkError } from "@templatical/types";
-import { computed, ref, type ComputedRef, type Ref } from "vue";
+import { computed, ref, type ComputedRef, type Ref } from "@vue/reactivity";
 import { notifyHandler } from "./error-reporting";
 
 export interface UseVersionHistoryOptions {

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -18,5 +18,16 @@ describe("@templatical/core package manifest", () => {
     // Renovate moves the dev range; only its major is part of the contract.
     expect(pkg.devDependencies?.["@vue/reactivity"]).toMatch(/^\^3\./);
     expect(pkg.dependencies?.["@vue/reactivity"]).toBeUndefined();
+  });
+
+  it("imports no module from vue in its source, so the published dist needs only the @vue/reactivity peer", () => {
+    const srcDir = join(import.meta.dirname, "..", "src");
+    const offenders = readdirSync(srcDir, { recursive: true })
+      .map(String)
+      .filter((file) => file.endsWith(".ts"))
+      .filter((file) =>
+        /from\s+["']vue["']/.test(readFileSync(join(srcDir, file), "utf8")),
+      );
+    expect(offenders).toEqual([]);
   });
 });
