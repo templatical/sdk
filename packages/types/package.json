@@ -4,7 +4,7 @@
   "version": "0.67.8",
   "bugs": "https://github.com/templatical/sdk/issues",
   "devDependencies": {
-    "liquidjs": "^10.31.0",
+    "liquidjs": "^10.31.1",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },

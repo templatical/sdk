@@ -189,8 +189,8 @@ importers:
         specifier: ^15.1.0
         version: 15.1.0(vue@3.5.48(typescript@6.0.3))
       liquidjs:
-        specifier: ^10.31.0
-        version: 10.31.0
+        specifier: ^10.31.1
+        version: 10.31.1
       vue:
         specifier: ^3.5.48
         version: 3.5.48(typescript@6.0.3)
@@ -557,8 +557,8 @@ importers:
         specifier: 31.3.0
         version: 31.3.0
       liquidjs:
-        specifier: ^10.31.0
-        version: 10.31.0
+        specifier: ^10.31.1
+        version: 10.31.1
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -818,8 +818,8 @@ importers:
         specifier: ^2.6.2
         version: 2.6.2
       liquidjs:
-        specifier: ^10.31.0
-        version: 10.31.0
+        specifier: ^10.31.1
+        version: 10.31.1
       mjml:
         specifier: ^5.4.1
         version: 5.4.1(relateurl@0.2.7)(svgo@4.1.0)(terser@5.51.4)(typescript@6.0.3)
@@ -875,8 +875,8 @@ importers:
         specifier: ^12.0.0
         version: 12.0.0
       liquidjs:
-        specifier: ^10.31.0
-        version: 10.31.0
+        specifier: ^10.31.1
+        version: 10.31.1
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -897,8 +897,8 @@ importers:
   packages/types:
     devDependencies:
       liquidjs:
-        specifier: ^10.31.0
-        version: 10.31.0
+        specifier: ^10.31.1
+        version: 10.31.1
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -3413,8 +3413,8 @@ packages:
     engines: {node: '>=22.22.1'}
     hasBin: true
 
-  liquidjs@10.31.0:
-    resolution: {integrity: sha512-6yfvjC3XjxwKDeT/nrHXNlz2bO62RM+bHtbadf4f3o1nGkCQbBfWKh8rg1WIPfc59Te4BJOpY337GvmfaizeHA==}
+  liquidjs@10.31.1:
+    resolution: {integrity: sha512-JALKucOUATIZIkG17NVL/bVwuzpuWP99JJpjUAwJuzJJJ32oOOV6+VXCDbamdkzWX432ajXnPo3aXl9fAS6Zwg==}
     engines: {node: '>=16'}
     hasBin: true
 
@@ -7184,7 +7184,7 @@ snapshots:
     optionalDependencies:
       yaml: 2.9.1
 
-  liquidjs@10.31.0:
+  liquidjs@10.31.1:
     dependencies:
       commander: 10.0.1
 
