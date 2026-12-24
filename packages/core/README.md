@@ -15,6 +15,8 @@ Built on `@vue/reactivity` (no full Vue runtime), so it works anywhere reactive 
 npm install @templatical/core @templatical/types
 ```
 
+Core needs `@vue/reactivity` at runtime (or `vue`, which includes it). npm 7+ and pnpm install that required peer automatically. Yarn 1 does not — install `@vue/reactivity` or `vue` yourself. `@templatical/editor` users need nothing: the editor already bundles core.
+
 ## Usage
 
 ```ts

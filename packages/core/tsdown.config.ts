@@ -7,7 +7,7 @@ export default defineConfig({
   target: 'es2022',
   sourcemap: true,
   clean: true,
-  // @vue/reactivity is a dependency (auto-external); vue is a devDep used only
+  // @vue/reactivity is a peer (auto-external); vue is a devDep used only
   // in tests, so it must be externalized explicitly (matches tsup's external).
   deps: { neverBundle: ['vue'] },
   // declarationMap is on in tsconfig.base, but sources aren't published
