@@ -123,6 +123,21 @@ describe("useThemeStyles", () => {
     unmount();
   });
 
+  it("treats an empty dark value as unset and keeps the base radius", () => {
+    const { result, unmount } = withSetup(() =>
+      useThemeStyles({
+        themeOverrides: ref<ThemeOverrides>({
+          radius: "12px",
+          dark: { radius: "" },
+        }),
+        resolvedTheme: computed(() => "dark"),
+      }),
+    );
+
+    expect(result.themeStyles.value).toEqual({ "--tpl-radius": "12px" });
+    unmount();
+  });
+
   it("skips falsy values in overrides", () => {
     const { result, unmount } = withSetup(() =>
       useThemeStyles({
