@@ -31,13 +31,13 @@ describe("createMockAiProvider (D35)", () => {
           events: [
             { type: "operations", ops: rename },
             { type: "text", text: "Renamed." },
-            { type: "done", messageId: null },
+            { type: "done", kind: "turn", messageId: null },
           ],
         },
         {
           events: [
             { type: "text", text: "Fallback." },
-            { type: "done", messageId: null },
+            { type: "done", kind: "turn", messageId: null },
           ],
         },
       ],
@@ -67,7 +67,7 @@ describe("createMockAiProvider (D35)", () => {
               type: "operations",
               ops: [{ op: "deleteBlock", blockId: "nope" }],
             },
-            { type: "done", messageId: null },
+            { type: "done", kind: "turn", messageId: null },
           ],
         },
       ],
@@ -90,7 +90,7 @@ describe("createMockAiProvider (D35)", () => {
           events: [
             { type: "text", text: "a" },
             { type: "text", text: "b" },
-            { type: "done", messageId: null },
+            { type: "done", kind: "turn", messageId: null },
           ],
         },
       ],
@@ -117,7 +117,7 @@ describe("createMockAiProvider (D35)", () => {
           events: [
             { type: "operations", ops: rename },
             { type: "text", text: "Renamed." },
-            { type: "done", messageId: null },
+            { type: "done", kind: "turn", messageId: null },
           ],
         },
       ],
@@ -214,11 +214,34 @@ describe("createMockAiProvider (D35)", () => {
     expect(await ai.conversation!.list("t-1")).toEqual([]);
   });
 
+  it("rejects a rewrite done event that omits kind", async () => {
+    const ai = createMockAiProvider({
+      rewrite: [{ type: "done", html: "<p>One</p>" }],
+    });
+    await expect(
+      (ai.rewrite as Function)(
+        {
+          ...base,
+          html: "<p>Hi</p>",
+          preset: "shorten",
+          language: null,
+          instruction: null,
+        },
+        { onText: () => {} },
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({
+      code: "ai_provider_error",
+      statusCode: 502,
+      message: "AI is unavailable right now. Try again later.",
+    });
+  });
+
   it("derives rewrite HTML from the request and forwards streamed text", async () => {
     const ai = createMockAiProvider({
       rewrite: (request) => [
         { type: "text", text: "<p>X" },
-        { type: "done", html: `${request.html}!` },
+        { type: "done", kind: "rewrite", html: `${request.html}!` },
       ],
     });
     const signal = new AbortController().signal;
@@ -241,7 +264,7 @@ describe("createMockAiProvider (D35)", () => {
 
   it("normalizes a non-Error abort reason and preserves a supplied AbortError", async () => {
     const ai = createMockAiProvider({
-      rewrite: [{ type: "done", html: "<p>One</p>" }],
+      rewrite: [{ type: "done", kind: "rewrite", html: "<p>One</p>" }],
     });
     const stopped = new AbortController();
     stopped.abort("Stop now");
@@ -290,7 +313,9 @@ describe("createMockAiProvider (D35)", () => {
       [
         {
           match: /other/,
-          events: [{ type: "done" as const, messageId: null }],
+          events: [
+            { type: "done" as const, kind: "turn" as const, messageId: null },
+          ],
         },
       ],
       [{ events: [{ type: "text" as const, text: "Unfinished" }] }],
@@ -310,9 +335,62 @@ describe("createMockAiProvider (D35)", () => {
     }
   });
 
+  it("rejects a chat done event of another kind", async () => {
+    const ai = createMockAiProvider({
+      chat: [
+        {
+          events: [
+            {
+              type: "done",
+              kind: "rewrite",
+              html: "<p>x</p>",
+              messageId: null,
+            },
+          ],
+        },
+      ],
+    } as never);
+    await expect(
+      (ai.chat as Function)(
+        { ...base, message: "Hi", selectedBlockId: null },
+        createStandInEditor(content).handlers(),
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({ code: "ai_provider_error", statusCode: 502 });
+  });
+
+  it("returns alt text from an alt done event and rejects one without alt", async () => {
+    const request = { ...base, image: { url: "https://example.com/a.png" } };
+    const ok = createMockAiProvider({
+      altText: [{ type: "done", kind: "alt", alt: "A red bike" }],
+    });
+    await expect(
+      (ok.altText as Function)(request, new AbortController().signal),
+    ).resolves.toEqual({ alt: "A red bike" });
+    const missing = createMockAiProvider({
+      altText: [{ type: "done", kind: "alt" } as never],
+    });
+    await expect(
+      (missing.altText as Function)(request, new AbortController().signal),
+    ).rejects.toMatchObject({ code: "ai_provider_error", statusCode: 502 });
+  });
+
+  it("rejects an alt-text done event of another kind", async () => {
+    const ai = createMockAiProvider({
+      altText: [{ type: "done", kind: "turn", messageId: null, alt: "A bike" }],
+    } as never);
+    await expect(
+      (ai.altText as Function)(
+        { ...base, image: { url: "https://example.com/a.png" } },
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({ code: "ai_provider_error", statusCode: 502 });
+  });
+
   it("requires rewrite's done event to contain HTML", async () => {
     const ai = createMockAiProvider({
-      rewrite: [{ type: "done", messageId: null }],
+      // The right kind with no html: only the missing html can fail it.
+      rewrite: [{ type: "done", kind: "rewrite" } as never],
     });
     await expect(
       (ai.rewrite as Function)(
@@ -347,7 +425,7 @@ describe("createMockAiProvider (D35)", () => {
               operationCount: 3,
             },
             { type: "text", text: "Saved." },
-            { type: "done", messageId: "server-message" },
+            { type: "done", kind: "turn", messageId: "server-message" },
           ],
         },
       ],
@@ -401,7 +479,7 @@ describe("createMockAiProvider (D35)", () => {
         {
           events: [
             { type: "text", text: "Built." },
-            { type: "done", messageId: null },
+            { type: "done", kind: "turn", messageId: null },
           ],
         },
       ],
@@ -454,7 +532,7 @@ describe("createMockAiProvider (D35)", () => {
           events: [
             { delayMs: 1 },
             { type: "text", text: "After the pause." },
-            { type: "done", messageId: "m-1" },
+            { type: "done", kind: "turn", messageId: "m-1" },
           ],
         },
       ],
@@ -477,7 +555,7 @@ describe("createMockAiProvider (D35)", () => {
           events: [
             { type: "unexpected" } as never,
             { type: "text", text: "Kept going." },
-            { type: "done", messageId: "m-1" },
+            { type: "done", kind: "turn", messageId: "m-1" },
           ],
         },
       ],

@@ -2,7 +2,7 @@ import type { AiFixFinding } from "@templatical/types";
 import type { LintOptions, LintIssue } from "@templatical/quality";
 
 /** Lint rules whose findings get "Fix with AI" (A1 amendment R3). */
-export const AI_FIXABLE_RULES = [
+export const AI_FIXABLE_RULES: readonly string[] = [
   "a11y.link-vague-text",
   "a11y.button-vague-label",
   "a11y.link-empty",
@@ -10,15 +10,15 @@ export const AI_FIXABLE_RULES = [
   "a11y.missing-preheader",
   "deliverability.link-text-domain-mismatch",
   "deliverability.low-text",
-] as const;
+];
 
 /** Lint rules whose findings get "Write alt text" (A1 amendment R4). */
-export const AI_ALT_TEXT_RULES = [
+export const AI_ALT_TEXT_RULES: readonly string[] = [
   "a11y.img-missing-alt",
   "a11y.img-alt-is-filename",
   "a11y.img-alt-too-long",
   "a11y.img-linked-no-context",
-] as const;
+];
 
 /** Copy only the serializable lint diagnostic that the AI contract accepts. */
 export function toAiFixFinding(issue: LintIssue): AiFixFinding {

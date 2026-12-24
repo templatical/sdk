@@ -41,7 +41,7 @@ describe("HTTP translation", () => {
           ),
         ).toEqual({ fields: [{ id: "p/content", text: 'Hallo <x id="1"/>' }] });
       expect(seen[0].url).toBe(
-        `https://api.test/base/templates/${templateId ? "t%2F1" : "_"}/translate`,
+        `https://api.test/base/templates/${templateId ? "t%2F1" : "_"}/ai/translate`,
       );
       expect(seen[0].method).toBe("POST");
       expect(await seen[0].json()).toEqual({ ...request, templateId });

@@ -219,7 +219,8 @@ export function createHttpAiProviderWithFetch(
         }
       },
       (done) =>
-        typeof done.messageId === "string" || done.messageId === null
+        done.kind === "turn" &&
+        (typeof done.messageId === "string" || done.messageId === null)
           ? { messageId: done.messageId, text }
           : undefined,
     );
@@ -339,7 +340,9 @@ export function createHttpAiProviderWithFetch(
               if (event.type === "text") handlers.onText(event.text);
             },
             (done) =>
-              typeof done.html === "string" ? { html: done.html } : undefined,
+              done.kind === "rewrite" && typeof done.html === "string"
+                ? { html: done.html }
+                : undefined,
           )
       : false,
     altText: on("altText")
@@ -352,7 +355,9 @@ export function createHttpAiProviderWithFetch(
             signal,
             () => {},
             (done) =>
-              typeof done.alt === "string" ? { alt: done.alt } : undefined,
+              done.kind === "alt" && typeof done.alt === "string"
+                ? { alt: done.alt }
+                : undefined,
           );
         }
       : false,

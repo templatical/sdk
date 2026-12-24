@@ -261,7 +261,7 @@ const firstAltRows = computed(() => {
     [...errors.value, ...warnings.value, ...infos.value].filter((issue) => {
       if (
         !issue.blockId ||
-        !(AI_ALT_TEXT_RULES as readonly string[]).includes(issue.ruleId) ||
+        !AI_ALT_TEXT_RULES.includes(issue.ruleId) ||
         seen.has(issue.blockId)
       )
         return false;
@@ -275,9 +275,7 @@ const altTextTargets = computed(() => {
   if (!editor) return [];
   const ids = new Set(
     visibleIssues.value
-      .filter((issue) =>
-        (AI_ALT_TEXT_RULES as readonly string[]).includes(issue.ruleId),
-      )
+      .filter((issue) => AI_ALT_TEXT_RULES.includes(issue.ruleId))
       .map((issue) => issue.blockId)
       .filter((id): id is string => id !== null),
   );
@@ -328,7 +326,7 @@ function canFixWithAi(issue: LintIssue): boolean {
     ai.isAvailable.value &&
     ai.has("fixFinding") &&
     !issue.fix &&
-    (AI_FIXABLE_RULES as readonly string[]).includes(issue.ruleId) &&
+    AI_FIXABLE_RULES.includes(issue.ruleId) &&
     firstRows.value.has(issue)
   );
 }

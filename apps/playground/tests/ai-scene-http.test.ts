@@ -71,7 +71,7 @@ describe("displayed AI scene HTTP persistence", () => {
 });
 
 it("authenticates the displayed AI request with the app session cookie without injected helpers", async () => {
-  const fetchRequest = vi.fn<typeof fetch>(async () => new Response('data: {"type":"done","messageId":null}\n\n', { headers: { "Content-Type": "text/event-stream", "Templatical-AI-Wire": "1" } }));
+  const fetchRequest = vi.fn<typeof fetch>(async () => new Response('data: {"type":"done","kind":"turn","messageId":null}\n\n', { headers: { "Content-Type": "text/event-stream", "Templatical-AI-Wire": "1" } }));
   vi.stubGlobal("fetch", fetchRequest);
   const config = await editorFromSnippet(fetchRequest);
   // The authentication fixture intentionally uses partial template settings.

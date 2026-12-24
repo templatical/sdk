@@ -82,7 +82,9 @@ describe.each([
     ])("rejects a done event with a %s messageId", async (_label, fields) => {
       fakeFetch(() =>
         streamResponse(
-          sse(`data: ${JSON.stringify({ type: "done", ...fields })}\n\n`),
+          sse(
+            `data: ${JSON.stringify({ type: "done", kind: "turn", ...fields })}\n\n`,
+          ),
         ),
       );
       await expect(
@@ -99,8 +101,26 @@ describe.each([
       });
     });
 
-    it("accepts an explicit null messageId without history", async () => {
+    it("rejects a turn done event that omits kind", async () => {
       fakeFetch(() => streamResponse(sse({ type: "done", messageId: null })));
+      await expect(
+        (provider()[feature] as Function)(
+          request,
+          handlers(),
+          new AbortController().signal,
+        ),
+      ).rejects.toMatchObject({
+        name: "SdkError",
+        message: "AI is unavailable right now. Try again later.",
+        statusCode: 502,
+        code: "ai_provider_error",
+      });
+    });
+
+    it("accepts an explicit null messageId without history", async () => {
+      fakeFetch(() =>
+        streamResponse(sse({ type: "done", kind: "turn", messageId: null })),
+      );
       await expect(
         (provider()[feature] as Function)(
           request,
@@ -145,7 +165,7 @@ describe("createHttpAiProvider: turns", () => {
           ": ping\n\n",
           { type: "operations", ops },
           { type: "applied", batchId: "b-9", revision: 5, operationCount: 2 },
-          { type: "done", messageId: "m-1" },
+          { type: "done", kind: "turn", messageId: "m-1" },
         ),
       ),
     );
@@ -170,7 +190,7 @@ describe("createHttpAiProvider: turns", () => {
     );
     expect(seen[0].method).toBe("POST");
     expect(seen[0].headers.get("Templatical-AI-Wire")).toBe("1");
-    expect(seen[0].headers.get("X-Templatical-Session")).toBe("s-1");
+    expect(seen[0].headers.get("Templatical-Session")).toBe("s-1");
     expect(seen[0].headers.get("Authorization")).toBe("Bearer t0k");
     expect(seen[0].headers.get("Accept")).toBe("text/event-stream");
     expect(seen[0].body).toEqual({
@@ -302,7 +322,7 @@ describe("createHttpAiProvider: turns", () => {
         sse(
           `data: ${JSON.stringify({ type: "text", text: "Hi" })}\n\n` +
             `data: ${JSON.stringify({ type: "operations", ops })}\n\n` +
-            `data: ${JSON.stringify({ type: "done", messageId: "m-1" })}\n\n`,
+            `data: ${JSON.stringify({ type: "done", kind: "turn", messageId: "m-1" })}\n\n`,
         ),
       ),
     );
@@ -320,7 +340,7 @@ describe("createHttpAiProvider: turns", () => {
       streamResponse(
         sse(
           { type: "applied", batchId: "b", revision: 2, operationCount: 1 },
-          { type: "done", messageId: "m" },
+          { type: "done", kind: "turn", messageId: "m" },
         ),
       ),
     );
@@ -341,7 +361,7 @@ describe("createHttpAiProvider: turns", () => {
 
   it("sends a fix with its finding", async () => {
     const seen = fakeFetch(() =>
-      streamResponse(sse({ type: "done", messageId: "m" })),
+      streamResponse(sse({ type: "done", kind: "turn", messageId: "m" })),
     );
     const finding = {
       excerpt: "EXCERPT",
@@ -370,13 +390,33 @@ describe("createHttpAiProvider: turns", () => {
 });
 
 describe("createHttpAiProvider: one-shot features", () => {
+  it("rejects a rewrite done event that omits kind", async () => {
+    fakeFetch(() => streamResponse(sse({ type: "done", html: "<p>Hey</p>" })));
+    await expect(
+      (provider().rewrite as Function)(
+        {
+          ...base,
+          html: "<p>Hi</p>",
+          preset: "friendlier",
+          language: null,
+          instruction: null,
+        },
+        { onText: () => {} },
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({
+      code: "ai_provider_error",
+      statusCode: 502,
+    });
+  });
+
   it("rewrites, streaming text, and answers the final html", async () => {
     const seen = fakeFetch(() =>
       streamResponse(
         sse(
           { type: "text", text: "<p>Hey" },
           { type: "text", text: "</p>" },
-          { type: "done", html: "<p>Hey</p>" },
+          { type: "done", kind: "rewrite", html: "<p>Hey</p>" },
         ),
       ),
     );
@@ -402,7 +442,7 @@ describe("createHttpAiProvider: one-shot features", () => {
       instruction: null,
       mergeTags: base.mergeTags,
     });
-    expect(seen[0].headers.get("X-Templatical-Session")).toBe(null);
+    expect(seen[0].headers.get("Templatical-Session")).toBe(null);
   });
 });
 
@@ -451,7 +491,7 @@ describe("createHttpAiProvider: history and features", () => {
     await (ai.conversation!.redo as Function)("t-1", "m-1", {
       sessionId: "s-8",
     });
-    expect(seen.map((r) => r.headers.get("X-Templatical-Session"))).toEqual([
+    expect(seen.map((r) => r.headers.get("Templatical-Session"))).toEqual([
       "s-7",
       "s-8",
     ]);
@@ -547,7 +587,7 @@ describe("two-phase replay transport", () => {
       "https://api.example.com/ai/templates/t%2F1/ai/messages/m%202/replays/r%2F3",
     );
     expect(seen[0].body).toEqual({ direction: "undo", applied: false });
-    expect(seen[0].headers.get("X-Templatical-Session")).toBe("s-9");
+    expect(seen[0].headers.get("Templatical-Session")).toBe("s-9");
   });
   it("refuses editor-applied replay without a replay id", async () => {
     fakeFetch(() => jsonResponse({ data: { operations: [] } }));
@@ -566,7 +606,7 @@ it("delivers received applied facts after Stop while suppressing buffered text a
           { type: "text", text: "Ignored" },
           { type: "operations", ops },
           { type: "applied", batchId: "a", revision: 2, operationCount: 1 },
-          { type: "done", messageId: null },
+          { type: "done", kind: "turn", messageId: null },
         ]
           .map((event) => `data: ${JSON.stringify(event)}\n\n`)
           .join(""),
@@ -658,7 +698,7 @@ it.each(["score", "suggestions"])(
 
 it("opens chat without requesting model starters", async () => {
   const seen = fakeFetch(() =>
-    streamResponse(sse({ type: "done", messageId: null })),
+    streamResponse(sse({ type: "done", kind: "turn", messageId: null })),
   );
   const ai = provider();
   expect("suggestions" in ai).toBe(false);
@@ -677,9 +717,23 @@ describe("createHttpAiProvider altText", () => {
     locale: "en",
     maxLength: 60,
   };
+  it("rejects an alt done event that omits kind", async () => {
+    fakeFetch(() =>
+      streamResponse(sse({ type: "done", alt: "Shop autumn arrivals" })),
+    );
+    await expect(
+      (provider().altText as Function)(request, new AbortController().signal),
+    ).rejects.toMatchObject({
+      code: "ai_provider_error",
+      statusCode: 502,
+    });
+  });
+
   it("posts only the alt-text body and session header and reads done.alt", async () => {
     const seen = fakeFetch(() =>
-      streamResponse(sse({ type: "done", alt: "Shop autumn arrivals" })),
+      streamResponse(
+        sse({ type: "done", kind: "alt", alt: "Shop autumn arrivals" }),
+      ),
     );
     const ai = provider();
     expect(typeof ai.altText).toBe("function");
@@ -691,7 +745,7 @@ describe("createHttpAiProvider altText", () => {
     expect(seen[0].url).toBe(
       "https://api.example.com/ai/templates/t-1/ai/alt-text",
     );
-    expect(seen[0].headers.get("X-Templatical-Session")).toBe("s-1");
+    expect(seen[0].headers.get("Templatical-Session")).toBe("s-1");
     const { templateId: _t, sessionId: _s, ...body } = request;
     expect(seen[0].body).toEqual(body);
   });
@@ -702,7 +756,9 @@ describe("createHttpAiProvider altText", () => {
     async (fields) => {
       fakeFetch(() =>
         streamResponse(
-          sse(`data: ${JSON.stringify({ type: "done", ...fields })}\n\n`),
+          sse(
+            `data: ${JSON.stringify({ type: "done", kind: "alt", ...fields })}\n\n`,
+          ),
         ),
       );
       await expect(
@@ -715,7 +771,7 @@ describe("createHttpAiProvider altText", () => {
 describe("chat attachment transport", () => {
   it("uses repeated attachment parts, the generate fields and the session header", async () => {
     const seen = fakeFetch(() =>
-      streamResponse(sse({ type: "done", messageId: null })),
+      streamResponse(sse({ type: "done", kind: "turn", messageId: null })),
     );
     await (provider().chat as Function)(
       {
@@ -739,7 +795,7 @@ describe("chat attachment transport", () => {
     expect(seen[0].url).toBe(
       "https://api.example.com/ai/templates/t-1/ai/generate",
     );
-    expect(seen[0].headers.get("X-Templatical-Session")).toBe("s-1");
+    expect(seen[0].headers.get("Templatical-Session")).toBe("s-1");
     expect(seen[0].headers.get("Content-Type")).toBe(null);
     const form = seen[0].body as FormData;
     expect([...form.keys()]).toEqual([
@@ -773,7 +829,9 @@ describe("chat attachment transport", () => {
       "fetch",
       vi.fn(async (_url, init) => {
         raw = init.body;
-        return streamResponse(sse({ type: "done", messageId: null }));
+        return streamResponse(
+          sse({ type: "done", kind: "turn", messageId: null }),
+        );
       }),
     );
     await (provider().chat as Function)(

@@ -4,7 +4,12 @@ import {
   SdkError,
   ThrottledError,
 } from "@templatical/types";
-import { AI_ERROR_MESSAGES, AI_ERROR_STATUS, type AiErrorEvent } from "../wire";
+import {
+  AI_ERROR_MESSAGES,
+  AI_ERROR_STATUS,
+  type AiWireErrorCode,
+  type AiErrorEvent,
+} from "../wire";
 
 /** Shown when the editor refused an `operations` event (§4). */
 export const AI_TEMPLATE_CHANGED_MESSAGE: string =
@@ -21,6 +26,10 @@ const CONFLICT_CODES: ReadonlySet<string> = new Set([
 ]);
 
 const DEFAULT_RETRY_AFTER_MS = 1000;
+
+function isAiWireErrorCode(code: string): code is AiWireErrorCode {
+  return Object.hasOwn(AI_ERROR_STATUS, code);
+}
 
 /** `Retry-After` (seconds or an HTTP date) in milliseconds; a second when unreadable. */
 export function parseRetryAfter(
@@ -100,7 +109,11 @@ export async function errorFromResponse(response: Response): Promise<SdkError> {
 
 /** A stream's `error` event, with the status its code has before a stream (S7 D2). */
 export function errorFromEvent(event: AiErrorEvent): SdkError {
-  return build(AI_ERROR_STATUS[event.code], event, DEFAULT_RETRY_AFTER_MS);
+  return build(
+    isAiWireErrorCode(event.code) ? AI_ERROR_STATUS[event.code] : undefined,
+    event,
+    DEFAULT_RETRY_AFTER_MS,
+  );
 }
 
 /** The provider's failure: a cut stream, a network error, a malformed answer. */

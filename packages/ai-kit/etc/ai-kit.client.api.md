@@ -12,6 +12,26 @@ import { SdkError } from '@templatical/types';
 import { TranslationProvider } from '@templatical/types';
 
 // @public
+export const AI_ERROR_STATUS: {
+    readonly feature_unavailable: 403;
+    readonly limit_reached: 403;
+    readonly rate_limited: 429;
+    readonly ai_turn_running: 409;
+    readonly content_too_large: 413;
+    readonly ai_output_invalid: 422;
+    readonly ai_provider_error: 502;
+    readonly translation_failed: 502;
+    readonly not_found: 404;
+    readonly block_exists: 409;
+    readonly block_missing: 409;
+    readonly anchor_missing: 409;
+    readonly precondition_failed: 409;
+    readonly lock_held: 409;
+    readonly locked_by_others: 409;
+    readonly invalid_operation: 422;
+};
+
+// @public
 export const AI_TEMPLATE_CHANGED_MESSAGE: string;
 
 // @public
@@ -23,26 +43,23 @@ interface AiAppliedEvent extends AiAppliedBatch {
 // @public
 type AiDoneEvent = {
     type: "done";
-} & ({
+    kind: "turn";
     messageId: string | null;
-    html?: never;
-    alt?: never;
 } | {
+    type: "done";
+    kind: "rewrite";
     html: string;
-    messageId?: never;
-    alt?: never;
 } | {
+    type: "done";
+    kind: "alt";
     alt: string;
-    messageId?: never;
-    html?: never;
-});
+};
 
 // @public
 interface AiErrorEvent {
     // (undocumented)
     [detail: string]: unknown;
-    // (undocumented)
-    code: string;
+    code: AiWireErrorCode | (string & {});
     // (undocumented)
     message: string;
     // (undocumented)
@@ -64,6 +81,9 @@ interface AiTextEvent {
     // (undocumented)
     type: "text";
 }
+
+// @public
+export type AiWireErrorCode = keyof typeof AI_ERROR_STATUS;
 
 // @public (undocumented)
 type AiWireEvent = AiTextEvent | AiOperationsEvent | AiAppliedEvent | AiDoneEvent | AiErrorEvent;

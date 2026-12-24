@@ -11,7 +11,11 @@ const text = (value: string): AiRecordedEvent => ({
   type: "text",
   text: value,
 });
-const done: AiRecordedEvent = { type: "done", messageId: null };
+const done: AiRecordedEvent = {
+  type: "done",
+  kind: "turn",
+  messageId: null,
+};
 
 function firstOfType(
   content: TemplateContent,
@@ -208,10 +212,18 @@ export const AI_RECORDINGS: AiMockScript = {
         ];
   },
   altText: (request) => [
-    { type: "done", alt: "Shop new arrivals".slice(0, request.maxLength) },
+    {
+      type: "done",
+      kind: "alt",
+      alt: "Shop new arrivals".slice(0, request.maxLength),
+    },
   ],
   rewrite: (request) => {
     const html = request.html.replace(/^(<p[^>]*>)/, "$1✨ ");
-    return [text("✨ "), text("Rewritten"), { type: "done", html }];
+    return [
+      text("✨ "),
+      text("Rewritten"),
+      { type: "done", kind: "rewrite", html },
+    ];
   },
 };

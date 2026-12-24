@@ -8,6 +8,7 @@ export type {
 export { runAiWireConformance } from "./wire-conformance";
 export type { AiWireConformanceOptions } from "./wire-conformance";
 export { createMockAiProvider } from "./mock-provider";
+export { AI_ERROR_STATUS, type AiWireErrorCode } from "../wire";
 export type {
   AiMockScript,
   AiRecordedEvent,

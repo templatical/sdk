@@ -9,7 +9,7 @@ function post(path: string, body: unknown, session = "s-1"): Request {
     headers: {
       "Content-Type": "application/json",
       "Templatical-AI-Wire": "1",
-      "X-Templatical-Session": session,
+      "Templatical-Session": session,
     },
     body: JSON.stringify(body),
   });

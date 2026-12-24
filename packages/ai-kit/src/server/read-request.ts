@@ -22,7 +22,7 @@ import { requestRefusals } from "./request-refusals";
 
 interface Base {
   template: string;
-  /** `X-Templatical-Session`, when sent. */
+  /** `Templatical-Session`, when sent. */
   sessionId: string | null;
 }
 
