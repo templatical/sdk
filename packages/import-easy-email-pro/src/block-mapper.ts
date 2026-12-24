@@ -8,7 +8,7 @@ import {
   createImageBlock,
   createMenuBlock,
   createParagraphBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   createTableBlock,
   createTitleBlock,
@@ -25,11 +25,11 @@ import type {
   DividerBlock,
   ImageBlock,
   HeadingLevel,
-  MenuItemData,
+  MenuItem,
   SocialIcon,
   BuiltInSocialPlatform,
-  TableCellData,
-  TableRowData,
+  TableCell,
+  TableRow,
 } from "@templatical/types";
 import {
   parseColor,
@@ -521,7 +521,7 @@ function convertDivider(node: EasyEmailProNode, map: MapContext): Converted {
 /**
  * A missing or `100%` width is `"full"`. Any other percentage stays a share of
  * the column, clamped to 0-100 and rounded to two decimals so it stays a
- * `DividerPercentWidth`. A px width stays px until it fills `room`, the space
+ * `PercentWidth`. A px width stays px until it fills `room`, the space
  * the column leaves the line once the divider's own padding is off, and then
  * it is `"full"`. An unreadable width falls back to `"full"`, MJML's default.
  */
@@ -571,7 +571,7 @@ function convertSpacer(node: EasyEmailProNode, map: MapContext): Converted {
 }
 
 function convertNavbar(node: EasyEmailProNode, map: MapContext): Converted {
-  const items: MenuItemData[] = [];
+  const items: MenuItem[] = [];
   for (const child of node.children ?? []) {
     if (!isElement(child) || child.type !== "standard-navbar-link") continue;
     const href = readAttr(child, "href", map.resolve);
@@ -649,7 +649,7 @@ function convertSocial(node: EasyEmailProNode, map: MapContext): Converted {
 
   const align = parseAlign(readAttr(node, "align", map.resolve));
   return finish(
-    createSocialIconsBlock({
+    createSocialBlock({
       icons,
       ...(align ? { align } : {}),
       ...leafStyles(node, map),
@@ -662,13 +662,13 @@ function convertSocial(node: EasyEmailProNode, map: MapContext): Converted {
 }
 
 function convertTable(node: EasyEmailProNode, map: MapContext): Converted {
-  const rows: TableRowData[] = [];
+  const rows: TableRow[] = [];
   // A cell holds inline HTML; markup it can't hold is flattened.
   let flattened = false;
   let hasHeaderRow = false;
   let first = true;
   for (const row of collectRows(node)) {
-    const cells: TableCellData[] = [];
+    const cells: TableCell[] = [];
     let rowHasTh = false;
     for (const cell of row.children ?? []) {
       if (!isElement(cell) || !TABLE_CELL_TYPES.has(cell.type ?? "")) continue;

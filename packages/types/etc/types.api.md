@@ -346,7 +346,7 @@ export interface BaseBlock {
 export type BatchOrigin = "edit" | "undo" | "redo" | "ai" | "migration";
 
 // @public (undocumented)
-export type Block = SectionBlock | TitleBlock | ParagraphBlock | ImageBlock | ButtonBlock | DividerBlock | VideoBlock | SocialIconsBlock | SpacerBlock | HtmlBlock | MenuBlock | TableBlock | CountdownBlock | CustomBlock | SlotBlock | WrapperBlock;
+export type Block = SectionBlock | TitleBlock | ParagraphBlock | ImageBlock | ButtonBlock | DividerBlock | VideoBlock | SocialBlock | SpacerBlock | HtmlBlock | MenuBlock | TableBlock | CountdownBlock | CustomBlock | SlotBlock | WrapperBlock;
 
 // @public (undocumented)
 export interface BlockDefaults {
@@ -367,7 +367,7 @@ export interface BlockDefaults {
     // (undocumented)
     section?: BlockDefaultsFor<SectionBlock>;
     // (undocumented)
-    social?: BlockDefaultsFor<SocialIconsBlock>;
+    social?: BlockDefaultsFor<SocialBlock>;
     // (undocumented)
     spacer?: BlockDefaultsFor<SpacerBlock>;
     // (undocumented)
@@ -862,7 +862,7 @@ export function createSetDefaultLocaleOperation(content: TemplateContent, locale
 export function createSlotBlock(): SlotBlock;
 
 // @public (undocumented)
-export function createSocialIconsBlock(partial?: Partial<SocialIconsBlock>): SocialIconsBlock;
+export function createSocialBlock(partial?: Partial<SocialBlock>): SocialBlock;
 
 // @public (undocumented)
 export function createSpacerBlock(partial?: Partial<SpacerBlock>): SpacerBlock;
@@ -1132,11 +1132,8 @@ export interface DividerBlock extends BaseBlock {
     thickness: number;
     // (undocumented)
     type: "divider";
-    width: number | "full" | DividerPercentWidth;
+    width: number | "full" | PercentWidth;
 }
-
-// @public
-export type DividerPercentWidth = PercentWidth;
 
 // @public
 export interface EditorUser {
@@ -1301,7 +1298,7 @@ export function isButton(block: Block): block is ButtonBlock;
 export function isCountdown(block: Block): block is CountdownBlock;
 
 // @public (undocumented)
-export function isCustomBlock(block: Block): block is CustomBlock;
+export function isCustom(block: Block): block is CustomBlock;
 
 // @public (undocumented)
 export function isDivider(block: Block): block is DividerBlock;
@@ -1346,7 +1343,7 @@ export function isSection(block: Block): block is SectionBlock;
 export function isSlot(block: Block): block is SlotBlock;
 
 // @public (undocumented)
-export function isSocialIcons(block: Block): block is SocialIconsBlock;
+export function isSocial(block: Block): block is SocialBlock;
 
 // @public (undocumented)
 export function isSpacer(block: Block): block is SpacerBlock;
@@ -1643,7 +1640,7 @@ export interface MenuBlock extends BaseBlock {
     // (undocumented)
     fontSize: number;
     // (undocumented)
-    items: MenuItemData[];
+    items: MenuItem[];
     linkColor?: string;
     // (undocumented)
     separator: string;
@@ -1657,7 +1654,7 @@ export interface MenuBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-export interface MenuItemData {
+export interface MenuItem {
     // (undocumented)
     bold: boolean;
     color?: string;
@@ -2088,13 +2085,10 @@ export interface SlotBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-export const SOCIAL_ICONS_BLOCK_DEFAULTS: BlockDefaultsFor<SocialIconsBlock>;
-
-// @public
-export type SocialIcon = BuiltInSocialIcon | CustomSocialIcon;
+export const SOCIAL_BLOCK_DEFAULTS: BlockDefaultsFor<SocialBlock>;
 
 // @public (undocumented)
-export interface SocialIconsBlock extends BaseBlock {
+export interface SocialBlock extends BaseBlock {
     // (undocumented)
     align: "left" | "center" | "right";
     // (undocumented)
@@ -2109,6 +2103,9 @@ export interface SocialIconsBlock extends BaseBlock {
     // (undocumented)
     type: "social";
 }
+
+// @public
+export type SocialIcon = BuiltInSocialIcon | CustomSocialIcon;
 
 // @public (undocumented)
 export type SocialIconSize = "small" | "medium" | "large";
@@ -2183,7 +2180,7 @@ export interface TableBlock extends BaseBlock {
     hasHeaderRow: boolean;
     headerBackgroundColor?: string;
     // (undocumented)
-    rows: TableRowData[];
+    rows: TableRow[];
     // (undocumented)
     textAlign: "left" | "center" | "right";
     // (undocumented)
@@ -2191,7 +2188,7 @@ export interface TableBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-export interface TableCellData {
+export interface TableCell {
     colSpan?: number;
     content: string;
     // (undocumented)
@@ -2202,9 +2199,9 @@ export interface TableCellData {
 export function tableColumnCount(block: Pick<TableBlock, "rows">): number;
 
 // @public (undocumented)
-export interface TableRowData {
+export interface TableRow {
     // (undocumented)
-    cells: TableCellData[];
+    cells: TableCell[];
     // (undocumented)
     id: string;
 }

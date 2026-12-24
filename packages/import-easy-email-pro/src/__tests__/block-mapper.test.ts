@@ -13,7 +13,7 @@ import type {
   ImageBlock,
   MenuBlock,
   ParagraphBlock,
-  SocialIconsBlock,
+  SocialBlock,
   SpacerBlock,
   TableBlock,
   TitleBlock,
@@ -855,7 +855,7 @@ describe("convertLeaf", () => {
         },
       ],
     });
-    const social = blocks[0] as SocialIconsBlock;
+    const social = blocks[0] as SocialBlock;
     expect(social.type).toBe("social");
     expect(social.icons).toHaveLength(1);
     expect(social.icons[0].platform).toBe("facebook");
@@ -883,7 +883,7 @@ describe("convertLeaf", () => {
           children: [],
         })),
       });
-      return (blocks[0] as SocialIconsBlock).icons.map((icon) => icon.platform);
+      return (blocks[0] as SocialBlock).icons.map((icon) => icon.platform);
     }
 
     expect(
@@ -941,9 +941,9 @@ describe("convertLeaf", () => {
       ],
     });
     expect(
-      (blocks[0] as SocialIconsBlock).icons.map((icon) => icon.platform),
+      (blocks[0] as SocialBlock).icons.map((icon) => icon.platform),
     ).toEqual(["custom", "custom", "custom", "custom"]);
-    expect((blocks[0] as SocialIconsBlock).icons[0]).toMatchObject({
+    expect((blocks[0] as SocialBlock).icons[0]).toMatchObject({
       imageUrl: "https://cdn.example.com/artsy.png",
       url: "https://notfacebook.example/acme",
       alt: "Artsy",
@@ -970,7 +970,7 @@ describe("convertLeaf", () => {
       })),
     });
     expect(
-      (blocks[0] as SocialIconsBlock).icons.map((icon) => icon.platform),
+      (blocks[0] as SocialBlock).icons.map((icon) => icon.platform),
     ).toEqual(["facebook", "facebook", "facebook", "custom"]);
     expect(entries[0].status).toBe("approximated");
   });
@@ -993,7 +993,7 @@ describe("convertLeaf", () => {
         },
       ],
     });
-    const social = blocks[0] as SocialIconsBlock;
+    const social = blocks[0] as SocialBlock;
     expect(social.icons[0]).toMatchObject({
       platform: "custom",
       imageUrl: "https://cdn.example.com/artsy.png",
@@ -1025,7 +1025,7 @@ describe("convertLeaf", () => {
         },
       ],
     });
-    const icon = (blocks[0] as SocialIconsBlock).icons[0];
+    const icon = (blocks[0] as SocialBlock).icons[0];
     expect(icon).toMatchObject({
       platform: "custom",
       imageUrl: "https://cdn.example.com/artsy.png",
@@ -1051,7 +1051,7 @@ describe("convertLeaf", () => {
         },
       ],
     });
-    const { id, ...icon } = (blocks[0] as SocialIconsBlock).icons[0];
+    const { id, ...icon } = (blocks[0] as SocialBlock).icons[0];
     expect(id).toEqual(expect.any(String));
     expect(icon).toEqual({
       platform: "custom",
@@ -1086,7 +1086,7 @@ describe("convertLeaf", () => {
       ],
     });
     expect(
-      (blocks[0] as SocialIconsBlock).icons.map((icon) => icon.platform),
+      (blocks[0] as SocialBlock).icons.map((icon) => icon.platform),
     ).toEqual(["facebook", "custom"]);
     expect(entries[0].status).toBe("converted");
     expect(entries[0].note).toBeUndefined();
@@ -1118,7 +1118,7 @@ describe("convertLeaf", () => {
         },
       ],
     });
-    const icons = (blocks[0] as SocialIconsBlock).icons;
+    const icons = (blocks[0] as SocialBlock).icons;
     expect(icons[0]).toMatchObject({
       platform: "facebook",
       url: "https://facebook.com/acme",
@@ -1149,7 +1149,7 @@ describe("convertLeaf", () => {
         },
       ],
     });
-    const icon = (blocks[0] as SocialIconsBlock).icons[0];
+    const icon = (blocks[0] as SocialBlock).icons[0];
     expect(icon).toMatchObject({
       platform: "website",
       url: "https://artsy.net/partner",

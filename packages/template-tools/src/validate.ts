@@ -52,7 +52,7 @@ export const schema = rawSchema as unknown as SchemaDocument;
 const ajv = new Ajv({ allErrors: true, strict: false });
 
 // Map a block's `type` discriminator (e.g. "button", "social") to its schema
-// definition name (e.g. "ButtonBlock", "SocialIconsBlock"), derived from the
+// definition name (e.g. "ButtonBlock", "SocialBlock"), derived from the
 // schema itself so it never drifts from the generated defs.
 const typeToDef: Record<string, string> = {};
 for (const [name, def] of Object.entries(schema.definitions)) {

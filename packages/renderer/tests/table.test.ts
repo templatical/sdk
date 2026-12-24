@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultTemplateContent, createTableBlock } from '@templatical/types';
-import type { TableRowData } from '@templatical/types';
+import type { TableRow } from '@templatical/types';
 import { renderBlock, renderToMjml } from '../src';
 import { RenderContext } from '../src/render-context';
 
 const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
 
-function makeRows(data: string[][]): TableRowData[] {
+function makeRows(data: string[][]): TableRow[] {
   return data.map((cells, ri) => ({
     id: `row-${ri}`,
     cells: cells.map((content, ci) => ({

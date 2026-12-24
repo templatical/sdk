@@ -47,7 +47,7 @@ export const COLOR_FIELDS: Readonly<
       schema: "MenuBlock.separatorColor",
       required: true,
     },
-    { path: "items.*.color", schema: "MenuItemData.color", required: false },
+    { path: "items.*.color", schema: "MenuItem.color", required: false },
   ],
   table: [
     {

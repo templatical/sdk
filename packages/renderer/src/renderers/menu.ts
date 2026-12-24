@@ -1,4 +1,4 @@
-import type { MenuBlock, MenuItemData } from "@templatical/types";
+import type { MenuBlock, MenuItem } from "@templatical/types";
 import type { RenderContext } from "../render-context";
 import {
   escapeHtml,
@@ -136,10 +136,7 @@ function outlookCellStyle(block: MenuBlock, context: RenderContext): string {
   return declarations.join("");
 }
 
-function renderMenuItem(
-  item: MenuItemData,
-  linkColor: string | undefined,
-): string {
+function renderMenuItem(item: MenuItem, linkColor: string | undefined): string {
   const text = escapeHtml(item.text);
   const url = escapeAttr(item.url);
   // Item color wins over menu and document link defaults.

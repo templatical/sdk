@@ -7,7 +7,7 @@ import {
   createTitleBlock,
   createSectionBlock,
   createImageBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSlotBlock,
   createWrapperBlock,
   RICH_TEXT_SPACING,
@@ -437,7 +437,7 @@ describe("renderToMjml", () => {
   it("uses default jsDelivr URL for social icons", async () => {
     const content = createDefaultTemplateContent();
     content.blocks = [
-      createSocialIconsBlock({
+      createSocialBlock({
         icons: [{ platform: "facebook", url: "https://facebook.com" }],
         iconStyle: "circle",
       }),
@@ -451,7 +451,7 @@ describe("renderToMjml", () => {
   it("honors socialIconsBaseUrl option", async () => {
     const content = createDefaultTemplateContent();
     content.blocks = [
-      createSocialIconsBlock({
+      createSocialBlock({
         icons: [{ platform: "twitter", url: "https://twitter.com" }],
         iconStyle: "solid",
       }),
@@ -467,7 +467,7 @@ describe("renderToMjml", () => {
   it("strips trailing slash from socialIconsBaseUrl", async () => {
     const content = createDefaultTemplateContent();
     content.blocks = [
-      createSocialIconsBlock({
+      createSocialBlock({
         icons: [{ platform: "github", url: "https://github.com" }],
         iconStyle: "square",
       }),

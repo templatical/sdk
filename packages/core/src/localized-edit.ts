@@ -13,7 +13,7 @@ import {
   type BlockLocaleLayer,
   type CustomBlockDefinition,
   type LocalizedText,
-  type TableCellData,
+  type TableCell,
 } from "@templatical/types";
 import {
   deepEqual,
@@ -274,8 +274,8 @@ export function reconcileStructure(
           (item) => item.id === cell.id,
         );
         if (!viewCell) continue;
-        const span = cellColSpan(viewCell as unknown as TableCellData);
-        if (span === cellColSpan(cell as unknown as TableCellData)) continue;
+        const span = cellColSpan(viewCell as unknown as TableCell);
+        if (span === cellColSpan(cell as unknown as TableCell)) continue;
         changed = true;
         if (span > 1) cell.colSpan = span;
         else delete cell.colSpan;

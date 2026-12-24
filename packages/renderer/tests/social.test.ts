@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import nodeMjml from "mjml";
 import {
-  createSocialIconsBlock,
+  createSocialBlock,
   type SocialIconTone,
 } from "@templatical/types";
 import {
@@ -55,7 +55,7 @@ const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
 
 describe("renderSocialIcons", () => {
   it("returns empty string for hidden block", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "facebook", url: "https://facebook.com" }],
       visibility: { desktop: false, mobile: false },
     });
@@ -64,13 +64,13 @@ describe("renderSocialIcons", () => {
   });
 
   it("returns empty string for empty icons array", () => {
-    const block = createSocialIconsBlock({ icons: [] });
+    const block = createSocialBlock({ icons: [] });
     const result = renderBlock(block, ctx);
     expect(result).toBe("");
   });
 
   it("renders basic social block with default medium icon size", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "twitter", url: "https://twitter.com" }],
     });
     const result = renderBlock(block, ctx);
@@ -80,7 +80,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("renders with small icon size", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "twitter", url: "https://twitter.com" }],
       iconSize: "small",
     });
@@ -89,7 +89,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("renders with large icon size", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "twitter", url: "https://twitter.com" }],
       iconSize: "large",
     });
@@ -98,7 +98,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("renders with circle icon style", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "twitter", url: "https://twitter.com" }],
       iconStyle: "circle",
     });
@@ -107,7 +107,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("renders with rounded icon style", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "twitter", url: "https://twitter.com" }],
       iconStyle: "rounded",
     });
@@ -116,7 +116,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("renders with square icon style", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "twitter", url: "https://twitter.com" }],
       iconStyle: "square",
     });
@@ -125,7 +125,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("renders with solid icon style using default border radius", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "twitter", url: "https://twitter.com" }],
       iconStyle: "solid",
     });
@@ -134,7 +134,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("renders multiple icons with spacing applied as right padding", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         { platform: "facebook", url: "https://facebook.com" },
         { platform: "twitter", url: "https://twitter.com" },
@@ -152,7 +152,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("renders alignment", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "twitter", url: "https://twitter.com" }],
       align: "left",
     });
@@ -161,7 +161,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("renders background color", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "twitter", url: "https://twitter.com" }],
       styles: {
         backgroundColor: "#ff0000",
@@ -173,7 +173,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("emits PNG asset URL with style/platform path, not data URI", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "facebook", url: "https://facebook.com" }],
       iconStyle: "circle",
     });
@@ -185,7 +185,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("emits no inline SVG markup", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         { platform: "facebook", url: "https://facebook.com" },
         { platform: "twitter", url: "https://twitter.com" },
@@ -214,7 +214,7 @@ describe("renderSocialIcons", () => {
       new Map(),
       "https://cdn.example.com/icons",
     );
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "twitter", url: "https://twitter.com" }],
       iconStyle: "rounded",
     });
@@ -246,7 +246,7 @@ describe("renderSocialIcons", () => {
     ] as const;
     for (const style of SOCIAL_ICON_STYLES) {
       for (const platform of platforms) {
-        const block = createSocialIconsBlock({
+        const block = createSocialBlock({
           icons: [{ platform, url: `https://${platform}.example` }],
           iconStyle: style,
         });
@@ -261,7 +261,7 @@ describe("renderSocialIcons", () => {
   it("puts a one-tone color in its own folder and keeps brand URLs as they were", () => {
     const srcFor = (iconTone: SocialIconTone | undefined) =>
       renderBlock(
-        createSocialIconsBlock({
+        createSocialBlock({
           icons: [{ platform: "github", url: "https://github.com" }],
           iconStyle: "circle",
           iconTone,
@@ -287,7 +287,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("escapes special characters in URL href", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         {
           platform: "website",
@@ -300,7 +300,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("compiles a Xing icon to the same img src and alt in mjml and mjml-browser", async () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "xing", url: "https://www.xing.com/pages/example" }],
       iconStyle: "circle",
     });
@@ -324,7 +324,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("pins a built-in-only block to its exact MJML string", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         { id: "fb", platform: "facebook", url: "https://facebook.com" },
         { id: "tw", platform: "twitter", url: "https://twitter.com" },
@@ -346,7 +346,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("renders a custom-only row from imageUrl, with an empty alt and no name", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         {
           id: "gh",
@@ -370,7 +370,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("keeps mixed icons in source order and does not apply icon style to the custom one", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         { id: "fb", platform: "facebook", url: "https://facebook.com" },
         {
@@ -400,7 +400,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("skips a custom icon with a blank imageUrl, including when it is last", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         {
           id: "blank-first",
@@ -440,7 +440,7 @@ describe("renderSocialIcons", () => {
   });
 
   it("renders nothing when every custom icon imageUrl is blank", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         {
           id: "a",
@@ -484,7 +484,7 @@ describe("renderSocialIcons", () => {
     delete (icons[0] as { imageUrl?: string }).imageUrl;
     (icons[1] as { imageUrl: unknown }).imageUrl = null;
     (icons[2] as { imageUrl: unknown }).imageUrl = 5;
-    const block = createSocialIconsBlock({ icons, spacing: 12 });
+    const block = createSocialBlock({ icons, spacing: 12 });
     expect(renderBlock(block, ctx)).toBe(`<mj-social
   mode="horizontal"
   align="center"
@@ -493,14 +493,14 @@ describe("renderSocialIcons", () => {
 >
 <mj-social-element src="${DEFAULT_SOCIAL_ICONS_BASE_URL}/solid/facebook.png" href="https://facebook.com" icon-size="32px" padding="0 0px 0 0" border-radius="4px" background-color="transparent"></mj-social-element>
 </mj-social>`);
-    const onlyMalformed = createSocialIconsBlock({
+    const onlyMalformed = createSocialBlock({
       icons: icons.slice(0, 3),
     });
     expect(renderBlock(onlyMalformed, ctx)).toBe("");
   });
 
   it("renders a numeric alt as an empty alt", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         {
           id: "gh",

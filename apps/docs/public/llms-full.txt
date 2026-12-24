@@ -2723,7 +2723,7 @@ type Block =
   | DividerBlock
   | VideoBlock
   | SpacerBlock
-  | SocialIconsBlock
+  | SocialBlock
   | MenuBlock
   | TableBlock
   | HtmlBlock
@@ -3266,9 +3266,6 @@ interface SectionHero {
 /** "0%" to "100%" */
 type PercentWidth = `${number}%`;
 
-/** The same type as PercentWidth. */
-type DividerPercentWidth = PercentWidth;
-
 /** The number when `value` is a PercentWidth string above 0 and at most 100. Otherwise null. */
 function parsePercentWidth(value: unknown): number | null;
 
@@ -3293,7 +3290,7 @@ interface DividerBlock extends BaseBlock {
   lineStyle: 'solid' | 'dashed' | 'dotted';
   color: string;
   thickness: number;
-  width: number | 'full' | DividerPercentWidth;
+  width: number | 'full' | PercentWidth;
 }
 ```
 
@@ -3340,10 +3337,10 @@ interface SpacerBlock extends BaseBlock {
 }
 ```
 
-### SocialIconsBlock
+### SocialBlock
 
 ```ts
-interface SocialIconsBlock extends BaseBlock {
+interface SocialBlock extends BaseBlock {
   type: 'social';
   icons: SocialIcon[];
   iconStyle: SocialIconStyle;
@@ -3392,7 +3389,7 @@ type SocialIconSize = 'small' | 'medium' | 'large';
 ```ts
 interface MenuBlock extends BaseBlock {
   type: 'menu';
-  items: MenuItemData[];
+  items: MenuItem[];
   fontSize: number;
   fontFamily?: string;
   color: string;
@@ -3403,7 +3400,7 @@ interface MenuBlock extends BaseBlock {
   spacing: number;
 }
 
-interface MenuItemData {
+interface MenuItem {
   id: string;
   text: string;
   url: string;
@@ -3419,7 +3416,7 @@ interface MenuItemData {
 ```ts
 interface TableBlock extends BaseBlock {
   type: 'table';
-  rows: TableRowData[];
+  rows: TableRow[];
   hasHeaderRow: boolean;
   headerBackgroundColor?: string;
   borderColor: string;
@@ -3431,12 +3428,12 @@ interface TableBlock extends BaseBlock {
   textAlign: 'left' | 'center' | 'right';
 }
 
-interface TableRowData {
+interface TableRow {
   id: string;
-  cells: TableCellData[];
+  cells: TableCell[];
 }
 
-interface TableCellData {
+interface TableCell {
   id: string;
   content: string;
 }
@@ -3675,7 +3672,7 @@ import {
   createDividerBlock,
   createVideoBlock,
   createSpacerBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createMenuBlock,
   createTableBlock,
   createHtmlBlock,
@@ -3721,8 +3718,8 @@ const id = generateId();
 ```ts
 import {
   isTitle, isParagraph, isImage, isButton, isSection,
-  isDivider, isVideo, isSpacer, isSocialIcons,
-  isMenu, isTable, isHtml, isCountdown, isCustomBlock,
+  isDivider, isVideo, isSpacer, isSocial,
+  isMenu, isTable, isHtml, isCountdown, isCustom,
 } from '@templatical/types';
 
 if (isTitle(block)) {
@@ -10686,7 +10683,7 @@ A horizontal navigation menu with text links.
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `items` | `MenuItemData[]` | Menu items |
+| `items` | `MenuItem[]` | Menu items |
 | `fontSize` | `number` | Font size in px |
 | `fontFamily` | `string` | Font family override |
 | `color` | `string` | Text color |
@@ -10696,10 +10693,10 @@ A horizontal navigation menu with text links.
 | `separatorColor` | `string` | Separator color |
 | `spacing` | `number` | Space around separator |
 
-Each `MenuItemData` has:
+Each `MenuItem` has:
 
 ```ts
-interface MenuItemData {
+interface MenuItem {
   id: string;
   text: string;
   url: string;
@@ -10718,7 +10715,7 @@ A data table with optional header row styling.
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `rows` | `TableRowData[]` | Table rows |
+| `rows` | `TableRow[]` | Table rows |
 | `hasHeaderRow` | `boolean` | Style first row as header |
 | `headerBackgroundColor` | `string` (optional) | Header row background |
 | `borderColor` | `string` | Border color |
@@ -10730,12 +10727,12 @@ A data table with optional header row styling.
 | `textAlign` | `'left' \| 'center' \| 'right'` | Cell text alignment |
 
 ```ts
-interface TableRowData {
+interface TableRow {
   id: string;
-  cells: TableCellData[];
+  cells: TableCell[];
 }
 
-interface TableCellData {
+interface TableCell {
   id: string;
   content: string;
   colSpan?: number; // integer 2–1000; absent means 1
@@ -12793,7 +12790,7 @@ A new title inherits the document's `textColor`; `TITLE_BLOCK_DEFAULTS` does not
 | `DIVIDER_BLOCK_DEFAULTS` | Divider |
 | `SECTION_BLOCK_DEFAULTS` | Section |
 | `VIDEO_BLOCK_DEFAULTS` | Video |
-| `SOCIAL_ICONS_BLOCK_DEFAULTS` | Social Icons |
+| `SOCIAL_BLOCK_DEFAULTS` | Social Icons |
 | `SPACER_BLOCK_DEFAULTS` | Spacer |
 | `HTML_BLOCK_DEFAULTS` | HTML |
 | `MENU_BLOCK_DEFAULTS` | Menu |
@@ -15500,7 +15497,7 @@ There is no round-trip oracle. Templatical does not render Chamaileon JSON, and 
 | `image` | `ImageBlock` | `src` from `attrs` then `style`; `altText` → `alt`. A px `style.width` becomes `"full"` once it reaches the column less the image's side padding. |
 | `dynamic-image` | `ImageBlock` | `approximated`; the note names the source type. |
 | `divider` | `DividerBlock`, `SpacerBlock`, or no block | 2.0 `attrs.lineStyle` and 4.1 `style.width` / `type` / `color` (line thickness, not block width). An undrawn line becomes a spacer whose height is vertical padding plus transparent border width, `converted` with a height note; at 0px it is `skipped`. |
-| `social` | `SocialIconsBlock` | `elements[]` is the source of truth. Unknown platform names become `website`. Icon size snaps to 24 / 32 / 48 px. |
+| `social` | `SocialBlock` | `elements[]` is the source of truth. Unknown platform names become `website`. Icon size snaps to 24 / 32 / 48 px. |
 | `video` | `VideoBlock` | `link` → `url`; `src` → `thumbnailUrl`. A missing thumbnail stays the factory empty string. |
 | `code` | `HtmlBlock` | From `attrs.html` / `attrs.code` / `attrs.content` (first set). |
 | `block-level-loop`, `block-level-conditional`, `branch`, `loop`, `conditional` | Children, or skip | Empty → `skipped`. Non-empty → children convert as if the wrapper were not there; every produced entry is `approximated`. The expression is not mapped onto `displayCondition`. |
@@ -15741,7 +15738,7 @@ There is no round-trip oracle. Templatical does not render Easy Email Pro JSON, 
 | `standard-divider` | `DividerBlock`, `SpacerBlock`, or no block | `border-color` / `border-width` / `border-style`. `width`: missing or `100%` → `"full"`; another percentage stays a percentage, clamped to 0–100; px stays px, and becomes `"full"` once it fills the column's content width less the divider's padding. An undrawn line becomes a spacer whose height is vertical padding plus transparent border width, `converted` with a height note; at 0px it is `skipped`. |
 | `standard-spacer` | `SpacerBlock` | Height from `height` px. |
 | `standard-navbar` + `standard-navbar-link` | `MenuBlock` | Link text from children; `href` → `url`; `target === "_blank"` → `openInNewTab`. |
-| `standard-social` + `standard-social-element` | `SocialIconsBlock` | Platform inferred from the `href` hostname, matched on whole domain labels (`notfacebook.example` is not Facebook), then the `src` path. An unrecognised icon with an image becomes a custom icon (its own image, link and alt) in the same social block. A recognised platform with a custom `src` stays that platform, and the entry is `approximated`. Without an image, an unrecognised icon becomes a `website` icon and is reported approximated. |
+| `standard-social` + `standard-social-element` | `SocialBlock` | Platform inferred from the `href` hostname, matched on whole domain labels (`notfacebook.example` is not Facebook), then the `src` path. An unrecognised icon with an image becomes a custom icon (its own image, link and alt) in the same social block. A recognised platform with a custom `src` stays that platform, and the entry is `approximated`. Without an image, an unrecognised icon becomes a `website` icon and is reported approximated. |
 | `standard-table2` / `standard-table2-tr` / `standard-table2-td` | `TableBlock` | Converted. Plain `tr` / `td` rows are read too. Each cell keeps its inline markup; block elements become line breaks and other elements are dropped, reported `approximated`. |
 | `raw` | `HtmlBlock` | `data.content` as is. Converted. |
 | `line-break` | `<br>` | Inside the parent rich-text. No entry. |
@@ -16303,8 +16300,8 @@ Run a diff between the original and Templatical-generated MJML to spot structura
 | `mj-button` | `ButtonBlock` | `href`, `background-color`, `color`, `font-size`, `font-family`, padding, `width` (see [Button width](#button-width)), `line-height` (see [Button line height](#button-line-height)), `border-radius`, `border` (see [Borders and corners](#borders-and-corners)). A button whose label is only markup, such as an image, becomes an `HtmlBlock` holding the linked markup, `approximated`. |
 | `mj-divider` | `DividerBlock`, `SpacerBlock`, or no block | `border-color`, `border-width`, `width` (see [Divider width](#divider-width)), padding. An undrawn line becomes a spacer whose height is vertical padding plus transparent border width, `converted` with a height note; at 0px it is `skipped`. |
 | `mj-spacer` | `SpacerBlock` | `height`. |
-| `mj-social` (with `mj-social-element`) | `SocialIconsBlock` | Each `mj-social-element` → a `SocialIcon` entry. Platform comes from `name`, the `src` filename (pack suffixes such as `-round-outlined` stripped), or, only when there is no `src`, `alt`. An unrecognised icon with an image, including one whose `alt` names a network, becomes a custom icon (its own image, link and alt) in the same social block. A custom icon Templatical rendered carries `css-class="tpl-social-custom"` and stays custom even when its file is named after a network. Without an image it becomes a `website` icon and is reported approximated. |
-| `mj-navbar` (with `mj-navbar-link`) | `MenuBlock` | Each link → `MenuItemData`. The navbar's `base-url` is prefixed to each `href` as MJML does; a link with no `href` stays without one. |
+| `mj-social` (with `mj-social-element`) | `SocialBlock` | Each `mj-social-element` → a `SocialIcon` entry. Platform comes from `name`, the `src` filename (pack suffixes such as `-round-outlined` stripped), or, only when there is no `src`, `alt`. An unrecognised icon with an image, including one whose `alt` names a network, becomes a custom icon (its own image, link and alt) in the same social block. A custom icon Templatical rendered carries `css-class="tpl-social-custom"` and stays custom even when its file is named after a network. Without an image it becomes a `website` icon and is reported approximated. |
+| `mj-navbar` (with `mj-navbar-link`) | `MenuBlock` | Each link → `MenuItem`. The navbar's `base-url` is prefixed to each `href` as MJML does; a link with no `href` stays without one. |
 | `mj-table` | `TableBlock` | Maps `<tr>`/`<td>`/`<th>` rows and cells to Templatical's table data; a leading `<th>` row sets `hasHeaderRow`. Each cell keeps its inline markup; paragraphs, lists and a nested table become line breaks and other elements are dropped, reported `approximated`. |
 | `mj-raw` | `HtmlBlock` | Inner markup preserved verbatim. |
 | `mj-wrapper` | `SectionBlock.wrapper` | The section's outer band, **not a section of its own**. One section inside folds into its `wrapper`; several share the same band, flagged `approximated`. `background-color`, `background-url` (with its size, position and repeat), `padding` and `border-radius` carry over; a `border` is dropped and reported. `full-width="full-width"` sets `wrapper.fullWidth`, so the band runs to the window edge. |
@@ -16387,7 +16384,7 @@ A value with no exact Templatical keyword maps to the nearest one, and the entry
 MJML produced by Templatical's own renderer round-trips through the importer with no approximations to layout, style, or display conditions. The one gap is block type: a `VideoBlock` and an `HtmlBlock` both render as plain MJML with no marker of their origin, so each re-imports as a different kind of block (see below). Hand-written MJML converts cleanly for every tag in the mapping table above; anything the table doesn't cover lands as an `HtmlBlock` holding the original markup. Within what the table does cover, a few conversions are approximations rather than exact matches:
 
 - **Column geometry** — Templatical supports these column layouts (`1`, `2`, `3`, `4`, `2-1`, `1-2`, `3-1`, `1-3`, `1-2-1`). A width list within 2 percentage points of a preset keeps that preset. A column with no `width` takes the parent width divided by the column count, as `mj-column` does, not the space the stated widths leave; when every width is absent the even preset stays exact. A px width is a share of the section's inner box, the container less the section's horizontal padding and drawn side borders. In a 600px container with 50px of side padding, `100px` beside `80%` is 100px beside 400px, so the shares are 20 / 80. Two, three or four columns that fit none are scaled to 100. Scaled shares that equal a preset keep that preset with no `columnWidths`; any others keep the even layout of that count and `columnWidths`. The match is exact when the widths already total 100 within 0.5 percentage points. When they do not, scaling changes the source layout, so the section is `approximated` and the note names the source widths. `30%` beside an absent width is 30 / 50, scaled, and `approximated`. `30%` / `40%` is `approximated`. `45%` / `45%` is `"2"` and `30%` / `60%` is `"1-2"`, both `approximated`. `30%` / `70%` is exact. `25%` / `25%` / `50%` is `columns: "3"` and `columnWidths: [25, 25, 50]`. `33.33%` / `66.67%` stays `"1-2"`. `49%` / `51%` stays `"2"`. A fifth or later column's content folds into the fourth column. The note names the four-column limit only on that overflow: `Column widths 20%, 20%, 20%, 20%, 20% have no exact Templatical layout; resolved to "4". Templatical supports up to four columns.`
-- **Social icon sizes** — `SocialIconsBlock` supports three sizes (24px, 32px, 48px). An `mj-social-element`'s `icon-size` outside those three resolves to the nearest one.
+- **Social icon sizes** — `SocialBlock` supports three sizes (24px, 32px, 48px). An `mj-social-element`'s `icon-size` outside those three resolves to the nearest one.
 - **Heading levels** — an `<h5>` or `<h6>` inside `mj-text` clamps to heading level 4, the highest a `TitleBlock` supports.
 - **Divider width and alignment** — an `mj-divider` `width` outside 0–100% or below 0px is clamped into range, an unreadable one becomes `"full"`, and a partial-width divider aligned left or right is centred. See [Divider width](#divider-width).
 - **Button width** — an `mj-button` `width` above `100%` becomes `"full"`, and one that is unreadable or `0` or below leaves the button fitting its label. See [Button width](#button-width).
@@ -16545,7 +16542,7 @@ Plugin storage is a table tree labelled with `esd-*` classes. Each `esd-structur
 | `esd-block-text` | `title` / `paragraph` | Generic HTML mapping of the inner markup. |
 | `esd-block-image` | `image` | Generic HTML mapping of the inner `<img>`, including its [width rule](/guide/migration-from-html#image-width). |
 | `esd-block-button` | `button` | `href`, text, `target="_blank"` → `openInNewTab`. Inline `background` / `color` / `border-radius` when present. Inline `font-size` (the anchor's, else the wrapping `es-button-border`'s) becomes `fontSize` when it is a px length or a bare number, rounded to whole pixels; any other value, or one that rounds to 0 or below, imports at the factory 15px, `approximated`. Inline `line-height` (the anchor's, else the wrapping `es-button-border`'s, where a percentage or `em` is first resolved against that wrapper's `font-size`, and an anchor's `inherit` takes the wrapper's; when the anchor sets its own `font-size` and the wrapper's is missing or not px, 15px stands in for the wrapper's and the button is noted) becomes `lineHeight`, a multiple of the label size: `150%` is `1.5`, a number or `em` length is itself, and a px length is over the button's font size, so `font-size:18px; line-height:27px` is `1.5`. A percentage or `em` beside an anchor `font-size` it can't read keeps its ratio to that 15px label. An anchor's `120%`, `normal` and a missing value stay unset (1.2); a wrapper's `120%` is resolved like any other wrapper percentage, so it stays unset only when it comes to 1.2 of the label. A value it can't read imports at 1.2, `approximated`. |
-| `esd-block-menu` (2+ item cells) | `menu` | One `MenuItemData` per item cell. |
+| `esd-block-menu` (2+ item cells) | `menu` | One `MenuItem` per item cell. |
 | `esd-block-menu` (1 item cell) | `paragraph` (or the inner mapping) | A stacked step, not a nav — Password-reset rows stay copy. |
 | `esd-block-social` | `social` | Platform from `title` / `src` / `alt`. An unmatched icon with an image becomes a custom icon (its own image, link and alt) in the same social block. Without an image it becomes a website icon and the block is reported `approximated`. |
 | `esd-block-spacer` | `spacer` or `divider` | A visible `border-bottom` or `border-top` on the spacer or its inner cell becomes a divider (style, colour, thickness, and the width rule below). Otherwise a spacer: height from `style`, the `height` attribute, or vertical padding. |
@@ -16779,7 +16776,7 @@ A visual comparison catches what the report can't. Several of the losses below a
 | `mj-gif` | `ImageBlock` | Same fields as `mj-image` — Templatical has no dedicated GIF block. |
 | `mj-divider` | `DividerBlock`, `SpacerBlock`, or no block | `border-color`, `border-width`, `border-style`, padding. An undrawn line becomes a spacer whose height is vertical padding plus transparent border width, `converted` with a height note; at 0px it is `skipped`. |
 | `mj-spacer` | `SpacerBlock` | `height`. |
-| `mj-social` | `SocialIconsBlock` | Each platform named in the node's `display` list with a matching `<platform>-href` becomes a `SocialIcon`. Topol packs every icon onto this one node's attributes, rather than nesting `mj-social-element` children the way hand-written MJML does. |
+| `mj-social` | `SocialBlock` | Each platform named in the node's `display` list with a matching `<platform>-href` becomes a `SocialIcon`. Topol packs every icon onto this one node's attributes, rather than nesting `mj-social-element` children the way hand-written MJML does. |
 | Root `attributes` (plus the `background-color` of `mj-container` or `mj-body`) | Template `settings` | A bare `:color` / `a:color` sets the document's text/link colour; per-selector defaults (`h1:font-family` and similar) seed a heading's font when the heading sets none itself. A node's own attribute always wins over these. A font stack carries over whole, so its fallbacks survive. |
 | Colours | — | A fully transparent `rgba()` is unset (a button fill becomes `transparent`); a partly transparent one keeps its `rgba()` string. |
 | Anything else | `HtmlBlock` | No Templatical block exists for the tag; the raw node is preserved as JSON, flagged `html-fallback`. |
@@ -16799,7 +16796,7 @@ Every leaf tag in the mapping table above converts — Topol's own editor doesn'
 - **GIFs** — `mj-gif` imports as an `ImageBlock`, the same block `mj-image` produces. Templatical has no dedicated GIF block.
 - **Heading levels** — `TitleBlock` supports levels 1 through 4. An `mj-text` wrapping a sole `<h5>` or `<h6>` clamps to level 4.
 - **The `google` platform** — `SocialPlatform` has no `google` member, so a `google-href` maps to `website` instead. This is the common case, not an edge case: Topol's own social widget still writes `google-href` for Google+, a network retired years ago.
-- **Social icon sizes** — `SocialIconsBlock` supports three sizes (24px, 32px, 48px). An `icon-size` outside those three resolves to the nearest one — and Topol's own default is 35px, so this is the common case for social blocks, not the exception.
+- **Social icon sizes** — `SocialBlock` supports three sizes (24px, 32px, 48px). An `icon-size` outside those three resolves to the nearest one — and Topol's own default is 35px, so this is the common case for social blocks, not the exception.
 - **Block IDs** — every imported block gets a freshly generated ID. IDs never appear anywhere in a Topol design, so nothing that keys off one — a comment thread keyed by block id, for example — survives an import.
 
 ## Things that don't map automatically
@@ -17463,7 +17460,7 @@ createHtmlBlock({
 ### Social Icons
 
 ```ts
-createSocialIconsBlock({
+createSocialBlock({
   iconStyle: 'circle',
   iconSize: 'large',
   icons: [
@@ -17574,7 +17571,7 @@ if (isImage(block)) {
 }
 ```
 
-Every block type has a corresponding guard: `isTitle()`, `isParagraph()`, `isImage()`, `isButton()`, `isDivider()`, `isSpacer()`, `isHtml()`, `isSocialIcons()`, `isMenu()`, `isTable()`, `isVideo()`, `isSection()`, `isCountdown()`, `isCustomBlock()`.
+Every block type has a corresponding guard: `isTitle()`, `isParagraph()`, `isImage()`, `isButton()`, `isDivider()`, `isSpacer()`, `isHtml()`, `isSocial()`, `isMenu()`, `isTable()`, `isVideo()`, `isSection()`, `isCountdown()`, `isCustom()`.
 
 ## Template settings
 

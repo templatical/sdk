@@ -8,11 +8,7 @@ import { load } from "cheerio";
 import type { Cheerio, CheerioAPI } from "cheerio";
 import type { Element } from "domhandler";
 import { describe, expect, it } from "vitest";
-import type {
-  MenuBlock,
-  SocialIconsBlock,
-  TableBlock,
-} from "@templatical/types";
+import type { MenuBlock, SocialBlock, TableBlock } from "@templatical/types";
 import {
   buildAttributeCascade,
   resolveAttributes,
@@ -81,7 +77,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
     expect(
       elementIdIssues({ ...createDefaultTemplateContent(), blocks: [block] }),
     ).toEqual([]);
@@ -104,7 +100,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
 
     expect(block.icons.map((i) => i.platform)).toEqual([
       "instagram",
@@ -122,7 +118,7 @@ describe("mj-social", () => {
            <mj-social-element src="https://cdn.test/icons/${dir}/github.png" href="https://gh.test/x" border-radius="50%" />
          </mj-social>`,
         "mj-social",
-      ).result.block as SocialIconsBlock;
+      ).result.block as SocialBlock;
       return [block.iconStyle, block.iconTone];
     };
 
@@ -142,9 +138,10 @@ describe("mj-social", () => {
       "mj-social",
     );
 
-    expect(
-      (result.block as SocialIconsBlock).icons.map((i) => i.platform),
-    ).toEqual(["twitter", "facebook"]);
+    expect((result.block as SocialBlock).icons.map((i) => i.platform)).toEqual([
+      "twitter",
+      "facebook",
+    ]);
   });
 
   it("strips pack suffixes from a src filename (facebook-round-outlined.png)", () => {
@@ -158,7 +155,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
 
     expect(block.icons.map((i) => [i.platform, i.url])).toEqual([
       ["facebook", "https://fb.test/autumn"],
@@ -175,7 +172,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const { id, ...icon } = (result.block as SocialIconsBlock).icons[0];
+    const { id, ...icon } = (result.block as SocialBlock).icons[0];
 
     expect(id).toEqual(expect.any(String));
     expect(icon).toEqual({
@@ -194,7 +191,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
 
     expect(block.icons[0]).toEqual({
       id: expect.any(String),
@@ -214,7 +211,7 @@ describe("mj-social", () => {
       "mj-social",
     );
     expect(
-      (result.block as SocialIconsBlock).icons.map((icon) => [
+      (result.block as SocialBlock).icons.map((icon) => [
         icon.platform,
         icon.url,
       ]),
@@ -233,7 +230,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
     const { id, ...icon } = block.icons[0];
 
     expect(id).toEqual(expect.any(String));
@@ -254,7 +251,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const { id, ...icon } = (result.block as SocialIconsBlock).icons[0];
+    const { id, ...icon } = (result.block as SocialBlock).icons[0];
 
     expect(id).toEqual(expect.any(String));
     expect(icon).toEqual({
@@ -275,7 +272,7 @@ describe("mj-social", () => {
       "mj-social",
     );
 
-    expect((result.block as SocialIconsBlock).icons[0]).toEqual({
+    expect((result.block as SocialBlock).icons[0]).toEqual({
       id: expect.any(String),
       platform: "facebook",
       url: "https://fb.test/a",
@@ -290,7 +287,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
 
     expect(block.icons.map((icon) => icon.platform)).toEqual([
       "facebook",
@@ -312,7 +309,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const icon = (result.block as SocialIconsBlock).icons[0];
+    const icon = (result.block as SocialBlock).icons[0];
 
     expect(icon).toMatchObject({
       platform: "custom",
@@ -330,7 +327,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const { id, ...icon } = (result.block as SocialIconsBlock).icons[0];
+    const { id, ...icon } = (result.block as SocialBlock).icons[0];
 
     expect(id).toEqual(expect.any(String));
     expect(icon).toEqual({
@@ -346,7 +343,7 @@ describe("mj-social", () => {
       '<mj-social><mj-social-element alt="Mastodon" href="https://m.test/a" /></mj-social>',
       "mj-social",
     );
-    const icon = (result.block as SocialIconsBlock).icons[0];
+    const icon = (result.block as SocialBlock).icons[0];
 
     expect(icon).toEqual({
       id: expect.any(String),
@@ -363,7 +360,7 @@ describe("mj-social", () => {
       '<mj-social><mj-social-element href="https://m.test/a" /></mj-social>',
       "mj-social",
     );
-    const icon = (result.block as SocialIconsBlock).icons[0];
+    const icon = (result.block as SocialBlock).icons[0];
 
     expect(icon).toEqual({
       id: expect.any(String),
@@ -378,7 +375,7 @@ describe("mj-social", () => {
       '<mj-social><mj-social-element name="mastodon" href="https://m.test/a" /></mj-social>',
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
 
     expect(block.icons[0].platform).toBe("website");
     expect(block.icons[0].url).toBe("https://m.test/a");
@@ -394,7 +391,7 @@ describe("mj-social", () => {
       "mj-social",
     );
 
-    expect((result.block as SocialIconsBlock).iconStyle).toBe("solid");
+    expect((result.block as SocialBlock).iconStyle).toBe("solid");
     expect(result.entry.status).toBe("approximated");
     expect(result.entry.note).toBe(
       'Icon border-radius 4px maps to both "solid" and "outlined"; resolved to "solid".',
@@ -408,7 +405,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
 
     expect(block.iconSize).toBe("medium");
     expect(result.entry.status).toBe("approximated");

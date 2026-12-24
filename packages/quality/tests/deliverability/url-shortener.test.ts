@@ -6,7 +6,7 @@ import {
   createImageBlock,
   createMenuBlock,
   createParagraphBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createTitleBlock,
   createVideoBlock,
 } from "@templatical/types";
@@ -66,7 +66,7 @@ describe(id, () => {
       createImageBlock({ src: "https://example.com/a.png", linkUrl: url }),
       createVideoBlock({ url }),
       menu,
-      createSocialIconsBlock({
+      createSocialBlock({
         icons: [{ id: "s", platform: "facebook", url }],
       }),
     ];

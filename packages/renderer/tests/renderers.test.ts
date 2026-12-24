@@ -7,7 +7,7 @@ import {
   createDividerBlock,
   createSpacerBlock,
   createHtmlBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createMenuBlock,
   createTableBlock,
   createSectionBlock,
@@ -304,7 +304,7 @@ describe('renderBlock', () => {
   });
 
   it('renders social icons block', () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         { id: '1', platform: 'facebook', url: 'https://facebook.com' },
         { id: '2', platform: 'twitter', url: 'https://twitter.com' },

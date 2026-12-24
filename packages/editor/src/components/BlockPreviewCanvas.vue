@@ -5,7 +5,7 @@ import DividerBlock from "./blocks/DividerBlock.vue";
 import HtmlBlock from "./blocks/HtmlBlock.vue";
 import ImageBlock from "./blocks/ImageBlock.vue";
 import MenuBlock from "./blocks/MenuBlock.vue";
-import SocialIconsBlock from "./blocks/SocialIconsBlock.vue";
+import SocialBlock from "./blocks/SocialBlock.vue";
 import SpacerBlock from "./blocks/SpacerBlock.vue";
 import TableBlock from "./blocks/TableBlock.vue";
 import TitleBlock from "./blocks/TitleBlock.vue";
@@ -242,7 +242,7 @@ const previewComponentMap: Record<string, Component> = {
   video: VideoBlock,
   button: ButtonBlock,
   divider: DividerBlock,
-  social: SocialIconsBlock,
+  social: SocialBlock,
   menu: MenuBlock,
   table: TableBlock,
   spacer: SpacerBlock,

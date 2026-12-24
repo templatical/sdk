@@ -21,11 +21,7 @@ import {
   TITLE_FONT_WEIGHT,
   TITLE_LINE_HEIGHT,
 } from "@templatical/types/internal";
-import type {
-  HeadingLevel,
-  MenuItemData,
-  TableRowData,
-} from "@templatical/types";
+import type { HeadingLevel, MenuItem, TableRow } from "@templatical/types";
 import {
   colorOpacity,
   parseAlignment,
@@ -730,7 +726,7 @@ function convertTable(
   // span is kept; a row span is dropped.
   let flattened = false;
   let rowSpanDropped = false;
-  const rows: TableRowData[] = $rows.toArray().map((rowEl) => ({
+  const rows: TableRow[] = $rows.toArray().map((rowEl) => ({
     id: generateId(),
     cells: $inner(rowEl)
       .children()
@@ -1077,7 +1073,7 @@ function convertMenu(
   const derivedItemColor = doc.color || color || doc.textColor;
   let unreadableColor = false;
 
-  const items: MenuItemData[] = $inner("body")
+  const items: MenuItem[] = $inner("body")
     .children("a")
     .toArray()
     .map((el) => {

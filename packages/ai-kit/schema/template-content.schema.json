@@ -51,7 +51,7 @@
           "$ref": "#/definitions/VideoBlock"
         },
         {
-          "$ref": "#/definitions/SocialIconsBlock"
+          "$ref": "#/definitions/SocialBlock"
         },
         {
           "$ref": "#/definitions/SpacerBlock"
@@ -951,7 +951,7 @@
               "const": "full"
             },
             {
-              "$ref": "#/definitions/DividerPercentWidth"
+              "$ref": "#/definitions/PercentWidth"
             }
           ],
           "description": "`\"full\"` spans the column and a number is pixels. A percentage is a share of the column: MJML renders it natively, and it shrinks with the column on a phone where a pixel width would overflow."
@@ -967,10 +967,6 @@
         "width"
       ],
       "additionalProperties": false
-    },
-    "DividerPercentWidth": {
-      "$ref": "#/definitions/PercentWidth",
-      "description": "The same type as `PercentWidth`."
     },
     "VideoBlock": {
       "type": "object",
@@ -1053,7 +1049,7 @@
       ],
       "additionalProperties": false
     },
-    "SocialIconsBlock": {
+    "SocialBlock": {
       "type": "object",
       "properties": {
         "l10n": {
@@ -1356,7 +1352,7 @@
         "items": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/MenuItemData"
+            "$ref": "#/definitions/MenuItem"
           }
         },
         "fontSize": {
@@ -1405,7 +1401,7 @@
       ],
       "additionalProperties": false
     },
-    "MenuItemData": {
+    "MenuItem": {
       "type": "object",
       "properties": {
         "id": {
@@ -1474,7 +1470,7 @@
         "rows": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/TableRowData"
+            "$ref": "#/definitions/TableRow"
           }
         },
         "hasHeaderRow": {
@@ -1527,7 +1523,7 @@
       ],
       "additionalProperties": false
     },
-    "TableRowData": {
+    "TableRow": {
       "type": "object",
       "properties": {
         "id": {
@@ -1536,7 +1532,7 @@
         "cells": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/TableCellData"
+            "$ref": "#/definitions/TableCell"
           }
         }
       },
@@ -1546,7 +1542,7 @@
       ],
       "additionalProperties": false
     },
-    "TableCellData": {
+    "TableCell": {
       "type": "object",
       "properties": {
         "id": {

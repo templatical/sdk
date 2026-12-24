@@ -51,7 +51,7 @@ console.log(result.report.summary);
 | divider | `DividerBlock` |
 | html | `HtmlBlock` |
 | menu | `MenuBlock` |
-| social | `SocialIconsBlock` |
+| social | `SocialBlock` |
 | video | `VideoBlock` |
 | timer | `HtmlBlock` (fallback) |
 | form | skipped |

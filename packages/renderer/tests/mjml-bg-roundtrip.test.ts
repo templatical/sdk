@@ -11,11 +11,11 @@ import {
   createButtonBlock,
   createDividerBlock,
   createSpacerBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createDefaultTemplateContent,
   generateId,
 } from "@templatical/types";
-import type { TemplateContent, MenuItemData } from "@templatical/types";
+import type { TemplateContent, MenuItem } from "@templatical/types";
 import { renderToMjml } from "../src";
 import { renderBlock } from "../src";
 import { RenderContext } from "../src/render-context";
@@ -118,7 +118,7 @@ describe("background-color round-trip through MJML compiler", () => {
   });
 
   it("menu: renderer emits container-background-color and HTML carries it", async () => {
-    const items: MenuItemData[] = [
+    const items: MenuItem[] = [
       { id: generateId(), text: "Home", url: "https://example.com" },
     ];
     const block = createMenuBlock({
@@ -196,7 +196,7 @@ describe("background-color round-trip through MJML compiler", () => {
 
   it("social: backgroundColor must be attribute-escaped", async () => {
     const evilColor = `red" foo="x`;
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         {
           id: generateId(),
@@ -205,7 +205,7 @@ describe("background-color round-trip through MJML compiler", () => {
         },
       ],
       styles: { backgroundColor: evilColor as unknown as string },
-    } as Parameters<typeof createSocialIconsBlock>[0]);
+    } as Parameters<typeof createSocialBlock>[0]);
     const mjml = renderBlock(block, ctx);
 
     expect(mjml).toContain(
@@ -254,7 +254,7 @@ describe("social icons render as hosted <img>, not inline SVG (Outlook safety)",
    * If a future change reverts to inline SVG or data URIs, this test fails.
    */
   it("compiled HTML uses <img> tags with HTTP PNG URLs for social icons", async () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         { platform: "facebook", url: "https://facebook.com" },
         { platform: "twitter", url: "https://twitter.com" },

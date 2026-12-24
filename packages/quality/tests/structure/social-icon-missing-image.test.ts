@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createDefaultTemplateContent,
   createSectionBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   type SocialIcon,
 } from "@templatical/types";
 import { lintStructure } from "../../src";
@@ -12,7 +12,7 @@ const RULE = "structure.social-icon-missing-image";
 
 function hits(icons: SocialIcon[], options: LintOptions = {}) {
   const content = createDefaultTemplateContent();
-  const block = createSocialIconsBlock({ icons });
+  const block = createSocialBlock({ icons });
   content.blocks = [block];
   return {
     block,
@@ -92,7 +92,7 @@ describe(RULE, () => {
 
   it("fires for a social block nested in a section", () => {
     const content = createDefaultTemplateContent();
-    const social = createSocialIconsBlock({
+    const social = createSocialBlock({
       icons: [custom("gh", "")],
     });
     const section = createSectionBlock();

@@ -9,7 +9,7 @@ import {
   createParagraphBlock,
   createSectionBlock,
   createSlotBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   createTableBlock,
   createTitleBlock,
@@ -183,7 +183,7 @@ describe("content direction round-trip through MJML compiler (#872)", () => {
           createButtonBlock({ text: "اشترك" }),
           createDividerBlock(),
           createSpacerBlock(),
-          createSocialIconsBlock(),
+          createSocialBlock(),
           createMenuBlock(),
           createTableBlock(),
           createSectionBlock({

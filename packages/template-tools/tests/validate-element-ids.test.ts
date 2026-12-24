@@ -3,7 +3,7 @@ import {
   createDefaultTemplateContent,
   createMenuBlock,
   createSectionBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createTableBlock,
 } from "@templatical/types";
 import { validateTemplate } from "../src/validate";
@@ -24,7 +24,7 @@ describe("element id validation", () => {
       ],
     });
     menu.items[0].id = "v1.2";
-    const social = createSocialIconsBlock({
+    const social = createSocialBlock({
       icons: [{ id: "a/b", platform: "facebook", url: "https://example.com" }],
     });
     social.icons[0].id = "a/b";
@@ -57,7 +57,7 @@ describe("element id validation", () => {
     const content = createDefaultTemplateContent();
     content.blocks = [
       createMenuBlock(),
-      createSocialIconsBlock(),
+      createSocialBlock(),
       createTableBlock(),
     ];
     expect(validateTemplate(content)).toEqual({ valid: true, issues: [] });

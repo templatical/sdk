@@ -5,7 +5,7 @@ import {
   createImageBlock,
   createMenuBlock,
   createParagraphBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createVideoBlock,
 } from "@templatical/types";
 import { lintLinks } from "../../src";
@@ -95,7 +95,7 @@ describe("link.javascript-protocol", () => {
 
   it("fires on social.icons[i].url", () => {
     const content = createDefaultTemplateContent();
-    const social = createSocialIconsBlock({
+    const social = createSocialBlock({
       icons: [{ id: "i1", platform: "facebook", url: "javascript:alert(1)" }],
     });
     content.blocks = [social];

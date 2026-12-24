@@ -5,7 +5,7 @@ import {
   createImageBlock,
   createMenuBlock,
   createParagraphBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createVideoBlock,
 } from "@templatical/types";
 import { lintLinks } from "../src";
@@ -55,7 +55,7 @@ function buildTroubledTemplate() {
   });
 
   // Social → malformed tel.
-  const social = createSocialIconsBlock({
+  const social = createSocialBlock({
     icons: [{ id: "s1", platform: "facebook", url: "tel:CALL-NOW" }],
   });
 

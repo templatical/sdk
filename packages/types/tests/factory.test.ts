@@ -9,7 +9,7 @@ import {
   createSectionBlock,
   createSlotBlock,
   createVideoBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   createHtmlBlock,
   createMenuBlock,
@@ -194,7 +194,7 @@ describe("block factory functions", () => {
   });
 
   it("creates a social icons block with defaults", () => {
-    const block = createSocialIconsBlock();
+    const block = createSocialBlock();
     expect(block.type).toBe("social");
     expect(block.icons).toEqual([]);
   });
@@ -359,7 +359,7 @@ describe("cloneBlock", () => {
         },
       ],
     });
-    const social = createSocialIconsBlock({
+    const social = createSocialBlock({
       icons: [{ id: "x", platform: "twitter", url: "https://x.com" }],
     });
 

@@ -190,7 +190,7 @@ Ein horizontales Navigationsmenü mit Textlinks.
 
 | Eigenschaft | Typ | Beschreibung |
 |----------|------|-------------|
-| `items` | `MenuItemData[]` | Menüeinträge |
+| `items` | `MenuItem[]` | Menüeinträge |
 | `fontSize` | `number` | Schriftgröße in px |
 | `fontFamily` | `string` | Überschreibung der Schriftfamilie |
 | `color` | `string` | Textfarbe |
@@ -200,10 +200,10 @@ Ein horizontales Navigationsmenü mit Textlinks.
 | `separatorColor` | `string` | Farbe des Trennzeichens |
 | `spacing` | `number` | Abstand um das Trennzeichen |
 
-Jedes `MenuItemData` hat:
+Jedes `MenuItem` hat:
 
 ```ts
-interface MenuItemData {
+interface MenuItem {
   id: string;
   text: string;
   url: string;
@@ -222,7 +222,7 @@ Eine Datentabelle mit optionaler Formatierung der Kopfzeile.
 
 | Eigenschaft | Typ | Beschreibung |
 |----------|------|-------------|
-| `rows` | `TableRowData[]` | Tabellenzeilen |
+| `rows` | `TableRow[]` | Tabellenzeilen |
 | `hasHeaderRow` | `boolean` | Erste Zeile als Kopfzeile formatieren |
 | `headerBackgroundColor` | `string` (optional) | Hintergrund der Kopfzeile |
 | `borderColor` | `string` | Rahmenfarbe |
@@ -234,12 +234,12 @@ Eine Datentabelle mit optionaler Formatierung der Kopfzeile.
 | `textAlign` | `'left' \| 'center' \| 'right'` | Textausrichtung der Zelle |
 
 ```ts
-interface TableRowData {
+interface TableRow {
   id: string;
-  cells: TableCellData[];
+  cells: TableCell[];
 }
 
-interface TableCellData {
+interface TableCell {
   id: string;
   content: string;
   colSpan?: number; // Ganzzahl 2–1000; fehlt er, gilt 1

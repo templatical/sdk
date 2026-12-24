@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { TableRowData } from "@templatical/types";
+import type { TableRow } from "@templatical/types";
 import {
   appendColumn,
   appendRow,
   removeLastColumn,
 } from "../src/utils/tableSpans";
 
-function rows(): TableRowData[] {
+function rows(): TableRow[] {
   return [
     {
       id: "r0",
@@ -26,7 +26,7 @@ function rows(): TableRowData[] {
   ];
 }
 
-const shape = (input: TableRowData[]) =>
+const shape = (input: TableRow[]) =>
   input.map((row) => row.cells.map((cell) => [cell.content, cell.colSpan]));
 
 describe("row and column edits", () => {
@@ -48,7 +48,7 @@ describe("row and column edits", () => {
   });
 
   it("removes the last column, shrinking a cell that spans into it", () => {
-    const input: TableRowData[] = [
+    const input: TableRow[] = [
       {
         id: "r0",
         cells: [
@@ -77,7 +77,7 @@ describe("row and column edits", () => {
   });
 
   it("keeps a span above 2 when removing the last column", () => {
-    const input: TableRowData[] = [
+    const input: TableRow[] = [
       { id: "r", cells: [{ id: "a", content: "A", colSpan: 3 }] },
     ];
     expect(shape(removeLastColumn(input))).toEqual([[["A", 2]]]);

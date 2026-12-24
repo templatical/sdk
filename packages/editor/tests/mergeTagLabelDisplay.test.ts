@@ -8,7 +8,7 @@ import { shallowRef } from "vue";
 // Regression test for issue #348.
 
 import { describe, expect, it } from "vitest";
-import type { MergeTag, MenuItemData } from "@templatical/types";
+import type { MergeTag, MenuItem } from "@templatical/types";
 import {
   createButtonBlock,
   createImageBlock,
@@ -29,7 +29,7 @@ const TAGS: MergeTag[] = [
 
 const TAG_SELECTOR = ".tpl-merge-tag-label";
 
-function menuItem(overrides: Partial<MenuItemData>): MenuItemData {
+function menuItem(overrides: Partial<MenuItem>): MenuItem {
   return {
     id: "item-1",
     text: "",

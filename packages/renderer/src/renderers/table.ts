@@ -1,8 +1,4 @@
-import type {
-  TableBlock,
-  TableRowData,
-  TableCellData,
-} from "@templatical/types";
+import type { TableBlock, TableRow, TableCell } from "@templatical/types";
 import type { RenderContext } from "../render-context";
 import {
   escapeAttr,
@@ -83,7 +79,7 @@ function renderTableElement(block: TableBlock, context: RenderContext): string {
 }
 
 function renderRow(
-  row: TableRowData,
+  row: TableRow,
   block: TableBlock,
   isHeader: boolean,
   borderColor: string,
@@ -107,7 +103,7 @@ function renderRow(
 }
 
 function renderCell(
-  cell: TableCellData,
+  cell: TableCell,
   block: TableBlock,
   isHeader: boolean,
   borderColor: string,

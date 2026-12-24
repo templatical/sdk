@@ -10,7 +10,7 @@ import type {
   ParagraphBlock,
   SectionBlock,
   SlotBlock,
-  SocialIconsBlock,
+  SocialBlock,
   SpacerBlock,
   TableBlock,
   TitleBlock,
@@ -46,7 +46,7 @@ export function isVideo(block: Block): block is VideoBlock {
   return block.type === "video";
 }
 
-export function isSocialIcons(block: Block): block is SocialIconsBlock {
+export function isSocial(block: Block): block is SocialBlock {
   return block.type === "social";
 }
 
@@ -70,7 +70,7 @@ export function isCountdown(block: Block): block is CountdownBlock {
   return block.type === "countdown";
 }
 
-export function isCustomBlock(block: Block): block is CustomBlock {
+export function isCustom(block: Block): block is CustomBlock {
   return block.type === "custom";
 }
 

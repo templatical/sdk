@@ -1,4 +1,4 @@
-import type { Block, TableBlock, TableCellData, TableRowData } from "./blocks";
+import type { Block, TableBlock, TableCell, TableRow } from "./blocks";
 import { safeClone } from "./clone";
 import { generateId } from "./factory";
 import type { BlockLocaleLayer, LocalizedText } from "./localization";
@@ -17,7 +17,7 @@ export const MAX_TABLE_COL_SPAN = 1000;
  * of at least 2, capped at `MAX_TABLE_COL_SPAN`, and 1 otherwise. Stored
  * templates are untrusted JSON, so every reader goes through this.
  */
-export function cellColSpan(cell: Pick<TableCellData, "colSpan">): number {
+export function cellColSpan(cell: Pick<TableCell, "colSpan">): number {
   const span = (cell as { colSpan?: unknown } | null)?.colSpan;
   if (typeof span !== "number" || !Number.isInteger(span) || span < 2) {
     return 1;
@@ -31,7 +31,7 @@ export function rowSpanTotal(cells: readonly unknown[]): number {
   for (const cell of cells) {
     total +=
       typeof cell === "object" && cell !== null
-        ? cellColSpan(cell as TableCellData)
+        ? cellColSpan(cell as TableCell)
         : 1;
   }
   return total;
@@ -87,16 +87,16 @@ function joinCellContents(left: string, right: string): string {
 }
 
 /** The cell with `colSpan` set to `span`, or removed when `span` is 1. */
-function withSpan(cell: TableCellData, span: number): TableCellData {
+function withSpan(cell: TableCell, span: number): TableCell {
   const { colSpan: _colSpan, ...rest } = cell;
   return span > 1 ? { ...rest, colSpan: span } : rest;
 }
 
 function findCell(
-  rows: readonly TableRowData[],
+  rows: readonly TableRow[],
   rowId: string,
   cellId: string,
-): { cells: TableCellData[]; index: number } | null {
+): { cells: TableCell[]; index: number } | null {
   const cells = rows.find((row) => row.id === rowId)?.cells;
   if (!Array.isArray(cells)) return null;
   const index = cells.findIndex((cell) => cell?.id === cellId);
@@ -108,7 +108,7 @@ function findCell(
  * passing `MAX_TABLE_COL_SPAN`.
  */
 export function canMergeTableCell(
-  rows: readonly TableRowData[],
+  rows: readonly TableRow[],
   rowId: string,
   cellId: string,
 ): boolean {
@@ -118,14 +118,14 @@ export function canMergeTableCell(
   const next: unknown = cells[index + 1];
   if (typeof next !== "object" || next === null) return false;
   return (
-    cellColSpan(cells[index]) + cellColSpan(next as TableCellData) <=
+    cellColSpan(cells[index]) + cellColSpan(next as TableCell) <=
     MAX_TABLE_COL_SPAN
   );
 }
 
 /** Whether the cell spans more than one column, so it can be split. */
 export function canSplitTableCell(
-  rows: readonly TableRowData[],
+  rows: readonly TableRow[],
   rowId: string,
   cellId: string,
 ): boolean {
@@ -187,7 +187,7 @@ export function changeTableSpan(
       index,
       1,
       withSpan(cell, 1),
-      ...Array.from({ length: cellColSpan(cell) - 1 }, (): TableCellData => ({
+      ...Array.from({ length: cellColSpan(cell) - 1 }, (): TableCell => ({
         id: generateId(),
         content: "",
       })),

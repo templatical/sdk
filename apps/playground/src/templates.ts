@@ -13,7 +13,7 @@ import {
   createDividerBlock,
   createSectionBlock,
   createMenuBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   createTableBlock,
   createHtmlBlock,
@@ -838,7 +838,7 @@ export function createProductLaunchTemplate(): TemplateContent {
         buttonPadding: { top: 14, right: 28, bottom: 14, left: 28 },
         styles: white(15, 15, 15, 15),
       }),
-      createSocialIconsBlock({
+      createSocialBlock({
         icons: [
           {
             id: generateId(),
@@ -1487,7 +1487,7 @@ export function createEventInvitationTemplate(): TemplateContent {
         styles: white(8, 24, 8, 24),
       }),
 
-      createSocialIconsBlock({
+      createSocialBlock({
         icons: [
           {
             id: generateId(),
@@ -1760,7 +1760,7 @@ export function createBlackFridayTemplate(): TemplateContent {
         styles: white(12, 32, 12, 32),
       }),
 
-      createSocialIconsBlock({
+      createSocialBlock({
         icons: [
           {
             id: generateId(),

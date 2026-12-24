@@ -4,12 +4,12 @@ import {
   createSectionBlock,
   createTableBlock,
 } from "@templatical/types";
-import type { TableRowData } from "@templatical/types";
+import type { TableRow } from "@templatical/types";
 import { lintStructure } from "../../src";
 
 const RULE = "structure.table-row-span-mismatch";
 
-function lint(rows: TableRowData[], nested = false) {
+function lint(rows: TableRow[], nested = false) {
   const content = createDefaultTemplateContent();
   const table = createTableBlock({ id: "tb", rows });
   content.blocks = nested

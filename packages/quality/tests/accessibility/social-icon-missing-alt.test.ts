@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createDefaultTemplateContent,
-  createSocialIconsBlock,
+  createSocialBlock,
   type SocialIcon,
 } from "@templatical/types";
 import { lintAccessibility, lintTemplate } from "../../src";
@@ -12,7 +12,7 @@ const RULE = "a11y.social-icon-missing-alt";
 function hits(icons: SocialIcon[], options: LintOptions = {}) {
   const content = createDefaultTemplateContent();
   content.settings.preheaderText = "x";
-  const block = createSocialIconsBlock({ icons });
+  const block = createSocialBlock({ icons });
   content.blocks = [block];
   return {
     block,
@@ -128,7 +128,7 @@ describe(RULE, () => {
     delete (icons[1] as { imageUrl?: string }).imageUrl;
     (icons[2] as { imageUrl: unknown }).imageUrl = null;
     (icons[3] as { imageUrl: unknown }).imageUrl = 7;
-    content.blocks = [createSocialIconsBlock({ icons })];
+    content.blocks = [createSocialBlock({ icons })];
     const issues = lintTemplate(content);
     expect(
       issues
