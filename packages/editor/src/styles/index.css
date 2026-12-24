@@ -120,7 +120,7 @@
      * in one place if the pairing ever changes, and gives consumers one
      * override per mode. The dark block redeclares it from
      * `--tpl-user-dark-on-primary` and still falls back to `var(--tpl-bg)`,
-     * so an unset override renders exactly as before. Being declared here on
+     * so an unset override uses the active theme's background. Being declared here on
      * `.tpl`, it captures the theme value that
      * won at this level, so the `.tpl-block-content` override cannot reach it.
      *

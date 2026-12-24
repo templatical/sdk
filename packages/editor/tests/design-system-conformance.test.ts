@@ -331,7 +331,7 @@ describe("design system conformance", () => {
       const css = INDEX_CSS();
       // Light reads `--tpl-user-on-primary`. Dark redeclares the same token
       // from `--tpl-user-dark-on-primary` and still falls back to `var(--tpl-bg)`,
-      // so an unset override renders exactly as before.
+      // so an unset override uses the active theme's background.
       expect(css.match(/--tpl-on-primary:/g) ?? []).toHaveLength(2);
       expect(css).toContain(
         "--tpl-on-primary: var(--tpl-user-on-primary, var(--tpl-bg))",
