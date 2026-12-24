@@ -313,7 +313,9 @@ describe("createMockAiProvider (D35)", () => {
       [
         {
           match: /other/,
-          events: [{ type: "done" as const, kind: "turn" as const, messageId: null }],
+          events: [
+            { type: "done" as const, kind: "turn" as const, messageId: null },
+          ],
         },
       ],
       [{ events: [{ type: "text" as const, text: "Unfinished" }] }],
@@ -331,6 +333,47 @@ describe("createMockAiProvider (D35)", () => {
         chat[0].events[0].type === "text" ? "Unfinished" : "",
       );
     }
+  });
+
+  it("rejects a chat done event of another kind", async () => {
+    const ai = createMockAiProvider({
+      chat: [{ events: [{ type: "done", kind: "rewrite", html: "<p>x</p>" }] }],
+    } as never);
+    await expect(
+      (ai.chat as Function)(
+        { ...base, message: "Hi", selectedBlockId: null },
+        createStandInEditor(content).handlers(),
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({ code: "ai_provider_error", statusCode: 502 });
+  });
+
+  it("returns alt text from an alt done event and rejects one without alt", async () => {
+    const request = { ...base, image: { url: "https://example.com/a.png" } };
+    const ok = createMockAiProvider({
+      altText: [{ type: "done", kind: "alt", alt: "A red bike" }],
+    });
+    await expect(
+      (ok.altText as Function)(request, new AbortController().signal),
+    ).resolves.toEqual({ alt: "A red bike" });
+    const missing = createMockAiProvider({
+      altText: [{ type: "done", kind: "alt" } as never],
+    });
+    await expect(
+      (missing.altText as Function)(request, new AbortController().signal),
+    ).rejects.toMatchObject({ code: "ai_provider_error", statusCode: 502 });
+  });
+
+  it("rejects an alt-text done event of another kind", async () => {
+    const ai = createMockAiProvider({
+      altText: [{ type: "done", kind: "turn", messageId: null }],
+    } as never);
+    await expect(
+      (ai.altText as Function)(
+        { ...base, image: { url: "https://example.com/a.png" } },
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({ code: "ai_provider_error", statusCode: 502 });
   });
 
   it("requires rewrite's done event to contain HTML", async () => {
