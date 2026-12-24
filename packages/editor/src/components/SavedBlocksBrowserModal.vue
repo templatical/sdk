@@ -522,7 +522,7 @@ function handleKeydown(event: KeyboardEvent): void {
                 <div
                   v-if="renamingId === item.id"
                   class="tpl:flex tpl:w-full tpl:flex-col tpl:gap-1 tpl:rounded-[var(--tpl-radius-sm)] tpl:border tpl:px-3 tpl:py-2 tpl:border-[var(--tpl-primary)]"
-                  style="background-color: var(--tpl-primary-light)"
+                  style="background-color: var(--tpl-primary-subtle)"
                   @focusout="onEditFocusOut($event, item.id)"
                 >
                   <input
@@ -586,7 +586,7 @@ function handleKeydown(event: KeyboardEvent): void {
                         : 'var(--tpl-border)',
                     backgroundColor:
                       selectedId === item.id
-                        ? 'var(--tpl-primary-light)'
+                        ? 'var(--tpl-primary-subtle)'
                         : 'transparent',
                   }"
                   @click="selectedId = item.id"
@@ -625,7 +625,7 @@ function handleKeydown(event: KeyboardEvent): void {
                     >
                       <span
                         data-testid="saved-block-category"
-                        class="tpl:max-w-full tpl:truncate tpl:rounded tpl:px-1.5 tpl:py-0.5 tpl:text-[10px] tpl:font-medium tpl:bg-[var(--tpl-primary-light)] tpl:text-[var(--tpl-primary)]"
+                        class="tpl:max-w-full tpl:truncate tpl:rounded tpl:px-1.5 tpl:py-0.5 tpl:text-[10px] tpl:font-medium tpl:bg-[var(--tpl-primary-subtle)] tpl:text-[var(--tpl-primary)]"
                       >
                         {{ item.category }}
                       </span>

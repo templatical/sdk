@@ -257,31 +257,7 @@ export interface DisplayConditionsConfig {
   ) => Promise<DisplayCondition | null>;
 }
 
-export interface ThemeOverrides {
-  bg?: string;
-  bgElevated?: string;
-  bgHover?: string;
-  bgActive?: string;
-  border?: string;
-  borderLight?: string;
-  text?: string;
-  textMuted?: string;
-  textDim?: string;
-  primary?: string;
-  primaryHover?: string;
-  primaryLight?: string;
-  secondary?: string;
-  secondaryHover?: string;
-  secondaryLight?: string;
-  success?: string;
-  successLight?: string;
-  warning?: string;
-  warningLight?: string;
-  danger?: string;
-  dangerLight?: string;
-  canvasBg?: string;
-  dark?: Omit<ThemeOverrides, "dark">;
-}
+export type { ThemeOverrides } from "./theme-tokens";
 
 /**
  * The `code` any provider sends in a refusal. Codes read by the editor and AI

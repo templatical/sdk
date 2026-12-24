@@ -89,7 +89,7 @@ not only before wiring it; the storage providers' shared rules are in
 | Brand colours in every colour picker | `colors` | `presets` show as a grid; `allowCustom: false` together with `presets` locks authors to them. | `api/editor` |
 | Hide template settings the host controls | `templateSettings` | `fields` is an allowlist, or `fields: false` for no Settings tab. Presentation only: set the hidden values in the content the host loads. | `api/editor` |
 | Hide phone-only (Mobile) settings, e.g. for print or PDF output | `chrome.mobileOverrides` | Set `false` to hide the Mobile section and turn off its ignored-override lint rule; stored `mobile` values still render. Independent of `header.viewportToggle`. On unless `false`. | `api/editor` |
-| Match the host's design system and dark mode | `theme`, `uiTheme` | Prefer `--tpl-user-*` CSS variables (see Theming below); `theme` is for runtime-computed values. Dark values apply when `uiTheme` is `"dark"`, or `"auto"` (the default) on a dark system. | `guide/theming` |
+| Match the host's design system and dark mode | `themeOverrides`, `uiTheme` | Prefer `--tpl-user-*` CSS variables (see Theming below); `themeOverrides` is for runtime-computed values. Dark values apply when `uiTheme` is `"dark"`, or `"auto"` (the default) on a dark system. | `guide/theming` |
 | White-label: no Templatical footer | `chrome.branding` | `false` hides "Powered by Templatical"; the licence does not require it. On unless `false`. | `api/editor` |
 | Editor interface language | `uiLocale` | The chrome's language and the default text of new Title, Paragraph and Button blocks. It also seeds a blank template's `settings.locale` unless `templateDefaults.locale` is set; loaded content keeps its own. `getLocale` / `setLocale` stay the template's content language. Language versions are `localization`. | `guide/i18n` |
 | Review comments on a template | `comments`, `user` | `comments` needs `user` (`{ id, name }`) and a loaded template; an optional `subscribe` adds realtime. `user` also leaves this user's own sessions out of the collaborator bar. | `backend/comments` |
@@ -226,10 +226,10 @@ Only the framework glue differs. When a consumer's repository uses one of these 
 
 Set `--tpl-user-*` on the container or any ancestor — inheritance crosses the
 shadow boundary, so this works in both DOM modes with no JS.
-`--tpl-user-primary` / `-primary-hover` / `-primary-light` for brand colour,
+`--tpl-user-primary` / `-primary-hover` / `-primary-subtle` for brand colour,
 `--tpl-user-radius` (plus `-sm` / `-lg`) for radius. Dark values are
 `--tpl-user-dark-*` **and** `uiTheme: "dark"` or `"auto"`: tokens alone do
-not switch the chrome. The `theme` object on `init()` is the alternative for
+not switch the chrome. The `themeOverrides` object on `init()` is the alternative for
 runtime-computed values and wins because it is inline style. Do not turn
 shadow DOM off to make theming work.
 

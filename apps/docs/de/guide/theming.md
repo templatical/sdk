@@ -22,7 +22,7 @@ Setzen Sie `--tpl-user-*`-Variablen auf den Container, den Sie an `init()` über
   style="
     --tpl-user-primary: oklch(65% 0.2 280);
     --tpl-user-primary-hover: oklch(58% 0.2 280);
-    --tpl-user-primary-light: oklch(94% 0.05 280);
+    --tpl-user-primary-subtle: oklch(94% 0.05 280);
     --tpl-user-radius: 14px;
   "
 ></div>
@@ -34,7 +34,7 @@ Oder in einem Stylesheet:
 #editor {
   --tpl-user-primary: oklch(65% 0.2 280);
   --tpl-user-primary-hover: oklch(58% 0.2 280);
-  --tpl-user-primary-light: oklch(94% 0.05 280);
+  --tpl-user-primary-subtle: oklch(94% 0.05 280);
   --tpl-user-radius: 14px;
 }
 ```
@@ -52,23 +52,23 @@ Jedes Token folgt derselben Form: Deklarieren Sie `--tpl-user-<name>` auf dem Co
 | `--tpl-user-bg-hover`        | Hintergrund im Hover-Zustand               | ✓    |
 | `--tpl-user-bg-active`       | Hintergrund im Aktiv-/Gedrückt-Zustand     | ✓    |
 | `--tpl-user-border`          | Standard-Rahmenfarbe                       | ✓    |
-| `--tpl-user-border-light`    | Dezenter Rahmen (Trenner, Separatoren)     | ✓    |
+| `--tpl-user-border-subtle`    | Dezenter Rahmen (Trenner, Separatoren)     | ✓    |
 | `--tpl-user-text`            | Primärer Text                              | ✓    |
 | `--tpl-user-text-muted`      | Sekundärer Text                            | ✓    |
 | `--tpl-user-text-dim`        | Deaktivierter oder Hinweistext             | ✓    |
 | `--tpl-user-primary`         | Primäre Markenfarbe (Schaltflächen, Links) | ✓    |
 | `--tpl-user-primary-hover`   | Primärer Hover-Zustand                     | ✓    |
-| `--tpl-user-primary-light`   | Primärer getönter Hintergrund              | ✓    |
-| `--tpl-user-on-primary`      | Text und Icons auf Primärflächen           |      |
+| `--tpl-user-primary-subtle`   | Primärer getönter Hintergrund              | ✓    |
+| `--tpl-user-on-primary`      | Text und Icons auf Primärflächen           | ✓    |
 | `--tpl-user-secondary`       | Sekundäre Akzentfarbe                      | ✓    |
 | `--tpl-user-secondary-hover` | Sekundärer Hover-Zustand                   | ✓    |
-| `--tpl-user-secondary-light` | Sekundärer getönter Hintergrund            | ✓    |
+| `--tpl-user-secondary-subtle` | Sekundärer getönter Hintergrund            | ✓    |
 | `--tpl-user-success`         | Erfolgszustand-Farbe                       | ✓    |
-| `--tpl-user-success-light`   | Erfolg getönter Hintergrund                | ✓    |
+| `--tpl-user-success-subtle`   | Erfolg getönter Hintergrund                | ✓    |
 | `--tpl-user-warning`         | Warn-Farbe                                 | ✓    |
-| `--tpl-user-warning-light`   | Warnung getönter Hintergrund               | ✓    |
+| `--tpl-user-warning-subtle`   | Warnung getönter Hintergrund               | ✓    |
 | `--tpl-user-danger`          | Gefahren-/Fehlerfarbe                      | ✓    |
-| `--tpl-user-danger-light`    | Gefahr getönter Hintergrund                | ✓    |
+| `--tpl-user-danger-subtle`    | Gefahr getönter Hintergrund                | ✓    |
 | `--tpl-user-canvas-bg`       | Canvas-Bereich hinter dem E-Mail-Template  | ✓    |
 | `--tpl-user-base-size`       | UI-Größeneinheit (`16px`), siehe [unten](#editor-groesse) |      |
 | `--tpl-user-radius`          | Standard-Rahmenradius (`10px`)             |      |
@@ -85,7 +85,7 @@ Jedes Token folgt derselben Form: Deklarieren Sie `--tpl-user-<name>` auf dem Co
 | `--tpl-user-transition`      | Spring-Easing-Übergang                     |      |
 | `--tpl-user-panel-transition` | Seitenpanel-Bewegung und das verschobene Layout |      |
 
-`--tpl-user-on-primary` braucht kein Gegenstück. Ohne eigenen Wert folgt es dem aktiven Hintergrund, Text auf Primärflächen ist also im Light-Modus nahezu weiß und im Dark-Modus nahezu schwarz. Wenn Sie es setzen, gilt eine Farbe für beide Modi, und eine nahezu weiße Beschriftung erreicht auf der helleren Standard-Primärfarbe des Dark-Modus keinen ausreichenden Kontrast.
+`--tpl-user-on-primary` hat ein Dark-Gegenstück, `--tpl-user-dark-on-primary`. Ohne eigenen Wert folgen beide dem aktiven Hintergrund (`--tpl-bg`), Text auf Primärflächen ist also im Light-Modus nahezu weiß und im Dark-Modus nahezu schwarz. Ein nur für Light gesetzter Wert gilt nicht im Dark-Modus. Eine nahezu weiße Beschriftung erreicht auf der helleren Standard-Primärfarbe des Dark-Modus keinen ausreichenden Kontrast, setzen Sie das Dark-Gegenstück also separat, wenn Sie den Wert überschreiben.
 
 ### Tokens für den Dark-Modus
 
@@ -137,17 +137,17 @@ Derselbe `--tpl-user-base-size`-Schalter gilt für das eigenständige `@templati
 
 ## ThemeOverrides-Konfiguration {#themeoverrides-config}
 
-Verwenden Sie das `theme`-Feld von `init()`, wenn Sie Theme-Überschreibungen programmatisch anwenden müssen (Multi-Tenant-Branding, Benutzerpräferenz-Umschalter usw.):
+Verwenden Sie das `themeOverrides`-Feld von `init()`, wenn Sie Theme-Überschreibungen programmatisch anwenden müssen (Multi-Tenant-Branding, Benutzerpräferenz-Umschalter usw.):
 
 ```ts
 import { init } from "@templatical/editor";
 
 const editor = await init({
   container: "#editor",
-  theme: {
+  themeOverrides: {
     primary: "#6d28d9",
     primaryHover: "#5b21b6",
-    primaryLight: "#ede9fe",
+    primarySubtle: "#ede9fe",
     bg: "#fafafa",
     text: "#1a1a1a",
   },
@@ -162,30 +162,45 @@ const editor = await init({
 
 Die JSON-Schlüssel spiegeln die CSS-Variablennamen (camelCase statt kebab-case). Alle Schlüssel sind optional — nicht gesetzte Schlüssel fallen auf `--tpl-user-*` oder den eingebauten Standardwert zurück.
 
-| Token            | Zweck                                     |
-| ---------------- | ----------------------------------------- |
-| `bg`             | Haupt-Hintergrund                         |
-| `bgElevated`     | Erhöhte Oberflächen                       |
-| `bgHover`        | Hintergrund im Hover-Zustand              |
-| `bgActive`       | Hintergrund im Aktiv-/Gedrückt-Zustand    |
-| `border`         | Standard-Rahmenfarbe                      |
-| `borderLight`    | Dezenter Rahmen                           |
-| `text`           | Primärer Text                             |
-| `textMuted`      | Sekundärer Text                           |
-| `textDim`        | Deaktivierter oder Hinweistext            |
-| `primary`        | Primäre Markenfarbe                       |
-| `primaryHover`   | Primärer Hover-Zustand                    |
-| `primaryLight`   | Primärer getönter Hintergrund             |
-| `secondary`      | Sekundäre Akzentfarbe                     |
-| `secondaryHover` | Sekundärer Hover-Zustand                  |
-| `secondaryLight` | Sekundärer getönter Hintergrund           |
-| `success`        | Erfolgszustand-Farbe                      |
-| `successLight`   | Erfolg getönter Hintergrund               |
-| `warning`        | Warn-Farbe                                |
-| `warningLight`   | Warnung getönter Hintergrund              |
-| `danger`         | Gefahren-/Fehlerfarbe                     |
-| `dangerLight`    | Gefahr getönter Hintergrund               |
-| `canvasBg`       | Canvas-Bereich hinter dem E-Mail-Template |
+| Token             | Zweck                                            |
+| ----------------- | ------------------------------------------------ |
+| `bg`              | Haupt-Hintergrund                                |
+| `bgElevated`      | Erhöhte Oberflächen                              |
+| `bgHover`         | Hintergrund im Hover-Zustand                     |
+| `bgActive`        | Hintergrund im Aktiv-/Gedrückt-Zustand           |
+| `border`          | Standard-Rahmenfarbe                             |
+| `borderSubtle`    | Dezenter Rahmen                                  |
+| `text`            | Primärer Text                                    |
+| `textMuted`       | Sekundärer Text                                  |
+| `textDim`         | Deaktivierter oder Hinweistext                   |
+| `primary`         | Primäre Markenfarbe                              |
+| `primaryHover`    | Primärer Hover-Zustand                           |
+| `primarySubtle`   | Primärer getönter Hintergrund                    |
+| `onPrimary`       | Text und Icons auf Primärflächen                 |
+| `secondary`       | Sekundäre Akzentfarbe                            |
+| `secondaryHover`  | Sekundärer Hover-Zustand                         |
+| `secondarySubtle` | Sekundärer getönter Hintergrund                  |
+| `success`         | Erfolgszustand-Farbe                             |
+| `successSubtle`   | Erfolg getönter Hintergrund                      |
+| `warning`         | Warn-Farbe                                       |
+| `warningSubtle`   | Warnung getönter Hintergrund                     |
+| `danger`          | Gefahren-/Fehlerfarbe                            |
+| `dangerSubtle`    | Gefahr getönter Hintergrund                      |
+| `canvasBg`        | Canvas-Bereich hinter dem E-Mail-Template        |
+| `baseSize`        | UI-Größeneinheit (`16px`)                        |
+| `radius`          | Standard-Rahmenradius (`10px`)                   |
+| `radiusSm`        | Kleiner Rahmenradius (`7px`)                     |
+| `radiusLg`        | Großer Rahmenradius (`14px`)                     |
+| `fontFamily`      | UI-Schriftartstack                               |
+| `shadowSm`        | Dezenter Schatten                                |
+| `shadow`          | Standardschatten                                 |
+| `shadowMd`        | Mittlerer Schatten                               |
+| `shadowLg`        | Großer Schatten                                  |
+| `shadowXl`        | Extra-großer Schatten                            |
+| `overlay`         | Modal-Hintergrund-Overlay                        |
+| `ring`            | Fokus-Ring                                       |
+| `transition`      | Spring-Easing-Übergang                           |
+| `panelTransition` | Seitenpanel-Bewegung und das verschobene Layout |
 
 ### TypeScript-Typ
 
@@ -220,13 +235,13 @@ editor.setUiTheme("auto"); // Systempräferenz folgen
 
 ### Dark-Überschreibungen via `ThemeOverrides`
 
-Passen Sie die Dark-Palette separat mit dem `dark`-Schlüssel innerhalb von `theme` an:
+Passen Sie die Dark-Palette separat mit dem `dark`-Schlüssel innerhalb von `themeOverrides` an:
 
 ```ts
 const editor = await init({
   container: "#editor",
   uiTheme: "auto",
-  theme: {
+  themeOverrides: {
     // Light-Mode-Überschreibungen
     primary: "#6d28d9",
     primaryHover: "#5b21b6",
@@ -241,16 +256,16 @@ const editor = await init({
 });
 ```
 
-**Prioritätskette.** Wenn der Dark-Modus aktiv ist, werden nur `theme.dark`-Überschreibungen als Inline-Stile angewendet. Nicht gesetzte Dark-Tokens fallen über `--tpl-user-dark-*` (wenn auf dem Container gesetzt) auf die eingebauten Dark-Standardwerte zurück.
+**Prioritätskette.** Wenn der Dark-Modus aktiv ist, werden nur `themeOverrides.dark`-Überschreibungen als Inline-Stile angewendet. Nicht gesetzte Dark-Tokens fallen über `--tpl-user-dark-*` (wenn auf dem Container gesetzt) auf die eingebauten Dark-Standardwerte zurück.
 
 | Szenario                                      | Was gilt                                                                                        |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Light-Modus, keine Überschreibungen           | Eingebaute Light-Standardwerte                                                                  |
 | Light-Modus, `--tpl-user-*` auf Container     | Container-Überschreibungen + verbleibende Light-Standardwerte                                   |
-| Light-Modus, `theme`-Konfiguration            | `theme`-Überschreibungen + Container-`--tpl-user-*` + verbleibende Light-Standardwerte          |
+| Light-Modus, `themeOverrides`-Konfiguration   | `themeOverrides`-Überschreibungen + Container-`--tpl-user-*` + verbleibende Light-Standardwerte |
 | Dark-Modus, keine Überschreibungen            | Eingebaute Dark-Standardwerte                                                                   |
 | Dark-Modus, `--tpl-user-dark-*` auf Container | Container-Überschreibungen + verbleibende Dark-Standardwerte                                    |
-| Dark-Modus, `theme.dark`-Konfiguration        | `theme.dark`-Überschreibungen + Container-`--tpl-user-dark-*` + verbleibende Dark-Standardwerte |
+| Dark-Modus, `themeOverrides.dark`-Konfiguration | `themeOverrides.dark`-Überschreibungen + Container-`--tpl-user-dark-*` + verbleibende Dark-Standardwerte |
 
 ### TypeScript-Typen
 
@@ -275,7 +290,7 @@ CSS-Variablen auf dem Container sind einfacher, wenn:
 - Sie in einem Framework arbeiten, das nicht natürlich ein einzelnes gestyltes Container-Element bereitstellt.
 - Sie eine einzige typisierte API-Oberfläche möchten und Variablennamen nicht von Hand schreiben wollen.
 
-Beide Oberflächen lassen sich kombinieren: Container-Variablen liefern den Standard, `ThemeOverrides` flickt spezifische Tokens darüber. Die `theme`-Konfigurationsoption des Editors gewinnt immer, weil sie als Inline-Stil angewendet wird.
+Beide Oberflächen lassen sich kombinieren: Container-Variablen liefern den Standard, `ThemeOverrides` flickt spezifische Tokens darüber. Die `themeOverrides`-Option des Editors gewinnt immer, weil sie als Inline-Stil angewendet wird.
 
 ## Eigene UI an das Editor-Theme anpassen
 

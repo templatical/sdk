@@ -581,10 +581,10 @@ describe("chrome tokens survive the email-content override", () => {
      so a descendant redefinition cannot reach them. */
   const SHADOWED = [
     "bg-elevated",
-    "border-light",
+    "border-subtle",
     "text-muted",
     "text-dim",
-    "primary-light",
+    "primary-subtle",
     "primary-hover",
   ];
 

@@ -78,6 +78,8 @@ export {
   getTagAttrValue,
 } from "./html-scan";
 
+export { THEME_OVERRIDE_TOKENS } from "./theme-tokens";
+
 export { fillEmptyParagraphs } from "./rich-text";
 
 export { toTableCellHtml } from "./table-cell-html";

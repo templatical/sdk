@@ -152,30 +152,63 @@ describe("useThemeStyles", () => {
     unmount();
   });
 
-  it("maps all 22 theme keys to correct CSS variables", () => {
+  it("inlines a dark radius without pinning the light value", () => {
+    const theme = ref("dark");
+    const { result, unmount } = withSetup(() =>
+      useThemeStyles({
+        themeOverrides: ref<ThemeOverrides>({
+          radius: "4px",
+          dark: { radius: "2px" },
+        }),
+        resolvedTheme: computed(() => theme.value),
+      }),
+    );
+
+    expect(result.themeStyles.value).toEqual({ "--tpl-radius": "2px" });
+    theme.value = "light";
+    expect(result.themeStyles.value).toEqual({ "--tpl-radius": "4px" });
+    unmount();
+  });
+
+  it("maps every themeOverrides key to its --tpl-* variable", () => {
     const overrides: ThemeOverrides = {
-      bg: "1",
-      bgElevated: "2",
-      bgHover: "3",
-      bgActive: "4",
-      border: "5",
-      borderLight: "6",
-      text: "7",
-      textMuted: "8",
-      textDim: "9",
-      primary: "10",
-      primaryHover: "11",
-      primaryLight: "12",
-      secondary: "13",
-      secondaryHover: "14",
-      secondaryLight: "15",
-      success: "16",
-      successLight: "17",
-      warning: "18",
-      warningLight: "19",
-      danger: "20",
-      dangerLight: "21",
-      canvasBg: "22",
+      baseSize: "16px",
+      bg: "#fff",
+      bgElevated: "#f8f8f8",
+      bgHover: "#f0f0f0",
+      bgActive: "#e8e8e8",
+      border: "#ddd",
+      borderSubtle: "#ccc",
+      text: "#111",
+      textMuted: "#555",
+      textDim: "#888",
+      primary: "#6d28d9",
+      primaryHover: "#5b21b6",
+      primarySubtle: "#ede9fe",
+      onPrimary: "#fff",
+      secondary: "#0f766e",
+      secondaryHover: "#0d9488",
+      secondarySubtle: "#ccfbf1",
+      success: "#15803d",
+      successSubtle: "#dcfce7",
+      warning: "#a16207",
+      warningSubtle: "#fef9c3",
+      danger: "#b91c1c",
+      dangerSubtle: "#fee2e2",
+      canvasBg: "#fafafa",
+      radius: "10px",
+      radiusSm: "7px",
+      radiusLg: "14px",
+      fontFamily: "Geist, sans-serif",
+      shadowSm: "0 1px 2px rgba(0, 0, 0, 0.03)",
+      shadow: "0 1px 2px rgba(0, 0, 0, 0.04)",
+      shadowMd: "0 2px 8px rgba(0, 0, 0, 0.06)",
+      shadowLg: "0 4px 16px rgba(0, 0, 0, 0.08)",
+      shadowXl: "0 8px 32px rgba(0, 0, 0, 0.1)",
+      overlay: "rgba(0, 0, 0, 0.5)",
+      ring: "0 0 0 3px #ede9fe",
+      transition: "120ms linear",
+      panelTransition: "240ms linear",
     };
 
     const { result, unmount } = withSetup(() =>
@@ -185,30 +218,45 @@ describe("useThemeStyles", () => {
       }),
     );
 
-    const styles = result.themeStyles.value;
-    expect(styles["--tpl-bg"]).toBe("1");
-    expect(styles["--tpl-bg-elevated"]).toBe("2");
-    expect(styles["--tpl-bg-hover"]).toBe("3");
-    expect(styles["--tpl-bg-active"]).toBe("4");
-    expect(styles["--tpl-border"]).toBe("5");
-    expect(styles["--tpl-border-light"]).toBe("6");
-    expect(styles["--tpl-text"]).toBe("7");
-    expect(styles["--tpl-text-muted"]).toBe("8");
-    expect(styles["--tpl-text-dim"]).toBe("9");
-    expect(styles["--tpl-primary"]).toBe("10");
-    expect(styles["--tpl-primary-hover"]).toBe("11");
-    expect(styles["--tpl-primary-light"]).toBe("12");
-    expect(styles["--tpl-secondary"]).toBe("13");
-    expect(styles["--tpl-secondary-hover"]).toBe("14");
-    expect(styles["--tpl-secondary-light"]).toBe("15");
-    expect(styles["--tpl-success"]).toBe("16");
-    expect(styles["--tpl-success-light"]).toBe("17");
-    expect(styles["--tpl-warning"]).toBe("18");
-    expect(styles["--tpl-warning-light"]).toBe("19");
-    expect(styles["--tpl-danger"]).toBe("20");
-    expect(styles["--tpl-danger-light"]).toBe("21");
-    expect(styles["--tpl-canvas-bg"]).toBe("22");
-    expect(Object.keys(styles)).toHaveLength(22);
+    expect(result.themeStyles.value).toEqual({
+      "--tpl-base-size": "16px",
+      "--tpl-bg": "#fff",
+      "--tpl-bg-elevated": "#f8f8f8",
+      "--tpl-bg-hover": "#f0f0f0",
+      "--tpl-bg-active": "#e8e8e8",
+      "--tpl-border": "#ddd",
+      "--tpl-border-subtle": "#ccc",
+      "--tpl-text": "#111",
+      "--tpl-text-muted": "#555",
+      "--tpl-text-dim": "#888",
+      "--tpl-primary": "#6d28d9",
+      "--tpl-primary-hover": "#5b21b6",
+      "--tpl-primary-subtle": "#ede9fe",
+      "--tpl-on-primary": "#fff",
+      "--tpl-secondary": "#0f766e",
+      "--tpl-secondary-hover": "#0d9488",
+      "--tpl-secondary-subtle": "#ccfbf1",
+      "--tpl-success": "#15803d",
+      "--tpl-success-subtle": "#dcfce7",
+      "--tpl-warning": "#a16207",
+      "--tpl-warning-subtle": "#fef9c3",
+      "--tpl-danger": "#b91c1c",
+      "--tpl-danger-subtle": "#fee2e2",
+      "--tpl-canvas-bg": "#fafafa",
+      "--tpl-radius": "10px",
+      "--tpl-radius-sm": "7px",
+      "--tpl-radius-lg": "14px",
+      "--tpl-font-family": "Geist, sans-serif",
+      "--tpl-shadow-sm": "0 1px 2px rgba(0, 0, 0, 0.03)",
+      "--tpl-shadow": "0 1px 2px rgba(0, 0, 0, 0.04)",
+      "--tpl-shadow-md": "0 2px 8px rgba(0, 0, 0, 0.06)",
+      "--tpl-shadow-lg": "0 4px 16px rgba(0, 0, 0, 0.08)",
+      "--tpl-shadow-xl": "0 8px 32px rgba(0, 0, 0, 0.1)",
+      "--tpl-overlay": "rgba(0, 0, 0, 0.5)",
+      "--tpl-ring": "0 0 0 3px #ede9fe",
+      "--tpl-transition": "120ms linear",
+      "--tpl-panel-transition": "240ms linear",
+    });
     unmount();
   });
 });

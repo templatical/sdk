@@ -295,7 +295,7 @@ describe("EditorHeader templates surface", () => {
         header.indexOf('data-testid="comments-trigger"'),
         header.indexOf('data-testid="test-email-trigger"'),
       );
-      expect(comments).toContain("backgroundColor: 'var(--tpl-primary-light)'");
+      expect(comments).toContain("backgroundColor: 'var(--tpl-primary-subtle)'");
       expect(comments).not.toContain("'var(--tpl-primary)'");
     });
 

@@ -19,7 +19,9 @@ const { t } = useI18n();
     class="tpl-preview-toggle tpl:relative tpl:flex tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-[var(--tpl-radius-sm)] tpl:border-none tpl:p-2 tpl:transition-all"
     :style="{
       color: previewMode ? 'var(--tpl-primary)' : 'var(--tpl-text-muted)',
-      backgroundColor: previewMode ? 'var(--tpl-primary-light)' : 'transparent',
+      backgroundColor: previewMode
+        ? 'var(--tpl-primary-subtle)'
+        : 'transparent',
     }"
     :aria-label="previewMode ? t.previewMode.disable : t.previewMode.enable"
     :title="previewMode ? t.previewMode.disable : t.previewMode.enable"

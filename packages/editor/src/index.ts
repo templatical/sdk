@@ -710,7 +710,11 @@ export interface TemplaticalEditorConfig {
   blockDefaults?: BlockDefaults;
   templateDefaults?: TemplateDefaults;
 
-  theme?: ThemeOverrides;
+  /**
+   * Inline `--tpl-*` overrides. `dark` applies only while the UI theme is
+   * dark. Prefer `--tpl-user-*` on the container when the values are static.
+   */
+  themeOverrides?: ThemeOverrides;
   uiTheme?: UiTheme;
   /**
    * Language of the editor chrome (translations and Intl dates). Pairs with

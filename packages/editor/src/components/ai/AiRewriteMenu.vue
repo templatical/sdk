@@ -233,7 +233,7 @@ onBeforeUnmount(stop);
       <template v-if="result !== null">
         <span
           data-testid="ai-rewrite-label"
-          class="tpl:self-start tpl:rounded tpl:px-1.5 tpl:py-px tpl:text-[10px] tpl:font-medium tpl:bg-[var(--tpl-secondary-light)] tpl:text-[var(--tpl-text)]"
+          class="tpl:self-start tpl:rounded tpl:px-1.5 tpl:py-px tpl:text-[10px] tpl:font-medium tpl:bg-[var(--tpl-secondary-subtle)] tpl:text-[var(--tpl-text)]"
         >
           {{ t.ai.rewrite.suggestionLabel }}
         </span>
@@ -266,7 +266,7 @@ onBeforeUnmount(stop);
       <template v-else-if="isRewriting">
         <span
           data-testid="ai-rewrite-label"
-          class="tpl:self-start tpl:rounded tpl:px-1.5 tpl:py-px tpl:text-[10px] tpl:font-medium tpl:bg-[var(--tpl-secondary-light)] tpl:text-[var(--tpl-text)]"
+          class="tpl:self-start tpl:rounded tpl:px-1.5 tpl:py-px tpl:text-[10px] tpl:font-medium tpl:bg-[var(--tpl-secondary-subtle)] tpl:text-[var(--tpl-text)]"
         >
           {{ t.ai.rewrite.suggestionLabel }}
         </span>

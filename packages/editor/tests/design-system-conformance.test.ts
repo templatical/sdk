@@ -327,13 +327,17 @@ describe("design system conformance", () => {
       expect(bad).toEqual([]);
     });
 
-    it("the token is a single themed alias, not two literals", () => {
+    it("the token tracks the paper colour in both modes", () => {
       const css = INDEX_CSS();
-      // One declaration: `var(--tpl-bg)` already carries the theme, so a second
-      // in the dark block would be a literal that silently stops tracking it.
-      expect(css.match(/--tpl-on-primary:/g) ?? []).toHaveLength(1);
+      // Light reads `--tpl-user-on-primary`. Dark redeclares the same token
+      // from `--tpl-user-dark-on-primary` and still falls back to `var(--tpl-bg)`,
+      // so an unset override renders exactly as before.
+      expect(css.match(/--tpl-on-primary:/g) ?? []).toHaveLength(2);
       expect(css).toContain(
         "--tpl-on-primary: var(--tpl-user-on-primary, var(--tpl-bg))",
+      );
+      expect(css).toContain(
+        "--tpl-on-primary: var(--tpl-user-dark-on-primary, var(--tpl-bg))",
       );
     });
 

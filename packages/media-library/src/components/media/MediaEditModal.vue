@@ -507,7 +507,7 @@ function handleKeydown(event: KeyboardEvent): void {
                             : 'var(--tpl-border)',
                         backgroundColor:
                           aspectRatio === preset
-                            ? 'var(--tpl-primary-light)'
+                            ? 'var(--tpl-primary-subtle)'
                             : 'var(--tpl-bg)',
                         color:
                           aspectRatio === preset

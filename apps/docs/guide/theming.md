@@ -22,7 +22,7 @@ Set `--tpl-user-*` variables on the container you pass to `init()` (or any ances
   style="
     --tpl-user-primary: oklch(65% 0.2 280);
     --tpl-user-primary-hover: oklch(58% 0.2 280);
-    --tpl-user-primary-light: oklch(94% 0.05 280);
+    --tpl-user-primary-subtle: oklch(94% 0.05 280);
     --tpl-user-radius: 14px;
   "
 ></div>
@@ -34,7 +34,7 @@ Or in a stylesheet:
 #editor {
   --tpl-user-primary: oklch(65% 0.2 280);
   --tpl-user-primary-hover: oklch(58% 0.2 280);
-  --tpl-user-primary-light: oklch(94% 0.05 280);
+  --tpl-user-primary-subtle: oklch(94% 0.05 280);
   --tpl-user-radius: 14px;
 }
 ```
@@ -52,23 +52,23 @@ Every token follows the same shape: declare `--tpl-user-<name>` on the container
 | `--tpl-user-bg-hover`        | Hover state background                | ✓    |
 | `--tpl-user-bg-active`       | Active/pressed state background       | ✓    |
 | `--tpl-user-border`          | Default border color                  | ✓    |
-| `--tpl-user-border-light`    | Subtle border (dividers, separators)  | ✓    |
+| `--tpl-user-border-subtle`    | Subtle border (dividers, separators)  | ✓    |
 | `--tpl-user-text`            | Primary text                          | ✓    |
 | `--tpl-user-text-muted`      | Secondary text                        | ✓    |
 | `--tpl-user-text-dim`        | Disabled or hint text                 | ✓    |
 | `--tpl-user-primary`         | Primary brand color (buttons, links)  | ✓    |
 | `--tpl-user-primary-hover`   | Primary hover state                   | ✓    |
-| `--tpl-user-primary-light`   | Primary tinted background             | ✓    |
-| `--tpl-user-on-primary`      | Text and icons on primary surfaces    |      |
+| `--tpl-user-primary-subtle`   | Primary tinted background             | ✓    |
+| `--tpl-user-on-primary`      | Text and icons on primary surfaces    | ✓    |
 | `--tpl-user-secondary`       | Secondary accent color                | ✓    |
 | `--tpl-user-secondary-hover` | Secondary hover state                 | ✓    |
-| `--tpl-user-secondary-light` | Secondary tinted background           | ✓    |
+| `--tpl-user-secondary-subtle` | Secondary tinted background           | ✓    |
 | `--tpl-user-success`         | Success state color                   | ✓    |
-| `--tpl-user-success-light`   | Success tinted background             | ✓    |
+| `--tpl-user-success-subtle`   | Success tinted background             | ✓    |
 | `--tpl-user-warning`         | Warning state color                   | ✓    |
-| `--tpl-user-warning-light`   | Warning tinted background             | ✓    |
+| `--tpl-user-warning-subtle`   | Warning tinted background             | ✓    |
 | `--tpl-user-danger`          | Danger/error state color              | ✓    |
-| `--tpl-user-danger-light`    | Danger tinted background              | ✓    |
+| `--tpl-user-danger-subtle`    | Danger tinted background              | ✓    |
 | `--tpl-user-canvas-bg`       | Canvas area behind the email template | ✓    |
 | `--tpl-user-base-size`       | UI sizing unit (`16px`), see [below](#editor-size-and-the-host-root-font-size) |      |
 | `--tpl-user-radius`          | Default border radius (`10px`)        |      |
@@ -85,7 +85,7 @@ Every token follows the same shape: declare `--tpl-user-<name>` on the container
 | `--tpl-user-transition`      | Spring easing transition              |      |
 | `--tpl-user-panel-transition` | Side-panel slide and the layout it moves |      |
 
-`--tpl-user-on-primary` needs no twin. Left unset, it follows the active background, so text on primary surfaces is near-white in light mode and near-black in dark mode. Setting it fixes one color for both modes, and a near-white label fails contrast on the default dark-mode primary, which is lighter.
+`--tpl-user-on-primary` has a dark twin, `--tpl-user-dark-on-primary`. Left unset, both follow the active background (`--tpl-bg`), so text on primary surfaces is near-white in light mode and near-black in dark mode. A light-only value does not carry into dark mode. A near-white label fails contrast on the default dark-mode primary, which is lighter, so set the dark twin when you override it.
 
 ### Dark-mode tokens
 
@@ -137,17 +137,17 @@ The same `--tpl-user-base-size` knob applies to the standalone `@templatical/med
 
 ## ThemeOverrides config {#themeoverrides-config}
 
-Use the `theme` field of `init()` when you need to apply theme overrides programmatically (multi-tenant branding, user preference toggles, etc.):
+Use the `themeOverrides` field of `init()` when you need to apply theme overrides programmatically (multi-tenant branding, user preference toggles, etc.):
 
 ```ts
 import { init } from "@templatical/editor";
 
 const editor = await init({
   container: "#editor",
-  theme: {
+  themeOverrides: {
     primary: "#6d28d9",
     primaryHover: "#5b21b6",
-    primaryLight: "#ede9fe",
+    primarySubtle: "#ede9fe",
     bg: "#fafafa",
     text: "#1a1a1a",
   },
@@ -162,30 +162,45 @@ const editor = await init({
 
 The JSON keys mirror the CSS variable names (camelCase instead of kebab-case). All keys are optional — unset keys fall back to `--tpl-user-*` or the built-in default.
 
-| Token            | Purpose                               |
-| ---------------- | ------------------------------------- |
-| `bg`             | Main background                       |
-| `bgElevated`     | Elevated surfaces                     |
-| `bgHover`        | Hover state background                |
-| `bgActive`       | Active/pressed state background       |
-| `border`         | Default border color                  |
-| `borderLight`    | Subtle border                         |
-| `text`           | Primary text                          |
-| `textMuted`      | Secondary text                        |
-| `textDim`        | Disabled or hint text                 |
-| `primary`        | Primary brand color                   |
-| `primaryHover`   | Primary hover state                   |
-| `primaryLight`   | Primary tinted background             |
-| `secondary`      | Secondary accent color                |
-| `secondaryHover` | Secondary hover state                 |
-| `secondaryLight` | Secondary tinted background           |
-| `success`        | Success state color                   |
-| `successLight`   | Success tinted background             |
-| `warning`        | Warning state color                   |
-| `warningLight`   | Warning tinted background             |
-| `danger`         | Danger/error state color              |
-| `dangerLight`    | Danger tinted background              |
-| `canvasBg`       | Canvas area behind the email template |
+| Token             | Purpose                                  |
+| ----------------- | ---------------------------------------- |
+| `bg`              | Main background                          |
+| `bgElevated`      | Elevated surfaces                        |
+| `bgHover`         | Hover state background                   |
+| `bgActive`        | Active/pressed state background          |
+| `border`          | Default border color                     |
+| `borderSubtle`    | Subtle border                            |
+| `text`            | Primary text                             |
+| `textMuted`       | Secondary text                           |
+| `textDim`         | Disabled or hint text                    |
+| `primary`         | Primary brand color                      |
+| `primaryHover`    | Primary hover state                      |
+| `primarySubtle`   | Primary tinted background                |
+| `onPrimary`       | Text and icons on primary surfaces       |
+| `secondary`       | Secondary accent color                   |
+| `secondaryHover`  | Secondary hover state                    |
+| `secondarySubtle` | Secondary tinted background              |
+| `success`         | Success state color                      |
+| `successSubtle`   | Success tinted background                |
+| `warning`         | Warning state color                      |
+| `warningSubtle`   | Warning tinted background                |
+| `danger`          | Danger/error state color                 |
+| `dangerSubtle`    | Danger tinted background                 |
+| `canvasBg`        | Canvas area behind the email template    |
+| `baseSize`        | UI sizing unit (`16px`)                  |
+| `radius`          | Default border radius (`10px`)           |
+| `radiusSm`        | Small border radius (`7px`)              |
+| `radiusLg`        | Large border radius (`14px`)             |
+| `fontFamily`      | UI font stack                            |
+| `shadowSm`        | Subtle shadow                            |
+| `shadow`          | Default shadow                           |
+| `shadowMd`        | Medium shadow                            |
+| `shadowLg`        | Large shadow                             |
+| `shadowXl`        | Extra-large shadow                       |
+| `overlay`         | Modal backdrop overlay                   |
+| `ring`            | Focus ring                               |
+| `transition`      | Spring easing transition                 |
+| `panelTransition` | Side-panel slide and the layout it moves |
 
 ### TypeScript type
 
@@ -220,13 +235,13 @@ editor.setUiTheme("auto"); // follow system preference
 
 ### Dark overrides via `ThemeOverrides`
 
-Customize the dark palette separately using the `dark` key inside `theme`:
+Customize the dark palette separately using the `dark` key inside `themeOverrides`:
 
 ```ts
 const editor = await init({
   container: "#editor",
   uiTheme: "auto",
-  theme: {
+  themeOverrides: {
     // Light mode overrides
     primary: "#6d28d9",
     primaryHover: "#5b21b6",
@@ -241,16 +256,16 @@ const editor = await init({
 });
 ```
 
-**Priority chain.** When dark mode is active, only `theme.dark` overrides are applied as inline styles. Unset dark tokens fall back through `--tpl-user-dark-*` (if set on the container) to the built-in dark defaults.
+**Priority chain.** When dark mode is active, only `themeOverrides.dark` overrides are applied as inline styles. Unset dark tokens fall back through `--tpl-user-dark-*` (if set on the container) to the built-in dark defaults.
 
 | Scenario                                    | What applies                                                                     |
 | ------------------------------------------- | -------------------------------------------------------------------------------- |
 | Light mode, no overrides                    | Built-in light defaults                                                          |
 | Light mode, `--tpl-user-*` on container     | Container overrides + remaining light defaults                                   |
-| Light mode, `theme` config                  | `theme` overrides + container `--tpl-user-*` + remaining light defaults          |
+| Light mode, `themeOverrides` config         | `themeOverrides` overrides + container `--tpl-user-*` + remaining light defaults |
 | Dark mode, no overrides                     | Built-in dark defaults                                                           |
 | Dark mode, `--tpl-user-dark-*` on container | Container overrides + remaining dark defaults                                    |
-| Dark mode, `theme.dark` config              | `theme.dark` overrides + container `--tpl-user-dark-*` + remaining dark defaults |
+| Dark mode, `themeOverrides.dark` config     | `themeOverrides.dark` overrides + container `--tpl-user-dark-*` + remaining dark defaults |
 
 ### TypeScript types
 
@@ -275,7 +290,7 @@ CSS variables on the container are simpler when:
 - You're working in a framework that doesn't naturally expose a single styled container element.
 - You want a single typed API surface and don't want to spell variable names by hand.
 
-Both surfaces compose: container variables provide the default, `ThemeOverrides` patches specific tokens on top. The editor's `theme` config option always wins because it applies as inline styles.
+Both surfaces compose: container variables provide the default, `ThemeOverrides` patches specific tokens on top. The editor's `themeOverrides` option always wins because it applies as inline styles.
 
 ## Matching your own UI to the editor's theme
 
