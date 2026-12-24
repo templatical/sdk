@@ -11,5 +11,5 @@ Breaking changes:
 - `onRemoteChange` → `collaboration.onRemoteChange`. Before: `init({ onRemoteChange })`. After: `init({ collaboration: { onRemoteChange } })`.
 - `branding`, `smallScreenNotice` and `mobileOverrides` → `chrome`. Before: `init({ branding: false, smallScreenNotice: false, mobileOverrides: false })`. After: `init({ chrome: { branding: false, smallScreenNotice: false, mobileOverrides: false } })`. Each stays on unless `false`. `header` stays separate.
 - `socialIconsBaseUrl` → `render.socialIconsBaseUrl`. Before: `init({ socialIconsBaseUrl })`. After: `init({ render: { socialIconsBaseUrl } })`.
-- `htmlBlockPreview` is a boolean only. Before: `init({ htmlBlockPreview: { enabled: true } })`. After: `init({ htmlBlockPreview: true })`.
-- `paletteBlocks: []` shows no palette entries. Before, an empty array fell back to the full palette. After: `init({ paletteBlocks: [] })` shows none; omitting the key still shows the full palette.
+- `htmlBlockPreview` is a boolean only. Before: `init({ htmlBlockPreview: { enabled: true } })`. After: `init({ htmlBlockPreview: true })`. The `HtmlBlockPreviewConfig` type is removed; annotate with `boolean`.
+- `paletteBlocks: []` shows no palette entries. Before, an empty array fell back to the full palette. After: `init({ paletteBlocks: [] })` shows none; omitting the key still shows the full palette. `paletteBlocks` is typed `PaletteEntry[]` (a block type, `"hero"` or `` `custom:${string}` ``) instead of `string[]`; an array annotated `string[]` needs the new type.

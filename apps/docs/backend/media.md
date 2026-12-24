@@ -243,7 +243,7 @@ The surface is a **picker**. There is no sidebar rail and no "manage media" chro
 
 ## Off by default
 
-Omit `media` and image fields stay URL-only, unless you passed `media.onRequest`.
+Omit `media` and image fields stay URL-only. `media: { onRequest }` alone opens your own picker and mounts no media library.
 
 ## Events
 

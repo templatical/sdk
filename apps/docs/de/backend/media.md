@@ -243,7 +243,7 @@ Die Oberfläche ist eine **Auswahl**. Es gibt keine Leiste und kein „Medien ve
 
 ## Standardmäßig deaktiviert
 
-Lassen Sie `media` weg, bleiben Bildfelder URL-only, sofern Sie nicht `media.onRequest` übergeben haben.
+Lassen Sie `media` weg, bleiben Bildfelder URL-only. `media: { onRequest }` allein öffnet Ihre eigene Auswahl und bindet keine Medienbibliothek ein.
 
 ## Events
 

@@ -111,6 +111,8 @@ interface RenderProvider {
   toMjml?(payload: RenderPayload): Promise<string>;
   toHtml?(payload: RenderPayload): Promise<string>;
   compileMjml?(mjml: string): Promise<string>;
+  /** Basis-URL der Social-Icon-PNGs für den lokalen Renderer, ohne abschließenden Schrägstrich. */
+  socialIconsBaseUrl?: string;
 }
 ```
 

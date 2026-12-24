@@ -122,8 +122,8 @@ https://cdn.jsdelivr.net/npm/@templatical/renderer@<version>/assets/social/{dir}
 ```ts
 const options = {
   // Basis-URL der Social-Icon-PNGs, ohne abschließenden Schrägstrich
+  socialIconsBaseUrl: 'https://cdn.example.com/email-assets/social',
 };
-options.socialIconsBaseUrl = 'https://cdn.example.com/email-assets/social';
 const mjml = await renderToMjml(content, options);
 ```
 
