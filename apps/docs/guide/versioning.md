@@ -73,7 +73,7 @@ A minor release deprecates an item with a `@deprecated` tag that names its repla
 
 ## Stored data
 
-A release that changes what a stored field means ships a migration step, and `CURRENT_SCHEMA_VERSION` goes up by one. Every entry point that accepts stored content migrates older content when it loads it, so templates saved by an earlier release keep loading. A new optional field doesn't change the version.
+A release that changes what a stored field means ships a migration step, and `CURRENT_SCHEMA_VERSION` goes up by one. Every entry point that loads stored content (the editor, the renderer, the operations engine) migrates older content when it loads it, so templates saved by an earlier release keep loading. Structural validation (`validateTemplate`, `templatical validate`) checks the stored document as written and notes its older `schemaVersion`; `templatical migrate` stores it at the current version. A new optional field doesn't change the version.
 
 Content from a newer SDK, whose `schemaVersion` is above this SDK's `CURRENT_SCHEMA_VERSION`, is refused with `schema_version_unsupported`, never guessed at. A release whose `CURRENT_SCHEMA_VERSION` is lower can't read templates saved after that step, so when an upgrade raises the version, upgrade every place that reads stored templates (your backend, the CLI, server-side rendering) together with the editor. See [Template versions](/api/template-versions).
 

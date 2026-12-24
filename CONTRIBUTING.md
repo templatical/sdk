@@ -146,7 +146,7 @@ pnpm run build
 pnpm run api:update
 ```
 
-Read the report diff before you commit it. An added line is a new API. A removed or changed line is a breaking change and needs a `major` changeset (on `main` before 1.0, `minor`). A new subpath export gets its report automatically: the entries come from each `package.json`.
+Read the report diff before you commit it. An added line is a new API, released in a `minor`. A removed line, or a changed line that breaks existing callers (a renamed export, a narrowed parameter type, a newly required field, a member removed from a union), is breaking and needs a `major` changeset. Widening a union you pass in, or adding a member to a union the SDK returns, is a `minor`. The full policy is [Versioning](https://docs.templatical.com/guide/versioning). A new subpath export gets its report automatically: the entries come from each `package.json`.
 
 ## The `v1` branch
 
