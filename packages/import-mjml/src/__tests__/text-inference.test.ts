@@ -1206,24 +1206,25 @@ describe("menu inference", () => {
 
     expect((result.block as MenuBlock).items[0].color).toBe("#ff0000");
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "menu",
+      sourceType: "mj-text",
+      blockType: "menu",
       status: "approximated",
       note: "A menu link colour could not be read; the last readable colour was kept.",
     });
   });
 
-  it("reports a translucent item colour stored as opaque as approximated", () => {
+  it("keeps a translucent item colour exactly, as rgba()", () => {
     const { result } = convert(
       '<div style="mso-line-height-alt:21px"><a href="/" style="color:rgba(0,0,255,0.5)">Home</a></div>',
     );
 
-    expect((result.block as MenuBlock).items[0].color).toBe("#0000ff");
+    expect((result.block as MenuBlock).items[0].color).toBe(
+      "rgba(0, 0, 255, 0.5)",
+    );
     expect(result.entry).toEqual({
-      sourceTag: "mj-text",
-      templaticalBlockType: "menu",
-      status: "approximated",
-      note: "A translucent menu link colour was stored as opaque.",
+      sourceType: "mj-text",
+      blockType: "menu",
+      status: "converted",
     });
   });
 

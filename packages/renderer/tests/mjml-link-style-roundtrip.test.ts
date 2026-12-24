@@ -1155,14 +1155,19 @@ describe("enclosing colour follows the cascade — round-trip through MJML compi
     ["unset", "createParagraphBlock"],
     ["inherit", "createTitleBlock"],
     ["unset", "createTitleBlock"],
+    ["inherit", "tableCell"],
+    ["unset", "tableCell"],
   ] as const)(
     "gives a link the parent colour when a later color:%s wins (%s)",
     async (keyword, factory) => {
-      const markup = `<p><span style="color:${GREEN}"><span style="color:#ff0000;color:${keyword}"><a href="/">Go</a></span></span></p>`;
+      const inner = `<span style="color:${GREEN}"><span style="color:#ff0000;color:${keyword}"><a href="/">Go</a></span></span>`;
+      const markup = `<p>${inner}</p>`;
       const block =
         factory === "createTitleBlock"
           ? createTitleBlock({ content: markup, level: 2 })
-          : createParagraphBlock({ content: markup });
+          : factory === "tableCell"
+            ? tableWithCell(inner)
+            : createParagraphBlock({ content: markup });
       const html = await compile(await renderToMjml(makeContent([block])));
 
       expect(anchorStyle(html, "Go")).toBe(
