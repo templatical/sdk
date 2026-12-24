@@ -569,12 +569,42 @@ describe("document link styling — round-trip through MJML compiler", () => {
         level: 2,
       }),
     ]);
-    const style = /<h2 style="([^"]*)"/.exec(await renderToMjml(content))?.[1];
+    const heading = /<h2 style="([^"]*)">([\s\S]*?)<\/h2>/.exec(
+      await renderToMjml(content),
+    );
 
-    expect(style).toBe(
-      "margin:0;font-size:28px;color:#1a1a1a;line-height:1.3;font-weight:700;mso-line-height-alt:36.4px",
+    expect(heading?.[1]).toBe(
+      "margin:0;font-size:28px;color:#1a1a1a;line-height:1.3;font-weight:700;mso-line-height-alt:36.4px;font-family: Arial, sans-serif",
+    );
+    expect(heading?.[2]).toMatch(
+      /^<p style="font-family: 'A\n; color: red;[^"]*">Sale<\/p>$/,
     );
   });
+
+  it.each([
+    ["'AC/DC', Arial, sans-serif"],
+    [`Inter, ${"A, ".repeat(100)}sans-serif`],
+  ])(
+    "keeps the paragraph whose font the heading can't carry: %s",
+    async (stack) => {
+      const content = makeContent([
+        createTitleBlock({
+          content: `<p style="font-family: ${stack}">Sale</p>`,
+          level: 2,
+        }),
+      ]);
+      const html = await compile(await renderToMjml(content));
+      const heading = /<h2 style="([^"]*)">([\s\S]*?)<\/h2>/.exec(html);
+
+      // The heading takes the document font, the paragraph keeps its own,
+      // so the text shows the paragraph's font as on the canvas.
+      expect(heading?.[1]).toBe(
+        "margin:0;font-size:28px;color:#1a1a1a;line-height:1.3;font-weight:700;mso-line-height-alt:36.4px;font-family: Arial, sans-serif",
+      );
+      expect(heading?.[2]).toMatch(/^<p style="[^"]*">Sale<\/p>$/);
+      expect(heading?.[2]).toContain(`font-family: ${stack};`);
+    },
+  );
 
   it("copies a plain quoted stack onto a heading", async () => {
     const content = makeContent([
@@ -1109,5 +1139,86 @@ describe("firstSetColor", () => {
 
   it("tolerates null", () => {
     expect(firstSetColor(null, "#abc")).toBe("#abc");
+  });
+});
+
+/**
+ * The enclosing colour a link takes is the one CSS computes for its parent:
+ * the last `color` declaration of each element, where `inherit` and `unset`
+ * take the parent's colour and an empty declaration is dropped.
+ */
+describe("enclosing colour follows the cascade — round-trip through MJML compiler", () => {
+  const GREEN = "#00aa00";
+
+  it.each([
+    ["inherit", "createParagraphBlock"],
+    ["unset", "createParagraphBlock"],
+    ["inherit", "createTitleBlock"],
+    ["unset", "createTitleBlock"],
+  ] as const)(
+    "gives a link the parent colour when a later color:%s wins (%s)",
+    async (keyword, factory) => {
+      const markup = `<p><span style="color:${GREEN}"><span style="color:#ff0000;color:${keyword}"><a href="/">Go</a></span></span></p>`;
+      const block =
+        factory === "createTitleBlock"
+          ? createTitleBlock({ content: markup, level: 2 })
+          : createParagraphBlock({ content: markup });
+      const html = await compile(await renderToMjml(makeContent([block])));
+
+      expect(anchorStyle(html, "Go")).toBe(
+        `color:${GREEN};text-decoration:underline`,
+      );
+    },
+  );
+
+  it.each([
+    // An empty declaration is dropped, so the earlier value stands.
+    ["color:#ff0000;color: ", "#ff0000"],
+    ["color:#ff0000;color:!important", "#ff0000"],
+  ])("reads the winning colour of %j", (style, expected) => {
+    const html = `<span style="color:${GREEN}"><span style="${style}"><a href="/">Go</a></span></span>`;
+    expect(inlineLinkStyles(html, { underline: true })).toContain(
+      `<a href="/" style="color:${expected};text-decoration:underline">`,
+    );
+  });
+
+  it.each([
+    ['<font color="#ff0000" style="color: "><a href="/">Go</a></font>'],
+    ['<font color="#ff0000" style="color:;"><a href="/">Go</a></font>'],
+  ])("keeps a font colour under an empty color declaration: %s", (html) => {
+    expect(inlineLinkStyles(html, { underline: true }, GREEN)).toContain(
+      '<a href="/" style="color:#ff0000;text-decoration:underline">',
+    );
+  });
+
+  it("lets an inherited style colour beat a font colour", () => {
+    const html = `<span style="color:${GREEN}"><font color="#ff0000" style="color:inherit"><a href="/">Go</a></font></span>`;
+    expect(inlineLinkStyles(html, { underline: true })).toContain(
+      `<a href="/" style="color:${GREEN};text-decoration:underline">`,
+    );
+  });
+
+  it("adds a colour to an anchor whose own color declaration is empty", () => {
+    expect(
+      inlineLinkStyles(
+        '<a href="/" style="color: ">Go</a>',
+        { underline: true },
+        GREEN,
+      ),
+    ).toBe(
+      `<a href="/" style="color:${GREEN};text-decoration:underline;color: ">Go</a>`,
+    );
+  });
+
+  it("leaves an anchor's own color:inherit as written", () => {
+    expect(
+      inlineLinkStyles(
+        '<a href="/" style="color:inherit">Go</a>',
+        { underline: true },
+        GREEN,
+      ),
+    ).toBe(
+      '<a href="/" style="text-decoration:underline;color:inherit">Go</a>',
+    );
   });
 });

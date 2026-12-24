@@ -10,10 +10,10 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@templatical/editor": "^0.67.7",
-    "@templatical/quality": "^0.67.7",
-    "@templatical/renderer": "^0.67.7",
-    "@templatical/types": "^0.67.7",
+    "@templatical/editor": "^0.67.8",
+    "@templatical/quality": "^0.67.8",
+    "@templatical/renderer": "^0.67.8",
+    "@templatical/types": "^0.67.8",
     "mjml": "^5.4.1",
     "nuxt": "^4.7.1",
     "vue": "^3.5.48"
@@ -22,6 +22,6 @@
     "@types/mjml": "~5.4.2",
     "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
-    "vue-tsc": "^3.4.3"
+    "vue-tsc": "^3.4.4"
   }
 }

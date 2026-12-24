@@ -1,7 +1,7 @@
 {
   "name": "@templatical/editor",
   "description": "Vue 3 visual drag-and-drop email editor powered by Templatical",
-  "version": "0.67.7",
+  "version": "0.67.8",
   "bugs": "https://github.com/templatical/sdk/issues",
   "devDependencies": {
     "@lucide/vue": "^1.94.0",
@@ -24,19 +24,19 @@
     "@vitejs/plugin-vue": "^6.1.2",
     "@vue/test-utils": "^2.6.0",
     "@vueuse/core": "^15.1.0",
-    "dompurify": "^3.5.1",
+    "dompurify": "^3.5.2",
     "es-module-lexer": "^3.0.6",
     "happy-dom": "^21.0.4",
     "jsdom": "31.3.0",
-    "liquidjs": "^10.31.0",
+    "liquidjs": "^10.31.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vanilla-colorful": "^0.7.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2",
     "vue": "^3.5.48",
     "vue-draggable-plus": "^0.6.1",
-    "vue-tsc": "^3.4.3"
+    "vue-tsc": "^3.4.4"
   },
   "exports": {
     ".": {

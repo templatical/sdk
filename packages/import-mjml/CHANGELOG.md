@@ -1,5 +1,12 @@
 # @templatical/import-mjml
 
+## 0.67.8
+
+### Patch Changes
+
+- 436ed59: Links take the enclosing colour the cascade picks: a later `color: inherit` or `unset` takes the parent colour and an empty `color:` is ignored. A title whose paragraph font can't be copied onto the heading keeps its paragraph, so the font is no longer lost. The MJML importer reads colours back the same way, and a menu link's unreadable later colour no longer replaces a valid one.
+- @templatical/types@0.67.8
+
 ## 0.67.7
 
 ### Patch Changes

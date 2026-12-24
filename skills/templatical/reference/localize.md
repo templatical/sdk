@@ -63,8 +63,8 @@ AI chat, Fix, Rewrite and alt text use the active language: added text becomes d
 For an existing saved `template.json`, run:
 
 ```bash
-npx -y @templatical/template-tools@0.67.7 validate template.json --locale de --json
-npx -y @templatical/template-tools@0.67.7 render template.json --locale de --format mjml --out template.de.mjml
+npx -y @templatical/template-tools@0.67.8 validate template.json --locale de --json
+npx -y @templatical/template-tools@0.67.8 render template.json --locale de --format mjml --out template.de.mjml
 ```
 
 Missing/stale warnings alone allow exit 0; merge-tag mismatches are severity `error` and exit 1 with `ok` false and `data.valid` false. An unknown locale exits 1 as `invalid_input` (`unknown_locale` in `error.message` with `--json`, on stderr in human mode) with no `data`. A missing or empty `--locale` value exits 2 (`usage`). If lint itself throws, validate exits 2 with `error.code` `internal` and no `data` (human mode writes the diagnostic on stderr). `--format html` needs the optional `mjml` dependency (exit 3, `missing_dependency`, if absent). Read `ok` and every `data.issues` entry, not just `data.valid`.
