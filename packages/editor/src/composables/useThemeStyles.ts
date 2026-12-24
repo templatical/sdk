@@ -32,8 +32,8 @@ export function useThemeStyles({
     ) as (keyof typeof THEME_OVERRIDE_TOKENS)[]) {
       const token = THEME_OVERRIDE_TOKENS[key];
       const value = isDark
-        ? (base.dark?.[key] ??
-          (THEME_MODE_INDEPENDENT_TOKENS.has(token) ? base[key] : undefined))
+        ? base.dark?.[key] ||
+          (THEME_MODE_INDEPENDENT_TOKENS.has(token) ? base[key] : undefined)
         : base[key];
       if (value) styles[`--tpl-${token}`] = value;
     }
