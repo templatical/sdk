@@ -520,6 +520,15 @@ export function useCommentListener(options: UseCommentListenerOptions): void {
     unsubscribe = returned;
   }
 
+  // Registered before the watcher: a subscribe that stops the scope during the
+  // immediate first run must still find this callback, which @vue/reactivity
+  // 3.5.0 skips once the scope has stopped.
+  let disposed = false;
+  onScopeDispose(() => {
+    disposed = true;
+    stop();
+  });
+
   // @vue/reactivity runs a watcher inside the write that triggered it, so a
   // template change re-subscribes in a microtask: a subscribe that throws or
   // takes long must not interrupt `load()` between setting the template and its
@@ -548,11 +557,5 @@ export function useCommentListener(options: UseCommentListenerOptions): void {
         if (generation === invalidated && !disposed) connect(getTemplateId());
       });
     },
-  });
-
-  let disposed = false;
-  onScopeDispose(() => {
-    disposed = true;
-    stop();
   });
 }
