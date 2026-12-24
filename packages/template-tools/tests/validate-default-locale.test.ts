@@ -27,9 +27,9 @@ it.each([
       ),
     ) as { content: TemplateContent; ops: Operation[] };
     const before = fixture.content;
-    expect(validateTemplate(before)).toEqual({ valid: true, errors: [] });
+    expect(validateTemplate(before)).toEqual({ valid: true, issues: [] });
     const after = applyOperations(before, fixture.ops);
-    expect(validateTemplate(after)).toEqual({ valid: true, errors: [] });
+    expect(validateTemplate(after)).toEqual({ valid: true, issues: [] });
     expect(resolveLocale(after, "fr").blocks[0]).toEqual(
       resolveLocale(before, "fr").blocks[0],
     );

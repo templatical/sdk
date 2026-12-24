@@ -152,7 +152,7 @@ const stale: Rule = {
 const mergeTagsDiffer: Rule = {
   meta: {
     id: "localization.merge-tags-differ",
-    severity: "warning",
+    severity: "error",
     reference:
       "https://docs.templatical.com/guide/localized-templates#merge-tags",
   },

@@ -31,7 +31,7 @@ claude mcp add --transport http templatical http://127.0.0.1:3333/mcp
 | `list_templates` | none | Every template's `id`, `name` and `updatedAt`, the most recently changed first. |
 | `get_template` | `templateId` | The template: `id`, `name`, `updatedAt` and `content`. |
 | `apply_operations` | `templateId`, `operations` (1–100), optional `baseUpdatedAt` | The saved template's `id` and new `updatedAt`. |
-| `validate_template` | `content` | `valid`, structural `errors` and quality `issues` from `@templatical/quality`. |
+| `validate_template` | `content` | `valid` and `issues` (structural first, then quality lint). Each issue is `{ ruleId, severity, message, path?, blockId? }`, plus the lint fields. `valid` is false when any issue has `severity: "error"`, structural or lint. |
 | `render_template` | `templateId` | The stored template as `mjml`. |
 
 The resource `templatical://schema/template-content` is the JSON Schema that template content validates against, the one `@templatical/template-tools` exports as `schema`. An agent reads it before it builds a block for `addBlock`.
@@ -42,7 +42,8 @@ Every tool answers with one JSON text item. A refusal sets `isError: true` and c
 | --- | --- | --- |
 | `template_missing` | No template has this id. | Call `list_templates`. |
 | `stale` | `baseUpdatedAt` differs from the stored `updatedAt`, which the answer includes. | Read the template again and rebuild the batch. |
-| `invalid_template` | The batch leaves the template with more validation errors than it had: a valid template must stay valid, and one that already fails must not gain errors. `errors` lists the result's errors. | Fix the operations. |
+| `lint_failed` | `validate_template` could not finish the quality lint; `message` says why. The template was checked for structure only. | Report the message; don't treat the template as valid. |
+| `invalid_template` | The batch leaves the template with more error-severity structural issues than it had: a valid template must stay valid, and one that already fails must not gain errors. `issues` lists those error-severity structural issues of the result. | Fix the operations. |
 | An [operation error](/api/operations) | The engine refused an operation: `precondition_failed`, `block_missing`, `anchor_missing`, `block_exists`, `lock_held`, `locked_by_others` or `invalid_operation`, with `opIndex` and, when it applies, `blockId`. | Read the template again, or fix the operation at `opIndex`. |
 
 A refused batch saves nothing.

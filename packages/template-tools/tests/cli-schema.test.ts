@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "../src/cli/args";
@@ -51,5 +51,45 @@ describe("schema command", () => {
 
     expect(runSchema(parseArgs(["schema", "--out", out]))).toBe(0);
     expect(JSON.parse(readFileSync(out, "utf8"))).toEqual(schema);
+  });
+
+  it("resolves a relative --out against --cwd, not the process directory", () => {
+    const processDir = mkdtempSync(join(tmpdir(), "tt-schema-proc-"));
+    const cwd = mkdtempSync(join(tmpdir(), "tt-schema-cwd-"));
+    vi.spyOn(process, "cwd").mockReturnValue(processDir);
+    const stdout: string[] = [];
+    vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+      stdout.push(String(chunk));
+      return true;
+    });
+    vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    setJsonMode(true);
+
+    try {
+      expect(
+        runSchema(
+          parseArgs([
+            "schema",
+            "--cwd",
+            cwd,
+            "--out",
+            "schema-out.json",
+            "--json",
+          ]),
+        ),
+      ).toBe(0);
+      const written = join(cwd, "schema-out.json");
+      expect(existsSync(written)).toBe(true);
+      expect(existsSync(join(processDir, "schema-out.json"))).toBe(false);
+      expect(JSON.parse(readFileSync(written, "utf8"))).toEqual(schema);
+      expect(JSON.parse(stdout.join(""))).toEqual({
+        ok: true,
+        version: 1,
+        data: { file: written },
+      });
+    } finally {
+      rmSync(processDir, { recursive: true, force: true });
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 });

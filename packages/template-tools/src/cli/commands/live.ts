@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { flagValue, type ParsedArgs } from "../args";
-import { emit, note } from "../output";
+import { emitResult, note } from "../output";
 import { EXIT, resolveFrom, UsageError } from "../io";
 import { parseValuesFlag } from "./custom-block";
 import {
@@ -61,7 +61,7 @@ export function runList(args: ParsedArgs): number {
     name,
     title: titleHint(readWorkingFile(join(cwd, WORKING_DIR, name))),
   }));
-  emit({ templates }, () =>
+  emitResult({ templates }, () =>
     templates.length === 0
       ? `No templates in ${WORKING_DIR}/`
       : templates
@@ -172,14 +172,15 @@ export async function runLive(args: ParsedArgs): Promise<number> {
             ? `The live server refused the reload (${res.status}).`
             : "The live server reported a failed reload.");
         const error = `${reason} Nothing was pushed.`;
-        emit(
+        emitResult(
           { reloaded: false, ok: false, clients, consumed, error },
           () => error,
+          false,
         );
         return EXIT.invalid;
       }
       const fetch = body.fetch;
-      emit(
+      emitResult(
         {
           reloaded: true,
           ok: true,
@@ -215,7 +216,7 @@ export async function runLive(args: ParsedArgs): Promise<number> {
       );
     }
     removePidfileOf(cwd, info.pid);
-    emit({ stopped: true }, () => "Stopped the live server.");
+    emitResult({ stopped: true }, () => "Stopped the live server.");
     return EXIT.ok;
   }
 
@@ -226,7 +227,8 @@ export async function runLive(args: ParsedArgs): Promise<number> {
   }
 
   // start
-  // A flag given with no value (`--port`, `--port=`) is a mistake, not a
+  // A missing or empty `--port` is rejected while parsing. A present value
+  // that is not a whole number from 0 to 65535 is a usage error here, not a
   // request for the default port.
   const portFlag = args.flags.port;
   const preferredPort =
@@ -286,7 +288,7 @@ export async function runLive(args: ParsedArgs): Promise<number> {
         `A live server is already running for ${existing.path ?? "another file"} (${mode}). Run \`templatical live stop\` first.`,
       );
     }
-    emit(
+    emitResult(
       {
         url: `http://localhost:${existing.port}/`,
         pid: existing.pid,
@@ -336,7 +338,7 @@ export async function runLive(args: ParsedArgs): Promise<number> {
   // Emit before blocking: the caller needs the URL and the working path now,
   // not when the server shuts down.
   const fetch = handle.lastFetch();
-  emit(
+  emitResult(
     {
       url: handle.url,
       port: handle.port,

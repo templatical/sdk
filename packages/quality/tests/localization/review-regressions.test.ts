@@ -180,7 +180,7 @@ describe("localized lint review regressions", () => {
       lintTemplate(content, { contentLocale: "de" }).filter(
         (issue) => issue.ruleId === "localization.merge-tags-differ",
       ),
-    ).toMatchObject([{ blockId: "copy", severity: "warning" }]);
+    ).toMatchObject([{ blockId: "copy", severity: "error" }]);
   });
 
   it("keeps an empty-section finding without a removal fix when German hides its children", () => {

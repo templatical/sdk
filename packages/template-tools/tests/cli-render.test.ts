@@ -105,7 +105,7 @@ describe("render command", () => {
   it("wraps the MJML in a json envelope under --json", async () => {
     setJsonMode(true);
     await runRender(parseArgs(["render", file, "--format", "mjml", "--json"]));
-    const out = JSON.parse(stdout.join(""));
+    const out = JSON.parse(stdout.join("")).data;
     expect(out.format).toBe("mjml");
     expect(out.output).toMatch(MJML_ROOT);
   });

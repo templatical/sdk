@@ -1,5 +1,5 @@
 import { flagValue, type ParsedArgs } from "../args";
-import { emit, note } from "../output";
+import { emitError, emitResult, note } from "../output";
 import { EXIT, readTemplateFile, UsageError } from "../io";
 import { runQualityLint, validateTemplate } from "../../index";
 import { renderToMjml } from "@templatical/renderer";
@@ -27,14 +27,17 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
       : null;
 
   const data = readTemplateFile(file, cwd);
-  const { valid, errors } = validateTemplate(data, definitions);
+  const structural = validateTemplate(data, { definitions });
 
-  if (!valid) {
-    emit({ valid: false, errors, issues: [] }, () =>
-      [
-        `✗ Structural validation failed (${errors.length}):`,
-        ...errors.map((e) => `  - ${e}`),
-      ].join("\n"),
+  if (!structural.valid) {
+    emitResult(
+      { valid: false, issues: structural.issues },
+      () =>
+        [
+          `✗ Structural validation failed (${structural.issues.length}):`,
+          ...structural.issues.map((e) => `  - ${e.message}`),
+        ].join("\n"),
+      false,
     );
     return EXIT.invalid;
   }
@@ -47,8 +50,10 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
     customBlocks: definitions,
   });
   if (quality.error !== undefined) {
-    note(`Quality lint could not run: ${quality.error}`);
-    return EXIT.usage;
+    return emitError(
+      "internal",
+      `Quality lint could not run: ${quality.error}`,
+    );
   }
 
   // Stored before 1.0 (or by an older SDK): read in memory at the current
@@ -74,11 +79,11 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
     issues.push(...lintCompiledHtml(html));
   }
   const blocking = issues.filter((i) => i.severity === "error");
+  const valid = blocking.length === 0;
 
-  emit(
+  emitResult(
     {
-      valid: true,
-      errors: [],
+      valid,
       issues,
       ...(storedVersion < CURRENT_SCHEMA_VERSION
         ? { migratedFrom: storedVersion }
@@ -96,13 +101,10 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
         ...lines,
       ].join("\n");
     },
+    valid,
   );
 
-  // A severity-"error" issue is a real defect, not advice, so it fails the
-  // command — matching the script this replaces. Merge-tag mismatches also
-  // fail validation; other warnings and info remain advisory.
-  if (issues.some((i) => i.ruleId === "localization.merge-tags-differ")) {
-    return EXIT.invalid;
-  }
+  // Exit 1 follows from error-severity issues only. Warnings and info,
+  // including missing and stale translations, stay advisory.
   return blocking.length > 0 ? EXIT.invalid : EXIT.ok;
 }

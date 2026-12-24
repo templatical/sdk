@@ -103,9 +103,9 @@ Für Nichtstandardversionen standardmäßig aktiv. `localization: false` unterdr
 | --- | --- | --- |
 | `localization.untranslated` | `warning` | Ein nichtleeres Standardtextfeld hat keine Übersetzung |
 | `localization.stale` | `warning` | Der `sourceHash` eines übersetzten Felds stimmt nicht mehr mit dem Standard überein |
-| `localization.merge-tags-differ` | `warning` | Die Merge-Tag-Multimenge im übersetzten Text weicht vom Standard ab |
+| `localization.merge-tags-differ` | `error` | Die Merge-Tag-Multimenge im übersetzten Text weicht vom Standard ab |
 
-Ausgeblendete Blöcke und ihre Nachfahren sind ausgeschlossen. Die Standardsprache erzeugt keine Lokalisierungsbefunde. Siehe [Fehlende Werte](/de/guide/localized-templates#missing-values), [Veraltete Werte](/de/guide/localized-templates#out-of-date-values) und [Merge-Tags](/de/guide/localized-templates#merge-tags). `validate --locale` der CLI behandelt abweichende Merge-Tags auch als Warnung blockierend.
+Ausgeblendete Blöcke und ihre Nachfahren sind ausgeschlossen. Die Standardsprache erzeugt keine Lokalisierungsbefunde. Siehe [Fehlende Werte](/de/guide/localized-templates#missing-values), [Veraltete Werte](/de/guide/localized-templates#out-of-date-values) und [Merge-Tags](/de/guide/localized-templates#merge-tags). `validate --locale` endet bei dieser Regel mit Exit 1, weil ihr Schweregrad `error` ist. Fehlende und veraltete Übersetzungen bleiben Warnungen.
 
 ## Lint deaktivieren
 

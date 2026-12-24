@@ -30,12 +30,13 @@ import {
 import {
   currentTemplate,
   EXIT,
+  InputError,
   InvalidTemplateError,
   readTemplateFile,
   UsageError,
   writeTemplateFile,
 } from "../io";
-import { emit, note } from "../output";
+import { emitResult, note } from "../output";
 
 /** A strings file entry; `previous` is never read on import. */
 type StringsFileEntry = LocaleString & {
@@ -70,7 +71,7 @@ function readStringsFile(file: string, cwd: string): StringsFile {
         (entry.text !== undefined && typeof entry.text !== "string"),
     )
   ) {
-    throw new UsageError(
+    throw new InputError(
       `${file} must be a strings/1 file with sourceLocale, targetLocale and LocaleString entries.`,
     );
   }
@@ -131,11 +132,11 @@ export function runStrings(args: ParsedArgs): number {
   const out = valueFlag(args, "out") ?? valueFlag(args, "o");
   const content = readTemplateFile(file, cwd);
   const assertValid = (data: unknown) => {
-    const result = validateTemplate(data, definitions);
+    const result = validateTemplate(data, { definitions });
     if (!result.valid)
       throw new InvalidTemplateError(
         `${file} is not structurally valid.`,
-        result.errors,
+        result.issues.map((item) => item.message),
       );
   };
   assertValid(content);
@@ -175,7 +176,7 @@ export function runStrings(args: ParsedArgs): number {
     if (out) {
       const path = writeTemplateFile(out, data, cwd);
       note(`Wrote ${path}`);
-      emit(
+      emitResult(
         {
           file: path,
           sourceLocale: data.sourceLocale,
@@ -185,7 +186,7 @@ export function runStrings(args: ParsedArgs): number {
         () => `Exported ${strings.length} strings to ${path}`,
       );
     } else {
-      emit(data, () => JSON.stringify(data, null, 2));
+      emitResult(data, () => JSON.stringify(data, null, 2));
     }
     return EXIT.ok;
   }
@@ -303,15 +304,19 @@ export function runStrings(args: ParsedArgs): number {
   const updated = applyOperations(template, operations);
   assertValid(updated);
   const path = writeTemplateFile(out ?? file, updated, cwd);
-  emit({ applied, rejected, skipped, file: path }, () =>
-    [
-      `Applied ${applied} strings to ${path}`,
-      ...rejected.flatMap((entry) => [
-        `  - ${entry.id}: ${entry.reason}`,
-        ...(lessThanHints.has(entry.id) ? [`    ${LESS_THAN_HINT}`] : []),
-      ]),
-      ...skipped.map((entry) => `  Skipped ${entry.id}: ${entry.reason}`),
-    ].join("\n"),
+  const accepted = rejected.length === 0;
+  emitResult(
+    { applied, rejected, skipped, file: path },
+    () =>
+      [
+        `Applied ${applied} strings to ${path}`,
+        ...rejected.flatMap((entry) => [
+          `  - ${entry.id}: ${entry.reason}`,
+          ...(lessThanHints.has(entry.id) ? [`    ${LESS_THAN_HINT}`] : []),
+        ]),
+        ...skipped.map((entry) => `  Skipped ${entry.id}: ${entry.reason}`),
+      ].join("\n"),
+    accepted,
   );
-  return rejected.length ? EXIT.invalid : EXIT.ok;
+  return accepted ? EXIT.ok : EXIT.invalid;
 }

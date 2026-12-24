@@ -194,7 +194,7 @@ describe("localization rules", () => {
         blockId: "copy",
         ruleId: "localization.merge-tags-differ",
         category: "localization",
-        severity: "warning",
+        severity: "error",
       },
     ]);
     expect(

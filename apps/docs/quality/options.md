@@ -103,9 +103,9 @@ Enabled by default for non-default language versions. Set `localization: false` 
 | --- | --- | --- |
 | `localization.untranslated` | `warning` | A nonempty default text field has no translation |
 | `localization.stale` | `warning` | A translated field's `sourceHash` no longer matches the default |
-| `localization.merge-tags-differ` | `warning` | The translated text's merge-tag multiset differs from the default |
+| `localization.merge-tags-differ` | `error` | The translated text's merge-tag multiset differs from the default |
 
-Hidden blocks and their descendants are excluded. The default language produces no localization findings. See [Missing values](/guide/localized-templates#missing-values), [Out-of-date values](/guide/localized-templates#out-of-date-values) and [Merge tags](/guide/localized-templates#merge-tags). The CLI's `validate --locale` treats a merge-tag mismatch as blocking even at warning severity.
+Hidden blocks and their descendants are excluded. The default language produces no localization findings. See [Missing values](/guide/localized-templates#missing-values), [Out-of-date values](/guide/localized-templates#out-of-date-values) and [Merge tags](/guide/localized-templates#merge-tags). `validate --locale` exits 1 on this rule because its severity is `error`. Missing and stale translations stay warnings.
 
 ## Disabling lint
 

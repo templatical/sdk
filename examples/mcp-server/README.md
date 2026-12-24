@@ -26,12 +26,12 @@ claude mcp add --transport http templatical http://127.0.0.1:3333/mcp
 | `list_templates` | Every template's id, name and `updatedAt`, the most recently changed first. |
 | `get_template` | One template, content included. |
 | `apply_operations` | Applies 1–100 [operations](https://docs.templatical.com/api/operations) all or nothing, checks the result and saves it. |
-| `validate_template` | Structural errors and quality issues for a template's content. |
+| `validate_template` | `valid` and `issues` for the content: structural issues first, then quality lint. Each issue is `{ ruleId, severity, message, path?, blockId? }`, plus the lint fields. `valid` is false when any issue has severity `error`. |
 | `render_template` | A stored template as MJML. |
 
 The resource `templatical://schema/template-content` is the JSON Schema of template content.
 
-`apply_operations` saves nothing when an operation is refused (the engine's error code, such as `precondition_failed`, with `opIndex`), when the batch leaves more validation errors than the template had (`invalid_template`), or when `baseUpdatedAt` is set and no longer matches the stored `updatedAt` (`stale`). Batches for one template run one at a time in this process; with several processes writing the store, make the save conditional in your database instead.
+`apply_operations` saves nothing when an operation is refused (the engine's error code, such as `precondition_failed`, with `opIndex`), when the batch leaves more error-severity structural issues than the template had (`invalid_template`; the refusal carries those `issues`), or when `baseUpdatedAt` is set and no longer matches the stored `updatedAt` (`stale`). Batches for one template run one at a time in this process; with several processes writing the store, make the save conditional in your database instead.
 
 ## Limits
 

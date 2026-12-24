@@ -65,11 +65,9 @@ describe("live --port", () => {
     );
   });
 
-  it("rejects --port= with an empty value instead of using the default", async () => {
-    await expect(
-      runLive(parseArgs(["live", "--cwd", dir, "--port="])),
-    ).rejects.toThrow(
-      new UsageError('--port must be a whole number from 0 to 65535, got "".'),
+  it("rejects --port= with an empty value instead of using the default", () => {
+    expect(() => parseArgs(["live", "--cwd", dir, "--port="])).toThrow(
+      new UsageError("--port needs a value."),
     );
     expect(live.startBridgePreferring).not.toHaveBeenCalled();
   });
@@ -97,7 +95,7 @@ describe("live already-running / reload / stop", () => {
     live.processAlive.mockReturnValue(true);
     setJsonMode(true);
     expect(await runLive(parseArgs(["live", "--cwd", dir, "--json"]))).toBe(0);
-    expect(JSON.parse(stdout.join(""))).toMatchObject({
+    expect(JSON.parse(stdout.join("")).data).toMatchObject({
       url: "http://localhost:4747/",
       pid: 4242,
       alreadyRunning: true,
@@ -122,7 +120,7 @@ describe("live already-running / reload / stop", () => {
       "http://127.0.0.1:5151/reload",
       expect.objectContaining({ method: "POST", body: undefined }),
     );
-    expect(JSON.parse(stdout.join(""))).toEqual({
+    expect(JSON.parse(stdout.join("")).data).toEqual({
       reloaded: true,
       ok: true,
       clients: 2,
@@ -157,7 +155,7 @@ describe("live already-running / reload / stop", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ consumeAnnotations: true }),
     });
-    expect(JSON.parse(stdout.join(""))).toEqual({
+    expect(JSON.parse(stdout.join("")).data).toEqual({
       reloaded: true,
       ok: true,
       clients: 1,
@@ -184,7 +182,7 @@ describe("live already-running / reload / stop", () => {
     expect(
       await runLive(parseArgs(["live", "reload", "--cwd", dir, "--json"])),
     ).toBe(1);
-    expect(JSON.parse(stdout.join(""))).toEqual({
+    expect(JSON.parse(stdout.join("")).data).toEqual({
       reloaded: false,
       ok: false,
       clients: 1,
@@ -283,7 +281,7 @@ describe("live already-running / reload / stop", () => {
         parseArgs(["live", "--custom-block", "a.json", "--cwd", dir, "--json"]),
       ),
     ).toBe(0);
-    expect(JSON.parse(stdout.join(""))).toMatchObject({
+    expect(JSON.parse(stdout.join("")).data).toMatchObject({
       alreadyRunning: true,
       pid: 4242,
     });
@@ -416,7 +414,7 @@ describe("live already-running / reload / stop", () => {
       body: "{}",
     });
     expect(kill).not.toHaveBeenCalled();
-    expect(JSON.parse(stdout.join(""))).toEqual({ stopped: true });
+    expect(JSON.parse(stdout.join("")).data).toEqual({ stopped: true });
     expect(existsSync(join(dir, ".templatical", "live-server.pid"))).toBe(
       false,
     );
@@ -776,7 +774,7 @@ describe("live start for a custom block", () => {
     setJsonMode(true);
     await startDetached(["live", "--no-open", "--cwd", dir, "--json"]);
     await vi.waitFor(() => expect(stdout.join("")).not.toBe(""));
-    expect(JSON.parse(stdout.join(""))).toEqual({
+    expect(JSON.parse(stdout.join("")).data).toEqual({
       url: "http://localhost:4848/",
       port: 4848,
       preferredPort: 4747,
@@ -830,7 +828,7 @@ describe("live reload with a fetched state", () => {
     expect(
       await runLive(parseArgs(["live", "reload", "--cwd", dir, "--json"])),
     ).toBe(0);
-    expect(JSON.parse(stdout.join(""))).toEqual({
+    expect(JSON.parse(stdout.join("")).data).toEqual({
       reloaded: true,
       ok: true,
       clients: 1,
@@ -957,7 +955,7 @@ describe("live template-mode wording and path identity", () => {
           parseArgs(["live", "--custom-block", given, "--cwd", dir, "--json"]),
         ),
       ).toBe(0);
-      expect(JSON.parse(stdout.join(""))).toMatchObject({
+      expect(JSON.parse(stdout.join("")).data).toMatchObject({
         alreadyRunning: true,
         pid: 4242,
       });

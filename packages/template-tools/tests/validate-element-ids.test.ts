@@ -34,15 +34,23 @@ describe("element id validation", () => {
     content.blocks = [
       createSectionBlock({ children: [[menu, social, table]] }),
     ];
-    expect(validateTemplate(content)).toEqual({
-      valid: false,
-      errors: [
-        'blocks[0].children[0][0].items[0].id: Element id "v1.2" must not contain "." or "/".',
-        'blocks[0].children[0][1].icons[0].id: Element id "a/b" must not contain "." or "/".',
-        'blocks[0].children[0][2].rows[0].id: Element id "r.1" must not contain "." or "/".',
-        'blocks[0].children[0][2].rows[0].cells[0].id: Element id "c/1" must not contain "." or "/".',
-      ],
-    });
+    const result = validateTemplate(content);
+    expect(result.valid).toBe(false);
+    expect(result.issues.map((issue) => issue.message)).toEqual([
+      'blocks[0].children[0][0].items[0].id: Element id "v1.2" must not contain "." or "/".',
+      'blocks[0].children[0][1].icons[0].id: Element id "a/b" must not contain "." or "/".',
+      'blocks[0].children[0][2].rows[0].id: Element id "r.1" must not contain "." or "/".',
+      'blocks[0].children[0][2].rows[0].cells[0].id: Element id "c/1" must not contain "." or "/".',
+    ]);
+    expect(result.issues.map((issue) => issue.path)).toEqual([
+      "/blocks/0/children/0/0/items/0/id",
+      "/blocks/0/children/0/1/icons/0/id",
+      "/blocks/0/children/0/2/rows/0/id",
+      "/blocks/0/children/0/2/rows/0/cells/0/id",
+    ]);
+    expect(result.issues.every((issue) => issue.ruleId === "schema.element-id")).toBe(
+      true,
+    );
   });
 
   it("accepts valid ids", () => {
@@ -52,7 +60,7 @@ describe("element id validation", () => {
       createSocialIconsBlock(),
       createTableBlock(),
     ];
-    expect(validateTemplate(content)).toEqual({ valid: true, errors: [] });
+    expect(validateTemplate(content)).toEqual({ valid: true, issues: [] });
   });
 
   it("rejects a text entry with source instead of sourceHash", () => {

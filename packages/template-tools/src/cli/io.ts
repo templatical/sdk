@@ -22,13 +22,16 @@ export const EXIT = {
   ok: 0,
   /** Structural errors, or quality issues of severity "error". */
   invalid: 1,
-  /** Bad flags, missing arguments, unreadable input. */
+  /** Bad flags or missing arguments. */
   usage: 2,
   /** An optional dependency is not installed; the message names the install. */
   missingDep: 3,
 } as const;
 
 export class UsageError extends Error {}
+
+/** A file the command cannot read, or cannot parse as the format it was told. */
+export class InputError extends Error {}
 
 export class InvalidTemplateError extends Error {
   constructor(
@@ -73,12 +76,12 @@ export function readTemplateFile(file: string, cwd = process.cwd()): unknown {
   try {
     raw = readFileSync(path, "utf8");
   } catch {
-    throw new UsageError(`Could not read ${file}`);
+    throw new InputError(`Could not read ${file}`);
   }
   try {
     return JSON.parse(raw);
   } catch (err) {
-    throw new UsageError(
+    throw new InputError(
       `${file} is not valid JSON: ${(err as Error).message}`,
     );
   }

@@ -12,11 +12,16 @@ import {
 } from "../src/cli/io";
 import { setJsonMode } from "../src/cli/output";
 
+let stdout: string[];
 let stderr: string[];
 
 beforeEach(() => {
+  stdout = [];
   stderr = [];
-  vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+  vi.spyOn(process.stdout, "write").mockImplementation((c) => {
+    stdout.push(String(c));
+    return true;
+  });
   vi.spyOn(process.stderr, "write").mockImplementation((c) => {
     stderr.push(String(c));
     return true;
@@ -31,6 +36,7 @@ afterEach(() => {
 describe("bin dispatch", () => {
   it("the `help` command exits 0 and prints usage", async () => {
     expect(await main(["help"])).toBe(0);
+    expect(stdout.join("")).toBe("");
     expect(stderr.join("")).toContain("templatical <command>");
   });
 

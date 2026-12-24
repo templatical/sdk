@@ -143,19 +143,40 @@ describe("committed surface snapshots", () => {
     ) as Record<string, { exitCode: number; shape: string[] }>;
     expect(cli["validate"].exitCode).toBe(0);
     expect(cli["validate (invalid)"].exitCode).toBe(1);
+    for (const name of ["validate", "validate (invalid)", "schema"]) {
+      expect(cli[name].shape).toEqual(
+        expect.arrayContaining(["ok: boolean", "version: number"]),
+      );
+    }
+    expect(cli["usage"]).toEqual({
+      exitCode: 2,
+      shape: [
+        "$: object",
+        "error.code: string",
+        "error.message: string",
+        "error: object",
+        "ok: boolean",
+        "version: number",
+      ],
+    });
     expect(cli["validate (lint issues)"].shape).toContain(
-      "issues[].ruleId: string",
+      "data.issues[].ruleId: string",
     );
-    expect(cli["schema"].shape).toEqual(["$: object"]);
-    expect(cli["migrate --write"].shape).toContain("file: string");
+    expect(cli["schema"].shape).toEqual([
+      "$: object",
+      "data: object",
+      "ok: boolean",
+      "version: number",
+    ]);
+    expect(cli["migrate --write"].shape).toContain("data.file: string");
     expect(cli["migrate --write (current)"].shape).not.toContain(
-      "file: string",
+      "data.file: string",
     );
-    expect(cli["strings export --out"].shape).toContain("count: number");
-    expect(cli["strings import"].shape).toContain("applied: number");
+    expect(cli["strings export --out"].shape).toContain("data.count: number");
+    expect(cli["strings import"].shape).toContain("data.applied: number");
     expect(cli["strings import (rejected)"].exitCode).toBe(1);
     expect(cli["strings import (rejected)"].shape).toContain(
-      "rejected[].reason: string",
+      "data.rejected[].reason: string",
     );
   });
 
