@@ -56,7 +56,7 @@ const editor = await init({
 
 ## Request Events
 
-### `onRequestMedia`
+### `media.onRequest`
 
 UI override for the media picker. Called when the user clicks Browse (e.g. in the image block settings) **or drags an image file onto an image block/field**. Return a `MediaResult` object, or `null` if the user cancels. When `alt` is provided, the editor automatically fills in the image's alt text.
 
@@ -69,15 +69,17 @@ import type { MediaResult } from '@templatical/types';
 
 const editor = await init({
   container: '#editor',
-  async onRequestMedia(context?): Promise<MediaResult | null> {
-    const image = await openMediaPicker();
-    if (!image) return null;
-    return { url: image.url, alt: image.alt };
+  media: {
+    async onRequest(context?): Promise<MediaResult | null> {
+      const image = await openMediaPicker();
+      if (!image) return null;
+      return { url: image.url, alt: image.alt };
+    },
   },
 });
 ```
 
-If you provide neither `onRequestMedia` nor `media`, the editor shows a text input where users type or paste image URLs directly.
+If you provide neither `media.onRequest` nor `media`, the editor shows a text input where users type or paste image URLs directly.
 
 ### `mergeTags.onRequest`
 

@@ -11,23 +11,25 @@ Wenn ein Benutzer einen Bildblock hinzufügt, zeigt der Editor ein Textfeld an, 
 
 ## Durchsuchen und auswählen {#browse-and-pick}
 
-Eine Durchsuchen-Schaltfläche erscheint neben der URL-Eingabe, sobald **entweder** ein [`media`](/de/backend/media)-Provider **oder** `onRequestMedia` konfiguriert ist.
+Eine Durchsuchen-Schaltfläche erscheint neben der URL-Eingabe, sobald **entweder** ein [`media`](/de/backend/media)-Provider **oder** `media.onRequest` konfiguriert ist.
 
 <img src="/images/image-picker.png" alt="Schaltfläche des Medien-Pickers" style="max-width: 360px;" />
 
-`media` öffnet das eingebaute Bibliotheks-Modal. `onRequestMedia` ist eine **UI-Überschreibung** (Bynder, Cloudinary-Widget, ein Host-Modal): Der Editor ruft sie auf, statt die Bibliothek zu öffnen, und sie hat Vorrang, wenn beide gesetzt sind. Geben Sie ein `MediaResult` zurück oder `null`, wenn der Benutzer abbricht. Wenn `alt` angegeben ist, füllt der Editor den Alternativtext des Bildes aus.
+`media` öffnet das eingebaute Bibliotheks-Modal. `media.onRequest` ist eine **UI-Überschreibung** (Bynder, Cloudinary-Widget, ein Host-Modal): Der Editor ruft sie auf, statt die Bibliothek zu öffnen, und sie hat Vorrang, wenn beide gesetzt sind. Geben Sie ein `MediaResult` zurück oder `null`, wenn der Benutzer abbricht. Wenn `alt` angegeben ist, füllt der Editor den Alternativtext des Bildes aus.
 
 ```ts
 import { init } from '@templatical/editor';
 
 const editor = await init({
   container: '#editor',
-  async onRequestMedia() {
+  media: {
+    async onRequest() {
     // Öffnen Sie Ihr eigenes Modal, Ihren Datei-Browser oder Asset-Manager
     const image = await openMyMediaModal();
     if (!image) return null;
 
     return { url: image.url, alt: image.alt };
+    },
   },
 });
 ```
@@ -65,12 +67,13 @@ type OnRequestMedia = (context?: MediaRequestContext) => Promise<MediaResult | n
 
 Benutzer können eine Bilddatei von ihrem Computer direkt auf einen Bildblock (leer oder gefüllt), das Bildfeld in der Seitenleiste oder das Bildfeld eines benutzerdefinierten Blocks ziehen.
 
-Mit `onRequestMedia` ruft der Editor diesen Handler mit der abgelegten Datei in `context.files` auf:
+Mit `media.onRequest` ruft der Editor diesen Handler mit der abgelegten Datei in `context.files` auf:
 
 ```ts
 const editor = await init({
   container: '#editor',
-  async onRequestMedia(context) {
+  media: {
+    async onRequest(context) {
     // Eine Datei wurde abgelegt — laden Sie sie hoch und geben Sie die URL zurück.
     if (context?.files?.length) {
       const url = await uploadToMyBackend(context.files[0]);
@@ -80,6 +83,7 @@ const editor = await init({
     // Keine Datei — der Benutzer hat auf „Medien durchsuchen“ geklickt.
     const image = await openMyMediaModal();
     return image ? { url: image.url, alt: image.alt } : null;
+    },
   },
 });
 ```
@@ -90,15 +94,15 @@ Einige Hinweise:
 
 - **Eine Datei pro Drop.** `files` ist aus Gründen der Vorwärtskompatibilität ein Array, aber der Editor sendet derzeit eine einzelne Datei (`files[0]`).
 - **Nur Bilder.** Der Editor filtert abgelegte Dateien vor dem Aufruf auf Bild-MIME-Typen.
-- **Keine Auswahl, kein Drop.** Ohne `onRequestMedia` und ohne einen `media`-Provider, dessen `create` eine Funktion ist, erscheint kein Drop-Hinweis und Drops werden ignoriert.
+- **Keine Auswahl, kein Drop.** Ohne `media.onRequest` und ohne einen `media`-Provider, dessen `create` eine Funktion ist, erscheint kein Drop-Hinweis und Drops werden ignoriert.
 - **Ein später Upload ersetzt keine neuere URL.** Ändert sich die URL des Felds, während der Upload läuft (eine andere URL wird eingegeben oder ausgewählt, oder eine Datei wird auf der anderen Drop-Zone desselben Bilds abgelegt, im Canvas oder in der Seitenleiste), ignoriert der Editor das Ergebnis und behält die neuere URL. Der Upload selbst wird nicht rückgängig gemacht: Die Datei bleibt dort, wo Ihr Handler sie gespeichert hat.
 - **Keine `blob:`-URL zurückgeben.** `URL.createObjectURL(file)` ist sitzungslokal und bricht den Export. Laden Sie die Datei hoch und geben Sie eine dauerhafte URL zurück. [Base64-Bilder funktionieren in Gmail nicht](https://www.caniemail.com/features/image-base64/).
 
-Mit einem `media`-Provider, dessen `create` eine Funktion ist, werden abgelegte Dateien über diesen Provider hochgeladen — kein `onRequestMedia` nötig. Ein eigener Handler hat weiterhin Vorrang.
+Mit einem `media`-Provider, dessen `create` eine Funktion ist, werden abgelegte Dateien über diesen Provider hochgeladen — kein `media.onRequest` nötig. Ein eigener Handler hat weiterhin Vorrang.
 
 ## Reine Anzeige-Auflösung von Bild-URLs {#reine-anzeige-aufloesung-von-bild-urls}
 
-Manche Integrationen speichern kanonische Bildreferenzen, die nicht direkt anzeigbar sind — zum Beispiel eine offlinefähige Anwendung, deren Vorlagen Bilder über einen einfachen Dateinamen (`logo.png`) referenzieren, anzeigbar nur über kurzlebige `blob:`-URLs aus dem lokalen Speicher. `onRequestMedia` deckt den Medien-Browser-Pfad ab; tippt oder fügt ein Benutzer einen solchen Wert jedoch direkt in das `src`-Feld ein, kann die Arbeitsfläche nichts anzeigen.
+Manche Integrationen speichern kanonische Bildreferenzen, die nicht direkt anzeigbar sind — zum Beispiel eine offlinefähige Anwendung, deren Vorlagen Bilder über einen einfachen Dateinamen (`logo.png`) referenzieren, anzeigbar nur über kurzlebige `blob:`-URLs aus dem lokalen Speicher. `media.onRequest` deckt den Medien-Browser-Pfad ab; tippt oder fügt ein Benutzer einen solchen Wert jedoch direkt in das `src`-Feld ein, kann die Arbeitsfläche nichts anzeigen.
 
 Der Callback `resolveImageUrl` schließt diese Lücke. Er bildet einen src-Wert auf eine **Vorschau-URL nur für die Arbeitsfläche** ab — das Inhaltsmodell behält den kanonischen Wert, und `toMjml()` exportiert ihn unverändert:
 
@@ -128,7 +132,7 @@ So ruft der Editor den Callback auf:
 - **Merge-Tag-srcs werden übersprungen.** Ein src wie <code v-pre>{{product.image}}</code> wird nie an den Resolver übergeben; stattdessen wird die `placeholderUrl` (falls gesetzt) aufgelöst.
 - **Video-Thumbnails sind ebenfalls abgedeckt.** Eine explizite Video-`thumbnailUrl` (und die `placeholderUrl` eines Videoblocks) wird auf dieselbe Weise aufgelöst. Automatisch aus einer YouTube-/Vimeo-URL abgeleitete Thumbnails sind bereits echte URLs und werden nie an den Resolver übergeben.
 - **Hintergrundbilder sind ebenfalls abgedeckt.** Die `backgroundImage.url` einer Sektion, eines Sektions-Wrappers oder eines Layout-Wrapper-Bands wird auf dieselbe Weise aufgelöst, nur für die Arbeitsfläche. Eine Merge-Tag-Hintergrund-URL wird nie an den Resolver übergeben; die Arbeitsfläche zeigt dafür die Fallback-Farbe des Elements.
-- **Bewusst nur für die Anzeige.** Anders als eine `blob:`-URL aus `onRequestMedia` (die im Export landen würde — siehe oben) gelangt eine URL aus `resolveImageUrl` nie in den Vorlageninhalt.
+- **Bewusst nur für die Anzeige.** Anders als eine `blob:`-URL aus `media.onRequest` (die im Export landen würde — siehe oben) gelangt eine URL aus `resolveImageUrl` nie in den Vorlageninhalt.
 
 ## Eigenschaften des Bildblocks
 
@@ -158,7 +162,7 @@ Werden `width` und `height` gemeinsam gesetzt, wird das Bild auf diese Box **ges
 
 Ist die Größe der Bilddatei bekannt, hat die Zeile „Höhe“ in den Bildeinstellungen einen Verknüpfungsschalter, der die Proportionen des Bildes beibehält. Er ist standardmäßig an. Bei aktiver Sperre setzt eine eingegebene Höhe die Breite (die Höhe mal das Verhältnis der Datei), und die gespeicherte `height` bleibt leer, sodass das Bild auf jedem Bildschirm sein Verhältnis behält. Eine Höhe, die das Bild breiter als seine Spalte machen würde, setzt die Breite auf „Volle Breite“, und das Feld nennt die Höhe, die das Bild dann hat.
 
-Die Größe der Datei ist `naturalWidth` / `naturalHeight` am Block. Eine Auswahl aus der Mediathek füllt sie aus `width` / `height` des Assets oder aus `width` / `height` eines `onRequestMedia`-Ergebnisses. Die Importer für Unlayer und Beefree füllen sie aus der Quelldatei. Andernfalls misst der Editor das Bild, solange es ausgewählt ist, und speichert die Größe nur mit der Bearbeitung, die sie nutzt. Eine Merge-Tag-`src` benennt keine Datei und erhält daher keine Sperre, außer der Block speichert bereits eine Größe. Ein Bild, das seine gespeicherte `height` streckt, öffnet ohne Sperre; das Einschalten der Sperre entfernt diese Höhe.
+Die Größe der Datei ist `naturalWidth` / `naturalHeight` am Block. Eine Auswahl aus der Mediathek füllt sie aus `width` / `height` des Assets oder aus `width` / `height` eines `media.onRequest`-Ergebnisses. Die Importer für Unlayer und Beefree füllen sie aus der Quelldatei. Andernfalls misst der Editor das Bild, solange es ausgewählt ist, und speichert die Größe nur mit der Bearbeitung, die sie nutzt. Eine Merge-Tag-`src` benennt keine Datei und erhält daher keine Sperre, außer der Block speichert bereits eine Größe. Ein Bild, das seine gespeicherte `height` streckt, öffnet ohne Sperre; das Einschalten der Sperre entfernt diese Höhe.
 
 ::: tip
 Eine gespeicherte Höhe unter einer px-Breite staucht das Bild auf jedem Smartphone, das schmaler als diese Breite ist: MJML verkleinert die Breite und behält die angegebene Höhe. Deshalb lässt die Sperre die Höhe auf Automatisch.

@@ -145,7 +145,7 @@ async function mountChipPreview(
           config: () => ({
             ...config,
             shadowDom,
-            branding: false,
+            chrome: { branding: false },
             templates: {
               load: async (id: string) => ({ id, content }),
               create: false,

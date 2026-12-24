@@ -94,6 +94,7 @@ async function open(options: {
       })),
     renewLock: vi.fn(),
     releaseLock: vi.fn(async () => {}),
+    onRemoteChange: options.onRemoteChange,
   };
   // Each editor gets its own copy: remote batches render into the editor's
   // content in place, and a shared object would carry one test's edits into
@@ -106,7 +107,6 @@ async function open(options: {
       loadTemplate: async (id) => ({ id, revision: 0, content: content() }),
       user: { id: "u-1", name: "Ada" },
       mergeTags: options.mergeTags,
-      onRemoteChange: options.onRemoteChange,
     });
     const editor = useEditor({
       content: content(),

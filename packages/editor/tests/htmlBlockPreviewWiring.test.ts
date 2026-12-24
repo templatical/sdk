@@ -27,7 +27,7 @@ describe("htmlBlockPreview config wiring", () => {
 
   it("the public config type exposes htmlBlockPreview", () => {
     expect(readSrc("index.ts")).toContain(
-      "htmlBlockPreview?: HtmlBlockPreviewConfig",
+      "htmlBlockPreview?: boolean",
     );
   });
 });

@@ -118,13 +118,13 @@ describe("media Browse prefetches the built-in library", () => {
   it("offers no prefetch when a host onRequestMedia wins", () => {
     const result = feature({
       provider: { list: vi.fn() } as never,
-      onRequestMedia: vi.fn(),
+      onRequest: vi.fn(),
     });
     expect(result.prefetch).toBe(null);
   });
 
   it("offers no prefetch without a provider", () => {
-    expect(feature({ onRequestMedia: vi.fn() }).prefetch).toBe(null);
+    expect(feature({ onRequest: vi.fn() }).prefetch).toBe(null);
   });
 
   it("a drop field calls the injected prefetch, and nothing without one", async () => {

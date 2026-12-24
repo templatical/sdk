@@ -48,7 +48,7 @@ Der Text, mit dem ein neuer Block startet, ist lokalisiert. `blockDefaults`
 ```ts
 const editor = await init({
   container: '#editor',
-  locale: 'de',
+  uiLocale: 'de',
   blockDefaults: {
     // Ohne diese Angaben zeigt ein neuer Titel „Geben Sie Ihren Titel ein“
     // und ein neuer Button „Hier klicken“.

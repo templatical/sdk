@@ -6,7 +6,7 @@
   It applies a CSS filter (invert + hue-rotate) to the canvas area only.
 
   This is NOT the editor UI theme toggle. The editor UI theme (light/dark/auto)
-  is controlled externally via the `uiTheme` config option or `editor.setTheme()`.
+  is controlled externally via the `uiTheme` config option or `editor.setUiTheme()`.
 -->
 <script setup lang="ts">
 import { useI18n } from "../composables/useI18n";

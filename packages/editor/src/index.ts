@@ -6,7 +6,6 @@ import type {
   Block,
   BlockDefaults,
   CollaborationProvider,
-  CollaborationRemoteChange,
   ColorsConfig,
   CountdownProvider,
   CommentsProvider,
@@ -17,8 +16,7 @@ import type {
   FontsConfig,
   LogicTagsConfig,
   MediaProvider,
-  MediaRequestContext,
-  MediaResult,
+  MediaRequestOptions,
   MergeTag,
   MergeTagsConfig,
   RenderProvider,
@@ -70,7 +68,7 @@ import {
   resolveRenderFonts,
   type RenderMethods,
 } from "./utils/renderProvider";
-import type { HtmlBlockPreviewConfig } from "./utils/resolveHtmlBlockPreview";
+import type { PaletteEntry } from "./utils/resolvePaletteBlocks";
 // Compiled-CSS-as-string for shadow root adoption. The `virtual:editor-css`
 // module is owned by `scripts/inline-style-css-plugin.ts` — at build time it
 // captures every emitted CSS asset (Tailwind utilities + every `.vue` SFC
@@ -334,12 +332,14 @@ export interface TemplaticalEditorConfig {
    * init({ container, media: createLocalStorageMediaProvider() });
    * ```
    *
-   * **Omitted by default.** Image fields stay URL-only. `onRequestMedia` is
-   * the UI override (a host widget) and wins when both are set.
+   * **Omitted by default.** Image fields stay URL-only.
+   *
+   * `media` is either a {@link MediaProvider} (`list` is a function — the
+   * library, uploads, folders) or `{ onRequest }` (a host widget). The editor
+   * tells them apart by `typeof media.list === "function"`. `onRequest` wins
+   * over the provider whenever it is set.
    */
-  media?: MediaProvider;
-
-  onRequestMedia?: OnRequestMedia;
+  media?: MediaProvider | MediaRequestOptions;
 
   /**
    * Resolves the template for preview surfaces — typically evaluating logic
@@ -406,9 +406,10 @@ export interface TemplaticalEditorConfig {
   /**
    * Allowlist + order for the block palette. When non-empty, only the listed
    * block types appear in the sidebar palette, in exactly this order —
-   * unlisted built-ins (e.g. `video`, `table`) are hidden. When omitted or
-   * empty (`[]`), the full default palette is shown: an empty allowlist means
-   * "not configured", not "hide every block".
+   * unlisted built-ins (e.g. `video`, `table`) are hidden. When omitted, the
+   * full default palette is shown. An empty array (`[]`) shows no palette
+   * entries at all, the same way `templateSettings.fields: []` exposes no
+   * settings.
    *
    * Reference built-in blocks by their bare type (`'section'`, `'image'`, …)
    * and custom blocks by their `custom:`-prefixed type (`'custom:qrcode'`),
@@ -427,7 +428,7 @@ export interface TemplaticalEditorConfig {
    * the palette never affects rendering: existing content using a hidden
    * block type still renders correctly.
    */
-  paletteBlocks?: string[];
+  paletteBlocks?: PaletteEntry[];
 
   /**
    * Image URL provider for countdown blocks. Makes countdown insertable in the
@@ -441,8 +442,7 @@ export interface TemplaticalEditorConfig {
    * canvas instead of the static placeholder card. **Off by default.**
    *
    * ```ts
-   * htmlBlockPreview: true                 // shorthand for { enabled: true }
-   * htmlBlockPreview: { enabled: true }
+   * htmlBlockPreview: true
    * ```
    *
    * Visible markup is rendered inside a sandboxed `<iframe>`
@@ -461,23 +461,9 @@ export interface TemplaticalEditorConfig {
    *
    * @default false
    */
-  htmlBlockPreview?: HtmlBlockPreviewConfig;
+  htmlBlockPreview?: boolean;
 
   fonts?: FontsConfig;
-
-  /**
-   * Base URL for the social-icon PNGs the renderer references in exported MJML
-   * (the `<mj-image>` src for each Social block icon). Forwarded to
-   * `@templatical/renderer`’s `socialIconsBaseUrl`; when omitted the renderer
-   * uses its version-pinned jsDelivr default. Set it to self-host the icons
-   * from your own origin. Trailing slash optional.
-   *
-   * Applies to the local `toMjml()` / `toHtml()` (via `compileMjml`) path only.
-   * A `render.toMjml` provider wins over the bundled renderer and never sees
-   * this — pass the URL to your own `renderToMjml` there. The editing canvas is
-   * unaffected either way (it draws icons as inline SVG).
-   */
-  socialIconsBaseUrl?: string;
 
   /**
    * Editor-wide color-picker palette. `presets` appear as a clickable grid in
@@ -529,14 +515,6 @@ export interface TemplaticalEditorConfig {
    * for free-form colors, and `templates.nameField` for the header's name.
    */
   templateSettings?: TemplateSettingsConfig;
-
-  /**
-   * Whether the properties panel shows the Mobile section for block overrides.
-   * Defaults to `true`. Set `false` for hosts without a phone viewport.
-   * This also turns off `structure.mobile-override-ignored` in editor linting.
-   * Stored `block.mobile` values remain in content and still render.
-   */
-  mobileOverrides?: boolean;
 
   /**
    * Storage backend for **saved blocks** — reusable groups of blocks a user
@@ -680,15 +658,12 @@ export interface TemplaticalEditorConfig {
    * `applyOperations` from `@templatical/types`.
    *
    * **Omitted by default.** See the Collaboration page under Connect your backend.
-   */
-  collaboration?: CollaborationProvider;
-
-  /**
-   * A batch of edits from another session landed on the canvas: who made it
+   *
+   * `collaboration.onRemoteChange` reports a batch another session made: who
    * (`actor`) and the operations. Not called for this editor's own edits, and
    * not for a re-sync that reloads the whole template.
    */
-  onRemoteChange?: (change: CollaborationRemoteChange) => void;
+  collaboration?: CollaborationProvider;
 
   /**
    * Your AI backend: a chat that edits the template with Undo, rewrite in the
@@ -737,13 +712,19 @@ export interface TemplaticalEditorConfig {
 
   theme?: ThemeOverrides;
   uiTheme?: UiTheme;
-  locale?: string;
+  /**
+   * Language of the editor chrome (translations and Intl dates). Pairs with
+   * {@link uiTheme}. Also seeds a blank template's content language when
+   * `templateDefaults.locale` is omitted. `getLocale` / `setLocale` stay the
+   * template's content language.
+   */
+  uiLocale?: string;
 
   /**
-   * Show the "Powered by Templatical" footer. Defaults to `true`.
-   * Set to `false` to hide the footer (no attribution required by the license).
+   * Footer, the small-screen notice, and the Mobile overrides section.
+   * Each flag defaults to `true` when omitted. `header` stays its own object.
    */
-  branding?: boolean;
+  chrome?: ChromeOptions;
 
   /**
    * Header controls and view-toggle visibility. The editor moves your
@@ -757,23 +738,6 @@ export interface TemplaticalEditorConfig {
    * } });
    */
   header?: HeaderOptions;
-
-  /**
-   * Show a "use a larger screen" notice instead of the editor chrome on
-   * viewports narrower than ~768px. Defaults to `true`.
-   *
-   * The drag-and-drop editor is a desktop-class tool — the block palette,
-   * canvas, and properties panel can't lay out usably on a phone, and touch
-   * dragging is impractical. Rather than render a broken, cramped layout, the
-   * editor shows a clear message below the breakpoint.
-   *
-   * Set to `false` if you handle small screens yourself (e.g. you embed the
-   * editor in a deliberately narrow desktop pane). The check is viewport-based,
-   * so it targets actual small devices, not narrow containers on a wide screen.
-   *
-   * @default true
-   */
-  smallScreenNotice?: boolean;
 
   /**
    * Template linter (`@templatical/quality`) configuration. Runs every
@@ -799,6 +763,41 @@ export type EditorLintOptions = Omit<
 >;
 export type { RuleId } from "@templatical/quality";
 
+/**
+ * Footer, the small-screen notice, and the Mobile overrides section.
+ * Each flag defaults to `true` when `chrome` or that flag is omitted.
+ */
+export interface ChromeOptions {
+  /**
+   * Show the "Powered by Templatical" footer. Defaults to `true`.
+   * Set to `false` to hide the footer (no attribution required by the license).
+   */
+  branding?: boolean;
+  /**
+   * Show a "use a larger screen" notice instead of the editor chrome on
+   * viewports narrower than ~768px. Defaults to `true`.
+   *
+   * The drag-and-drop editor is a desktop-class tool — the block palette,
+   * canvas, and properties panel can't lay out usably on a phone, and touch
+   * dragging is impractical. Rather than render a broken, cramped layout, the
+   * editor shows a clear message below the breakpoint.
+   *
+   * Set to `false` if you handle small screens yourself (e.g. you embed the
+   * editor in a deliberately narrow desktop pane). The check is viewport-based,
+   * so it targets actual small devices, not narrow containers on a wide screen.
+   *
+   * @default true
+   */
+  smallScreenNotice?: boolean;
+  /**
+   * Whether the properties panel shows the Mobile section for block overrides.
+   * Defaults to `true`. Set `false` for hosts without a phone viewport.
+   * This also turns off `structure.mobile-override-ignored` in editor linting.
+   * Stored `block.mobile` values remain in content and still render.
+   */
+  mobileOverrides?: boolean;
+}
+
 export interface HeaderOptions {
   /**
    * An element the host owns and renders into. The editor places it in the
@@ -816,11 +815,6 @@ export interface HeaderOptions {
   /** `false` hides the Desktop/Mobile viewport switch. Defaults to `true`. */
   viewportToggle?: boolean;
 }
-
-/** Function type for media browser requests. */
-export type OnRequestMedia = (
-  context?: MediaRequestContext,
-) => Promise<MediaResult | null>;
 
 interface TemplaticalEditorBase {
   getContent(): TemplateContent;
@@ -854,7 +848,7 @@ interface TemplaticalEditorBase {
    * throws, as it does in `setContent`.
    */
   insertBlock(block: Block): string | null;
-  setTheme(theme: UiTheme): void;
+  setUiTheme(uiTheme: UiTheme): void;
   /**
    * Replace the configured merge tags after `init()`.
    *
@@ -1323,21 +1317,21 @@ async function mountEditor(
   config: TemplaticalEditorConfig,
   { container, token }: ContainerClaim,
 ): Promise<TemplaticalEditor> {
-  // An unusable `locale` fell back to English in silence, so a typo — "gr" for
+  // An unusable `uiLocale` fell back to English in silence, so a typo — "gr" for
   // Greek (the country code, not the language code "el"), or "english" — was
   // indistinguishable from the option being ignored. Regions and stray
   // whitespace are NOT typos: they resolve to a base language by design.
   // `paletteBlocks` and `colors` both warn on input they cannot use; this makes
   // the third config option behave the same.
-  if (config.locale !== undefined && !isLocaleSupported(config.locale)) {
+  if (config.uiLocale !== undefined && !isLocaleSupported(config.uiLocale)) {
     logger.warn(
-      `config.locale: "${config.locale}" has no translations — falling back ` +
+      `config.uiLocale: "${config.uiLocale}" has no translations — falling back ` +
         `to English. Supported: ${getSupportedLocales().sort().join(", ")}.`,
     );
   }
 
   // Load translations before mounting so child components can use useI18n synchronously
-  const translations = await loadTranslations(config.locale ?? "en");
+  const translations = await loadTranslations(config.uiLocale ?? "en");
 
   // Create fonts manager to pass to Editor
   const fontsManager = useFonts(config.fonts);
@@ -1491,9 +1485,9 @@ function createEditorInstance({
         normalizeBlockForConfig(block, config.mergeTags),
       );
     },
-    setTheme(theme: UiTheme) {
+    setUiTheme(uiTheme: UiTheme) {
       if (editorRef.value) {
-        editorRef.value.setTheme(theme);
+        editorRef.value.setUiTheme(uiTheme);
       }
     },
     setMergeTags(tags: MergeTag[]) {
@@ -1588,7 +1582,7 @@ function createEditorInstance({
           getCustomBlockStylesheet: (customType: string) =>
             instance.getCustomBlockStylesheet(customType),
           getFonts: () => resolveRenderFonts(fontsManager),
-          socialIconsBaseUrl: config.socialIconsBaseUrl,
+          socialIconsBaseUrl: config.render?.socialIconsBaseUrl,
           countdown: config.countdown,
           getLayout: () => config.layout,
         },
@@ -1638,6 +1632,8 @@ export type {
   MediaOptions,
   MediaProvider,
   MediaRequestContext,
+  MediaRequestOptions,
+  OnRequestMedia,
   PreviewResolveContext,
   PreviewResolveTrigger,
   PreviewSurface,
@@ -1700,7 +1696,7 @@ export type { LocalStorageMediaProviderOptions } from "@templatical/core";
 
 export type { ResolveImageUrl } from "./composables/useImageUrlResolver";
 export type { FontOption } from "./composables/useFonts";
-export type { HtmlBlockPreviewConfig } from "./utils/resolveHtmlBlockPreview";
+export type { PaletteEntry } from "./utils/resolvePaletteBlocks";
 export { SdkError } from "@templatical/types";
 
 export {

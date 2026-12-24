@@ -252,6 +252,12 @@ export interface CollaborationProvider {
     blockId: string;
     locale?: string | null;
   }): Promise<void>;
+  /**
+   * A batch of edits from another session landed on the canvas: who made it
+   * and the operations. Not called for this editor's own edits, and not for
+   * a re-sync that reloads the whole template.
+   */
+  onRemoteChange?: (change: CollaborationRemoteChange) => void;
 }
 
 /** What `onRemoteChange` reports: a batch another session made. */

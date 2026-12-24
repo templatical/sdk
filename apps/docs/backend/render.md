@@ -114,7 +114,7 @@ interface RenderProvider {
 }
 ```
 
-Every method is **independently optional**, and the editor resolves each on its own:
+Every method is **independently optional**, so `render: { socialIconsBaseUrl }` alone is valid. The editor forwards that base URL to the local renderer. A `toMjml` implementation never receives it; pass the URL into that implementation's own `renderToMjml`. The editor resolves each method on its own:
 
 <!-- prettier-ignore -->
 | Call | Order |

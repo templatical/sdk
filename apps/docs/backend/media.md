@@ -7,7 +7,7 @@ description: Back the editor's image picker with your own gallery, DAM or CMS �
 
 The editor owns the picker: Browse on image fields, video thumbnails and custom-block image fields, drag-and-drop upload, crop, folders, search. **You own storage.**
 
-`onRequestMedia` is a separate seam — a UI override for a host widget (Bynder, Cloudinary, a modal of your own). It is not this store. When both are set, the callback wins and the built-in modal never opens. See [Images](/guide/images).
+`media.onRequest` is a separate seam — a UI override for a host widget (Bynder, Cloudinary, a modal of your own). It is not this store. When both are set, the callback wins and the built-in modal never opens. See [Images](/guide/images).
 
 ## Quick start
 
@@ -52,7 +52,7 @@ bun add @templatical/media-library
 
 That package takes `vue` as a peer. Skip it when:
 
-- you pass `onRequestMedia` and no `media` key — the host widget never mounts the modal
+- you pass `media: { onRequest }` and no provider whose `list` is a function — the host widget never mounts the modal
 - you omit `media` entirely — image fields stay URL-only
 - you call provider methods yourself — they are ordinary functions
 
@@ -62,7 +62,7 @@ There is nothing to install. The CDN editor inlines the same chunk that the npm 
 
 ## The contract
 
-`media` takes any object implementing `MediaProvider`. `list` is a method; every other member is **either a function or `false`**:
+`media` is a `MediaProvider` or `{ onRequest }`. The editor treats it as a provider only when `list` is a function; `{ onRequest }` alone never mounts the library, and `onRequest` wins when both are set. On a provider, `list` is a method and every storage member below is **either a function or `false`**. `onRequest` is an optional callback, not `false | fn`:
 
 ```ts
 interface MediaProvider {
@@ -227,23 +227,23 @@ Failed `create` does not prepend. `importFromUrl` keeps an inline field error.
 
 The surface is a **picker**. There is no sidebar rail and no "manage media" chrome.
 
-- **Browse** — an image field (and the video thumbnail, and a custom-block image field) shows a browse button when `media` **or** `onRequestMedia` is configured. With a `media` provider and no callback, the click opens the library modal. With `onRequestMedia`, the callback runs instead — the modal never mounts. Image fields and the video thumbnail pass `accept: ["images"]`; custom blocks may pass other categories. The modal forces `list({ category })` to that set and hides other tabs.
+- **Browse** — an image field (and the video thumbnail, and a custom-block image field) shows a browse button when `media` **or** `media.onRequest` is configured. With a `media` provider and no callback, the click opens the library modal. With `media.onRequest`, the callback runs instead — the modal never mounts. Image fields and the video thumbnail pass `accept: ["images"]`; custom blocks may pass other categories. The modal forces `list({ category })` to that set and hides other tabs.
 - **Confirm** — Confirm or double-click commits **one** previewed asset that matches `accept`, as `{ url: asset.url, alt: asset.alt }`. Multi-select is for bulk delete and move only. Close, Escape or backdrop returns `null`.
 - **Drop** — dragging an image file onto an image block or field:
 
   | Config | Drop |
   | --- | --- |
-  | `onRequestMedia` | yes — `context.files` |
+  | `media.onRequest` | yes — `context.files` |
   | provider, `create` is a function | yes — `provider.create({ file, templateId? })` |
   | provider, `create: false` | no |
   | neither | no |
 
   The drop zone pre-filters to `image/` MIME types. Size and type after that are `MediaOptions`, then the server. Don't return a `blob:` URL: `URL.createObjectURL(file)` is session-local and breaks export.
-- **Lazy load** — omit `media` and none of the library UI is downloaded. `onRequestMedia` alone never mounts the modal.
+- **Lazy load** — omit `media` and none of the library UI is downloaded. `media.onRequest` alone never mounts the modal.
 
 ## Off by default
 
-Omit `media` and image fields stay URL-only, unless you passed `onRequestMedia`.
+Omit `media` and image fields stay URL-only, unless you passed `media.onRequest`.
 
 ## Events
 
@@ -371,6 +371,6 @@ The **Media** setup passes a `media` provider with a seeded gallery in this brow
 
 [Open in playground](https://play.templatical.com/scenes/media)
 
-The **Media on request** setup passes `onRequestMedia` instead: Browse opens a picker the host page owns, and a dropped file comes back as a `data:` URL.
+The **Media on request** setup passes `media.onRequest` instead: Browse opens a picker the host page owns, and a dropped file comes back as a `data:` URL.
 
 [Open in playground](https://play.templatical.com/scenes/media-on-request)

@@ -177,7 +177,7 @@ With a [collaboration provider](/backend/collaboration), the AI's operations tra
 
 ## Events
 
-Failures reach `init({ onError })`. Batches from another session, an AI's included, reach `init({ onRemoteChange })` as for any collaboration batch.
+Failures reach `init({ onError })`. Batches from another session, an AI's included, reach `collaboration.onRemoteChange` as for any collaboration batch.
 
 ## Headless use
 

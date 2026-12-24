@@ -66,7 +66,9 @@ import {
   type UsePreviewResolutionReturn,
 } from "./usePreviewResolution";
 import type { Translations } from "../i18n";
-import type { OnRequestMedia } from "../index";
+import type { OnRequestMedia } from "@templatical/types";
+import type { ChromeOptions } from "../index";
+import type { PaletteEntry } from "../utils/resolvePaletteBlocks";
 import type { EditorCapabilities } from "../types/editor-capabilities";
 import {
   TRANSLATIONS_KEY,
@@ -147,10 +149,7 @@ import {
 } from "./useBlockRegistry";
 import { useCustomBlockStylesheets } from "./useCustomBlockStylesheets";
 import { registerBuiltInBlocks } from "../utils/registerBuiltInBlocks";
-import {
-  resolveHtmlBlockPreview,
-  type HtmlBlockPreviewConfig,
-} from "../utils/resolveHtmlBlockPreview";
+import { resolveHtmlBlockPreview } from "../utils/resolveHtmlBlockPreview";
 import { resolveColorsConfig } from "../utils/resolveColorsConfig";
 import {
   ALL_TEMPLATE_SETTINGS_FIELDS,
@@ -263,24 +262,24 @@ export interface UseEditorCoreOptions {
     blockDefaults?: BlockDefaults;
     templateDefaults?: TemplateDefaults;
     customBlocks?: CustomBlockDefinition[];
-    paletteBlocks?: string[];
+    paletteBlocks?: readonly PaletteEntry[];
     countdown?: CountdownProvider;
-    htmlBlockPreview?: HtmlBlockPreviewConfig;
+    htmlBlockPreview?: boolean;
     layout?: TemplateContent;
     sectionWrapper?: boolean;
     colors?: ColorsConfig;
     templateSettings?: TemplateSettingsConfig;
-    mobileOverrides?: boolean;
+    chrome?: ChromeOptions;
     mergeTags?: MergeTagsConfig;
     logicTags?: LogicTagsConfig;
     displayConditions?: DisplayConditionsConfig;
-    onRequestMedia?: OnRequestMedia | null;
+    onRequest?: OnRequestMedia | null;
     canDropMedia?: ComputedRef<boolean> | null;
     prefetchMedia?: (() => void) | null;
     resolvePreview?: ResolvePreview;
     resolveImageUrl?: ResolveImageUrl | null;
     lint?: false | LintOptions;
-    locale?: string;
+    uiLocale?: string;
   };
 
   translations: Translations;
@@ -692,7 +691,7 @@ export function useEditorCore(
   provide(THEME_STYLES_KEY, themeStyles);
   provide(UI_THEME_KEY, resolvedTheme);
   provide(BLOCK_DEFAULTS_KEY, resolvedBlockDefaults);
-  provide(UI_LOCALE_KEY, config.locale);
+  provide(UI_LOCALE_KEY, config.uiLocale);
   provide(BLOCK_REGISTRY_KEY, registry);
   provide(CUSTOM_BLOCK_DEFINITIONS_KEY, config.customBlocks ?? []);
   provide(PALETTE_BLOCKS_KEY, config.paletteBlocks);
@@ -710,7 +709,7 @@ export function useEditorCore(
   // above). Read by `TemplateSettings.vue` for its cards and by
   // `RightSidebar.vue` for the tab that opens them.
   provide(TEMPLATE_SETTINGS_FIELDS_KEY, resolvedSettingsFields.fields);
-  provide(MOBILE_OVERRIDES_KEY, config.mobileOverrides !== false);
+  provide(MOBILE_OVERRIDES_KEY, config.chrome?.mobileOverrides !== false);
   // Reactive deduped list of custom-block stylesheets currently in use. The
   // `<CustomBlockStylesheets>` component reads this and renders `<style>` tags
   // into the editor root so authored CSS previews live in the canvas. The
@@ -872,7 +871,7 @@ export function useEditorCore(
   provide(ON_REQUEST_LOGIC_TAG_KEY, config.logicTags?.onRequest ?? null);
   provide(LOGIC_TAG_PICKER_KEY, useLogicTagPicker());
 
-  provide(ON_REQUEST_MEDIA_KEY, config.onRequestMedia ?? null);
+  provide(ON_REQUEST_MEDIA_KEY, config.onRequest ?? null);
   provide(CAN_DROP_MEDIA_KEY, config.canDropMedia ?? null);
   provide(PREFETCH_MEDIA_KEY, config.prefetchMedia ?? null);
 

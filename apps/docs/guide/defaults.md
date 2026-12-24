@@ -48,7 +48,7 @@ of a *localized* value rather than of an English one:
 ```ts
 const editor = await init({
   container: '#editor',
-  locale: 'de',
+  uiLocale: 'de',
   blockDefaults: {
     // Without these, a new Title reads "Geben Sie Ihren Titel ein" and a new
     // Button "Hier klicken".

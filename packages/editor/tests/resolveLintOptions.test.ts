@@ -4,7 +4,7 @@ import { createDefaultTemplateContent } from "@templatical/types";
 
 describe("resolveLintOptions", () => {
   it("sets message language from the editor and content language from the active view", () => {
-    expect(resolveLintOptions({ locale: "en", contentLocale: "de" })).toEqual({
+    expect(resolveLintOptions({ uiLocale: "en", contentLocale: "de" })).toEqual({
       messageLocale: "en",
       contentLocale: "de",
     });
@@ -13,7 +13,7 @@ describe("resolveLintOptions", () => {
   it("defaults content language to template settings", () => {
     const content = createDefaultTemplateContent();
     content.settings.locale = "de";
-    expect(resolveLintOptions({ locale: "en", content })).toEqual({
+    expect(resolveLintOptions({ uiLocale: "en", content })).toEqual({
       messageLocale: "en",
       contentLocale: "de",
     });
@@ -22,7 +22,7 @@ describe("resolveLintOptions", () => {
   it("preserves host categories, thresholds, hosts and top-level rule overrides", () => {
     expect(
       resolveLintOptions({
-        locale: "de",
+        uiLocale: "de",
         lint: {
           a11y: { thresholds: { minFontSize: 16 } },
           link: { nonProductionHosts: ["*.preview.*"] },
@@ -63,7 +63,7 @@ describe("resolveLintOptions", () => {
   it("writes the mobile off-switch in top-level rules and wins over the host override", () => {
     expect(
       resolveLintOptions({
-        mobileOverrides: false,
+        chrome: { mobileOverrides: false },
         lint: {
           structure: false,
           rules: {
@@ -87,7 +87,7 @@ describe("resolveLintOptions", () => {
       rules: { "structure.mobile-override-ignored": "error" as const },
     };
     expect(
-      resolveLintOptions({ locale: "en", lint, mobileOverrides: true }),
+      resolveLintOptions({ uiLocale: "en", lint, chrome: { mobileOverrides: true } }),
     ).toEqual({ ...lint, messageLocale: "en" });
   });
 });

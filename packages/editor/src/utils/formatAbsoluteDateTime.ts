@@ -10,7 +10,7 @@
  *
  * Two guards, both reachable from consumer input:
  *
- *  - **A malformed tag makes `Intl` throw `RangeError`.** `config.locale` is
+ *  - **A malformed tag makes `Intl` throw `RangeError`.** `config.uiLocale` is
  *    free-text config, so `"not a locale"` would take down the whole component
  *    render for what is a cosmetic tooltip. Falls back to the runtime locale —
  *    the behaviour before this existed — rather than to a hardcoded language.

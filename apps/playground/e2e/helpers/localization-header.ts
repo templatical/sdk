@@ -56,7 +56,7 @@ export async function mountCrowdedHeader(
       const fontsManager = useFonts(undefined);
       const core = useEditorCore({
         editor,
-        config: { locale: "en", uiTheme: "light", lint: false },
+        config: { uiLocale: "en", uiTheme: "light", lint: false },
         translations,
         fontsManager,
         editorRoot: root instanceof ShadowRoot ? root : document,

@@ -213,9 +213,9 @@ const editor = await init({
 Theme ohne Neuinitialisierung umschalten:
 
 ```ts
-editor.setTheme("dark");
-editor.setTheme("light");
-editor.setTheme("auto"); // Systempräferenz folgen
+editor.setUiTheme("dark");
+editor.setUiTheme("light");
+editor.setUiTheme("auto"); // Systempräferenz folgen
 ```
 
 ### Dark-Überschreibungen via `ThemeOverrides`

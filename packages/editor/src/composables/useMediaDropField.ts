@@ -64,7 +64,7 @@ export interface UseMediaDropFieldReturn {
 
 /**
  * Browse and drag-and-drop upload for an image URL field (#229). Both go
- * through the injected `onRequestMedia`: Browse asks it to pick an image, a
+ * through the injected `onRequest`: Browse asks it to pick an image, a
  * drop hands it the file to upload, and either way the returned `MediaResult`
  * goes to `apply`.
  *
@@ -80,7 +80,7 @@ export function useMediaDropField(
   options: UseMediaDropFieldOptions,
 ): UseMediaDropFieldReturn {
   const { target, value, blocked, apply } = options;
-  const onRequestMedia = inject(ON_REQUEST_MEDIA_KEY, null);
+  const onRequest = inject(ON_REQUEST_MEDIA_KEY, null);
   const canDropMedia = inject(CAN_DROP_MEDIA_KEY, null);
   const prefetchMedia = inject(PREFETCH_MEDIA_KEY, null);
   const aliveFlag = useAliveFlag();
@@ -96,7 +96,7 @@ export function useMediaDropField(
   const pendingDrop = shallowRef<{ before: string } | null>(null);
 
   async function openMediaBrowser(): Promise<void> {
-    const result = await onRequestMedia?.({ accept: ["images"] });
+    const result = await onRequest?.({ accept: ["images"] });
     if (!aliveFlag.alive) return;
     if (!result) return;
     pendingDrop.value = null;
@@ -109,17 +109,17 @@ export function useMediaDropField(
   );
   const dropEnabled = computed(
     () =>
-      (canDropMedia?.value ?? !!onRequestMedia) &&
+      (canDropMedia?.value ?? !!onRequest) &&
       !isUploading.value &&
       !toValue(blocked),
   );
 
   async function uploadDroppedFiles(files: File[]): Promise<void> {
-    if (!onRequestMedia) return;
+    if (!onRequest) return;
     const drop = { before: toValue(value) };
     pendingDrop.value = drop;
     try {
-      const result = await onRequestMedia({ accept: ["images"], files });
+      const result = await onRequest({ accept: ["images"], files });
       if (!aliveFlag.alive) return;
       if (
         result &&
@@ -148,7 +148,7 @@ export function useMediaDropField(
   );
 
   return {
-    canBrowse: !!onRequestMedia,
+    canBrowse: !!onRequest,
     dropEnabled,
     isUploading,
     showOverlay,

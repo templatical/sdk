@@ -45,7 +45,7 @@ async function mountEditor(
 
 describe("mobileOverrides config reaches the selected block panel", () => {
   it("hides Mobile when false", async () => {
-    const wrapper = await mountEditor({ mobileOverrides: false });
+    const wrapper = await mountEditor({ chrome: { mobileOverrides: false } });
     expect(wrapper.find('[data-testid="block-settings-mobile"]').exists()).toBe(
       false,
     );
@@ -59,7 +59,7 @@ describe("mobileOverrides config reaches the selected block panel", () => {
   });
 
   it("shows Mobile when true", async () => {
-    const wrapper = await mountEditor({ mobileOverrides: true });
+    const wrapper = await mountEditor({ chrome: { mobileOverrides: true } });
     expect(wrapper.find('[data-testid="block-settings-mobile"]').exists()).toBe(
       true,
     );
@@ -75,7 +75,7 @@ describe("mobileOverrides config reaches the selected block panel", () => {
   it("keeps stored mobile values in content and renderer output", async () => {
     const content = template();
     content.blocks[0].mobile = { fontSize: 22 };
-    const wrapper = await mountEditor({ mobileOverrides: false }, content);
+    const wrapper = await mountEditor({ chrome: { mobileOverrides: false } }, content);
     const exposed = wrapper.vm as unknown as {
       getContent: () => TemplateContent;
     };
