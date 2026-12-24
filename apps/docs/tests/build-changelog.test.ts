@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, existsSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -8,11 +9,18 @@ import {
   buildOutputs,
   compareVersionsDesc,
   demoteHeadings,
+  listArchiveFiles,
+  majorOf,
   parsePackageChangelog,
+  renderArchiveLine,
+  renderArchiveMarkdown,
   renderMarkdown,
   renderReleaseNotes,
   renderVersionBody,
   resolveDates,
+  splitByMajor,
+  staleOutputs,
+  writeOutputs,
   REPO_ROOT,
 } from "../scripts/build-changelog.mjs";
 
@@ -535,6 +543,274 @@ describe("renderMarkdown", () => {
   });
 });
 
+describe("majorOf", () => {
+  it("reads the major of a release and of a prerelease", () => {
+    expect(majorOf("0.67.8")).toBe(0);
+    expect(majorOf("1.4.0")).toBe(1);
+    expect(majorOf("2.0.0-beta.1")).toBe(2);
+  });
+});
+
+describe("splitByMajor", () => {
+  const list = (...versions: string[]) => versions.map((version) => ({ version, changes: [] }));
+  const names = (vs: Array<{ version: string }>) => vs.map((v) => v.version);
+
+  it("takes the current major from the newest version", () => {
+    const { currentMajor, current, archives } = splitByMajor(list("1.1.0", "1.0.0", "0.9.0"));
+    expect(currentMajor).toBe(1);
+    expect(names(current)).toEqual(["1.1.0", "1.0.0"]);
+    expect(archives.map((a: { major: number }) => a.major)).toEqual([0]);
+    expect(names(archives[0].versions)).toEqual(["0.9.0"]);
+  });
+
+  it("has no archives while every version shares one major", () => {
+    const { currentMajor, current, archives } = splitByMajor(list("0.10.0", "0.9.0"));
+    expect(currentMajor).toBe(0);
+    expect(names(current)).toEqual(["0.10.0", "0.9.0"]);
+    expect(archives).toEqual([]);
+  });
+
+  it("gives each earlier major its own archive, newest major first", () => {
+    const { currentMajor, archives } = splitByMajor(
+      list("2.0.0", "1.2.0", "1.0.0", "0.9.0", "0.1.0"),
+    );
+    expect(currentMajor).toBe(2);
+    expect(
+      archives.map((a: { major: number; versions: Array<{ version: string }> }) => [
+        a.major,
+        names(a.versions),
+      ]),
+    ).toEqual([
+      [1, ["1.2.0", "1.0.0"]],
+      [0, ["0.9.0", "0.1.0"]],
+    ]);
+  });
+
+  it("returns an empty split for an empty changelog", () => {
+    expect(splitByMajor([])).toEqual({ currentMajor: null, current: [], archives: [] });
+  });
+});
+
+describe("renderArchiveLine", () => {
+  it("links the one earlier major's archive", () => {
+    expect(renderArchiveLine(1, [0])).toBe(
+      "Releases before 1.0 are in the [0.x archive](/changelog/v0).",
+    );
+  });
+
+  it("links every earlier major's archive, newest first", () => {
+    expect(renderArchiveLine(3, [2, 1, 0])).toBe(
+      "Releases before 3.0 are in the [2.x](/changelog/v2), [1.x](/changelog/v1) and [0.x](/changelog/v0) archives.",
+    );
+  });
+});
+
+describe("renderArchiveMarkdown", () => {
+  const versions = [
+    {
+      version: "0.9.0",
+      changes: [
+        {
+          hash: "abc1234",
+          level: "minor",
+          title: "Added {{ tag }} support",
+          body: "",
+          packages: ["@templatical/core"],
+        },
+      ],
+    },
+  ];
+  const dates = new Map([["0.9.0", "2026-07-26"]]);
+
+  it("keeps the page out of the agent surface with llms: false frontmatter", () => {
+    const out = renderArchiveMarkdown(0, versions, dates);
+    const frontmatter = out.split("\n---\n")[0];
+    expect(frontmatter).toContain("llms: false");
+    expect(frontmatter).toContain("title: Changelog 0.x");
+    expect(frontmatter).toContain("editLink: false");
+  });
+
+  it("links back to the docs page outside the v-pre container", () => {
+    const out = renderArchiveMarkdown(0, versions, dates);
+    expect(out).toContain("[Changelog](/changelog)");
+    expect(out.indexOf("[Changelog](/changelog)")).toBeLessThan(out.indexOf("::: v-pre"));
+  });
+
+  it("renders the version list exactly as the docs page does", () => {
+    const archive = renderArchiveMarkdown(0, versions, dates);
+    const page = renderMarkdown(versions, dates);
+    expect(archive.slice(archive.indexOf("::: v-pre"))).toBe(page.slice(page.indexOf("::: v-pre")));
+  });
+});
+
+/**
+ * Runs the whole generator against a throwaway repo holding the given
+ * per-package changelogs, so the split is checked end to end: parse, aggregate,
+ * render and serialise.
+ */
+function buildFixture(changelogs: Record<string, string>) {
+  const root = mkdtempSync(join(tmpdir(), "build-changelog-"));
+  try {
+    for (const [dir, body] of Object.entries(changelogs)) {
+      mkdirSync(join(root, "packages", dir), { recursive: true });
+      writeFileSync(join(root, "packages", dir, "CHANGELOG.md"), body);
+    }
+    return buildOutputs({ repoRoot: root, today: "2026-12-24" });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+describe("buildOutputs across majors", () => {
+  const majorBoundary = {
+    core: changelog(
+      "@templatical/core",
+      [
+        "## 1.0.0",
+        "",
+        "### Major Changes",
+        "",
+        "- aaaaaaa: Rename the config keys.",
+        "",
+        "## 0.9.0",
+        "",
+        "### Minor Changes",
+        "",
+        "- bbbbbbb: Add the countdown block.",
+        "",
+        "## 0.8.1",
+        "",
+        "### Patch Changes",
+        "",
+        "- ccccccc: Fix the divider width.",
+      ].join("\n"),
+    ),
+    editor: changelog(
+      "@templatical/editor",
+      ["## 1.0.0", "", "### Major Changes", "", "- aaaaaaa: Rename the config keys."].join("\n"),
+    ),
+  };
+
+  it("lists only the current major's versions on the docs page", () => {
+    const { markdown, currentMajor } = buildFixture(majorBoundary);
+    expect(currentMajor).toBe(1);
+    expect(markdown.match(/^## .+$/gm)).toEqual(["## 1.0.0"]);
+    expect(markdown).toContain("**Rename the config keys.**");
+    expect(markdown).not.toContain("Add the countdown block.");
+    expect(markdown).not.toContain("Fix the divider width.");
+  });
+
+  it("links the archive from the docs page, above the version list", () => {
+    const { markdown } = buildFixture(majorBoundary);
+    const line = "Releases before 1.0 are in the [0.x archive](/changelog/v0).";
+    expect(markdown).toContain(line);
+    expect(markdown.indexOf(line)).toBeLessThan(markdown.indexOf("::: v-pre"));
+  });
+
+  it("writes the earlier major's versions to its archive page", () => {
+    const { archives } = buildFixture(majorBoundary);
+    expect(archives.map((a: { major: number; path: string }) => [a.major, a.path])).toEqual([
+      [0, "changelog/v0.md"],
+    ]);
+    const page = archives[0].markdown;
+    expect(page.match(/^## .+$/gm)).toEqual(["## 0.9.0", "## 0.8.1"]);
+    expect(page).toContain("**Add the countdown block.**");
+    expect(page).toContain("**Fix the divider width.**");
+    expect(page).not.toContain("Rename the config keys.");
+    expect(page).toContain("llms: false");
+  });
+
+  it("keeps every version of every major in the JSON", () => {
+    const { json } = buildFixture(majorBoundary);
+    const parsed = JSON.parse(json);
+    expect(parsed.latest).toBe("1.0.0");
+    expect(parsed.versions.map((v: { version: string }) => v.version)).toEqual([
+      "1.0.0",
+      "0.9.0",
+      "0.8.1",
+    ]);
+  });
+
+  it("writes no archive and no archive link while every version is 0.x", () => {
+    const built = buildFixture({
+      core: changelog(
+        "@templatical/core",
+        [
+          "## 0.9.0",
+          "",
+          "### Minor Changes",
+          "",
+          "- bbbbbbb: Add the countdown block.",
+          "",
+          "## 0.8.1",
+          "",
+          "### Patch Changes",
+          "",
+          "- ccccccc: Fix the divider width.",
+        ].join("\n"),
+      ),
+    });
+    expect(built.currentMajor).toBe(0);
+    expect(built.archives).toEqual([]);
+    expect(built.markdown).not.toContain("/changelog/v");
+    expect(built.markdown).not.toContain("archive");
+    expect(built.markdown.match(/^## .+$/gm)).toEqual(["## 0.9.0", "## 0.8.1"]);
+    // Same bytes as the page rendered with no archive options at all.
+    const dates = new Map<string, string>();
+    for (const v of built.versions) if (v.date) dates.set(v.version, v.date);
+    expect(built.markdown).toBe(renderMarkdown(built.versions, dates));
+  });
+});
+
+describe("writeOutputs", () => {
+  const built = (archives: Array<{ major: number; path: string; markdown: string }>) => ({
+    markdown: "# Changelog\n",
+    json: "{}\n",
+    archives,
+  });
+
+  function withDocsDir(run: (docsDir: string) => void) {
+    const docsDir = mkdtempSync(join(tmpdir(), "build-changelog-out-"));
+    try {
+      run(docsDir);
+    } finally {
+      rmSync(docsDir, { recursive: true, force: true });
+    }
+  }
+
+  it("writes the page, each archive and the JSON, then reports nothing stale", () => {
+    withDocsDir((docsDir) => {
+      const outputs = built([{ major: 0, path: "changelog/v0.md", markdown: "# Changelog 0.x\n" }]);
+      expect(staleOutputs(outputs, docsDir)).toEqual([
+        join(docsDir, "changelog.md"),
+        join(docsDir, "changelog/v0.md"),
+        join(docsDir, "public/changelog.json"),
+      ]);
+      writeOutputs(outputs, docsDir);
+      expect(readFileSync(join(docsDir, "changelog/v0.md"), "utf8")).toBe("# Changelog 0.x\n");
+      expect(staleOutputs(outputs, docsDir)).toEqual([]);
+    });
+  });
+
+  // --check reports an archive page the generator no longer produces, so the
+  // regeneration it asks for has to remove it or the check can never pass.
+  it("removes an obsolete archive page and leaves other files in the folder", () => {
+    withDocsDir((docsDir) => {
+      mkdirSync(join(docsDir, "changelog"), { recursive: true });
+      writeFileSync(join(docsDir, "changelog/v0.md"), "# Changelog 0.x\n");
+      writeFileSync(join(docsDir, "changelog/notes.md"), "Kept.\n");
+      const outputs = built([]);
+      expect(staleOutputs(outputs, docsDir)).toContain(join(docsDir, "changelog/v0.md"));
+
+      writeOutputs(outputs, docsDir);
+
+      expect(existsSync(join(docsDir, "changelog/v0.md"))).toBe(false);
+      expect(readFileSync(join(docsDir, "changelog/notes.md"), "utf8")).toBe("Kept.\n");
+      expect(staleOutputs(outputs, docsDir)).toEqual([]);
+    });
+  });
+});
+
 describe("renderReleaseNotes", () => {
   const versions = [
     {
@@ -621,11 +897,34 @@ describe("committed output is up to date", () => {
     expect(built.markdown).not.toContain("Updated dependencies");
   });
 
-  it("uses column-zero h2 headings only for versions", () => {
+  it("uses column-zero h2 headings only for the current major's versions", () => {
     const h2s = built.markdown.match(/^## .+$/gm) ?? [];
-    expect(h2s).toHaveLength(built.versions.length);
-    for (const heading of h2s) {
-      expect(heading).toMatch(/^## \d+\.\d+\.\d+/);
+    const current = built.versions
+      .filter((v: { version: string }) => majorOf(v.version) === built.currentMajor)
+      .map((v: { version: string }) => `## ${v.version}`);
+    expect(h2s).toEqual(current);
+  });
+
+  it("matches every apps/docs/changelog/ archive page, with none extra or missing", () => {
+    const docsDir = join(REPO_ROOT, "apps", "docs");
+    expect(listArchiveFiles(docsDir).map((file: string) => `changelog/${file}`)).toEqual(
+      built.archives.map((a: { path: string }) => a.path).sort(),
+    );
+    for (const archive of built.archives) {
+      expect(readFileSync(join(docsDir, archive.path), "utf8")).toBe(archive.markdown);
     }
+  });
+
+  // Derived from the versions, never a hard-coded major: on v1 before 1.0.0
+  // there is no earlier major, so no archive page may exist.
+  it("archives each earlier major once, and the current major never", () => {
+    const earlier = [
+      ...new Set(
+        built.versions
+          .map((v: { version: string }) => majorOf(v.version))
+          .filter((major: number) => major !== built.currentMajor),
+      ),
+    ].sort((a, b) => b - a);
+    expect(built.archives.map((a: { major: number }) => a.major)).toEqual(earlier);
   });
 });
