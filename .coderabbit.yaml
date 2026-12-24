@@ -153,7 +153,7 @@ reviews:
     - path: "packages/*/etc/*.surface.json"
       instructions: |
         - Snapshots of public surfaces the API reports can't see, regenerated with `pnpm run api:update`: the `--tpl-user-*` theme tokens (editor, media-library), every quality rule id with its default severity, and each CLI command's `--json` shape and exit code (template-tools).
-        - An added entry is an addition. A removed or renamed token, rule id or JSON field, a changed exit code, or a rule's severity raised is breaking and needs a changeset that starts `Breaking changes:`, bumping `major`. A new rule ships at `warning` or `info`; one at `error` in a minor breaks integrators' CI.
+        - An added entry is an addition. A removed or renamed token, rule id or JSON field, a changed exit code, or a rule's default severity raised to `error` is breaking and needs a changeset that starts `Breaking changes:`, bumping `major`. A new rule ships at `warning` or `info`; one at `error` in a minor breaks integrators' CI.
 
     - path: ".changeset/*.md"
       instructions: |
