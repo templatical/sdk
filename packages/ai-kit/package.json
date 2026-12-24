@@ -9,7 +9,7 @@
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
     "@types/node": "^26.6.12",
-    "ai": "^7.1.15",
+    "ai": "^7.1.16",
     "openai": "^7.80.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
