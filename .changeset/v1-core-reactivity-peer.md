@@ -9,3 +9,4 @@ Breaking changes:
 Fixes:
 
 - `@templatical/core` no longer imports `vue` at runtime or in its type declarations. `useComments`, `useSavedBlocks` and `useVersionHistory` imported `vue`, which core never declared, so a headless install without `vue` failed when the module loaded.
+- `useCommentListener` re-subscribes after a template change in a microtask, so a `subscribe` that throws or changes the template can't interrupt `load()`. A new optional `onError` option receives an error `subscribe` throws; the editor passes its own `onError`.

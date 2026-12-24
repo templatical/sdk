@@ -778,6 +778,90 @@ describe("useCommentListener", () => {
     expect(subscribe.mock.calls[1][0]).toBe("tpl-2");
   });
 
+  it("reports a subscribe that throws on a template change without failing the change", async () => {
+    const onError = vi.fn();
+    const templateId = ref<string | null>("tpl-1");
+    const subscribe = vi.fn((id: string) => {
+      if (id === "tpl-2") throw new Error("transport down");
+      return () => {};
+    });
+    const provider: CommentsProvider = {
+      list: vi.fn(async () => []),
+      create: false,
+      update: false,
+      delete: false,
+      setResolved: false,
+      subscribe,
+    };
+    const comments = useComments({
+      provider,
+      getTemplateId: () => templateId.value,
+      getUser: () => USER,
+    });
+    effectScope().run(() => {
+      useCommentListener({
+        comments,
+        provider,
+        getTemplateId: () => templateId.value,
+        onError,
+      });
+    });
+
+    let after = "unset";
+    templateId.value = "tpl-2";
+    after = "set";
+    expect(after).toBe("set");
+    expect(subscribe).toHaveBeenCalledTimes(1);
+
+    await nextTick();
+    expect(subscribe).toHaveBeenCalledTimes(2);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0].message).toBe("transport down");
+  });
+
+  it("keeps only the latest subscription when subscribe changes the template itself", async () => {
+    const templateId = ref<string | null>("tpl-1");
+    const unsubscribed: string[] = [];
+    const emits = new Map<string, (c: CommentChange) => void>();
+    const subscribe = vi.fn(
+      (id: string, onChange: (c: CommentChange) => void) => {
+        emits.set(id, onChange);
+        if (id === "tpl-2") templateId.value = "tpl-3";
+        return () => unsubscribed.push(id);
+      },
+    );
+    const { comments, scope } = listen(subscribe, templateId);
+
+    templateId.value = "tpl-2";
+    await nextTick();
+    await nextTick();
+
+    expect(subscribe.mock.calls.map((call) => call[0])).toEqual([
+      "tpl-1",
+      "tpl-2",
+      "tpl-3",
+    ]);
+    expect(unsubscribed).toEqual(["tpl-1", "tpl-2"]);
+
+    emits.get("tpl-2")!({ type: "created", comment: comment("stale") });
+    expect(comments.comments.value).toEqual([]);
+
+    scope.stop();
+    expect(unsubscribed).toEqual(["tpl-1", "tpl-2", "tpl-3"]);
+  });
+
+  it("does not subscribe after disposal when the template changed just before", async () => {
+    const subscribe = vi.fn(() => () => {});
+    const templateId = ref<string | null>("tpl-1");
+    const { scope } = listen(subscribe, templateId);
+
+    templateId.value = "tpl-2";
+    scope.stop();
+    await nextTick();
+
+    expect(subscribe.mock.calls.map((call) => call[0])).toEqual(["tpl-1"]);
+  });
+
   it("unsubscribes when the scope is disposed", () => {
     const unsubscribe = vi.fn();
     const { scope } = listen(() => unsubscribe);

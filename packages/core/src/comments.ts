@@ -444,6 +444,8 @@ export interface UseCommentListenerOptions {
   comments: UseCommentsReturn;
   provider: CommentsProvider;
   getTemplateId: () => string | null;
+  /** Receives an error a provider's `subscribe` throws. */
+  onError?: (error: Error) => void;
 }
 
 /**
@@ -459,23 +461,30 @@ export interface UseCommentListenerOptions {
  * one's comments.
  */
 export function useCommentListener(options: UseCommentListenerOptions): void {
-  const { comments, provider, getTemplateId } = options;
+  const { comments, provider, getTemplateId, onError } = options;
   const { subscribe } = provider;
   if (typeof subscribe !== "function") return;
 
   let unsubscribe: (() => void) | null = null;
+  // Each subscription owns one generation. A callback or handle from an older
+  // one is ignored: a subscribe that changes the template re-enters before its
+  // own handle is returned.
+  let generation = 0;
 
   function stop(): void {
+    generation++;
     unsubscribe?.();
     unsubscribe = null;
   }
 
-  watch(
-    () => getTemplateId(),
-    (templateId) => {
-      stop();
-      if (!templateId) return;
-      unsubscribe = subscribe(templateId, (change: CommentChange) => {
+  function connect(templateId: string | null): void {
+    stop();
+    if (!templateId) return;
+    const mine = generation;
+    let handle: (() => void) | null = null;
+    notifyHandler(onError, () => {
+      handle = subscribe!(templateId, (change: CommentChange) => {
+        if (mine !== generation) return;
         switch (change.type) {
           case "created":
             comments.applyRemoteCreate(change.comment);
@@ -488,9 +497,26 @@ export function useCommentListener(options: UseCommentListenerOptions): void {
             break;
         }
       });
+    });
+    const returned = handle as (() => void) | null;
+    if (mine !== generation) {
+      returned?.();
+      return;
+    }
+    unsubscribe = returned;
+  }
+
+  // @vue/reactivity runs a watcher inside the write that triggered it, so a
+  // template change re-subscribes in a microtask: a subscribe that throws or
+  // takes long must not interrupt `load()` between setting the template and its
+  // content.
+  watch(() => getTemplateId(), connect, {
+    immediate: true,
+    scheduler: (job, isFirstRun) => {
+      if (isFirstRun) job();
+      else queueMicrotask(() => job());
     },
-    { immediate: true },
-  );
+  });
 
   onScopeDispose(stop);
 }

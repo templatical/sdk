@@ -351,6 +351,7 @@ export interface UseCommentListenerOptions {
     comments: UseCommentsReturn;
     // (undocumented)
     getTemplateId: () => string | null;
+    onError?: (error: Error) => void;
     // (undocumented)
     provider: CommentsProvider;
 }
