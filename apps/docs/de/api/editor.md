@@ -272,7 +272,7 @@ Ersetzt den Editor-Inhalt durch eine Kopie von `content`; spätere Änderungen a
 Dabei werden der Rückgängig- und der Wiederholen-Verlauf gelöscht, ebenso wie bei `load(id)` und `create({ content })`.
 
 ```ts
-import { createDefaultTemplateContent } from "@templatical/types";
+import { createDefaultTemplateContent } from "@templatical/editor";
 
 editor.setContent(createDefaultTemplateContent());
 ```
@@ -290,7 +290,7 @@ editor.refreshPreview();
 Fügt einen Block dort ein, wo ein Klick auf ein Element der Block-Palette ihn platzieren würde: unter dem ausgewählten Block, in derselben Spalte, wenn die Auswahl in einer Section liegt (eine Section landet stattdessen nach dieser Section), oder am Ende, wenn nichts ausgewählt ist. Der neue Block wird ausgewählt und in den sichtbaren Bereich gescrollt, sodass der nächste Aufruf darunter einfügt. Verwenden Sie die Methode, um aus Ihrer eigenen Oberfläche einzufügen, etwa aus einer Bibliothek fertiger Sections.
 
 ```ts
-import type { Block } from "@templatical/types";
+import type { Block } from "@templatical/editor";
 
 // A section from your own library, saved earlier as editor JSON
 // (for example, a block taken from `editor.getContent().blocks`).

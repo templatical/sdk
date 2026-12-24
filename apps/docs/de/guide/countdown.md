@@ -8,8 +8,7 @@ description: "Konfigurieren Sie `init({ countdown: { imageUrl } })`, damit der E
 Konfigurieren Sie `init({ countdown: { imageUrl } })`, damit der Editor ein Countdown-Bild anzeigt und als MJML exportiert.
 
 ```ts
-import { init } from "@templatical/editor";
-import type { CountdownBlock } from "@templatical/types";
+import { init, type CountdownBlock } from "@templatical/editor";
 import "@templatical/editor/style.css";
 
 const imageUrl = (block: CountdownBlock): string => {
@@ -143,7 +142,7 @@ Die Bild-URL steht im HTML jeder versendeten E-Mail, und E-Mail-Clients rufen si
 Geben Sie eine URL zurück, die die gespeicherte Vorlage und den Block benennt, statt den Einstellungen in der URL zu vertrauen. Dafür braucht der Endpunkt eine gespeicherte Kopie der Vorlage, die er abrufen kann, aus einem `templates`-Provider oder aus Ihrer eigenen Speicherung von `getContent()`; wie Sie speichern und den Abruf prüfen, entscheidet Ihre Anwendung.
 
 ```ts
-import type { CountdownBlock } from "@templatical/types";
+import type { CountdownBlock } from "@templatical/editor";
 
 // Die ID der Vorlage, die der Editor geöffnet hat. Aktualisieren Sie sie, wenn Ihre App eine Vorlage lädt oder anlegt.
 let currentTemplateId = "tpl_123";
