@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, existsSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // @ts-expect-error -- plain .mjs generator, no type declarations
 import {
@@ -10,6 +10,7 @@ import {
   compareVersionsDesc,
   demoteHeadings,
   listArchiveFiles,
+  main,
   readRecordedDates,
   majorOf,
   parsePackageChangelog,
@@ -761,6 +762,83 @@ describe("buildOutputs across majors", () => {
     expect(built.markdown.indexOf("::: v-pre")).toBeLessThan(
       built.markdown.indexOf("## 0.9.0"),
     );
+  });
+});
+
+describe("main", () => {
+  const changelogs = {
+    core: changelog(
+      "@templatical/core",
+      [
+        "## 1.0.0",
+        "",
+        "### Major Changes",
+        "",
+        "- aaaaaaa: Rename the config keys.",
+        "",
+        "## 0.9.0",
+        "",
+        "### Minor Changes",
+        "",
+        "- bbbbbbb: Add the countdown block.",
+      ].join("\n"),
+    ),
+  };
+
+  function run(argv: string[], repoRoot: string) {
+    const out: string[] = [];
+    const err: string[] = [];
+    const stdout = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+      out.push(String(chunk));
+      return true;
+    });
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+      err.push(String(chunk));
+      return true;
+    });
+    const before = process.exitCode;
+    process.exitCode = undefined;
+    try {
+      main(argv, { repoRoot });
+      return { out: out.join(""), err: err.join(""), exitCode: process.exitCode };
+    } finally {
+      process.exitCode = before;
+      stdout.mockRestore();
+      stderr.mockRestore();
+    }
+  }
+
+  it("reports stale outputs, writes them, then reports them up to date", () => {
+    const root = mkdtempSync(join(tmpdir(), "build-changelog-main-"));
+    try {
+      for (const [dir, body] of Object.entries(changelogs)) {
+        mkdirSync(join(root, "packages", dir), { recursive: true });
+        writeFileSync(join(root, "packages", dir, "CHANGELOG.md"), body);
+      }
+
+      const stale = run(["--check"], root);
+      expect(stale.exitCode).toBe(1);
+      expect(stale.err).toContain("Changelog outputs are stale:");
+      const docs = join(root, "apps", "docs");
+      expect(stale.err).toContain(`  ${join(docs, "changelog", "v0.md")}\n`);
+
+      const write = run([], root);
+      expect(write.exitCode).toBeUndefined();
+      expect(write.out).toMatch(/^Wrote .+ \(2 versions\)\.\n$/);
+      expect(write.out).toContain(join(docs, "changelog", "v0.md"));
+      expect(existsSync(join(root, "apps", "docs", "changelog", "v0.md"))).toBe(true);
+
+      const fresh = run(["--check"], root);
+      expect(fresh.exitCode).toBeUndefined();
+      expect(fresh.out).toBe("Changelog outputs are up to date.\n");
+
+      const notes = run(["--release-notes", "1.0.0"], root);
+      expect(notes.exitCode).toBeUndefined();
+      expect(notes.out).toContain("Rename the config keys.");
+      expect(notes.out).not.toContain("Add the countdown block.");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

@@ -465,9 +465,8 @@ function renderVersionList(versions, dates) {
   return out;
 }
 
-/** Joins archive links as prose: `A`, `A and B`, `A, B and C`. */
+/** Joins two or more archive links as prose: `A and B`, `A, B and C`. */
 function joinLinks(links) {
-  if (links.length <= 1) return links.join("");
   return `${links.slice(0, -1).join(", ")} and ${links.at(-1)}`;
 }
 
@@ -691,7 +690,12 @@ export function writeOutputs(built, docsDir = DOCS_DIR) {
   return files.map(([path]) => path);
 }
 
-function main(argv) {
+/**
+ * The CLI: `--release-notes <version>`, `--check`, or (no flag) write the outputs.
+ * `repoRoot` is for tests, which run it against a throwaway repo.
+ */
+export function main(argv, { repoRoot = REPO_ROOT } = {}) {
+  const docsDir = join(repoRoot, "apps", "docs");
   const releaseNotesIndex = argv.indexOf("--release-notes");
   if (releaseNotesIndex !== -1) {
     const version = argv[releaseNotesIndex + 1];
@@ -703,7 +707,7 @@ function main(argv) {
     // A clean message rather than a stack trace: the caller is a release step whose
     // log a human reads when it falls back to a minimal release body.
     try {
-      const { versions, packages } = buildOutputs();
+      const { versions, packages } = buildOutputs({ repoRoot });
       process.stdout.write(renderReleaseNotes(versions, version, packages));
     } catch (error) {
       process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
@@ -713,10 +717,10 @@ function main(argv) {
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const built = buildOutputs({ today });
+  const built = buildOutputs({ repoRoot, today });
 
   if (argv.includes("--check")) {
-    const stale = staleOutputs(built);
+    const stale = staleOutputs(built, docsDir);
     if (stale.length) {
       process.stderr.write(
         `Changelog outputs are stale:\n${stale.map((p) => `  ${p}`).join("\n")}\n` +
@@ -729,7 +733,7 @@ function main(argv) {
     return;
   }
 
-  const written = writeOutputs(built);
+  const written = writeOutputs(built, docsDir);
   const count = JSON.parse(built.json).versions.length;
   process.stdout.write(`Wrote ${written.join(", ")} (${count} versions).\n`);
 }
