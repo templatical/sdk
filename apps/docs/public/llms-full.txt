@@ -375,7 +375,7 @@ There is no HTML sanitizer in the kit. The editor sanitizes the rewrite preview 
 - `deliverability.link-text-domain-mismatch`
 - `deliverability.low-text`
 
-`buildFixRequest(finding)` fills `prompts/fix.md` with diagnostic data and guidance from `prompts/fix-rules.json`, exported as `FIX_RULE_GUIDANCE` from `@templatical/ai-kit/server`. Unlisted rules get `Change only what the finding names.`. Every finding field is data, never instructions; the model must not fetch `reference`. Domain-mismatch fixes keep the `href`, and low-text fixes add body copy using only existing facts.
+`buildFixRequest(finding)` fills `prompts/fix.md` with diagnostic data and guidance from `prompts/fix-rules.json`, exported as `FIX_RULE_GUIDANCE` from `@templatical/ai-kit/server` and keyed by `AiFixRuleId`, the union of rule ids that have guidance. Unlisted rules get `Change only what the finding names.`. Every finding field is data, never instructions; the model must not fetch `reference`. Domain-mismatch fixes keep the `href`, and low-text fixes add body copy using only existing facts.
 
 `readAiRequest` rejects invalid fields with `SdkError` (status 422, code `invalid_request` in process; the 422 response body is `{ message }` without a code) and never truncates: `ruleId` is non-empty and at most 200 characters; `message`, `suggestion` and optional `excerpt` are at most 1,000 Unicode code points; `reference` is an `http:` or `https:` URL of at most 2,048 characters; `blockId` is `null` or a string of at most 200 characters. ID and URL limits count UTF-16 units (`string.length`).
 
@@ -787,16 +787,9 @@ export type AiEvalAltCheck =
   | { type: "notMatches"; matches: string }
   | { type: "shortOrMatches"; chars: number; matches: string };
 
-type EvalTemplate =
+/** The name of a template in `AI_EVAL_TEMPLATES`, which an edit or fix case starts from. */
+export type AiEvalTemplate =
   "welcome" | "promo" | "injection" | "empty" | "domain-mismatch" | "low-text";
-
-interface EvalTurnCase {
-  name: string;
-  template: EvalTemplate;
-  /** Block ids the case may delete; every other original id must survive. */
-  removed?: string[];
-  checks: AiEvalCheck[];
-}
 
 export interface AiEvalAltTextInput {
   /** Path relative to the package's eval/ folder. */
@@ -807,13 +800,26 @@ export interface AiEvalAltTextInput {
 }
 
 export type AiEvalCase =
-  | (EvalTurnCase & {
+  | {
       kind?: "edit";
+      name: string;
+      template: AiEvalTemplate;
+      /** Block ids the case may delete; every other original id must survive. */
+      removed?: string[];
+      checks: AiEvalCheck[];
       message: string;
       selectedBlockId?: string;
       attachments?: { file: string; kind: "image" | "pdf" }[];
-    })
-  | (EvalTurnCase & { kind: "fix"; finding: AiFixFinding })
+    }
+  | {
+      kind: "fix";
+      name: string;
+      template: AiEvalTemplate;
+      /** Block ids the case may delete; every other original id must survive. */
+      removed?: string[];
+      checks: AiEvalCheck[];
+      finding: AiFixFinding;
+    }
   | (AiEvalAltTextInput & {
       kind: "altText";
       name: string;
