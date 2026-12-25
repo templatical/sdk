@@ -807,10 +807,8 @@ describe("useCommentListener", () => {
       });
     });
 
-    let after = "unset";
+    // Reaching the next line proves the template change didn't throw.
     templateId.value = "tpl-2";
-    after = "set";
-    expect(after).toBe("set");
     expect(subscribe).toHaveBeenCalledTimes(1);
 
     await nextTick();
@@ -934,10 +932,12 @@ describe("useCommentListener", () => {
 
   it("re-subscribes when the id changes and comes back before the microtask", async () => {
     const emits = new Map<string, (c: CommentChange) => void>();
-    const subscribe = vi.fn((id: string, onChange: (c: CommentChange) => void) => {
-      emits.set(id, onChange);
-      return () => {};
-    });
+    const subscribe = vi.fn(
+      (id: string, onChange: (c: CommentChange) => void) => {
+        emits.set(id, onChange);
+        return () => {};
+      },
+    );
     const templateId = ref<string | null>("tpl-1");
     const { comments } = listen(subscribe, templateId);
 
@@ -956,10 +956,12 @@ describe("useCommentListener", () => {
   it("keeps the subscription when the template object changes but its id does not", async () => {
     const emits: ((c: CommentChange) => void)[] = [];
     const unsubscribe = vi.fn();
-    const subscribe = vi.fn((_id: string, onChange: (c: CommentChange) => void) => {
-      emits.push(onChange);
-      return unsubscribe;
-    });
+    const subscribe = vi.fn(
+      (_id: string, onChange: (c: CommentChange) => void) => {
+        emits.push(onChange);
+        return unsubscribe;
+      },
+    );
     const template = ref<{ id: string; name: string } | null>({
       id: "tpl-1",
       name: "Old",

@@ -67,16 +67,38 @@ export function parseHtmlSpan(value: string | null | undefined): number {
   return span < 1 ? 1 : Math.min(span, MAX_TABLE_COL_SPAN);
 }
 
-/** No visible content: an empty cell, or one holding only breaks and spaces. */
+const BLANK_ENTITIES = ["&nbsp;", "&#160;", "&#xa0;"];
+
+/**
+ * No visible content: an empty cell, or one holding only tags, white space
+ * and non-breaking-space entities. One pass, each tag skipped to its `>`: a
+ * tag-stripping regex rescans the rest of the input from every `<` and grows
+ * quadratically on a run of `<` (CodeQL js/polynomial-redos). A `<` with no
+ * `>` after it is text, so the cell is not blank.
+ */
 function isBlankCell(html: string): boolean {
   // A merge or logic tag is content even though its span holds no text.
   if (/data-(?:logic-)?merge-tag/i.test(html)) return false;
-  return (
-    html
-      .replace(/<[^>]*>/g, "")
-      .replace(/&nbsp;|&#160;|&#xa0;/gi, "")
-      .trim() === ""
-  );
+  let i = 0;
+  while (i < html.length) {
+    const char = html[i];
+    if (char === "<") {
+      const end = html.indexOf(">", i + 1);
+      if (end === -1) return false;
+      i = end + 1;
+    } else if (char === "&") {
+      const entity = BLANK_ENTITIES.find(
+        (name) => html.slice(i, i + name.length).toLowerCase() === name,
+      );
+      if (!entity) return false;
+      i += entity.length;
+    } else if (char.trim() === "") {
+      i += 1;
+    } else {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** Two cells' contents on separate lines; a blank side adds no line. */

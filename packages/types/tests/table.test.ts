@@ -16,6 +16,7 @@ import {
 } from "../src";
 import type { TableBlock, TableRow as Row } from "../src";
 import { rebaseDefaultLocale } from "../src/localization";
+import { expectLinear } from "./helpers/expectLinear";
 
 describe("cellColSpan", () => {
   it.each([
@@ -421,6 +422,46 @@ describe("changeTableSpan", () => {
       colSpan: 3,
     });
   });
+
+  it("reads an unclosed < as content and an upper-case entity as blank", () => {
+    const merge = (next: string) =>
+      changeTableSpan(
+        spanTable([
+          {
+            id: "r",
+            cells: [
+              { id: "a", content: "A" },
+              { id: "b", content: next },
+            ],
+          },
+        ]),
+        "r",
+        "a",
+        "merge",
+        "en",
+      )!.rows[0].cells[0].content;
+    expect(merge("a < b")).toBe("A<br>a < b");
+    expect(merge("<br>&NBSP; &#XA0;")).toBe("A");
+    expect(merge("&amp;")).toBe("A<br>&amp;");
+  });
+
+  it("checks a cell for blankness in linear time", () => {
+    const build = (n: number) => {
+      const table = spanTable([
+        {
+          id: "r",
+          cells: [
+            { id: "a", content: "A" },
+            { id: "b", content: "<".repeat(n) },
+          ],
+        },
+      ]);
+      return () => changeTableSpan(table, "r", "a", "merge", "en");
+    };
+    expectLinear(build, 4000);
+    const merged = build(20_000)()!;
+    expect(merged.rows[0].cells[0].content).toBe(`A<br>${"<".repeat(20_000)}`);
+  }, 30_000);
 
   it("doesn't let a stale hash that matches the merged default mark the translation fresh", () => {
     // German was translated from "Price<br>Total"; the default then changed to
