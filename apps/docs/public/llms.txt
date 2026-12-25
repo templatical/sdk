@@ -61,6 +61,7 @@ Documentation for SDK version 0.67.8. Every page below is also available as raw 
 - [Shadow DOM](https://docs.templatical.com/guide/shadow-dom): How Templatical isolates the editor from host page CSS using Shadow DOM, and when to opt out.
 - [Styling](https://docs.templatical.com/guide/styling): Block styles, spacing, visibility, mobile overrides, and template-level settings in Templatical.
 - [Theming](https://docs.templatical.com/guide/theming): Customize the editor's appearance with CSS variables, theme overrides, dark mode, and custom fonts.
+- [Versioning policy](https://docs.templatical.com/guide/versioning): From 1.0, Templatical follows semantic versioning. Only a major release breaks the public API, a minor adds to it, a patch fixes it, and every package shares one version number.
 
 ## API Reference
 
