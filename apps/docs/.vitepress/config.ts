@@ -12,6 +12,13 @@ const enNav: DefaultTheme.NavItem[] = [
   { text: "Examples", link: "/guide/examples" },
   { text: "Changelog", link: "/changelog" },
   { text: "Playground", link: "https://play.templatical.com" },
+  {
+    text: "1.x",
+    items: [
+      { text: "1.x (latest)", link: "/" },
+      { text: "0.x", link: "https://v0.docs.templatical.com/" },
+    ],
+  },
 ];
 
 const enSidebar: DefaultTheme.SidebarMulti = {
@@ -225,6 +232,13 @@ const deNav: DefaultTheme.NavItem[] = [
   { text: "Beispiele", link: "/de/guide/examples" },
   { text: "Changelog", link: "/de/changelog" },
   { text: "Playground", link: "https://play.templatical.com" },
+  {
+    text: "1.x",
+    items: [
+      { text: "1.x (aktuell)", link: "/de/" },
+      { text: "0.x", link: "https://v0.docs.templatical.com/de/" },
+    ],
+  },
 ];
 
 const deSidebar: DefaultTheme.SidebarMulti = {
