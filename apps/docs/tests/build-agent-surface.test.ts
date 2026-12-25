@@ -24,6 +24,8 @@ import {
   SITE_URL,
   snippetIncludes,
 } from "../scripts/build-agent-surface.mjs";
+// @ts-expect-error — plain .mjs generator, no types
+import { archivePath, renderArchiveMarkdown } from "../scripts/build-changelog.mjs";
 
 const DOCS = join(import.meta.dirname, "..");
 
@@ -281,6 +283,25 @@ describe("collectPages", () => {
     expect(collectPages(DOCS).some((p) => p.path === "guide/keyboard.md")).toBe(
       false,
     );
+  });
+
+  // The changelog generator writes one archive page per earlier major. Old
+  // majors' notes describe APIs an agent must not write against, and the
+  // archive carries no description, so collecting it would also throw.
+  it("leaves out the changelog archive page the changelog generator writes", () => {
+    const srcDir = mkdtempSync(join(tmpdir(), "agent-surface-archive-"));
+    try {
+      writeFileSync(join(srcDir, "page.md"), "---\ndescription: Kept.\n---\n\n# Kept\n");
+      const archive = join(srcDir, archivePath(0));
+      mkdirSync(dirname(archive), { recursive: true });
+      writeFileSync(
+        archive,
+        renderArchiveMarkdown(0, [{ version: "0.9.0", changes: [] }], new Map()),
+      );
+      expect(collectPages(srcDir).map((p: { path: string }) => p.path)).toEqual(["page.md"]);
+    } finally {
+      rmSync(srcDir, { recursive: true, force: true });
+    }
   });
 
   it("builds extensionless absolute urls, matching cleanUrls", () => {
