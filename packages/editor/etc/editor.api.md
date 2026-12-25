@@ -356,7 +356,7 @@ export interface BlockDefaults {
     video?: BlockDefaultsFor<VideoBlock>;
 }
 
-// @public (undocumented)
+// @public
 type BlockDefaultsFor<T> = Partial<Omit<T, "id" | "type">>;
 
 // @public
