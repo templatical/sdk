@@ -1,4 +1,4 @@
-import type { BeeFreeeModule } from "../../types";
+import type { BeeFreeModule } from "../../types";
 
 // The menu, table and video descriptors Beefree writes, as typed by
 // `IPluginModuleMenu`, `IPluginModuleTable` and `IPluginModuleVideo` in
@@ -12,7 +12,7 @@ import type { BeeFreeeModule } from "../../types";
  * `computedStyle.separator` is not in `bee.ts`; 3 of the corpus's 7 menus
  * write it, and the other 4 draw no separator.
  */
-export function realMenu(): BeeFreeeModule {
+export function realMenu(): BeeFreeModule {
   const item = (text: string) => ({
     link: { href: "https://www.example.com", target: "_self", title: "" },
     text,
@@ -68,7 +68,7 @@ export function realMenu(): BeeFreeeModule {
  * `.gitbook/assets/email-to-page-conversion.yaml` of
  * https://github.com/BeefreeSDK/beefree-sdk-docs (799613dc).
  */
-export function realTable(): BeeFreeeModule {
+export function realTable(): BeeFreeModule {
   const row = (...cells: string[]) => ({
     cells: cells.map((html) => ({ html })),
   });
@@ -127,7 +127,7 @@ export function realTable(): BeeFreeeModule {
  * https://github.com/Ecomailcz/bee-to-topol (aeac68f0), a real Beefree export.
  * The width is a percentage and the alignment is `computedStyle.class`.
  */
-export function realVideo(): BeeFreeeModule {
+export function realVideo(): BeeFreeModule {
   return {
     type: "mailup-bee-newsletter-modules-video",
     uuid: "video-1",

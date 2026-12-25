@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * The vendor's brand in prose is "Beefree". Public API identifiers keep
  * the historical spelling (`convertBeeFreeTemplate`, `BeeFreeTemplate`,
- * `BeeFreeeModule`, …). Changelog pages are history and stay as published.
+ * `ConvertBeeFreeOptions`, …). Changelog pages are history and stay as published.
  */
 
 const DOCS = join(import.meta.dirname, "..");

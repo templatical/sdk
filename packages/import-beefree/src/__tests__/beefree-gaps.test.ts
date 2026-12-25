@@ -2,17 +2,17 @@ import { describe, expect, it } from "vitest";
 import { sourceHash, type Block, type SectionBlock } from "@templatical/types";
 import { convertModule } from "../block-mapper";
 import { convertBeeFreeTemplate } from "../converter";
-import type { BeeFreeeModule, BeeFreeTemplate } from "../types";
+import type { BeeFreeModule, BeeFreeTemplate } from "../types";
 import { expectLinear } from "./expectLinear";
 
-function textModule(html: string): BeeFreeeModule {
+function textModule(html: string): BeeFreeModule {
   return {
     type: "mailup-bee-newsletter-modules-text",
     descriptor: { text: { html } },
   };
 }
 
-function imageModule(flags: Record<string, unknown>): BeeFreeeModule {
+function imageModule(flags: Record<string, unknown>): BeeFreeModule {
   return {
     type: "mailup-bee-newsletter-modules-image",
     descriptor: {
@@ -35,7 +35,7 @@ function paragraphModule(
   paragraphStyle: Record<string, string>,
   moduleStyle: Record<string, string>,
   flags?: Record<string, unknown>,
-): BeeFreeeModule {
+): BeeFreeModule {
   return {
     type: "mailup-bee-newsletter-modules-paragraph",
     descriptor: {
@@ -55,7 +55,7 @@ const PADDING_10 = {
 };
 
 function column(
-  modules: BeeFreeeModule[],
+  modules: BeeFreeModule[],
   grid = 12,
 ): BeeFreeTemplate["page"]["rows"][number]["columns"][number] {
   return { "grid-columns": grid, modules };
@@ -203,7 +203,7 @@ describe("Beefree module gaps", () => {
     });
 
     it("keeps module visibility on the one social block", () => {
-      const social: BeeFreeeModule = {
+      const social: BeeFreeModule = {
         type: "mailup-bee-newsletter-modules-social",
         descriptor: {
           computedStyle: { hideContentOnMobile: true },
@@ -249,7 +249,7 @@ describe("Beefree module gaps", () => {
     });
 
     it("gives the social block its own visibility object", () => {
-      const social: BeeFreeeModule = {
+      const social: BeeFreeModule = {
         type: "mailup-bee-newsletter-modules-social",
         descriptor: {
           computedStyle: { hideContentOnMobile: true },

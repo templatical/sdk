@@ -16,12 +16,17 @@ export type { MediaViewMode, UseMediaLibraryOptions } from "./composable";
 
 // Vue Components
 export { default as MediaLibraryModal } from "./components/MediaLibraryModal.vue";
+export type { MediaLibraryModalProps } from "./components/mediaLibraryModalProps";
 
 // Composables
 export { useMediaCategories } from "./composables/useMediaCategories";
 export type { UseMediaCategoriesReturn } from "./composables/useMediaCategories";
+export type { MediaLimits } from "./keys";
 export { useMediaPicker } from "./composables/useMediaPicker";
+export type { UseMediaPickerReturn } from "./composables/useMediaPicker";
 export { useI18n } from "./composables/useI18n";
+export type { UseI18nReturn } from "./composables/useI18n";
+export type { MediaTranslations } from "./i18n";
 
 // Standalone
 export { init, unmount } from "./standalone/visual";
