@@ -148,16 +148,9 @@ pnpm run api:update
 
 Read the report diff before you commit it. An added line is a new API. A removed or changed line is a breaking change and needs a `major` changeset (on `main` before 1.0, `minor`). A new subpath export gets its report automatically: the entries come from each `package.json`.
 
-## The `v1` branch
+## Breaking changes
 
-Templatical is preparing its 1.0 release on the `v1` branch. Open a PR against `v1`, not `main`, when it:
-
-- makes a breaking change to a public API, type, stored data or the operations wire format, including a changed default or documented behaviour that existing callers rely on;
-- is a large change meant to ship with 1.0.
-
-Its changeset bumps a breaking change `major`. Everything else (fixes, features that break nothing, docs, tests) targets `main` as before. `main` is merged into `v1` regularly.
-
-`v1` also carries one `major` changeset for the release itself, so 1.0.0 comes out even if every other change on the branch is non-breaking (the packages are one fixed group, so a single `major` moves them all). Shipping takes two PRs: the PR from `v1` into `main`, then the Version Packages PR that changesets opens after it, which publishes 1.0.0.
+From 1.0, a breaking change to a public API, type, stored data or the operations wire format, including a changed default or documented behaviour that existing callers rely on, needs a `major` changeset. The [Versioning](https://docs.templatical.com/guide/versioning) page lists what the public API covers. Open an issue or a discussion before you start one, so the change can be planned into a major release.
 
 ## Pull request checklist
 

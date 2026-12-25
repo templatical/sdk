@@ -5,8 +5,8 @@ description: Installieren Sie den Templatical-E-Mail-Editor mit standardmäßig 
 
 # Installation
 
-::: tip Aktive Entwicklung
-Templatical wird aktiv weiterentwickelt und veröffentlicht häufig neue Versionen. Die öffentliche API stabilisiert sich — wir folgen [SemVer](https://semver.org), nutzen [Changesets](https://github.com/changesets/changesets) für jedes Release und dokumentieren Breaking Changes im [Changelog](https://github.com/templatical/sdk/releases). Pinnen Sie in Produktion eine Version und beobachten Sie die [GitHub-Releases](https://github.com/templatical/sdk/releases), um aktuell zu bleiben.
+::: tip Versionierung
+Ab 1.0 folgt Templatical der [semantischen Versionierung](/de/guide/versioning): Nur ein Major-Release entfernt oder ändert etwas an der öffentlichen API. Alle `@templatical/*`-Pakete teilen eine Versionsnummer; installieren Sie sie daher in derselben Version. Sie aktualisieren von 0.x? Folgen Sie der [Migration von 0.x](/de/guide/migrating-to-1). Jedes Release steht im [Changelog](/de/changelog) und in den [GitHub-Releases](https://github.com/templatical/sdk/releases).
 
 Feature-Wunsch oder rauer Kante begegnet? [Diskussion eröffnen](https://github.com/templatical/sdk/discussions) — Feedback formt die Roadmap.
 :::
