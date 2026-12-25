@@ -573,7 +573,10 @@ export function renderReleaseNotes(versions, version, allPackages = []) {
     "",
     "Full changelog: https://docs.templatical.com/changelog",
     "",
-    "Templatical is open source (MIT). [Sponsor its development](https://github.com/sponsors/orkhanahmadov).",
+    "[Sponsor Templatical's development](https://github.com/sponsors/orkhanahmadov).",
+    "",
+    // AGENTS.md's licence wording: a summary ends with exactly this sentence.
+    "Open source, MIT-licensed.",
   ].join("\n");
   return `${renderVersionBody(match)}\n\n${footer}\n`;
 }

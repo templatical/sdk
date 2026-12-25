@@ -5,8 +5,8 @@ description: Install the Templatical email editor with quality checks enabled by
 
 # Installation
 
-::: tip Active development
-Templatical is under active development and ships frequently. The public API is stabilizing — we follow [SemVer](https://semver.org), use [changesets](https://github.com/changesets/changesets) for every release, and document breaking changes in the [changelog](https://github.com/templatical/sdk/releases). Pin a version in production and watch [GitHub releases](https://github.com/templatical/sdk/releases) to stay current.
+::: tip Versioning
+From 1.0, Templatical follows [semantic versioning](/guide/versioning): only a major release makes a breaking change to the public API. Every `@templatical/*` package shares one version number, so install them at the same version. Upgrading from 0.x? Follow [Migrating from 0.x](/guide/migrating-to-1). Every release is listed in the [changelog](/changelog) and on [GitHub releases](https://github.com/templatical/sdk/releases).
 
 Have a feature request or hit a rough edge? [Open a discussion](https://github.com/templatical/sdk/discussions) — feedback shapes the roadmap.
 :::
