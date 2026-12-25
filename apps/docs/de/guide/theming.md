@@ -205,7 +205,7 @@ Die JSON-Schlüssel spiegeln die CSS-Variablennamen (camelCase statt kebab-case)
 ### TypeScript-Typ
 
 ```ts
-import type { ThemeOverrides } from "@templatical/types";
+import type { ThemeOverrides } from "@templatical/editor";
 ```
 
 ## Dark Mode
@@ -270,7 +270,7 @@ const editor = await init({
 ### TypeScript-Typen
 
 ```ts
-import type { ThemeOverrides, UiTheme } from "@templatical/types";
+import type { ThemeOverrides, UiTheme } from "@templatical/editor";
 
 // UiTheme = 'light' | 'dark' | 'auto'
 // ThemeOverrides enthält einen `dark?: Omit<ThemeOverrides, 'dark'>` Schlüssel

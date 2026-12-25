@@ -24,13 +24,17 @@ export type { UseAutoSaveOptions, UseAutoSaveReturn } from "./auto-save";
 
 // Display condition preview
 export { useConditionPreview } from "./condition-preview";
-export type { UseConditionPreviewReturn } from "./condition-preview";
+export type {
+  ConditionPreviewEditor,
+  UseConditionPreviewReturn,
+} from "./condition-preview";
 
 // Custom block data source fetching
 export { useDataSourceFetch } from "./data-source-fetch";
 
 // History interceptor
 export { useHistoryInterceptor } from "./history-interceptor";
+export type { HistoryInterceptorEditor } from "./history-interceptor";
 
 // Collaboration: operations from content diffs, their inverses, and the
 // controller that runs a session over a CollaborationProvider.

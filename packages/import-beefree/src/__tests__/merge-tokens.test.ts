@@ -9,14 +9,14 @@ import {
   trimHighlightedTokenPadding,
   unwrapMergeTagCode,
 } from "../merge-tokens";
-import type { BeeFreeeModule, BeeFreeTemplate } from "../types";
+import type { BeeFreeModule, BeeFreeTemplate } from "../types";
 import { expectLinear } from "./expectLinear";
 import fixture from "./fixtures/twig-entity-encoded.json";
 
 function moduleOf(
   type: string,
-  descriptor: BeeFreeeModule["descriptor"],
-): BeeFreeeModule {
+  descriptor: BeeFreeModule["descriptor"],
+): BeeFreeModule {
   return { type, descriptor };
 }
 

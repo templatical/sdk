@@ -112,6 +112,9 @@ interface AiFixFindingBody {
 }
 
 // @public (undocumented)
+export type AiFixRuleId = "a11y.link-vague-text" | "a11y.button-vague-label" | "a11y.link-empty" | "a11y.text-all-caps" | "a11y.missing-preheader" | "deliverability.link-text-domain-mismatch" | "deliverability.low-text";
+
+// @public (undocumented)
 interface AiGenerateBody {
     // (undocumented)
     attachments: AiChatAttachment[];
@@ -252,7 +255,10 @@ export type AiWireErrorCode = keyof typeof AI_ERROR_STATUS;
 type AiWireEvent = AiTextEvent | AiOperationsEvent | AiAppliedEvent | AiDoneEvent | AiErrorEvent;
 
 // @public (undocumented)
-export type AiWireRequest = Base & ({
+export type AiWireRequest = {
+    template: string;
+    sessionId: string | null;
+} & ({
     route: "translate";
     body: TranslationRequest;
 } | {
@@ -284,13 +290,6 @@ export type AiWireRequest = Base & ({
 
 // @public
 export const applyOperationsTool: AiToolDefinition;
-
-// @public (undocumented)
-interface Base {
-    sessionId: string | null;
-    // (undocumented)
-    template: string;
-}
 
 // @public
 export function buildAltTextRepairRequest(built: {
@@ -455,10 +454,7 @@ export interface EditingTurnResult {
 }
 
 // @public (undocumented)
-export const FIX_RULE_GUIDANCE: Readonly<Record<FixRuleId, string>>;
-
-// @public (undocumented)
-type FixRuleId = "a11y.link-vague-text" | "a11y.button-vague-label" | "a11y.link-empty" | "a11y.text-all-caps" | "a11y.missing-preheader" | "deliverability.link-text-domain-mismatch" | "deliverability.low-text";
+export const FIX_RULE_GUIDANCE: Readonly<Record<AiFixRuleId, string>>;
 
 // @public
 export function flattenMergeTags(html: string): string;

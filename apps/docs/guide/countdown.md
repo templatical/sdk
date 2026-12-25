@@ -8,8 +8,7 @@ description: "Configure `init({ countdown: { imageUrl } })` to show a countdown 
 Configure `init({ countdown: { imageUrl } })` to show a countdown image in the editor and export it as MJML.
 
 ```ts
-import { init } from "@templatical/editor";
-import type { CountdownBlock } from "@templatical/types";
+import { init, type CountdownBlock } from "@templatical/editor";
 import "@templatical/editor/style.css";
 
 const imageUrl = (block: CountdownBlock): string => {
@@ -143,7 +142,7 @@ The image URL is in the HTML of every sent email, and mail clients fetch it with
 Return a URL that names the stored template and block instead of trusting the settings in the URL. This needs a stored copy of the template the endpoint can look up, from a `templates` provider or from your own save of `getContent()`; how you store it and check the lookup is your application's choice.
 
 ```ts
-import type { CountdownBlock } from "@templatical/types";
+import type { CountdownBlock } from "@templatical/editor";
 
 // The id of the template the editor has open. Update it when your app loads or creates a template.
 let currentTemplateId = "tpl_123";

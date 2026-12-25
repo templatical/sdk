@@ -262,7 +262,11 @@ export function pruneSettingsLocaleOrphans(
 }
 
 /** Write at a field path; returns false when the path's parent doesn't resolve. */
-export function writePath(target: Json, path: string, value: unknown): boolean {
+export function writePath(
+  target: Record<string, unknown>,
+  path: string,
+  value: unknown,
+): boolean {
   if (!isSafePath(path)) return false;
   const segments = path.split(".");
   const last = segments.pop()!;

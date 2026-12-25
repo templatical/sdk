@@ -47,11 +47,11 @@ import type {
   VideoBlock,
 } from "@templatical/types";
 import type {
-  BeeFreeeIconItem,
-  BeeFreeeModule,
-  BeeFreeeModuleDescriptor,
-  BeeFreeeSocialIcon,
-  BeeFreeeTableRow,
+  BeeFreeIconItem,
+  BeeFreeModule,
+  BeeFreeModuleDescriptor,
+  BeeFreeSocialIcon,
+  BeeFreeTableRow,
   ImportReportEntry,
 } from "./types";
 import {
@@ -150,7 +150,7 @@ const ADDON_PAYLOADS = [
 ] as const;
 
 /** The converter a module goes to, or `undefined` when there is none. */
-export function moduleKind(module: BeeFreeeModule): string | undefined {
+export function moduleKind(module: BeeFreeModule): string | undefined {
   if (module.type !== ADDON_MODULE) return MODULE_TYPE_MAP[module.type];
   return ADDON_PAYLOADS.find(
     ([key]) => module.descriptor[key] !== undefined,
@@ -1217,7 +1217,7 @@ function importedPlainText(value: string): string {
   );
 }
 
-function makeStyles(descriptor: BeeFreeeModuleDescriptor): Block["styles"] {
+function makeStyles(descriptor: BeeFreeModuleDescriptor): Block["styles"] {
   const padding = extractPadding(descriptor.style);
   const bg = parseColor(descriptor.style?.["background-color"]);
   return {
@@ -2055,7 +2055,7 @@ function paragraphModuleSpacing(
 }
 
 function convertText(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   textColor: string,
   notes: string[] = [],
 ): Block {
@@ -2159,7 +2159,7 @@ function blankParagraphLineBox(style: Record<string, string> | undefined): {
   return { px: fontSize * 1.2, unread };
 }
 
-function blankParagraphHeight(descriptor: BeeFreeeModuleDescriptor): {
+function blankParagraphHeight(descriptor: BeeFreeModuleDescriptor): {
   height: number;
   unread: string[];
   lineBoxOverflows: boolean;
@@ -2213,7 +2213,7 @@ function blankParagraphHeight(descriptor: BeeFreeeModuleDescriptor): {
 
 /** A blank paragraph module, as a spacer of one line plus its vertical padding. */
 function blankParagraphSpacer(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   height: number,
 ): Block {
   return createSpacerBlock({
@@ -2343,7 +2343,7 @@ function headingTypographyStyle(
 }
 
 function convertHeading(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   textColor: string,
 ): { block: Block; note?: string } {
   const heading = descriptor.heading;
@@ -2399,7 +2399,7 @@ function convertHeading(
  * The classes Beefree records in `computedStyle.class` for an image: its
  * alignment, `autowidth` / `fixedwidth`, and in older exports `fullwidth`.
  */
-function computedClasses(descriptor: BeeFreeeModuleDescriptor): string[] {
+function computedClasses(descriptor: BeeFreeModuleDescriptor): string[] {
   const value = descriptor.computedStyle?.class;
   return typeof value === "string" ? value.trim().split(/\s+/) : [];
 }
@@ -2428,7 +2428,7 @@ function computedPx(value: unknown): number {
  * px keeps its size on a phone, where the percentage would shrink.
  */
 function resolveImageWidth(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   room: number | undefined,
 ): { width: ImageBlock["width"]; note?: string } {
   if (computedClasses(descriptor).includes("fullwidth")) {
@@ -2480,7 +2480,7 @@ function shownWidth(
 }
 
 function convertImage(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   columnWidth: number | undefined,
 ): { block: Block; notes: string[] } {
   const image = descriptor.image;
@@ -2917,7 +2917,7 @@ function buttonBackgroundColor(value: string | undefined): string {
   return parseColor(value) || "#4f46e5";
 }
 
-function convertButton(descriptor: BeeFreeeModuleDescriptor): {
+function convertButton(descriptor: BeeFreeModuleDescriptor): {
   block: Block;
   notes: string[];
 } {
@@ -3036,7 +3036,7 @@ function resolveDividerWidth(
 }
 
 function convertDivider(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   columnWidth: number | undefined,
 ): { block: Block; notes: string[] } {
   const style = descriptor.divider?.style ?? {};
@@ -3073,9 +3073,7 @@ function convertDivider(
  * Beefree keeps a divider's alignment in `computedStyle.align`; some exports
  * also write it to the module style's `text-align`.
  */
-function dividerAlign(
-  descriptor: BeeFreeeModuleDescriptor,
-): string | undefined {
+function dividerAlign(descriptor: BeeFreeModuleDescriptor): string | undefined {
   const computed = descriptor.computedStyle?.align;
   return typeof computed === "string"
     ? computed
@@ -3088,7 +3086,7 @@ function dividerAlign(
  * Beefree templates space content this way.
  */
 function undrawnDividerHeight(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
 ): number | undefined {
   const border = parseBorderTop(descriptor.divider?.style?.["border-top"]);
   if (border.drawn) return undefined;
@@ -3101,7 +3099,7 @@ function undrawnDividerHeight(
  * renders no padding, so the divider's padding goes into the height.
  */
 function convertUndrawnDivider(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   height: number,
 ): Block {
   return createSpacerBlock({
@@ -3117,13 +3115,13 @@ function convertUndrawnDivider(
 const BEEFREE_SPACER_HEIGHT = 60;
 
 /** A spacer's height in px; an explicit 0 stays 0. */
-function spacerHeight(descriptor: BeeFreeeModuleDescriptor): number {
+function spacerHeight(descriptor: BeeFreeModuleDescriptor): number {
   return (
     readPxLength(descriptor.spacer?.style?.height) ?? BEEFREE_SPACER_HEIGHT
   );
 }
 
-function convertSpacer(descriptor: BeeFreeeModuleDescriptor): Block {
+function convertSpacer(descriptor: BeeFreeModuleDescriptor): Block {
   return createSpacerBlock({
     height: spacerHeight(descriptor),
     styles: makeStyles(descriptor),
@@ -3131,7 +3129,7 @@ function convertSpacer(descriptor: BeeFreeeModuleDescriptor): Block {
 }
 
 function convertHtml(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   moduleType: string,
   bodyFontFamily?: string,
 ): Block {
@@ -3224,7 +3222,7 @@ function platformFromHref(
  * last place the network is written.
  */
 function socialPlatform(
-  icon: BeeFreeeSocialIcon,
+  icon: BeeFreeSocialIcon,
 ): BuiltInSocialPlatform | undefined {
   return (
     platformFromKey(icon.id) ??
@@ -3236,7 +3234,7 @@ function socialPlatform(
 }
 
 /** Title, then alt, then name. `custom` when the icon names none of them. */
-function socialIconLabel(icon: BeeFreeeSocialIcon): string {
+function socialIconLabel(icon: BeeFreeSocialIcon): string {
   const title = icon.image?.title?.trim();
   if (title) return title;
   const alt = icon.image?.alt?.trim();
@@ -3262,7 +3260,7 @@ function safeCopiedUrl(
 }
 
 /** A usable icon file: decoded, non-blank, and safe as an image `src`. */
-function socialImageUrl(icon: BeeFreeeSocialIcon, warnings: string[]): string {
+function socialImageUrl(icon: BeeFreeSocialIcon, warnings: string[]): string {
   const raw = icon.image?.src;
   if (typeof raw !== "string") return "";
   const decoded = decodeEntitiesInTokens(raw).trim();
@@ -3271,7 +3269,7 @@ function socialImageUrl(icon: BeeFreeeSocialIcon, warnings: string[]): string {
 }
 
 /** Alt text: the image alt, then its title, then the icon name. */
-function socialAlt(icon: BeeFreeeSocialIcon): string | undefined {
+function socialAlt(icon: BeeFreeSocialIcon): string | undefined {
   for (const candidate of [icon.image?.alt, icon.image?.title, icon.name]) {
     if (typeof candidate !== "string") continue;
     const decoded = decodeEntitiesInTokens(candidate).trim();
@@ -3281,7 +3279,7 @@ function socialAlt(icon: BeeFreeeSocialIcon): string | undefined {
 }
 
 function imagelessSocialNote(
-  icon: BeeFreeeSocialIcon,
+  icon: BeeFreeSocialIcon,
   platform: BuiltInSocialPlatform,
 ): string {
   const as =
@@ -3291,7 +3289,7 @@ function imagelessSocialNote(
   return `Custom icon ${socialIconLabel(icon)} has no image file; imported as ${as}.`;
 }
 
-function socialHref(icon: BeeFreeeSocialIcon): string {
+function socialHref(icon: BeeFreeSocialIcon): string {
   const href = decodeEntitiesInTokens(icon.image?.href ?? "");
   const prefix = icon.image?.prefix ?? "";
   if (
@@ -3356,7 +3354,7 @@ const SOCIAL_ICON_SETS: Record<
 };
 
 function socialIconSet(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
 ): string | undefined {
   // A malformed percent-escape in one icon URL must not abort the import.
   const decodeSetName = (segment: string): string => {
@@ -3370,7 +3368,7 @@ function socialIconSet(
   if (!Array.isArray(icons)) return undefined;
   for (const icon of icons) {
     if (!icon || typeof icon !== "object") continue;
-    const src = (icon as BeeFreeeSocialIcon).image?.src;
+    const src = (icon as BeeFreeSocialIcon).image?.src;
     if (typeof src !== "string") continue;
     const match = /social-networks-icon-sets\/([^/?#]+)\//i.exec(src);
     if (match) return decodeSetName(match[1]).toLowerCase();
@@ -3384,7 +3382,7 @@ function socialIconSet(
  * `undefined` when the padding isn't a length, and the block keeps 10.
  */
 function socialSpacing(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
 ): number | undefined {
   const padding = descriptor.computedStyle?.padding;
   if (typeof padding !== "string" || padding.trim() === "") return undefined;
@@ -3420,7 +3418,7 @@ function socialSetShape(set: string): SocialIconStyle | undefined {
   return "square";
 }
 
-function socialAppearance(descriptor: BeeFreeeModuleDescriptor): {
+function socialAppearance(descriptor: BeeFreeModuleDescriptor): {
   appearance: Partial<
     Pick<
       SocialBlock,
@@ -3473,7 +3471,7 @@ const SOCIAL_ROW_STRUT_PX = 4;
  * `website`, and is reported approximated.
  */
 function convertSocial(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   warnings: string[],
 ): { block: Block; extras: Block[]; notes: string[] } {
   const iconsList = descriptor.iconsList;
@@ -3495,7 +3493,7 @@ function convertSocial(
 
   const icons: SocialIcon[] = [];
   // The Icons module keeps items of another shape under the same key.
-  for (const beeIcon of iconsList.icons as BeeFreeeSocialIcon[]) {
+  for (const beeIcon of iconsList.icons as BeeFreeSocialIcon[]) {
     const recognised = socialPlatform(beeIcon);
     // Whitespace is a relative URL to isSafeHtmlUrl, so a blank link is
     // rejected here and stored as "#", the same as a missing one.
@@ -3557,13 +3555,13 @@ function stringField(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function iconItems(descriptor: BeeFreeeModuleDescriptor): BeeFreeeIconItem[] {
+function iconItems(descriptor: BeeFreeModuleDescriptor): BeeFreeIconItem[] {
   const icons = descriptor.iconsList?.icons;
-  return Array.isArray(icons) ? (icons as BeeFreeeIconItem[]) : [];
+  return Array.isArray(icons) ? (icons as BeeFreeIconItem[]) : [];
 }
 
 /** The padding Beefree keeps around each icon, `computedStyle.iconSpacing`. */
-function iconSpacing(descriptor: BeeFreeeModuleDescriptor): SpacingValue {
+function iconSpacing(descriptor: BeeFreeModuleDescriptor): SpacingValue {
   const value = descriptor.computedStyle?.iconSpacing;
   if (typeof value !== "object" || value === null) return extractPadding({});
   return extractPadding(
@@ -3578,8 +3576,8 @@ function iconSpacing(descriptor: BeeFreeeModuleDescriptor): SpacingValue {
  * from its file's size. The width is `undefined` when the size isn't stated.
  */
 function iconSize(
-  descriptor: BeeFreeeModuleDescriptor,
-  item: BeeFreeeIconItem,
+  descriptor: BeeFreeModuleDescriptor,
+  item: BeeFreeIconItem,
 ): { height: number; width: number | undefined } {
   const height = computedPx(descriptor.computedStyle?.iconHeight) || 32;
   const fileWidth = parsePxValue(stringField(item.width));
@@ -3598,7 +3596,7 @@ function iconSize(
  * when the module holds anything else, or the icon's file size is unknown.
  */
 function convertSingleIcon(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   columnWidth: number | undefined,
 ): Block | undefined {
   const items = iconItems(descriptor);
@@ -3652,7 +3650,7 @@ function iconTextStyle(style: Record<string, string>): string {
  * the icon height inside its `iconSpacing`, with its text on the side
  * `textPosition` names, in the module's text style.
  */
-function iconsHtml(descriptor: BeeFreeeModuleDescriptor): string {
+function iconsHtml(descriptor: BeeFreeModuleDescriptor): string {
   const style = descriptor.style ?? {};
   const computed = descriptor.computedStyle ?? {};
   const align = toAlign(style["text-align"]);
@@ -3727,14 +3725,14 @@ function iconsHtml(descriptor: BeeFreeeModuleDescriptor): string {
  * renders unsanitized.
  */
 function safeIconItems(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   warnings: string[],
-): BeeFreeeIconItem[] {
+): BeeFreeIconItem[] {
   return iconItems(descriptor).map((item) => {
     // Decode tokens before checking URLs. The per-field escape helpers then
     // restore token operators in the generated HTML while keeping attributes
     // quoted and label markup escaped.
-    const safe: BeeFreeeIconItem = {
+    const safe: BeeFreeIconItem = {
       ...item,
       image: decodeEntitiesInTokens(stringField(item.image)),
       alt: decodeEntitiesInTokens(stringField(item.alt)),
@@ -3758,7 +3756,7 @@ function safeIconItems(
 }
 
 function convertIcons(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   columnWidth: number | undefined,
   warnings: string[],
 ): { block: Block; rebuilt: boolean } {
@@ -3793,7 +3791,7 @@ const DERIVED_THUMBNAIL_URL =
  * `"full"`.
  */
 function resolveVideoWidth(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   room: number | undefined,
 ): { width: VideoBlock["width"]; note?: string } {
   const stated = descriptor.computedStyle?.width ?? descriptor.style?.width;
@@ -3803,7 +3801,7 @@ function resolveVideoWidth(
 }
 
 function convertVideo(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   columnWidth: number | undefined,
   warnings: string[],
 ): { block: Block; notes: string[] } {
@@ -3871,7 +3869,7 @@ function menuItemSpacing(value: unknown): number | undefined {
 }
 
 function convertMenu(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   textColor: string,
 ): { block: Block; notes: string[] } {
   const list = descriptor.menuItemsList;
@@ -3997,7 +3995,7 @@ function tableHeaderNote(
 }
 
 function convertTable(
-  descriptor: BeeFreeeModuleDescriptor,
+  descriptor: BeeFreeModuleDescriptor,
   textColor: string,
 ): {
   block: Block;
@@ -4021,7 +4019,7 @@ function convertTable(
   // entities are read as in a paragraph, then markup a cell can't hold (more
   // than one paragraph, lists, images) is flattened, which approximates.
   let cellHtmlStripped = false;
-  const toRow = (row: BeeFreeeTableRow): TableRow => ({
+  const toRow = (row: BeeFreeTableRow): TableRow => ({
     id: generateId(),
     cells: (row.cells ?? []).map((cell): TableCell => {
       const { html: content, flattened } = toTableCellHtml(
@@ -4077,7 +4075,7 @@ function convertTable(
   return { block, cellHtmlStripped, notes };
 }
 
-function convertHtmlFallback(module: BeeFreeeModule): Block {
+function convertHtmlFallback(module: BeeFreeModule): Block {
   // Attempt to extract any HTML content from the descriptor
   const descriptor = module.descriptor;
   let html = "";
@@ -4101,7 +4099,7 @@ function convertHtmlFallback(module: BeeFreeeModule): Block {
  * Returns the block and a report entry.
  */
 export function convertModuleBase(
-  module: BeeFreeeModule,
+  module: BeeFreeModule,
   warnings: string[],
   context: ModuleContext = {},
   mappedType: string | undefined = moduleKind(module),
@@ -4303,7 +4301,7 @@ export function convertModuleBase(
  * draws no line and takes no space.
  */
 export function skippedModuleEntry(
-  module: BeeFreeeModule,
+  module: BeeFreeModule,
 ): ImportReportEntry | undefined {
   const skip = (note: string): ImportReportEntry => ({
     sourceType: module.type,
@@ -4331,7 +4329,7 @@ export function skippedModuleEntry(
 }
 
 export function convertModule(
-  module: BeeFreeeModule,
+  module: BeeFreeModule,
   warnings: string[],
   context: ModuleContext = {},
 ): { block: Block; extras?: Block[]; entry: ImportReportEntry } {

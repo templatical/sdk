@@ -28,7 +28,149 @@ const unexportedBaselines = JSON.parse(
   ),
 ) as Record<string, number>;
 const unexportedDeclaration =
-  /^(?:declare )?(?:type|interface|class|function|const|enum|namespace) /;
+  /^(?:declare )?(?:type|interface|class|function|const|enum|namespace) ([A-Za-z0-9_$]+)/;
+const exportedDeclaration =
+  /^export (?:declare )?(?:abstract )?(?:type|interface|class|function|const|enum|namespace) ([A-Za-z0-9_$]+)/;
+const exportList = /^export \{ ([A-Za-z0-9_$]+)(?: as ([A-Za-z0-9_$]+))? \}/;
+
+// api-extractor renames a declaration that collides with a global
+// (`Comment` → `Comment_2`); the suffix is not part of the public name.
+const publicName = (name: string) => name.replace(/_\d+$/, "");
+
+/** Names a report exports, under the name consumers import. */
+function exportedNames(report: string): Set<string> {
+  return new Set(exportedDeclarations(report).keys());
+}
+
+/**
+ * Each top-level declaration's text, keyed by its name in the report. A block
+ * runs from the declaration line to the next blank line (api-extractor
+ * separates every declaration with one) or `export { … }` list.
+ */
+function declarationBlocks(report: string): Map<string, string> {
+  const blocks = new Map<string, string>();
+  const lines = report.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const name =
+      exportedDeclaration.exec(lines[i])?.[1] ??
+      unexportedDeclaration.exec(lines[i])?.[1];
+    if (name === undefined) continue;
+    let end = i;
+    while (
+      end + 1 < lines.length &&
+      lines[end + 1].trim() !== "" &&
+      !exportList.test(lines[end + 1])
+    )
+      end++;
+    blocks.set(name, lines.slice(i, end + 1).join("\n"));
+    i = end;
+  }
+  return blocks;
+}
+
+/**
+ * A declaration's text with what differs between two reports of one package
+ * taken out: `export`, `declare`, comment lines, and api-extractor's `_N`
+ * collision suffixes. Only names `renamed` lists lose their suffix: those are
+ * the report's own top-level declarations api-extractor renamed, so a member
+ * such as `version_2` keeps its name. Two declarations of the same type in
+ * sibling entries normalise to the same text.
+ */
+function normalizedDeclaration(
+  block: string,
+  renamed: ReadonlySet<string>,
+): string {
+  return block
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("//"))
+    .join("\n")
+    .replace(/^export /, "")
+    .replace(/^declare /, "")
+    .replace(/\b[A-Za-z$][A-Za-z0-9$]*_\d+\b/g, (name) =>
+      renamed.has(name) ? publicName(name) : name,
+    );
+}
+
+/** The report's top-level declarations that carry an api-extractor `_N` suffix. */
+function renamedDeclarations(blocks: ReadonlyMap<string, string>): Set<string> {
+  return new Set(
+    [...blocks.keys()].filter((name) => publicName(name) !== name),
+  );
+}
+
+/**
+ * What a report exports, keyed by the name consumers import, with the
+ * declaration's normalised text, so a sibling's export can be matched by
+ * identity and not only by name.
+ */
+function exportedDeclarations(report: string): Map<string, string> {
+  const blocks = declarationBlocks(report);
+  const renamed = renamedDeclarations(blocks);
+  const exported = new Map<string, string>();
+  for (const line of report.split("\n")) {
+    const declared = exportedDeclaration.exec(line);
+    if (declared)
+      exported.set(
+        declared[1],
+        normalizedDeclaration(blocks.get(declared[1]) ?? "", renamed),
+      );
+    const listed = exportList.exec(line);
+    if (listed)
+      exported.set(
+        listed[2] ?? listed[1],
+        normalizedDeclaration(blocks.get(listed[1]) ?? "", renamed),
+      );
+  }
+  return exported;
+}
+
+/**
+ * Every declaration sibling reports export, by name. One name can be exported
+ * by several siblings as different types, so each keeps all its candidates.
+ */
+function siblingDeclarations(
+  siblings: readonly string[],
+): Map<string, Set<string>> {
+  const candidates = new Map<string, Set<string>>();
+  for (const report of siblings)
+    for (const [name, text] of exportedDeclarations(report)) {
+      if (!candidates.has(name)) candidates.set(name, new Set());
+      candidates.get(name)!.add(text);
+    }
+  return candidates;
+}
+
+/**
+ * Top-level declarations a report holds without exporting them: types a
+ * public signature uses that consumers can't import by name. A declaration
+ * exported through an `export { X as Y }` list is exported, and so is one a
+ * sibling entry of the same package exports, since a consumer can import it
+ * from there. A sibling export counts only when it is the same declaration
+ * (same normalised text): a different type that shares the name, or a
+ * private `Foo_2` beside an exported `Foo`, still counts as unexported.
+ */
+function unexportedNames(
+  report: string,
+  siblingExports: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
+): string[] {
+  const listed = new Set<string>();
+  for (const line of report.split("\n")) {
+    const match = exportList.exec(line);
+    if (match) listed.add(match[1]);
+  }
+  const blocks = declarationBlocks(report);
+  const renamed = renamedDeclarations(blocks);
+  return report
+    .split("\n")
+    .map((line) => unexportedDeclaration.exec(line)?.[1])
+    .filter((name): name is string => {
+      if (name === undefined || listed.has(name)) return false;
+      const candidates = siblingExports.get(publicName(name));
+      return !candidates?.has(
+        normalizedDeclaration(blocks.get(name) ?? "", renamed),
+      );
+    });
+}
 
 interface Manifest {
   name: string;
@@ -59,6 +201,110 @@ describe("reportName", () => {
     expect(reportName("@templatical/template-tools", "./live")).toBe(
       "template-tools.live",
     );
+  });
+});
+
+describe("unexportedNames", () => {
+  it("does not count a declaration exported under an alias", () => {
+    const report = [
+      "interface Comment_2 {",
+      "    body: string;",
+      "}",
+      "export { Comment_2 as Comment }",
+      "interface Hidden {",
+      "    id: string;",
+      "}",
+      "export interface Shown {",
+      "    hidden: Hidden;",
+      "}",
+    ].join("\n");
+    expect(unexportedNames(report)).toEqual(["Hidden"]);
+    expect([...exportedNames(report)].sort()).toEqual(["Comment", "Shown"]);
+  });
+
+  it("does not count a declaration a sibling entry exports", () => {
+    const report = [
+      "interface AiModelAdapter {",
+      "    id: string;",
+      "}",
+      "",
+      "interface Comment_2 {",
+      "    body: string;",
+      "}",
+      "",
+      "type StreamParams = string;",
+    ].join("\n");
+    expect(unexportedNames(report)).toEqual([
+      "AiModelAdapter",
+      "Comment_2",
+      "StreamParams",
+    ]);
+    const sibling = [
+      "export interface AiModelAdapter {",
+      "    id: string;",
+      "}",
+      "",
+      "interface Comment {",
+      "    body: string;",
+      "}",
+      "export { Comment }",
+    ].join("\n");
+    expect(unexportedNames(report, siblingDeclarations([sibling]))).toEqual([
+      "StreamParams",
+    ]);
+  });
+
+  it("matches any sibling that exports the same declaration, in either order", () => {
+    const report = ["interface Foo {", "    id: string;", "}"].join("\n");
+    const same = ["export interface Foo {", "    id: string;", "}"].join("\n");
+    const other = ["export interface Foo {", "    name: string;", "}"].join(
+      "\n",
+    );
+    expect(unexportedNames(report, siblingDeclarations([same, other]))).toEqual(
+      [],
+    );
+    expect(unexportedNames(report, siblingDeclarations([other, same]))).toEqual(
+      [],
+    );
+  });
+
+  it("keeps a member's own numeric suffix when matching a sibling export", () => {
+    const report = ["interface Foo {", "    version_2: string;", "}"].join(
+      "\n",
+    );
+    const sibling = [
+      "export interface Foo {",
+      "    version: string;",
+      "}",
+    ].join("\n");
+    expect(unexportedNames(report, siblingDeclarations([sibling]))).toEqual([
+      "Foo",
+    ]);
+  });
+
+  it("counts a declaration whose sibling export is a different type of the same name", () => {
+    const report = [
+      "interface Foo {",
+      "    id: string;",
+      "}",
+      "",
+      "interface AiUsage_2 {",
+      "    tokens: number;",
+      "}",
+    ].join("\n");
+    const sibling = [
+      "export interface Foo {",
+      "    name: string;",
+      "}",
+      "",
+      "export interface AiUsage {",
+      "    cost: number;",
+      "}",
+    ].join("\n");
+    expect(unexportedNames(report, siblingDeclarations([sibling]))).toEqual([
+      "Foo",
+      "AiUsage_2",
+    ]);
   });
 });
 
@@ -133,10 +379,26 @@ describe("the committed reports match the packages' exports", () => {
     expect(Object.keys(unexportedBaselines).sort()).toEqual(
       reportPaths.slice().sort(),
     );
+    const reports = new Map(
+      entries.map((entry, i) => [
+        reportPaths[i],
+        {
+          packageName: entry.packageName,
+          text: readFileSync(join(repoRoot, reportPaths[i]), "utf8"),
+        },
+      ]),
+    );
     for (const reportPath of reportPaths) {
-      const declarations = readFileSync(join(repoRoot, reportPath), "utf8")
-        .split("\n")
-        .filter((line) => unexportedDeclaration.test(line));
+      const { packageName, text } = reports.get(reportPath)!;
+      const siblingExports = siblingDeclarations(
+        [...reports]
+          .filter(
+            ([otherPath, other]) =>
+              otherPath !== reportPath && other.packageName === packageName,
+          )
+          .map(([, other]) => other.text),
+      );
+      const declarations = unexportedNames(text, siblingExports);
       const baseline = unexportedBaselines[reportPath];
       expect(
         declarations.length,

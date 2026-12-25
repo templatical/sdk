@@ -252,7 +252,7 @@ Während eines schrittweisen Deployments sendet ein 0.x-Editor kein `schemaVersi
 | `SavedBlock`, `SavedBlockInput` ohne Version | `schemaVersion` ist auf beiden erforderlich. Ein `SavedBlocksProvider` speichert es aus `create` und aus einem `update`-Patch, der es enthält, und gibt es aus `list` zurück. |
 | Das JSON-Schema des Templates hatte kein Versionsfeld | Es verlangt `schemaVersion`. Führen Sie `templatical migrate <file> --write` oder `migrateTemplate` über vor 1.0 gespeicherte Templates aus, wenn Sie gespeichertes JSON dagegen validieren. |
 
-Ein vor 1.0 gespeichertes Template hat kein `schemaVersion` und wird als Version 0 gelesen. Jeder SDK-Einstiegspunkt migriert es im Speicher, sodass es ohne Änderung auf der Festplatte weiter lädt, rendert und geprüft wird. Inhalt, den ein neueres SDK geschrieben hat, wird mit `TemplateSchemaVersionError` (`schema_version_unsupported`) abgelehnt. Siehe [Template-Versionen](/de/api/template-versions).
+Ein vor 1.0 gespeichertes Template hat kein `schemaVersion` und wird als Version 0 gelesen. Jeder SDK-Einstiegspunkt, der Inhalte lädt, migriert es im Speicher, sodass es ohne Änderung auf der Festplatte weiter lädt, rendert und geprüft wird, und lehnt Inhalt, den ein neueres SDK geschrieben hat, mit `TemplateSchemaVersionError` (`schema_version_unsupported`) ab. Die strukturelle Validierung (`validateTemplate`, `templatical validate`) prüft das Dokument so, wie es vorliegt, und meldet eine neuere Version als Problem `schema.schemaVersion`, statt eine Ausnahme zu werfen. Siehe [Template-Versionen](/de/api/template-versions).
 
 ### Rich-Text-Tabellenzellen {#rich-table-cells}
 

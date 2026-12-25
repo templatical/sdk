@@ -37,6 +37,7 @@ export const REWRITE_PRESET_INSTRUCTIONS: Readonly<
 > = REWRITE_PRESETS;
 
 export { FIX_RULE_GUIDANCE };
+export type { AiFixRuleId } from "../generated/assets";
 
 function describeMergeTags(mergeTags: AiMergeTags): string {
   if (mergeTags.tags.length === 0) {

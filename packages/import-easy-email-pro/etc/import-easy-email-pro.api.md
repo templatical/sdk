@@ -20,7 +20,7 @@ export interface ConvertEasyEmailProOptions {
 export function convertEasyEmailProTemplate(doc: EasyEmailProDocument | EasyEmailProPage | string, options?: ConvertEasyEmailProOptions): ImportResult;
 
 // @public (undocumented)
-interface EasyEmailProDocument {
+export interface EasyEmailProDocument {
     // (undocumented)
     [key: string]: unknown;
     // (undocumented)
@@ -67,7 +67,7 @@ interface EasyEmailProNode {
 }
 
 // @public (undocumented)
-type EasyEmailProPage = EasyEmailProNode & {
+export type EasyEmailProPage = EasyEmailProNode & {
     type: "page";
 };
 

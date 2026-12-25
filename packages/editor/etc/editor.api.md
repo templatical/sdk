@@ -5,7 +5,7 @@
 ```ts
 
 // @public
-interface A11yLintOptions {
+export interface A11yLintOptions {
     // (undocumented)
     thresholds?: Partial<LintThresholds>;
 }
@@ -14,7 +14,7 @@ interface A11yLintOptions {
 export type ActorType = "user" | "guest" | "mcp" | "api" | "ai";
 
 // @public
-interface AddBlockOperation {
+export interface AddBlockOperation {
     // (undocumented)
     after: string | null;
     block: Block;
@@ -25,7 +25,7 @@ interface AddBlockOperation {
 }
 
 // @public (undocumented)
-interface AddLocaleOperation {
+export interface AddLocaleOperation {
     // (undocumented)
     locale: string;
     // (undocumented)
@@ -138,7 +138,7 @@ export interface AiFixRequest extends AiRequestBase {
 }
 
 // @public
-interface AiMergeTag {
+export interface AiMergeTag {
     // (undocumented)
     description?: string;
     // (undocumented)
@@ -158,7 +158,7 @@ export interface AiMergeTags {
 }
 
 // @public
-type AiMergeTagSyntax = SyntaxPresetName | "custom";
+export type AiMergeTagSyntax = SyntaxPresetName | "custom";
 
 // @public
 export interface AiMessageBatch {
@@ -171,7 +171,7 @@ export interface AiMessageBatch {
 }
 
 // @public (undocumented)
-type AiMessageKind = "chat" | "fix";
+export type AiMessageKind = "chat" | "fix";
 
 // @public
 export type AiOperationsResult = {
@@ -244,12 +244,12 @@ export interface AiRequestBase {
 }
 
 // @public (undocumented)
-interface AiRewriteHandlers {
+export interface AiRewriteHandlers {
     onText(text: string): void;
 }
 
 // @public (undocumented)
-type AiRewritePreset = "shorten" | "expand" | "friendlier" | "formal" | "fixGrammar" | "translate";
+export type AiRewritePreset = "shorten" | "expand" | "friendlier" | "formal" | "fixGrammar" | "translate";
 
 // @public (undocumented)
 export interface AiRewriteRequest extends AiRequestBase {
@@ -280,7 +280,7 @@ export interface AiTurnResult {
 export function applyLayout(layout: TemplateContent, content: TemplateContent): TemplateContent;
 
 // @public
-interface BackgroundImage {
+export interface BackgroundImage {
     naturalHeight?: number;
     naturalWidth?: number;
     // (undocumented)
@@ -296,16 +296,16 @@ interface BackgroundImage {
 }
 
 // @public (undocumented)
-type BackgroundPositionX = "left" | "center" | "right";
+export type BackgroundPositionX = "left" | "center" | "right";
 
 // @public (undocumented)
-type BackgroundPositionY = "top" | "center" | "bottom";
+export type BackgroundPositionY = "top" | "center" | "bottom";
 
 // @public
-type BackgroundSize = "cover" | "contain" | "auto";
+export type BackgroundSize = "cover" | "contain" | "auto";
 
 // @public (undocumented)
-interface BaseBlock {
+export interface BaseBlock {
     // (undocumented)
     displayCondition?: DisplayCondition;
     // (undocumented)
@@ -324,7 +324,7 @@ interface BaseBlock {
 export type BatchOrigin = "edit" | "undo" | "redo" | "ai" | "migration";
 
 // @public (undocumented)
-type Block = SectionBlock | TitleBlock | ParagraphBlock | ImageBlock | ButtonBlock | DividerBlock | VideoBlock | SocialBlock | SpacerBlock | HtmlBlock | MenuBlock | TableBlock | CountdownBlock | CustomBlock | SlotBlock | WrapperBlock;
+export type Block = SectionBlock | TitleBlock | ParagraphBlock | ImageBlock | ButtonBlock | DividerBlock | VideoBlock | SocialBlock | SpacerBlock | HtmlBlock | MenuBlock | TableBlock | CountdownBlock | CustomBlock | SlotBlock | WrapperBlock;
 
 // @public (undocumented)
 export interface BlockDefaults {
@@ -356,11 +356,11 @@ export interface BlockDefaults {
     video?: BlockDefaultsFor<VideoBlock>;
 }
 
-// @public (undocumented)
-type BlockDefaultsFor<T> = Partial<Omit<T, "id" | "type">>;
+// @public
+export type BlockDefaultsFor<T> = Partial<Omit<T, "id" | "type">>;
 
 // @public
-interface BlockLocaleLayer {
+export interface BlockLocaleLayer {
     hidden?: true;
     set?: Record<string, unknown>;
     text?: Record<string, LocalizedText>;
@@ -398,14 +398,14 @@ export type BlockParent = null | {
 };
 
 // @public (undocumented)
-interface BlockStyles {
+export interface BlockStyles {
     backgroundColor?: string;
     // (undocumented)
     padding: SpacingValue;
 }
 
 // @public (undocumented)
-interface BlockVisibility {
+export interface BlockVisibility {
     // (undocumented)
     desktop: boolean;
     // (undocumented)
@@ -413,13 +413,13 @@ interface BlockVisibility {
 }
 
 // @public (undocumented)
-type BorderCorner = "topLeft" | "topRight" | "bottomRight" | "bottomLeft";
+export type BorderCorner = "topLeft" | "topRight" | "bottomRight" | "bottomLeft";
 
 // @public
-type BorderRadiusValue = number | CornerRadius;
+export type BorderRadiusValue = number | CornerRadius;
 
 // @public
-interface BorderSideValue {
+export interface BorderSideValue {
     color: string;
     // (undocumented)
     style: BorderStyle;
@@ -427,10 +427,10 @@ interface BorderSideValue {
 }
 
 // @public (undocumented)
-type BorderStyle = "solid" | "dashed" | "dotted";
+export type BorderStyle = "solid" | "dashed" | "dotted";
 
 // @public
-interface BorderValue {
+export interface BorderValue {
     // (undocumented)
     bottom: BorderSideValue;
     // (undocumented)
@@ -442,7 +442,7 @@ interface BorderValue {
 }
 
 // @public
-interface BuiltInSocialIcon {
+export interface BuiltInSocialIcon {
     // (undocumented)
     id: string;
     // (undocumented)
@@ -452,10 +452,10 @@ interface BuiltInSocialIcon {
 }
 
 // @public
-type BuiltInSocialPlatform = Exclude<SocialPlatform, "custom">;
+export type BuiltInSocialPlatform = Exclude<SocialPlatform, "custom">;
 
 // @public (undocumented)
-interface ButtonBlock extends BaseBlock {
+export interface ButtonBlock extends BaseBlock {
     align: "left" | "center" | "right";
     backgroundColor: string;
     border?: BorderValue;
@@ -595,7 +595,7 @@ export interface ColorsConfig {
 }
 
 // @public (undocumented)
-type ColumnLayout = "1" | "2" | "3" | "4" | "2-1" | "1-2" | "3-1" | "1-3" | "1-2-1";
+export type ColumnLayout = "1" | "2" | "3" | "4" | "2-1" | "1-2" | "3-1" | "1-3" | "1-2-1";
 
 // @public
 interface Comment_2 {
@@ -613,9 +613,10 @@ interface Comment_2 {
     resolvedBy?: CommentAuthor | null;
     updatedAt?: string;
 }
+export { Comment_2 as Comment }
 
 // @public
-interface CommentAuthor {
+export interface CommentAuthor {
     // (undocumented)
     id: string;
     // (undocumented)
@@ -623,7 +624,7 @@ interface CommentAuthor {
 }
 
 // @public
-type CommentChange = {
+export type CommentChange = {
     type: "created";
     comment: Comment_2;
 } | {
@@ -642,7 +643,7 @@ export interface CommentEventMeta {
 }
 
 // @public
-interface CommentInput {
+export interface CommentInput {
     blockId?: string;
     // (undocumented)
     body: string;
@@ -651,12 +652,12 @@ interface CommentInput {
 }
 
 // @public
-type CommentPatch = Partial<{
+export type CommentPatch = Partial<{
     body: string;
 }>;
 
 // @public
-interface CommentsListParams {}
+export interface CommentsListParams {}
 
 // @public
 export interface CommentsOptions {
@@ -672,7 +673,7 @@ export interface CommentsOptions {
 }
 
 // @public
-interface CommentsProvider extends CommentsOptions {
+export interface CommentsProvider extends CommentsOptions {
     create: false | ((templateId: string, input: CommentInput) => Promise<Comment_2>);
     delete: false | ((templateId: string, commentId: string) => Promise<void>);
     list(templateId: string, params?: CommentsListParams): Promise<Comment_2[]>;
@@ -682,25 +683,25 @@ interface CommentsProvider extends CommentsOptions {
 }
 
 // @public (undocumented)
-interface CompatibilityThresholds {
+export interface CompatibilityThresholds {
     // (undocumented)
     maxHtmlBytes: number;
 }
 
 // @public (undocumented)
-interface CompatLintOptions {
+export interface CompatLintOptions {
     // (undocumented)
     thresholds?: Partial<CompatibilityThresholds>;
 }
 
 // @public
-type ContentDirection = "ltr" | "rtl";
+export type ContentDirection = "ltr" | "rtl";
 
 // @public
-type CornerRadius = Record<BorderCorner, number>;
+export type CornerRadius = Record<BorderCorner, number>;
 
 // @public
-interface CountdownBlock extends BaseBlock {
+export interface CountdownBlock extends BaseBlock {
     backgroundColor: string;
     digitColor: string;
     // (undocumented)
@@ -741,7 +742,7 @@ interface CountdownBlock extends BaseBlock {
 }
 
 // @public
-interface CountdownProvider {
+export interface CountdownProvider {
     // (undocumented)
     imageUrl(block: CountdownBlock): string;
 }
@@ -765,7 +766,7 @@ export function createSlotBlock(): SlotBlock;
 export function createWrapperBlock(partial?: Partial<WrapperBlock>): WrapperBlock;
 
 // @public (undocumented)
-interface CustomBlock extends BaseBlock {
+export interface CustomBlock extends BaseBlock {
     // (undocumented)
     customType: string;
     // (undocumented)
@@ -780,7 +781,7 @@ interface CustomBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-interface CustomBlockBooleanField extends CustomBlockFieldBase {
+export interface CustomBlockBooleanField extends CustomBlockFieldBase {
     // (undocumented)
     default?: boolean;
     // (undocumented)
@@ -788,7 +789,7 @@ interface CustomBlockBooleanField extends CustomBlockFieldBase {
 }
 
 // @public
-interface CustomBlockColorField extends CustomBlockFieldBase, Pick<ColorsConfig, "presets" | "allowCustom"> {
+export interface CustomBlockColorField extends CustomBlockFieldBase, Pick<ColorsConfig, "presets" | "allowCustom"> {
     // (undocumented)
     default?: string;
     // (undocumented)
@@ -817,10 +818,10 @@ export interface CustomBlockDefinition {
 }
 
 // @public (undocumented)
-type CustomBlockField = CustomBlockTextField | CustomBlockTextareaField | CustomBlockImageField | CustomBlockColorField | CustomBlockNumberField | CustomBlockSelectField | CustomBlockBooleanField | CustomBlockRepeatableField;
+export type CustomBlockField = CustomBlockTextField | CustomBlockTextareaField | CustomBlockImageField | CustomBlockColorField | CustomBlockNumberField | CustomBlockSelectField | CustomBlockBooleanField | CustomBlockRepeatableField;
 
 // @public (undocumented)
-interface CustomBlockFieldBase {
+export interface CustomBlockFieldBase {
     // (undocumented)
     key: string;
     // (undocumented)
@@ -834,7 +835,7 @@ interface CustomBlockFieldBase {
 }
 
 // @public (undocumented)
-interface CustomBlockImageField extends CustomBlockFieldBase {
+export interface CustomBlockImageField extends CustomBlockFieldBase {
     // (undocumented)
     default?: string;
     // (undocumented)
@@ -842,7 +843,7 @@ interface CustomBlockImageField extends CustomBlockFieldBase {
 }
 
 // @public (undocumented)
-interface CustomBlockNumberField extends CustomBlockFieldBase {
+export interface CustomBlockNumberField extends CustomBlockFieldBase {
     // (undocumented)
     default?: number;
     // (undocumented)
@@ -856,7 +857,7 @@ interface CustomBlockNumberField extends CustomBlockFieldBase {
 }
 
 // @public (undocumented)
-interface CustomBlockRepeatableField extends CustomBlockFieldBase {
+export interface CustomBlockRepeatableField extends CustomBlockFieldBase {
     // (undocumented)
     default?: Record<string, unknown>[];
     // (undocumented)
@@ -870,7 +871,7 @@ interface CustomBlockRepeatableField extends CustomBlockFieldBase {
 }
 
 // @public (undocumented)
-interface CustomBlockSelectField extends CustomBlockFieldBase {
+export interface CustomBlockSelectField extends CustomBlockFieldBase {
     // (undocumented)
     default?: string;
     // (undocumented)
@@ -880,7 +881,7 @@ interface CustomBlockSelectField extends CustomBlockFieldBase {
 }
 
 // @public (undocumented)
-interface CustomBlockTextareaField extends CustomBlockFieldBase {
+export interface CustomBlockTextareaField extends CustomBlockFieldBase {
     // (undocumented)
     default?: string;
     // (undocumented)
@@ -888,7 +889,7 @@ interface CustomBlockTextareaField extends CustomBlockFieldBase {
 }
 
 // @public (undocumented)
-interface CustomBlockTextField extends CustomBlockFieldBase {
+export interface CustomBlockTextField extends CustomBlockFieldBase {
     // (undocumented)
     default?: string;
     // (undocumented)
@@ -906,7 +907,7 @@ export interface CustomFont {
 }
 
 // @public
-interface CustomSocialIcon {
+export interface CustomSocialIcon {
     alt?: string;
     // (undocumented)
     id: string;
@@ -918,7 +919,7 @@ interface CustomSocialIcon {
 }
 
 // @public (undocumented)
-interface DataSourceConfig {
+export interface DataSourceConfig {
     // (undocumented)
     label: string;
     // (undocumented)
@@ -926,7 +927,7 @@ interface DataSourceConfig {
 }
 
 // @public (undocumented)
-interface DataSourceFetchContext {
+export interface DataSourceFetchContext {
     // (undocumented)
     blockId: string;
     // (undocumented)
@@ -934,7 +935,7 @@ interface DataSourceFetchContext {
 }
 
 // @public
-interface DeleteBlockOperation {
+export interface DeleteBlockOperation {
     // (undocumented)
     blockId: string;
     expect?: {
@@ -945,19 +946,19 @@ interface DeleteBlockOperation {
 }
 
 // @public (undocumented)
-interface DeliverabilityLintOptions {
+export interface DeliverabilityLintOptions {
     shortenerHosts?: string[];
     // (undocumented)
     thresholds?: Partial<DeliverabilityThresholds>;
 }
 
 // @public (undocumented)
-interface DeliverabilityThresholds {
+export interface DeliverabilityThresholds {
     minTextLength: number;
 }
 
 // @public
-interface DisplayCondition {
+export interface DisplayCondition {
     // (undocumented)
     after: string;
     // (undocumented)
@@ -985,7 +986,7 @@ export interface DisplayConditionsConfig {
 }
 
 // @public (undocumented)
-interface DividerBlock extends BaseBlock {
+export interface DividerBlock extends BaseBlock {
     color: string;
     // (undocumented)
     lineStyle: "solid" | "dashed" | "dotted";
@@ -1000,7 +1001,7 @@ interface DividerBlock extends BaseBlock {
 export type EditorLintOptions = Omit<LintOptions, "messageLocale" | "contentLocale" | "customBlocks" | "mergeTagSyntax" | "disabled">;
 
 // @public
-interface EditorUser {
+export interface EditorUser {
     id: string;
     name: string;
 }
@@ -1041,16 +1042,13 @@ export interface HeaderOptions {
 }
 
 // @public (undocumented)
-type HeadingLevel = 1 | 2 | 3 | 4;
+export type HeadingLevel = 1 | 2 | 3 | 4;
 
 // @public
-const HERO_PALETTE_TYPE: "hero";
-
-// @public
-type HeroVerticalAlign = "top" | "middle" | "bottom";
+export type HeroVerticalAlign = "top" | "middle" | "bottom";
 
 // @public (undocumented)
-interface HtmlBlock extends BaseBlock {
+export interface HtmlBlock extends BaseBlock {
     // (undocumented)
     content: string;
     // (undocumented)
@@ -1058,7 +1056,7 @@ interface HtmlBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-interface ImageBlock extends BaseBlock {
+export interface ImageBlock extends BaseBlock {
     // (undocumented)
     align: "left" | "center" | "right";
     // (undocumented)
@@ -1102,12 +1100,12 @@ export function isWrapper(block: Block): block is WrapperBlock;
 export function layoutWrapsSlot(layout: TemplateContent): boolean;
 
 // @public
-interface LinkLintOptions {
+export interface LinkLintOptions {
     nonProductionHosts?: string[];
 }
 
 // @public (undocumented)
-interface LintOptions {
+export interface LintOptions {
     a11y?: false | A11yLintOptions;
     compat?: false | CompatLintOptions;
     contentLocale?: string;
@@ -1123,7 +1121,7 @@ interface LintOptions {
 }
 
 // @public (undocumented)
-interface LintThresholds {
+export interface LintThresholds {
     // (undocumented)
     allCapsMinLength: number;
     // (undocumented)
@@ -1135,7 +1133,7 @@ interface LintThresholds {
 }
 
 // @public (undocumented)
-interface LocaleLayerExpect {
+export interface LocaleLayerExpect {
     // (undocumented)
     hidden?: boolean;
     set?: Record<string, unknown>;
@@ -1144,10 +1142,10 @@ interface LocaleLayerExpect {
 }
 
 // @public (undocumented)
-type LocalizationLintOptions = Record<string, never>;
+export type LocalizationLintOptions = Record<string, never>;
 
 // @public
-interface LocalizedText {
+export interface LocalizedText {
     sourceHash: string;
     // (undocumented)
     value: string;
@@ -1218,7 +1216,7 @@ export interface MediaAsset {
 }
 
 // @public
-interface MediaAssetPatch {
+export interface MediaAssetPatch {
     // (undocumented)
     alt?: string;
     // (undocumented)
@@ -1226,10 +1224,10 @@ interface MediaAssetPatch {
 }
 
 // @public
-type MediaCategory = "images" | "documents" | "videos" | "audio";
+export type MediaCategory = "images" | "documents" | "videos" | "audio";
 
 // @public
-interface MediaCreateInput {
+export interface MediaCreateInput {
     // (undocumented)
     alt?: string;
     // (undocumented)
@@ -1243,7 +1241,7 @@ interface MediaCreateInput {
 }
 
 // @public
-interface MediaFolder {
+export interface MediaFolder {
     // (undocumented)
     id: string;
     // (undocumented)
@@ -1252,7 +1250,7 @@ interface MediaFolder {
 }
 
 // @public
-interface MediaFolderInput {
+export interface MediaFolderInput {
     // (undocumented)
     name: string;
     // (undocumented)
@@ -1260,7 +1258,7 @@ interface MediaFolderInput {
 }
 
 // @public
-interface MediaFoldersProvider {
+export interface MediaFoldersProvider {
     // (undocumented)
     create: false | ((input: MediaFolderInput) => Promise<MediaFolder>);
     // (undocumented)
@@ -1274,7 +1272,7 @@ interface MediaFoldersProvider {
 }
 
 // @public
-interface MediaListPage {
+export interface MediaListPage {
     // (undocumented)
     items: MediaAsset[];
     // (undocumented)
@@ -1282,7 +1280,7 @@ interface MediaListPage {
 }
 
 // @public
-interface MediaListParams {
+export interface MediaListParams {
     // (undocumented)
     category?: MediaCategory;
     // (undocumented)
@@ -1334,7 +1332,7 @@ export interface MediaRequestOptions {
 }
 
 // @public (undocumented)
-interface MediaResult {
+export interface MediaResult {
     // (undocumented)
     alt?: string;
     // (undocumented)
@@ -1345,7 +1343,7 @@ interface MediaResult {
 }
 
 // @public
-interface MediaStorageInfo {
+export interface MediaStorageInfo {
     // (undocumented)
     limitBytes: number;
     // (undocumented)
@@ -1353,7 +1351,7 @@ interface MediaStorageInfo {
 }
 
 // @public
-interface MediaUsageInfo {
+export interface MediaUsageInfo {
     // (undocumented)
     templateCount: number;
     // (undocumented)
@@ -1361,7 +1359,7 @@ interface MediaUsageInfo {
 }
 
 // @public (undocumented)
-interface MenuBlock extends BaseBlock {
+export interface MenuBlock extends BaseBlock {
     color?: string;
     // (undocumented)
     fontFamily?: string;
@@ -1382,7 +1380,7 @@ interface MenuBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-interface MenuItem {
+export interface MenuItem {
     // (undocumented)
     bold: boolean;
     color?: string;
@@ -1399,7 +1397,7 @@ interface MenuItem {
 }
 
 // @public (undocumented)
-interface MergeTag {
+export interface MergeTag {
     description?: string;
     group?: string;
     // (undocumented)
@@ -1410,7 +1408,7 @@ interface MergeTag {
 }
 
 // @public
-interface MergeTagRequestContext {
+export interface MergeTagRequestContext {
     current?: MergeTag;
     // (undocumented)
     reason: "insert" | "edit";
@@ -1428,14 +1426,14 @@ export interface MergeTagsConfig {
 }
 
 // @public
-interface MobileOverrides {
+export interface MobileOverrides {
     fontSize?: number;
     padding?: SpacingValue;
     textAlign?: "left" | "center" | "right";
 }
 
 // @public
-interface MoveBlockOperation {
+export interface MoveBlockOperation {
     // (undocumented)
     after: string | null;
     // (undocumented)
@@ -1466,7 +1464,7 @@ export interface OperationBatch {
 }
 
 // @public
-type OperationErrorCode = "block_exists" | "block_missing" | "anchor_missing" | "precondition_failed" | "lock_held" | "locked_by_others" | "invalid_operation" | "schema_version_unsupported";
+export type OperationErrorCode = "block_exists" | "block_missing" | "anchor_missing" | "precondition_failed" | "lock_held" | "locked_by_others" | "invalid_operation" | "schema_version_unsupported";
 
 // @public
 export type OperationsAfterResult = {
@@ -1478,10 +1476,10 @@ export type OperationsAfterResult = {
 };
 
 // @public
-export type PaletteEntry = Block["type"] | typeof HERO_PALETTE_TYPE | `custom:${string}`;
+export type PaletteEntry = Block["type"] | "hero" | `custom:${string}`;
 
 // @public (undocumented)
-interface ParagraphBlock extends BaseBlock {
+export interface ParagraphBlock extends BaseBlock {
     // (undocumented)
     content: string;
     paragraphSpacing?: number;
@@ -1490,7 +1488,7 @@ interface ParagraphBlock extends BaseBlock {
 }
 
 // @public
-type PercentWidth = `${number}%`;
+export type PercentWidth = `${number}%`;
 
 // @public
 export interface PreviewResolveContext {
@@ -1507,7 +1505,7 @@ export type PreviewResolveTrigger = "open" | "refresh" | "recipient" | "locale";
 export type PreviewSurface = "preview" | "test-email";
 
 // @public (undocumented)
-interface RemoveLocaleOperation {
+export interface RemoveLocaleOperation {
     expect?: {
         blocks: Record<string, BlockLocaleLayer>;
         settings?: SettingsLocaleLayer;
@@ -1563,7 +1561,7 @@ export interface RevisionedBatch {
 export type RuleId = "a11y.button-low-contrast" | "a11y.button-touch-target" | "a11y.button-vague-label" | "a11y.heading-empty" | "a11y.heading-multiple-h1" | "a11y.heading-skip-level" | "a11y.img-alt-is-filename" | "a11y.img-alt-too-long" | "a11y.img-decorative-needs-empty-alt" | "a11y.img-linked-no-context" | "a11y.img-missing-alt" | "a11y.link-empty" | "a11y.link-href-empty" | "a11y.link-nested-anchor" | "a11y.link-target-blank-no-rel" | "a11y.link-vague-text" | "a11y.missing-preheader" | "a11y.social-icon-missing-alt" | "a11y.text-all-caps" | "a11y.text-justified" | "a11y.text-low-contrast" | "a11y.text-too-small" | "compat.css-at-import" | "compat.css-background-image" | "compat.css-display-flex" | "compat.css-display-grid" | "compat.css-float" | "compat.css-max-width" | "compat.css-position" | "compat.css-variables" | "compat.css-width" | "compat.gmail-clipping" | "compat.html-audio" | "compat.html-form" | "compat.html-iframe" | "compat.html-link" | "compat.html-object" | "compat.html-script" | "compat.html-style" | "compat.html-svg" | "compat.html-video" | "compat.image-base64" | "deliverability.ip-address-url" | "deliverability.link-text-domain-mismatch" | "deliverability.low-text" | "deliverability.url-shortener" | "link.javascript-protocol" | "link.localhost-or-staging" | "link.malformed-mailto" | "link.malformed-tel" | "link.relative-url" | "link.unsupported-protocol" | "localization.merge-tags-differ" | "localization.stale" | "localization.untranslated" | "structure.color-alpha" | "structure.color-invalid" | "structure.color-non-canonical" | "structure.column-widths-ignored" | "structure.duplicate-block-id" | "structure.empty-column" | "structure.empty-section" | "structure.hero-not-applied" | "structure.mobile-override-ignored" | "structure.nested-background-image" | "structure.nested-section" | "structure.section-column-mismatch" | "structure.social-icon-missing-image" | "structure.table-row-span-mismatch" | "structure.wrapper-color-over-background-image";
 
 // @public
-type RuleOverrides = Partial<Record<RuleId, Severity>>;
+export type RuleOverrides = Partial<Record<RuleId, Severity>>;
 
 // @public
 export interface SavedBlock {
@@ -1582,7 +1580,7 @@ export interface SavedBlock {
 }
 
 // @public
-interface SavedBlockInput {
+export interface SavedBlockInput {
     // (undocumented)
     category?: string;
     // (undocumented)
@@ -1598,7 +1596,7 @@ export interface SavedBlockInsertMeta {
 }
 
 // @public
-type SavedBlockPatch = Partial<{
+export type SavedBlockPatch = Partial<{
     name: string;
     content: Block[];
     schemaVersion: number;
@@ -1654,7 +1652,7 @@ export interface SdkErrorOptions {
 }
 
 // @public (undocumented)
-interface SectionBlock extends BaseBlock {
+export interface SectionBlock extends BaseBlock {
     backgroundImage?: BackgroundImage;
     border?: BorderValue;
     borderRadius?: BorderRadiusValue;
@@ -1671,14 +1669,14 @@ interface SectionBlock extends BaseBlock {
 }
 
 // @public
-interface SectionHero {
+export interface SectionHero {
     height: "image" | number;
     // (undocumented)
     verticalAlign: HeroVerticalAlign;
 }
 
 // @public
-interface SectionWrapper {
+export interface SectionWrapper {
     backgroundColor?: string;
     backgroundImage?: BackgroundImage;
     borderRadius?: BorderRadiusValue;
@@ -1688,7 +1686,7 @@ interface SectionWrapper {
 }
 
 // @public (undocumented)
-interface SelectOption {
+export interface SelectOption {
     // (undocumented)
     label: string;
     // (undocumented)
@@ -1696,7 +1694,7 @@ interface SelectOption {
 }
 
 // @public
-interface SetContentOperation {
+export interface SetContentOperation {
     content: Omit<TemplateContent, "schemaVersion"> & {
         schemaVersion?: number;
     };
@@ -1705,7 +1703,7 @@ interface SetContentOperation {
 }
 
 // @public (undocumented)
-interface SetDefaultLocaleOperation {
+export interface SetDefaultLocaleOperation {
     customTextFields?: Record<string, string[]>;
     locale: string;
     // (undocumented)
@@ -1713,7 +1711,7 @@ interface SetDefaultLocaleOperation {
 }
 
 // @public
-interface SettingsLocaleLayer {
+export interface SettingsLocaleLayer {
     // (undocumented)
     set?: Record<string, unknown>;
     // (undocumented)
@@ -1721,16 +1719,16 @@ interface SettingsLocaleLayer {
 }
 
 // @public (undocumented)
-type Severity = "error" | "warning" | "info" | "off";
+export type Severity = "error" | "warning" | "info" | "off";
 
 // @public
-interface SlotBlock extends BaseBlock {
+export interface SlotBlock extends BaseBlock {
     // (undocumented)
     type: "slot";
 }
 
 // @public (undocumented)
-interface SocialBlock extends BaseBlock {
+export interface SocialBlock extends BaseBlock {
     // (undocumented)
     align: "left" | "center" | "right";
     // (undocumented)
@@ -1747,22 +1745,22 @@ interface SocialBlock extends BaseBlock {
 }
 
 // @public
-type SocialIcon = BuiltInSocialIcon | CustomSocialIcon;
+export type SocialIcon = BuiltInSocialIcon | CustomSocialIcon;
 
 // @public (undocumented)
-type SocialIconSize = "small" | "medium" | "large";
+export type SocialIconSize = "small" | "medium" | "large";
 
 // @public
-type SocialIconStyle = "solid" | "outlined" | "rounded" | "square" | "circle" | "plain";
+export type SocialIconStyle = "solid" | "outlined" | "rounded" | "square" | "circle" | "plain";
 
 // @public
-type SocialIconTone = "brand" | "dark" | "light";
+export type SocialIconTone = "brand" | "dark" | "light";
 
 // @public (undocumented)
-type SocialPlatform = "facebook" | "twitter" | "instagram" | "linkedin" | "xing" | "youtube" | "tiktok" | "pinterest" | "email" | "whatsapp" | "telegram" | "discord" | "snapchat" | "reddit" | "github" | "dribbble" | "behance" | "website" | "custom";
+export type SocialPlatform = "facebook" | "twitter" | "instagram" | "linkedin" | "xing" | "youtube" | "tiktok" | "pinterest" | "email" | "whatsapp" | "telegram" | "discord" | "snapchat" | "reddit" | "github" | "dribbble" | "behance" | "website" | "custom";
 
 // @public (undocumented)
-interface SpacerBlock extends BaseBlock {
+export interface SpacerBlock extends BaseBlock {
     // (undocumented)
     height: number;
     // (undocumented)
@@ -1770,7 +1768,7 @@ interface SpacerBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-interface SpacingValue {
+export interface SpacingValue {
     // (undocumented)
     bottom: number;
     // (undocumented)
@@ -1782,10 +1780,10 @@ interface SpacingValue {
 }
 
 // @public
-type StructureLintOptions = Record<string, never>;
+export type StructureLintOptions = Record<string, never>;
 
 // @public (undocumented)
-interface SyntaxPreset {
+export interface SyntaxPreset {
     closer?: string;
     // (undocumented)
     logic: RegExp;
@@ -1795,10 +1793,10 @@ interface SyntaxPreset {
 }
 
 // @public (undocumented)
-type SyntaxPresetName = "liquid" | "handlebars" | "mailchimp" | "ampscript";
+export type SyntaxPresetName = "liquid" | "handlebars" | "mailchimp" | "ampscript";
 
 // @public (undocumented)
-interface TableBlock extends BaseBlock {
+export interface TableBlock extends BaseBlock {
     borderColor: string;
     // (undocumented)
     borderWidth: number;
@@ -1821,7 +1819,7 @@ interface TableBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-interface TableCell {
+export interface TableCell {
     colSpan?: number;
     content: string;
     // (undocumented)
@@ -1829,7 +1827,7 @@ interface TableCell {
 }
 
 // @public (undocumented)
-interface TableRow {
+export interface TableRow {
     // (undocumented)
     cells: TableCell[];
     // (undocumented)
@@ -1871,7 +1869,7 @@ export type TemplatePatch = Partial<{
 export type TemplateSaveTrigger = "manual" | "autosave" | "rename" | "restore" | "api";
 
 // @public (undocumented)
-interface TemplateSettings {
+export interface TemplateSettings {
     backgroundColor: string;
     direction?: ContentDirection;
     // (undocumented)
@@ -1916,7 +1914,7 @@ export interface TemplatesProvider extends TemplatesOptions {
 }
 
 // @public
-interface TemplateVersion {
+export interface TemplateVersion {
     // (undocumented)
     author?: {
         id?: string;
@@ -1930,26 +1928,22 @@ interface TemplateVersion {
 }
 
 // @public (undocumented)
-export interface TemplaticalEditor extends TemplaticalEditorBase {
+export interface TemplaticalEditor {
     create(input?: {
         name?: string;
         content?: TemplateContent;
     }): Promise<Template>;
-    getCustomBlockStylesheet(customType: string): string | undefined;
-    isDirty(): boolean;
-    load(templateId: string): Promise<Template>;
-    renderCustomBlock(block: CustomBlock): Promise<string>;
-    save(): Promise<Template>;
-}
-
-// @public (undocumented)
-interface TemplaticalEditorBase {
     // (undocumented)
     getContent(): TemplateContent;
+    getCustomBlockStylesheet(customType: string): string | undefined;
     // (undocumented)
     getLocale(): string;
     insertBlock(block: Block): string | null;
+    isDirty(): boolean;
+    load(templateId: string): Promise<Template>;
     refreshPreview(): void;
+    renderCustomBlock(block: CustomBlock): Promise<string>;
+    save(): Promise<Template>;
     // (undocumented)
     setContent(content: TemplateContent): void;
     // (undocumented)
@@ -2130,7 +2124,7 @@ export interface ThemeOverrides {
 }
 
 // @public (undocumented)
-interface TitleBlock extends BaseBlock {
+export interface TitleBlock extends BaseBlock {
     color?: string;
     // (undocumented)
     content: string;
@@ -2145,7 +2139,7 @@ interface TitleBlock extends BaseBlock {
 }
 
 // @public (undocumented)
-interface TranslationField {
+export interface TranslationField {
     // (undocumented)
     format: "html" | "text";
     id: string;
@@ -2153,13 +2147,13 @@ interface TranslationField {
 }
 
 // @public
-interface TranslationProvider {
+export interface TranslationProvider {
     // (undocumented)
     translate(request: TranslationRequest, signal: AbortSignal): Promise<TranslationResult>;
 }
 
 // @public (undocumented)
-interface TranslationRequest {
+export interface TranslationRequest {
     fields: TranslationField[];
     // (undocumented)
     sourceLocale: string;
@@ -2170,7 +2164,7 @@ interface TranslationRequest {
 }
 
 // @public (undocumented)
-interface TranslationResult {
+export interface TranslationResult {
     // (undocumented)
     fields: {
         id: string;
@@ -2182,7 +2176,7 @@ interface TranslationResult {
 export type UiTheme = "light" | "dark" | "auto";
 
 // @public (undocumented)
-interface UpdateBlockLocaleOperation {
+export interface UpdateBlockLocaleOperation {
     // (undocumented)
     blockId: string;
     // (undocumented)
@@ -2202,7 +2196,7 @@ interface UpdateBlockLocaleOperation {
 }
 
 // @public
-interface UpdateBlockOperation {
+export interface UpdateBlockOperation {
     // (undocumented)
     blockId: string;
     expect?: Record<string, unknown>;
@@ -2216,7 +2210,7 @@ interface UpdateBlockOperation {
 }
 
 // @public (undocumented)
-interface UpdateSettingsLocaleOperation {
+export interface UpdateSettingsLocaleOperation {
     // (undocumented)
     expect?: Omit<LocaleLayerExpect, "hidden">;
     // (undocumented)
@@ -2232,7 +2226,7 @@ interface UpdateSettingsLocaleOperation {
 }
 
 // @public
-interface UpdateSettingsOperation {
+export interface UpdateSettingsOperation {
     expect?: Record<string, unknown>;
     expectNoPrune?: boolean;
     // (undocumented)
@@ -2247,13 +2241,13 @@ interface UpdateSettingsOperation {
 export function validateLayout(layout: TemplateContent): void;
 
 // @public
-interface VersionHistoryListParams {
+export interface VersionHistoryListParams {
     cursor?: string;
     limit?: number;
 }
 
 // @public
-interface VersionHistoryListResult {
+export interface VersionHistoryListResult {
     nextCursor?: string;
     versions: TemplateVersion[];
 }
@@ -2265,7 +2259,7 @@ export interface VersionHistoryOptions {
 }
 
 // @public
-interface VersionHistoryProvider extends VersionHistoryOptions {
+export interface VersionHistoryProvider extends VersionHistoryOptions {
     create: false | ((templateId: string, content: TemplateContent, meta?: {
         label?: string;
     }) => Promise<TemplateVersion>);
@@ -2275,7 +2269,7 @@ interface VersionHistoryProvider extends VersionHistoryOptions {
 }
 
 // @public (undocumented)
-interface VideoBlock extends BaseBlock {
+export interface VideoBlock extends BaseBlock {
     // (undocumented)
     align: "left" | "center" | "right";
     // (undocumented)
@@ -2299,7 +2293,7 @@ interface VideoBlock extends BaseBlock {
 export type ViewportSize = "desktop" | "mobile";
 
 // @public
-interface WrapperBlock extends BaseBlock {
+export interface WrapperBlock extends BaseBlock {
     backgroundImage?: BackgroundImage;
     borderRadius?: number;
     // (undocumented)

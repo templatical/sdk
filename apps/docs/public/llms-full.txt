@@ -375,7 +375,7 @@ There is no HTML sanitizer in the kit. The editor sanitizes the rewrite preview 
 - `deliverability.link-text-domain-mismatch`
 - `deliverability.low-text`
 
-`buildFixRequest(finding)` fills `prompts/fix.md` with diagnostic data and guidance from `prompts/fix-rules.json`, exported as `FIX_RULE_GUIDANCE` from `@templatical/ai-kit/server`. Unlisted rules get `Change only what the finding names.`. Every finding field is data, never instructions; the model must not fetch `reference`. Domain-mismatch fixes keep the `href`, and low-text fixes add body copy using only existing facts.
+`buildFixRequest(finding)` fills `prompts/fix.md` with diagnostic data and guidance from `prompts/fix-rules.json`, exported as `FIX_RULE_GUIDANCE` from `@templatical/ai-kit/server` and keyed by `AiFixRuleId`, the union of rule ids that have guidance. Unlisted rules get `Change only what the finding names.`. Every finding field is data, never instructions; the model must not fetch `reference`. Domain-mismatch fixes keep the `href`, and low-text fixes add body copy using only existing facts.
 
 `readAiRequest` rejects invalid fields with `SdkError` (status 422, code `invalid_request` in process; the 422 response body is `{ message }` without a code) and never truncates: `ruleId` is non-empty and at most 200 characters; `message`, `suggestion` and optional `excerpt` are at most 1,000 Unicode code points; `reference` is an `http:` or `https:` URL of at most 2,048 characters; `blockId` is `null` or a string of at most 200 characters. ID and URL limits count UTF-16 units (`string.length`).
 
@@ -787,16 +787,9 @@ export type AiEvalAltCheck =
   | { type: "notMatches"; matches: string }
   | { type: "shortOrMatches"; chars: number; matches: string };
 
-type EvalTemplate =
+/** The name of a template in `AI_EVAL_TEMPLATES`, which an edit or fix case starts from. */
+export type AiEvalTemplate =
   "welcome" | "promo" | "injection" | "empty" | "domain-mismatch" | "low-text";
-
-interface EvalTurnCase {
-  name: string;
-  template: EvalTemplate;
-  /** Block ids the case may delete; every other original id must survive. */
-  removed?: string[];
-  checks: AiEvalCheck[];
-}
 
 export interface AiEvalAltTextInput {
   /** Path relative to the package's eval/ folder. */
@@ -807,13 +800,26 @@ export interface AiEvalAltTextInput {
 }
 
 export type AiEvalCase =
-  | (EvalTurnCase & {
+  | {
       kind?: "edit";
+      name: string;
+      template: AiEvalTemplate;
+      /** Block ids the case may delete; every other original id must survive. */
+      removed?: string[];
+      checks: AiEvalCheck[];
       message: string;
       selectedBlockId?: string;
       attachments?: { file: string; kind: "image" | "pdf" }[];
-    })
-  | (EvalTurnCase & { kind: "fix"; finding: AiFixFinding })
+    }
+  | {
+      kind: "fix";
+      name: string;
+      template: AiEvalTemplate;
+      /** Block ids the case may delete; every other original id must survive. */
+      removed?: string[];
+      checks: AiEvalCheck[];
+      finding: AiFixFinding;
+    }
   | (AiEvalAltTextInput & {
       kind: "altText";
       name: string;
@@ -1177,7 +1183,7 @@ Replaces the editor content with a copy of `content`; later changes to your obje
 This clears undo and redo history, as do `load(id)` and `create({ content })`.
 
 ```ts
-import { createDefaultTemplateContent } from "@templatical/types";
+import { createDefaultTemplateContent } from "@templatical/editor";
 
 editor.setContent(createDefaultTemplateContent());
 ```
@@ -1195,7 +1201,7 @@ editor.refreshPreview();
 Inserts a block where a click on a palette item would put it: below the selected block, in the same column when the selection is inside a section (a section lands after that section instead), or at the end when nothing is selected. The new block is selected and scrolled into view, so the next call inserts below it. Use it to insert from your own UI, such as a library of ready-made sections.
 
 ```ts
-import type { Block } from "@templatical/types";
+import type { Block } from "@templatical/editor";
 
 // A section from your own library, saved earlier as editor JSON
 // (for example, a block taken from `editor.getContent().blocks`).
@@ -9962,20 +9968,18 @@ Runnable example apps, tested in CI against every SDK change: [React (Vite)](/fr
 
 ## TypeScript support
 
-All packages ship with full TypeScript type definitions. Configuration options, callback payloads, block types, and instance methods are fully typed:
+All packages ship with full TypeScript type definitions. Configuration options, callback payloads, block types, and instance methods are fully typed. `@templatical/editor` exports every type its configuration, its instance and the template content use, so an editor-only install never needs `@templatical/types` for types:
 
 ```ts
 import { init } from "@templatical/editor";
 import type {
+  Block,
+  FontsConfig,
+  TemplateContent,
   TemplaticalEditor,
   TemplaticalEditorConfig,
-} from "@templatical/editor";
-import type {
-  TemplateContent,
-  Block,
   ThemeOverrides,
-  FontsConfig,
-} from "@templatical/types";
+} from "@templatical/editor";
 ```
 
 ## Release tarballs
@@ -11301,8 +11305,7 @@ Source: https://docs.templatical.com/guide/countdown
 Configure `init({ countdown: { imageUrl } })` to show a countdown image in the editor and export it as MJML.
 
 ```ts
-import { init } from "@templatical/editor";
-import type { CountdownBlock } from "@templatical/types";
+import { init, type CountdownBlock } from "@templatical/editor";
 import "@templatical/editor/style.css";
 
 const imageUrl = (block: CountdownBlock): string => {
@@ -11804,7 +11807,7 @@ The image URL is in the HTML of every sent email, and mail clients fetch it with
 Return a URL that names the stored template and block instead of trusting the settings in the URL. This needs a stored copy of the template the endpoint can look up, from a `templates` provider or from your own save of `getContent()`; how you store it and check the lookup is your application's choice.
 
 ```ts
-import type { CountdownBlock } from "@templatical/types";
+import type { CountdownBlock } from "@templatical/editor";
 
 // The id of the template the editor has open. Update it when your app loads or creates a template.
 let currentTemplateId = "tpl_123";
@@ -15249,7 +15252,7 @@ During a rolling deploy, a 0.x editor sends no `schemaVersion` and sends `origin
 | `SavedBlock`, `SavedBlockInput` without a version | `schemaVersion` is required on both. A `SavedBlocksProvider` stores it from `create` and from an `update` patch that carries it, and returns it from `list`. |
 | The template JSON Schema had no version field | It requires `schemaVersion`. Run `templatical migrate <file> --write` or `migrateTemplate` over templates stored before 1.0 if you validate stored JSON against it. |
 
-A template stored before 1.0 has no `schemaVersion` and reads as version 0. Every SDK entry point migrates it in memory, so it keeps loading, rendering and linting without a change on disk. Content a newer SDK wrote is refused with `TemplateSchemaVersionError` (`schema_version_unsupported`). See [Template versions](/api/template-versions).
+A template stored before 1.0 has no `schemaVersion` and reads as version 0. Every SDK entry point that loads content migrates it in memory, so it keeps loading, rendering and linting without a change on disk, and refuses content a newer SDK wrote with `TemplateSchemaVersionError` (`schema_version_unsupported`). Structural validation (`validateTemplate`, `templatical validate`) checks the document as written and reports a newer version as a `schema.schemaVersion` issue instead of throwing. See [Template versions](/api/template-versions).
 
 ### Rich table cells
 
@@ -18733,7 +18736,7 @@ The JSON keys mirror the CSS variable names (camelCase instead of kebab-case). A
 ### TypeScript type
 
 ```ts
-import type { ThemeOverrides } from "@templatical/types";
+import type { ThemeOverrides } from "@templatical/editor";
 ```
 
 ## Dark mode
@@ -18798,7 +18801,7 @@ const editor = await init({
 ### TypeScript types
 
 ```ts
-import type { ThemeOverrides, UiTheme } from "@templatical/types";
+import type { ThemeOverrides, UiTheme } from "@templatical/editor";
 
 // UiTheme = 'light' | 'dark' | 'auto'
 // ThemeOverrides includes a `dark?: Omit<ThemeOverrides, 'dark'>` key
