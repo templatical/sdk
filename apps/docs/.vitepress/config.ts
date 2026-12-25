@@ -203,6 +203,7 @@ const enSidebar: DefaultTheme.SidebarMulti = {
       text: "Resources",
       items: [
         { text: "Changelog", link: "/changelog" },
+        { text: "Versioning policy", link: "/guide/versioning" },
         { text: "Showcase", link: "/showcase" },
         { text: "License", link: "/license-faq" },
         { text: "Sponsor", link: "https://github.com/sponsors/orkhanahmadov" },
@@ -432,6 +433,7 @@ const deSidebar: DefaultTheme.SidebarMulti = {
       text: "Ressourcen",
       items: [
         { text: "Changelog", link: "/de/changelog" },
+        { text: "Versionierungsrichtlinie", link: "/de/guide/versioning" },
         { text: "Showcase", link: "/de/showcase" },
         { text: "Lizenz", link: "/de/license-faq" },
         { text: "Sponsern", link: "https://github.com/sponsors/orkhanahmadov" },
