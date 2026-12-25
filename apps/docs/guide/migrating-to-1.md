@@ -7,6 +7,8 @@ description: To move from 0.x to 1.0, install every @templatical/* package at th
 
 To move from 0.x to 1.0, install every `@templatical/*` package at the same 1.x version, apply the old → new renames on this page for each surface your code touches, and roll out in the [upgrade order](#upgrade-order) below, because the first save by 1.0 code rewrites a stored template in a shape a 0.x stack misreads.
 
+The 0.x docs stay online, frozen at 0.67.8, at [v0.docs.templatical.com](https://v0.docs.templatical.com/) for code that hasn't moved yet.
+
 Every entry here comes from a `Breaking changes:` note in the 1.0.0 [changelog](/changelog). From 1.0, only a major release breaks the public API; see the [versioning policy](/guide/versioning) for what that covers.
 
 ## Upgrading with the Agent Skill

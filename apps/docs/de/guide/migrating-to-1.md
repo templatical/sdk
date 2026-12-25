@@ -7,6 +7,8 @@ description: Für den Wechsel von 0.x auf 1.0 installieren Sie jedes @templatica
 
 Für den Wechsel von 0.x auf 1.0 installieren Sie jedes `@templatical/*`-Paket in derselben 1.x-Version, übernehmen die Umbenennungen alt → neu auf dieser Seite für jede Oberfläche, die Ihr Code berührt, und führen das Update in der unten beschriebenen [Reihenfolge](#upgrade-order) aus, denn das erste Speichern durch 1.0-Code schreibt ein gespeichertes Template in einer Form, die ein 0.x-Stack falsch liest.
 
+Die Dokumentation für 0.x bleibt, eingefroren auf 0.67.8, unter [v0.docs.templatical.com](https://v0.docs.templatical.com/de/) erreichbar, für Code, der noch nicht umgestellt ist.
+
 Jeder Eintrag stammt aus einer `Breaking changes:`-Notiz im [Changelog](/de/changelog) von 1.0.0. Ab 1.0 bricht nur ein Major-Release die öffentliche API; was darunter fällt, beschreibt die [Versionierungsrichtlinie](/de/guide/versioning).
 
 ## Update mit dem Agent Skill {#upgrading-with-the-agent-skill}
