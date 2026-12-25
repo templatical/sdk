@@ -7,9 +7,10 @@ import {
   type SectionBlock,
   type TitleBlock,
 } from "@templatical/types";
+import type { PaletteEntry } from "./resolvePaletteBlocks";
 
 /** The Hero palette entry's id: a shortcut to a hero-mode section, not a block type. */
-export const HERO_PALETTE_TYPE = "hero" as const;
+export const HERO_PALETTE_TYPE = "hero" as const satisfies PaletteEntry;
 
 /** The fill the starter hero shows until it has an image, and with images off. */
 const HERO_FALLBACK_COLOR = "#1f2937";
