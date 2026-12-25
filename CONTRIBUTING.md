@@ -150,7 +150,7 @@ Read the report diff before you commit it. Classify each change by its effect on
 
 ## Breaking changes
 
-From 1.0, a breaking change to a public API, type, stored data or the operations wire format, including a changed default or documented behaviour that existing callers rely on, needs a `major` changeset. The [Versioning](https://docs.templatical.com/guide/versioning) page lists what the public API covers. Open an issue or a discussion before you start one, so the change can be planned into a major release. Breaking changes collect on a `v2` branch, opened when the first one is approved: open those PRs with `--base v2`.
+From 1.0, a breaking change to a public API, type, stored data or the operations wire format, including a changed default or documented behaviour that existing callers rely on, needs a `major` changeset. The [Versioning](https://docs.templatical.com/guide/versioning) page lists what the public API covers. Open an issue or a discussion before you start one, so the change can be planned into a major release. Breaking changes collect on a `v2` branch, opened when the first one is approved. Opening it adds `v2` to the branch filters in `.github/workflows/ci.yml` and to `base_branches` in `.coderabbit.yaml`, as `v1` has, so PRs into it get CI and review; from then on, open breaking PRs with `--base v2`.
 
 ## Pull request checklist
 
