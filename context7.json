@@ -10,7 +10,8 @@
     "apps/docs/public",
     "apps/docs/tests",
     "apps/docs/scripts",
-    "apps/docs/.vitepress"
+    "apps/docs/.vitepress",
+    "apps/docs/changelog"
   ],
   "excludeFiles": ["changelog.md"],
   "rules": [
