@@ -3,6 +3,7 @@ import mediumZoom from 'medium-zoom';
 import { h, onMounted, watch, nextTick } from 'vue';
 import { useRoute } from 'vitepress';
 import HeroPreview from './HeroPreview.vue';
+import V0Banner from './V0Banner.vue';
 import './custom.css';
 
 export default {
@@ -10,6 +11,7 @@ export default {
   Layout: () =>
     h(DefaultTheme.Layout, null, {
       'home-hero-image': () => h(HeroPreview),
+      'layout-top': () => h(V0Banner),
     }),
   setup() {
     const route = useRoute();

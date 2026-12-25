@@ -6,7 +6,7 @@
 
 # @templatical/ai-kit
 
-Source: https://docs.templatical.com/api/ai-kit
+Source: https://v0.docs.templatical.com/api/ai-kit
 
 ::: code-group
 
@@ -908,7 +908,7 @@ A message's `batches` are `{ batchId, revision, operationCount }`; a batch the e
 
 # Editor API
 
-Source: https://docs.templatical.com/api/editor
+Source: https://v0.docs.templatical.com/api/editor
 
 The main entry point is the `init()` function from `@templatical/editor`.
 
@@ -1469,7 +1469,7 @@ await dataFetch.fetch(); // Trigger the fetch
 
 # Events
 
-Source: https://docs.templatical.com/api/events
+Source: https://v0.docs.templatical.com/api/events
 
 The editor communicates with your application through callback functions passed in the configuration.
 
@@ -1719,7 +1719,7 @@ The editor already warns on tab close when a `templates` provider is configured 
 
 # Operations
 
-Source: https://docs.templatical.com/api/operations
+Source: https://v0.docs.templatical.com/api/operations
 
 An operation is one change to a template: add, move, delete or update a block, update the settings, or replace the whole content. The same six operations travel everywhere a template changes outside a single editor:
 
@@ -1934,7 +1934,7 @@ npx -y @templatical/template-tools edit emails/welcome.json \
 
 # Renderer
 
-Source: https://docs.templatical.com/api/renderer-typescript
+Source: https://v0.docs.templatical.com/api/renderer-typescript
 
 `@templatical/renderer` converts Templatical template JSON to MJML. Works in both browser and Node.js environments.
 
@@ -2207,7 +2207,7 @@ See [How Rendering Works](/getting-started/how-rendering-works) for more on the 
 
 # Template Tools
 
-Source: https://docs.templatical.com/api/template-tools
+Source: https://v0.docs.templatical.com/api/template-tools
 
 `@templatical/template-tools` is the CLI and library behind every mechanical operation on a Templatical template: validate its JSON, render it to MJML or HTML, apply a scoped edit, import it from another editor's export format, exchange its language strings, or preview it live in the real Templatical editor. It also checks, renders and previews [custom block](/guide/custom-blocks) definitions. MIT-licensed, published on npm, and runs via `npx` with nothing installed into your project and no Templatical account.
 
@@ -2510,7 +2510,7 @@ It never imports `@templatical/core`, the editor or the media library. `edit` ru
 
 # Types Reference
 
-Source: https://docs.templatical.com/api/types
+Source: https://v0.docs.templatical.com/api/types
 
 `@templatical/types` provides all shared TypeScript types, block factory functions, and utilities.
 
@@ -3642,7 +3642,7 @@ unsubscribe(); // Remove listener
 
 # AI
 
-Source: https://docs.templatical.com/backend/ai
+Source: https://v0.docs.templatical.com/backend/ai
 
 Give the editor an AI provider and your users get an AI assistant that edits the template they're working on: a chat with Undo, **Rewrite with AI** in the paragraph toolbar, reviewed alt-text drafts in Issues, static localized chat starters, and a template built from a screenshot or a PDF. Your backend talks to the model, with your keys, your data-processing terms and your guardrails.
 
@@ -4096,7 +4096,7 @@ For attachments, choose **Import from screenshot or PDF** on the empty canvas, p
 
 # Collaboration
 
-Source: https://docs.templatical.com/backend/collaboration
+Source: https://v0.docs.templatical.com/backend/collaboration
 
 Give the editor a collaboration provider and several people can edit one template at once. Every edit reaches your backend as a batch of [operations](/api/operations), your backend puts the batches in one order, and every editor applies them in that order. Selecting a block locks it, so two people never type into the same block, and everyone sees who else has the template open.
 
@@ -4581,7 +4581,7 @@ The **Collaboration** setup runs this contract between browser tabs, over a back
 
 # Comments
 
-Source: https://docs.templatical.com/backend/comments
+Source: https://v0.docs.templatical.com/backend/comments
 
 Give the editor a place to read and write comments from and it grows a review panel: threads with replies, per-block anchors, resolve and reopen, and a count badge on every commented block in the canvas.
 
@@ -4858,7 +4858,7 @@ The **Comments** setup adds a `comments` provider and a `user`, so blocks carry 
 
 # Connect your backend
 
-Source: https://docs.templatical.com/backend/
+Source: https://v0.docs.templatical.com/backend/
 
 The editor edits a template. Where that template is stored, what its past looks like, who commented on it, where a test send goes, how it becomes sending-ready HTML — all of that lives in your stack, and the editor reaches it through a plain object you pass to `init()`.
 
@@ -4947,7 +4947,7 @@ An AI agent can edit the same templates from outside the editor through an MCP s
 
 # MCP server for agents
 
-Source: https://docs.templatical.com/backend/mcp
+Source: https://v0.docs.templatical.com/backend/mcp
 
 To let an AI agent (Claude, Cursor, Codex or any other MCP client) edit your users' email templates, add an MCP server to your backend that exposes your template store as tools. The agent changes a template with a batch of [operations](/api/operations), and your server applies the batch with `applyOperations` from `@templatical/types`, the same engine the editor runs, so the agent can't save a template the editor can't open. The SDK ships no MCP server of its own: your backend owns the templates, the users and the auth, so the server belongs there.
 
@@ -5318,7 +5318,7 @@ Run the example, then call `list_templates` from your MCP client: it answers wit
 
 # Media
 
-Source: https://docs.templatical.com/backend/media
+Source: https://v0.docs.templatical.com/backend/media
 
 The editor owns the picker: Browse on image fields, video thumbnails and custom-block image fields, drag-and-drop upload, crop, folders, search. **You own storage.**
 
@@ -5694,7 +5694,7 @@ The **Media on request** setup passes `onRequestMedia` instead: Browse opens a p
 
 # Rendering & Export
 
-Source: https://docs.templatical.com/backend/render
+Source: https://v0.docs.templatical.com/backend/render
 
 Two methods on every editor instance:
 
@@ -5990,7 +5990,7 @@ The editor’s Issues panel shows an **Email size** section with a **Check size*
 
 # Saved Blocks
 
-Source: https://docs.templatical.com/backend/saved-blocks
+Source: https://v0.docs.templatical.com/backend/saved-blocks
 
 Saved blocks let your users capture a group of blocks — a header, a footer, a product grid, a CTA — and re-insert it into any other template.
 
@@ -6302,7 +6302,7 @@ The **Saved blocks** setup keeps a library in this browser's storage: save a gro
 
 # Saving & Loading Templates
 
-Source: https://docs.templatical.com/backend/templates
+Source: https://v0.docs.templatical.com/backend/templates
 
 Give the editor somewhere to save to and it grows the chrome that goes with it: an inline-editable template name, a save button, a save-status indicator, `Cmd`/`Ctrl`+`S`, optional autosave, and a warning before the tab closes with unsaved work.
 
@@ -6590,7 +6590,7 @@ The **Templates** setup wires a `templates` provider: save, load, rename, and op
 
 # Test Emails
 
-Source: https://docs.templatical.com/backend/test-email
+Source: https://v0.docs.templatical.com/backend/test-email
 
 Let a user send themselves the template they're editing, so they can see it land in a real inbox before it goes anywhere near a campaign.
 
@@ -6760,7 +6760,7 @@ The **Test email** setup adds the header's Test button, with a recipient picker 
 
 # Translation
 
-Source: https://docs.templatical.com/backend/translation
+Source: https://v0.docs.templatical.com/backend/translation
 
 Connect `init({ translation })` to a `TranslationProvider` to translate eligible fields from the template's default language into an enabled language version.
 
@@ -6994,7 +6994,7 @@ After translating, save the template and run `npx -y @templatical/template-tools
 
 # Version History
 
-Source: https://docs.templatical.com/backend/version-history
+Source: https://v0.docs.templatical.com/backend/version-history
 
 Give the editor a place to read versions from and it grows a history control in the header: step back through past states, preview one on the canvas, and restore it.
 
@@ -7198,7 +7198,7 @@ The **Version history** setup adds a `versionHistory` provider next to `template
 
 # Next.js
 
-Source: https://docs.templatical.com/frameworks/nextjs
+Source: https://v0.docs.templatical.com/frameworks/nextjs
 
 [`examples/nextjs`](https://github.com/templatical/sdk/tree/main/examples/nextjs) is a Next.js 16 App Router app that embeds the editor and backs it with its own API routes. It stores templates and saved blocks as JSON files under `./data`, renders HTML export and test emails on the server with `@templatical/renderer` and `mjml`, and writes each test email to `./data/outbox` instead of sending it. CI builds the app and runs it in a browser against every change to the SDK.
 
@@ -7580,7 +7580,7 @@ export async function renderTemplate(content: TemplateContent): Promise<{ mjml: 
 
 # Nuxt
 
-Source: https://docs.templatical.com/frameworks/nuxt
+Source: https://v0.docs.templatical.com/frameworks/nuxt
 
 [`examples/nuxt`](https://github.com/templatical/sdk/tree/main/examples/nuxt) is a Nuxt 4 app that embeds the editor and backs it with its own server routes. It stores templates and saved blocks as JSON files under `./data`, renders HTML export and test emails on the server with `@templatical/renderer` and `mjml`, and writes each test email to `./data/outbox` instead of sending it. CI builds the app and runs it in a browser against every change to the SDK.
 
@@ -7989,7 +7989,7 @@ export async function renderTemplate(content: TemplateContent): Promise<{ mjml: 
 
 # React Router
 
-Source: https://docs.templatical.com/frameworks/react-router
+Source: https://v0.docs.templatical.com/frameworks/react-router
 
 [`examples/react-router`](https://github.com/templatical/sdk/tree/main/examples/react-router) is a React Router 8 app in framework mode, the successor to Remix and the base of Shopify's app template. It embeds the editor and backs it with resource routes: route modules with a `loader` or an `action` and no component. It stores templates and saved blocks as JSON files under `./data`, renders HTML export and test emails on the server with `@templatical/renderer` and `mjml`, and writes each test email to `./data/outbox` instead of sending it. CI builds the app and runs it in a browser against every change to the SDK.
 
@@ -8399,7 +8399,7 @@ export async function renderTemplate(content: TemplateContent): Promise<{ mjml: 
 
 # React (Vite)
 
-Source: https://docs.templatical.com/frameworks/react
+Source: https://v0.docs.templatical.com/frameworks/react
 
 [`examples/react-vite`](https://github.com/templatical/sdk/tree/main/examples/react-vite) is a Vite and React 19 single-page app with the editor and no backend. It keeps the template in `localStorage`, stores saved blocks with the editor's `createLocalStorageSavedBlocksProvider()`, and renders MJML in the browser with `@templatical/renderer`. Use it as the starting point for a React front end whose backend is not JavaScript. CI builds the app and runs it in a browser against every change to the SDK.
 
@@ -8552,7 +8552,7 @@ This example passes `savedBlocks`, from `createLocalStorageSavedBlocksProvider()
 
 # SvelteKit
 
-Source: https://docs.templatical.com/frameworks/sveltekit
+Source: https://v0.docs.templatical.com/frameworks/sveltekit
 
 [`examples/sveltekit`](https://github.com/templatical/sdk/tree/main/examples/sveltekit) is a SvelteKit 3 app (Svelte 5, adapter-node) that embeds the editor and backs it with its own `+server.ts` routes. SvelteKit 3 reads its configuration from `vite.config.ts`, and the example imports from `src/lib` through the `#lib/*` subpath import that `package.json` declares. It stores templates and saved blocks as JSON files under `./data`, renders HTML export and test emails on the server with `@templatical/renderer` and `mjml`, and writes each test email to `./data/outbox` instead of sending it. CI builds the app and runs it in a browser against every change to the SDK.
 
@@ -8948,7 +8948,7 @@ export async function renderTemplate(content: TemplateContent): Promise<{ mjml: 
 
 # Author features
 
-Source: https://docs.templatical.com/getting-started/author-features
+Source: https://v0.docs.templatical.com/getting-started/author-features
 
 What authors see. Provider features are off until you pass their key. `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. The editor with only `container` still edits; it does not persist, comment, or send.
 
@@ -8985,7 +8985,7 @@ See [Installation](/getting-started/installation#optional-peers) for package det
 
 # Embedding the editor
 
-Source: https://docs.templatical.com/getting-started/embedding
+Source: https://v0.docs.templatical.com/getting-started/embedding
 
 The editor is a component you mount into an element of your own page. Almost everything that goes wrong at that seam is a CSS interaction between your page and the editor's overlays, and a small set of properties causes all of it.
 
@@ -9083,7 +9083,7 @@ Resetting the container is not necessary, and an aggressive reset is harmful: `a
 
 # Hosted builders
 
-Source: https://docs.templatical.com/getting-started/hosted-builders
+Source: https://v0.docs.templatical.com/getting-started/hosted-builders
 
 Templatical is an SDK you mount in your product. Storage, send, and accounts stay yours. Unlayer, Beefree, Stripo, Topol, Chamaileon, and Easy Email Pro are hosted products: their dashboard, their storage, their terms.
 
@@ -9120,7 +9120,7 @@ MJML and HTML are the catch-alls when the native format is not in that list. The
 
 # How Rendering Works
 
-Source: https://docs.templatical.com/getting-started/how-rendering-works
+Source: https://v0.docs.templatical.com/getting-started/how-rendering-works
 
 Templatical separates template editing from template rendering. The editor produces JSON; the renderer turns that JSON into MJML. You then compile the MJML to HTML using any MJML library and send it via your email service.
 
@@ -9243,7 +9243,7 @@ MJML depends on the JSON *and* on your renderer — your fonts config, any `bloc
 
 # Installation
 
-Source: https://docs.templatical.com/getting-started/installation
+Source: https://v0.docs.templatical.com/getting-started/installation
 
 ::: tip Active development
 Templatical is under active development and ships frequently. The public API is stabilizing — we follow [SemVer](https://semver.org), use [changesets](https://github.com/changesets/changesets) for every release, and document breaking changes in the [changelog](https://github.com/templatical/sdk/releases). Pin a version in production and watch [GitHub releases](https://github.com/templatical/sdk/releases) to stay current.
@@ -9688,7 +9688,7 @@ The example above is unversioned on purpose: unpkg resolves a URL with no versio
 
 # Starting points
 
-Source: https://docs.templatical.com/getting-started/paths
+Source: https://v0.docs.templatical.com/getting-started/paths
 
 Templatical is open source: every package is MIT-licensed. [License](/license-faq).
 
@@ -9732,7 +9732,7 @@ Unlayer, Beefree, Stripo, and the others are products with their own accounts. I
 
 # Quick Start
 
-Source: https://docs.templatical.com/getting-started/quick-start
+Source: https://v0.docs.templatical.com/getting-started/quick-start
 
 ## 1. Install packages
 
@@ -9871,7 +9871,7 @@ Pass `shadowDom: false` to opt out if you need an unusual container, target edit
 
 # Troubleshooting
 
-Source: https://docs.templatical.com/getting-started/troubleshooting
+Source: https://v0.docs.templatical.com/getting-started/troubleshooting
 
 Match the symptom to the row before changing anything. Several of these look like a broken build and throw nothing. Container and stacking detail: [Embedding](/getting-started/embedding).
 
@@ -9893,7 +9893,7 @@ The Agent Skill's `diagnose` mode walks the same table against an existing `init
 
 # Editor accessibility
 
-Source: https://docs.templatical.com/guide/accessibility
+Source: https://v0.docs.templatical.com/guide/accessibility
 
 This page is the **editor UI** — rails, canvas chrome, dialogs, shortcuts. The email a recipient gets is a different surface: [`@templatical/quality`](/quality/) lints that JSON. Do not treat this page as a VPAT or a WCAG score for sent mail.
 
@@ -9997,7 +9997,7 @@ These are the same constraints as [Embedding](/getting-started/embedding). They 
 
 # AI Agent Skill
 
-Source: https://docs.templatical.com/guide/agent-skill
+Source: https://v0.docs.templatical.com/guide/agent-skill
 
 Templatical ships one [Agent Skill](https://agentskills.io) — **free, open-source, and running entirely in your own AI coding agent:** `templatical`. Ask it for an email and it writes, edits, imports, validates or previews a template; ask it about the SDK and it installs, mounts, scaffolds, troubleshoots or upgrades an `@templatical/editor` integration. One skill, and it decides for itself which job a request needs.
 
@@ -10149,7 +10149,7 @@ The contract is `reference/schema.json` in the skill, also printed by `npx @temp
 
 # Block Types
 
-Source: https://docs.templatical.com/guide/blocks
+Source: https://v0.docs.templatical.com/guide/blocks
 
 Blocks are the building units of every Templatical template. Each block represents a distinct piece of content -- a paragraph, an image, a button. Blocks can be placed directly in the template or inside sections for multi-column layouts. The editor renders them top-to-bottom in the order they appear.
 
@@ -10487,7 +10487,7 @@ A user-defined block type powered by field definitions and a Liquid template. Se
 
 # Bring your own AI backend
 
-Source: https://docs.templatical.com/guide/bring-your-own-ai
+Source: https://v0.docs.templatical.com/guide/bring-your-own-ai
 
 The editor's [AI](/backend/ai) talks to your backend through `createHttpAiProvider`. This page builds that backend with `@templatical/ai-kit/server` on any Fetch-API runtime (Next.js route handlers, Hono, Cloudflare Workers, Deno, Bun; Express through an adapter) and one model adapter.
 
@@ -10894,7 +10894,7 @@ A backend in PHP, Python, Go or Ruby follows [the wire](/api/ai-kit#the-wire) an
 
 # Countdown
 
-Source: https://docs.templatical.com/guide/countdown
+Source: https://v0.docs.templatical.com/guide/countdown
 
 Configure `init({ countdown: { imageUrl } })` to show a countdown image in the editor and export it as MJML.
 
@@ -11483,7 +11483,7 @@ The [Countdown setup](https://play.templatical.com/scenes/countdown) uses the fi
 
 # Custom Blocks
 
-Source: https://docs.templatical.com/guide/custom-blocks
+Source: https://v0.docs.templatical.com/guide/custom-blocks
 
 Custom blocks let you extend Templatical with your own block types. Define a set of fields, write a Liquid template for rendering, and optionally connect a data source. Users interact with custom blocks through the same drag-and-drop interface as built-in blocks.
 
@@ -12195,7 +12195,7 @@ Custom block templates and stylesheets pass through the renderer. Check their HT
 
 # Block & Template Defaults
 
-Source: https://docs.templatical.com/guide/defaults
+Source: https://v0.docs.templatical.com/guide/defaults
 
 Block properties (colors, font sizes, padding, placeholder text, etc.) are hardcoded in factory functions. `blockDefaults` and `templateDefaults` let you override these so every new block and template matches your brand out of the box.
 
@@ -12453,7 +12453,7 @@ const content = createDefaultTemplateContent('Helvetica, sans-serif', {
 
 # Display Conditions
 
-Source: https://docs.templatical.com/guide/display-conditions
+Source: https://v0.docs.templatical.com/guide/display-conditions
 
 Display conditions allow users to change block visibility based on conditions. When a condition is applied to a block, the renderer wraps its output in the conditional syntax you define (e.g., Liquid `{% if %}` / `{% endif %}`). The conditions pass through unchanged — your sending platform or templating engine should render them before sending.
 
@@ -12692,7 +12692,7 @@ if (data.tier !== 'vip') {
 
 # Examples
 
-Source: https://docs.templatical.com/guide/examples
+Source: https://v0.docs.templatical.com/guide/examples
 
 Campaign emails with a brand kit and a composed `init()`. Feature scenes on the rest of this site isolate one key; these pages are the emails.
 
@@ -12750,7 +12750,7 @@ Same Northstage event, `ar` locale.
 
 # Custom Fonts
 
-Source: https://docs.templatical.com/guide/fonts
+Source: https://v0.docs.templatical.com/guide/fonts
 
 Configure font choices with `fonts`; a font selected for a block or for text in the paragraph toolbar uses the same fallback stack on the canvas and in the exported email. Custom fonts also produce an `<mj-font>` declaration in the rendered MJML output. The toolbar stores the selected family in the template, so changing its configured fallback affects later renders.
 
@@ -12839,7 +12839,7 @@ If you exclude the family that new templates start on — Arial by default, or w
 
 # Internationalization
 
-Source: https://docs.templatical.com/guide/i18n
+Source: https://v0.docs.templatical.com/guide/i18n
 
 The editor UI supports locale switching. Every label, tooltip, placeholder and message is driven by a translation key — no hardcoded strings.
 
@@ -13043,7 +13043,7 @@ Submit a pull request with your translation file. Contributions for any language
 
 # Images
 
-Source: https://docs.templatical.com/guide/images
+Source: https://v0.docs.templatical.com/guide/images
 
 When a user adds an image block, the editor shows a text field where they can paste an image URL. The image block toolbar exposes fields for `src`, `alt`, `width`, `align`, and an optional `linkUrl`.
 
@@ -13242,7 +13242,7 @@ When the `src` field contains a merge tag (e.g., <code v-pre>{{product.image}}</
 
 # Layout
 
-Source: https://docs.templatical.com/guide/layout
+Source: https://v0.docs.templatical.com/guide/layout
 
 Pass a JSON document with exactly one `slot`. Preview and export wrap the author's email in that shell. Save does not: `getContent()` is the authored template only.
 
@@ -13520,7 +13520,7 @@ The **Layout** setup wraps the email in a card shell, which shows in preview and
 
 # Localized templates
 
-Source: https://docs.templatical.com/guide/localized-templates
+Source: https://v0.docs.templatical.com/guide/localized-templates
 
 Language versions keep every translation of one email in one template: a shared block tree, plus `l10n` layers with each language's text, property overrides and hidden blocks, for the languages in `settings.locales`. Authors add and edit versions in the editor and fill them with Translate through your `TranslationProvider`; `resolveLocale` and `--locale` project, check and render one version.
 
@@ -13938,7 +13938,7 @@ The [Languages setup](https://play.templatical.com/scenes/languages) opens one t
 
 # Logic Tags
 
-Source: https://docs.templatical.com/guide/logic-tags
+Source: https://v0.docs.templatical.com/guide/logic-tags
 
 Logic tags are the control-flow tokens of your template syntax — conditionals and loops like <code v-pre>{% if vip %}</code> … <code v-pre>{% endif %}</code> or <code v-pre>{% for item in items %}</code> … <code v-pre>{% endfor %}</code>. They are a **separate concern from [merge tags](/guide/merge-tags)**: merge tags are data placeholders you pick from a list, logic tags are structure your sending platform evaluates at send time.
 
@@ -14077,7 +14077,7 @@ The **Logic tags** setup passes `logicTags`, so a dedicated picker inserts contr
 
 # Merge Tags
 
-Source: https://docs.templatical.com/guide/merge-tags
+Source: https://v0.docs.templatical.com/guide/merge-tags
 
 Merge tags are tokens for dynamic content -- things like a recipient's name, a product price, or an unsubscribe URL. They appear as highlighted tokens in the editor and pass through unchanged in the rendered MJML. Your email sending platform replaces them with real values at send time.
 
@@ -14592,7 +14592,7 @@ Owning the field means it renders in your framework, styled to your design syste
 
 # Migration from Beefree
 
-Source: https://docs.templatical.com/guide/migration-from-beefree
+Source: https://v0.docs.templatical.com/guide/migration-from-beefree
 
 The `@templatical/import-beefree` package converts Beefree (BEE) JSON templates into Templatical's `TemplateContent` format.
 
@@ -14939,7 +14939,7 @@ After conversion, review the output in the editor to check for:
 
 # Migrating from Chamaileon
 
-Source: https://docs.templatical.com/guide/migration-from-chamaileon
+Source: https://v0.docs.templatical.com/guide/migration-from-chamaileon
 
 This guide is for teams who've built email templates in [Chamaileon](https://chamaileon.io) — in the hosted editor, or through a product that embeds the SDK — and want to move to Templatical's visual editor. **`@templatical/import-chamaileon`** converts a Chamaileon persist document into Templatical's `TemplateContent` format. Install it, run it, and use the sections below to finish off anything it can't map on its own.
 
@@ -15167,7 +15167,7 @@ A freshly imported template commonly fails `@templatical/quality`'s accessibilit
 
 # Migrating from Easy Email Pro
 
-Source: https://docs.templatical.com/guide/migration-from-easy-email-pro
+Source: https://v0.docs.templatical.com/guide/migration-from-easy-email-pro
 
 This guide is for teams who've built email templates in [Easy Email Pro](https://www.easyemail.pro) — in the hosted editor, or through a product that embeds it — and want to move to Templatical's visual editor. **`@templatical/import-easy-email-pro`** converts an Easy Email Pro persist page into Templatical's `TemplateContent` format. Install it, run it, and use the sections below to finish off anything it can't map on its own.
 
@@ -15410,7 +15410,7 @@ A freshly imported template commonly fails `@templatical/quality`'s accessibilit
 
 # Migration from HTML
 
-Source: https://docs.templatical.com/guide/migration-from-html
+Source: https://v0.docs.templatical.com/guide/migration-from-html
 
 The `@templatical/import-html` package converts HTML email templates into Templatical's `TemplateContent` format. It's designed for the table-based HTML that real marketing emails actually ship — output of MJML, Mailchimp/SendGrid/Campaign Monitor exports, hand-coded campaigns.
 
@@ -15757,7 +15757,7 @@ HTML fallback blocks remain pass-through content. Check their client support wit
 
 # Migrating from MJML
 
-Source: https://docs.templatical.com/guide/migration-from-mjml
+Source: https://v0.docs.templatical.com/guide/migration-from-mjml
 
 This guide is for teams who've been authoring email templates in raw [MJML](https://mjml.io) (with editors like VS Code, an internal CLI, or a hand-rolled build pipeline) and want to move to Templatical's visual editor. **`@templatical/import-mjml`** converts an MJML document into Templatical's `TemplateContent` format directly — install it, run it, and use the sections below to finish off anything it can't map on its own.
 
@@ -16013,7 +16013,7 @@ MJML produced by Templatical's own renderer round-trips through the importer wit
 
 # Migrating from Stripo
 
-Source: https://docs.templatical.com/guide/migration-from-stripo
+Source: https://v0.docs.templatical.com/guide/migration-from-stripo
 
 This guide is for teams who've built email templates in [Stripo](https://stripo.email) — in the hosted editor, or through a product that embeds the Stripo Plugin — and want to move to Templatical's visual editor. **`@templatical/import-stripo`** converts Stripo HTML into Templatical's `TemplateContent` format. Install it, run it, and use the sections below to finish off anything it can't map on its own.
 
@@ -16212,7 +16212,7 @@ An image behind several sections, such as a body image or a stripe image across 
 
 # Migrating from Topol
 
-Source: https://docs.templatical.com/guide/migration-from-topol
+Source: https://v0.docs.templatical.com/guide/migration-from-topol
 
 This guide is for teams who've built email templates in [Topol.io](https://topol.io)'s drag-and-drop editor — directly, or through a product that embeds it — and want to move to Templatical's visual editor. **`@templatical/import-topol`** converts a Topol design into Templatical's `TemplateContent` format directly — install it, run it, and use the sections below to finish off anything it can't map on its own.
 
@@ -16423,7 +16423,7 @@ A freshly imported template commonly fails `@templatical/quality`'s accessibilit
 
 # Migration from Unlayer
 
-Source: https://docs.templatical.com/guide/migration-from-unlayer
+Source: https://v0.docs.templatical.com/guide/migration-from-unlayer
 
 The `@templatical/import-unlayer` package converts Unlayer design JSON (the output of `editor.saveDesign(...)` from `react-email-editor` or the Unlayer hosted editor) into Templatical's `TemplateContent` format.
 
@@ -16693,7 +16693,7 @@ After conversion, review the output in the editor to check for:
 
 # Preview Rendering
 
-Source: https://docs.templatical.com/guide/preview-rendering
+Source: https://v0.docs.templatical.com/guide/preview-rendering
 
 A template is full of things that aren't content: <code v-pre>{{first_name}}</code>, <code v-pre>{% if plan_name == 'pro' %}</code>. The editor has to show *something* for them, and what it shows depends on how much you've told it.
 
@@ -16929,7 +16929,7 @@ Prices, stock levels, a personalised product grid. Anything the template referen
 
 # Programmatic Templates
 
-Source: https://docs.templatical.com/guide/programmatic-templates
+Source: https://v0.docs.templatical.com/guide/programmatic-templates
 
 Most users will design templates visually in the drag-and-drop editor. But sometimes you need to create templates in code -- seeding default content, building templates from API data, or generating emails programmatically on the server.
 
@@ -17232,7 +17232,7 @@ editor.setContent(newContent);
 
 # Sections and Columns
 
-Source: https://docs.templatical.com/guide/sections-and-columns
+Source: https://v0.docs.templatical.com/guide/sections-and-columns
 
 The `SectionBlock` is the layout primitive in Templatical. Every multi-column layout is built by creating a section and placing blocks inside its columns.
 
@@ -17439,7 +17439,7 @@ The wrapper's padding is what makes the band show around the section. In the edi
 
 # Shadow DOM
 
-Source: https://docs.templatical.com/guide/shadow-dom
+Source: https://v0.docs.templatical.com/guide/shadow-dom
 
 Templatical mounts inside a [Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_shadow_DOM) by default. The shadow boundary isolates the editor's chrome, canvas, and rich-text content from your host page's CSS — even global resets like `* { color: red !important }` cannot cascade past it.
 
@@ -17647,7 +17647,7 @@ Same answer — anything in `document.head` (or `document.body` `<style>` tags) 
 
 # Styling
 
-Source: https://docs.templatical.com/guide/styling
+Source: https://v0.docs.templatical.com/guide/styling
 
 Every block in Templatical carries a `styles` property for layout and appearance, plus `visibility` and `mobile` for per-viewport control.
 
@@ -17826,7 +17826,7 @@ Links follow the same cascade: set a document `linkColor` to apply one color to 
 
 # Theming
 
-Source: https://docs.templatical.com/guide/theming
+Source: https://v0.docs.templatical.com/guide/theming
 
 Templatical ships with a polished default theme. Two ways to override any color, radius, shadow, or font:
 
@@ -18129,7 +18129,7 @@ See the [Shadow DOM guide](./shadow-dom) for the mechanics of how variables cros
 
 # Templatical
 
-Source: https://docs.templatical.com/
+Source: https://v0.docs.templatical.com/
 
 
 
@@ -18137,7 +18137,7 @@ Source: https://docs.templatical.com/
 
 # License
 
-Source: https://docs.templatical.com/license-faq
+Source: https://v0.docs.templatical.com/license-faq
 
 Templatical is open source: every package is MIT-licensed. The terms are [`LICENSE`](https://github.com/templatical/sdk/blob/main/LICENSE).
 
@@ -18180,7 +18180,7 @@ Comments, saved blocks, version history, test email, media, [AI](/backend/ai) an
 
 # Accessibility linter
 
-Source: https://docs.templatical.com/quality/accessibility/
+Source: https://v0.docs.templatical.com/quality/accessibility/
 
 `lintAccessibility(content, options?)` is the accessibility checker inside [`@templatical/quality`](../). It operates on the JSON `TemplateContent` block tree, runs in the browser or in Node.js, and ships with no Vue or DOM dependencies — so the same package validates templates inside the editor and as a CI gate on stored fixtures.
 
@@ -18234,7 +18234,7 @@ In the editor, the `useTemplateLint` composable lazy-imports `@templatical/quali
 
 # Accessibility rule catalog
 
-Source: https://docs.templatical.com/quality/accessibility/rule-catalog
+Source: https://v0.docs.templatical.com/quality/accessibility/rule-catalog
 
 The rules `lintAccessibility` ships, grouped by what they check. Each rule lives in `packages/quality/src/accessibility/rules/`; severity, message templates, and dictionaries are user-overridable per [Options](../options).
 
@@ -18294,7 +18294,7 @@ The rules `lintAccessibility` ships, grouped by what they check. Each rule lives
 
 # Compatibility linter
 
-Source: https://docs.templatical.com/quality/compatibility/
+Source: https://v0.docs.templatical.com/quality/compatibility/
 
 `lintCompatibility(content, options?)` flags client-breaking HTML and CSS in authored pass-through content. These rules flag HTML and CSS that the renderer passes through unchanged and that major email clients don't support, using data from caniemail.com. The renderer's own output is MJML's job and isn't checked.
 
@@ -18362,7 +18362,7 @@ With the optional `mjml` package installed, the built CLI exits `0` and reports 
 
 # Compatibility rule catalog
 
-Source: https://docs.templatical.com/quality/compatibility/rule-catalog
+Source: https://v0.docs.templatical.com/quality/compatibility/rule-catalog
 
 This catalog explains every `compat.*` rule, its trigger, exclusions, severity and evidence. Data-backed rules use the bundled caniemail snapshot dated 2026-09-16. A client verdict is its last-listed test, with the noted usage narrowed where specified.
 
@@ -18603,7 +18603,7 @@ This catalog explains every `compat.*` rule, its trigger, exclusions, severity a
 
 # Contributing locales
 
-Source: https://docs.templatical.com/quality/contributing-locales
+Source: https://v0.docs.templatical.com/quality/contributing-locales
 
 `@templatical/quality` ships locale-aware data sets keyed by language:
 
@@ -18795,7 +18795,7 @@ Update `tests/localization/messages.test.ts`: include the added locale in the ex
 
 # Deliverability linter
 
-Source: https://docs.templatical.com/quality/deliverability/
+Source: https://v0.docs.templatical.com/quality/deliverability/
 
 `lintDeliverability(content, options?)` checks template JSON for mismatched link text, URL shorteners, raw IP links, and image-led emails with little visible text.
 
@@ -18862,7 +18862,7 @@ For pass-through HTML and CSS support, see the [compatibility linter](../compati
 
 # Deliverability rule catalog
 
-Source: https://docs.templatical.com/quality/deliverability/rule-catalog
+Source: https://v0.docs.templatical.com/quality/deliverability/rule-catalog
 
 This catalog lists when `deliverability.link-text-domain-mismatch`, `deliverability.url-shortener`, `deliverability.ip-address-url`, and `deliverability.low-text` fire, what they skip, and why. They are advisory and have no auto-fixes. [Options](../options) can change a rule's severity or disable the category.
 
@@ -18910,7 +18910,7 @@ This catalog lists when `deliverability.link-text-domain-mismatch`, `deliverabil
 
 # Headless usage
 
-Source: https://docs.templatical.com/quality/headless-usage
+Source: https://v0.docs.templatical.com/quality/headless-usage
 
 `@templatical/quality` is JSON-only and has no DOM dependency, so the same linters run in any Node.js context: CI, build pipelines, server-side validation, batch jobs.
 
@@ -19044,7 +19044,7 @@ If you'd like your custom rule to participate in the orchestrator alongside the 
 
 # Quality
 
-Source: https://docs.templatical.com/quality/
+Source: https://v0.docs.templatical.com/quality/
 
 `@templatical/quality` is the umbrella package for Templatical's template-quality tooling — deterministic linters that catch authoring mistakes inside the editor and in headless / CI checks. MIT-licensed, ESM, no Vue, no DOM.
 
@@ -19204,7 +19204,7 @@ init({ container: "#editor", lint: { links: false } });
 
 # Links linter
 
-Source: https://docs.templatical.com/quality/links/
+Source: https://v0.docs.templatical.com/quality/links/
 
 `lintLinks(content, options?)` is the URL-hygiene checker inside [`@templatical/quality`](../). It walks every URL in the template — anchors inside rich text, `button.url`, `image.linkUrl`, `video.url`, `menu.items[].url`, `social.icons[].url` — and flags URL-shaped data that's broken, dangerous, or accidentally pointing at the wrong environment.
 
@@ -19338,7 +19338,7 @@ The `DEFAULT_NON_PRODUCTION_HOSTS` constant is exported if you need to reference
 
 # Link rule catalog
 
-Source: https://docs.templatical.com/quality/links/rule-catalog
+Source: https://v0.docs.templatical.com/quality/links/rule-catalog
 
 The 6 rules `lintLinks` ships. Each rule lives in `packages/quality/src/links/rules/`; severity is user-overridable per [Options](../options). All rules scan every URL source returned by `walkUrls` — anchors inside rich text plus `button.url`, `image.linkUrl`, `video.url`, `menu.items[].url`, `social.icons[].url`.
 
@@ -19381,7 +19381,7 @@ Each link rule is destructive (strip href / change protocol) and the right answe
 
 # Options
 
-Source: https://docs.templatical.com/quality/options
+Source: https://v0.docs.templatical.com/quality/options
 
 `lintTemplate`, `lintAccessibility`, `lintStructure`, `lintLinks`, `lintDeliverability`, `lintCompatibility`, and `lintLocalization` all accept the same `LintOptions` shape. Every field is optional.
 
@@ -19693,7 +19693,7 @@ Enabled by default. Set `compatibility: false` to disable client compatibility c
 
 # Severity & fixes
 
-Source: https://docs.templatical.com/quality/severity-and-fixes
+Source: https://v0.docs.templatical.com/quality/severity-and-fixes
 
 Every linter shares the same severity model and patch shape, so this page covers `lintTemplate`, `lintAccessibility`, `lintStructure`, `lintLinks`, `lintDeliverability`, `lintCompatibility`, and `lintLocalization` together.
 
@@ -19769,7 +19769,7 @@ Auto-fixes are added conservatively — only when the right answer is unambiguou
 
 # Structure linter
 
-Source: https://docs.templatical.com/quality/structure/
+Source: https://v0.docs.templatical.com/quality/structure/
 
 `lintStructure(content, options?)` is the data-integrity checker inside [`@templatical/quality`](../). It walks the `TemplateContent` block tree and flags shapes that indicate corruption — duplicate IDs, sections whose `columns` layout doesn't match their `children` array, nested sections (the renderer rejects them), empty sections / columns, heroes that render as regular sections, column widths the renderer ignores, background images Outlook on Windows can't layer, and custom social icons with no image.
 
@@ -19823,7 +19823,7 @@ In the editor, the `useTemplateLint` composable lazy-imports `@templatical/quali
 
 # Structure rule catalog
 
-Source: https://docs.templatical.com/quality/structure/rule-catalog
+Source: https://v0.docs.templatical.com/quality/structure/rule-catalog
 
 The rules `lintStructure` ships. Each rule lives in `packages/quality/src/structure/rules/`; severity is user-overridable per [Options](../options).
 
@@ -19872,7 +19872,7 @@ The rules `lintStructure` ships. Each rule lives in `packages/quality/src/struct
 
 # Showcase & use cases
 
-Source: https://docs.templatical.com/showcase
+Source: https://v0.docs.templatical.com/showcase
 
 Templatical is purpose-built to be the email-composition layer of a larger product. This page describes the patterns it fits best — and is the place where teams who ship Templatical in production can list themselves.
 

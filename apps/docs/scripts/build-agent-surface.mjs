@@ -23,7 +23,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const DOCS_DIR = join(HERE, "..");
 const REPO_ROOT = join(DOCS_DIR, "..", "..");
 
-export const SITE_URL = "https://docs.templatical.com";
+export const SITE_URL = "https://v0.docs.templatical.com";
 
 const PUBLIC_DIR = join(DOCS_DIR, "public");
 const INDEX_OUT = join(PUBLIC_DIR, "llms.txt");

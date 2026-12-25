@@ -12,6 +12,13 @@ const enNav: DefaultTheme.NavItem[] = [
   { text: "Examples", link: "/guide/examples" },
   { text: "Changelog", link: "/changelog" },
   { text: "Playground", link: "https://play.templatical.com" },
+  {
+    text: "0.x",
+    items: [
+      { text: "1.x (latest)", link: "https://docs.templatical.com/" },
+      { text: "0.x (this site)", link: "/" },
+    ],
+  },
 ];
 
 const enSidebar: DefaultTheme.SidebarMulti = {
@@ -223,6 +230,13 @@ const deNav: DefaultTheme.NavItem[] = [
   { text: "Beispiele", link: "/de/guide/examples" },
   { text: "Changelog", link: "/de/changelog" },
   { text: "Playground", link: "https://play.templatical.com" },
+  {
+    text: "0.x",
+    items: [
+      { text: "1.x (aktuell)", link: "https://docs.templatical.com/de/" },
+      { text: "0.x (diese Seite)", link: "/de/" },
+    ],
+  },
 ];
 
 const deSidebar: DefaultTheme.SidebarMulti = {
@@ -457,9 +471,8 @@ export default defineConfig({
   // VitePress scans the whole project root for *.md, which otherwise renders
   // the vitest fixtures under tests/fixtures/ as real, navigable pages.
   srcExclude: ["tests/**"],
-  sitemap: {
-    hostname: SITE_URL,
-  },
+  // The 0.x snapshot is frozen and kept out of search: no sitemap, a noindex
+  // meta on every page, and robots.txt disallows crawling.
   // Serve each page's source markdown beside its rendered page: append `.md`
   // to the page's URL, or `index.md` when that URL ends in `/`. Agents that
   // fetch rendered HTML read mangled examples of this product's own merge-tag
@@ -513,6 +526,7 @@ export default defineConfig({
     ];
   },
   head: [
+    ["meta", { name: "robots", content: "noindex" }],
     [
       "link",
       {
@@ -564,11 +578,6 @@ export default defineConfig({
       themeConfig: {
         nav: enNav,
         sidebar: enSidebar,
-        editLink: {
-          pattern:
-            "https://github.com/templatical/sdk/edit/main/apps/docs/:path",
-          text: "Edit this page on GitHub",
-        },
         footer: {
           message:
             'Released under the <a href="https://github.com/templatical/sdk/blob/main/LICENSE">MIT License</a>.',
@@ -585,11 +594,6 @@ export default defineConfig({
       themeConfig: {
         nav: deNav,
         sidebar: deSidebar,
-        editLink: {
-          pattern:
-            "https://github.com/templatical/sdk/edit/main/apps/docs/:path",
-          text: "Diese Seite auf GitHub bearbeiten",
-        },
         footer: {
           message:
             'Veröffentlicht unter der <a href="https://github.com/templatical/sdk/blob/main/LICENSE">MIT-Lizenz</a>.',
