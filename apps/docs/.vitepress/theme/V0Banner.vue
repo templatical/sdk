@@ -10,21 +10,26 @@ const base = computed(() =>
   de.value ? 'https://docs.templatical.com/de/' : 'https://docs.templatical.com/',
 );
 
-// VitePress fixes its navbar and sidebar below --vp-layout-top-height, so the
-// banner has to report its own height, which grows when the text wraps.
+// From 960px VitePress fixes its navbar and sidebar below
+// --vp-layout-top-height, so there the banner is fixed too and reports its
+// height. Below 960px the navbar scrolls with the page: the banner stays in the
+// flow and the variable stays 0, or VitePress would push the navbar down twice.
 const banner = ref<HTMLElement | null>(null);
 let observer: ResizeObserver | null = null;
+const wide = () => window.matchMedia('(min-width: 960px)').matches;
 const setHeight = () => {
-  const height = banner.value?.offsetHeight ?? 0;
+  const height = wide() ? (banner.value?.offsetHeight ?? 0) : 0;
   document.documentElement.style.setProperty('--vp-layout-top-height', `${height}px`);
 };
 onMounted(() => {
   setHeight();
   observer = new ResizeObserver(setHeight);
   if (banner.value) observer.observe(banner.value);
+  window.addEventListener('resize', setHeight);
 });
 onBeforeUnmount(() => {
   observer?.disconnect();
+  window.removeEventListener('resize', setHeight);
   document.documentElement.style.removeProperty('--vp-layout-top-height');
 });
 </script>
@@ -50,7 +55,12 @@ onBeforeUnmount(() => {
 /* The one-line height, so the first paint before the banner measures itself
    leaves room for it on desktop. */
 :root {
-  --vp-layout-top-height: 38px;
+  --vp-layout-top-height: 0px;
+}
+@media (min-width: 960px) {
+  :root {
+    --vp-layout-top-height: 38px;
+  }
 }
 </style>
 
@@ -63,6 +73,15 @@ onBeforeUnmount(() => {
   color: var(--vp-c-text-1);
   background: var(--vp-c-warning-soft);
   border-bottom: 1px solid var(--vp-c-divider);
+}
+@media (min-width: 960px) {
+  .v0-banner {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: var(--vp-z-index-layout-top, 40);
+  }
 }
 .v0-banner a {
   font-weight: 600;
