@@ -71,17 +71,31 @@ function declarationBlocks(report: string): Map<string, string> {
 /**
  * A declaration's text with what differs between two reports of one package
  * taken out: `export`, `declare`, comment lines, and api-extractor's `_N`
- * collision suffixes on identifiers. Two declarations of the same type in
+ * collision suffixes. Only names `renamed` lists lose their suffix: those are
+ * the report's own top-level declarations api-extractor renamed, so a member
+ * such as `version_2` keeps its name. Two declarations of the same type in
  * sibling entries normalise to the same text.
  */
-function normalizedDeclaration(block: string): string {
+function normalizedDeclaration(
+  block: string,
+  renamed: ReadonlySet<string>,
+): string {
   return block
     .split("\n")
     .filter((line) => !line.trim().startsWith("//"))
     .join("\n")
     .replace(/^export /, "")
     .replace(/^declare /, "")
-    .replace(/\b([A-Za-z$][A-Za-z0-9$]*)_\d+\b/g, "$1");
+    .replace(/\b[A-Za-z$][A-Za-z0-9$]*_\d+\b/g, (name) =>
+      renamed.has(name) ? publicName(name) : name,
+    );
+}
+
+/** The report's top-level declarations that carry an api-extractor `_N` suffix. */
+function renamedDeclarations(blocks: ReadonlyMap<string, string>): Set<string> {
+  return new Set(
+    [...blocks.keys()].filter((name) => publicName(name) !== name),
+  );
 }
 
 /**
@@ -91,19 +105,20 @@ function normalizedDeclaration(block: string): string {
  */
 function exportedDeclarations(report: string): Map<string, string> {
   const blocks = declarationBlocks(report);
+  const renamed = renamedDeclarations(blocks);
   const exported = new Map<string, string>();
   for (const line of report.split("\n")) {
     const declared = exportedDeclaration.exec(line);
     if (declared)
       exported.set(
         declared[1],
-        normalizedDeclaration(blocks.get(declared[1]) ?? ""),
+        normalizedDeclaration(blocks.get(declared[1]) ?? "", renamed),
       );
     const listed = exportList.exec(line);
     if (listed)
       exported.set(
         listed[2] ?? listed[1],
-        normalizedDeclaration(blocks.get(listed[1]) ?? ""),
+        normalizedDeclaration(blocks.get(listed[1]) ?? "", renamed),
       );
   }
   return exported;
@@ -128,6 +143,7 @@ function unexportedNames(
     if (match) listed.add(match[1]);
   }
   const blocks = declarationBlocks(report);
+  const renamed = renamedDeclarations(blocks);
   return report
     .split("\n")
     .map((line) => unexportedDeclaration.exec(line)?.[1])
@@ -136,7 +152,7 @@ function unexportedNames(
       const sibling = siblingExports.get(publicName(name));
       return (
         sibling === undefined ||
-        sibling !== normalizedDeclaration(blocks.get(name) ?? "")
+        sibling !== normalizedDeclaration(blocks.get(name) ?? "", renamed)
       );
     });
 }
@@ -220,6 +236,20 @@ describe("unexportedNames", () => {
     ].join("\n");
     expect(unexportedNames(report, exportedDeclarations(sibling))).toEqual([
       "StreamParams",
+    ]);
+  });
+
+  it("keeps a member's own numeric suffix when matching a sibling export", () => {
+    const report = ["interface Foo {", "    version_2: string;", "}"].join(
+      "\n",
+    );
+    const sibling = [
+      "export interface Foo {",
+      "    version: string;",
+      "}",
+    ].join("\n");
+    expect(unexportedNames(report, exportedDeclarations(sibling))).toEqual([
+      "Foo",
     ]);
   });
 
