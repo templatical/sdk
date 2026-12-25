@@ -37,10 +37,35 @@ describe("upgrade playbook", () => {
     }
   });
 
-  it("reads every entry, treating minor as the breaking channel before 1.0", () => {
-    expect(md).toMatch(/`minor` is the breaking channel/);
+  it("reads every entry, with minor breaking below 1.0 and only major from 1.0", () => {
+    expect(md).toMatch(/Below 1\.0, `minor` can break/);
+    expect(md).toMatch(/From 1\.0, only\s+`major` breaks/);
+    expect(md).toMatch(/A range that crosses 1\.0 applies each rule to its own side/);
     expect(md).toMatch(/Read every entry in range/);
     expect(md).toMatch(/never filters an entry out/);
+  });
+
+  it("reads the migration guide's Markdown twin first on a 0.x to 1.x upgrade", () => {
+    const guide = "https://docs.templatical.com/guide/migrating-to-1.md";
+    expect(md).toContain(guide);
+    // The guide comes before the changelog entries, which are the detail.
+    expect(md.indexOf(guide)).toBeLessThan(md.indexOf("## 3. Changelog entries in range"));
+    expect(md).toMatch(/Then read the `changelog\.json` entries in range as per-change detail/);
+  });
+
+  it("reads entries from changelog.json, never the docs changelog page", () => {
+    // From 1.0 the docs page shows only the current major; earlier releases
+    // move to archive pages, so a range that starts in 0.x would lose them.
+    expect(md).toMatch(/Entries always come from `changelog\.json`, which holds every release/);
+    expect(md).toMatch(/Never\s+read them from the docs changelog page/);
+    expect(md).not.toMatch(/https:\/\/docs\.templatical\.com\/changelog(?!\.json)/);
+    expect(md).not.toContain("](/changelog)");
+  });
+
+  it("warns that a 1.0 save migrates stored templates and orders editors before the backend", () => {
+    const templates = md.slice(md.indexOf("## 6. Stored templates"), md.indexOf("## 7."));
+    expect(templates).toMatch(/back up\s+stored templates before any 1\.0 code writes one/);
+    expect(templates).toMatch(/upgrade the editors of\s+anyone working on tables before the backend/);
   });
 
   it("keeps entries filed under a package the consumer doesn't list", () => {
@@ -75,7 +100,7 @@ describe("upgrade playbook", () => {
     expect(check).toContain("[cli.md](cli.md)");
   });
 
-  it.each([29, 30])("eval %i exercises the upgrade route", (id) => {
+  it.each([29, 30, 49])("eval %i exercises the upgrade route", (id) => {
     const entry = evals.find((e) => e.id === id);
     expect(entry, `missing eval ${id}`).toBeDefined();
     expect(entry?.expected_output).toContain("upgrade.md");
@@ -88,6 +113,16 @@ describe("upgrade playbook", () => {
     expect(expected).toContain("`deliverability: false`");
     expect(expected).toContain("`compatibility: false`");
     expect(expected).toContain("`lint: { disabled: true }`");
+  });
+
+  it("eval 49 crosses 1.0: guide first, changelog.json for detail, upgrade order for stored data", () => {
+    const expected = evals.find((e) => e.id === 49)?.expected_output ?? "";
+    expect(expected).toContain("migrating-to-1.md");
+    expect(expected).toContain("`uiLocale`");
+    expect(expected).toContain("`themeOverrides`");
+    expect(expected).toContain("`lint: false`");
+    expect(expected).toMatch(/back(s)? up/i);
+    expect(expected).toMatch(/docs changelog page/);
   });
 
   it("eval 30 never says 'upgrade', so it tests the router's discrimination", () => {

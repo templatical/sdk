@@ -95,10 +95,10 @@ Eine bestehende Integration zu diagnostizieren durchläuft dieselben Schritte r�
 
 ### Auf ein neueres Release aktualisieren
 
-Bitten Sie ihn, „Templatical zu aktualisieren", oder Sie von Ihrer installierten Version auf die neueste zu bringen. Vor 1.0 kann ein Minor-Release einen Export entfernen, eine Option umbenennen oder einen Standardwert ändern, deshalb arbeitet der Skill mit dem Changelog, nicht aus dem Gedächtnis. Dabei:
+Bitten Sie ihn, „Templatical zu aktualisieren", oder Sie von Ihrer installierten Version auf die neueste zu bringen. Unter 1.0 kann ein Minor-Release einen Export entfernen, eine Option umbenennen oder einen Standardwert ändern; ab 1.0 bricht nur ein Major-Release (siehe [Versionierungsrichtlinie](/de/guide/versioning)), und ein Bereich über 1.0 hinweg wendet jede Regel auf ihre eigene Seite an. Der Skill arbeitet mit dem Changelog, nicht aus dem Gedächtnis. Dabei:
 
 1. **Ermittelt er beide Versionen**: die installierte aus Ihrem Lockfile und das Ziel aus der `llms-meta.json` der Doku-Seite oder aus der Version, die Sie nennen.
-2. **Liest er jeden [Changelog](/de/changelog)-Eintrag dazwischen** und durchsucht Ihren Code nach jedem Export, jeder `init()`-Option und jedem Typ, den der Eintrag nennt.
+2. **Liest er jeden Changelog-Eintrag dazwischen** aus `https://docs.templatical.com/changelog.json`, das jedes Release enthält, und durchsucht Ihren Code nach jedem Export, jeder `init()`-Option und jedem Typ, den der Eintrag nennt. Ein Wechsel von 0.x auf 1.x liest zuerst [Migration von 0.x](/de/guide/migrating-to-1).
 3. **Schlägt er die Änderung vor und wartet**: ein Installationsbefehl, der jedes `@templatical/*`-Paket auf dieselbe Version bringt, und jede Codeänderung, zitiert aus ihrem Changelog-Eintrag.
 4. **Prüft er das Ergebnis** mit Ihrem eigenen Typecheck und Build, `template-tools validate` auf einer Ihrer gespeicherten Vorlagen und Ihrem Dev-Server.
 5. **Berichtet er** jeden Eintrag als angewendet, nicht zutreffend oder als Ihre Entscheidung.

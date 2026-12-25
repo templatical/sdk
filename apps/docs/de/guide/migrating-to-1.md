@@ -1,0 +1,281 @@
+---
+title: Migration von 0.x
+description: Für den Wechsel von 0.x auf 1.0 installieren Sie jedes @templatical/*-Paket in derselben 1.x-Version, übernehmen die Umbenennungen alt → neu für jede Oberfläche und aktualisieren die Editoren vor dem Backend, denn ein Speichern mit 1.0 schreibt Tabellenzellen als HTML, das 0.x falsch liest.
+---
+
+# Migration von 0.x
+
+Für den Wechsel von 0.x auf 1.0 installieren Sie jedes `@templatical/*`-Paket in derselben 1.x-Version, übernehmen die Umbenennungen alt → neu auf dieser Seite für jede Oberfläche, die Ihr Code berührt, und führen das Update in der unten beschriebenen [Reihenfolge](#upgrade-order) aus, denn das erste Speichern durch 1.0-Code schreibt ein gespeichertes Template in einer Form, die ein 0.x-Stack falsch liest.
+
+Jeder Eintrag stammt aus einer `Breaking changes:`-Notiz im [Changelog](/de/changelog) von 1.0.0. Ab 1.0 bricht nur ein Major-Release die öffentliche API; was darunter fällt, beschreibt die [Versionierungsrichtlinie](/de/guide/versioning).
+
+## Reihenfolge des Updates {#upgrade-order}
+
+1. **Sichern Sie gespeicherte Templates und Saved Blocks,** bevor 1.0-Code eines davon schreibt. Das erste Speichern durch einen 1.0-Editor oder ein 1.0-Backend migriert das ganze Template auf `schemaVersion` 1: [Tabellenzellen](#rich-table-cells) werden zu Inline-HTML, das ein 0.x-Editor, -Renderer oder -CLI als maskiertes Markup anzeigt. Mit Collaboration sendet ein 1.0-Editor, der ein älteres Template öffnet, diese Migration von sich aus als `setContent`-Batch, ohne Bearbeitung durch eine Person.
+2. **Aktualisieren Sie die Editoren aller, die an Tabellen arbeiten, vor dem Backend.** Ein 1.0-Backend lehnt den Teil-Patch eines älteren Editors an einem Tabellenblock mit `schema_version_unsupported` ab, und diese Änderung geht verloren.
+3. **Deployen Sie das Backend mit dem Übergangsfenster** aus [Collaboration und das Operations-Protokoll](#collaboration-and-the-operations-wire): Lesen Sie einen Batch ohne `schemaVersion` als `0` und ohne `origin` als `"edit"`.
+4. **Deployen Sie die KI-Routen und den Editor gemeinsam.** Das [KI-Protokoll](#ai-wire) hat kein Übergangsfenster für den alten Header, die alte Route oder die alte `done`-Form.
+5. **Migrieren Sie gespeicherte Templates** mit `templatical migrate <file> --write` oder `migrateTemplate(content).content`, wenn Ihr Backend gespeichertes JSON gegen das Schema validiert, das jetzt `schemaVersion` verlangt.
+6. **Schließen Sie das Fenster,** sobald jeder Editor 1.0 nutzt: Lehnen Sie Batches ohne `schemaVersion` oder `origin` ab.
+
+Jede Stelle, die gespeicherte Templates liest (der Editor, Ihr Backend, die CLI, serverseitiges Rendering), wechselt im selben Rollout auf 1.0: Ein 0.x-Leser kann nicht lesen, was 1.0 schreibt.
+
+## Pakete und Peers {#packages-and-peers}
+
+Installieren Sie jedes `@templatical/*`-Paket, das Sie nutzen, in derselben 1.x-Version:
+
+::: code-group
+
+```bash [npm]
+npm install @templatical/editor@1
+```
+
+```bash [pnpm]
+pnpm add @templatical/editor@1
+```
+
+```bash [yarn]
+yarn add @templatical/editor@1
+```
+
+```bash [bun]
+bun add @templatical/editor@1
+```
+
+:::
+
+Nehmen Sie jedes weitere `@templatical/*`-Paket aus Ihrer `package.json` mit `@1` in denselben Befehl auf, damit alle zur selben 1.x-Version auflösen.
+
+| Paket | 0.x | 1.0 |
+|---|---|---|
+| `@templatical/core` | `@vue/reactivity` kam als Abhängigkeit mit | `@vue/reactivity@^3.5.0` ist ein erforderlicher Peer: Installieren Sie es neben `@templatical/core`. In einer Vue-App installieren Sie die Version, die Ihr `vue` nutzt, damit Vue und Core eine Reaktivitätsinstanz teilen. |
+| `@templatical/editor` | | Braucht nichts zusätzlich. |
+
+## Editor-Optionen von `init()` {#editor-init-options}
+
+| 0.x | 1.0 |
+|---|---|
+| `init({ locale: "de" })` | `init({ uiLocale: "de" })`. `getLocale()` und `setLocale()` bleiben die Inhaltssprache des Templates. |
+| `init({ theme: { primary: "…" } })` | `init({ themeOverrides: { primary: "…" } })`. `uiTheme` bleibt unverändert. |
+| `init({ onRequestMedia })` | `init({ media: { onRequest } })`. `{ onRequest }` allein bindet die Medienbibliothek nie ein; ein Provider ist ein Objekt, dessen `list` eine Funktion ist, und `onRequest` hat Vorrang, wenn beides gesetzt ist. |
+| `init({ onRemoteChange })` | `init({ collaboration: { …provider, onRemoteChange } })`, am `CollaborationProvider` |
+| `init({ branding: false, smallScreenNotice: false, mobileOverrides: false })` | `init({ chrome: { branding: false, smallScreenNotice: false, mobileOverrides: false } })`. Jede Option bleibt an, solange sie nicht `false` ist; `header` bleibt ein Schlüssel auf oberster Ebene. |
+| `init({ socialIconsBaseUrl })` | `init({ render: { …provider, socialIconsBaseUrl } })`, am `RenderProvider` |
+| `init({ htmlBlockPreview: { enabled: true } })` | `init({ htmlBlockPreview: true })`. Der Typ `HtmlBlockPreviewConfig` entfällt; annotieren Sie mit `boolean`. |
+| `init({ paletteBlocks: [] })` zeigte die volle Palette | `paletteBlocks: []` zeigt keine Paletteneinträge; lassen Sie den Schlüssel für die volle Palette weg. Der Typ ist `PaletteEntry[]` (ein Blocktyp, `"hero"` oder `` `custom:${string}` ``) statt `string[]`. |
+| `init({ lint: { disabled: true } })` | `init({ lint: false })`. Typisieren Sie den Rest mit `EditorLintOptions`, das weglässt, was der Editor selbst setzt: `messageLocale` (aus `uiLocale`), `contentLocale` (die aktive Template-Sprache), `customBlocks` und `mergeTagSyntax`. Die [Umbenennungen der Lint-Optionen](#quality-lint-options) gelten auch innerhalb von `lint`. |
+
+## Methoden der Editor-Instanz {#editor-instance-methods}
+
+| 0.x | 1.0 |
+|---|---|
+| `editor.setTheme("dark")` | `editor.setUiTheme("dark")` |
+| `import { unmount } from "@templatical/editor"`; `unmount()` | `editor.unmount()` an der Instanz, die `init()` zurückgegeben hat |
+| `editor.setContent(content)` | Unverändert |
+| Ablehnungen beim Einbinden und im Lebenszyklus warfen ein einfaches `Error` | Sie werfen `SdkError` mit `code` `container_not_found`, `invalid_operation`, `not_ready` oder `unmounted`. Siehe [Fehler](#errors). |
+
+## Theme-Tokens {#theme-tokens}
+
+Jede `*-light`-Token-Familie heißt jetzt `*-subtle`. Die Farbe bleibt gleich.
+
+| 0.x | 1.0 |
+|---|---|
+| `--tpl-primary-light`, `--tpl-chrome-primary-light`, `--tpl-user-primary-light`, `--tpl-user-dark-primary-light` | `--tpl-primary-subtle`, `--tpl-chrome-primary-subtle`, `--tpl-user-primary-subtle`, `--tpl-user-dark-primary-subtle` |
+| `--tpl-secondary-light`, `--tpl-user-secondary-light`, `--tpl-user-dark-secondary-light` | `--tpl-secondary-subtle`, `--tpl-user-secondary-subtle`, `--tpl-user-dark-secondary-subtle` |
+| `--tpl-success-light`, `--tpl-user-success-light`, `--tpl-user-dark-success-light` | `--tpl-success-subtle`, `--tpl-user-success-subtle`, `--tpl-user-dark-success-subtle` |
+| `--tpl-warning-light`, `--tpl-user-warning-light`, `--tpl-user-dark-warning-light` | `--tpl-warning-subtle`, `--tpl-user-warning-subtle`, `--tpl-user-dark-warning-subtle` |
+| `--tpl-danger-light`, `--tpl-user-danger-light`, `--tpl-user-dark-danger-light` | `--tpl-danger-subtle`, `--tpl-user-danger-subtle`, `--tpl-user-dark-danger-subtle` |
+| `--tpl-border-light`, `--tpl-chrome-border-light`, `--tpl-user-border-light`, `--tpl-user-dark-border-light` | `--tpl-border-subtle`, `--tpl-chrome-border-subtle`, `--tpl-user-border-subtle`, `--tpl-user-dark-border-subtle` |
+| `ThemeOverrides`-Schlüssel `primaryLight`, `secondaryLight`, `successLight`, `warningLight`, `dangerLight`, `borderLight` | `primarySubtle`, `secondarySubtle`, `successSubtle`, `warningSubtle`, `dangerSubtle`, `borderSubtle` |
+| `--tpl-user-on-primary` färbte auch den Dark Mode | Der Dark Mode liest `--tpl-user-dark-on-primary` mit Rückfall auf `var(--tpl-bg)`. Setzen Sie beide, um eine eigene On-Primary-Farbe in beiden Modi zu behalten. |
+
+`ThemeOverrides` akzeptiert jetzt auch `baseSize`, `fontFamily`, `onPrimary`, `overlay`, `panelTransition`, `radius`, `radiusLg`, `radiusSm`, `ring`, `shadow`, `shadowLg`, `shadowMd`, `shadowSm`, `shadowXl` und `transition`. Siehe [Theming](/de/guide/theming).
+
+## Namen in `@templatical/types` {#templatical-types-names}
+
+Umbenannte Exporte, auch aus `@templatical/editor` re-exportiert:
+
+| 0.x | 1.0 |
+|---|---|
+| `SocialIconsBlock` | `SocialBlock` |
+| `isSocialIcons` | `isSocial` |
+| `createSocialIconsBlock` | `createSocialBlock` |
+| `SOCIAL_ICONS_BLOCK_DEFAULTS` | `SOCIAL_BLOCK_DEFAULTS` |
+| `isCustomBlock` | `isCustom` |
+| `MenuItemData` | `MenuItem` |
+| `TableRowData` | `TableRow` |
+| `TableCellData` | `TableCell` |
+| `DividerPercentWidth` | `PercentWidth` |
+| `ConversionStatus`, `ImportReportEntry`, `ImportReport`, `ImportResult` aus einem Importer | Dieselben Namen aus `@templatical/types`. Jeder Importer re-exportiert sie weiterhin. |
+
+Diese Exporte liegen jetzt in `@templatical/types/internal`, das Templaticals eigenen Paketen dient und nicht unter semver fällt: `AppliedHero`, `BACKGROUND_POSITIONS_X`, `BACKGROUND_POSITIONS_Y`, `BORDER_CORNERS`, `BORDER_SIDES`, `BUILT_IN_FONT_STACKS`, `BorderSide`, `CustomBlockFieldType`, `HEADING_LEVEL_FONT_SIZE`, `MOBILE_OVERRIDE_FIELDS`, `PARAGRAPH_LINE_HEIGHT`, `SOCIAL_ICON_GLYPHS`, `SOCIAL_ICON_STYLES`, `SOCIAL_ICON_TONES`, `SocialIconGlyph`, `TITLE_FONT_WEIGHT`, `TITLE_LINE_HEIGHT`, `applyMobileOverrides`, `assertNoSlotInContent`, `assertNoWrapperInContent`, `blockIdsOf`, `builtInPresetOf`, `canMergeTableCell`, `canSplitTableCell`, `cellColSpan`, `decodeHtmlEntities`, `deepEqual`, `deepMergeDefaults`, `encodeCssUrl`, `fillEmptyParagraphs`, `findOpenTagEnd`, `firstFontFamily`, `formatFontFamilies`, `getMergeTagSample`, `getTagAttrValue`, `hasMergeTagSamples`, `imageAspectRatio`, `isGenericFontFamily`, `isPluralString`, `isTranslatablePath`, `migrateBlocks`, `mobileDesktopField`, `mobileOverrideFields`, `parseFontFamilies`, `parseHtmlSpan`, `quoteFontFamily`, `readSchemaVersion`, `replaceMergeTagSpans`, `resolveBackgroundImage`, `resolveFontStack`, `resolveHero`, `resolveHtmlLogicMergeTagLabels`, `resolveHtmlMergeTagLabels`, `resolveMobileOverrides`, `resolveParagraphGap`, `resolveSyntax`, `rowSpanTotal`, `scanCombinedSyntaxMatches`, `scanSyntaxMatches`, `socialIconAssetDir`, `socialIconColors`, `socialIconGlyphScale`, `socialIconHalo`, `substituteHtmlMergeTagSamples`, `substituteTextMergeTagSamples`, `toBorderCss`, `toBorderDeclarations`, `toBorderRadiusCss`, `toCurrentTemplate`, `toTableCellHtml`, `uniformBorder`, `unwrapHtmlResolvedMergeTags`.
+
+Für gespeicherte Inhalte nutzen Sie `migrateTemplate(content)` aus dem Haupteinstieg statt `toCurrentTemplate`, `migrateBlocks` oder `readSchemaVersion`.
+
+Diese Exporte entfallen in `@templatical/types` ohne öffentlichen Ersatz: `BACKGROUND_SIZES`, `COUNTDOWN_ALT_LOCALES`, `ExportResult`, `FontFamily`, `HERO_VERTICAL_ALIGNS`, `HeroCandidate`, `HeroNotAppliedReason`, `MobileOverrideIgnoredReason`, `RTL_LANGUAGE_PRIMARY_SUBTAGS`, `ResolvedBackgroundImage`, `ResolvedHero`, `ResolvedMobileOverrides`, `SOCIAL_ICON_TONE_COLORS`, `SyntaxMatch`, `TableCellHtml`, `isRtlLanguageTag`, `normalizeFontStack`, `scanMergeTagSpans`. Behalten Sie eine eigene Kopie, wenn Sie sich auf einen davon verlassen haben.
+
+`@templatical/renderer` entfernt `DEFAULT_TEXT_FONT_SIZE` ohne Ersatz, und `RenderContext` ist nur noch ein Typ: Sie erhalten einen Kontext in einem `blockRenderers`-Callback.
+
+### Konstanten mit Typ `string` {#constants-typed-string}
+
+Der Wert bleibt gleich; Code, der eine davon einem Literaltyp zugewiesen hat, annotiert `string`.
+
+| Export | Typ in 0.x | Typ in 1.0 |
+|---|---|---|
+| `EDITOR_VERSION` (`@templatical/template-tools/live`) | Die Version als Literal | `string` |
+| `editingInstructions`, `rewriteInstructions` (`@templatical/ai-kit/server`), `AI_TEMPLATE_CHANGED_MESSAGE` (`@templatical/ai-kit/client`) | Ihr Text als Literal | `string` |
+| Werte von `FIX_RULE_GUIDANCE` | Ihr Text als Literal | `string` (die Schlüssel bleiben Regel-IDs) |
+| `AI_FIXABLE_RULES`, `AI_ALT_TEXT_RULES` | Readonly-Tupel aus String-Literalen | `readonly string[]` |
+
+## Fehler {#errors}
+
+| 0.x | 1.0 |
+|---|---|
+| `new SdkError(message, statusCode?, code?, details?)` | `new SdkError(message, { statusCode, code, details, cause })` |
+| `new ThrottledError(message, retryAfterMs, code?, details?)` | `new ThrottledError(message, { retryAfterMs, code, details, cause })` |
+| `error.isNotFound` | `error.statusCode === 404` |
+| `error.isUnauthorized` | `error.statusCode === 401` |
+| `error.isServerError` | `(error.statusCode ?? 0) >= 500` |
+| Eine fehlende Render-Methode oder ein fehlendes Renderer-Paket warf `Error` | `SdkError` mit `code: "render_unavailable"` |
+| Eine ungültige Importer-Quelle warf `Error` | `SdkError` mit `code: "invalid_source"` |
+| Provider-Sperren und ungültige Konfiguration warfen `Error` | `SdkError` mit `code` `provider_disabled`, `not_ready` oder `invalid_config` |
+| Ungültige KI-Anfrage im Prozess | `SdkError` mit `code: "invalid_request"`. Die 422-Antwort auf dem Protokoll bleibt `{ message }`. Eine KI-Fehlerantwort ohne Code lässt `code` undefiniert, außer bei 429, das `rate_limited` ist. |
+
+Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templatical/editor`. Verzweigen Sie über `error.code`, typisiert als `SdkErrorCode`.
+
+## Core {#core}
+
+| 0.x | 1.0 |
+|---|---|
+| `addBlock(block, sectionId, column, index)` | `addBlock(block, { parent: { sectionId, column }, index })`. Lassen Sie `parent` für die oberste Ebene und `index` zum Anhängen weg. |
+| `moveBlock(blockId, index, sectionId, column)` | `moveBlock(blockId, { parent: { sectionId, column }, index })`. Lassen Sie `parent` für die oberste Ebene weg. |
+| `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: BlockParent \| null, index }`, wobei `BlockParent` `{ sectionId: string; column: number }` ist |
+| `setContent(content, markDirty?)` | `setContent(content, { markDirty })`. Ohne Angabe gilt der Editor weiterhin als geändert. |
+| `@vue/reactivity` wurde mit Core installiert | Ein erforderlicher Peer. Siehe [Pakete und Peers](#packages-and-peers). |
+
+`useEditor` und `useCollaboration` akzeptieren `normalizeMigrated(content)`, das nach der Migration auf geladene Inhalte angewendet wird; `useEditor` gibt `takeMigratedTemplate(templateId)` für einen Collaboration-Controller zurück.
+
+## Lint-Optionen von Quality {#quality-lint-options}
+
+| 0.x | 1.0 |
+|---|---|
+| `LintOptions.accessibility`, `AccessibilityLintOptions` | `LintOptions.a11y`, `A11yLintOptions` |
+| `LintOptions.links`, `LinksLintOptions` | `LintOptions.link`, `LinkLintOptions` |
+| `LintOptions.compatibility`, `CompatibilityLintOptions` | `LintOptions.compat`, `CompatLintOptions` |
+| `<category>.rules` je Kategorie | Ein `LintOptions.rules` auf oberster Ebene, mit Schlüsseln aus der exportierten Union `RuleId`. `runQualityLint` in `@templatical/template-tools` nimmt dieselbe Form. |
+| `LintOptions.locale` | `LintOptions.messageLocale`. `contentLocale` wählt weiterhin die Inhaltssprache. |
+| Optionen `compatibility`, `locale` von `lintHtmlFragment` | `compat`, `messageLocale` und Schweregrad-Überschreibungen in seiner `rules`-Map |
+| `LintIssue` ohne Kategorie | `LintIssue.category: LintCategory`, die Union der sechs Regelpräfixe |
+| `LintPatchContext` ohne `getBlock` | `getBlock(blockId)` ist erforderlich. Geben Sie den Block aus Ihrem aktuellen Inhalt in der geprüften Sprache zurück: `resolveLocale(content, contentLocale)`, wenn `lintTemplate` mit einem `contentLocale` lief. |
+| `localization.merge-tags-differ` mit `warning` | `error`, daher endet `templatical validate` damit mit Exit `1` |
+| `formatMessage`, `formatStructureMessage`, `formatLinkMessage`, `formatLocalizationMessage`, `formatDeliverabilityMessage` | `formatIssueMessage(ruleId, params?, locale?)` |
+| `getStructureMessages`, `getLinkMessages`, `getLocalizationMessages`, `getDeliverabilityMessages` | `getMessages(locale?)`, die Meldungen aller Kategorien zusammengeführt unter vollständigen Regel-IDs |
+| `RuleMessageId`, `StructureRuleMessageId`, `LinkRuleMessageId`, `LocalizationRuleMessageId`, `DeliverabilityRuleMessageId` | `keyof MessageMap`, `keyof StructureMessageMap`, `keyof LinkMessageMap`, `keyof LocalizationMessageMap`, `keyof DeliverabilityMessageMap` |
+
+Neue Farbregeln laufen standardmäßig: `structure.color-invalid` (`warning`), `structure.color-non-canonical` (`info`, behebbar) und `structure.color-alpha` (`info`). Kontrastprüfungen lesen jetzt auch `rgb()` und benannte Farben.
+
+Diese Exporte liegen jetzt in `@templatical/quality/internal` und fallen nicht unter semver: `ACCESSIBILITY_RULES`, `COMPATIBILITY_RULES`, `DELIVERABILITY_RULES`, `LINK_RULES`, `LOCALIZATION_RULES`, `STRUCTURE_RULES`, `ResolvedCompatibilityOptions`, `ResolvedDeliverabilityOptions`, `ResolvedLinksOptions`, `ResolvedOptions`, `Rule`, `RuleHit`, `RuleMeta`, `WalkContext`, `isOpaqueHex`.
+
+Diese entfallen ohne öffentlichen Ersatz: `AnchorInfo`, `CANIEMAIL_DATA_DATE`, `DEFAULT_COMPATIBILITY_THRESHOLDS`, `Visitor`, `extractAnchors`, `extractText`, `hasNestedAnchors`, `parseHex`. Siehe [Optionen](/de/quality/options).
+
+## Importer {#importers}
+
+| 0.x | 1.0 |
+|---|---|
+| `ImportReportEntry.beeFreeModuleType`, `.unlayerContentType`, `.sourceTag` | `ImportReportEntry.sourceType` |
+| `ImportReportEntry.templaticalBlockType` | `ImportReportEntry.blockType` |
+| `ImportResult.customFonts` optional | Erforderlich: `[]`, wenn die Quelle keine Schrift nennt |
+| `convertBeeFreeTemplate`, `convertUnlayerTemplate` nahmen ein Objekt | Sie nehmen auch einen JSON-String; Text, der kein JSON ist, wirft `SdkError` `invalid_source` |
+| Beefree, MJML und Easy Email Pro speicherten den reinen Text einer Tabellenzelle | Sie speichern ihr Inline-Markup. Absätze, Listen und verschachtelte Tabellen in einer Zelle werden zu Zeilenumbrüchen; unsichere Link-Adressen werden entfernt und als `approximated` gemeldet. |
+| Farben behielten die Schreibweise der Quelle | Kanonische Form: `red` → `#ff0000`, Hex in Großbuchstaben → Kleinbuchstaben, teilweise Transparenz → `rgba(r, g, b, a)` |
+| Ein nicht gezeichneter Divider wurde als `DividerBlock` importiert | Ein `SpacerBlock`, gemeldet als `converted`, dessen Höhe sein vertikales Padding plus jede transparente Rahmenbreite ist; bei 0px kein Block, gemeldet als `skipped`. Stripos `es-spacer` behält seine 24px-Voreinstellung, wenn nichts lesbar ist. |
+| Easy Email Pro: Button-Füllung oder Divider-Farbe mit Alpha null nahm eine Factory-Farbe | `"transparent"` |
+
+## `--json`-Umschlag und Exit-Codes der CLI {#cli-json-envelope-and-exit-codes}
+
+| 0.x | 1.0 |
+|---|---|
+| `--json` gab das Ergebnis des Befehls aus | `{ ok, version: 1, data?, error? }`. Lesen Sie `data` für das bisherige Ergebnis. `ok` ist genau dann `true`, wenn der Exit-Code `0` ist. |
+| Fehler wurden ad hoc ausgegeben | `error: { code, message }`, nie neben `data`, mit `code` `usage` (Exit 2), `missing_dependency` (Exit 3), `invalid_input` (Exit 1) oder `internal` (Exit 2) |
+| `validate --json` → `{ valid, errors, issues }` | `data: { valid, issues }`, strukturelle und Lint-Probleme in einer Liste, jedes `{ ruleId, severity, message, path?, blockId? }` |
+| `import --json` gab Zählungen aus | `data.report` (der vollständige `ImportReport`: `entries`, `warnings`, `summary`), `data.format`, `data.file`, `data.customFonts` |
+| `import --out name` | `import --out .templatical/name.json`. `--out` ist bei jedem Befehl ein Pfad, relativ zu `--cwd` oder absolut. |
+| `--out=` oder `--out ""` | Ein Bedienfehler (Exit 2, `error.code` `usage`), für jedes Flag, das einen Wert nimmt |
+| Ajv-Probleme benutzerdefinierter Blöcke mit `ruleId: "schema"` | `schema.<keyword>` (`schema.type`, `schema.required`, …). Handgeschriebene `dataSource`-Probleme bleiben `schema`. |
+| `validateTemplate(content, definitions)` | `validateTemplate(content, { definitions })` |
+| `ValidationResult.errors: string[]` | `ValidationResult.issues: ValidationIssue[]`; `valid` ist false, sobald ein Problem den Schweregrad `error` hat |
+
+Exit-Codes: `0` Erfolg, `1` ungültige Struktur oder ein Lint-Problem mit Schweregrad `error`, `2` falsche Bedienung oder ein defektes Werkzeug, `3` eine fehlende optionale Abhängigkeit. `valid: true` bedeutet nicht Exit `0`. Siehe [Template Tools](/de/api/template-tools#exit-codes).
+
+## KI-Protokoll {#ai-wire}
+
+Das Server-Kit bindet keine Routen ein, setzt keine CORS-Header und baut keine `done`-Ereignisse, daher nimmt jedes Backend diese Änderungen vor, mit oder ohne Kit. Für die alte Form gibt es keinen Rückfall.
+
+| 0.x | 1.0 |
+|---|---|
+| Header `X-Templatical-Session` | `Templatical-Session`. Benennen Sie ihn in Ihrer CORS-Allowlist und in Code um, der ihn liest; `readAiRequest` liest den neuen Namen. |
+| `POST /templates/{template}/translate` | `POST /templates/{template}/ai/translate`, mit derselben Template-Autorisierung |
+| `{ type: "done", messageId }` | `{ type: "done", kind: "turn", messageId }` |
+| `{ type: "done", html }` | `{ type: "done", kind: "rewrite", html }` |
+| `{ type: "done", alt }` | `{ type: "done", kind: "alt", alt }` |
+| `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Mit Schlüsseln aus `AiWireErrorCode`. Prüfen Sie einen einfachen String mit `Object.hasOwn(AI_ERROR_STATUS, code)` und behalten Sie einen Rückfall-Status für Ihre eigenen Codes. |
+| `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
+
+Siehe [das Protokoll](/de/api/ai-kit#das-protokoll).
+
+## Collaboration und das Operations-Protokoll {#collaboration-and-the-operations-wire}
+
+| 0.x | 1.0 |
+|---|---|
+| `join(templateId, { sessionId }, handlers)` | `join(templateId, { sessionId, signal }, handlers)`, typisiert als `CollaborationJoinSession`. Implementierungen brauchen keine Änderung; Code, der `join` selbst aufruft, übergibt das `signal` eines `AbortController`. |
+| `CollaborationMember.userId` | `CollaborationMember.id` (`string \| null`) |
+| Die Inline-Union von `CollaborationActor.type` | `ActorType` (`"user" \| "guest" \| "mcp" \| "api" \| "ai"`) |
+| `onResync(revision, actor?)` | `onResync({ revision, actor })` |
+| `onUnlock(blockId, sessionId, locale?)` | `onUnlock({ blockId, sessionId, locale })` |
+| `acquireLock(templateId, blockId, locale?)`, `renewLock(…)`, `releaseLock(…)` | `acquireLock({ templateId, blockId, locale })` und dasselbe Objekt für `renewLock` und `releaseLock` |
+| Ein abgelehntes `join` ließ den Verbindungsstatus unverändert | Der Editor setzt die Verbindung auf `offline`, bevor er `onError` aufruft |
+| `OperationBatch`, `RevisionedBatch` ohne Version | Versehen Sie jeden Batch, den Sie erzeugen, mit `schemaVersion` (nutzen Sie `CURRENT_SCHEMA_VERSION`) und geben Sie sie unverändert in jedem `RevisionedBatch` zurück, den Sie verteilen oder zum Aufholen ausliefern |
+| `origin` nur als `"ai"` | Erforderliches `origin`: `edit`, `undo`, `redo`, `ai` oder `migration`. Setzen Sie es auf Ihren eigenen Batches und geben Sie das eingehende zurück. |
+| `applyOperations(content, ops)` | `applyOperations(content, ops, { schemaVersion })` mit der Version des eingehenden Batches, damit ältere Payloads migrieren und neuere abgelehnt werden |
+
+`applyOperations` und `invertOperations` migrieren ein älteres Dokument vor der Verwendung und geben Inhalt mit `CURRENT_SCHEMA_VERSION` zurück. Der Teil-Patch eines älteren Batches an einem Blocktyp, den eine Migration geändert hat (Tabellenblöcke bei Schritt 1), oder sein `removeLocale`-Guard über einem solchen Block wird mit `schema_version_unsupported` abgelehnt: Bauen Sie ihn aus dem aktuellen Inhalt neu und senden Sie ihn in der aktuellen Version erneut. Ein Dokument ohne Version, dessen `blocks` kein Array ist, wird mit `invalid_template` abgelehnt.
+
+Während eines schrittweisen Deployments sendet ein 0.x-Editor kein `schemaVersion` und `origin` nur als `"ai"`. Lesen Sie ein fehlendes `schemaVersion` als `0` und ein fehlendes `origin` als `"edit"`, bis jeder Editor 1.0 nutzt, und lehnen Sie danach Batches ab, denen eines davon fehlt. Siehe [Collaboration](/de/backend/collaboration) und [Operationen](/de/api/operations).
+
+## Gespeicherte Templates {#stored-templates}
+
+### `schemaVersion` {#schemaversion}
+
+| 0.x | 1.0 |
+|---|---|
+| `TemplateContent` ohne Version | `TemplateContent.schemaVersion` ist erforderlich. Ergänzen Sie `schemaVersion: CURRENT_SCHEMA_VERSION` in von Hand gebauten Inhalten oder reichen Sie sie durch `migrateTemplate(content).content`. |
+| `SavedBlock`, `SavedBlockInput` ohne Version | `schemaVersion` ist auf beiden erforderlich. Ein `SavedBlocksProvider` speichert es aus `create` und aus einem `update`-Patch, der es enthält, und gibt es aus `list` zurück. |
+| Das JSON-Schema des Templates hatte kein Versionsfeld | Es verlangt `schemaVersion`. Führen Sie `templatical migrate <file> --write` oder `migrateTemplate` über vor 1.0 gespeicherte Templates aus, wenn Sie gespeichertes JSON dagegen validieren. |
+
+Ein vor 1.0 gespeichertes Template hat kein `schemaVersion` und wird als Version 0 gelesen. Jeder SDK-Einstiegspunkt migriert es im Speicher, sodass es ohne Änderung auf der Festplatte weiter lädt, rendert und geprüft wird. Inhalt, den ein neueres SDK geschrieben hat, wird mit `TemplateSchemaVersionError` (`schema_version_unsupported`) abgelehnt. Siehe [Template-Versionen](/de/api/template-versions).
+
+### Rich-Text-Tabellenzellen {#rich-table-cells}
+
+Der `content` einer Tabellenzelle ist Inline-HTML statt reinem Text, und `renderToMjml` maskiert ihn nicht mehr. Inhalt, den Sie von Hand schreiben, maskiert `&`, `<` und `>` im Zelltext (`a &amp; b`). Schema-Schritt 1 maskiert jede Zelle eines Templates oder Saved Blocks, das ohne `schemaVersion` gespeichert wurde, sodass es denselben Text wie zuvor rendert. Ein 0.x-Stack, der ein migriertes Template liest, zeigt diese Maskierung als Text an; deshalb beginnt die [Reihenfolge des Updates](#upgrade-order) mit einer Sicherung.
+
+### Farbvertrag {#colour-contract}
+
+| 0.x | 1.0 |
+|---|---|
+| Farben wurden so gespeichert, wie sie geschrieben wurden | Deckende Farben sind `#rrggbb` in Kleinbuchstaben, teilweise Transparenz ist `rgba(r, g, b, a)`, und `transparent` ist ein eigener Wert. Vergleichen und speichern Sie die kanonische Form. |
+| Ein nicht gesetztes Farbfeld enthielt, was geschrieben wurde | Core lässt eine nicht gesetzte optionale Farbe weg und speichert eine nicht gesetzte erforderliche als `""`. Behandeln Sie beides als nicht gesetzt; nutzen Sie `"transparent"`, um die Vererbung zu überschreiben. |
+
+Kein Migrationsschritt schreibt gespeicherte Farben um: Der Editor schreibt die kanonische Form, wenn sich ein Feld ändert, und `structure.color-non-canonical` bietet die Korrektur an.
+
+## Prüfen {#check-it}
+
+- **Führen Sie Typecheck und Build** Ihrer App mit deren eigenen Skripten aus. Ein Typfehler, der ein Symbol von dieser Seite nennt, markiert einen noch offenen Ersatz.
+- **Validieren Sie ein gespeichertes Template** mit der 1.0-CLI; Exit `0` heißt, es besteht, und ein Hinweis auf stderr meldet, wenn es in einer älteren `schemaVersion` gespeichert ist:
+  ```bash
+  npx -y @templatical/template-tools@1 validate emails/welcome.json
+  ```
+- **Schreiben Sie es in der aktuellen Version,** wenn Ihr Backend gespeichertes JSON gegen das Schema validiert:
+  ```bash
+  npx -y @templatical/template-tools@1 migrate emails/welcome.json --write
+  ```
+- `npm ls --all | grep @templatical/` listet eine 1.x-Version für jedes Templatical-Paket.

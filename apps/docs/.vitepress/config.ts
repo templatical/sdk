@@ -186,6 +186,7 @@ const enSidebar: DefaultTheme.SidebarMulti = {
     {
       text: "Migration",
       items: [
+        { text: "From Templatical 0.x", link: "/guide/migrating-to-1" },
         { text: "From Unlayer", link: "/guide/migration-from-unlayer" },
         { text: "From Beefree", link: "/guide/migration-from-beefree" },
         { text: "From Stripo", link: "/guide/migration-from-stripo" },
@@ -203,6 +204,7 @@ const enSidebar: DefaultTheme.SidebarMulti = {
       text: "Resources",
       items: [
         { text: "Changelog", link: "/changelog" },
+        { text: "Versioning policy", link: "/guide/versioning" },
         { text: "Showcase", link: "/showcase" },
         { text: "License", link: "/license-faq" },
         { text: "Sponsor", link: "https://github.com/sponsors/orkhanahmadov" },
@@ -415,6 +417,7 @@ const deSidebar: DefaultTheme.SidebarMulti = {
     {
       text: "Migration",
       items: [
+        { text: "Von Templatical 0.x", link: "/de/guide/migrating-to-1" },
         { text: "Von Unlayer", link: "/de/guide/migration-from-unlayer" },
         { text: "Von Beefree", link: "/de/guide/migration-from-beefree" },
         { text: "Von Stripo", link: "/de/guide/migration-from-stripo" },
@@ -432,6 +435,7 @@ const deSidebar: DefaultTheme.SidebarMulti = {
       text: "Ressourcen",
       items: [
         { text: "Changelog", link: "/de/changelog" },
+        { text: "Versionierungsrichtlinie", link: "/de/guide/versioning" },
         { text: "Showcase", link: "/de/showcase" },
         { text: "Lizenz", link: "/de/license-faq" },
         { text: "Sponsern", link: "https://github.com/sponsors/orkhanahmadov" },

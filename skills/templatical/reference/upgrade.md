@@ -8,10 +8,21 @@ contract · [docs.md](docs.md) for the target release's reference ·
 upgrade and no changelog entry explains it
 
 Every `@templatical/*` package releases in one fixed group, so an upgrade moves
-all of them to the same version. Before 1.0, `minor` is the breaking channel: a
-`minor` entry can remove an export, rename an option or change a default.
-Breaking changes are applied from the changelog's own notes, entry by entry,
-never from memory.
+all of them to the same version. Below 1.0, `minor` can break: a `minor` entry
+can remove an export, rename an option or change a default. From 1.0, only
+`major` breaks. A range that crosses 1.0 applies each rule to its own side:
+every `minor` entry below 1.0 is read as possibly breaking, and above it only
+`major` entries break. Breaking changes are applied from the changelog's own
+notes, entry by entry, never from memory.
+
+A range from 0.x to 1.x reads the migration guide first:
+`https://docs.templatical.com/guide/migrating-to-1.md`. It maps every 1.0
+breaking change from old name to new by surface, and gives the order to roll
+it out. Then read the `changelog.json` entries in range as per-change detail.
+
+Entries always come from `changelog.json`, which holds every release. Never
+read them from the docs changelog page (`/changelog`): from 1.0 it shows only
+the current major, and earlier releases move to archive pages.
 
 When the user only asks what an upgrade would involve ("can we take it?",
 "what breaks?"), stop after step 4 and report the triage. Edit nothing.
@@ -68,13 +79,15 @@ fetch("https://docs.templatical.com/changelog.json").then((r) => r.json()).then(
 Read every entry in range. The order below decides what to read first; it
 never filters an entry out.
 
-1. Entries whose body says `Breaking`, `Removed exports`, removed, renamed,
+1. In a range that crosses 1.0, the `major` entries of the 1.0 release,
+   checked against the migration guide's tables.
+2. Entries whose body says `Breaking`, `Removed exports`, removed, renamed,
    now required or no longer. The marker's wording varies from release to
    release, and some breaking entries carry none.
-2. The remaining `minor` entries. A category that becomes default-on changes
+3. The remaining `minor` entries. A category that becomes default-on changes
    what an existing config does without any marker: a `lint` config that turns
    off every category it knew about keeps linting with the new one.
-3. The `patch` entries.
+4. The `patch` entries.
 
 For each entry, search the consumer's code for every export, `init()` option,
 type, event, CSS class and translation key it names. The entry applies when
@@ -118,6 +131,13 @@ add that value and validate again. Use the fallback value, not a factory default
 for new templates, which can differ: the fallback keeps the email as it
 rendered. Change only the templates the user handed you. Rewriting their stored
 templates in bulk needs their go-ahead.
+
+A 0.x → 1.x upgrade changes stored data: the first save by 1.0 code
+migrates a template to `schemaVersion` 1, and its table cells become HTML that
+a 0.x stack misreads. Say so in the proposal, with the guide's order: back up
+stored templates before any 1.0 code writes one, and upgrade the editors of
+anyone working on tables before the backend, because a 1.0 backend refuses an
+older editor's table patch and the edit is dropped.
 
 A template stored before 1.0 has no `schemaVersion`. Every SDK entry point
 migrates it in memory, so it needs no change to keep working, and `validate`

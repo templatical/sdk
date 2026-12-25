@@ -1,0 +1,281 @@
+---
+title: Migrating from 0.x
+description: To move from 0.x to 1.0, install every @templatical/* package at the same 1.x version, apply the old-to-new renames for each surface, and upgrade editors before the backend writes 1.0 templates, because a 1.0 save rewrites table cells as HTML that 0.x misreads.
+---
+
+# Migrating from 0.x
+
+To move from 0.x to 1.0, install every `@templatical/*` package at the same 1.x version, apply the old → new renames on this page for each surface your code touches, and roll out in the [upgrade order](#upgrade-order) below, because the first save by 1.0 code rewrites a stored template in a shape a 0.x stack misreads.
+
+Every entry here comes from a `Breaking changes:` note in the 1.0.0 [changelog](/changelog). From 1.0, only a major release breaks the public API; see the [versioning policy](/guide/versioning) for what that covers.
+
+## Upgrade order
+
+1. **Back up stored templates and saved blocks** before any 1.0 code writes one. The first save by a 1.0 editor or backend migrates the whole template to `schemaVersion` 1: [table cells](#rich-table-cells) become inline HTML, which a 0.x editor, renderer or CLI shows as escaped markup. With collaboration, a 1.0 editor that opens an older template sends that migration as a `setContent` batch on its own, without a user edit.
+2. **Upgrade the editors of anyone working on tables before the backend.** A 1.0 backend refuses an older editor's partial patch to a table block with `schema_version_unsupported`, and that edit is dropped.
+3. **Deploy the backend with the rolling-deploy window** described in [Collaboration and the operations wire](#collaboration-and-the-operations-wire): read a batch without `schemaVersion` as `0` and without `origin` as `"edit"`.
+4. **Deploy the AI routes and the editor together.** The [AI wire](#ai-wire) has no compatibility window for the old header, route or `done` shape.
+5. **Migrate stored templates** with `templatical migrate <file> --write` or `migrateTemplate(content).content` if your backend validates stored JSON against the schema, which now requires `schemaVersion`.
+6. **Close the window** once every editor runs 1.0: refuse batches that miss `schemaVersion` or `origin`.
+
+Every place that reads stored templates (the editor, your backend, the CLI, server-side rendering) moves to 1.0 in the same rollout: a 0.x reader can't read what 1.0 writes.
+
+## Packages and peers
+
+Install every `@templatical/*` package you use at the same 1.x version:
+
+::: code-group
+
+```bash [npm]
+npm install @templatical/editor@1
+```
+
+```bash [pnpm]
+pnpm add @templatical/editor@1
+```
+
+```bash [yarn]
+yarn add @templatical/editor@1
+```
+
+```bash [bun]
+bun add @templatical/editor@1
+```
+
+:::
+
+Add every other `@templatical/*` package you list in `package.json` to the same command, at `@1`, so all of them resolve to the same 1.x version.
+
+| Package | 0.x | 1.0 |
+|---|---|---|
+| `@templatical/core` | `@vue/reactivity` came as a dependency | `@vue/reactivity@^3.5.0` is a required peer: install it next to `@templatical/core`. In a Vue app, install the version your `vue` uses, so Vue and core share one reactivity instance. |
+| `@templatical/editor` | | Needs nothing extra. |
+
+## Editor `init()` options
+
+| 0.x | 1.0 |
+|---|---|
+| `init({ locale: "de" })` | `init({ uiLocale: "de" })`. `getLocale()` and `setLocale()` stay the template's content language. |
+| `init({ theme: { primary: "…" } })` | `init({ themeOverrides: { primary: "…" } })`. `uiTheme` is unchanged. |
+| `init({ onRequestMedia })` | `init({ media: { onRequest } })`. `{ onRequest }` alone never mounts the media library; a provider is an object whose `list` is a function, and `onRequest` wins when both are set. |
+| `init({ onRemoteChange })` | `init({ collaboration: { …provider, onRemoteChange } })`, on the `CollaborationProvider` |
+| `init({ branding: false, smallScreenNotice: false, mobileOverrides: false })` | `init({ chrome: { branding: false, smallScreenNotice: false, mobileOverrides: false } })`. Each stays on unless `false`; `header` stays a top-level key. |
+| `init({ socialIconsBaseUrl })` | `init({ render: { …provider, socialIconsBaseUrl } })`, on the `RenderProvider` |
+| `init({ htmlBlockPreview: { enabled: true } })` | `init({ htmlBlockPreview: true })`. The `HtmlBlockPreviewConfig` type is removed; annotate with `boolean`. |
+| `init({ paletteBlocks: [] })` showed the full palette | `paletteBlocks: []` shows no palette entries; omit the key for the full palette. The type is `PaletteEntry[]` (a block type, `"hero"` or `` `custom:${string}` ``) instead of `string[]`. |
+| `init({ lint: { disabled: true } })` | `init({ lint: false })`. Type the rest with `EditorLintOptions`, which omits what the editor sets itself: `messageLocale` (from `uiLocale`), `contentLocale` (the active template language), `customBlocks` and `mergeTagSyntax`. The [lint option renames](#quality-lint-options) apply inside `lint` too. |
+
+## Editor instance methods
+
+| 0.x | 1.0 |
+|---|---|
+| `editor.setTheme("dark")` | `editor.setUiTheme("dark")` |
+| `import { unmount } from "@templatical/editor"`; `unmount()` | `editor.unmount()` on the instance `init()` returned |
+| `editor.setContent(content)` | Unchanged |
+| Mount and lifecycle refusals threw a plain `Error` | They throw `SdkError` with `code` `container_not_found`, `invalid_operation`, `not_ready` or `unmounted`. See [Errors](#errors). |
+
+## Theme tokens
+
+Every `*-light` token family is renamed `*-subtle`. The colour is unchanged.
+
+| 0.x | 1.0 |
+|---|---|
+| `--tpl-primary-light`, `--tpl-chrome-primary-light`, `--tpl-user-primary-light`, `--tpl-user-dark-primary-light` | `--tpl-primary-subtle`, `--tpl-chrome-primary-subtle`, `--tpl-user-primary-subtle`, `--tpl-user-dark-primary-subtle` |
+| `--tpl-secondary-light`, `--tpl-user-secondary-light`, `--tpl-user-dark-secondary-light` | `--tpl-secondary-subtle`, `--tpl-user-secondary-subtle`, `--tpl-user-dark-secondary-subtle` |
+| `--tpl-success-light`, `--tpl-user-success-light`, `--tpl-user-dark-success-light` | `--tpl-success-subtle`, `--tpl-user-success-subtle`, `--tpl-user-dark-success-subtle` |
+| `--tpl-warning-light`, `--tpl-user-warning-light`, `--tpl-user-dark-warning-light` | `--tpl-warning-subtle`, `--tpl-user-warning-subtle`, `--tpl-user-dark-warning-subtle` |
+| `--tpl-danger-light`, `--tpl-user-danger-light`, `--tpl-user-dark-danger-light` | `--tpl-danger-subtle`, `--tpl-user-danger-subtle`, `--tpl-user-dark-danger-subtle` |
+| `--tpl-border-light`, `--tpl-chrome-border-light`, `--tpl-user-border-light`, `--tpl-user-dark-border-light` | `--tpl-border-subtle`, `--tpl-chrome-border-subtle`, `--tpl-user-border-subtle`, `--tpl-user-dark-border-subtle` |
+| `ThemeOverrides` keys `primaryLight`, `secondaryLight`, `successLight`, `warningLight`, `dangerLight`, `borderLight` | `primarySubtle`, `secondarySubtle`, `successSubtle`, `warningSubtle`, `dangerSubtle`, `borderSubtle` |
+| `--tpl-user-on-primary` also painted dark mode | Dark mode reads `--tpl-user-dark-on-primary`, falling back to `var(--tpl-bg)`. Set both to keep a custom on-primary colour in both modes. |
+
+`ThemeOverrides` also accepts `baseSize`, `fontFamily`, `onPrimary`, `overlay`, `panelTransition`, `radius`, `radiusLg`, `radiusSm`, `ring`, `shadow`, `shadowLg`, `shadowMd`, `shadowSm`, `shadowXl` and `transition` now. See [Theming](/guide/theming).
+
+## `@templatical/types` names
+
+Renamed exports, also re-exported from `@templatical/editor`:
+
+| 0.x | 1.0 |
+|---|---|
+| `SocialIconsBlock` | `SocialBlock` |
+| `isSocialIcons` | `isSocial` |
+| `createSocialIconsBlock` | `createSocialBlock` |
+| `SOCIAL_ICONS_BLOCK_DEFAULTS` | `SOCIAL_BLOCK_DEFAULTS` |
+| `isCustomBlock` | `isCustom` |
+| `MenuItemData` | `MenuItem` |
+| `TableRowData` | `TableRow` |
+| `TableCellData` | `TableCell` |
+| `DividerPercentWidth` | `PercentWidth` |
+| `ConversionStatus`, `ImportReportEntry`, `ImportReport`, `ImportResult` from an importer | The same names from `@templatical/types`. Every importer still re-exports them. |
+
+These moved to `@templatical/types/internal`, which serves Templatical's own packages and is not covered by semver: `AppliedHero`, `BACKGROUND_POSITIONS_X`, `BACKGROUND_POSITIONS_Y`, `BORDER_CORNERS`, `BORDER_SIDES`, `BUILT_IN_FONT_STACKS`, `BorderSide`, `CustomBlockFieldType`, `HEADING_LEVEL_FONT_SIZE`, `MOBILE_OVERRIDE_FIELDS`, `PARAGRAPH_LINE_HEIGHT`, `SOCIAL_ICON_GLYPHS`, `SOCIAL_ICON_STYLES`, `SOCIAL_ICON_TONES`, `SocialIconGlyph`, `TITLE_FONT_WEIGHT`, `TITLE_LINE_HEIGHT`, `applyMobileOverrides`, `assertNoSlotInContent`, `assertNoWrapperInContent`, `blockIdsOf`, `builtInPresetOf`, `canMergeTableCell`, `canSplitTableCell`, `cellColSpan`, `decodeHtmlEntities`, `deepEqual`, `deepMergeDefaults`, `encodeCssUrl`, `fillEmptyParagraphs`, `findOpenTagEnd`, `firstFontFamily`, `formatFontFamilies`, `getMergeTagSample`, `getTagAttrValue`, `hasMergeTagSamples`, `imageAspectRatio`, `isGenericFontFamily`, `isPluralString`, `isTranslatablePath`, `migrateBlocks`, `mobileDesktopField`, `mobileOverrideFields`, `parseFontFamilies`, `parseHtmlSpan`, `quoteFontFamily`, `readSchemaVersion`, `replaceMergeTagSpans`, `resolveBackgroundImage`, `resolveFontStack`, `resolveHero`, `resolveHtmlLogicMergeTagLabels`, `resolveHtmlMergeTagLabels`, `resolveMobileOverrides`, `resolveParagraphGap`, `resolveSyntax`, `rowSpanTotal`, `scanCombinedSyntaxMatches`, `scanSyntaxMatches`, `socialIconAssetDir`, `socialIconColors`, `socialIconGlyphScale`, `socialIconHalo`, `substituteHtmlMergeTagSamples`, `substituteTextMergeTagSamples`, `toBorderCss`, `toBorderDeclarations`, `toBorderRadiusCss`, `toCurrentTemplate`, `toTableCellHtml`, `uniformBorder`, `unwrapHtmlResolvedMergeTags`.
+
+For stored content, use `migrateTemplate(content)` from the main entry instead of `toCurrentTemplate`, `migrateBlocks` or `readSchemaVersion`.
+
+These are removed from `@templatical/types` with no public replacement: `BACKGROUND_SIZES`, `COUNTDOWN_ALT_LOCALES`, `ExportResult`, `FontFamily`, `HERO_VERTICAL_ALIGNS`, `HeroCandidate`, `HeroNotAppliedReason`, `MobileOverrideIgnoredReason`, `RTL_LANGUAGE_PRIMARY_SUBTAGS`, `ResolvedBackgroundImage`, `ResolvedHero`, `ResolvedMobileOverrides`, `SOCIAL_ICON_TONE_COLORS`, `SyntaxMatch`, `TableCellHtml`, `isRtlLanguageTag`, `normalizeFontStack`, `scanMergeTagSpans`. Keep your own copy if you relied on one.
+
+`@templatical/renderer` removes `DEFAULT_TEXT_FONT_SIZE` with no replacement, and `RenderContext` is type-only: you receive a context in a `blockRenderers` callback.
+
+### Constants typed `string`
+
+The value is unchanged; code that assigned one to a literal type annotates `string`.
+
+| Export | 0.x type | 1.0 type |
+|---|---|---|
+| `EDITOR_VERSION` (`@templatical/template-tools/live`) | The version as a literal | `string` |
+| `editingInstructions`, `rewriteInstructions` (`@templatical/ai-kit/server`), `AI_TEMPLATE_CHANGED_MESSAGE` (`@templatical/ai-kit/client`) | Their text as a literal | `string` |
+| `FIX_RULE_GUIDANCE` values | Their text as a literal | `string` (keys stay rule ids) |
+| `AI_FIXABLE_RULES`, `AI_ALT_TEXT_RULES` | Readonly string-literal tuples | `readonly string[]` |
+
+## Errors
+
+| 0.x | 1.0 |
+|---|---|
+| `new SdkError(message, statusCode?, code?, details?)` | `new SdkError(message, { statusCode, code, details, cause })` |
+| `new ThrottledError(message, retryAfterMs, code?, details?)` | `new ThrottledError(message, { retryAfterMs, code, details, cause })` |
+| `error.isNotFound` | `error.statusCode === 404` |
+| `error.isUnauthorized` | `error.statusCode === 401` |
+| `error.isServerError` | `(error.statusCode ?? 0) >= 500` |
+| A missing render method or renderer package threw `Error` | `SdkError` with `code: "render_unavailable"` |
+| An invalid importer source threw `Error` | `SdkError` with `code: "invalid_source"` |
+| Provider gates and invalid configuration threw `Error` | `SdkError` with `code` `provider_disabled`, `not_ready` or `invalid_config` |
+| Invalid AI request input in process | `SdkError` with `code: "invalid_request"`. The 422 wire response stays `{ message }`. A codeless AI error response leaves `code` undefined, except 429, which is `rate_limited`. |
+
+Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/editor`. Branch on `error.code`, typed `SdkErrorCode`.
+
+## Core
+
+| 0.x | 1.0 |
+|---|---|
+| `addBlock(block, sectionId, column, index)` | `addBlock(block, { parent: { sectionId, column }, index })`. Omit `parent` for the top level and `index` to append. |
+| `moveBlock(blockId, index, sectionId, column)` | `moveBlock(blockId, { parent: { sectionId, column }, index })`. Omit `parent` for the top level. |
+| `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: BlockParent \| null, index }`, where `BlockParent` is `{ sectionId: string; column: number }` |
+| `setContent(content, markDirty?)` | `setContent(content, { markDirty })`. Omitting it still marks the editor dirty. |
+| `@vue/reactivity` installed with core | A required peer. See [Packages and peers](#packages-and-peers). |
+
+`useEditor` and `useCollaboration` accept `normalizeMigrated(content)`, called on loaded content after migration; `useEditor` returns `takeMigratedTemplate(templateId)` for a collaboration controller.
+
+## Quality lint options
+
+| 0.x | 1.0 |
+|---|---|
+| `LintOptions.accessibility`, `AccessibilityLintOptions` | `LintOptions.a11y`, `A11yLintOptions` |
+| `LintOptions.links`, `LinksLintOptions` | `LintOptions.link`, `LinkLintOptions` |
+| `LintOptions.compatibility`, `CompatibilityLintOptions` | `LintOptions.compat`, `CompatLintOptions` |
+| `<category>.rules` per category | One top-level `LintOptions.rules`, keyed by the exported `RuleId` union. `runQualityLint` in `@templatical/template-tools` takes the same shape. |
+| `LintOptions.locale` | `LintOptions.messageLocale`. `contentLocale` still selects the content language. |
+| `lintHtmlFragment` options `compatibility`, `locale` | `compat`, `messageLocale`, and severity overrides in its `rules` map |
+| `LintIssue` without a category | `LintIssue.category: LintCategory`, the union of the six rule prefixes |
+| `LintPatchContext` without `getBlock` | `getBlock(blockId)` is required. Return the block from your current content in the linted language: `resolveLocale(content, contentLocale)` when `lintTemplate` ran with a `contentLocale`. |
+| `localization.merge-tags-differ` at `warning` | `error`, so `templatical validate` exits `1` on it |
+| `formatMessage`, `formatStructureMessage`, `formatLinkMessage`, `formatLocalizationMessage`, `formatDeliverabilityMessage` | `formatIssueMessage(ruleId, params?, locale?)` |
+| `getStructureMessages`, `getLinkMessages`, `getLocalizationMessages`, `getDeliverabilityMessages` | `getMessages(locale?)`, every category's messages merged under full rule ids |
+| `RuleMessageId`, `StructureRuleMessageId`, `LinkRuleMessageId`, `LocalizationRuleMessageId`, `DeliverabilityRuleMessageId` | `keyof MessageMap`, `keyof StructureMessageMap`, `keyof LinkMessageMap`, `keyof LocalizationMessageMap`, `keyof DeliverabilityMessageMap` |
+
+New colour rules run by default: `structure.color-invalid` (`warning`), `structure.color-non-canonical` (`info`, fixable) and `structure.color-alpha` (`info`). Contrast checks read `rgb()` and named colours too.
+
+These moved to `@templatical/quality/internal`, not covered by semver: `ACCESSIBILITY_RULES`, `COMPATIBILITY_RULES`, `DELIVERABILITY_RULES`, `LINK_RULES`, `LOCALIZATION_RULES`, `STRUCTURE_RULES`, `ResolvedCompatibilityOptions`, `ResolvedDeliverabilityOptions`, `ResolvedLinksOptions`, `ResolvedOptions`, `Rule`, `RuleHit`, `RuleMeta`, `WalkContext`, `isOpaqueHex`.
+
+These are removed with no public replacement: `AnchorInfo`, `CANIEMAIL_DATA_DATE`, `DEFAULT_COMPATIBILITY_THRESHOLDS`, `Visitor`, `extractAnchors`, `extractText`, `hasNestedAnchors`, `parseHex`. See [Options](/quality/options).
+
+## Importers
+
+| 0.x | 1.0 |
+|---|---|
+| `ImportReportEntry.beeFreeModuleType`, `.unlayerContentType`, `.sourceTag` | `ImportReportEntry.sourceType` |
+| `ImportReportEntry.templaticalBlockType` | `ImportReportEntry.blockType` |
+| `ImportResult.customFonts` optional | Required: `[]` when the source names no font |
+| `convertBeeFreeTemplate`, `convertUnlayerTemplate` took an object | They also take a JSON string; text that isn't JSON throws `SdkError` `invalid_source` |
+| Beefree, MJML and Easy Email Pro stored a table cell's plain text | They store its inline markup. Paragraphs, lists and nested tables in a cell become line breaks; unsafe link addresses are removed and reported `approximated`. |
+| Colours kept their source spelling | Canonical form: `red` → `#ff0000`, uppercase hex → lowercase, partial alpha → `rgba(r, g, b, a)` |
+| An undrawn divider imported as a `DividerBlock` | A `SpacerBlock`, reported `converted`, whose height is its vertical padding plus any transparent border width; at 0px no block, reported `skipped`. Stripo's `es-spacer` keeps its 24px default when nothing is readable. |
+| Easy Email Pro alpha-zero button fill or divider colour took a factory colour | `"transparent"` |
+
+## CLI `--json` envelope and exit codes
+
+| 0.x | 1.0 |
+|---|---|
+| `--json` printed the command's result | `{ ok, version: 1, data?, error? }`. Read `data` for the old result. `ok` is `true` exactly when the exit code is `0`. |
+| Failures printed ad hoc | `error: { code, message }`, never beside `data`, with `code` `usage` (exit 2), `missing_dependency` (exit 3), `invalid_input` (exit 1) or `internal` (exit 2) |
+| `validate --json` → `{ valid, errors, issues }` | `data: { valid, issues }`, structural and lint issues in one list, each `{ ruleId, severity, message, path?, blockId? }` |
+| `import --json` printed counts | `data.report` (the full `ImportReport`: `entries`, `warnings`, `summary`), `data.format`, `data.file`, `data.customFonts` |
+| `import --out name` | `import --out .templatical/name.json`. `--out` is a path, relative to `--cwd` or absolute, for every command. |
+| `--out=` or `--out ""` | A usage error (exit 2, `error.code` `usage`), for every flag that takes a value |
+| Custom-block ajv issues `ruleId: "schema"` | `schema.<keyword>` (`schema.type`, `schema.required`, …). Hand-written `dataSource` issues stay `schema`. |
+| `validateTemplate(content, definitions)` | `validateTemplate(content, { definitions })` |
+| `ValidationResult.errors: string[]` | `ValidationResult.issues: ValidationIssue[]`; `valid` is false when any issue has severity `error` |
+
+Exit codes: `0` success, `1` invalid structure or an `error`-severity lint issue, `2` misuse or a broken tool, `3` a missing optional dependency. `valid: true` doesn't mean exit `0`. See [Template Tools](/api/template-tools#exit-codes).
+
+## AI wire
+
+The server kit mounts no routes, sets no CORS headers and builds no `done` events, so every backend makes these changes, with or without the kit. There is no fallback for the old shape.
+
+| 0.x | 1.0 |
+|---|---|
+| `X-Templatical-Session` header | `Templatical-Session`. Rename it in your CORS allow-list and in code that reads it; `readAiRequest` reads the new name. |
+| `POST /templates/{template}/translate` | `POST /templates/{template}/ai/translate`, with the same template authorization |
+| `{ type: "done", messageId }` | `{ type: "done", kind: "turn", messageId }` |
+| `{ type: "done", html }` | `{ type: "done", kind: "rewrite", html }` |
+| `{ type: "done", alt }` | `{ type: "done", kind: "alt", alt }` |
+| `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Keyed by `AiWireErrorCode`. Guard a plain string with `Object.hasOwn(AI_ERROR_STATUS, code)` and keep a fallback status for your own codes. |
+| `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
+
+See [the wire](/api/ai-kit#the-wire).
+
+## Collaboration and the operations wire
+
+| 0.x | 1.0 |
+|---|---|
+| `join(templateId, { sessionId }, handlers)` | `join(templateId, { sessionId, signal }, handlers)`, typed `CollaborationJoinSession`. Implementations need no change; code that calls `join` itself passes an `AbortController`'s `signal`. |
+| `CollaborationMember.userId` | `CollaborationMember.id` (`string \| null`) |
+| `CollaborationActor.type`'s inline union | `ActorType` (`"user" \| "guest" \| "mcp" \| "api" \| "ai"`) |
+| `onResync(revision, actor?)` | `onResync({ revision, actor })` |
+| `onUnlock(blockId, sessionId, locale?)` | `onUnlock({ blockId, sessionId, locale })` |
+| `acquireLock(templateId, blockId, locale?)`, `renewLock(…)`, `releaseLock(…)` | `acquireLock({ templateId, blockId, locale })`, and the same object for `renewLock` and `releaseLock` |
+| A rejected `join` left the connection state as it was | The editor sets the connection to `offline` before calling `onError` |
+| `OperationBatch`, `RevisionedBatch` without a version | Stamp `schemaVersion` (use `CURRENT_SCHEMA_VERSION`) on every batch you create, and echo it unchanged on every `RevisionedBatch` you broadcast or serve for catch-up |
+| `origin` only as `"ai"` | Required `origin`: `edit`, `undo`, `redo`, `ai` or `migration`. Set it on your own batches and echo the incoming one. |
+| `applyOperations(content, ops)` | `applyOperations(content, ops, { schemaVersion })` with the incoming batch's version, so older payloads migrate and newer ones are refused |
+
+`applyOperations` and `invertOperations` migrate an older document before use and return content stamped with `CURRENT_SCHEMA_VERSION`. An older batch's partial patch to a block type a migration changed (table blocks, for step 1), or its `removeLocale` guard over such a block, is refused with `schema_version_unsupported`: rebuild it from current content and resend it at the current version. An unversioned document whose `blocks` isn't an array is refused with `invalid_template`.
+
+During a rolling deploy, a 0.x editor sends no `schemaVersion` and sends `origin` only as `"ai"`. Read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` until every editor runs 1.0, then refuse batches that miss either. See [Collaboration](/backend/collaboration) and [Operations](/api/operations).
+
+## Stored templates
+
+### `schemaVersion`
+
+| 0.x | 1.0 |
+|---|---|
+| `TemplateContent` without a version | `TemplateContent.schemaVersion` is required. Add `schemaVersion: CURRENT_SCHEMA_VERSION` to content built by hand, or pass it through `migrateTemplate(content).content`. |
+| `SavedBlock`, `SavedBlockInput` without a version | `schemaVersion` is required on both. A `SavedBlocksProvider` stores it from `create` and from an `update` patch that carries it, and returns it from `list`. |
+| The template JSON Schema had no version field | It requires `schemaVersion`. Run `templatical migrate <file> --write` or `migrateTemplate` over templates stored before 1.0 if you validate stored JSON against it. |
+
+A template stored before 1.0 has no `schemaVersion` and reads as version 0. Every SDK entry point migrates it in memory, so it keeps loading, rendering and linting without a change on disk. Content a newer SDK wrote is refused with `TemplateSchemaVersionError` (`schema_version_unsupported`). See [Template versions](/api/template-versions).
+
+### Rich table cells
+
+A table cell's `content` is inline HTML instead of plain text, and `renderToMjml` no longer escapes it. Content you write by hand escapes `&`, `<` and `>` in cell text (`a &amp; b`). Schema step 1 escapes every cell of a template or saved block stored without `schemaVersion`, so it renders the same text as before. A 0.x stack reading a migrated template shows that escaping as text, which is why the [upgrade order](#upgrade-order) starts with a backup.
+
+### Colour contract
+
+| 0.x | 1.0 |
+|---|---|
+| Colours stored as written | Opaque colours are lowercase `#rrggbb`, partial alpha is `rgba(r, g, b, a)`, and `transparent` is its own value. Compare and persist the canonical form. |
+| An unset colour field held whatever was written | Core omits an unset optional colour and stores an unset required one as `""`. Treat both as unset; use `"transparent"` to override inheritance. |
+
+No migration step rewrites stored colours: the editor writes the canonical form when a field changes, and `structure.color-non-canonical` offers the fix.
+
+## Check it
+
+- **Typecheck and build** your app with its own scripts. A type error that names a symbol from this page marks a replacement still to make.
+- **Validate a stored template** with the 1.0 CLI; exit `0` means it passes, and a note on stderr says when it's stored at an older `schemaVersion`:
+  ```bash
+  npx -y @templatical/template-tools@1 validate emails/welcome.json
+  ```
+- **Write it at the current version** when your backend validates stored JSON against the schema:
+  ```bash
+  npx -y @templatical/template-tools@1 migrate emails/welcome.json --write
+  ```
+- `npm ls --all | grep @templatical/` lists one 1.x version for every Templatical package.
