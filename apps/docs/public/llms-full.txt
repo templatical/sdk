@@ -9591,7 +9591,7 @@ MJML depends on the JSON *and* on your renderer — your fonts config, any `bloc
 Source: https://docs.templatical.com/getting-started/installation
 
 ::: tip Versioning
-From 1.0, Templatical follows [semantic versioning](/guide/versioning): only a major release makes a breaking change to the public API. Every `@templatical/*` package shares one version number, so install them at the same version. Upgrading from 0.x? Follow [Migrating from 0.x](/guide/migrating-to-1). Every release is listed in the [changelog](/changelog) and on [GitHub releases](https://github.com/templatical/sdk/releases).
+From 1.0, Templatical follows [semantic versioning](/guide/versioning): only a major release makes a breaking change to the public API. Every `@templatical/*` package shares one version number, so install them at the same version. Upgrading from 0.x? Ask the [Agent Skill](/guide/agent-skill) to do it, or follow [Migrating from 0.x](/guide/migrating-to-1). Every release is listed in the [changelog](/changelog) and on [GitHub releases](https://github.com/templatical/sdk/releases).
 
 Have a feature request or hit a rough edge? [Open a discussion](https://github.com/templatical/sdk/discussions) — feedback shapes the roadmap.
 :::
@@ -15008,6 +15008,20 @@ Source: https://docs.templatical.com/guide/migrating-to-1
 To move from 0.x to 1.0, install every `@templatical/*` package at the same 1.x version, apply the old → new renames on this page for each surface your code touches, and roll out in the [upgrade order](#upgrade-order) below, because the first save by 1.0 code rewrites a stored template in a shape a 0.x stack misreads.
 
 Every entry here comes from a `Breaking changes:` note in the 1.0.0 [changelog](/changelog). From 1.0, only a major release breaks the public API; see the [versioning policy](/guide/versioning) for what that covers.
+
+## Upgrading with the Agent Skill
+
+The recommended way to upgrade is the [Agent Skill](/guide/agent-skill). It reads this page and every changelog entry from your installed version to 1.0, searches your code for each name they change, proposes the edits with the replacement each entry names, and changes nothing until you agree. Install it, or update it if you already have it, because a copy from before 1.0 doesn't know these changes:
+
+```bash
+npx skills add templatical/sdk
+```
+
+```bash
+npx skills update templatical
+```
+
+Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result with your own typecheck and build, `templatical validate` on your stored templates, and your dev server. The rest of this page is what it applies, for review or for upgrading by hand.
 
 ## Upgrade order
 

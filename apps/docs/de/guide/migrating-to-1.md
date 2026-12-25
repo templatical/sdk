@@ -9,6 +9,20 @@ Für den Wechsel von 0.x auf 1.0 installieren Sie jedes `@templatical/*`-Paket i
 
 Jeder Eintrag stammt aus einer `Breaking changes:`-Notiz im [Changelog](/de/changelog) von 1.0.0. Ab 1.0 bricht nur ein Major-Release die öffentliche API; was darunter fällt, beschreibt die [Versionierungsrichtlinie](/de/guide/versioning).
 
+## Update mit dem Agent Skill {#upgrading-with-the-agent-skill}
+
+Empfohlen ist das Update mit dem [Agent Skill](/de/guide/agent-skill). Er liest diese Seite und jeden Changelog-Eintrag von Ihrer installierten Version bis 1.0, sucht in Ihrem Code jeden Namen, den sie ändern, schlägt die Änderungen mit dem jeweils genannten Ersatz vor und ändert nichts, bevor Sie zustimmen. Installieren Sie ihn, oder aktualisieren Sie ihn, falls Sie ihn schon haben, denn eine Kopie von vor 1.0 kennt diese Änderungen nicht:
+
+```bash
+npx skills add templatical/sdk
+```
+
+```bash
+npx skills update templatical
+```
+
+Bitten Sie dann Ihren Coding-Agenten: „Aktualisiere Templatical auf 1.0“. Er prüft das Ergebnis mit Ihrem eigenen Typecheck und Build, `templatical validate` auf Ihren gespeicherten Templates und Ihrem Dev-Server. Der Rest dieser Seite beschreibt, was er übernimmt, zum Prüfen oder für ein Update von Hand.
+
 ## Reihenfolge des Updates {#upgrade-order}
 
 1. **Sichern Sie gespeicherte Templates und Saved Blocks,** bevor 1.0-Code eines davon schreibt. Das erste Speichern durch einen 1.0-Editor oder ein 1.0-Backend migriert das ganze Template auf `schemaVersion` 1: [Tabellenzellen](#rich-table-cells) werden zu Inline-HTML, das ein 0.x-Editor, -Renderer oder -CLI als maskiertes Markup anzeigt. Mit Collaboration sendet ein 1.0-Editor, der ein älteres Template öffnet, diese Migration von sich aus als `setContent`-Batch, ohne Bearbeitung durch eine Person.

@@ -9,6 +9,20 @@ To move from 0.x to 1.0, install every `@templatical/*` package at the same 1.x 
 
 Every entry here comes from a `Breaking changes:` note in the 1.0.0 [changelog](/changelog). From 1.0, only a major release breaks the public API; see the [versioning policy](/guide/versioning) for what that covers.
 
+## Upgrading with the Agent Skill
+
+The recommended way to upgrade is the [Agent Skill](/guide/agent-skill). It reads this page and every changelog entry from your installed version to 1.0, searches your code for each name they change, proposes the edits with the replacement each entry names, and changes nothing until you agree. Install it, or update it if you already have it, because a copy from before 1.0 doesn't know these changes:
+
+```bash
+npx skills add templatical/sdk
+```
+
+```bash
+npx skills update templatical
+```
+
+Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result with your own typecheck and build, `templatical validate` on your stored templates, and your dev server. The rest of this page is what it applies, for review or for upgrading by hand.
+
 ## Upgrade order
 
 1. **Back up stored templates and saved blocks** before any 1.0 code writes one. The first save by a 1.0 editor or backend migrates the whole template to `schemaVersion` 1: [table cells](#rich-table-cells) become inline HTML, which a 0.x editor, renderer or CLI shows as escaped markup. With collaboration, a 1.0 editor that opens an older template sends that migration as a `setContent` batch on its own, without a user edit.

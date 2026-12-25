@@ -6,7 +6,7 @@ description: Install the Templatical email editor with quality checks enabled by
 # Installation
 
 ::: tip Versioning
-From 1.0, Templatical follows [semantic versioning](/guide/versioning): only a major release makes a breaking change to the public API. Every `@templatical/*` package shares one version number, so install them at the same version. Upgrading from 0.x? Follow [Migrating from 0.x](/guide/migrating-to-1). Every release is listed in the [changelog](/changelog) and on [GitHub releases](https://github.com/templatical/sdk/releases).
+From 1.0, Templatical follows [semantic versioning](/guide/versioning): only a major release makes a breaking change to the public API. Every `@templatical/*` package shares one version number, so install them at the same version. Upgrading from 0.x? Ask the [Agent Skill](/guide/agent-skill) to do it, or follow [Migrating from 0.x](/guide/migrating-to-1). Every release is listed in the [changelog](/changelog) and on [GitHub releases](https://github.com/templatical/sdk/releases).
 
 Have a feature request or hit a rough edge? [Open a discussion](https://github.com/templatical/sdk/discussions) — feedback shapes the roadmap.
 :::
