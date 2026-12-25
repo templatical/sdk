@@ -15249,7 +15249,7 @@ During a rolling deploy, a 0.x editor sends no `schemaVersion` and sends `origin
 | `SavedBlock`, `SavedBlockInput` without a version | `schemaVersion` is required on both. A `SavedBlocksProvider` stores it from `create` and from an `update` patch that carries it, and returns it from `list`. |
 | The template JSON Schema had no version field | It requires `schemaVersion`. Run `templatical migrate <file> --write` or `migrateTemplate` over templates stored before 1.0 if you validate stored JSON against it. |
 
-A template stored before 1.0 has no `schemaVersion` and reads as version 0. Every SDK entry point migrates it in memory, so it keeps loading, rendering and linting without a change on disk. Content a newer SDK wrote is refused with `TemplateSchemaVersionError` (`schema_version_unsupported`). See [Template versions](/api/template-versions).
+A template stored before 1.0 has no `schemaVersion` and reads as version 0. Every SDK entry point that loads content migrates it in memory, so it keeps loading, rendering and linting without a change on disk, and refuses content a newer SDK wrote with `TemplateSchemaVersionError` (`schema_version_unsupported`). Structural validation (`validateTemplate`, `templatical validate`) checks the document as written and reports a newer version as a `schema.schemaVersion` issue instead of throwing. See [Template versions](/api/template-versions).
 
 ### Rich table cells
 
