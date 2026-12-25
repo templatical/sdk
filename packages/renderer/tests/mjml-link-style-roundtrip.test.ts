@@ -871,6 +871,32 @@ describe("v1 colour paths — table cells, wrappers, mobile overrides", () => {
     );
   });
 
+  // A cell's enclosing colour follows the cascade as a paragraph's does: a
+  // later `color:inherit` or `color:unset` takes the cell's colour, which is
+  // the table colour, else the document text colour.
+  it.each([
+    ["inherit", "#123456", "#123456"],
+    ["unset", "#123456", "#123456"],
+    ["inherit", "", TEXT],
+    ["unset", "", TEXT],
+  ])(
+    "gives a table-cell link the cell colour when a later color:%s wins (table colour %j)",
+    async (keyword, tableColor, expected) => {
+      const content = makeContent([
+        tableWithCell(
+          `<span style="color:#ff0000;color:${keyword}"><a href="https://example.com">CellInherit</a></span>`,
+          { color: tableColor },
+        ),
+      ]);
+      content.settings.textColor = TEXT;
+      const html = await compile(await renderToMjml(content));
+
+      expect(anchorStyle(html, "CellInherit")).toBe(
+        `color:${expected};text-decoration:underline`,
+      );
+    },
+  );
+
   it("inlines the same colour on a header-cell link", async () => {
     const mjml = await renderToMjml(
       makeContent([
