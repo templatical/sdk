@@ -125,6 +125,22 @@ function exportedDeclarations(report: string): Map<string, string> {
 }
 
 /**
+ * Every declaration sibling reports export, by name. One name can be exported
+ * by several siblings as different types, so each keeps all its candidates.
+ */
+function siblingDeclarations(
+  siblings: readonly string[],
+): Map<string, Set<string>> {
+  const candidates = new Map<string, Set<string>>();
+  for (const report of siblings)
+    for (const [name, text] of exportedDeclarations(report)) {
+      if (!candidates.has(name)) candidates.set(name, new Set());
+      candidates.get(name)!.add(text);
+    }
+  return candidates;
+}
+
+/**
  * Top-level declarations a report holds without exporting them: types a
  * public signature uses that consumers can't import by name. A declaration
  * exported through an `export { X as Y }` list is exported, and so is one a
@@ -135,7 +151,7 @@ function exportedDeclarations(report: string): Map<string, string> {
  */
 function unexportedNames(
   report: string,
-  siblingExports: ReadonlyMap<string, string> = new Map(),
+  siblingExports: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
 ): string[] {
   const listed = new Set<string>();
   for (const line of report.split("\n")) {
@@ -149,10 +165,9 @@ function unexportedNames(
     .map((line) => unexportedDeclaration.exec(line)?.[1])
     .filter((name): name is string => {
       if (name === undefined || listed.has(name)) return false;
-      const sibling = siblingExports.get(publicName(name));
-      return (
-        sibling === undefined ||
-        sibling !== normalizedDeclaration(blocks.get(name) ?? "", renamed)
+      const candidates = siblingExports.get(publicName(name));
+      return !candidates?.has(
+        normalizedDeclaration(blocks.get(name) ?? "", renamed),
       );
     });
 }
@@ -234,9 +249,23 @@ describe("unexportedNames", () => {
       "}",
       "export { Comment }",
     ].join("\n");
-    expect(unexportedNames(report, exportedDeclarations(sibling))).toEqual([
+    expect(unexportedNames(report, siblingDeclarations([sibling]))).toEqual([
       "StreamParams",
     ]);
+  });
+
+  it("matches any sibling that exports the same declaration, in either order", () => {
+    const report = ["interface Foo {", "    id: string;", "}"].join("\n");
+    const same = ["export interface Foo {", "    id: string;", "}"].join("\n");
+    const other = ["export interface Foo {", "    name: string;", "}"].join(
+      "\n",
+    );
+    expect(unexportedNames(report, siblingDeclarations([same, other]))).toEqual(
+      [],
+    );
+    expect(unexportedNames(report, siblingDeclarations([other, same]))).toEqual(
+      [],
+    );
   });
 
   it("keeps a member's own numeric suffix when matching a sibling export", () => {
@@ -248,7 +277,7 @@ describe("unexportedNames", () => {
       "    version: string;",
       "}",
     ].join("\n");
-    expect(unexportedNames(report, exportedDeclarations(sibling))).toEqual([
+    expect(unexportedNames(report, siblingDeclarations([sibling]))).toEqual([
       "Foo",
     ]);
   });
@@ -272,7 +301,7 @@ describe("unexportedNames", () => {
       "    cost: number;",
       "}",
     ].join("\n");
-    expect(unexportedNames(report, exportedDeclarations(sibling))).toEqual([
+    expect(unexportedNames(report, siblingDeclarations([sibling]))).toEqual([
       "Foo",
       "AiUsage_2",
     ]);
@@ -361,13 +390,14 @@ describe("the committed reports match the packages' exports", () => {
     );
     for (const reportPath of reportPaths) {
       const { packageName, text } = reports.get(reportPath)!;
-      const siblingExports = new Map<string, string>();
-      for (const [otherPath, other] of reports) {
-        if (otherPath === reportPath || other.packageName !== packageName)
-          continue;
-        for (const [name, text] of exportedDeclarations(other.text))
-          siblingExports.set(name, text);
-      }
+      const siblingExports = siblingDeclarations(
+        [...reports]
+          .filter(
+            ([otherPath, other]) =>
+              otherPath !== reportPath && other.packageName === packageName,
+          )
+          .map(([, other]) => other.text),
+      );
       const declarations = unexportedNames(text, siblingExports);
       const baseline = unexportedBaselines[reportPath];
       expect(
