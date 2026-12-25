@@ -21,7 +21,7 @@ npx skills add templatical/sdk
 npx skills update templatical
 ```
 
-Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result with your own typecheck and build, `templatical validate` on your stored templates, and your dev server. The skill changes your code; the [upgrade order](#upgrade-order) below is yours to carry out (backing up stored templates, deploying editors before the backend, and the AI routes with the editor), and the skill's proposal names it. The rest of this page lists every change, for review or for upgrading by hand.
+Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result with your own typecheck and build, `templatical validate` on one of your stored templates, and your dev server. The skill changes your code; the [upgrade order](#upgrade-order) below is yours to carry out (backing up stored templates, deploying editors before the backend, and the AI routes with the editor), and the skill's proposal names it. The rest of this page lists every change, for review or for upgrading by hand.
 
 ## Upgrade order
 

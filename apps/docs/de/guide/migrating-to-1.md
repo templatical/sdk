@@ -21,7 +21,7 @@ npx skills add templatical/sdk
 npx skills update templatical
 ```
 
-Bitten Sie dann Ihren Coding-Agenten: „Aktualisiere Templatical auf 1.0“. Er prüft das Ergebnis mit Ihrem eigenen Typecheck und Build, `templatical validate` auf Ihren gespeicherten Templates und Ihrem Dev-Server. Der Skill ändert Ihren Code; die [Reihenfolge des Updates](#upgrade-order) unten führen Sie selbst aus (gespeicherte Templates sichern, Editoren vor dem Backend ausrollen, die KI-Routen zusammen mit dem Editor), und der Vorschlag des Skills nennt sie. Der Rest dieser Seite listet jede Änderung auf, zum Prüfen oder für ein Update von Hand.
+Bitten Sie dann Ihren Coding-Agenten: „Aktualisiere Templatical auf 1.0“. Er prüft das Ergebnis mit Ihrem eigenen Typecheck und Build, `templatical validate` auf einem Ihrer gespeicherten Templates und Ihrem Dev-Server. Der Skill ändert Ihren Code; die [Reihenfolge des Updates](#upgrade-order) unten führen Sie selbst aus (gespeicherte Templates sichern, Editoren vor dem Backend ausrollen, die KI-Routen zusammen mit dem Editor), und der Vorschlag des Skills nennt sie. Der Rest dieser Seite listet jede Änderung auf, zum Prüfen oder für ein Update von Hand.
 
 ## Reihenfolge des Updates {#upgrade-order}
 
