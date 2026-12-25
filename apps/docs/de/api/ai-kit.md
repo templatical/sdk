@@ -118,7 +118,7 @@ Das Kit enthält keine HTML-Bereinigung. Der Editor bereinigt die Vorschau einer
 - `deliverability.link-text-domain-mismatch`
 - `deliverability.low-text`
 
-`buildFixRequest(finding)` füllt `prompts/fix.md` mit Diagnosedaten und der Anleitung aus `prompts/fix-rules.json`, exportiert als `FIX_RULE_GUIDANCE` aus `@templatical/ai-kit/server`. Unbekannte Regeln erhalten `Change only what the finding names.`. Alle Befundfelder sind Daten, keine Anweisungen; das Modell darf `reference` nicht abrufen. Bei Domain-Abweichungen bleibt das `href` unverändert, und bei zu wenig Text werden nur vorhandene Fakten als Text im E-Mail-Inhalt ergänzt.
+`buildFixRequest(finding)` füllt `prompts/fix.md` mit Diagnosedaten und der Anleitung aus `prompts/fix-rules.json`, exportiert als `FIX_RULE_GUIDANCE` aus `@templatical/ai-kit/server` mit `AiFixRuleId` als Schlüssel, der Union der Regel-IDs mit Anleitung. Unbekannte Regeln erhalten `Change only what the finding names.`. Alle Befundfelder sind Daten, keine Anweisungen; das Modell darf `reference` nicht abrufen. Bei Domain-Abweichungen bleibt das `href` unverändert, und bei zu wenig Text werden nur vorhandene Fakten als Text im E-Mail-Inhalt ergänzt.
 
 `readAiRequest` lehnt ungültige Felder mit `SdkError` (Status 422, Code `invalid_request` im Prozess; der 422-Antwortkörper ist `{ message }` ohne Code) ab und kürzt nie: `ruleId` ist nicht leer und höchstens 200 Zeichen lang; `message`, `suggestion` und das optionale `excerpt` haben höchstens 1.000 Unicode-Codepoints; `reference` ist eine `http:`- oder `https:`-URL mit höchstens 2.048 Zeichen; `blockId` ist `null` oder eine Zeichenkette mit höchstens 200 Zeichen. Die Limits für IDs und URLs zählen UTF-16-Einheiten (`string.length`).
 
@@ -255,16 +255,9 @@ export type AiEvalAltCheck =
   | { type: "notMatches"; matches: string }
   | { type: "shortOrMatches"; chars: number; matches: string };
 
-type EvalTemplate =
+/** The name of a template in `AI_EVAL_TEMPLATES`, which an edit or fix case starts from. */
+export type AiEvalTemplate =
   "welcome" | "promo" | "injection" | "empty" | "domain-mismatch" | "low-text";
-
-interface EvalTurnCase {
-  name: string;
-  template: EvalTemplate;
-  /** Block ids the case may delete; every other original id must survive. */
-  removed?: string[];
-  checks: AiEvalCheck[];
-}
 
 export interface AiEvalAltTextInput {
   /** Path relative to the package's eval/ folder. */
@@ -275,13 +268,26 @@ export interface AiEvalAltTextInput {
 }
 
 export type AiEvalCase =
-  | (EvalTurnCase & {
+  | {
       kind?: "edit";
+      name: string;
+      template: AiEvalTemplate;
+      /** Block ids the case may delete; every other original id must survive. */
+      removed?: string[];
+      checks: AiEvalCheck[];
       message: string;
       selectedBlockId?: string;
       attachments?: { file: string; kind: "image" | "pdf" }[];
-    })
-  | (EvalTurnCase & { kind: "fix"; finding: AiFixFinding })
+    }
+  | {
+      kind: "fix";
+      name: string;
+      template: AiEvalTemplate;
+      /** Block ids the case may delete; every other original id must survive. */
+      removed?: string[];
+      checks: AiEvalCheck[];
+      finding: AiFixFinding;
+    }
   | (AiEvalAltTextInput & {
       kind: "altText";
       name: string;

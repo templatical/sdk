@@ -50,7 +50,7 @@ export const AI_EVAL_CASES: AiEvalCase[];
 export const AI_EVAL_MERGE_TAGS: AiMergeTags;
 
 // @public (undocumented)
-export const AI_EVAL_TEMPLATES: Readonly<Record<EvalTemplate, TemplateContent>>;
+export const AI_EVAL_TEMPLATES: Readonly<Record<AiEvalTemplate, TemplateContent>>;
 
 // @public
 export const AI_RECORDINGS: AiMockScript;
@@ -145,18 +145,26 @@ export interface AiEvalAltTextInput {
 }
 
 // @public (undocumented)
-export type AiEvalCase = (EvalTurnCase & {
+export type AiEvalCase = {
     kind?: "edit";
+    name: string;
+    template: AiEvalTemplate;
+    removed?: string[];
+    checks: AiEvalCheck[];
     message: string;
     selectedBlockId?: string;
     attachments?: {
         file: string;
         kind: "image" | "pdf";
     }[];
-}) | (EvalTurnCase & {
+} | {
     kind: "fix";
+    name: string;
+    template: AiEvalTemplate;
+    removed?: string[];
+    checks: AiEvalCheck[];
     finding: AiFixFinding;
-}) | (AiEvalAltTextInput & {
+} | (AiEvalAltTextInput & {
     kind: "altText";
     name: string;
     checks: AiEvalAltCheck[];
@@ -229,6 +237,9 @@ export interface AiEvalReport {
     skipped: number;
     total: number;
 }
+
+// @public
+export type AiEvalTemplate = "welcome" | "promo" | "injection" | "empty" | "domain-mismatch" | "low-text";
 
 // @public (undocumented)
 export interface AiEvalTurnInput {
@@ -427,20 +438,6 @@ export function createStandInEditor(content: TemplateContent, mergeTags?: AiMerg
 export function evalAltTextWith(model: AiModelAdapter, options?: {
     imageUrl?: (file: string) => string;
 }): (input: AiEvalAltTextInput) => Promise<string>;
-
-// @public (undocumented)
-type EvalTemplate = "welcome" | "promo" | "injection" | "empty" | "domain-mismatch" | "low-text";
-
-// @public (undocumented)
-interface EvalTurnCase {
-    // (undocumented)
-    checks: AiEvalCheck[];
-    // (undocumented)
-    name: string;
-    removed?: string[];
-    // (undocumented)
-    template: EvalTemplate;
-}
 
 // @public
 export function evalTurnWith(model: AiModelAdapter, options?: {
