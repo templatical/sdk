@@ -15,7 +15,8 @@ import type {
 } from "./blocks";
 import type { TemplateSettings } from "./template";
 
-type BlockDefaultsFor<T> = Partial<Omit<T, "id" | "type">>;
+/** A block's fields without `id` and `type`, all optional: one `blockDefaults` entry. */
+export type BlockDefaultsFor<T> = Partial<Omit<T, "id" | "type">>;
 
 export interface BlockDefaults {
   title?: BlockDefaultsFor<TitleBlock>;

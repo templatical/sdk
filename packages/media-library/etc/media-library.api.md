@@ -22,28 +22,15 @@ import { PublicProps } from 'vue';
 import { Ref } from 'vue';
 
 // @public (undocumented)
-const __VLS_export: DefineComponent<__VLS_Props, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {} & {
+const __VLS_export: DefineComponent<MediaLibraryModalProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {} & {
     select: (item: MediaAsset) => any;
     close: () => any;
     ready: () => any;
-}, string, PublicProps, Readonly<__VLS_Props> & Readonly<{
+}, string, PublicProps, Readonly<MediaLibraryModalProps> & Readonly<{
     onSelect?: ((item: MediaAsset) => any) | undefined;
     onClose?: (() => any) | undefined;
     onReady?: (() => any) | undefined;
 }>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>;
-
-// @public (undocumented)
-type __VLS_Props = {
-    visible: boolean;
-    provider: MediaProvider_2;
-    accept?: MediaCategory[];
-    popoverTarget?: HTMLElement | null;
-    locale?: string;
-    uiTheme?: string;
-    templateId?: string;
-    onError?: (error: Error) => void;
-    skipEntrance?: boolean;
-};
 
 // @public (undocumented)
 const en: {
@@ -191,7 +178,23 @@ export interface MediaLibraryInstance {
 export const MediaLibraryModal: typeof __VLS_export;
 
 // @public
-type MediaLimits = Pick<MediaOptions, "maxFileSize" | "mimeTypes"> & {
+export interface MediaLibraryModalProps {
+    // (undocumented)
+    accept?: MediaCategory[];
+    locale?: string;
+    onError?: (error: Error) => void;
+    // (undocumented)
+    popoverTarget?: HTMLElement | null;
+    provider: MediaProvider_2;
+    skipEntrance?: boolean;
+    templateId?: string;
+    uiTheme?: string;
+    // (undocumented)
+    visible: boolean;
+}
+
+// @public
+export type MediaLimits = Pick<MediaOptions, "maxFileSize" | "mimeTypes"> & {
     accept?: MediaCategory[];
 };
 
@@ -200,7 +203,7 @@ export { MediaRequestContext }
 export { MediaResult }
 
 // @public (undocumented)
-type MediaTranslations = typeof en;
+export type MediaTranslations = typeof en;
 
 export { MediaUsageInfo }
 
@@ -214,7 +217,7 @@ export function unmount(): void;
 export function useI18n(translationsOverride?: MediaTranslations): UseI18nReturn;
 
 // @public (undocumented)
-interface UseI18nReturn {
+export interface UseI18nReturn {
     format: (template: string, values: Record<string, string | number>) => string;
     t: MediaTranslations;
 }
@@ -325,7 +328,7 @@ export interface UseMediaLibraryOptions {
 export function useMediaPicker(): UseMediaPickerReturn;
 
 // @public (undocumented)
-interface UseMediaPickerReturn {
+export interface UseMediaPickerReturn {
     // (undocumented)
     isPluggableMediaEnabled: ComputedRef<boolean>;
     // (undocumented)

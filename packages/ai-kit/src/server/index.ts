@@ -13,7 +13,11 @@ export {
   FIX_RULE_GUIDANCE,
   rewriteInstructions,
 } from "./prompts";
-export type { EditingPromptInput, RewritePromptInput } from "./prompts";
+export type {
+  AiFixRuleId,
+  EditingPromptInput,
+  RewritePromptInput,
+} from "./prompts";
 export {
   flattenMergeTags,
   mergeTagTokens,

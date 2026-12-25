@@ -10,7 +10,7 @@ import { ImportReportEntry } from '@templatical/types';
 import { ImportResult } from '@templatical/types';
 
 // @public
-interface ChamaileonDocument {
+export interface ChamaileonDocument {
     // (undocumented)
     [key: string]: unknown;
     // (undocumented)

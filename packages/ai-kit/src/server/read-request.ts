@@ -20,28 +20,25 @@ import {
 } from "../wire";
 import { requestRefusals } from "./request-refusals";
 
-interface Base {
+export type AiWireRequest = {
   template: string;
   /** `Templatical-Session`, when sent. */
   sessionId: string | null;
-}
-
-export type AiWireRequest = Base &
-  (
-    | { route: "translate"; body: TranslationRequest }
-    | { route: "generate"; body: AiGenerateBody }
-    | { route: "fixFinding"; body: AiFixFindingBody }
-    | { route: "rewriteText"; body: AiRewriteBody }
-    | { route: "altText"; body: AiAltTextBody }
-    | { route: "conversationMessages" | "clearConversation" }
-    | { route: "undoMessage" | "redoMessage"; message: string }
-    | {
-        route: "settleReplay";
-        message: string;
-        replayId: string;
-        body: { direction: "undo" | "redo"; applied: boolean };
-      }
-  );
+} & (
+  | { route: "translate"; body: TranslationRequest }
+  | { route: "generate"; body: AiGenerateBody }
+  | { route: "fixFinding"; body: AiFixFindingBody }
+  | { route: "rewriteText"; body: AiRewriteBody }
+  | { route: "altText"; body: AiAltTextBody }
+  | { route: "conversationMessages" | "clearConversation" }
+  | { route: "undoMessage" | "redoMessage"; message: string }
+  | {
+      route: "settleReplay";
+      message: string;
+      replayId: string;
+      body: { direction: "undo" | "redo"; applied: boolean };
+    }
+);
 
 const PRESETS: readonly AiRewritePreset[] = [
   "shorten",
@@ -193,7 +190,7 @@ export async function readAiRequest(
 ): Promise<AiWireRequest | null> {
   const match = matchAiRoute(request.method, new URL(request.url).pathname);
   if (!match) return null;
-  const base: Base = {
+  const base: Pick<AiWireRequest, "template" | "sessionId"> = {
     template: match.template,
     sessionId: request.headers.get(AI_SESSION_HEADER),
   };

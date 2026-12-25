@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * The vendor's brand in prose is "Beefree". Public API identifiers keep
  * the historical spelling (`convertBeeFreeTemplate`, `BeeFreeTemplate`,
- * `BeeFreeeModule`, …). Changelog pages, the per-major archive in changelog/
+ * `ConvertBeeFreeOptions`, …). Changelog pages, the per-major archive in changelog/
  * included, are history and stay as published.
  */
 

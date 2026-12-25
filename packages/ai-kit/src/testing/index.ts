@@ -32,6 +32,7 @@ export type {
   AiEvalAltTextInput,
   AiEvalCheck,
   AiEvalReport,
+  AiEvalTemplate,
   AiEvalTurnInput,
   AiEvalTurnOutput,
 } from "./eval-set";
