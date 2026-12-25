@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useData } from 'vitepress';
 
 // The frozen 0.x snapshot: every page says which version it documents and
@@ -9,10 +9,28 @@ const de = computed(() => lang.value === 'de');
 const base = computed(() =>
   de.value ? 'https://docs.templatical.com/de/' : 'https://docs.templatical.com/',
 );
+
+// VitePress fixes its navbar and sidebar below --vp-layout-top-height, so the
+// banner has to report its own height, which grows when the text wraps.
+const banner = ref<HTMLElement | null>(null);
+let observer: ResizeObserver | null = null;
+const setHeight = () => {
+  const height = banner.value?.offsetHeight ?? 0;
+  document.documentElement.style.setProperty('--vp-layout-top-height', `${height}px`);
+};
+onMounted(() => {
+  setHeight();
+  observer = new ResizeObserver(setHeight);
+  if (banner.value) observer.observe(banner.value);
+});
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  document.documentElement.style.removeProperty('--vp-layout-top-height');
+});
 </script>
 
 <template>
-  <div class="v0-banner" role="note">
+  <div ref="banner" class="v0-banner" role="note">
     <template v-if="de">
       Dies ist die Dokumentation für Templatical 0.x, eingefroren auf 0.67.8. Aktuell ist
       Templatical 1.0:
@@ -27,6 +45,14 @@ const base = computed(() =>
     </template>
   </div>
 </template>
+
+<style>
+/* The one-line height, so the first paint before the banner measures itself
+   leaves room for it on desktop. */
+:root {
+  --vp-layout-top-height: 38px;
+}
+</style>
 
 <style scoped>
 .v0-banner {

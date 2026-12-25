@@ -15,7 +15,7 @@ const enNav: DefaultTheme.NavItem[] = [
   {
     text: "0.x",
     items: [
-      { text: "1.x (latest)", link: "https://docs.templatical.com/" },
+      { text: "1.x (latest)", link: "https://docs.templatical.com/", target: "_self" },
       { text: "0.x (this site)", link: "/" },
     ],
   },
@@ -233,7 +233,7 @@ const deNav: DefaultTheme.NavItem[] = [
   {
     text: "0.x",
     items: [
-      { text: "1.x (aktuell)", link: "https://docs.templatical.com/de/" },
+      { text: "1.x (aktuell)", link: "https://docs.templatical.com/de/", target: "_self" },
       { text: "0.x (diese Seite)", link: "/de/" },
     ],
   },
