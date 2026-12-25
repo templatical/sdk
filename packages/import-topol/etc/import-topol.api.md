@@ -29,7 +29,7 @@ export { ImportResult }
 type TopolAttrValue = string | number | boolean | null | undefined;
 
 // @public (undocumented)
-interface TopolDesign extends TopolNode {
+export interface TopolDesign extends TopolNode {
     // (undocumented)
     fonts?: unknown;
     // (undocumented)

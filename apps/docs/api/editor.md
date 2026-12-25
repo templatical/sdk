@@ -272,7 +272,7 @@ Replaces the editor content with a copy of `content`; later changes to your obje
 This clears undo and redo history, as do `load(id)` and `create({ content })`.
 
 ```ts
-import { createDefaultTemplateContent } from "@templatical/types";
+import { createDefaultTemplateContent } from "@templatical/editor";
 
 editor.setContent(createDefaultTemplateContent());
 ```
@@ -290,7 +290,7 @@ editor.refreshPreview();
 Inserts a block where a click on a palette item would put it: below the selected block, in the same column when the selection is inside a section (a section lands after that section instead), or at the end when nothing is selected. The new block is selected and scrolled into view, so the next call inserts below it. Use it to insert from your own UI, such as a library of ready-made sections.
 
 ```ts
-import type { Block } from "@templatical/types";
+import type { Block } from "@templatical/editor";
 
 // A section from your own library, saved earlier as editor JSON
 // (for example, a block taken from `editor.getContent().blocks`).

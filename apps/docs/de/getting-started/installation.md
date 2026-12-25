@@ -383,20 +383,18 @@ Lauffähige Beispiel-Apps, in CI bei jeder SDK-Änderung getestet: [React (Vite)
 
 ## TypeScript-Unterstützung
 
-Alle Pakete werden mit vollständigen TypeScript-Typdefinitionen ausgeliefert. Konfigurationsoptionen, Callback-Payloads, Blocktypen und Instanzmethoden sind vollständig typisiert:
+Alle Pakete werden mit vollständigen TypeScript-Typdefinitionen ausgeliefert. Konfigurationsoptionen, Callback-Payloads, Blocktypen und Instanzmethoden sind vollständig typisiert. `@templatical/editor` exportiert jeden Typ, den seine Konfiguration, seine Instanz und der Template-Inhalt verwenden. Für Typen brauchen Sie bei einer reinen Editor-Installation also kein `@templatical/types`:
 
 ```ts
 import { init } from "@templatical/editor";
 import type {
+  Block,
+  FontsConfig,
+  TemplateContent,
   TemplaticalEditor,
   TemplaticalEditorConfig,
-} from "@templatical/editor";
-import type {
-  TemplateContent,
-  Block,
   ThemeOverrides,
-  FontsConfig,
-} from "@templatical/types";
+} from "@templatical/editor";
 ```
 
 ## Release-Tarballs

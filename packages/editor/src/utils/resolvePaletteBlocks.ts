@@ -1,13 +1,11 @@
 import type { Block } from "@templatical/types";
-import { HERO_PALETTE_TYPE } from "./heroShortcut";
 
 /**
  * One palette allowlist entry: a built-in block type, the hero shortcut, or
  * a `custom:<type>` id. Derived from {@link Block}'s `type` plus the forms
  * the palette already accepts.
  */
-export type PaletteEntry =
-  Block["type"] | typeof HERO_PALETTE_TYPE | `custom:${string}`;
+export type PaletteEntry = Block["type"] | "hero" | `custom:${string}`;
 
 /**
  * Filters and reorders a candidate list of block-palette items against a
