@@ -17,7 +17,7 @@ hero:
       link: /de/guide/migrating-to-1
 features:
   - title: Stabile API nach Semver
-    details: Ab 1.0 ändert nur ein Major-Release die öffentliche API — Paket-Exporte, init()-Optionen, gespeichertes Template-JSON, die Operations- und KI-Schnittstellen, die JSON-Ausgabe der CLI, Theme-Tokens und Lint-Regel-IDs. Alle Pakete teilen eine Versionsnummer.
+    details: Ab 1.0 enthält nur ein Major-Release inkompatible Änderungen an der öffentlichen API — Paket-Exporte, init()-Optionen, gespeichertes Template-JSON, die Operations- und KI-Schnittstellen, die JSON-Ausgabe der CLI, Theme-Tokens und Lint-Regel-IDs. Alle Pakete teilen eine Versionsnummer.
     link: /de/guide/versioning
     linkText: Versionierungsrichtlinie lesen
   - title: Ein Agent Skill für die ganze Aufgabe
