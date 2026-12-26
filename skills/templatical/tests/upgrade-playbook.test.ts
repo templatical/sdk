@@ -19,7 +19,10 @@ describe("upgrade playbook", () => {
   });
 
   it("checks the skill's own pin against the latest release before anything else", () => {
-    const target = md.slice(md.indexOf("## 2. Target version"), md.indexOf("## 3."));
+    const target = md.slice(
+      md.indexOf("## 2. Target version"),
+      md.indexOf("## 3."),
+    );
     expect(target).toContain("[cli.md](cli.md)");
     expect(target).toContain("npx skills update templatical");
   });
@@ -32,7 +35,14 @@ describe("upgrade playbook", () => {
   });
 
   it("names every changelog.json field the triage reads", () => {
-    for (const field of ["version", "date", "changes[].level", "changes[].title", "changes[].body", "changes[].packages"]) {
+    for (const field of [
+      "version",
+      "date",
+      "changes[].level",
+      "changes[].title",
+      "changes[].body",
+      "changes[].packages",
+    ]) {
       expect(md).toContain(`\`versions[].${field}\``);
     }
   });
@@ -40,7 +50,9 @@ describe("upgrade playbook", () => {
   it("reads every entry, with minor breaking below 1.0 and only major from 1.0", () => {
     expect(md).toMatch(/Below 1\.0, `minor` can break/);
     expect(md).toMatch(/From 1\.0, only\s+`major` breaks/);
-    expect(md).toMatch(/A range that crosses 1\.0 applies each rule to its own side/);
+    expect(md).toMatch(
+      /A range that crosses 1\.0 applies each rule to its own side/,
+    );
     expect(md).toMatch(/Read every entry in range/);
     expect(md).toMatch(/never filters an entry out/);
   });
@@ -49,23 +61,38 @@ describe("upgrade playbook", () => {
     const guide = "https://docs.templatical.com/guide/migrating-to-1.md";
     expect(md).toContain(guide);
     // The guide comes before the changelog entries, which are the detail.
-    expect(md.indexOf(guide)).toBeLessThan(md.indexOf("## 3. Changelog entries in range"));
-    expect(md).toMatch(/Then read the `changelog\.json` entries in range as per-change detail/);
+    expect(md.indexOf(guide)).toBeLessThan(
+      md.indexOf("## 3. Changelog entries in range"),
+    );
+    expect(md).toMatch(
+      /Then read the `changelog\.json` entries in range as per-change detail/,
+    );
   });
 
   it("reads entries from changelog.json, never the docs changelog page", () => {
     // From 1.0 the docs page shows only the current major; earlier releases
     // move to archive pages, so a range that starts in 0.x would lose them.
-    expect(md).toMatch(/Entries always come from `changelog\.json`, which holds every release/);
+    expect(md).toMatch(
+      /Entries always come from `changelog\.json`, which holds every release/,
+    );
     expect(md).toMatch(/Never\s+read them from the docs changelog page/);
-    expect(md).not.toMatch(/https:\/\/docs\.templatical\.com\/changelog(?!\.json)/);
+    expect(md).not.toMatch(
+      /https:\/\/docs\.templatical\.com\/changelog(?!\.json)/,
+    );
     expect(md).not.toContain("](/changelog)");
   });
 
   it("warns that a 1.0 save migrates stored templates and orders editors before the backend", () => {
-    const templates = md.slice(md.indexOf("## 6. Stored templates"), md.indexOf("## 7."));
-    expect(templates).toMatch(/back up\s+stored templates before any 1\.0 code writes one/);
-    expect(templates).toMatch(/upgrade the editors of\s+anyone working on tables before the backend/);
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toMatch(
+      /back up\s+stored templates before any 1\.0 code writes one/,
+    );
+    expect(templates).toMatch(
+      /upgrade the editors of\s+anyone working on tables before the backend/,
+    );
   });
 
   it("keeps entries filed under a package the consumer doesn't list", () => {
@@ -76,18 +103,26 @@ describe("upgrade playbook", () => {
   });
 
   it("pins source reads to the target's tag, never main", () => {
-    expect(md).toContain("https://raw.githubusercontent.com/templatical/sdk/v<target>/<path>");
+    expect(md).toContain(
+      "https://raw.githubusercontent.com/templatical/sdk/v<target>/<path>",
+    );
     expect(md).toMatch(/Never read `main`/);
   });
 
   it("proposes and waits before editing", () => {
-    const proposal = md.slice(md.indexOf("## 5. Proposal"), md.indexOf("## 6."));
+    const proposal = md.slice(
+      md.indexOf("## 5. Proposal"),
+      md.indexOf("## 6."),
+    );
     expect(proposal).toMatch(/Before editing anything/);
     expect(proposal).toMatch(/wait for a go-ahead/);
   });
 
   it("restores a stored template with the runtime fallback, not a factory default", () => {
-    const templates = md.slice(md.indexOf("## 6. Stored templates"), md.indexOf("## 7."));
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
     expect(templates).toContain("must have required property '<field>'");
     expect(templates).toMatch(/not a factory default/);
     expect(templates).toMatch(/in bulk needs their go-ahead/);
@@ -96,7 +131,9 @@ describe("upgrade playbook", () => {
   it("self-checks with the consumer's build and the pinned validator under the exit-code contract", () => {
     const check = md.slice(md.indexOf("## 7. Self-check"), md.indexOf("## 8."));
     expect(check).toMatch(/typecheck and their build/);
-    expect(check).toMatch(/npx -y @templatical\/template-tools@\S+ validate <file> --json/);
+    expect(check).toMatch(
+      /npx -y @templatical\/template-tools@\S+ validate <file> --json/,
+    );
     expect(check).toContain("[cli.md](cli.md)");
   });
 
@@ -123,6 +160,44 @@ describe("upgrade playbook", () => {
     expect(expected).toContain("`lint: false`");
     expect(expected).toMatch(/back(s)? up/i);
     expect(expected).toMatch(/docs changelog page/);
+  });
+
+  it("covers code that reads stored template JSON without the SDK", () => {
+    expect(md).toMatch(/reads stored template JSON without the SDK/);
+    expect(md).toContain("`migrateTemplate(json).content`");
+    for (const key of [
+      "`schemaVersion`",
+      "`verticalAlign`",
+      "`backgroundColor`",
+      "`borderRadius`",
+    ])
+      expect(md).toContain(key);
+    expect(md).toMatch(
+      /name\s+each\s+one\s+they\s+list\s+in\s+the\s+report\s+as\s+not\s+checked/,
+    );
+    // Triage (step 4) runs it, so a "what breaks?" request that stops there still does.
+    const triage = md.slice(
+      md.indexOf("## 4. Triage"),
+      md.indexOf("## 5. Proposal"),
+    );
+    for (const phrase of [
+      /When\s+the\s+range\s+crosses\s+1\.0,\s+or\s+a\s+1\.x\s+service/,
+      /reads\s+stored\s+template\s+JSON\s+without\s+the\s+SDK/,
+      /Search\s+the\s+consumer's\s+code\s+for\s+the\s+raw\s+keys/,
+      /`migrateTemplate\(json\)\.content`/,
+      /ask\s+which\s+other\s+services/,
+      /name\s+each\s+one\s+they\s+list\s+in\s+the\s+report\s+as\s+not\s+checked/,
+    ])
+      expect(triage).toMatch(phrase);
+  });
+
+  it("eval 50 sends raw template readers through the guide and names what it can't search", () => {
+    const expected = evals.find((e) => e.id === 50)?.expected_output ?? "";
+    expect(expected).toContain("upgrade.md");
+    expect(expected).toContain("`digitBackgroundColor`");
+    expect(expected).toContain("`migrateTemplate(json).content`");
+    expect(expected).toMatch(/not checked/);
+    expect(expected).toMatch(/must not/i);
   });
 
   it("eval 30 never says 'upgrade', so it tests the router's discrimination", () => {

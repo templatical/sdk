@@ -98,6 +98,22 @@ dependency and hands it `init({ lint })`, so an entry filed under quality alone
 can change the editor's behaviour. Every other entry is not applicable. List
 it as such in the report.
 
+When the range crosses 1.0, or a 1.x service already writes the same template
+store: code that reads stored template JSON without the SDK gets no in-memory
+migration. Search the consumer's code for the raw keys whose stored form 1.0
+changes: `schemaVersion`, a table cell's `content` read as plain text,
+`verticalAlign` and `"middle"`, a countdown's `backgroundColor`, a wrapper's
+`borderRadius`, and colour values compared as written. This search is read-only
+and part of triage, also when the user only asks what breaks. For each hit
+outside an `@templatical/*` call, the proposal carries the guide's fix from
+"Code that reads templates without the SDK": read both shapes, or pass the JSON
+through `migrateTemplate(json).content` first. No migration rewrites colours,
+so a colour comparison normalises both sides whatever the `schemaVersion`. Then
+ask which other services, repositories or scripts read the stored templates (a
+backend renderer, a countdown image endpoint, search indexing, reports,
+exports). You can only search the codebase you run in: name each one they list
+in the report as not checked.
+
 ## 5. Proposal
 
 Before editing anything, list:
@@ -174,5 +190,6 @@ finding about the content, not the upgrade: report it with its `suggestion`, as
 ## 8. Report
 
 For each entry in range: applied, not applicable, or needs the user. Name what
-you could not verify, such as a template you had no copy of. Don't touch git:
+you could not verify, such as a template you had no copy of or a service
+that reads stored templates outside this codebase. Don't touch git:
 the changes are the user's to review and commit.
