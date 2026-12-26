@@ -6,10 +6,9 @@ import { renderToMjml } from "@templatical/renderer";
 import { lintCompiledHtml } from "@templatical/quality";
 import {
   CURRENT_SCHEMA_VERSION,
-  migrateTemplate,
-  TemplateSchemaVersionError,
   type TemplateContent,
 } from "@templatical/types";
+import { readAtCurrentVersion } from "../../current-version";
 import { requireMjml } from "../mjml";
 import { customBlockRenderOptions, readDefinitions } from "../definitions";
 
@@ -104,24 +103,4 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
   // Exit 1 follows from error-severity issues only. Warnings and info,
   // including missing and stale translations, stay advisory.
   return blocking.length > 0 ? EXIT.invalid : EXIT.ok;
-}
-
-/**
- * Content stored at an older `schemaVersion` (missing is 0) is migrated in
- * memory before it is checked, as every SDK entry point reads it, so a field a
- * step renamed is not reported against the current schema. A newer or invalid
- * `schemaVersion`, or a value without a `blocks` array, is passed on as
- * written: structural validation reports it as an issue.
- */
-function readAtCurrentVersion(raw: unknown): {
-  data: unknown;
-  migratedFrom?: number;
-} {
-  try {
-    const { content, from, migrated } = migrateTemplate(raw);
-    return migrated ? { data: content, migratedFrom: from } : { data: raw };
-  } catch (error) {
-    if (!(error instanceof TemplateSchemaVersionError)) throw error;
-    return { data: raw };
-  }
 }

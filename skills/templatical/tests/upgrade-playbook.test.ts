@@ -153,9 +153,11 @@ describe("upgrade playbook", () => {
       /provider code that stores saved blocks or templates/,
     );
     expect(triage).toMatch(
-      /persist\s+`schemaVersion` and return it unchanged, and omit the key, never `null`/,
+      /persist\s+`schemaVersion` and return it unchanged, and return `0`, never `null`,\s+for an entry stored before 1\.0/,
     );
-    expect(triage).toMatch(/URL and query contracts derived from stored fields/);
+    expect(triage).toMatch(
+      /URL and query contracts derived from stored fields/,
+    );
     expect(triage).toMatch(/keeps accepting the old key next to the new one/);
   });
 

@@ -38,13 +38,14 @@ fires from the editor after at least one top-level block lands on the canvas;
 `backend/saved-blocks` through [docs.md](docs.md) for the contract and example.
 `SavedBlock.schemaVersion` is stored data, not a display field: persist it from
 `create` and from an `update` patch that carries it, and return it unchanged
-from `list` and `update`. An entry whose version is unknown omits the key,
-never `null`: a missing key reads as 0 and migrates on load, while `null` is
-`schema_version_invalid` and the entry is reported through `onError` and left
-out. A store that drops the key re-runs schema step 1 on every load and
-escapes table cells again (`Fish &amp;amp; Chips`). A patch with `content` and
-no `schemaVersion` comes from an editor before 1.0: store that content as
-version 0 (omit the key). The same holds for a templates store: persist
+from `list` and `update`. An entry stored before 1.0 is returned with
+`schemaVersion: 0`, which type-checks against the required field and migrates
+on load like a missing key. Never `null`: that is `schema_version_invalid`,
+and the entry is reported through `onError` and left out. Never the current
+version for content that wasn't migrated. A store that drops the version
+re-runs schema step 1 on every load and escapes table cells again
+(`Fish &amp;amp; Chips`). A patch with `content` and no `schemaVersion` comes
+from an editor before 1.0: store that content as version 0. The same holds for a templates store: persist
 `TemplateContent.schemaVersion` with the content.
 
 `collaboration` is a session, not storage: `join`, `submit` and

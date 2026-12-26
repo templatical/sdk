@@ -107,8 +107,8 @@ changes: `schemaVersion`, a table cell's `content` read as plain text,
 
 - provider code that stores saved blocks or templates (a `savedBlocks` or
   `templates` provider and the backend routes behind it). It must persist
-  `schemaVersion` and return it unchanged, and omit the key, never `null`,
-  when the version is unknown; see the saved-blocks entry in
+  `schemaVersion` and return it unchanged, and return `0`, never `null`,
+  for an entry stored before 1.0; see the saved-blocks entry in
   [providers.md](providers.md). A store that drops it re-runs the migration
   on every load and escapes table cells again;
 - URL and query contracts derived from stored fields, such as a countdown

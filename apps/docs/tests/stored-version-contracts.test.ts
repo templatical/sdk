@@ -17,20 +17,26 @@ describe("saved-blocks schemaVersion contract", () => {
     return md.slice(start, md.indexOf("\n### ", start + heading.length));
   };
 
-  it("states persist, omit-never-null, the re-escape and a pre-1.0 patch (EN)", () => {
+  it("states persist, 0-never-null, the re-escape and a pre-1.0 patch (EN)", () => {
     const text = section(
       "backend/saved-blocks.md",
       "### Stored version {#schema-version}",
     );
     expect(text).toMatch(/return it unchanged from `list` and `update`/);
-    expect(text).toMatch(/An unknown version omits the key/);
-    expect(text).toMatch(/`null` is not a version/);
+    expect(text).toMatch(
+      /An entry stored before 1\.0 is returned with `schemaVersion: 0`/,
+    );
+    expect(text).toMatch(/Never return `null`/);
+    expect(text).toMatch(
+      /Never return the current version for content that wasn't migrated/,
+    );
+    expect(text).not.toMatch(/omit/);
     expect(text).toContain("`schema_version_invalid`");
     expect(text).toContain("`Fish &amp;amp; Chips`");
     expect(text).toMatch(
       /A patch with `content` and no `schemaVersion` comes from an editor before 1\.0/,
     );
-    expect(text).toMatch(/store that content as version 0 \(omit the key\)/);
+    expect(text).toMatch(/store that content as version 0, never under/);
   });
 
   it("mirrors the section in German under the same anchor", () => {
@@ -40,20 +46,25 @@ describe("saved-blocks schemaVersion contract", () => {
     );
     expect(text).toContain("`schema_version_invalid`");
     expect(text).toContain("`Fish &amp;amp; Chips`");
-    expect(text).toMatch(/als Version 0 \(ohne den Schlüssel\)/);
+    expect(text).toMatch(/mit `schemaVersion: 0` zurückgegeben/);
+    expect(text).toMatch(/als Version 0, nie unter/);
+    expect(text).not.toMatch(/fehlt der Schlüssel|ohne den Schlüssel/);
   });
 
   it("shows schemaVersion in the data shape on both pages", () => {
-    for (const page of ["backend/saved-blocks.md", "de/backend/saved-blocks.md"])
+    for (const page of [
+      "backend/saved-blocks.md",
+      "de/backend/saved-blocks.md",
+    ])
       expect(read(page).match(/ {2}schemaVersion: number;/g)).toHaveLength(3);
   });
 
   it("links the migration guide's SavedBlock row to the section", () => {
     expect(read("guide/migrating-to-1.md")).toMatch(
-      /omits the key, never `null`\. See \[Saved blocks\]\(\/backend\/saved-blocks#schema-version\)/,
+      /returned with `schemaVersion: 0`, never `null`\. See \[Saved blocks\]\(\/backend\/saved-blocks#schema-version\)/,
     );
     expect(read("de/guide/migrating-to-1.md")).toMatch(
-      /fehlt der Schlüssel, nie `null`\. Siehe \[Gespeicherte Blöcke\]\(\/de\/backend\/saved-blocks#schema-version\)/,
+      /mit `schemaVersion: 0` zurückgegeben, nie mit `null`\. Siehe \[Gespeicherte Blöcke\]\(\/de\/backend\/saved-blocks#schema-version\)/,
     );
   });
 
@@ -63,7 +74,7 @@ describe("saved-blocks schemaVersion contract", () => {
       "utf8",
     );
     expect(providers).toMatch(
-      /`SavedBlock\.schemaVersion` is stored data[\s\S]*omits the key,\s+never `null`/,
+      /`SavedBlock\.schemaVersion` is stored data[\s\S]*returned with\s+`schemaVersion: 0`[\s\S]*Never `null`/,
     );
   });
 });

@@ -6,6 +6,8 @@ import { parseArgs } from "../src/cli/args";
 import { setJsonMode } from "../src/cli/output";
 import { runMigrate } from "../src/cli/commands/migrate";
 import { runValidate } from "../src/cli/commands/validate";
+import { runRender } from "../src/cli/commands/render";
+import { runStrings } from "../src/cli/commands/strings";
 import { runEdit } from "../src/cli/commands/edit";
 import {
   currentTemplate,
@@ -14,7 +16,7 @@ import {
 } from "../src/cli/io";
 import { main } from "../src/bin";
 import { validateTemplate } from "../src/validate";
-import { createCountdownBlock, createSectionBlock } from "@templatical/types";
+import { v0Blocks } from "./helpers/v0-template";
 
 const pad = { top: 0, right: 0, bottom: 0, left: 0 };
 const BLOCKS = [
@@ -169,31 +171,6 @@ describe("schemaVersion in validate and edit", () => {
     );
   });
 
-  // 0.x content that only the 0 → 1 step makes valid: a countdown with
-  // `backgroundColor` and a hero aligned `"middle"`.
-  function v0Blocks() {
-    const { digitBackgroundColor, ...countdown } = createCountdownBlock({
-      id: "countdown_1",
-      targetDate: "2027-01-01T00:00",
-    });
-    const section = createSectionBlock({
-      id: "section_1",
-      columns: "1",
-      backgroundImage: {
-        url: "https://example.com/hero.jpg",
-        size: "cover",
-        position: { x: "center", y: "center" },
-        repeat: false,
-      },
-      hero: { height: 300, verticalAlign: "center" },
-      children: [[]],
-    });
-    return [
-      { ...countdown, backgroundColor: digitBackgroundColor },
-      { ...section, hero: { height: 300, verticalAlign: "middle" } },
-    ];
-  }
-
   it("migrates a 0.x countdown and hero in memory before checking them", async () => {
     const file = write("t.json", { blocks: v0Blocks(), settings: SETTINGS });
     setJsonMode(true);
@@ -210,6 +187,40 @@ describe("schemaVersion in validate and edit", () => {
     ).toEqual([]);
     // The file on disk is not touched.
     expect(read(file)).not.toHaveProperty("schemaVersion");
+  });
+
+  it("renders a 0.x countdown and hero after migrating them in memory", async () => {
+    const file = write("t.json", { blocks: v0Blocks(), settings: SETTINGS });
+
+    expect(await runRender(parseArgs(["render", file]))).toBe(0);
+
+    const mjml = stdout.join("");
+    expect(mjml).toContain("<mj-hero");
+    expect(mjml).toContain('vertical-align="middle"');
+    expect(read(file)).not.toHaveProperty("schemaVersion");
+  });
+
+  it("exports strings from a 0.x countdown and hero after migrating them in memory", () => {
+    const file = write("t.json", {
+      blocks: v0Blocks(),
+      settings: { ...SETTINGS, locales: ["de"] },
+    });
+    setJsonMode(true);
+
+    expect(
+      runStrings(parseArgs(["strings", "export", file, "--locale", "de"])),
+    ).toBe(0);
+
+    const entries = JSON.parse(stdout.join("")).data.strings as {
+      id: string;
+    }[];
+    expect(entries.map((e) => e.id)).toEqual([
+      "countdown_1/labelDays",
+      "countdown_1/labelHours",
+      "countdown_1/labelMinutes",
+      "countdown_1/labelSeconds",
+      "countdown_1/expiredMessage",
+    ]);
   });
 
   it("reports a 0.x template's own issues with migratedFrom", async () => {
@@ -258,6 +269,21 @@ describe("schemaVersion in validate and edit", () => {
         ),
       ).toBe(true);
     }
+  });
+
+  it("leaves a document without a blocks array unmigrated, with no migratedFrom", async () => {
+    const file = write("t.json", { settings: SETTINGS });
+    setJsonMode(true);
+
+    expect(await runValidate(parseArgs(["validate", file]))).toBe(1);
+
+    const data = JSON.parse(stdout.join("")).data;
+    expect(data).not.toHaveProperty("migratedFrom");
+    expect(data.issues[0]).toMatchObject({
+      ruleId: "schema.type",
+      path: "/blocks",
+    });
+    expect(stderr.join("")).not.toContain("schemaVersion");
   });
 
   it("says nothing about the version of a current template", async () => {

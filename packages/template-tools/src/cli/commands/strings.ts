@@ -20,6 +20,7 @@ import {
 } from "@templatical/types";
 import { resolveSyntax } from "@templatical/types/internal";
 import { validateTemplate } from "../../validate";
+import { readAtCurrentVersion } from "../../current-version";
 import { flagValue, type ParsedArgs } from "../args";
 import { readDefinitions, readDoNotTranslate } from "../definitions";
 import {
@@ -130,7 +131,7 @@ export function runStrings(args: ParsedArgs): number {
   }
   const syntax = resolveSyntax(presetName);
   const out = valueFlag(args, "out") ?? valueFlag(args, "o");
-  const content = readTemplateFile(file, cwd);
+  const { data: content } = readAtCurrentVersion(readTemplateFile(file, cwd));
   const assertValid = (data: unknown) => {
     const result = validateTemplate(data, { definitions });
     if (!result.valid)
