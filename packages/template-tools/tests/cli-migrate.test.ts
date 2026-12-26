@@ -228,6 +228,9 @@ describe("schemaVersion in validate and edit", () => {
     expect(data.issues.map((i: { ruleId: string }) => i.ruleId)).toEqual([
       "schema.unknown-block-type",
     ]);
+    expect(stderr.join("")).toContain(
+      `${file} is stored at schemaVersion 0; it was read as 1.`,
+    );
   });
 
   it("checks a newer or malformed schemaVersion as written, with no migratedFrom", async () => {

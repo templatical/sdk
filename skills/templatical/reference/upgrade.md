@@ -210,9 +210,11 @@ finding about the content, not the upgrade: report it with its `suggestion`, as
    fixture, seed and preset files, or `editor.getContent()` saved to a file.
    Validate every one of them, not a sample. Act on the exit code as
    [cli.md](cli.md) defines it. Before calling a failure a regression, run the
-   same files through the installed version's CLI and compare the error
-   `ruleId`s: an error both versions report was already there and is a finding
-   about the content, not the upgrade.
+   same files through the installed version's CLI and compare each error
+   finding by file, `ruleId` and `path` or `blockId`, and by its message when
+   one rule reports several failures at one place. Only an error that matches
+   one the installed version reports was already there and is a finding about
+   the content, not the upgrade; a shared `ruleId` alone is no match.
 3. **Their dev server**, with its console and network read for errors, as in
    [scaffold.md](scaffold.md).
 

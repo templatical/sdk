@@ -31,6 +31,12 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
     readTemplateFile(file, cwd),
   );
   const migration = migratedFrom !== undefined ? { migratedFrom } : {};
+  // Stored before 1.0 (or by an older SDK): advice, not a failure.
+  if (migratedFrom !== undefined) {
+    note(
+      `${file} is stored at schemaVersion ${migratedFrom}; it was read as ${CURRENT_SCHEMA_VERSION}. Run \`templatical migrate ${file} --write\` to store it.`,
+    );
+  }
   const structural = validateTemplate(data, { definitions });
 
   if (!structural.valid) {
@@ -57,13 +63,6 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
     return emitError(
       "internal",
       `Quality lint could not run: ${quality.error}`,
-    );
-  }
-
-  // Stored before 1.0 (or by an older SDK): advice, not a failure.
-  if (migratedFrom !== undefined) {
-    note(
-      `${file} is stored at schemaVersion ${migratedFrom}; it was read as ${CURRENT_SCHEMA_VERSION}. Run \`templatical migrate ${file} --write\` to store it.`,
     );
   }
 

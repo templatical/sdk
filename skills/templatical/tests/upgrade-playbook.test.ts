@@ -170,8 +170,9 @@ describe("upgrade playbook", () => {
     const check = md.slice(md.indexOf("## 7. Self-check"), md.indexOf("## 8."));
     expect(check).toMatch(/Validate every one of them, not a sample/);
     expect(check).toMatch(
-      /run the\s+same files through the installed version's CLI and compare the error\s+`ruleId`s/,
+      /run the\s+same files through the installed version's CLI and compare each error\s+finding by file, `ruleId` and `path` or `blockId`/,
     );
+    expect(check).toMatch(/a shared `ruleId` alone is no match/);
   });
 
   it("self-checks with the consumer's build and the pinned validator under the exit-code contract", () => {
