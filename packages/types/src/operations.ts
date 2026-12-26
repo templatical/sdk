@@ -1010,20 +1010,25 @@ function assertElementIds(content: TemplateContent, index: number): void {
  * judging each of `paths` (top-level keys or language paths) by its first
  * segment. A step that names a type's changed fields (`blockFields`) refuses
  * a path that starts at one of them; a step that names a type alone refuses
- * the patch when `wholeType` holds. A wrapper's path through `children`
- * names a field of a child, which a language layer can replace, so it is
- * refused whenever a step changes any type's stored fields.
+ * the patch when `wholeType` holds. When `languagePaths` holds, a wrapper's
+ * path through `children` names a field of a child, which a language layer
+ * can replace, so it is refused whenever a step changes any type's stored
+ * fields. An ordinary `updateBlock` key `children` is the wrapper's own field
+ * and goes through the usual comparison.
  */
 function olderPatchRefused(
   steps: readonly MigrationStep[],
   block: Json,
   wholeType: boolean,
+  languagePaths: boolean,
   paths: readonly string[],
 ): boolean {
   const type = String(block.type);
   const fields = paths.map((path) => path.split(".")[0]);
   const throughChildren =
-    type === "wrapper" && fields.some((field) => field === "children");
+    languagePaths &&
+    type === "wrapper" &&
+    fields.some((field) => field === "children");
   return steps.some((step) => {
     if (throughChildren && step.blockTypes.length > 0) return true;
     if (!step.blockTypes.includes(type)) return false;
@@ -1071,6 +1076,7 @@ function applyOne(
           steps,
           location.block as unknown as Json,
           op.op === "updateBlockLocale" || op.set !== undefined,
+          op.op === "updateBlockLocale",
           op.op === "updateBlock"
             ? [...keysOf(op.set), ...stringsOf(op.unset), ...keysOf(op.expect)]
             : [
@@ -1104,6 +1110,7 @@ function applyOne(
           olderPatchRefused(
             steps,
             location.block as unknown as Json,
+            true,
             true,
             isRecord(layer)
               ? [...keysOf(layer.text), ...keysOf(layer.set)]

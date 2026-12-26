@@ -29,8 +29,8 @@ export interface MigrationStep {
    * `removeLocale` guard that names the block.
    *
    * While any step lists `blockTypes`, a wrapper's language path through
-   * `children` (a `set`, `unset` or `expect` key, or a guard layer key,
-   * starting with `children.`) is refused whichever child or field it names.
+   * `children` (a `text`, `set`, `unset` or `expect` key, or a guard layer
+   * key, starting with `children.`) is refused whichever child or field it names.
    */
   blockFields?: Readonly<Record<string, readonly string[]>>;
   /** Whether this step changes stored settings fields. */
