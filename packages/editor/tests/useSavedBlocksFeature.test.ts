@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, reactive, ref } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createSectionBlock, createTitleBlock } from '@templatical/types';
 import type { Block, SavedBlock, SavedBlocksProvider } from '@templatical/types';
+import { normalizeBlockForConfig } from '../src/utils/normalizeMergeTagMarkup';
 import {
   useSavedBlocksFeature,
   type UseSavedBlocksFeatureReturn,
@@ -31,6 +34,7 @@ function withFeature(options: {
   addBlock?: ReturnType<typeof vi.fn>;
   previewMode?: boolean;
   onError?: (error: Error) => void;
+  normalizeBlock?: (block: Block) => Block;
 }) {
   const content = ref<{ blocks: Block[] }>({ blocks: [] });
   const addBlock = options.addBlock ?? vi.fn((block: Block, _section?: string, _column?: number, index?: number) => {
@@ -48,6 +52,7 @@ function withFeature(options: {
           provider,
           editor: { addBlock, state, content },
           onError: options.onError,
+          normalizeBlock: options.normalizeBlock,
         });
         return () => h('div');
       },
@@ -385,6 +390,56 @@ describe('useSavedBlocksFeature', () => {
       expect(secondInserted.id).not.toBe(b.id);
       expect(firstInserted.id).not.toBe(secondInserted.id);
       expect(firstInserted.type).toBe('title');
+    });
+
+    it('normalizes the merge tags of a migrated saved block on insert', async () => {
+      const stored = {
+        id: 'table-1',
+        type: 'table',
+        rows: [
+          {
+            id: 'r',
+            cells: [{ id: 'c', content: 'Fish & Chips {{ guest.first_name }}' }],
+          },
+        ],
+        styles: {},
+      } as unknown as Block;
+      const provider = createMockProvider({
+        list: vi.fn().mockResolvedValue([
+          { id: 's1', name: 'Legacy', content: [stored], schemaVersion: 0 },
+        ]),
+      });
+      const { feature, addBlock } = withFeature({
+        provider,
+        normalizeBlock: (block) =>
+          normalizeBlockForConfig(block, {
+            tags: [{ label: 'First name', value: '{{ guest.first_name }}' }],
+          }),
+      });
+      feature.openBrowser();
+      await flushPromises();
+      const saved = feature.headless.savedBlocks.value[0];
+
+      feature.insert(saved, undefined);
+
+      const inserted = addBlock.mock.calls[0][0];
+      expect(inserted.rows[0].cells[0].content).toBe(
+        'Fish &amp; Chips <span data-merge-tag="{{ guest.first_name }}">First name</span>',
+      );
+      expect(saved.content[0]).toMatchObject({
+        rows: [{ cells: [{ content: 'Fish &amp; Chips {{ guest.first_name }}' }] }],
+      });
+    });
+
+    it('is wired in Editor.vue to the live merge tags a template load reads', () => {
+      const source = readFileSync(
+        resolve(import.meta.dirname, '../src/Editor.vue'),
+        'utf8',
+      );
+      const call = source.slice(source.indexOf('useSavedBlocksFeature({'));
+      expect(call.slice(0, call.indexOf('})'))).toContain(
+        'normalizeBlock: (block) => normalizeBlockForConfig(block, liveMergeTags)',
+      );
     });
 
     it('regenerates ids recursively for section children', () => {
