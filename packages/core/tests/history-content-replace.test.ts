@@ -165,4 +165,75 @@ describe("headless history after document replacement", () => {
     expect(history.canUndo.value).toBe(false);
     expect(history.canRedo.value).toBe(false);
   });
+
+  it("a refused create with content leaves the open document, its edit and its history", async () => {
+    const storage = provider({
+      create: vi.fn().mockRejectedValue(new Error("offline")),
+    });
+    const { editor, history, text, edit } = open(storage);
+    await editor.load("x");
+    edit("X2");
+
+    await expect(editor.create({ content: content("B1") })).rejects.toThrow(
+      "offline",
+    );
+    expect(editor.state.template?.id).toBe("x");
+    expect(text()).toBe("<p>X2</p>");
+    expect(editor.state.isDirty).toBe(true);
+    expect(history.canUndo.value).toBe(true);
+
+    await editor.save();
+    expect(storage.save).toHaveBeenCalledWith("x", {
+      name: "x",
+      content: content("X2"),
+    });
+  });
+
+  it("a save while create with content runs writes the open document", async () => {
+    let answer!: () => void;
+    const storage = provider({
+      create: (input) =>
+        new Promise((resolve) => {
+          answer = () => resolve({ id: "new", content: input.content });
+        }),
+    });
+    const { editor, history, text, edit } = open(storage);
+    await editor.load("x");
+    edit("X2");
+
+    const creating = editor.create({ content: content("B1") });
+    await editor.save();
+    expect(storage.save).toHaveBeenCalledWith("x", {
+      name: "x",
+      content: content("X2"),
+    });
+    edit("X3");
+    answer();
+    await creating;
+
+    expect(editor.state.template?.id).toBe("new");
+    expect(text()).toBe("<p>B1</p>");
+    expect(editor.state.isDirty).toBe(false);
+    expect(history.canUndo.value).toBe(false);
+  });
+
+  it("create with content that answers after a load brings its own content", async () => {
+    let answer!: () => void;
+    const { editor, text } = open(
+      provider({
+        create: (input) =>
+          new Promise((resolve) => {
+            answer = () => resolve({ id: "new", content: input.content });
+          }),
+      }),
+    );
+    const creating = editor.create({ content: content("B1") });
+    await editor.load("y");
+    expect(text()).toBe("<p>Y1</p>");
+    answer();
+    await creating;
+
+    expect(editor.state.template?.id).toBe("new");
+    expect(text()).toBe("<p>B1</p>");
+  });
 });

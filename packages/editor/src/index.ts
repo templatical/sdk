@@ -889,9 +889,10 @@ export interface TemplaticalEditor extends TemplaticalEditorBase {
    * Persist the current content as a new template through the configured
    * `templates` provider, and make the result the editor's template.
    *
-   * `input.content`, when given, replaces the editor's content first. Always
-   * present on the type; rejects with an explanatory error when no provider is
-   * configured or when the provider set `create: false` — the same convention as
+   * `input.content`, when given, is stored instead of the editor's content and
+   * replaces it once the provider has created the template. Always present on
+   * the type; rejects with an explanatory error when no provider is configured
+   * or when the provider set `create: false` — the same convention as
    * {@link toMjml}.
    */
   create(input?: {

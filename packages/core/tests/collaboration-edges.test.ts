@@ -585,7 +585,7 @@ describe("useCollaboration at the edges", () => {
       expect(server.clients.size).toBe(1);
     });
 
-    it("sends nothing to the open template while create() fills the canvas", async () => {
+    it("sends nothing to the open template while create({ content }) waits", async () => {
       const t = twoTemplates("Ada");
       const created = gate();
       const create = t.templates.create as (input: {
@@ -602,18 +602,66 @@ describe("useCollaboration at the edges", () => {
 
       const creating = a.editor.create({ content: safeClone(SECOND) });
       await settle();
-      expect(ids(a.editor.content.value)).toEqual(["x1"]);
+      expect(ids(a.editor.content.value)).toEqual(["t1", "s1", "d1"]);
       created.open();
       await creating;
       await settle();
       await vi.advanceTimersByTimeAsync(COLLABORATION_TYPING_DEBOUNCE_MS);
 
+      expect(ids(a.editor.content.value)).toEqual(["x1"]);
       expect(t.first.submits).toBe(0);
       expect(t.second.submits).toBe(0);
       expect(ids(t.first.content)).toEqual(["t1", "s1", "d1"]);
       expect(t.second.clients.has(a.collaboration.sessionId)).toBe(true);
       expect(t.first.clients.has(a.collaboration.sessionId)).toBe(false);
     });
+
+    it.each(["created", "refused"])(
+      "keeps a colleague's edit that arrives before create({ content }) is %s",
+      async (outcome) => {
+        const t = twoTemplates("Ada");
+        const answer = gate();
+        const create = t.templates.create as (input: {
+          content: TemplateContent;
+        }) => Promise<Template>;
+        t.templates.create = async (input) => {
+          await answer.wait;
+          if (outcome === "refused") throw new Error("offline");
+          return create(input);
+        };
+        const a = await openClient(t.first, "Ada", {
+          provider: t.provider,
+          templates: t.templates,
+        });
+
+        const creating = a.editor
+          .create({ content: safeClone(SECOND) })
+          .catch((error: Error) => error.message);
+        await settle();
+        t.first.pushAs(AGENT, [
+          { op: "updateBlock", blockId: "t1", set: { content: "Theirs" } },
+        ]);
+        t.first.deliverAll();
+        await settle();
+        expect(text(a.editor.content.value)).toBe("Theirs");
+        answer.open();
+        const result = await creating;
+        await settle();
+        await vi.advanceTimersByTimeAsync(COLLABORATION_TYPING_DEBOUNCE_MS);
+
+        expect(t.first.submits).toBe(0);
+        expect(t.second.submits).toBe(0);
+        expect(text(t.first.content)).toBe("Theirs");
+        if (outcome === "refused") {
+          expect(result).toBe("offline");
+          expect(a.editor.state.template?.id).toBe("tpl-1");
+          expect(text(a.editor.content.value)).toBe("Theirs");
+        } else {
+          expect(a.editor.state.template?.id).toBe("tpl-2");
+          expect(ids(a.editor.content.value)).toEqual(["x1"]);
+        }
+      },
+    );
 
     it("ignores a catch-up that answers after the template was switched", async () => {
       const t = twoTemplates("Ada");
