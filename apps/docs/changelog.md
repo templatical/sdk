@@ -15,6 +15,16 @@ Installing or upgrading is covered in [Installation](/getting-started/installati
 
 ::: v-pre
 
+## 0.67.9
+
+<time datetime="2026-12-26">2026-12-26</time>
+
+### Fixes and improvements
+
+**`create({ content })` now puts the content into the editor after the templates provider has created the template, as `load()` does. Before, it went in first, so a save or autosave while the request ran, or after it failed, wrote it over the template that was still open.**
+
+`@templatical/core` · `@templatical/editor`
+
 ## 0.67.8
 
 <time datetime="2026-12-23">2026-12-23</time>
