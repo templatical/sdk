@@ -45,7 +45,7 @@ watch(editor.content, (next) => {
 
 ## Exports
 
-- `useEditor` — reactive state (content, selection, viewport, darkMode, isDirty) + mutation methods (`addBlock`, `removeBlock`, `moveBlock`, `updateBlock`, `updateSettings`, `selectBlock`, …)
+- `useEditor` — reactive state (content, selection, viewport, darkPreview, isDirty) + mutation methods (`addBlock`, `deleteBlock`, `moveBlock`, `updateBlock`, `updateSettings`, `selectBlock`, …)
 - `useHistory` — undo/redo stack
 - `useCollaboration` — the real-time collaboration controller over a `CollaborationProvider`: ordered operation batches, block locks, presence, and undo/redo as inverse operations
 - `diffContent` / `invertOperations` — the operations between two contents, and the guarded operations that undo a batch

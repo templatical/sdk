@@ -46,7 +46,7 @@ describe("clone after moving within a section keeps state JSON-serializable", ()
     useHistoryInterceptor(editor, history);
     const actions = useBlockActions({
       addBlock: editor.addBlock,
-      removeBlock: editor.removeBlock,
+      deleteBlock: editor.deleteBlock,
       updateBlock: editor.updateBlock,
       selectBlock: editor.selectBlock,
       findBlockLocation: editor.findBlockLocation,

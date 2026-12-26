@@ -78,7 +78,7 @@ export interface UseSavedBlocksReturn {
   /** Rejects when `update` is disabled or the entry opts out of editing. */
   update: (id: string, patch: SavedBlockPatch) => Promise<SavedBlock>;
   /** Rejects when `delete` is disabled or the entry opts out of deletion. */
-  remove: (id: string) => Promise<void>;
+  delete: (id: string) => Promise<void>;
 }
 
 /**
@@ -292,7 +292,7 @@ export function useSavedBlocks(
     }
   }
 
-  async function remove(id: string): Promise<void> {
+  async function deleteSavedBlock(id: string): Promise<void> {
     const { delete: providerDelete } = provider;
     if (typeof providerDelete !== "function") {
       refuse("delete", "disabled by the provider");
@@ -333,6 +333,6 @@ export function useSavedBlocks(
     load,
     create,
     update,
-    remove,
+    delete: deleteSavedBlock,
   };
 }

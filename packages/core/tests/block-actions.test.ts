@@ -18,7 +18,7 @@ import { useBlockActions, useEditor } from '../src';
 function createMockOptions() {
     return {
         addBlock: vi.fn(),
-        removeBlock: vi.fn(),
+        deleteBlock: vi.fn(),
         updateBlock: vi.fn(),
         selectBlock: vi.fn(),
     };
@@ -77,7 +77,7 @@ describe('useBlockActions', () => {
         const actions = useBlockActions(opts);
 
         actions.deleteBlock('block-1');
-        expect(opts.removeBlock).toHaveBeenCalledWith('block-1');
+        expect(opts.deleteBlock).toHaveBeenCalledWith('block-1');
     });
 
     it('updates a single block property', () => {
@@ -245,7 +245,7 @@ describe('useBlockActions duplicate inserts after source', () => {
         const editor = useEditor({ content });
         const actions = useBlockActions({
             addBlock: editor.addBlock,
-            removeBlock: editor.removeBlock,
+            deleteBlock: editor.deleteBlock,
             updateBlock: editor.updateBlock,
             selectBlock: editor.selectBlock,
             findBlockLocation: editor.findBlockLocation,
@@ -341,7 +341,7 @@ describe('useBlockActions duplicate inserts after source', () => {
         const editor = useEditor({ content });
         const actions = useBlockActions({
             addBlock: editor.addBlock,
-            removeBlock: editor.removeBlock,
+            deleteBlock: editor.deleteBlock,
             updateBlock: editor.updateBlock,
             selectBlock: editor.selectBlock,
             findBlockLocation: editor.findBlockLocation,

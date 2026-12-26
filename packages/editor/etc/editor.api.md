@@ -1048,7 +1048,7 @@ export function getSupportedLocales(): string[];
 // @public (undocumented)
 export interface HeaderOptions {
     actions?: HTMLElement;
-    darkModeToggle?: boolean;
+    darkPreviewToggle?: boolean;
     previewToggle?: boolean;
     viewportToggle?: boolean;
 }
@@ -2275,7 +2275,7 @@ export interface VersionHistoryProvider extends VersionHistoryOptions {
     create: false | ((templateId: string, content: TemplateContent, meta?: {
         label?: string;
     }) => Promise<TemplateVersion>);
-    get(templateId: string, versionId: string): Promise<TemplateContent>;
+    getContent(templateId: string, versionId: string): Promise<TemplateContent>;
     list(templateId: string, params?: VersionHistoryListParams): Promise<VersionHistoryListResult>;
     restore: false | ((templateId: string, versionId: string) => Promise<Template>);
 }

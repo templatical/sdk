@@ -532,9 +532,9 @@ export interface LintPatch {
 
 // @public (undocumented)
 export interface LintPatchContext {
-    getBlock: (blockId: string) => Block | undefined;
     // (undocumented)
-    removeBlock: (blockId: string) => void;
+    deleteBlock: (blockId: string) => void;
+    getBlock: (blockId: string) => Block | undefined;
     // (undocumented)
     updateBlock: (blockId: string, patch: Partial<Block>) => void;
     // (undocumented)

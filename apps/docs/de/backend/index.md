@@ -39,7 +39,7 @@ Die meisten Schlüssel stehen für sich; `collaboration` benötigt zusätzlich `
 | Provider | Das liefert der Editor | Das implementieren Sie |
 | --- | --- | --- |
 | [Speichern & Laden](/de/backend/templates) | Namensfeld direkt im Header, Speichern-Schaltfläche, Statusanzeige, `Cmd`/`Strg`+`S`, Autosave, Warnung bei ungespeicherten Änderungen | `load` · `create` · `save` |
-| [Versionsverlauf](/de/backend/version-history) | Header-Steuerelement, Versionsliste, Vorschau auf der Arbeitsfläche mit eigenem Banner, Wiederherstellen mit Rückfrage | `list` · `get` · `create` · `restore` |
+| [Versionsverlauf](/de/backend/version-history) | Header-Steuerelement, Versionsliste, Vorschau auf der Arbeitsfläche mit eigenem Banner, Wiederherstellen mit Rückfrage | `list` · `getContent` · `create` · `restore` |
 | [Kommentare](/de/backend/comments) | Review-Panel, Threads und Antworten, Zähler-Badges pro Block, Auflösen und Wiederöffnen | `list` · `create` · `update` · `delete` · `setResolved` |
 | [Zusammenarbeit](/de/backend/collaboration) | Änderungen anderer live, eine Präsenzleiste, Block-Sperren mit Rahmen, Rückgängig, das von anderen überholte Schritte überspringt | `join` · `submit` · `operationsAfter` · und, nur gemeinsam, `acquireLock` · `renewLock` · `releaseLock` |
 | [Gespeicherte Blöcke](/de/backend/saved-blocks) | Auswahlmodus auf der Arbeitsfläche, durchsuchbarer Browser mit Live-Vorschau, Einfügen an Position, Umbenennen, Löschen | `list` · `create` · `update` · `delete` |

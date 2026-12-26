@@ -114,12 +114,12 @@ describe("EditorHeader's AI button", () => {
         editor: {
           state: {
             viewport: "desktop",
-            darkMode: false,
+            darkPreview: false,
             previewMode: false,
             isDirty: false,
           },
           setViewport: vi.fn(),
-          setDarkMode: vi.fn(),
+          setDarkPreview: vi.fn(),
           setPreviewMode: vi.fn(),
         },
         core: { t },

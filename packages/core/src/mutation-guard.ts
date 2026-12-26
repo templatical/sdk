@@ -12,7 +12,7 @@ import {
 
 type MutationGuard = (method: string, args: unknown[]) => boolean;
 type StructuralMutation =
-  "addBlock" | "removeBlock" | "moveBlock" | "duplicateBlock";
+  "addBlock" | "deleteBlock" | "moveBlock" | "duplicateBlock";
 
 interface Location {
   parent: { sectionId: string; column: number } | null;
@@ -30,7 +30,7 @@ export interface StructuralMutationContext {
 export function isStructuralMutation(
   method: string,
 ): method is StructuralMutation {
-  return ["addBlock", "removeBlock", "moveBlock", "duplicateBlock"].includes(
+  return ["addBlock", "deleteBlock", "moveBlock", "duplicateBlock"].includes(
     method,
   );
 }
@@ -66,7 +66,7 @@ export function canEditStructure(
     assertNoSlotInContent(candidate);
     assertNoWrapperInContent(candidate);
   }
-  if (method === "removeBlock") return true;
+  if (method === "deleteBlock") return true;
   const implicitDuplicate =
     duplicating && args[1] === undefined && args[2] === undefined;
   const placement = (args[1] ?? {}) as {

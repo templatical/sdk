@@ -74,7 +74,7 @@ describe("structure notice", () => {
     expect(wrapper.find('[data-testid="structure-notice"]').exists()).toBe(
       false,
     );
-    editor.removeBlock("image");
+    editor.deleteBlock("image");
     await nextTick();
     expect(wrapper.find('[data-testid="structure-notice"]').exists()).toBe(
       true,

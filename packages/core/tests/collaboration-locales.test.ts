@@ -554,7 +554,7 @@ describe("collaboration locale locks", () => {
     expect(editor.content.value.blocks[0]).toMatchObject({
       content: "German edit",
     });
-    editor.removeBlock("t1");
+    editor.deleteBlock("t1");
     expect(editor.content.value.blocks[0].id).toBe("t1");
     editor.moveBlock("t1", { index: 2 });
     expect(editor.content.value.blocks[0].id).toBe("t1");
@@ -571,7 +571,7 @@ describe("collaboration locale locks", () => {
       ["t1", lock("t1", null, "self")],
       ["d1\u0000fr", lock("d1", "fr")],
     ]);
-    editor.removeBlock("t1");
+    editor.deleteBlock("t1");
     expect(editor.content.value.blocks.map((block) => block.id)).toEqual([
       "s1",
       "d1",

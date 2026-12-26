@@ -302,7 +302,7 @@ const {
   loadCategories, // () => Promise<void>
   create,      // (name, content, category?) => Promise<SavedBlock>
   update,      // (id, patch) => Promise<SavedBlock>
-  remove,      // (id) => Promise<void>
+  delete: deleteSavedBlock, // (id) => Promise<void>
 } = useSavedBlocks({
   provider,
   onError: (error) => {

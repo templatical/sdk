@@ -262,7 +262,7 @@ function disarmDelete(id: string): Promise<void> {
 async function handleDelete(id: string): Promise<void> {
   const index = filtered.value.findIndex((b) => b.id === id);
   try {
-    await savedBlocks.remove(id);
+    await savedBlocks.delete(id);
   } catch (error) {
     // The entry is still listed, so focus goes back to its own trash.
     await disarmDelete(id);

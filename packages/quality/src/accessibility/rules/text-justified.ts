@@ -161,7 +161,7 @@ export const textJustified: Rule = {
       blockId: block.id,
       fix: {
         description: "Remove justified alignment",
-        apply: (ctx: Omit<LintPatchContext, "removeBlock">) => {
+        apply: (ctx: Omit<LintPatchContext, "deleteBlock">) => {
           if (!isParagraph(block)) return;
           ctx.updateBlock(block.id, {
             content: unjustify(block.content ?? ""),

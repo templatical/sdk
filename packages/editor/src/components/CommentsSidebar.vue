@@ -264,7 +264,7 @@ async function handleEdit(commentId: string): Promise<void> {
 
 async function handleDelete(commentId: string): Promise<void> {
   try {
-    await comments.value.remove(commentId);
+    await comments.value.delete(commentId);
   } catch {
     /* reported through onError */
   }

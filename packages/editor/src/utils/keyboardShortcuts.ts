@@ -4,7 +4,7 @@ export interface KeyboardShortcutHandlers {
   history: UseHistoryReturn;
   selectBlock: (blockId: string | null) => void;
   getSelectedBlockId: () => string | null;
-  removeBlock: (blockId: string) => void;
+  deleteBlock: (blockId: string) => void;
   onSave?: () => void;
   /** True while a saved-blocks pick session is running. */
   isPicking?: () => boolean;
@@ -119,6 +119,6 @@ export function handleEditorKeydown(
   ) {
     e.preventDefault();
     handlers.history.record();
-    handlers.removeBlock(handlers.getSelectedBlockId()!);
+    handlers.deleteBlock(handlers.getSelectedBlockId()!);
   }
 }

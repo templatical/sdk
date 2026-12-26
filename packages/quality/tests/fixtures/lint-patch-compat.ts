@@ -6,5 +6,5 @@ export interface ExtendedPatch extends LintPatch {
 
 export const legacyRemoval: LintPatch = {
   description: "Remove the empty block",
-  apply: ({ removeBlock }) => removeBlock("empty"),
+  apply: ({ deleteBlock }) => deleteBlock("empty"),
 };

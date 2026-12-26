@@ -137,7 +137,7 @@ function makeHeadless(
     update: vi
       .fn()
       .mockResolvedValue({ id: 'a', name: 'Renamed', content: [] }),
-    remove: vi.fn().mockResolvedValue(undefined),
+    delete: vi.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -841,10 +841,10 @@ describe('SavedBlocksBrowserModal', () => {
     await nextTick();
 
     await click(get('button[aria-label="savedBlocks.delete"]'));
-    expect(headless.remove).not.toHaveBeenCalled();
+    expect(headless.delete).not.toHaveBeenCalled();
 
     await click(get('button[aria-label="savedBlocks.deleteConfirm"]'));
-    expect(headless.remove).toHaveBeenCalledWith('a');
+    expect(headless.delete).toHaveBeenCalledWith('a');
   });
 
   it('renames through update() with a name-only patch', async () => {
@@ -1141,9 +1141,9 @@ describe('SavedBlocksBrowserModal', () => {
       content: [createTitleBlock()],
     };
 
-    /** A remove() that drops the entry, as the real composable does. */
+    /** A delete() that drops the entry, as the real composable does. */
     function removeForReal(headless: ReturnType<typeof makeHeadless>) {
-      headless.remove.mockImplementation(async (id: string) => {
+      headless.delete.mockImplementation(async (id: string) => {
         headless.savedBlocks.value = headless.savedBlocks.value.filter(
           (b) => b.id !== id,
         );
@@ -1229,7 +1229,7 @@ describe('SavedBlocksBrowserModal', () => {
 
       await activate(control('Footer', 'deleteConfirm'));
 
-      expect(headless.remove).toHaveBeenCalledWith('b');
+      expect(headless.delete).toHaveBeenCalledWith('b');
       expect(document.activeElement).toBe(selectOf('Promo'));
     });
 
@@ -1255,7 +1255,7 @@ describe('SavedBlocksBrowserModal', () => {
     it('hands focus back to Delete when the delete fails', async () => {
       const errors: unknown[] = [];
       const headless = makeHeadless([savedA, savedB]);
-      headless.remove.mockRejectedValueOnce(new Error('offline'));
+      headless.delete.mockRejectedValueOnce(new Error('offline'));
       mountEditor(SavedBlocksBrowserModal, {
         props: { visible: true },
         attachTo: document.body,

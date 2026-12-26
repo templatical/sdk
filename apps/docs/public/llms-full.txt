@@ -1012,7 +1012,7 @@ editor.unmount();
 | `uiLocale`           | `string`                                                                                   | No       | Editor UI language (e.g. `'en'`, `'de'`, `'pt-BR'`, `'es'`, `'ca'`, `'fr'`, `'nl'`, `'ja'`, `'da'`, `'pl'`, `'ro'`, `'ru'`, `'tr'`). Defaults to `'en'`. Also seeds a blank template's `settings.locale` unless `templateDefaults.locale` is set. `getLocale` / `setLocale` stay the template's content language. See [Internationalization](/guide/i18n)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `chrome`             | `ChromeOptions`                                                                            | No       | `{ branding?, smallScreenNotice?, mobileOverrides? }`. Each is on unless set to `false`. `branding: false` hides "Powered by Templatical". `smallScreenNotice: false` renders the editor below a ~768px viewport. `mobileOverrides: false` hides the Mobile section and turns off `structure.mobile-override-ignored`. `header` stays its own object. See [Hiding mobile overrides](#mobile-overrides). |
 | `lint`               | `false \| EditorLintOptions`                                                               | No       | Template linter configuration. `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. Unset, linting starts at editor mount. `lint: false` skips the import entirely and hides the sidebar tab and inline badges. See [Quality options](/quality/options)                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `header`             | `HeaderOptions`                                                                            | No       | Host-owned `actions?: HTMLElement` before Test email and Save; `darkModeToggle`, `previewToggle` and `viewportToggle` default to `true` and hide their controls when `false`. See [Header actions](#header-actions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `header`             | `HeaderOptions`                                                                            | No       | Host-owned `actions?: HTMLElement` before Test email and Save; `darkPreviewToggle`, `previewToggle` and `viewportToggle` default to `true` and hide their controls when `false`. See [Header actions](#header-actions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ### Container element requirements
 
@@ -1026,7 +1026,7 @@ If your integration must use an unsupported element (e.g. mounting into a `<form
 
 ### Header actions {#header-actions}
 
-`header.actions` moves a host-owned `HTMLElement` into the header's right column, after AI and before Test email and Save. `header.darkModeToggle`, `header.previewToggle` and `header.viewportToggle` default to `true`; set any of them to `false` to hide that centre control for the entire editor session.
+`header.actions` moves a host-owned `HTMLElement` into the header's right column, after AI and before Test email and Save. `header.darkPreviewToggle`, `header.previewToggle` and `header.viewportToggle` default to `true`; set any of them to `false` to hide that centre control for the entire editor session.
 
 ```ts
 import { init } from "@templatical/editor";
@@ -1039,7 +1039,7 @@ actions.innerHTML =
 
 const editor = await init({
   container: document.getElementById("editor")!,
-  header: { actions, previewToggle: false, darkModeToggle: false },
+  header: { actions, previewToggle: false, darkPreviewToggle: false },
 });
 ```
 
@@ -1431,7 +1431,7 @@ import { useBlockActions } from "@templatical/core";
 
 const actions = useBlockActions({
   addBlock: editor.addBlock,
-  removeBlock: editor.removeBlock,
+  deleteBlock: editor.deleteBlock,
   updateBlock: editor.updateBlock,
   selectBlock: editor.selectBlock,
 });
@@ -1670,7 +1670,7 @@ const editor = await init({
 
 ## Version History Events
 
-A `versionHistory` provider carries events beyond `list` / `get` / `create` / `restore` — `onCreated` and `onRestored` — fired once `create()` or `restore()` resolves.
+A `versionHistory` provider carries events beyond `list` / `getContent` / `create` / `restore` — `onCreated` and `onRestored` — fired once `create()` or `restore()` resolves.
 
 ```ts
 const editor = await init({
@@ -5242,7 +5242,7 @@ Most keys stand alone; `collaboration` also requires `templates`. A feature is *
 | Provider | The editor gives you | You implement |
 | --- | --- | --- |
 | [Saving & loading](/backend/templates) | inline name field, save button, save status, `Cmd`/`Ctrl`+`S`, autosave, unsaved-changes guard | `load` · `create` · `save` |
-| [Version history](/backend/version-history) | header control, version list, preview on the canvas with its own banner, restore with confirmation | `list` · `get` · `create` · `restore` |
+| [Version history](/backend/version-history) | header control, version list, preview on the canvas with its own banner, restore with confirmation | `list` · `getContent` · `create` · `restore` |
 | [Comments](/backend/comments) | review panel, threads and replies, per-block count badges, resolve and reopen | `list` · `create` · `update` · `delete` · `setResolved` |
 | [Collaboration](/backend/collaboration) | others' edits live, a presence bar, block locks with outlines, undo that skips steps others overtook | `join` · `submit` · `operationsAfter` · and, together, `acquireLock` · `renewLock` · `releaseLock` |
 | [Saved blocks](/backend/saved-blocks) | pick session on the canvas, searchable browser with live preview, insert-at-position, rename, delete | `list` · `create` · `update` · `delete` |
@@ -6685,7 +6685,7 @@ const {
   loadCategories, // () => Promise<void>
   create,      // (name, content, category?) => Promise<SavedBlock>
   update,      // (id, patch) => Promise<SavedBlock>
-  remove,      // (id) => Promise<void>
+  delete: deleteSavedBlock, // (id) => Promise<void>
 } = useSavedBlocks({
   provider,
   onError: (error) => {
@@ -7418,7 +7418,7 @@ const editor = await init({
       return { versions: await res.json() };
     },
 
-    get: async (templateId, versionId) => {
+    getContent: async (templateId, versionId) => {
       const res = await fetch(
         `/api/templates/${templateId}/versions/${versionId}`,
       );
@@ -7457,13 +7457,13 @@ interface TemplateVersion {
 
 interface VersionHistoryProvider {
   list(templateId: string, params?: VersionHistoryListParams): Promise<VersionHistoryListResult>;
-  get(templateId: string, versionId: string): Promise<TemplateContent>;
+  getContent(templateId: string, versionId: string): Promise<TemplateContent>;
   create:  false | ((templateId: string, content: TemplateContent, meta?: { label?: string }) => Promise<TemplateVersion>);
   restore: false | ((templateId: string, versionId: string) => Promise<Template>);
 }
 ```
 
-`list` and `get` cannot be turned off — the editor must always be able to show a version and fetch its content. `create` and `restore` each take `false` in place of a function: `false` states that the action is unavailable, and the editor hides it rather than disabling it. `restore: false` leaves the history browsable with no Restore button; `create: false` means only your `save` records versions.
+`list` and `getContent` cannot be turned off — the editor must always be able to show a version and fetch its content. `create` and `restore` each take `false` in place of a function: `false` states that the action is unavailable, and the editor hides it rather than disabling it. `restore: false` leaves the history browsable with no Restore button; `create: false` means only your `save` records versions.
 
 The editor renders `list()`'s order verbatim and never re-sorts. Ordering is your store's call.
 
@@ -7504,7 +7504,7 @@ A store with no atomic restore endpoint composes one in a line:
 
 ```ts
 restore: async (templateId, versionId) => {
-  const content = await versions.get(templateId, versionId);
+  const content = await versions.getContent(templateId, versionId);
   return templates.save(templateId, { content });
 },
 ```
@@ -7538,9 +7538,9 @@ list: async (templateId) => {
 },
 ```
 
-It is a **cache hint, never an alternative to `get`**, and it is evaluated per entry — hydrating recent versions and omitting older ones is a supported middle ground. When it is absent the editor calls `get` once for that version and caches the result, so only the first visit waits.
+It is a **cache hint, never an alternative to `getContent`**, and it is evaluated per entry — hydrating recent versions and omitting older ones is a supported middle ground. When it is absent the editor calls `getContent` once for that version and caches the result, so only the first visit waits.
 
-`get` stays required: the editor must always be able to obtain a version's content, whether or not the hint is there.
+`getContent` stays required: the editor must always be able to obtain a version's content, whether or not the hint is there.
 
 ## In the editor
 
@@ -7565,7 +7565,7 @@ The envelope exists so that adding pagination later is not a breaking change: a 
 
 ```ts
 versionHistory: {
-  list, get, create, restore,
+  list, getContent, create, restore,
   onCreated:   (version) => {},
   onRestored:  (template) => {},
 }
@@ -7592,7 +7592,7 @@ await history.load();
 history.versions.value;                      // TemplateVersion[] — this page
 history.nextCursor.value;                    // string | undefined — pass back as { cursor }
 history.peekContent(v);                      // TemplateContent | null — no round-trip
-await history.resolveContent(v);             // the hint, or get(), cached
+await history.resolveContent(v);             // the hint, or getContent(), cached
 await history.restore(v.id);
 ```
 
@@ -15151,6 +15151,8 @@ Add every other `@templatical/*` package you list in `package.json` to the same 
 | `init({ socialIconsBaseUrl })` | `init({ render: { …provider, socialIconsBaseUrl } })`, on the `RenderProvider` |
 | `init({ htmlBlockPreview: { enabled: true } })` | `init({ htmlBlockPreview: true })`. The `HtmlBlockPreviewConfig` type is removed; annotate with `boolean`. |
 | `init({ paletteBlocks: [] })` showed the full palette | `paletteBlocks: []` shows no palette entries; omit the key for the full palette. The type is `PaletteEntry[]` (a block type, `"hero"` or `` `custom:${string}` ``) instead of `string[]`. |
+| `init({ header: { darkModeToggle: false } })` | `init({ header: { darkPreviewToggle: false } })`. The toggle controls the canvas dark preview; `uiTheme` is unchanged. |
+| `init({ versionHistory: { get } })` | `init({ versionHistory: { getContent } })`, the same `(templateId, versionId) => Promise<TemplateContent>`. Rename the method on your `VersionHistoryProvider`. |
 | `init({ lint: { disabled: true } })` | `init({ lint: false })`. Type the rest with `EditorLintOptions`, which omits what the editor sets itself: `messageLocale` (from `uiLocale`), `contentLocale` (the active template language), `customBlocks` and `mergeTagSyntax`. The [lint option renames](#quality-lint-options) apply inside `lint` too. |
 
 ## Editor instance methods
@@ -15238,6 +15240,9 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 | `moveBlock(blockId, index, sectionId, column)` | `moveBlock(blockId, { parent: { sectionId, column }, index })`. Omit `parent` for the top level. |
 | `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: BlockParent \| null, index }`, where `BlockParent` is `{ sectionId: string; column: number }` |
 | `setContent(content, markDirty?)` | `setContent(content, { markDirty })`. Omitting it still marks the editor dirty. |
+| `useEditor().removeBlock(blockId)` | `deleteBlock(blockId)`. The same rename applies to the `removeBlock` option of `useBlockActions` and to `HistoryInterceptorEditor`. |
+| `useComments().remove(commentId)`, `useSavedBlocks().remove(id)` | `delete(commentId)`, `delete(id)`. `delete` is a reserved word, so destructure it under another name: `const { delete: deleteComment } = useComments(options)`. |
+| `state.darkMode`, `setDarkMode(value)` | `state.darkPreview`, `setDarkPreview(value)`. It is the canvas dark preview; `uiTheme` is unchanged. |
 | `@vue/reactivity` installed with core | A required peer. See [Packages and peers](#packages-and-peers). |
 
 `useEditor` and `useCollaboration` accept `normalizeMigrated(content)`, called on loaded content after migration; `useEditor` returns `takeMigratedTemplate(templateId)` for a collaboration controller.
@@ -15253,6 +15258,7 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 | `LintOptions.locale` | `LintOptions.messageLocale`. `contentLocale` still selects the content language. |
 | `lintHtmlFragment` options `compatibility`, `locale` | `compat`, `messageLocale`, and severity overrides in its `rules` map |
 | `LintIssue` without a category | `LintIssue.category: LintCategory`, the union of the six rule prefixes |
+| `LintPatchContext.removeBlock` | `LintPatchContext.deleteBlock` |
 | `LintPatchContext` without `getBlock` | `getBlock(blockId)` is required. Return the block from your current content in the linted language: `resolveLocale(content, contentLocale)` when `lintTemplate` ran with a `contentLocale`. |
 | `localization.merge-tags-differ` at `warning` | `error`, so `templatical validate` exits `1` on it |
 | `formatMessage`, `formatStructureMessage`, `formatLinkMessage`, `formatLocalizationMessage`, `formatDeliverabilityMessage` | `formatIssueMessage(ruleId, params?, locale?)` |
@@ -20497,13 +20503,13 @@ interface LintPatchContext {
   getBlock: (blockId: string) => Block | undefined;
   updateBlock: (blockId: string, patch: Partial<Block>) => void;
   updateSettings: (patch: Partial<TemplateSettings>) => void;
-  removeBlock: (blockId: string) => void;
+  deleteBlock: (blockId: string) => void;
 }
 ```
 
-In the editor, `apply` runs through the existing `editor.updateBlock` / `editor.updateSettings` / `editor.removeBlock` path — which is wrapped by the history interceptor — so each fix lands as its own undo entry. Users can press Cmd/Ctrl+Z to revert a fix without losing surrounding work.
+In the editor, `apply` runs through the existing `editor.updateBlock` / `editor.updateSettings` / `editor.deleteBlock` path — which is wrapped by the history interceptor — so each fix lands as its own undo entry. Users can press Cmd/Ctrl+Z to revert a fix without losing surrounding work.
 
-Headless callers can construct their own `LintPatchContext` and apply patches programmatically. `getBlock` returns the block as the linted language shows it now. The example lints and writes the default language. Its writer assigns into the stored blocks, which hold the default language, so don't reuse it for another language. To fix a non-default language, lint with `contentLocale`, then apply each fix through `useEditor` from `@templatical/core` after `editor.setActiveLocale(contentLocale)`. Pass `editor.updateBlock` and `editor.updateSettings` as the writers, which write that language's layer. `editor.removeBlock` removes the block from every language, so pass a `removeBlock` that does nothing there and apply removal fixes from a default-language lint, as the editor does. Have `getBlock` read `resolveLocale(editor.content.value, contentLocale)`. A fix replaces whole fields, so a lookup and a writer in different languages copy one language's text over the other's:
+Headless callers can construct their own `LintPatchContext` and apply patches programmatically. `getBlock` returns the block as the linted language shows it now. The example lints and writes the default language. Its writer assigns into the stored blocks, which hold the default language, so don't reuse it for another language. To fix a non-default language, lint with `contentLocale`, then apply each fix through `useEditor` from `@templatical/core` after `editor.setActiveLocale(contentLocale)`. Pass `editor.updateBlock` and `editor.updateSettings` as the writers, which write that language's layer. `editor.deleteBlock` removes the block from every language, so pass a `deleteBlock` that does nothing there and apply removal fixes from a default-language lint, as the editor does. Have `getBlock` read `resolveLocale(editor.content.value, contentLocale)`. A fix replaces whole fields, so a lookup and a writer in different languages copy one language's text over the other's:
 
 ```ts
 import { lintTemplate, walkBlocks, type LintIssue } from "@templatical/quality";
@@ -20553,7 +20559,7 @@ export function applyFixes(content: TemplateContent): void {
         if (block) Object.assign(block, patch);
       },
       updateSettings: (patch) => Object.assign(content.settings, patch),
-      removeBlock: (id) => {
+      deleteBlock: (id) => {
         removeFrom(content.blocks, id);
       },
     });

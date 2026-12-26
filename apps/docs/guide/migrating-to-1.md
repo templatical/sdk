@@ -79,6 +79,8 @@ Add every other `@templatical/*` package you list in `package.json` to the same 
 | `init({ socialIconsBaseUrl })` | `init({ render: { …provider, socialIconsBaseUrl } })`, on the `RenderProvider` |
 | `init({ htmlBlockPreview: { enabled: true } })` | `init({ htmlBlockPreview: true })`. The `HtmlBlockPreviewConfig` type is removed; annotate with `boolean`. |
 | `init({ paletteBlocks: [] })` showed the full palette | `paletteBlocks: []` shows no palette entries; omit the key for the full palette. The type is `PaletteEntry[]` (a block type, `"hero"` or `` `custom:${string}` ``) instead of `string[]`. |
+| `init({ header: { darkModeToggle: false } })` | `init({ header: { darkPreviewToggle: false } })`. The toggle controls the canvas dark preview; `uiTheme` is unchanged. |
+| `init({ versionHistory: { get } })` | `init({ versionHistory: { getContent } })`, the same `(templateId, versionId) => Promise<TemplateContent>`. Rename the method on your `VersionHistoryProvider`. |
 | `init({ lint: { disabled: true } })` | `init({ lint: false })`. Type the rest with `EditorLintOptions`, which omits what the editor sets itself: `messageLocale` (from `uiLocale`), `contentLocale` (the active template language), `customBlocks` and `mergeTagSyntax`. The [lint option renames](#quality-lint-options) apply inside `lint` too. |
 
 ## Editor instance methods
@@ -166,6 +168,9 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 | `moveBlock(blockId, index, sectionId, column)` | `moveBlock(blockId, { parent: { sectionId, column }, index })`. Omit `parent` for the top level. |
 | `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: BlockParent \| null, index }`, where `BlockParent` is `{ sectionId: string; column: number }` |
 | `setContent(content, markDirty?)` | `setContent(content, { markDirty })`. Omitting it still marks the editor dirty. |
+| `useEditor().removeBlock(blockId)` | `deleteBlock(blockId)`. The same rename applies to the `removeBlock` option of `useBlockActions` and to `HistoryInterceptorEditor`. |
+| `useComments().remove(commentId)`, `useSavedBlocks().remove(id)` | `delete(commentId)`, `delete(id)`. `delete` is a reserved word, so destructure it under another name: `const { delete: deleteComment } = useComments(options)`. |
+| `state.darkMode`, `setDarkMode(value)` | `state.darkPreview`, `setDarkPreview(value)`. It is the canvas dark preview; `uiTheme` is unchanged. |
 | `@vue/reactivity` installed with core | A required peer. See [Packages and peers](#packages-and-peers). |
 
 `useEditor` and `useCollaboration` accept `normalizeMigrated(content)`, called on loaded content after migration; `useEditor` returns `takeMigratedTemplate(templateId)` for a collaboration controller.
@@ -181,6 +186,7 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 | `LintOptions.locale` | `LintOptions.messageLocale`. `contentLocale` still selects the content language. |
 | `lintHtmlFragment` options `compatibility`, `locale` | `compat`, `messageLocale`, and severity overrides in its `rules` map |
 | `LintIssue` without a category | `LintIssue.category: LintCategory`, the union of the six rule prefixes |
+| `LintPatchContext.removeBlock` | `LintPatchContext.deleteBlock` |
 | `LintPatchContext` without `getBlock` | `getBlock(blockId)` is required. Return the block from your current content in the linted language: `resolveLocale(content, contentLocale)` when `lintTemplate` ran with a `contentLocale`. |
 | `localization.merge-tags-differ` at `warning` | `error`, so `templatical validate` exits `1` on it |
 | `formatMessage`, `formatStructureMessage`, `formatLinkMessage`, `formatLocalizationMessage`, `formatDeliverabilityMessage` | `formatIssueMessage(ruleId, params?, locale?)` |

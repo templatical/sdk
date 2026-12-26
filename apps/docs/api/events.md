@@ -168,7 +168,7 @@ const editor = await init({
 
 ## Version History Events
 
-A `versionHistory` provider carries events beyond `list` / `get` / `create` / `restore` — `onCreated` and `onRestored` — fired once `create()` or `restore()` resolves.
+A `versionHistory` provider carries events beyond `list` / `getContent` / `create` / `restore` — `onCreated` and `onRestored` — fired once `create()` or `restore()` resolves.
 
 ```ts
 const editor = await init({
