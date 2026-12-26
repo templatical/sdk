@@ -67,21 +67,17 @@ export function canEditStructure(
     assertNoWrapperInContent(candidate);
   }
   if (method === "deleteBlock") return true;
-  const implicitDuplicate =
-    duplicating && args[1] === undefined && args[2] === undefined;
   const placement = (args[1] ?? {}) as {
     parent?: { sectionId: string; column: number };
     index?: number;
   };
-  const sectionId = duplicating
-    ? implicitDuplicate
-      ? source?.parent?.sectionId
-      : (args[1] as string | undefined)
-    : placement.parent?.sectionId;
-  const columnIndex = duplicating
-    ? (((implicitDuplicate ? source?.parent?.column : args[2]) as
-        number | undefined) ?? 0)
-    : (placement.parent?.column ?? 0);
+  const implicitDuplicate =
+    duplicating &&
+    placement.parent === undefined &&
+    placement.index === undefined;
+  const parent = implicitDuplicate ? source?.parent : placement.parent;
+  const sectionId = parent?.sectionId;
+  const columnIndex = parent?.column ?? 0;
   if (sectionId) {
     if (context.isBlockLocked(sectionId, true) || block?.type === "section")
       return false;

@@ -13,6 +13,7 @@ import {
     type SocialBlock,
     type TableBlock,
 } from '@templatical/types';
+import { ref } from '@vue/reactivity';
 import { useBlockActions, useEditor } from '../src';
 
 function createMockOptions() {
@@ -39,7 +40,7 @@ describe('useBlockActions', () => {
         const opts = createMockOptions();
         const actions = useBlockActions(opts);
 
-        actions.createAndAddBlock('image', 'section-1', 1);
+        actions.createAndAddBlock('image', { parent: { sectionId: 'section-1', column: 1 } });
         expect(opts.addBlock).toHaveBeenCalledWith(
             expect.objectContaining({ type: 'image' }),
             { parent: { sectionId: 'section-1', column: 1 } },
@@ -237,7 +238,7 @@ describe('useBlockActions', () => {
 });
 
 describe('useBlockActions duplicate inserts after source', () => {
-    it('uses the first column for an explicit section target without a column argument', () => {
+    it('places created and duplicated blocks where the placement object says', () => {
         const content = createDefaultTemplateContent();
         const original = createParagraphBlock({ id: 'source' });
         const section = createSectionBlock({ id: 'target', children: [[]] });
@@ -251,13 +252,39 @@ describe('useBlockActions duplicate inserts after source', () => {
             findBlockLocation: editor.findBlockLocation,
         });
 
-        const created = actions.createAndAddBlock('image', section.id);
-        const nestedCopy = actions.duplicateBlock(original, section.id);
-        const rootCopy = actions.duplicateBlock(original, undefined, 1);
+        const column = { sectionId: section.id, column: 0 };
+        const created = actions.createAndAddBlock('image', { parent: column });
+        const nestedCopy = actions.duplicateBlock(original, { parent: column, index: 0 });
+        const rootCopy = actions.duplicateBlock(original, { index: 0 });
 
-        expect(editor.findBlockLocation(created.id)).toEqual({ parent: { sectionId: section.id, column: 0 }, index: 0 });
-        expect(editor.findBlockLocation(nestedCopy.id)).toEqual({ parent: { sectionId: section.id, column: 0 }, index: 1 });
-        expect(editor.findBlockLocation(rootCopy.id)).toEqual({ parent: null, index: 2 });
+        expect(editor.findBlockLocation(nestedCopy.id)).toEqual({ parent: column, index: 0 });
+        expect(editor.findBlockLocation(created.id)).toEqual({ parent: column, index: 1 });
+        expect(editor.findBlockLocation(rootCopy.id)).toEqual({ parent: null, index: 0 });
+        expect(editor.content.value.blocks.map((b) => b.id)).toEqual([rootCopy.id, 'source', 'target']);
+    });
+
+    it('refuses a duplicate placed in a column that is out of range or locked', () => {
+        const content = createDefaultTemplateContent();
+        const original = createParagraphBlock({ id: 'source' });
+        const open = createSectionBlock({ id: 'open', children: [[]] });
+        const locked = createSectionBlock({ id: 'locked', children: [[]] });
+        content.blocks = [original, open, locked];
+        const editor = useEditor({ content, lockedBlocks: ref(new Map([['locked', 'peer']])) });
+        const actions = useBlockActions({
+            addBlock: editor.addBlock,
+            deleteBlock: editor.deleteBlock,
+            updateBlock: editor.updateBlock,
+            selectBlock: editor.selectBlock,
+            findBlockLocation: editor.findBlockLocation,
+        });
+
+        const outOfRange = actions.duplicateBlock(original, { parent: { sectionId: 'open', column: 3 } });
+        const intoLocked = actions.duplicateBlock(original, { parent: { sectionId: 'locked', column: 0 } });
+
+        expect(editor.findBlockLocation(outOfRange.id)).toBeNull();
+        expect(editor.findBlockLocation(intoLocked.id)).toBeNull();
+        expect(editor.state.selectedBlockId).toBeNull();
+        expect(editor.content.value.blocks.map((b) => b.id)).toEqual(['source', 'open', 'locked']);
     });
 
     it('inserts clone at sourceIndex + 1 in the canvas root', () => {
@@ -291,7 +318,7 @@ describe('useBlockActions duplicate inserts after source', () => {
         expect(opts.addBlock).toHaveBeenCalledWith(cloned, { parent: { sectionId: 'section-42', column: 1 }, index: 1 });
     });
 
-    it('explicit targetSectionId/columnIndex override the source-location lookup', () => {
+    it('an explicit placement overrides the source-location lookup', () => {
         const original = createParagraphBlock();
         const opts = {
             ...createMockOptions(),
@@ -302,9 +329,10 @@ describe('useBlockActions duplicate inserts after source', () => {
         };
         const actions = useBlockActions(opts);
 
-        const cloned = actions.duplicateBlock(original, 'section-B', 2);
+        const placement = { parent: { sectionId: 'section-B', column: 2 }, index: 1 };
+        const cloned = actions.duplicateBlock(original, placement);
         expect(opts.findBlockLocation).not.toHaveBeenCalled();
-        expect(opts.addBlock).toHaveBeenCalledWith(cloned, { parent: { sectionId: 'section-B', column: 2 } });
+        expect(opts.addBlock).toHaveBeenCalledWith(cloned, placement);
     });
 
     it('falls back to appending at end when source location is null', () => {

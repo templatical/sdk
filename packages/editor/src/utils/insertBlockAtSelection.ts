@@ -1,5 +1,5 @@
 import type { Block } from "@templatical/types";
-import type { BlockParent } from "@templatical/core";
+import type { ColumnParent } from "@templatical/core";
 import {
   resolveInsertPosition,
   type ResolveInsertPositionOptions,
@@ -12,7 +12,7 @@ export interface InsertBlockTarget {
   isBlockLocked: ResolveInsertPositionOptions["isBlockLocked"];
   addBlock: (
     block: Block,
-    options?: { parent?: BlockParent; index?: number },
+    options?: { parent?: ColumnParent; index?: number },
   ) => void;
   selectBlock: (blockId: string | null) => void;
 }

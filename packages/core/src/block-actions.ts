@@ -1,13 +1,16 @@
 import { canMutate } from "./mutation-guard";
 import type { Block, BlockDefaults, BlockType } from "@templatical/types";
 import { cloneBlock, createBlock } from "@templatical/types";
-import type { BlockParent } from "./editor";
+import type { ColumnParent } from "./editor";
+
+/** Where `useBlockActions` inserts a block: a section column, or the top level when `parent` is absent. */
+export interface BlockPlacement {
+  parent?: ColumnParent;
+  index?: number;
+}
 
 export interface UseBlockActionsOptions {
-  addBlock: (
-    block: Block,
-    options?: { parent?: BlockParent; index?: number },
-  ) => void;
+  addBlock: (block: Block, options?: BlockPlacement) => void;
   deleteBlock: (blockId: string) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   selectBlock: (blockId: string | null) => void;
@@ -15,7 +18,7 @@ export interface UseBlockActionsOptions {
    *  clone right after the source instead of appending to the end. */
   findBlockLocation?: (
     blockId: string,
-  ) => { parent: BlockParent | null; index: number } | null;
+  ) => { parent: ColumnParent | null; index: number } | null;
   /**
    * Defaults merged onto every block `createAndAddBlock` creates.
    *
@@ -28,16 +31,14 @@ export interface UseBlockActionsOptions {
 }
 
 export interface UseBlockActionsReturn {
-  createAndAddBlock: (
-    type: BlockType,
-    targetSectionId?: string,
-    columnIndex?: number,
-  ) => Block;
-  duplicateBlock: (
-    block: Block,
-    targetSectionId?: string,
-    columnIndex?: number,
-  ) => Block;
+  /** Create a block of `type`, insert it at `placement` (default: the end of the top level) and select it. */
+  createAndAddBlock: (type: BlockType, placement?: BlockPlacement) => Block;
+  /**
+   * Insert a deep clone of `block` with new ids and select it. With no
+   * `placement` the clone lands right after the source; with one, it lands
+   * there (`index` alone places it at the top level).
+   */
+  duplicateBlock: (block: Block, placement?: BlockPlacement) => Block;
   deleteBlock: (blockId: string) => void;
   updateBlockProperty: <K extends keyof Block>(
     blockId: string,
@@ -59,49 +60,27 @@ export function useBlockActions(
 
   function createAndAddBlock(
     type: BlockType,
-    targetSectionId?: string,
-    columnIndex?: number,
+    placement?: BlockPlacement,
   ): Block {
     const defaults =
       typeof options.blockDefaults === "function"
         ? options.blockDefaults()
         : options.blockDefaults;
     const block = createBlock(type, defaults);
-    addBlock(
-      block,
-      targetSectionId
-        ? { parent: { sectionId: targetSectionId, column: columnIndex ?? 0 } }
-        : undefined,
-    );
+    addBlock(block, placement);
     selectBlock(block.id);
     return block;
   }
 
-  function duplicateBlock(
-    block: Block,
-    targetSectionId?: string,
-    columnIndex?: number,
-  ): Block {
+  function duplicateBlock(block: Block, placement?: BlockPlacement): Block {
     const cloned = cloneBlock(block);
-    if (
-      !canMutate(addBlock, "duplicateBlock", [
-        block,
-        targetSectionId,
-        columnIndex,
-      ])
-    )
+    if (!canMutate(addBlock, "duplicateBlock", [block, placement]))
       return cloned;
 
-    // Insert directly after the source block. Explicit target args win;
-    // otherwise, resolve the source's location and bump index by 1. Falls
-    // back to appending at the end if location is unknown.
-    if (targetSectionId !== undefined || columnIndex !== undefined) {
-      addBlock(
-        cloned,
-        targetSectionId
-          ? { parent: { sectionId: targetSectionId, column: columnIndex ?? 0 } }
-          : undefined,
-      );
+    // A placement wins; without one the clone goes right after the source,
+    // or at the end when the source can't be located.
+    if (placement?.parent !== undefined || placement?.index !== undefined) {
+      addBlock(cloned, placement);
     } else {
       const sourceLocation = findBlockLocation?.(block.id) ?? null;
       if (sourceLocation) {

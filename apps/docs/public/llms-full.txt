@@ -1442,6 +1442,8 @@ actions.deleteBlock(blockId);
 actions.updateBlockProperty(blockId, "content", "<p>Updated</p>");
 ```
 
+`createAndAddBlock(type, placement?)` and `duplicateBlock(block, placement?)` take a `BlockPlacement`, `{ parent?: ColumnParent; index?: number }`: `parent` is a section column (`{ sectionId, column }`), absent for the top level, and a missing `index` appends. `createAndAddBlock` appends to the top level without a placement; `duplicateBlock` inserts the copy right after the source. Pass `findBlockLocation: editor.findBlockLocation` so it can find the source. Both select the new block.
+
 ### `useAutoSave(options)`
 
 Watches the editor content and calls your save callback with configurable debounce. Includes pause/resume for temporarily disabling saves (e.g., during bulk operations) and a `flush()` method for immediate saves.
@@ -15238,7 +15240,10 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 |---|---|
 | `addBlock(block, sectionId, column, index)` | `addBlock(block, { parent: { sectionId, column }, index })`. Omit `parent` for the top level and `index` to append. |
 | `moveBlock(blockId, index, sectionId, column)` | `moveBlock(blockId, { parent: { sectionId, column }, index })`. Omit `parent` for the top level. |
-| `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: BlockParent \| null, index }`, where `BlockParent` is `{ sectionId: string; column: number }` |
+| `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: ColumnParent \| null, index }`, where `ColumnParent` is `{ sectionId: string; column: number }` |
+| `BlockParent` exported from `@templatical/core` as `{ sectionId, column }` | `ColumnParent` from `@templatical/core`, which is `Extract<BlockParent, { sectionId: string }>`. `BlockParent` is the operations type from `@templatical/types`: `null`, a section column or `{ wrapperId }`. |
+| `useBlockActions().createAndAddBlock(type, sectionId, column)` | `createAndAddBlock(type, { parent: { sectionId, column }, index })`. Omit `parent` for the top level and `index` to append. The object is the exported `BlockPlacement`. |
+| `useBlockActions().duplicateBlock(block, sectionId, column)` | `duplicateBlock(block, { parent: { sectionId, column }, index })`. With no placement the copy still lands right after the source; `{ index }` alone places it at the top level. |
 | `setContent(content, markDirty?)` | `setContent(content, { markDirty })`. Omitting it still marks the editor dirty. |
 | `useEditor().removeBlock(blockId)` | `deleteBlock(blockId)`. The same rename applies to the `removeBlock` option of `useBlockActions` and to `HistoryInterceptorEditor`. |
 | `useComments().remove(commentId)`, `useSavedBlocks().remove(id)` | `delete(commentId)`, `delete(id)`. `delete` is a reserved word, so destructure it under another name: `const { delete: deleteComment } = useComments(options)`. |
@@ -15259,6 +15264,7 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 | `lintHtmlFragment` options `compatibility`, `locale` | `compat`, `messageLocale`, and severity overrides in its `rules` map |
 | `LintIssue` without a category | `LintIssue.category: LintCategory`, the union of the six rule prefixes |
 | `LintPatchContext.removeBlock` | `LintPatchContext.deleteBlock` |
+| `walkBlocks` visitor context `columnIndex` | `column`, the same name as `BlockParent.column`. It is `null` outside a section column. |
 | `LintPatchContext` without `getBlock` | `getBlock(blockId)` is required. Return the block from your current content in the linted language: `resolveLocale(content, contentLocale)` when `lintTemplate` ran with a `contentLocale`. |
 | `localization.merge-tags-differ` at `warning` | `error`, so `templatical validate` exits `1` on it |
 | `formatMessage`, `formatStructureMessage`, `formatLinkMessage`, `formatLocalizationMessage`, `formatDeliverabilityMessage` | `formatIssueMessage(ruleId, params?, locale?)` |
@@ -19994,7 +20000,7 @@ walkBlocks(content, (block, ctx) => {
 });
 ```
 
-`walkBlocks` resolves the nearest opaque ancestor background per block, so contrast checks "just work" without re-implementing the section/column traversal.
+`walkBlocks` resolves the nearest opaque ancestor background per block, so contrast checks "just work" without re-implementing the section/column traversal. The context also carries `parent` (the enclosing section or wrapper, or `null`), `section`, `column` (the block's section column, or `null` outside one), `depth` and `resolvedTextColor`.
 
 For URL-scoped rules, use `walkUrls` instead — it yields one `UrlOccurrence` per URL field across the template (anchors, button, image-link, video, menu-item, social-icon) without re-walking the tree per rule:
 

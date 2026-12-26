@@ -23,7 +23,7 @@ export function walkBlocks(
     ctx: {
       parent: Block | null;
       section: SectionBlock | null;
-      columnIndex: number | null;
+      column: number | null;
       depth: number;
       resolvedBackgroundColor: string;
       resolvedTextColor: string;
@@ -60,7 +60,7 @@ export function walkBlocks(
         walk(child, {
           parent: block,
           section: ctx.section,
-          columnIndex: null,
+          column: null,
           depth: ctx.depth + 1,
           resolvedBackgroundColor: effectiveBg,
           resolvedTextColor: ctx.resolvedTextColor,
@@ -73,12 +73,12 @@ export function walkBlocks(
       return;
     }
 
-    block.children.forEach((column, columnIndex) => {
-      column.forEach((child) =>
+    block.children.forEach((blocks, column) => {
+      blocks.forEach((child) =>
         walk(child, {
           parent: block,
           section: block,
-          columnIndex,
+          column,
           depth: ctx.depth + 1,
           resolvedBackgroundColor: effectiveBg,
           resolvedTextColor: ctx.resolvedTextColor,
@@ -91,7 +91,7 @@ export function walkBlocks(
     walk(block, {
       parent: null,
       section: null,
-      columnIndex: null,
+      column: null,
       depth: 0,
       resolvedBackgroundColor: rootBg,
       resolvedTextColor: rootTextColor,

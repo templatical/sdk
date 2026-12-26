@@ -114,7 +114,7 @@ walkBlocks(content, (block, ctx) => {
 });
 ```
 
-`walkBlocks` löst den nächsten opaken Vorfahren-Hintergrund pro Block auf — Kontrast-Checks „funktionieren einfach", ohne dass Sie die Section/Column-Traversierung neu implementieren müssen.
+`walkBlocks` löst den nächsten opaken Vorfahren-Hintergrund pro Block auf — Kontrast-Checks „funktionieren einfach", ohne dass Sie die Section/Column-Traversierung neu implementieren müssen. Der Kontext enthält außerdem `parent` (die umgebende Sektion oder den Wrapper, oder `null`), `section`, `column` (die Sektionsspalte des Blocks, oder `null` außerhalb einer Spalte), `depth` und `resolvedTextColor`.
 
 Für URL-bezogene Regeln nutzen Sie stattdessen `walkUrls` — es liefert pro URL-Feld im Template (Anker, Button, Image-Link, Video, Menüpunkt, Social-Icon) eine `UrlOccurrence`, ohne den Baum pro Regel neu zu durchlaufen:
 

@@ -166,7 +166,10 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 |---|---|
 | `addBlock(block, sectionId, column, index)` | `addBlock(block, { parent: { sectionId, column }, index })`. Omit `parent` for the top level and `index` to append. |
 | `moveBlock(blockId, index, sectionId, column)` | `moveBlock(blockId, { parent: { sectionId, column }, index })`. Omit `parent` for the top level. |
-| `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: BlockParent \| null, index }`, where `BlockParent` is `{ sectionId: string; column: number }` |
+| `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: ColumnParent \| null, index }`, where `ColumnParent` is `{ sectionId: string; column: number }` |
+| `BlockParent` exported from `@templatical/core` as `{ sectionId, column }` | `ColumnParent` from `@templatical/core`, which is `Extract<BlockParent, { sectionId: string }>`. `BlockParent` is the operations type from `@templatical/types`: `null`, a section column or `{ wrapperId }`. |
+| `useBlockActions().createAndAddBlock(type, sectionId, column)` | `createAndAddBlock(type, { parent: { sectionId, column }, index })`. Omit `parent` for the top level and `index` to append. The object is the exported `BlockPlacement`. |
+| `useBlockActions().duplicateBlock(block, sectionId, column)` | `duplicateBlock(block, { parent: { sectionId, column }, index })`. With no placement the copy still lands right after the source; `{ index }` alone places it at the top level. |
 | `setContent(content, markDirty?)` | `setContent(content, { markDirty })`. Omitting it still marks the editor dirty. |
 | `useEditor().removeBlock(blockId)` | `deleteBlock(blockId)`. The same rename applies to the `removeBlock` option of `useBlockActions` and to `HistoryInterceptorEditor`. |
 | `useComments().remove(commentId)`, `useSavedBlocks().remove(id)` | `delete(commentId)`, `delete(id)`. `delete` is a reserved word, so destructure it under another name: `const { delete: deleteComment } = useComments(options)`. |
@@ -187,6 +190,7 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 | `lintHtmlFragment` options `compatibility`, `locale` | `compat`, `messageLocale`, and severity overrides in its `rules` map |
 | `LintIssue` without a category | `LintIssue.category: LintCategory`, the union of the six rule prefixes |
 | `LintPatchContext.removeBlock` | `LintPatchContext.deleteBlock` |
+| `walkBlocks` visitor context `columnIndex` | `column`, the same name as `BlockParent.column`. It is `null` outside a section column. |
 | `LintPatchContext` without `getBlock` | `getBlock(blockId)` is required. Return the block from your current content in the linted language: `resolveLocale(content, contentLocale)` when `lintTemplate` ran with a `contentLocale`. |
 | `localization.merge-tags-differ` at `warning` | `error`, so `templatical validate` exits `1` on it |
 | `formatMessage`, `formatStructureMessage`, `formatLinkMessage`, `formatLocalizationMessage`, `formatDeliverabilityMessage` | `formatIssueMessage(ruleId, params?, locale?)` |

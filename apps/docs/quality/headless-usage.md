@@ -118,7 +118,7 @@ walkBlocks(content, (block, ctx) => {
 });
 ```
 
-`walkBlocks` resolves the nearest opaque ancestor background per block, so contrast checks "just work" without re-implementing the section/column traversal.
+`walkBlocks` resolves the nearest opaque ancestor background per block, so contrast checks "just work" without re-implementing the section/column traversal. The context also carries `parent` (the enclosing section or wrapper, or `null`), `section`, `column` (the block's section column, or `null` outside one), `depth` and `resolvedTextColor`.
 
 For URL-scoped rules, use `walkUrls` instead — it yields one `UrlOccurrence` per URL field across the template (anchors, button, image-link, video, menu-item, social-icon) without re-walking the tree per rule:
 

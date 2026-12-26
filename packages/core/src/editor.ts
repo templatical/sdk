@@ -1,6 +1,7 @@
 import type {
   Block,
   BlockLock,
+  BlockParent,
   BlockLocaleLayer,
   CustomBlockDefinition,
   SetDefaultLocaleOperation,
@@ -177,11 +178,11 @@ export interface UseEditorOptions {
   normalizeMigrated?: (content: TemplateContent) => TemplateContent;
 }
 
-/** An authored block's section column. Wrappers are layout-only. */
-export interface BlockParent {
-  sectionId: string;
-  column: number;
-}
+/**
+ * A block's section column: the one `BlockParent` member authored content
+ * uses, because wrappers are layout-only. Top level is no parent.
+ */
+export type ColumnParent = Extract<BlockParent, { sectionId: string }>;
 
 export interface UseEditorReturn {
   state: DeepReadonly<EditorState>;
@@ -227,18 +228,18 @@ export interface UseEditorReturn {
   updateSettings: (updates: Partial<TemplateSettings>) => void;
   addBlock: (
     block: Block,
-    options?: { parent?: BlockParent; index?: number },
+    options?: { parent?: ColumnParent; index?: number },
   ) => void;
   deleteBlock: (blockId: string) => void;
   moveBlock: (
     blockId: string,
-    options: { parent?: BlockParent; index: number },
+    options: { parent?: ColumnParent; index: number },
   ) => void;
   isBlockLocked: (blockId: string) => boolean;
   markDirty: () => void;
   findBlockLocation: (
     blockId: string,
-  ) => { parent: BlockParent | null; index: number } | null;
+  ) => { parent: ColumnParent | null; index: number } | null;
   /**
    * Rename the loaded template locally and mark the editor dirty. The new name
    * reaches the store on the next `save()`, in the same patch as the content —
@@ -622,7 +623,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   function findBlockLocation(
     blockId: string,
-  ): { parent: BlockParent | null; index: number } | null {
+  ): { parent: ColumnParent | null; index: number } | null {
     const parent = findBlockParent(state.content.blocks, blockId);
     if (!parent) return null;
     const index = parent.blocks.findIndex((b) => b.id === blockId);
@@ -849,7 +850,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   function addBlock(
     block: Block,
-    placement: { parent?: BlockParent; index?: number } = {},
+    placement: { parent?: ColumnParent; index?: number } = {},
   ): void {
     const { parent, index } = placement;
     const targetSectionId = parent?.sectionId;
@@ -899,7 +900,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   function moveBlock(
     blockId: string,
-    placement: { parent?: BlockParent; index: number },
+    placement: { parent?: ColumnParent; index: number },
   ): void {
     const { parent: destination, index: newIndex } = placement;
     const targetSectionId = destination?.sectionId;

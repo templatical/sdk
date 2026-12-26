@@ -514,6 +514,8 @@ actions.deleteBlock(blockId);
 actions.updateBlockProperty(blockId, "content", "<p>Updated</p>");
 ```
 
+`createAndAddBlock(type, placement?)` und `duplicateBlock(block, placement?)` nehmen ein `BlockPlacement`, `{ parent?: ColumnParent; index?: number }`: `parent` ist eine Sektionsspalte (`{ sectionId, column }`), fehlt für die oberste Ebene, und ein fehlender `index` hängt an. Ohne Platzierung hängt `createAndAddBlock` an die oberste Ebene an; `duplicateBlock` fügt die Kopie direkt hinter der Quelle ein. Übergeben Sie `findBlockLocation: editor.findBlockLocation`, damit die Quelle gefunden wird. Beide wählen den neuen Block aus.
+
 ### `useAutoSave(options)`
 
 Überwacht den Editor-Inhalt und ruft Ihren Speicher-Callback mit konfigurierbarer Entprellung (Debounce) auf. Enthält Pause/Resume zum vorübergehenden Deaktivieren von Speichervorgängen (z. B. während Massenoperationen) sowie eine `flush()`-Methode für sofortiges Speichern.
