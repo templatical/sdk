@@ -98,7 +98,8 @@ dependency and hands it `init({ lint })`, so an entry filed under quality alone
 can change the editor's behaviour. Every other entry is not applicable. List
 it as such in the report.
 
-Code that reads stored template JSON without the SDK gets no in-memory
+When the range crosses 1.0, or a 1.x service already writes the same template
+store: code that reads stored template JSON without the SDK gets no in-memory
 migration. Search the consumer's code for the raw keys whose stored form 1.0
 changes: `schemaVersion`, a table cell's `content` read as plain text,
 `verticalAlign` and `"middle"`, a countdown's `backgroundColor`, a wrapper's

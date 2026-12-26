@@ -176,9 +176,19 @@ describe("upgrade playbook", () => {
       /name\s+each\s+one\s+they\s+list\s+in\s+the\s+report\s+as\s+not\s+checked/,
     );
     // Triage (step 4) runs it, so a "what breaks?" request that stops there still does.
-    const audit = md.indexOf("reads stored template JSON without the SDK");
-    expect(audit).toBeGreaterThan(md.indexOf("## 4. Triage"));
-    expect(audit).toBeLessThan(md.indexOf("## 5. Proposal"));
+    const triage = md.slice(
+      md.indexOf("## 4. Triage"),
+      md.indexOf("## 5. Proposal"),
+    );
+    for (const phrase of [
+      /When\s+the\s+range\s+crosses\s+1\.0,\s+or\s+a\s+1\.x\s+service/,
+      /reads\s+stored\s+template\s+JSON\s+without\s+the\s+SDK/,
+      /Search\s+the\s+consumer's\s+code\s+for\s+the\s+raw\s+keys/,
+      /`migrateTemplate\(json\)\.content`/,
+      /ask\s+which\s+other\s+services/,
+      /name\s+each\s+one\s+they\s+list\s+in\s+the\s+report\s+as\s+not\s+checked/,
+    ])
+      expect(triage).toMatch(phrase);
   });
 
   it("eval 50 sends raw template readers through the guide and names what it can't search", () => {
