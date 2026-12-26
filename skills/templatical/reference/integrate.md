@@ -191,6 +191,10 @@ If the component unmounts while `init()` is pending (a route change, a
 conditional render), that call still mounts an editor when it resolves:
 `cancelled` unmounts that late editor, and `instance` is what the cleanup
 unmounts once one has settled. Unmounting only the ref leaks an editor.
+After `unmount()` every other instance method throws `SdkError` `unmounted`
+(or rejects with it), and so does a handle a later `init()` on the same
+container replaced; `unmount()` itself is safe to call twice. Drop the
+reference on cleanup instead of calling into it.
 
 ## Working examples
 

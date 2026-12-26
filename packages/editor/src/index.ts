@@ -834,6 +834,15 @@ export interface HeaderOptions {
   viewportToggle?: boolean;
 }
 
+/**
+ * The instance `init()` resolves with.
+ *
+ * After `unmount()` every other method throws (synchronous methods) or
+ * rejects (methods that return a promise) an `SdkError` with `code`
+ * `"unmounted"`. The same holds for a handle a later `init()` on the same
+ * container replaced, or overtook before it mounted. `unmount()` itself can be
+ * called any number of times.
+ */
 export interface TemplaticalEditor {
   getContent(): TemplateContent;
   getLocale(): string;
@@ -843,7 +852,7 @@ export interface TemplaticalEditor {
    * Re-run `resolvePreview` for the preview that is showing, immediately and with
    * `trigger: "refresh"`. Targets the test-email dialog's preview while that dialog
    * is open, otherwise the editor's preview mode. Does nothing when no preview is
-   * open, when `resolvePreview` isn't configured, or once the instance is unmounted.
+   * open or when `resolvePreview` isn't configured.
    */
   refreshPreview(): void;
   /**
@@ -860,10 +869,9 @@ export interface TemplaticalEditor {
    *
    * Inserts a copy with fresh ids, so the same block can be inserted twice.
    * Bare merge tags are converted the same way `setContent` converts them.
-   * Returns the inserted copy's id, or `null` once the instance is unmounted
-   * or replaced by a later `init()` on its container, in preview mode (with a
-   * warning), or when the block could not be placed. A slot or wrapper block
-   * throws, as it does in `setContent`.
+   * Returns the inserted copy's id, or `null` before the editor is ready, in
+   * preview mode (with a warning), or when the block could not be placed. A
+   * slot or wrapper block throws, as it does in `setContent`.
    */
   insertBlock(block: Block): string | null;
   setUiTheme(uiTheme: UiTheme): void;
@@ -886,7 +894,8 @@ export interface TemplaticalEditor {
    * `init()` on the same container has replaced it, or kept it from mounting,
    * calling `unmount()` here does nothing, so a stale handle never removes the
    * editor that replaced it. Calling it again after the teardown is also a
-   * no-op.
+   * no-op. Every other method of an unmounted instance throws or rejects
+   * `SdkError` `unmounted`.
    */
   unmount(): void;
   /**
@@ -1365,6 +1374,7 @@ async function mountEditor(
       editorRef: ref(null),
       fontsManager,
       unmount: () => {},
+      superseded: true,
     }).instance;
   }
 
@@ -1417,30 +1427,46 @@ async function mountEditor(
 /**
  * The object `init()` resolves with. It reaches the editor
  * through `editorRef`, which is `null` before the editor mounts and after it
- * unmounts, and for good on a call a later one superseded; every method
- * answers either way.
+ * unmounts.
+ *
+ * One rule once the instance is gone: every method but `unmount()` throws
+ * (sync) or rejects (async) `SdkError` `unmounted`. "Gone" covers this
+ * handle's own `unmount()`, a later `init()` that replaced it on its container,
+ * and a `superseded` handle: a call a later `init()` on the same container
+ * overtook before it mounted. That handle never mounts, so `not_ready` would
+ * tell its caller to wait for something that cannot happen.
  */
 function createEditorInstance({
   config,
   editorRef,
   fontsManager,
   unmount,
+  superseded = false,
 }: {
   config: TemplaticalEditorConfig;
   editorRef: Ref<InstanceType<typeof Editor> | null>;
   fontsManager: UseFontsReturn;
   unmount: () => void;
+  superseded?: boolean;
 }): { instance: TemplaticalEditor; render: RenderMethods } {
   let didUnmount = false;
+  const isGone = () =>
+    superseded || didUnmount || unmountedEditorRefs.has(editorRef);
+  const unmountedError = () =>
+    new SdkError("[Templatical] Editor was unmounted", { code: "unmounted" });
   const unavailable = () =>
-    new SdkError("[Templatical] Editor not ready", {
-      code:
-        didUnmount || unmountedEditorRefs.has(editorRef)
-          ? "unmounted"
-          : "not_ready",
-    });
+    isGone()
+      ? unmountedError()
+      : new SdkError("[Templatical] Editor not ready", { code: "not_ready" });
+  // Sync methods call this first; async ones reject through `rejectIfGone`.
+  const assertLive = () => {
+    if (isGone()) throw unmountedError();
+  };
+  const rejectIfGone = <T>(run: () => Promise<T>): Promise<T> =>
+    isGone() ? Promise.reject(unmountedError()) : run();
   const instance: TemplaticalEditor = {
     getContent() {
+      assertLive();
       // safeClone (not a naked JSON.stringify): a drag inside a section can
       // leave a Sortable expando cycle reachable from live content, which a
       // plain stringify chokes on (#203). The clone drops the back-ref.
@@ -1459,11 +1485,13 @@ function createEditorInstance({
       );
     },
     getLocale() {
+      assertLive();
       return (
         editorRef.value?.getLocale() ?? defaultLocaleOf(instance.getContent())
       );
     },
     setLocale(locale: string) {
+      assertLive();
       const content = instance.getContent();
       if (
         locale !== defaultLocaleOf(content) &&
@@ -1476,6 +1504,7 @@ function createEditorInstance({
       editorRef.value?.setLocale(locale);
     },
     setContent(content: TemplateContent) {
+      assertLive();
       // Normalized once and used for both writes: `getContent()` falls back to
       // `config.content` before mount, so a raw write-back here would hand back
       // different content than the mounted editor holds.
@@ -1486,9 +1515,11 @@ function createEditorInstance({
       config.content = normalized;
     },
     refreshPreview() {
+      assertLive();
       editorRef.value?.refreshPreview();
     },
     insertBlock(block: Block) {
+      assertLive();
       // Before the mount and preview checks, so the mistake surfaces on every
       // path, not only once core's `addBlock` is reached. The asserts read
       // only `blocks`.
@@ -1502,11 +1533,13 @@ function createEditorInstance({
       );
     },
     setUiTheme(uiTheme: UiTheme) {
+      assertLive();
       if (editorRef.value) {
         editorRef.value.setUiTheme(uiTheme);
       }
     },
     setMergeTags(tags: MergeTag[]) {
+      assertLive();
       config.mergeTags = { ...config.mergeTags, tags };
       editorRef.value?.setMergeTags(tags);
     },
@@ -1547,6 +1580,7 @@ function createEditorInstance({
       return editorRef.value.save();
     },
     isDirty() {
+      assertLive();
       // Pre-mount there is nothing the editor could have changed, so the honest
       // answer is "no unsaved edits" rather than a throw.
       return editorRef.value?.isDirty() ?? false;
@@ -1558,6 +1592,7 @@ function createEditorInstance({
       return editorRef.value.renderCustomBlock(block);
     },
     getCustomBlockStylesheet(customType: string) {
+      assertLive();
       // Pre-mount: registry is empty, so no definition has a stylesheet to
       // resolve. Returning undefined here matches the "unknown type" branch
       // and keeps the renderer's `getCustomBlockStylesheet` resolver total.
@@ -1566,8 +1601,8 @@ function createEditorInstance({
       }
       return editorRef.value.getCustomBlockStylesheet(customType);
     },
-    toMjml: (options) => render.toMjml(options),
-    toHtml: (options) => render.toHtml(options),
+    toMjml: (options) => rejectIfGone(() => render.toMjml(options)),
+    toHtml: (options) => rejectIfGone(() => render.toHtml(options)),
   };
 
   // Both methods resolve per call, so a provider added later in the config — or a

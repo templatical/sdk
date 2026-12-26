@@ -89,6 +89,7 @@ Add every other `@templatical/*` package you list in `package.json` to the same 
 | `import { unmount } from "@templatical/editor"`; `unmount()` | `editor.unmount()` on the instance `init()` returned |
 | `editor.setContent(content)` | Unchanged |
 | Mount and lifecycle refusals threw a plain `Error` | They throw `SdkError` with `code` `container_not_found`, `invalid_operation`, `not_ready` or `unmounted`. See [Errors](#errors). |
+| After `unmount()`, `getContent()` returned content built from the config, `insertBlock()` returned `null`, and `setUiTheme()`, `setMergeTags()` and `refreshPreview()` did nothing | Every method but `unmount()` throws `SdkError` `unmounted`, or rejects with it when it returns a promise. This also applies to a handle a later `init()` on the same container replaced or overtook before it mounted. Drop your reference to the instance when you unmount it; `unmount()` itself stays safe to call again. |
 
 ## Theme tokens
 

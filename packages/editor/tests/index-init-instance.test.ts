@@ -566,6 +566,157 @@ describe("instance.unmount()", () => {
   });
 });
 
+// One rule after `unmount()`: every method but `unmount()` throws (sync) or
+// rejects (async) `SdkError` `unmounted`. Each case calls the method with
+// arguments that would succeed on a mounted editor, so the refusal is the
+// unmount and nothing else.
+type Instance = Awaited<ReturnType<typeof initFn>>;
+const SYNC_CALLS: Record<string, (instance: Instance) => unknown> = {
+  getContent: (i) => i.getContent(),
+  getLocale: (i) => i.getLocale(),
+  setLocale: (i) => i.setLocale("en"),
+  setContent: (i) =>
+    i.setContent({ schemaVersion: 1, blocks: [], settings: {} } as never),
+  refreshPreview: (i) => i.refreshPreview(),
+  insertBlock: (i) => i.insertBlock(createParagraphBlock()),
+  setUiTheme: (i) => i.setUiTheme("dark"),
+  setMergeTags: (i) => i.setMergeTags([]),
+  isDirty: (i) => i.isDirty(),
+  getCustomBlockStylesheet: (i) => i.getCustomBlockStylesheet("custom-x"),
+};
+const ASYNC_CALLS: Record<string, (instance: Instance) => Promise<unknown>> = {
+  toMjml: (i) => i.toMjml(),
+  toHtml: (i) => i.toHtml(),
+  create: (i) => i.create({ name: "x" }),
+  load: (i) => i.load("tpl_1"),
+  save: (i) => i.save(),
+  renderCustomBlock: (i) => i.renderCustomBlock({ id: "cb" } as never),
+};
+
+function liveEditor() {
+  return {
+    getContent: vi.fn(() => createDefaultTemplateContent()),
+    getLocale: vi.fn(() => "en"),
+    setLocale: vi.fn(),
+    setContent: vi.fn(),
+    refreshPreview: vi.fn(),
+    insertBlock: vi.fn(() => "inserted"),
+    setUiTheme: vi.fn(),
+    setMergeTags: vi.fn(),
+    isDirty: vi.fn(() => false),
+    getCustomBlockStylesheet: vi.fn(() => undefined),
+    create: vi.fn(() => Promise.resolve({ id: "tpl_1" })),
+    load: vi.fn(() => Promise.resolve({ id: "tpl_1" })),
+    save: vi.fn(() => Promise.resolve({ id: "tpl_1" })),
+    renderCustomBlock: vi.fn(() => Promise.resolve("<div/>")),
+  };
+}
+
+async function mountLive() {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const instance = await initFn({ container, shadowDom: false });
+  const editor = liveEditor();
+  (captured.props!.ref as Ref<unknown>).value = editor;
+  return { instance, editor };
+}
+
+describe("after unmount()", () => {
+  it("covers every instance method", async () => {
+    const { instance } = await mountLive();
+    expect(Object.keys(instance).sort()).toEqual(
+      [
+        ...Object.keys(SYNC_CALLS),
+        ...Object.keys(ASYNC_CALLS),
+        "unmount",
+      ].sort(),
+    );
+  });
+
+  it.each(Object.keys(SYNC_CALLS))(
+    "%s throws SdkError unmounted",
+    async (name) => {
+      const { SdkError } = await import("../src/index");
+      const { instance, editor } = await mountLive();
+      instance.unmount();
+
+      let thrown: unknown;
+      try {
+        SYNC_CALLS[name](instance);
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBeInstanceOf(SdkError);
+      expect(thrown).toMatchObject({
+        code: "unmounted",
+        message: "[Templatical] Editor was unmounted",
+      });
+      expect(editor[name as keyof typeof editor]).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(Object.keys(ASYNC_CALLS))(
+    "%s rejects with SdkError unmounted",
+    async (name) => {
+      const { SdkError } = await import("../src/index");
+      const { instance } = await mountLive();
+      instance.unmount();
+
+      const error = await ASYNC_CALLS[name](instance).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(SdkError);
+      expect(error).toMatchObject({ code: "unmounted" });
+    },
+  );
+
+  it("refuses the same way when a later init() replaced the instance on its container", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const first = await initFn({ container, shadowDom: false });
+    await initFn({ container, shadowDom: false });
+
+    expect(() => first.getContent()).toThrow(
+      expect.objectContaining({ code: "unmounted" }),
+    );
+    await expect(first.save()).rejects.toMatchObject({ code: "unmounted" });
+  });
+
+  it("lets unmount() run again without throwing or tearing down twice", async () => {
+    const { instance } = await mountLive();
+    instance.unmount();
+    instance.unmount();
+    expect(fakeApps[0].unmount).toHaveBeenCalledTimes(1);
+    expect(() => instance.isDirty()).toThrow(
+      expect.objectContaining({ code: "unmounted" }),
+    );
+  });
+
+  it("keeps the not-ready answers of an instance whose editor never became ready", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const content = {
+      schemaVersion: 1,
+      blocks: [],
+      settings: { locale: "de" },
+    } as never;
+    const instance = await initFn({ container, shadowDom: false, content });
+
+    expect(instance.getContent()).toEqual(content);
+    expect(instance.getLocale()).toBe("de");
+    expect(instance.isDirty()).toBe(false);
+    expect(instance.getCustomBlockStylesheet("x")).toBeUndefined();
+    expect(instance.insertBlock(createParagraphBlock())).toBeNull();
+    expect(instance.refreshPreview()).toBeUndefined();
+    expect(instance.setUiTheme("dark")).toBeUndefined();
+    expect(instance.setMergeTags([])).toBeUndefined();
+    for (const name of ["create", "load", "save", "renderCustomBlock"]) {
+      await expect(ASYNC_CALLS[name](instance)).rejects.toMatchObject({
+        code: "not_ready",
+        message: "[Templatical] Editor not ready",
+      });
+    }
+  });
+});
+
 describe("resolveAutoSave", () => {
   it("resolveAutoSave falls back to defaultEnabled only when value is undefined", () => {
     // The helper uses `??`: only an undefined value selects the default.

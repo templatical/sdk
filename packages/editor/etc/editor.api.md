@@ -1927,7 +1927,7 @@ export interface TemplateVersion {
     label?: string;
 }
 
-// @public (undocumented)
+// @public
 export interface TemplaticalEditor {
     create(input?: {
         name?: string;

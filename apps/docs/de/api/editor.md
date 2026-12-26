@@ -257,6 +257,21 @@ Die zwei Vorschauen, die vier Auslöser und den Ablauf beschreibt [Vorschau-Rend
 
 Das von `init()` zurückgegebene Objekt.
 
+Nach `unmount()` wirft jede andere Methode `SdkError` mit `code: "unmounted"` oder lehnt damit ab, wenn die Methode ein Promise zurückgibt. Dasselbe gilt für eine Instanz, die ein späteres `init()` auf demselben Container ersetzt oder vor dem Einbinden überholt hat. `unmount()` selbst können Sie gefahrlos erneut aufrufen.
+
+```ts
+import { SdkError } from "@templatical/editor";
+
+editor.unmount();
+try {
+  editor.getContent();
+} catch (error) {
+  if (error instanceof SdkError && error.code === "unmounted") {
+    // Diese Instanz ist abgebaut; verwenden Sie die, die ein neues init() liefert.
+  }
+}
+```
+
 ### `getContent()`
 
 Gibt den aktuellen Template-Inhalt als `TemplateContent`-Objekt zurück.
@@ -279,7 +294,7 @@ editor.setContent(createDefaultTemplateContent());
 
 ### `refreshPreview()`
 
-Ruft `resolvePreview` für die angezeigte Vorschau sofort mit `trigger: "refresh"` erneut auf. Bei geöffnetem Test-E-Mail-Dialog wird nur dessen Vorschau aktualisiert, sonst der Vorschaumodus. Ohne geöffnete Vorschau, ohne konfigurierten Resolver oder nach dem Abbau des Editors bewirkt die Methode stillschweigend nichts. Die Schaltfläche **Vorschau aktualisieren** erscheint bei konfiguriertem Resolver auf beiden Flächen.
+Ruft `resolvePreview` für die angezeigte Vorschau sofort mit `trigger: "refresh"` erneut auf. Bei geöffnetem Test-E-Mail-Dialog wird nur dessen Vorschau aktualisiert, sonst der Vorschaumodus. Ohne geöffnete Vorschau oder ohne konfigurierten Resolver bewirkt die Methode stillschweigend nichts. Die Schaltfläche **Vorschau aktualisieren** erscheint bei konfiguriertem Resolver auf beiden Flächen.
 
 ```ts
 editor.refreshPreview();
@@ -303,7 +318,7 @@ footerButton.addEventListener("click", () => {
 
 **Parameter:** `block: Block`
 
-**Rückgabewert:** `string | null`, die ID des eingefügten Blocks, oder `null`, wenn die Instanz mit `unmount()` abgebaut oder durch einen späteren `init()`-Aufruf auf demselben Container ersetzt wurde, im Vorschaumodus (mit einer Warnung in der Konsole) oder wenn der Block nicht platziert werden kann.
+**Rückgabewert:** `string | null`, die ID des eingefügten Blocks, oder `null`, bevor der Editor bereit ist, im Vorschaumodus (mit einer Warnung in der Konsole) oder wenn der Block nicht platziert werden kann.
 
 Der Block wird so eingefügt, wie er übergeben wird. Ein Block aus der Block-Palette wird mit den Standardwerten des Editors erstellt: Ihren `blockDefaults`, lokalisierten Platzhaltertexten und rechtsbündigen Titeln und Tabellen in RTL-Templates. Diese werden hier nicht angewendet. Für fertige Inhalte ist das richtig, ein frisch mit `createTitleBlock()` erstellter Block kann aber anders aussehen als einer aus der Block-Palette.
 
@@ -338,7 +353,7 @@ Verwenden Sie die Methode, wenn Tags erzeugt oder umbenannt werden, während der
 
 ### `unmount()`
 
-Zerstört diese Editor-Instanz und keine andere. Hat ein späteres `init()` auf demselben Container sie bereits ersetzt oder ihr Mounten verhindert, bewirkt das `unmount()` der alten Instanz nichts.
+Zerstört diese Editor-Instanz und keine andere. Hat ein späteres `init()` auf demselben Container sie bereits ersetzt oder ihr Mounten verhindert, bewirkt das `unmount()` der alten Instanz nichts. Ein zweiter Aufruf ist gefahrlos; jede andere Methode einer abgebauten Instanz wirft oder lehnt mit `SdkError` `unmounted` ab.
 
 ### `create(input?)` / `load(id)` / `save()`
 

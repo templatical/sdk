@@ -89,6 +89,7 @@ Nehmen Sie jedes weitere `@templatical/*`-Paket aus Ihrer `package.json` mit `@1
 | `import { unmount } from "@templatical/editor"`; `unmount()` | `editor.unmount()` an der Instanz, die `init()` zurückgegeben hat |
 | `editor.setContent(content)` | Unverändert |
 | Ablehnungen beim Einbinden und im Lebenszyklus warfen ein einfaches `Error` | Sie werfen `SdkError` mit `code` `container_not_found`, `invalid_operation`, `not_ready` oder `unmounted`. Siehe [Fehler](#errors). |
+| Nach `unmount()` lieferte `getContent()` aus der Konfiguration gebaute Inhalte, `insertBlock()` gab `null` zurück, und `setUiTheme()`, `setMergeTags()` und `refreshPreview()` taten nichts | Jede Methode außer `unmount()` wirft `SdkError` `unmounted` oder lehnt damit ab, wenn sie ein Promise zurückgibt. Das gilt auch für eine Instanz, die ein späteres `init()` auf demselben Container ersetzt oder vor dem Einbinden überholt hat. Verwerfen Sie Ihre Referenz auf die Instanz beim Abbau; `unmount()` selbst bleibt beliebig oft aufrufbar. |
 
 ## Theme-Tokens {#theme-tokens}
 

@@ -257,6 +257,21 @@ See [Preview Rendering](/guide/preview-rendering) for the two surfaces, the four
 
 The object returned by `init()`.
 
+After `unmount()`, every other method throws `SdkError` with `code: "unmounted"`, or rejects with it when the method returns a promise. The same applies to an instance a later `init()` on the same container replaced, or overtook before it mounted. `unmount()` itself can be called again safely.
+
+```ts
+import { SdkError } from "@templatical/editor";
+
+editor.unmount();
+try {
+  editor.getContent();
+} catch (error) {
+  if (error instanceof SdkError && error.code === "unmounted") {
+    // This instance is gone; use the one a new init() returns.
+  }
+}
+```
+
 ### `getContent()`
 
 Returns the current template content as a `TemplateContent` object.
@@ -279,7 +294,7 @@ editor.setContent(createDefaultTemplateContent());
 
 ### `refreshPreview()`
 
-Re-runs `resolvePreview` immediately with `trigger: "refresh"` for the preview that is showing. If the test-email dialog is open, it targets that dialog only; otherwise it targets preview mode. The method silently does nothing when no preview is open, no resolver is configured, or the editor is unmounted. The Refresh preview button is available on both surfaces when a resolver is configured.
+Re-runs `resolvePreview` immediately with `trigger: "refresh"` for the preview that is showing. If the test-email dialog is open, it targets that dialog only; otherwise it targets preview mode. The method silently does nothing when no preview is open or no resolver is configured. The Refresh preview button is available on both surfaces when a resolver is configured.
 
 ```ts
 editor.refreshPreview();
@@ -303,7 +318,7 @@ footerButton.addEventListener("click", () => {
 
 **Parameter:** `block: Block`
 
-**Returns:** `string | null`, the inserted block's id, or `null` when the instance was unmounted or replaced by a later `init()` on the same container, in preview mode (with a console warning), or when the block cannot be placed.
+**Returns:** `string | null`, the inserted block's id, or `null` before the editor is ready, in preview mode (with a console warning), or when the block cannot be placed.
 
 The block is inserted as given. A block from the palette is built with the editor's defaults: your `blockDefaults`, localized placeholder text, and right alignment for titles and tables in RTL templates. Those aren't applied here, which suits ready-made content but means a block fresh from `createTitleBlock()` can come out different from a palette one.
 
@@ -338,7 +353,7 @@ Use it when tags are minted or renamed while the editor is open. Mutating the ar
 
 ### `unmount()`
 
-Destroys this editor instance and no other. Once a later `init()` on the same container has replaced it, or kept it from mounting, the old instance's `unmount()` does nothing.
+Destroys this editor instance and no other. Once a later `init()` on the same container has replaced it, or kept it from mounting, the old instance's `unmount()` does nothing. Calling it twice is safe; every other method of an unmounted instance throws or rejects `SdkError` `unmounted`.
 
 ### `create(input?)` / `load(id)` / `save()`
 
