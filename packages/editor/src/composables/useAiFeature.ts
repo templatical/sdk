@@ -1320,7 +1320,8 @@ export function useAiFeature(options: UseAiFeatureOptions): UseAiFeatureReturn {
     scope.isLoadingHistory.value = true;
     scope.loaded = false;
     try {
-      // One page, called bare; `nextCursor` is ignored (as in version history).
+      // Unpaged, so the contract makes it the whole history: Undo recovery
+      // matches applied batches to stored message ids across all of it.
       const request = conversation.list(scope.id).then((page) => {
         // The pre-1.0 shape was a bare array, so name the contract when a
         // provider still returns one rather than failing inside the merge.

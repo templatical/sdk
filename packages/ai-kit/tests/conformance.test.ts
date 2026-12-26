@@ -305,6 +305,39 @@ describe("runAiProviderConformance (the suite tests itself)", () => {
     });
   });
 
+  it("fails a provider that pages an unpaged list", async () => {
+    const report = await runAiProviderConformance({
+      ...disabled,
+      conversation: {
+        settleReplay: async () => {},
+        list: async (_templateId, params) =>
+          params?.limit === undefined
+            ? { messages: [assistant], nextCursor: "page-2" }
+            : { messages: [] },
+        undo: false,
+        redo: false,
+        clear: async () => {},
+      },
+    });
+    expect(report.ok).toBe(false);
+    expect(
+      report.checks.find(
+        (check) =>
+          check.name === "conversation: an unpaged list returns every message",
+      ),
+    ).toEqual({
+      name: "conversation: an unpaged list returns every message",
+      ok: false,
+      detail:
+        "list(templateId) returned nextCursor; without limit it must resolve every message and no nextCursor",
+    });
+    expect(
+      report.checks.find(
+        (check) => check.name === "conversation: clear empties it",
+      )?.ok,
+    ).toBe(false);
+  });
+
   it.each([42, { operations: null }])(
     "reports malformed replay %# and still checks clear",
     async (replay) => {

@@ -352,24 +352,35 @@ export async function runAiProviderConformance(
   const conversation = provider.conversation;
   if (conversation) {
     // `list` resolves to `{ messages, nextCursor? }`; `null` for any other shape.
-    const messagesOf = (page: unknown): AiChatMessage[] | null =>
+    const envelopeOf = (
+      page: unknown,
+    ): { messages: AiChatMessage[]; nextCursor?: string } | null =>
       typeof page === "object" &&
       page !== null &&
       Array.isArray((page as { messages?: unknown }).messages) &&
       ((page as { nextCursor?: unknown }).nextCursor === undefined ||
         typeof (page as { nextCursor?: unknown }).nextCursor === "string")
-        ? (page as { messages: AiChatMessage[] }).messages
+        ? (page as { messages: AiChatMessage[]; nextCursor?: string })
         : null;
+    // Every read here is unpaged, which the contract makes complete: an
+    // envelope that still carries `nextCursor` counts as no history at all.
+    const messagesOf = (page: unknown): AiChatMessage[] | null => {
+      const envelope = envelopeOf(page);
+      return envelope && envelope.nextCursor === undefined
+        ? envelope.messages
+        : null;
+    };
     const page = await call("conversation.list", () =>
       conversation.list(templateId),
     );
     if (page !== NO_RESULT) {
-      const list = messagesOf(page) ?? [];
-      const validMessages = await add(
+      const envelope = envelopeOf(page);
+      const list = envelope?.messages ?? [];
+      const wellFormed = await add(
         "conversation: lists messages in the Y7 shape",
         () => {
           const problem =
-            messagesOf(page) === null
+            envelope === null
               ? "not a { messages, nextCursor? } envelope"
               : (list.map(messageProblem).find((p) => p !== null) ?? null);
           return {
@@ -378,6 +389,18 @@ export async function runAiProviderConformance(
           };
         },
       );
+      const complete = await add(
+        "conversation: an unpaged list returns every message",
+        () =>
+          envelope?.nextCursor === undefined
+            ? { ok: true, detail: "no nextCursor without limit" }
+            : {
+                ok: false,
+                detail:
+                  "list(templateId) returned nextCursor; without limit it must resolve every message and no nextCursor",
+              },
+      );
+      const validMessages = wellFormed && complete;
       await add("conversation: undo and redo replay", async () => {
         if (!validMessages)
           return { ok: false, detail: "cannot replay malformed messages" };

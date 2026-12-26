@@ -140,6 +140,19 @@ describe("createMockAiProvider (D35)", () => {
     const all = await ai.conversation!.list("t-1");
     expect(all.messages).toHaveLength(2);
     expect(all).not.toHaveProperty("nextCursor");
+    for (const limit of [0, 1.5, -1]) {
+      await expect(
+        ai.conversation!.list("t-1", { limit }),
+      ).rejects.toMatchObject({
+        name: "SdkError",
+        statusCode: 422,
+        code: "invalid_request",
+        message: "limit must be a positive integer.",
+      });
+    }
+    expect(
+      (await ai.conversation!.list("t-1", { limit: 1 })).messages,
+    ).toHaveLength(1);
   });
 
   it("keeps history when asked: list, undo, redo, clear", async () => {

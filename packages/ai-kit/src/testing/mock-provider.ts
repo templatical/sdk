@@ -325,14 +325,23 @@ export function createMockAiProvider(script: AiMockScript): AiProvider {
               templateId: string,
               params?: AiConversationListParams,
             ) => {
+              const limit = params?.limit;
+              if (
+                limit !== undefined &&
+                (!Number.isInteger(limit) || limit < 1)
+              )
+                throw new SdkError("limit must be a positive integer.", {
+                  statusCode: 422,
+                  code: "invalid_request",
+                });
               const all = (conversations.get(templateId) ?? []).map(
                 (item) => item.message,
               );
               const start = Math.max(0, Number(params?.cursor ?? 0) || 0);
               const end =
-                params?.limit === undefined
+                limit === undefined
                   ? all.length
-                  : Math.min(all.length, start + Math.max(0, params.limit));
+                  : Math.min(all.length, start + limit);
               return {
                 messages: safeClone(all.slice(start, end)),
                 ...(end < all.length ? { nextCursor: String(end) } : {}),

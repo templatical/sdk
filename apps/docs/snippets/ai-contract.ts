@@ -164,16 +164,16 @@ export interface AiChatMessage {
 }
 
 export interface AiConversationListParams {
-  /** Maximum messages to return. A provider may return fewer, never more. */
+  /** At most this many, plus `nextCursor` when more remain. Absent: every message. */
   limit?: number;
   /** Opaque cursor from a previous result's `nextCursor`. */
   cursor?: string;
 }
 
 export interface AiConversationListResult {
-  /** Oldest first. */
+  /** Oldest first. Every message when the call passed no `limit`. */
   messages: AiChatMessage[];
-  /** Cursor for the next page; absent on the last one. The editor ignores it. */
+  /** Only with `limit` and more remaining; at most 1,000 code points behind `readAiRequest`. */
   nextCursor?: string;
 }
 
@@ -184,7 +184,7 @@ export interface AiConversationProvider {
     messageId: string,
     outcome: AiReplayOutcome,
   ): Promise<void>;
-  /** One page of messages, oldest first. */
+  /** Oldest first. No `limit` (the editor's call): every message, no `nextCursor`. */
   list(
     templateId: string,
     params?: AiConversationListParams,

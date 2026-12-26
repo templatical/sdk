@@ -64,8 +64,9 @@ Agents over MCP are not a provider: an MCP server on the host's backend exposes 
 `chatAttachments: false | true` (true means chat accepts image/PDF files; no effect with chat false), and an optional `conversation` (`list`, `clear`, `undo`, `redo`,
 `settleReplay`) for stored history, whose Undo and Redo are settled in two
 phases. `conversation.list(templateId, params?: { limit?, cursor? })` resolves
-to `{ messages, nextCursor? }` (messages oldest first), never a bare array; the
-editor calls it with no params, shows that page and ignores `nextCursor`. `createHttpAiProvider({ baseUrl })` from `@templatical/ai-kit/client`
+to `{ messages, nextCursor? }` (messages oldest first), never a bare array.
+Without `limit` (the editor's only call) return every message and no
+`nextCursor`; page only when the caller passes `limit`. `createHttpAiProvider({ baseUrl })` from `@templatical/ai-kit/client`
 speaks the documented wire, and `@templatical/ai-kit/server` builds that
 backend on any Fetch-API runtime with your model and keys. Import the model from `@templatical/ai-kit/adapters/anthropic`, `/openai` or `/vercel` instead of writing an `AiModelAdapter`. Check model quality with `runAiEvalSet` from `@templatical/ai-kit/testing`, given `evalTurnWith(model)` and `evalAltTextWith(model)`; check the backend's wire separately with `runAiWireConformance`. AI needs a
 loaded template (`templates` or `collaboration`); with `collaboration`, its

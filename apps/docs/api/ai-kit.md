@@ -29,7 +29,7 @@ MIT, with no LLM SDK and no Node-only API: Web Streams and `fetch`, so the same 
 
 ## Request, result and history fields
 
-The complete provider declarations from `@templatical/types` cover requests, results, handlers and history, including `AiChatAttachment` and `AiAltTextRequest`. `conversation.list(templateId, params?)` resolves to `{ messages, nextCursor? }`, messages oldest first. The editor calls it with no params and ignores `nextCursor`; `createdAt` is ISO 8601. User messages have empty `batches`; an editor-applied batch has `revision: null`, a server-applied batch a numeric revision. Only user messages carry optional attachment metadata, never files.
+The complete provider declarations from `@templatical/types` cover requests, results, handlers and history, including `AiChatAttachment` and `AiAltTextRequest`. `conversation.list(templateId, params?)` resolves to `{ messages, nextCursor? }`, messages oldest first. Without `limit` it resolves every message and no `nextCursor`, which is how the editor calls it; with `limit` it returns at most that many and a `nextCursor` when more remain; `createdAt` is ISO 8601. User messages have empty `batches`; an editor-applied batch has `revision: null`, a server-applied batch a numeric revision. Only user messages carry optional attachment metadata, never files.
 
 <<< @/snippets/ai-contract.ts
 
@@ -364,7 +364,7 @@ Every request and response carries `Templatical-AI-Wire: 1`; turns, alt text, Un
 | `POST /templates/{t}/ai/fix-finding` | JSON `{ locale, finding, mergeTags, content, revision }` | SSE |
 | `POST /templates/{t}/ai/rewrite-text` | JSON `{ locale, html, preset, language, instruction, mergeTags }` | SSE: `text`*, `done { kind: "rewrite", html }` |
 | `POST /templates/{t}/ai/alt-text` | JSON `{ blockId, image: { url }, currentAlt, linkHref, nearbyText, locale, maxLength }` | SSE: `done { kind: "alt", alt }` |
-| `GET /templates/{t}/ai/conversation-messages` | Optional query `limit` (positive integer) and `cursor` | JSON `{ data: AiChatMessage[], nextCursor?: string }` |
+| `GET /templates/{t}/ai/conversation-messages` | Optional query `limit` and `cursor`. `readAiRequest` accepts a `limit` of decimal digits with no leading zero, 1–999,999,999, and a `cursor` of at most 1,000 code points. | JSON `{ data: AiChatMessage[], nextCursor?: string }`. Without `limit`: every message, no `nextCursor`. With `limit`: at most that many, and `nextCursor` (at most 1,000 code points) when more remain. |
 | `POST /templates/{t}/ai/messages/{m}/undo`, `…/redo` | — | JSON `{ data: { operations, replayId } }` or `{ data: { batchId, revision } }` |
 | `POST /templates/{t}/ai/messages/{m}/replays/{replayId}` | JSON `{ direction, applied }`, `Templatical-Session` | 204 |
 | `DELETE /templates/{t}/ai/conversation` | — | 204 |

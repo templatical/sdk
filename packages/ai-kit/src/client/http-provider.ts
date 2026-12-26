@@ -408,9 +408,12 @@ export function createHttpAiProviderWithFetch(
               );
               if (!isRecord(body)) throw providerFailure();
               if (!Array.isArray(body.data)) throw providerFailure();
+              // An unpaged read must be complete, so a cursor there is a
+              // contract breach, not a page to follow.
               if (
                 body.nextCursor !== undefined &&
-                typeof body.nextCursor !== "string"
+                (typeof body.nextCursor !== "string" ||
+                  params?.limit === undefined)
               )
                 throw providerFailure();
               return {

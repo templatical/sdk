@@ -32,7 +32,7 @@ MIT, with no LLM SDK and no Node-only API: Web Streams and `fetch`, so the same 
 
 ## Request, result and history fields
 
-The complete provider declarations from `@templatical/types` cover requests, results, handlers and history, including `AiChatAttachment` and `AiAltTextRequest`. `conversation.list(templateId, params?)` resolves to `{ messages, nextCursor? }`, messages oldest first. The editor calls it with no params and ignores `nextCursor`; `createdAt` is ISO 8601. User messages have empty `batches`; an editor-applied batch has `revision: null`, a server-applied batch a numeric revision. Only user messages carry optional attachment metadata, never files.
+The complete provider declarations from `@templatical/types` cover requests, results, handlers and history, including `AiChatAttachment` and `AiAltTextRequest`. `conversation.list(templateId, params?)` resolves to `{ messages, nextCursor? }`, messages oldest first. Without `limit` it resolves every message and no `nextCursor`, which is how the editor calls it; with `limit` it returns at most that many and a `nextCursor` when more remain; `createdAt` is ISO 8601. User messages have empty `batches`; an editor-applied batch has `revision: null`, a server-applied batch a numeric revision. Only user messages carry optional attachment metadata, never files.
 
 ```ts
 import type {
@@ -201,16 +201,16 @@ export interface AiChatMessage {
 }
 
 export interface AiConversationListParams {
-  /** Maximum messages to return. A provider may return fewer, never more. */
+  /** At most this many, plus `nextCursor` when more remain. Absent: every message. */
   limit?: number;
   /** Opaque cursor from a previous result's `nextCursor`. */
   cursor?: string;
 }
 
 export interface AiConversationListResult {
-  /** Oldest first. */
+  /** Oldest first. Every message when the call passed no `limit`. */
   messages: AiChatMessage[];
-  /** Cursor for the next page; absent on the last one. The editor ignores it. */
+  /** Only with `limit` and more remaining; at most 1,000 code points behind `readAiRequest`. */
   nextCursor?: string;
 }
 
@@ -221,7 +221,7 @@ export interface AiConversationProvider {
     messageId: string,
     outcome: AiReplayOutcome,
   ): Promise<void>;
-  /** One page of messages, oldest first. */
+  /** Oldest first. No `limit` (the editor's call): every message, no `nextCursor`. */
   list(
     templateId: string,
     params?: AiConversationListParams,
@@ -913,7 +913,7 @@ Every request and response carries `Templatical-AI-Wire: 1`; turns, alt text, Un
 | `POST /templates/{t}/ai/fix-finding` | JSON `{ locale, finding, mergeTags, content, revision }` | SSE |
 | `POST /templates/{t}/ai/rewrite-text` | JSON `{ locale, html, preset, language, instruction, mergeTags }` | SSE: `text`*, `done { kind: "rewrite", html }` |
 | `POST /templates/{t}/ai/alt-text` | JSON `{ blockId, image: { url }, currentAlt, linkHref, nearbyText, locale, maxLength }` | SSE: `done { kind: "alt", alt }` |
-| `GET /templates/{t}/ai/conversation-messages` | Optional query `limit` (positive integer) and `cursor` | JSON `{ data: AiChatMessage[], nextCursor?: string }` |
+| `GET /templates/{t}/ai/conversation-messages` | Optional query `limit` and `cursor`. `readAiRequest` accepts a `limit` of decimal digits with no leading zero, 1–999,999,999, and a `cursor` of at most 1,000 code points. | JSON `{ data: AiChatMessage[], nextCursor?: string }`. Without `limit`: every message, no `nextCursor`. With `limit`: at most that many, and `nextCursor` (at most 1,000 code points) when more remain. |
 | `POST /templates/{t}/ai/messages/{m}/undo`, `…/redo` | — | JSON `{ data: { operations, replayId } }` or `{ data: { batchId, revision } }` |
 | `POST /templates/{t}/ai/messages/{m}/replays/{replayId}` | JSON `{ direction, applied }`, `Templatical-Session` | 204 |
 | `DELETE /templates/{t}/ai/conversation` | — | 204 |
@@ -4087,16 +4087,16 @@ export interface AiChatMessage {
 }
 
 export interface AiConversationListParams {
-  /** Maximum messages to return. A provider may return fewer, never more. */
+  /** At most this many, plus `nextCursor` when more remain. Absent: every message. */
   limit?: number;
   /** Opaque cursor from a previous result's `nextCursor`. */
   cursor?: string;
 }
 
 export interface AiConversationListResult {
-  /** Oldest first. */
+  /** Oldest first. Every message when the call passed no `limit`. */
   messages: AiChatMessage[];
-  /** Cursor for the next page; absent on the last one. The editor ignores it. */
+  /** Only with `limit` and more remaining; at most 1,000 code points behind `readAiRequest`. */
   nextCursor?: string;
 }
 
@@ -4107,7 +4107,7 @@ export interface AiConversationProvider {
     messageId: string,
     outcome: AiReplayOutcome,
   ): Promise<void>;
-  /** One page of messages, oldest first. */
+  /** Oldest first. No `limit` (the editor's call): every message, no `nextCursor`. */
   list(
     templateId: string,
     params?: AiConversationListParams,
@@ -4280,7 +4280,7 @@ Deterministic lint reports specific content, client and size findings. It does n
 
 After applying or refusing operations, the editor calls `settleReplay(templateId, messageId, { replayId, direction, applied, sessionId })`. Change `undone` only on `applied: true`; with `applied: false`, or no settlement, keep the message's state. Settle each `replayId` once; later settlements are no-ops. A server-applied `{ applied }` answer is never settled. A settlement failure reaches `onError`, and the local row keeps the direction actually applied to the template.
 
-`conversation.list(templateId, params?)` returns one page, `{ messages: AiChatMessage[]; nextCursor?: string }`, messages oldest first. `params` is `{ limit?, cursor? }`. The editor loads one page: it calls `list` with no params and ignores `nextCursor`, so a provider that pages must return the messages the chat should show in its first page. Headless callers pass `nextCursor` back as `cursor` for the next page; a provider that returns the whole conversation omits it. Over HTTP, `createHttpAiProvider` sends `limit` and `cursor` as query parameters and reads `nextCursor` from the response. `createdAt` is ISO 8601; `batches` is empty for user messages. A server-applied batch has a numeric `revision`; an editor-applied batch has `revision: null`. `kind` is `"chat" | "fix"`; alt-text drafts create no history. Optional user-message `attachments` retain only names and kinds, never files.
+`conversation.list(templateId, params?)` resolves to `{ messages: AiChatMessage[]; nextCursor?: string }`, messages oldest first. `params` is `{ limit?: number; cursor?: string }`. Without `limit` the call is unpaged: resolve every message and no `nextCursor`. The editor always calls it that way, because it matches applied batches to stored message ids to recover Undo after an interrupted turn. Page only when the caller passes `limit`: return at most `limit` messages (fewer is fine) and a `nextCursor` when more remain, which the caller passes back as `cursor`. Over HTTP, `createHttpAiProvider` sends `limit` and `cursor` as query parameters, and rejects a `nextCursor` on an unpaged response as `ai_provider_error`. `readAiRequest` accepts cursors of at most 1,000 code points, so a backend that uses it issues no longer `nextCursor`. `createdAt` is ISO 8601; `batches` is empty for user messages. A server-applied batch has a numeric `revision`; an editor-applied batch has `revision: null`. `kind` is `"chat" | "fix"`; alt-text drafts create no history. Optional user-message `attachments` retain only names and kinds, never files.
 
 ## AI in language views
 
@@ -15291,7 +15291,7 @@ A provider you write yourself, rather than `createHttpAiProvider`, changes one m
 
 | 0.x | 1.0 |
 |---|---|
-| `conversation.list(templateId): Promise<AiChatMessage[]>` | `conversation.list(templateId, params?: { limit?, cursor? }): Promise<{ messages: AiChatMessage[]; nextCursor?: string }>`. Return `{ messages }`; the editor loads one page and ignores `nextCursor`. A bare array is reported as `ai_provider_error`. |
+| `conversation.list(templateId): Promise<AiChatMessage[]>` | `conversation.list(templateId, params?: { limit?: number; cursor?: string }): Promise<{ messages: AiChatMessage[]; nextCursor?: string }>`. Return `{ messages }`. Without `limit`, the editor's call, return every message and no `nextCursor`; page only when the caller passes `limit`. A bare array is reported as `ai_provider_error`. |
 
 See [the wire](/api/ai-kit#the-wire).
 

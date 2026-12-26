@@ -547,6 +547,19 @@ describe("createHttpAiProvider: history and features", () => {
     );
   });
 
+  it("rejects a nextCursor on an unpaged history response", async () => {
+    const seen = fakeFetch(() =>
+      jsonResponse({ data: [{ id: "m-1" }], nextCursor: "c-2" }),
+    );
+    await expect(provider().conversation!.list("t-1")).rejects.toMatchObject({
+      statusCode: 502,
+      code: "ai_provider_error",
+    });
+    expect(seen[0].url).toBe(
+      "https://api.example.com/ai/templates/t-1/ai/conversation-messages",
+    );
+  });
+
   it("rejects a history response whose nextCursor is not a string", async () => {
     fakeFetch(() => jsonResponse({ data: [], nextCursor: 4 }));
     await expect(provider().conversation!.list("t-1")).rejects.toMatchObject({

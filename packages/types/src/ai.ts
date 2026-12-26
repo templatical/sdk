@@ -211,13 +211,16 @@ export interface AiChatMessage {
 }
 
 /**
- * What {@link AiConversationProvider.list} accepts. The editor calls `list`
- * with no params and shows the first page; these fields serve headless callers
- * and providers that page their own storage. A provider that returns the whole
- * conversation at once may ignore them.
+ * What {@link AiConversationProvider.list} accepts. Without `limit` the call
+ * is unpaged and resolves the whole conversation; the editor always calls it
+ * that way, because it matches applied batches to stored message ids.
  */
 export interface AiConversationListParams {
-  /** Maximum messages to return. A provider may return fewer, never more. */
+  /**
+   * Maximum messages to return. When set, the provider returns at most this
+   * many (fewer is fine) and a `nextCursor` when more remain. When absent, it
+   * returns every message and no `nextCursor`.
+   */
   limit?: number;
   /**
    * Opaque cursor taken from a previous result's
@@ -228,15 +231,16 @@ export interface AiConversationListParams {
 
 /**
  * What {@link AiConversationProvider.list} resolves to: an envelope, so a
- * cursor has a place to live and paging can be added without breaking an
- * implementation.
+ * cursor has a place to live.
  */
 export interface AiConversationListResult {
-  /** Oldest first. */
+  /** Oldest first. Every message when the call passed no `limit`. */
   messages: AiChatMessage[];
   /**
-   * Cursor for the next page, or absent on the last one. Opaque to the editor,
-   * which ignores it: pass it back as {@link AiConversationListParams.cursor}.
+   * Present only when the call passed `limit` and more messages remain; pass
+   * it back as {@link AiConversationListParams.cursor}. Never set on an
+   * unpaged call. A backend behind `readAiRequest` issues cursors of at most
+   * 1,000 code points, the longest it accepts back.
    */
   nextCursor?: string;
 }
@@ -252,7 +256,10 @@ export interface AiConversationProvider {
     messageId: string,
     outcome: AiReplayOutcome,
   ): Promise<void>;
-  /** One page of messages, oldest first. See {@link AiConversationListResult}. */
+  /**
+   * Messages oldest first. With no `limit` (the editor's call) resolve every
+   * message and no `nextCursor`; page only when the caller passes `limit`.
+   */
   list(
     templateId: string,
     params?: AiConversationListParams,

@@ -242,7 +242,7 @@ Ein selbst geschriebener Provider, also nicht `createHttpAiProvider`, ändert ei
 
 | 0.x | 1.0 |
 |---|---|
-| `conversation.list(templateId): Promise<AiChatMessage[]>` | `conversation.list(templateId, params?: { limit?, cursor? }): Promise<{ messages: AiChatMessage[]; nextCursor?: string }>`. Geben Sie `{ messages }` zurück; der Editor lädt eine Seite und ignoriert `nextCursor`. Ein reines Array wird als `ai_provider_error` gemeldet. |
+| `conversation.list(templateId): Promise<AiChatMessage[]>` | `conversation.list(templateId, params?: { limit?: number; cursor?: string }): Promise<{ messages: AiChatMessage[]; nextCursor?: string }>`. Geben Sie `{ messages }` zurück. Ohne `limit`, dem Aufruf des Editors, liefern Sie alle Nachrichten und kein `nextCursor`; teilen Sie nur in Seiten, wenn der Aufrufer `limit` übergibt. Ein reines Array wird als `ai_provider_error` gemeldet. |
 
 Siehe [das Protokoll](/de/api/ai-kit#das-protokoll).
 
