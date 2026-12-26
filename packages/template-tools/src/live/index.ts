@@ -37,6 +37,7 @@ import {
   type FetchedSpecimen,
 } from "../custom-block/specimen";
 import { validateTemplate } from "../validate";
+import { readAtCurrentVersion } from "../current-version";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -559,7 +560,8 @@ export function startBridge({
     }
     let hostContent: TemplateContent | undefined;
     if (hostPath) {
-      const h = readWorkingFile(hostPath);
+      const stored = readWorkingFile(hostPath);
+      const h = stored === null ? null : readAtCurrentVersion(stored).data;
       if (h === null || !validateTemplate(h).valid) {
         return {
           ok: false,

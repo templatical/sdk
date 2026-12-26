@@ -14,6 +14,7 @@ import {
 } from "../io";
 import { requireMjml } from "../mjml";
 import { validateTemplate } from "../../index";
+import { readAtCurrentVersion } from "../../current-version";
 import { customBlockRenderOptions, readDefinitions } from "../definitions";
 
 const FORMATS = new Set(["mjml", "html"]);
@@ -33,7 +34,7 @@ export async function runRender(args: ParsedArgs): Promise<number> {
 
   const cwd = flagValue(args, "cwd") ?? process.cwd();
   const definitions = readDefinitions(args, cwd);
-  const data = readTemplateFile(file, cwd);
+  const { data } = readAtCurrentVersion(readTemplateFile(file, cwd));
 
   // A structurally invalid template must fail with the error list (exit 1),
   // not surface as a renderer-internals crash (exit 2) — edit.ts validates

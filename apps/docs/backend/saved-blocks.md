@@ -99,6 +99,7 @@ interface SavedBlock {
   id: string;            // assigned by the provider, returned from create()
   name: string;
   content: Block[];      // top-level blocks; a section carries its own children
+  schemaVersion: number; // stored-shape version of content; 0 when stored before 1.0, see "Stored version"
   category?: string;     // optional — free text or a fixed list, drives the browser filter
   canUpdate?: boolean;   // optional — absent means allowed; set false to forbid
   canDelete?: boolean;
@@ -109,12 +110,14 @@ interface SavedBlock {
 interface SavedBlockInput {
   name: string;
   content: Block[];
+  schemaVersion: number; // always CURRENT_SCHEMA_VERSION
   category?: string;
 }
 
 type SavedBlockPatch = Partial<{
   name: string;
   content: Block[];
+  schemaVersion: number; // sent with content, never without it
   category: string; // "" clears the category; omitting the key leaves it
 }>;
 ```
@@ -124,6 +127,15 @@ type SavedBlockPatch = Partial<{
 - **Ordering comes from the provider.** The editor renders `list()`'s order and never re-sorts; filtering narrows without reordering. Sort server-side, before `list()` returns.
 - **Filtering happens in the editor.** The search box and category filter run in memory over whatever `list()` returned. `list()` accepts `{ search, category }`, but the editor never sends it — that path exists for callers driving `useSavedBlocks` directly (see [Headless use](#headless-use)). Which entries a user may see at all is decided in `list()`.
 - **Timestamps are display only.** Each entry shows a relative "5m ago" label (from `updatedAt`, falling back to `createdAt`) with the absolute date on hover. Omit both and no label renders.
+
+### Stored version {#schema-version}
+
+`schemaVersion` is the stored-shape version of an entry's `content`, the same number as `TemplateContent.schemaVersion`. The editor sends it with every `create` and with every `update` patch that carries `content`. Store it with the entry and return it unchanged from `list` and `update`.
+
+- **An entry stored before 1.0 is returned with `schemaVersion: 0`.** Its stored row has no version; `0` type-checks against the required field and reads exactly like a missing key: `useSavedBlocks` migrates the entry when the list loads. Never return `null`: that entry fails with `TemplateSchemaVersionError` (`schema_version_invalid`), is reported through `onError` and is left out of the library. Never return the current version for content that wasn't migrated: its table cells then render as markup.
+- **A store that drops the version re-runs the migration on every load.** Content saved at version 1 comes back read as version 0, so schema step 1 escapes its table cells again: a cell stored as `Fish &amp; Chips` (shown as "Fish & Chips") loads as `Fish &amp;amp; Chips` and shows the escaping as text, one level more after each save.
+- **A patch with `content` and no `schemaVersion` comes from an editor before 1.0.** A 1.0 editor always sends both. During a rolling deploy, store that content as version 0, never under the version the entry had before.
+- **A patch without `content` changes no version.** A rename or a new category leaves the stored `schemaVersion` as it is.
 
 ### A fixed category list {#fixed-categories}
 

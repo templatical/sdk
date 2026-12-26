@@ -8,7 +8,7 @@ import {
   CURRENT_SCHEMA_VERSION,
   type TemplateContent,
 } from "@templatical/types";
-import { readSchemaVersion } from "@templatical/types/internal";
+import { readAtCurrentVersion } from "../../current-version";
 import { requireMjml } from "../mjml";
 import { customBlockRenderOptions, readDefinitions } from "../definitions";
 
@@ -26,12 +26,21 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
       ? await requireMjml(cwd, "Validating HTML size")
       : null;
 
-  const data = readTemplateFile(file, cwd);
+  const { data, migratedFrom } = readAtCurrentVersion(
+    readTemplateFile(file, cwd),
+  );
+  const migration = migratedFrom !== undefined ? { migratedFrom } : {};
+  // Stored before 1.0 (or by an older SDK): advice, not a failure.
+  if (migratedFrom !== undefined) {
+    note(
+      `${file} is stored at schemaVersion ${migratedFrom}; it was read as ${CURRENT_SCHEMA_VERSION}. Run \`templatical migrate ${file} --write\` to store it.`,
+    );
+  }
   const structural = validateTemplate(data, { definitions });
 
   if (!structural.valid) {
     emitResult(
-      { valid: false, issues: structural.issues },
+      { valid: false, issues: structural.issues, ...migration },
       () =>
         [
           `✗ Structural validation failed (${structural.issues.length}):`,
@@ -56,17 +65,6 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
     );
   }
 
-  // Stored before 1.0 (or by an older SDK): read in memory at the current
-  // version, which every SDK entry point does too. Advice, not a failure.
-  const storedVersion = readSchemaVersion(
-    (data as { schemaVersion?: unknown }).schemaVersion,
-  );
-  if (storedVersion < CURRENT_SCHEMA_VERSION) {
-    note(
-      `${file} is stored at schemaVersion ${storedVersion}; it was read as ${CURRENT_SCHEMA_VERSION}. Run \`templatical migrate ${file} --write\` to store it.`,
-    );
-  }
-
   const issues = [...quality.issues];
   let htmlBytes: number | undefined;
   if (compile) {
@@ -85,9 +83,7 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
     {
       valid,
       issues,
-      ...(storedVersion < CURRENT_SCHEMA_VERSION
-        ? { migratedFrom: storedVersion }
-        : {}),
+      ...migration,
       ...(htmlBytes !== undefined ? { htmlBytes } : {}),
     },
     () => {
