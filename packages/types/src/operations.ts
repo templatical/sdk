@@ -1008,12 +1008,14 @@ function assertElementIds(content: TemplateContent, index: number): void {
 /**
  * Whether a later migration step refuses an older batch's patch of `block`.
  * Each of `paths` (top-level keys or language paths) is judged against the
- * block it reaches: a language path through a container's `children`
+ * block it reaches: a language path through a wrapper's `children`
  * (`children.cd1.backgroundColor`) names a field of that child. A step that
  * names a type's changed fields (`blockFields`) refuses only a path that
  * starts at one of them. A step that names a type alone refuses the patch
  * when the type is the block's own and `wholeType` holds, and any path that
- * reaches a child of that type.
+ * reaches a child of that type. A path to a child the wrapper doesn't hold
+ * can't be judged by its type, so it is refused when the step changes that
+ * field name on any type, or changes some type whole.
  */
 function olderPatchRefused(
   steps: readonly MigrationStep[],
@@ -1028,6 +1030,12 @@ function olderPatchRefused(
       return true;
     }
     return targets.some(({ type, field, child }) => {
+      if (type === null) {
+        return step.blockTypes.some((stepType) => {
+          const fields = fieldsOf(step, stepType);
+          return fields ? fields.includes(field) : true;
+        });
+      }
       if (!step.blockTypes.includes(type)) return false;
       const fields = fieldsOf(step, type);
       return fields ? fields.includes(field) : child;
@@ -1042,31 +1050,35 @@ function fieldsOf(step: MigrationStep, type: string): readonly string[] | null {
 }
 
 /**
- * The block `path` names a field of, starting from `block`: the last element
- * of a `children` list it passes through, found by `id` as language paths
- * address them. `field` is the path's first segment below that block, and
- * `child` whether it is a descendant rather than `block` itself.
+ * The block `path` names a field of, starting from `block`. Only a wrapper
+ * holds child blocks a language path can reach: `children.<id>` at the
+ * path's start, or right after a child reached that way, found by `id`.
+ * Every other path, `fieldValues.children…` included, is a field of the
+ * block it starts on. `field` is the path's first segment below the block
+ * reached, `child` whether that block is a descendant, and `type` is `null`
+ * for a child the wrapper doesn't hold.
  */
 function pathTarget(
   block: Json,
   path: string,
-): { type: string; field: string; child: boolean } {
+): { type: string | null; field: string; child: boolean } {
   const segments = path.split(".");
   let target = block;
   let start = 0;
-  let current: unknown = block;
-  for (let index = 0; index < segments.length - 1; index++) {
-    const segment = segments[index];
-    current = Array.isArray(current)
-      ? current.find((item) => isRecord(item) && item.id === segment)
-      : isRecord(current) && Object.hasOwn(current, segment)
-        ? current[segment]
-        : undefined;
-    if (current === undefined) break;
-    if (isRecord(current) && index > 0 && segments[index - 1] === "children") {
-      target = current;
-      start = index + 1;
+  while (
+    target.type === "wrapper" &&
+    segments[start] === "children" &&
+    start + 2 < segments.length
+  ) {
+    const id = segments[start + 1];
+    const next = Array.isArray(target.children)
+      ? target.children.find((item) => isRecord(item) && item.id === id)
+      : undefined;
+    if (!isRecord(next)) {
+      return { type: null, field: segments[start + 2], child: true };
     }
+    target = next;
+    start += 2;
   }
   return {
     type: String(target.type),

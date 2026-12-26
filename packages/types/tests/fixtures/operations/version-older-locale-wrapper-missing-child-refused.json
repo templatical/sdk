@@ -1,5 +1,5 @@
 {
-  "name": "older wrapper language path to a child that doesn't exist passes the version check and meets the path rule",
+  "name": "older wrapper language path to a child the wrapper doesn't hold is refused while step 1 changes a type whole",
   "content": {
     "schemaVersion": 1,
     "blocks": [
@@ -34,6 +34,11 @@
           }
         ],
         "styles": {}
+      },
+      {
+        "id": "p1",
+        "type": "paragraph",
+        "content": "<p>Hi</p>"
       }
     ],
     "settings": {
@@ -57,9 +62,9 @@
   ],
   "result": {
     "error": {
-      "code": "invalid_operation",
+      "code": "schema_version_unsupported",
       "opIndex": 0,
-      "message": "Override path \"children.nope.backgroundColor\" is immutable or doesn't resolve."
+      "blockId": "w1"
     }
   }
 }
