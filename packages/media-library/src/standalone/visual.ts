@@ -1,12 +1,20 @@
 import MediaLibrary from "./MediaLibrary.vue";
 import { loadMediaTranslations, type MediaTranslations } from "../i18n";
-import type { MediaLibraryConfig, MediaLibraryInstance } from "./types";
+import type {
+  MediaLibraryConfig,
+  MediaLibraryInstance,
+  MediaThemeOverrides,
+} from "./types";
 import { createApp, h, ref, type App, type Ref } from "vue";
 
 import "../styles/index.css";
 
 export type { MediaAsset, MediaFolder } from "@templatical/types";
-export type { MediaLibraryConfig, MediaLibraryInstance } from "./types";
+export type {
+  MediaLibraryConfig,
+  MediaLibraryInstance,
+  MediaThemeOverrides,
+} from "./types";
 
 let appInstance: App | null = null;
 let mountingApp: App | null = null;
@@ -43,13 +51,13 @@ async function init(config: MediaLibraryConfig): Promise<MediaLibraryInstance> {
 
   const initialize = async (): Promise<MediaLibraryInstance> => {
     const translations: MediaTranslations = await loadMediaTranslations(
-      config.locale ?? "en",
+      config.uiLocale ?? "en",
     );
     if (requestGeneration !== generation) {
       throw new Error("Media library init cancelled");
     }
 
-    applyTheme(container as HTMLElement, config.theme);
+    applyThemeOverrides(container as HTMLElement, config.themeOverrides);
     disposeCurrent();
 
     return new Promise((resolve, reject) => {
@@ -62,8 +70,8 @@ async function init(config: MediaLibraryConfig): Promise<MediaLibraryInstance> {
                 return;
               }
               resolve({
-                setTheme: (theme) =>
-                  applyTheme(container as HTMLElement, theme),
+                setThemeOverrides: (overrides) =>
+                  applyThemeOverrides(container as HTMLElement, overrides),
                 unmount: () => disposeApp(owner),
               });
             };
@@ -74,7 +82,7 @@ async function init(config: MediaLibraryConfig): Promise<MediaLibraryInstance> {
                 translations,
                 onSelect: config.onSelect,
                 accept: config.accept,
-                locale: config.locale,
+                uiLocale: config.uiLocale,
                 ref: mediaLibraryRef,
                 onReady,
               });
@@ -128,31 +136,37 @@ function unmount(): void {
   disposeCurrent();
 }
 
-function applyTheme(
+/**
+ * The `--tpl-user-*` properties this library wrote on each container, so a
+ * later call clears only its own values and never a host's inline style.
+ */
+const writtenThemeProperties = new WeakMap<HTMLElement, Set<string>>();
+
+// `--tpl-user-*`: `.tpl` redeclares `--tpl-primary` and the radii from these
+// hooks, so writing `--tpl-primary` on the container is wiped by that rule.
+function applyThemeOverrides(
   container: HTMLElement,
-  theme?: { primaryColor?: string; borderRadius?: number },
+  overrides: MediaThemeOverrides = {},
 ): void {
-  if (!theme) {
-    return;
+  const next = new Map<string, string>();
+  const primary = overrides.primary?.trim();
+  if (primary) {
+    next.set("--tpl-user-primary", primary);
+  }
+  const radius = overrides.radius?.trim();
+  if (radius) {
+    next.set("--tpl-user-radius", radius);
+    next.set("--tpl-user-radius-sm", `max(0px, ${radius} - 3px)`);
+    next.set("--tpl-user-radius-lg", `calc(${radius} + 4px)`);
   }
 
-  if (theme.primaryColor) {
-    // `--tpl-user-*`: `.tpl` redeclares `--tpl-primary` from this override.
-    // Writing `--tpl-primary` on the container is wiped by that declaration.
-    container.style.setProperty("--tpl-user-primary", theme.primaryColor);
+  for (const name of writtenThemeProperties.get(container) ?? []) {
+    if (!next.has(name)) container.style.removeProperty(name);
   }
-
-  if (theme.borderRadius !== undefined) {
-    container.style.setProperty("--tpl-user-radius", `${theme.borderRadius}px`);
-    container.style.setProperty(
-      "--tpl-user-radius-sm",
-      `${Math.max(0, theme.borderRadius - 3)}px`,
-    );
-    container.style.setProperty(
-      "--tpl-user-radius-lg",
-      `${theme.borderRadius + 4}px`,
-    );
+  for (const [name, value] of next) {
+    container.style.setProperty(name, value);
   }
+  writtenThemeProperties.set(container, new Set(next.keys()));
 }
 
 const TemplaticalMedia = {

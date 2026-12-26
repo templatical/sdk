@@ -26,7 +26,12 @@ import { expectLinear } from "./helpers/expectLinear";
  * silently drops attrs or emits unexpected wrapper markup.
  */
 
-const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 
 async function compile(mjml: string): Promise<string> {
   const result = await mjml2html(mjml);
@@ -231,13 +236,13 @@ describe("custom block backgroundColor reaches HTML", () => {
         padding: { top: 0, right: 0, bottom: 0, left: 0 },
       },
     };
-    const context = new RenderContext(
-      600,
-      [],
-      "Arial, sans-serif",
-      true,
-      new Map([["cb1", "<p>custom rendered</p>"]]),
-    );
+    const context = new RenderContext({
+      containerWidth: 600,
+      customFonts: [],
+      defaultFallback: "Arial, sans-serif",
+      allowHtmlBlocks: true,
+      customBlockHtml: new Map([["cb1", "<p>custom rendered</p>"]]),
+    });
     const mjml = renderBlock(customBlock as any, context);
     const html = await compile(wrapBlock(mjml));
     expect(html.toLowerCase()).toContain("#fffbeb");

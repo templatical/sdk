@@ -10,7 +10,12 @@ import { RenderContext } from "../src/render-context";
  * keyword `bold`, except minified `mjml-browser` output, which writes `700`.
  */
 
-const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 
 type CompileOptions = {
   minify?: boolean;

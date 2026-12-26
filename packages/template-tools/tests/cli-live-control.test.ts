@@ -22,10 +22,17 @@ vi.mock("../src/live/index", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/live/index")>();
   return {
     ...actual,
+    startBridgePreferring: live.startBridgePreferring,
+  };
+});
+
+vi.mock("../src/live/lifecycle", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/live/lifecycle")>();
+  return {
+    ...actual,
     readPidfile: live.readPidfile,
     processAlive: live.processAlive,
     verifyLiveServer: live.verifyLiveServer,
-    startBridgePreferring: live.startBridgePreferring,
     openBrowser: live.openBrowser,
   };
 });

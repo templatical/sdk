@@ -37,6 +37,9 @@ if (typeof globalThis.document === "undefined") {
             style[key] = value;
           },
           getPropertyValue: (key: string) => style[key] || "",
+          removeProperty: (key: string) => {
+            delete style[key];
+          },
         },
         setAttribute: () => {},
         getAttribute: () => null,
@@ -381,7 +384,7 @@ describe("standalone visual", () => {
     expect(createApp).not.toHaveBeenCalled();
   });
 
-  it("resolves with an instance whose setTheme applies CSS variables to the container", async () => {
+  it("resolves with an instance whose setThemeOverrides applies CSS variables to the container", async () => {
     await mockTranslations();
     await mockApp();
     const container = document.createElement("div");
@@ -391,18 +394,72 @@ describe("standalone visual", () => {
       provider: fakeProvider(),
     });
 
-    expect(typeof instance.setTheme).toBe("function");
+    expect(typeof instance.setThemeOverrides).toBe("function");
     expect(typeof instance.unmount).toBe("function");
 
-    instance.setTheme({ primaryColor: "#abc", borderRadius: 5 });
+    instance.setThemeOverrides({ primary: "#abc", radius: "5px" });
 
     expect(container.style.getPropertyValue("--tpl-user-primary")).toBe("#abc");
     expect(container.style.getPropertyValue("--tpl-user-radius")).toBe("5px");
     expect(container.style.getPropertyValue("--tpl-user-radius-sm")).toBe(
-      "2px",
+      "max(0px, 5px - 3px)",
     );
     expect(container.style.getPropertyValue("--tpl-user-radius-lg")).toBe(
-      "9px",
+      "calc(5px + 4px)",
+    );
+  });
+
+  it("applies themeOverrides from the config at init", async () => {
+    await mockTranslations();
+    await mockApp();
+    const container = document.createElement("div");
+
+    await initFn({
+      container,
+      provider: fakeProvider(),
+      themeOverrides: { primary: "#ff6600" },
+    });
+
+    expect(container.style.getPropertyValue("--tpl-user-primary")).toBe(
+      "#ff6600",
+    );
+    expect(container.style.getPropertyValue("--tpl-user-radius")).toBe("");
+  });
+
+  it("setThemeOverrides replaces its own earlier values and keeps the host's", async () => {
+    await mockTranslations();
+    await mockApp();
+    const container = document.createElement("div");
+    container.style.setProperty("--tpl-user-bg", "#fafafa");
+
+    const instance = await initFn({
+      container,
+      provider: fakeProvider(),
+      themeOverrides: { primary: "#abc", radius: "8px" },
+    });
+    instance.setThemeOverrides({ radius: "2px" });
+
+    expect(container.style.getPropertyValue("--tpl-user-primary")).toBe("");
+    expect(container.style.getPropertyValue("--tpl-user-radius")).toBe("2px");
+    expect(container.style.getPropertyValue("--tpl-user-bg")).toBe("#fafafa");
+
+    instance.setThemeOverrides({});
+
+    expect(container.style.getPropertyValue("--tpl-user-radius")).toBe("");
+    expect(container.style.getPropertyValue("--tpl-user-radius-sm")).toBe("");
+    expect(container.style.getPropertyValue("--tpl-user-bg")).toBe("#fafafa");
+  });
+
+  it("leaves a host's inline theme property alone when no overrides are set", async () => {
+    await mockTranslations();
+    await mockApp();
+    const container = document.createElement("div");
+    container.style.setProperty("--tpl-user-primary", "#123456");
+
+    await initFn({ container, provider: fakeProvider() });
+
+    expect(container.style.getPropertyValue("--tpl-user-primary")).toBe(
+      "#123456",
     );
   });
 
@@ -431,7 +488,7 @@ describe("standalone visual", () => {
     );
   });
 
-  it("passes locale to loadMediaTranslations", async () => {
+  it("passes uiLocale to loadMediaTranslations", async () => {
     const load = await mockTranslations();
     await mockApp();
     const container = document.createElement("div");
@@ -439,14 +496,14 @@ describe("standalone visual", () => {
     await initFn({
       container,
       provider: fakeProvider(),
-      locale: "de",
+      uiLocale: "de",
     });
 
     expect(load).toHaveBeenCalledWith("de");
-    expect(capturedProps?.locale).toBe("de");
+    expect(capturedProps?.uiLocale).toBe("de");
   });
 
-  it("defaults locale to en when not specified", async () => {
+  it("defaults uiLocale to en when not specified", async () => {
     const load = await mockTranslations();
     await mockApp();
     const container = document.createElement("div");
@@ -454,83 +511,5 @@ describe("standalone visual", () => {
     await initFn({ container, provider: fakeProvider() });
 
     expect(load).toHaveBeenCalledWith("en");
-  });
-});
-
-describe("applyTheme", () => {
-  function createStyledElement() {
-    const styles: Record<string, string> = {};
-    return {
-      style: {
-        setProperty: (key: string, value: string) => {
-          styles[key] = value;
-        },
-        getPropertyValue: (key: string) => styles[key] || "",
-      },
-    };
-  }
-
-  it("sets CSS variable for primaryColor", () => {
-    const el = createStyledElement();
-    const theme = { primaryColor: "#ff6600" };
-
-    if (theme.primaryColor) {
-      el.style.setProperty("--tpl-user-primary", theme.primaryColor);
-    }
-
-    expect(el.style.getPropertyValue("--tpl-user-primary")).toBe("#ff6600");
-  });
-
-  it("sets CSS variables for borderRadius", () => {
-    const el = createStyledElement();
-    const theme = { borderRadius: 10 };
-
-    if (theme.borderRadius !== undefined) {
-      el.style.setProperty("--tpl-user-radius", `${theme.borderRadius}px`);
-      el.style.setProperty(
-        "--tpl-user-radius-sm",
-        `${Math.max(0, theme.borderRadius - 3)}px`,
-      );
-      el.style.setProperty(
-        "--tpl-user-radius-lg",
-        `${theme.borderRadius + 4}px`,
-      );
-    }
-
-    expect(el.style.getPropertyValue("--tpl-user-radius")).toBe("10px");
-    expect(el.style.getPropertyValue("--tpl-user-radius-sm")).toBe("7px");
-    expect(el.style.getPropertyValue("--tpl-user-radius-lg")).toBe("14px");
-  });
-
-  it("borderRadius of 0 sets radius-sm to 0", () => {
-    const el = createStyledElement();
-    const theme = { borderRadius: 0 };
-
-    if (theme.borderRadius !== undefined) {
-      el.style.setProperty("--tpl-user-radius", `${theme.borderRadius}px`);
-      el.style.setProperty(
-        "--tpl-user-radius-sm",
-        `${Math.max(0, theme.borderRadius - 3)}px`,
-      );
-      el.style.setProperty(
-        "--tpl-user-radius-lg",
-        `${theme.borderRadius + 4}px`,
-      );
-    }
-
-    expect(el.style.getPropertyValue("--tpl-user-radius")).toBe("0px");
-    expect(el.style.getPropertyValue("--tpl-user-radius-sm")).toBe("0px");
-    expect(el.style.getPropertyValue("--tpl-user-radius-lg")).toBe("4px");
-  });
-
-  it("does not set CSS variables when theme is undefined", () => {
-    const el = createStyledElement();
-    const theme: { primaryColor?: string } | undefined = undefined;
-
-    if (theme) {
-      el.style.setProperty("--tpl-user-primary", "should-not-be-set");
-    }
-
-    expect(el.style.getPropertyValue("--tpl-user-primary")).toBe("");
   });
 });

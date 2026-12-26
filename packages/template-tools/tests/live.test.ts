@@ -8,16 +8,19 @@ import { CUSTOM_BLOCK_LIQUID_RENDER_LIMIT } from "@templatical/types";
 import { join, resolve } from "node:path";
 import {
   DEFAULT_PORT,
-  deepEqual,
   listWorkingFiles,
-  readPidfile,
   readWorkingFile,
-  verifyLiveServer,
-  IDENTITY_TIMEOUT_MS,
   startBridge,
   startBridgePreferring,
   type BridgeHandle,
 } from "../src/live/index";
+import * as liveEntry from "../src/live/index";
+import {
+  deepEqual,
+  readPidfile,
+  verifyLiveServer,
+  IDENTITY_TIMEOUT_MS,
+} from "../src/live/lifecycle";
 
 const TEMPLATE = {
   blocks: [
@@ -68,6 +71,25 @@ async function bridge(cwd: string) {
 afterEach(async () => {
   await Promise.all(open.splice(0).map((h) => h.close()));
   dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true }));
+});
+
+describe("the ./live entry", () => {
+  it("keeps the CLI's process lifecycle helpers off it", () => {
+    for (const name of [
+      "processAlive",
+      "openBrowser",
+      "deepEqual",
+      "PID_FILE",
+      "pidfilePath",
+      "readPidfile",
+      "verifyLiveServer",
+      "IDENTITY_TIMEOUT_MS",
+    ]) {
+      expect(name in liveEntry, name).toBe(false);
+    }
+    expect(liveEntry.WORKING_DIR).toBe(".templatical");
+    expect(typeof liveEntry.startBridge).toBe("function");
+  });
 });
 
 describe("deepEqual", () => {

@@ -331,7 +331,7 @@ export interface UseEditorCoreReturn {
   blockActions: UseBlockActionsReturn;
   conditionPreview: UseConditionPreviewReturn;
   autoSave: UseAutoSaveReturn | null;
-  resolvedTheme: ComputedRef<string>;
+  resolvedTheme: ComputedRef<"light" | "dark">;
   themeStyles: ComputedRef<Record<string, string>>;
   themeOverrides: Ref<ThemeOverrides>;
   registry: UseBlockRegistryReturn;

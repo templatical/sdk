@@ -4,7 +4,12 @@ import type { TableRow } from '@templatical/types';
 import { renderBlock, renderToMjml } from '../src';
 import { RenderContext } from '../src/render-context';
 
-const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: 'Arial, sans-serif',
+  allowHtmlBlocks: true,
+});
 
 function makeRows(data: string[][]): TableRow[] {
   return data.map((cells, ri) => ({

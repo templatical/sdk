@@ -9,13 +9,6 @@ function layoutPercents(layout: string): readonly number[] {
 }
 
 /**
- * Get width percentages for each column in a layout.
- */
-export function getWidthPercentages(layout: ColumnLayout): string[] {
-  return layoutPercents(layout).map((percent) => `${percent}%`);
-}
-
-/**
  * Get width in pixels for each column in a layout.
  *
  * `"3"`, `"1-2"` and `"2-1"` divide by 3. `33.33%` of the container is a

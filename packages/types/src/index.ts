@@ -110,6 +110,7 @@ export type {
   MediaFolder,
   MediaFolderInput,
   MediaFoldersProvider,
+  MediaImportInput,
   MediaListPage,
   MediaListParams,
   MediaOptions,

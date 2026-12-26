@@ -2031,7 +2031,7 @@ interface RenderOptions {
   locale?: string;
   layout?: TemplateContent;
   customFonts?: CustomFont[];
-  defaultFallbackFont?: string;
+  defaultFallback?: string;
   allowHtmlBlocks?: boolean;      // default: true
   customBlocks?: CustomBlockDefinition[];
   liquidjs?: CustomBlockLiquidModule;
@@ -2047,7 +2047,7 @@ interface RenderOptions {
 | `locale` | `settings.locale` | Selects the template version; an unknown version rejects with `unknown_locale`. |
 | `layout` | -- | Embedder-owned shell with exactly one slot. May carry its own `settings.locales`, block `l10n` and `settings.l10n`, including wrapper children. It is projected for the requested language with `missing: "default"` before composition; a language the layout lacks uses its default. See [Layout](/guide/layout). |
 | `customFonts` | `[]` | Custom font definitions for `<mj-font>` declarations in rendered output |
-| `defaultFallbackFont` | `'Arial, sans-serif'` | Fallback stack added after a custom font without its own `fallback`, or after any single family that isn't a built-in. A full stack is emitted as written. |
+| `defaultFallback` | `'Arial, sans-serif'` | Fallback stack added after a custom font without its own `fallback`, or after any single family that isn't a built-in. A full stack is emitted as written. |
 | `allowHtmlBlocks` | `true` | Set to `false` to strip HTML blocks from output |
 | `customBlocks` | -- | `CustomBlockDefinition[]` for headless rendering. The last definition per type wins; unknown types use saved `renderedHtml` and `renderedStylesheet`. Pass the `liquidjs` module as `liquidjs` when custom blocks are present. See the [Custom blocks guide](/guide/custom-blocks). |
 | `liquidjs` | -- | The `liquidjs` module (`import * as liquidjs from 'liquidjs'`, `^10.30.1`) that renders `customBlocks` templates. Required when `customBlocks` is set and the content holds a custom block; ignored otherwise. The renderer never imports `liquidjs` itself. |
@@ -2124,8 +2124,6 @@ import {
   renderBlock,
   getCssClassAttr,
   getCssClasses,
-  getWidthPercentages,
-  getWidthPixels,
   fluidOnMobileAttr,
   DEFAULT_SOCIAL_ICONS_BASE_URL,
 } from '@templatical/renderer';
@@ -2221,6 +2219,8 @@ In a [hero section](/guide/sections-and-columns#hero), the content has no column
 
 `withContainerWidth(width, contentWidth = width)` returns a copy for a narrower container.
 
+Its fields carry the names of the `RenderContextOptions` type, which the package exports alongside it: `containerWidth`, `contentWidth`, `customFonts`, `defaultFallback`, `allowHtmlBlocks`, `customBlockHtml`, `socialIconsBaseUrl`, `blockRenderers`, `contentDirection`, `documentText`, `columnWidths` and `documentLink`.
+
 ### `fluidOnMobileAttr(block, context)` {#fluid-on-mobile-attr}
 
 Returns `' fluid-on-mobile="true"'` or `''`. An image's `fluidOnMobile: true` always returns the attribute and `false` always returns `''`. When the field is omitted, the attribute is set only for an image that fills its column on desktop: `width` `'full'`, or a pixel width at or above `context.contentWidth` less the block's side padding and border. A video thumbnail has no field and uses that rule. See [Width on phones](/guide/images#width-on-phones).
@@ -2240,10 +2240,6 @@ blockRenderers: {
 ### `getCssClassAttr(block)` / `getCssClasses(block)`
 
 Generate CSS class attributes from a block's visibility settings. Used internally for responsive hiding.
-
-### `getWidthPercentages(layout)` / `getWidthPixels(layout, containerWidth)`
-
-Calculate column widths for a given `ColumnLayout`. Returns an array of percentage or pixel values per column.
 
 ### `DEFAULT_SOCIAL_ICONS_BASE_URL`
 
@@ -5782,9 +5778,7 @@ interface MediaProvider {
   delete: false | ((ids: string[]) => Promise<void>);
   folders: false | MediaFoldersProvider;
   replace: false | ((id: string, file: File) => Promise<MediaAsset>);
-  importFromUrl:
-    | false
-    | ((url: string, folderId?: string | null, templateId?: string) => Promise<MediaAsset>);
+  importFromUrl: false | ((input: MediaImportInput) => Promise<MediaAsset>);
   checkUsage: false | ((ids: string[]) => Promise<Record<string, MediaUsageInfo>>);
   frequentlyUsed: false | (() => Promise<MediaAsset[]>);
   storage: false | (() => Promise<MediaStorageInfo | null>);
@@ -5795,7 +5789,7 @@ interface MediaFoldersProvider {
   create: false | ((input: MediaFolderInput) => Promise<MediaFolder>);
   update: false | ((id: string, patch: { name: string }) => Promise<MediaFolder>);
   delete: false | ((id: string) => Promise<void>);
-  move: false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
+  moveAssets: false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
 }
 ```
 
@@ -5836,6 +5830,12 @@ interface MediaCreateInput {
   folderId?: string | null;
   alt?: string;
   filename?: string;
+  templateId?: string;
+}
+
+interface MediaImportInput {
+  url: string;
+  folderId?: string | null;
   templateId?: string;
 }
 
@@ -6007,6 +6007,18 @@ const {
 ```
 
 It keeps the list in sync after each successful call — prepending on create, replacing on update, removing on delete — and reports to `onError` without mutating the list on failure. A stale `list` / `loadMore` response is discarded.
+
+### Standalone library options
+
+Outside the editor, `init()` from `@templatical/media-library` mounts the library into a container, and `MediaLibraryModal` is the same UI as a Vue component. Both name their options as the editor does:
+
+| Option | Type | Where | Meaning |
+| --- | --- | --- | --- |
+| `uiLocale` | `string` | `init()`, `MediaLibraryModal` | BCP-47 UI language for the library's strings. Defaults to `en`. |
+| `themeOverrides` | `{ primary?: string; radius?: string }` | `init()` | The editor's `ThemeOverrides` keys for the accent colour and the corner radius (a CSS length). The small and large radii follow `radius`. |
+| `uiTheme` | `"light" \| "dark"` | `MediaLibraryModal` | Resolved UI theme of the overlay. A host with an `"auto"` setting resolves it first. |
+
+`init()` resolves to `{ setThemeOverrides, unmount }`. `setThemeOverrides(overrides)` replaces the overrides; a key left out goes back to the stock value.
 
 
 ## Bringing your own
@@ -6292,7 +6304,7 @@ const editor = await init({
         },
         {
           customFonts: fonts?.customFonts,
-          defaultFallbackFont: fonts?.defaultFallback,
+          defaultFallback: fonts?.defaultFallback,
         },
       ),
   },
@@ -15243,6 +15255,35 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 | `@vue/reactivity` installed with core | A required peer. See [Packages and peers](#packages-and-peers). |
 
 `useEditor` and `useCollaboration` accept `normalizeMigrated(content)`, called on loaded content after migration; `useEditor` returns `takeMigratedTemplate(templateId)` for a collaboration controller.
+
+## Media providers and the media library
+
+| 0.x | 1.0 |
+|---|---|
+| `MediaProvider.importFromUrl(url, folderId?, templateId?)` | `importFromUrl({ url, folderId?, templateId? })`, typed `MediaImportInput` like `create`'s `MediaCreateInput`. `false` still hides import. |
+| `MediaFoldersProvider.move(ids, folderId)` | `MediaFoldersProvider.moveAssets(ids, folderId)`. `folders: false` still drops it. |
+| `init({ locale })` from `@templatical/media-library` | `init({ uiLocale })` |
+| `init({ theme: { primaryColor, borderRadius } })` | `init({ themeOverrides: { primary, radius } })`, typed `MediaThemeOverrides`. `radius` is a CSS length string (`"8px"`), not a number. |
+| `instance.setTheme(theme)` | `instance.setThemeOverrides(overrides)`. It replaces the overrides; a key left out goes back to the stock value. |
+| `MediaLibraryModal` prop `locale` | `uiLocale` |
+| `MediaLibraryModal` prop `uiTheme: string` | `uiTheme: "light" \| "dark"`. Resolve an `"auto"` setting before passing it. |
+
+## Renderer
+
+| 0.x | 1.0 |
+|---|---|
+| `RenderOptions.defaultFallbackFont` | `RenderOptions.defaultFallback`, the name `init({ fonts })` and `RenderPayload.fonts` use. Pass `payload.fonts.defaultFallback` straight through. |
+| `new RenderContext(containerWidth, customFonts, defaultFallbackFont, allowHtmlBlocks, …)` | `new RenderContext({ containerWidth, customFonts, defaultFallback, allowHtmlBlocks, … })`, typed `RenderContextOptions`; only `containerWidth` is required. The `defaultFallbackFont` field is `defaultFallback`. |
+| `getWidthPercentages(layout)` | `sectionColumnPercents(section)` from `@templatical/types`, which also reads `columnWidths`, or `COLUMN_LAYOUT_PERCENTS[layout]` for a preset |
+| `getWidthPixels(layout, width)` | Removed with no public replacement |
+| `resolveParagraphGap` re-exported by the renderer | Removed from the renderer; it stays in `@templatical/types/internal`, not covered by semver |
+
+## Other exports
+
+| 0.x | 1.0 |
+|---|---|
+| `FontOption` from `@templatical/editor` | Removed; no public signature used it |
+| `processAlive`, `openBrowser`, `deepEqual`, `PID_FILE`, `pidfilePath`, `PidfileInfo`, `readPidfile`, `verifyLiveServer`, `IDENTITY_TIMEOUT_MS`, `LiveServerCheck` from `@templatical/template-tools/live` | Removed: they serve the `live` CLI command. `startBridge`, `startBridgePreferring` and `WORKING_DIR` stay. |
 
 ## Quality lint options
 

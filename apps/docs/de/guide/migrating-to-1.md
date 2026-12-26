@@ -172,6 +172,35 @@ Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templati
 
 `useEditor` und `useCollaboration` akzeptieren `normalizeMigrated(content)`, das nach der Migration auf geladene Inhalte angewendet wird; `useEditor` gibt `takeMigratedTemplate(templateId)` für einen Collaboration-Controller zurück.
 
+## Medien-Provider und Medienbibliothek {#media-providers-and-the-media-library}
+
+| 0.x | 1.0 |
+|---|---|
+| `MediaProvider.importFromUrl(url, folderId?, templateId?)` | `importFromUrl({ url, folderId?, templateId? })`, typisiert als `MediaImportInput` wie `MediaCreateInput` bei `create`. `false` blendet den Import weiterhin aus. |
+| `MediaFoldersProvider.move(ids, folderId)` | `MediaFoldersProvider.moveAssets(ids, folderId)`. `folders: false` entfernt es weiterhin. |
+| `init({ locale })` aus `@templatical/media-library` | `init({ uiLocale })` |
+| `init({ theme: { primaryColor, borderRadius } })` | `init({ themeOverrides: { primary, radius } })`, typisiert als `MediaThemeOverrides`. `radius` ist ein CSS-Längen-String (`"8px"`), keine Zahl. |
+| `instance.setTheme(theme)` | `instance.setThemeOverrides(overrides)`. Es ersetzt die Overrides; ein weggelassener Schlüssel kehrt zum Standardwert zurück. |
+| `MediaLibraryModal`-Prop `locale` | `uiLocale` |
+| `MediaLibraryModal`-Prop `uiTheme: string` | `uiTheme: "light" \| "dark"`. Lösen Sie eine Einstellung `"auto"` auf, bevor Sie sie übergeben. |
+
+## Renderer {#renderer}
+
+| 0.x | 1.0 |
+|---|---|
+| `RenderOptions.defaultFallbackFont` | `RenderOptions.defaultFallback`, der Name, den `init({ fonts })` und `RenderPayload.fonts` verwenden. Reichen Sie `payload.fonts.defaultFallback` direkt durch. |
+| `new RenderContext(containerWidth, customFonts, defaultFallbackFont, allowHtmlBlocks, …)` | `new RenderContext({ containerWidth, customFonts, defaultFallback, allowHtmlBlocks, … })`, typisiert als `RenderContextOptions`; nur `containerWidth` ist erforderlich. Das Feld `defaultFallbackFont` heißt `defaultFallback`. |
+| `getWidthPercentages(layout)` | `sectionColumnPercents(section)` aus `@templatical/types`, das auch `columnWidths` liest, oder `COLUMN_LAYOUT_PERCENTS[layout]` für eine Voreinstellung |
+| `getWidthPixels(layout, width)` | Entfällt ohne öffentlichen Ersatz |
+| `resolveParagraphGap`, vom Renderer erneut exportiert | Aus dem Renderer entfernt; es bleibt in `@templatical/types/internal`, das nicht unter semver fällt |
+
+## Weitere Exporte {#other-exports}
+
+| 0.x | 1.0 |
+|---|---|
+| `FontOption` aus `@templatical/editor` | Entfällt; keine öffentliche Signatur verwendete es |
+| `processAlive`, `openBrowser`, `deepEqual`, `PID_FILE`, `pidfilePath`, `PidfileInfo`, `readPidfile`, `verifyLiveServer`, `IDENTITY_TIMEOUT_MS`, `LiveServerCheck` aus `@templatical/template-tools/live` | Entfallen: Sie dienen dem CLI-Befehl `live`. `startBridge`, `startBridgePreferring` und `WORKING_DIR` bleiben. |
+
 ## Lint-Optionen von Quality {#quality-lint-options}
 
 | 0.x | 1.0 |

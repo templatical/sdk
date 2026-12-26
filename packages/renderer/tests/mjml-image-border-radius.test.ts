@@ -15,7 +15,12 @@ import { RenderContext } from "../src/render-context";
  * rather than clamping it to something "reasonable".
  */
 
-const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 
 async function compile(mjml: string): Promise<string> {
   const result = await mjml2html(mjml);

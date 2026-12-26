@@ -73,9 +73,7 @@ interface MediaProvider {
   delete: false | ((ids: string[]) => Promise<void>);
   folders: false | MediaFoldersProvider;
   replace: false | ((id: string, file: File) => Promise<MediaAsset>);
-  importFromUrl:
-    | false
-    | ((url: string, folderId?: string | null, templateId?: string) => Promise<MediaAsset>);
+  importFromUrl: false | ((input: MediaImportInput) => Promise<MediaAsset>);
   checkUsage: false | ((ids: string[]) => Promise<Record<string, MediaUsageInfo>>);
   frequentlyUsed: false | (() => Promise<MediaAsset[]>);
   storage: false | (() => Promise<MediaStorageInfo | null>);
@@ -86,7 +84,7 @@ interface MediaFoldersProvider {
   create: false | ((input: MediaFolderInput) => Promise<MediaFolder>);
   update: false | ((id: string, patch: { name: string }) => Promise<MediaFolder>);
   delete: false | ((id: string) => Promise<void>);
-  move: false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
+  moveAssets: false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
 }
 ```
 
@@ -127,6 +125,12 @@ interface MediaCreateInput {
   folderId?: string | null;
   alt?: string;
   filename?: string;
+  templateId?: string;
+}
+
+interface MediaImportInput {
+  url: string;
+  folderId?: string | null;
   templateId?: string;
 }
 
@@ -298,6 +302,18 @@ const {
 ```
 
 It keeps the list in sync after each successful call — prepending on create, replacing on update, removing on delete — and reports to `onError` without mutating the list on failure. A stale `list` / `loadMore` response is discarded.
+
+### Standalone library options
+
+Outside the editor, `init()` from `@templatical/media-library` mounts the library into a container, and `MediaLibraryModal` is the same UI as a Vue component. Both name their options as the editor does:
+
+| Option | Type | Where | Meaning |
+| --- | --- | --- | --- |
+| `uiLocale` | `string` | `init()`, `MediaLibraryModal` | BCP-47 UI language for the library's strings. Defaults to `en`. |
+| `themeOverrides` | `{ primary?: string; radius?: string }` | `init()` | The editor's `ThemeOverrides` keys for the accent colour and the corner radius (a CSS length). The small and large radii follow `radius`. |
+| `uiTheme` | `"light" \| "dark"` | `MediaLibraryModal` | Resolved UI theme of the overlay. A host with an `"auto"` setting resolves it first. |
+
+`init()` resolves to `{ setThemeOverrides, unmount }`. `setThemeOverrides(overrides)` replaces the overrides; a key left out goes back to the stock value.
 
 
 ## Bringing your own

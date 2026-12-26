@@ -1763,6 +1763,7 @@ export type {
   MediaFolder,
   MediaFolderInput,
   MediaFoldersProvider,
+  MediaImportInput,
   MediaListPage,
   MediaListParams,
   MediaResult,
@@ -1869,7 +1870,6 @@ export { createLocalStorageMediaProvider } from "@templatical/core";
 export type { LocalStorageMediaProviderOptions } from "@templatical/core";
 
 export type { ResolveImageUrl } from "./composables/useImageUrlResolver";
-export type { FontOption } from "./composables/useFonts";
 export type { PaletteEntry } from "./utils/resolvePaletteBlocks";
 export { SdkError } from "@templatical/types";
 

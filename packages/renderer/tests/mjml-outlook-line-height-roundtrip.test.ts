@@ -25,7 +25,12 @@ const browserCompiler: Promise<Compiler> = import("mjml-browser").then((mod) => 
   return compiler;
 });
 
-const context = new RenderContext(600, [], "Arial, sans-serif", true);
+const context = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 const menuItem = { id: "i", text: "Item", url: "/", openInNewTab: false, bold: false, underline: false };
 const cases = [
   ["paragraph", createParagraphBlock({ content: '<p style="line-height:1.8">Text</p>' }), "25.2px"],

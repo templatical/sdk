@@ -1018,7 +1018,7 @@ defineExpose({
       v-if="mediaProvider && mediaFeature"
       :feature="mediaFeature"
       :provider="mediaProvider"
-      :locale="config.uiLocale"
+      :ui-locale="config.uiLocale"
       :ui-theme="core.resolvedTheme.value"
       :popover-target="core.popoverRoot.value"
     />

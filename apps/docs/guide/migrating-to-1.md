@@ -172,6 +172,35 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 
 `useEditor` and `useCollaboration` accept `normalizeMigrated(content)`, called on loaded content after migration; `useEditor` returns `takeMigratedTemplate(templateId)` for a collaboration controller.
 
+## Media providers and the media library
+
+| 0.x | 1.0 |
+|---|---|
+| `MediaProvider.importFromUrl(url, folderId?, templateId?)` | `importFromUrl({ url, folderId?, templateId? })`, typed `MediaImportInput` like `create`'s `MediaCreateInput`. `false` still hides import. |
+| `MediaFoldersProvider.move(ids, folderId)` | `MediaFoldersProvider.moveAssets(ids, folderId)`. `folders: false` still drops it. |
+| `init({ locale })` from `@templatical/media-library` | `init({ uiLocale })` |
+| `init({ theme: { primaryColor, borderRadius } })` | `init({ themeOverrides: { primary, radius } })`, typed `MediaThemeOverrides`. `radius` is a CSS length string (`"8px"`), not a number. |
+| `instance.setTheme(theme)` | `instance.setThemeOverrides(overrides)`. It replaces the overrides; a key left out goes back to the stock value. |
+| `MediaLibraryModal` prop `locale` | `uiLocale` |
+| `MediaLibraryModal` prop `uiTheme: string` | `uiTheme: "light" \| "dark"`. Resolve an `"auto"` setting before passing it. |
+
+## Renderer
+
+| 0.x | 1.0 |
+|---|---|
+| `RenderOptions.defaultFallbackFont` | `RenderOptions.defaultFallback`, the name `init({ fonts })` and `RenderPayload.fonts` use. Pass `payload.fonts.defaultFallback` straight through. |
+| `new RenderContext(containerWidth, customFonts, defaultFallbackFont, allowHtmlBlocks, …)` | `new RenderContext({ containerWidth, customFonts, defaultFallback, allowHtmlBlocks, … })`, typed `RenderContextOptions`; only `containerWidth` is required. The `defaultFallbackFont` field is `defaultFallback`. |
+| `getWidthPercentages(layout)` | `sectionColumnPercents(section)` from `@templatical/types`, which also reads `columnWidths`, or `COLUMN_LAYOUT_PERCENTS[layout]` for a preset |
+| `getWidthPixels(layout, width)` | Removed with no public replacement |
+| `resolveParagraphGap` re-exported by the renderer | Removed from the renderer; it stays in `@templatical/types/internal`, not covered by semver |
+
+## Other exports
+
+| 0.x | 1.0 |
+|---|---|
+| `FontOption` from `@templatical/editor` | Removed; no public signature used it |
+| `processAlive`, `openBrowser`, `deepEqual`, `PID_FILE`, `pidfilePath`, `PidfileInfo`, `readPidfile`, `verifyLiveServer`, `IDENTITY_TIMEOUT_MS`, `LiveServerCheck` from `@templatical/template-tools/live` | Removed: they serve the `live` CLI command. `startBridge`, `startBridgePreferring` and `WORKING_DIR` stay. |
+
 ## Quality lint options
 
 | 0.x | 1.0 |

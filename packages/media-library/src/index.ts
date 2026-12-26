@@ -33,4 +33,5 @@ export { init, unmount } from "./standalone/visual";
 export type {
   MediaLibraryConfig,
   MediaLibraryInstance,
+  MediaThemeOverrides,
 } from "./standalone/types";

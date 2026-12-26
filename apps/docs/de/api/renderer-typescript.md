@@ -55,7 +55,7 @@ interface RenderOptions {
   locale?: string;
   layout?: TemplateContent;
   customFonts?: CustomFont[];
-  defaultFallbackFont?: string;
+  defaultFallback?: string;
   allowHtmlBlocks?: boolean;      // Standard: true
   customBlocks?: CustomBlockDefinition[];
   liquidjs?: CustomBlockLiquidModule;
@@ -71,7 +71,7 @@ interface RenderOptions {
 | `locale` | `settings.locale` | Wählt die Template-Version; eine unbekannte Version lehnt mit `unknown_locale` ab. |
 | `layout` | -- | Vom Integrator bereitgestellter Rahmen mit genau einem Slot. Darf eigene `settings.locales`, Block-`l10n` und `settings.l10n` enthalten, auch in Wrapper-Kindern. Vor dem Zusammensetzen wird es mit `missing: "default"` für die angefragte Sprache projiziert; fehlt diese dem Layout, gilt dessen Standardsprache. Siehe [Layout](/de/guide/layout). |
 | `customFonts` | `[]` | Definitionen benutzerdefinierter Schriftarten für `<mj-font>`-Deklarationen in der gerenderten Ausgabe |
-| `defaultFallbackFont` | `'Arial, sans-serif'` | Fallback-Stack, der an eine benutzerdefinierte Schriftart ohne eigenen `fallback` oder an eine einzelne, nicht eingebaute Schriftfamilie angehängt wird. Ein vollständiger Stack wird unverändert ausgegeben. |
+| `defaultFallback` | `'Arial, sans-serif'` | Fallback-Stack, der an eine benutzerdefinierte Schriftart ohne eigenen `fallback` oder an eine einzelne, nicht eingebaute Schriftfamilie angehängt wird. Ein vollständiger Stack wird unverändert ausgegeben. |
 | `allowHtmlBlocks` | `true` | Auf `false` setzen, um HTML-Blöcke aus der Ausgabe zu entfernen |
 | `customBlocks` | -- | `CustomBlockDefinition[]` für Headless-Rendering. Bei gleichen Typen gewinnt die letzte Definition; unbekannte Typen verwenden gespeichertes `renderedHtml` und `renderedStylesheet`. Bei vorhandenen Blöcken übergeben Sie das Modul `liquidjs` als `liquidjs`. Siehe den [Leitfaden für benutzerdefinierte Blöcke](/de/guide/custom-blocks). |
 | `liquidjs` | -- | Das Modul `liquidjs` (`import * as liquidjs from 'liquidjs'`, `^10.30.1`), das die Templates aus `customBlocks` rendert. Erforderlich, wenn `customBlocks` gesetzt ist und der Inhalt einen benutzerdefinierten Block enthält; sonst ignoriert. Der Renderer importiert `liquidjs` nie selbst. |
@@ -148,8 +148,6 @@ import {
   renderBlock,
   getCssClassAttr,
   getCssClasses,
-  getWidthPercentages,
-  getWidthPixels,
   fluidOnMobileAttr,
   DEFAULT_SOCIAL_ICONS_BASE_URL,
 } from '@templatical/renderer';
@@ -245,6 +243,8 @@ In einer [Hero-Sektion](/de/guide/sections-and-columns#hero) hat der Inhalt kein
 
 `withContainerWidth(width, contentWidth = width)` gibt eine Kopie für einen schmaleren Container zurück.
 
+Seine Felder tragen die Namen des Typs `RenderContextOptions`, den das Paket daneben exportiert: `containerWidth`, `contentWidth`, `customFonts`, `defaultFallback`, `allowHtmlBlocks`, `customBlockHtml`, `socialIconsBaseUrl`, `blockRenderers`, `contentDirection`, `documentText`, `columnWidths` und `documentLink`.
+
 ### `fluidOnMobileAttr(block, context)` {#fluid-on-mobile-attr}
 
 Gibt `' fluid-on-mobile="true"'` oder `''` zurück. `fluidOnMobile: true` an einem Bild gibt das Attribut immer zurück, `false` immer `''`. Ohne das Feld wird das Attribut nur gesetzt, wenn das Bild seine Spalte auf dem Desktop füllt: `width` `'full'` oder eine Pixelbreite, die `context.contentWidth` abzüglich des seitlichen Paddings und Rahmens des Blocks erreicht oder überschreitet. Ein Video-Thumbnail hat das Feld nicht und folgt dieser Regel. Siehe [Breite auf Smartphones](/de/guide/images#width-on-phones).
@@ -264,10 +264,6 @@ blockRenderers: {
 ### `getCssClassAttr(block)` / `getCssClasses(block)`
 
 Erzeugen CSS-Klassen-Attribute aus den Sichtbarkeitseinstellungen eines Blocks. Wird intern für responsives Ausblenden verwendet.
-
-### `getWidthPercentages(layout)` / `getWidthPixels(layout, containerWidth)`
-
-Berechnen Spaltenbreiten für ein gegebenes `ColumnLayout`. Gibt ein Array von Prozent- oder Pixelwerten pro Spalte zurück.
 
 ### `DEFAULT_SOCIAL_ICONS_BASE_URL`
 

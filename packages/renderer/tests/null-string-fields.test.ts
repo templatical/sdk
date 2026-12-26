@@ -37,7 +37,12 @@ import { RenderContext } from '../src/render-context';
 // treats such a field as "", so the block renders exactly as it would with an
 // empty string instead of throwing.
 
-const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: 'Arial, sans-serif',
+  allowHtmlBlocks: true,
+});
 
 const MISSING = [null, undefined] as const;
 
