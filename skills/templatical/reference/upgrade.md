@@ -41,9 +41,14 @@ The version the user names, or `sdkVersion` from
 Compare that `sdkVersion` with the version this skill pins in
 [cli.md](cli.md). A pin older than `sdkVersion` means this copy of the skill
 predates the latest release: offer `npx skills update templatical` before
-anything else. If the user declines, carry on and say in the report that the
-self-check ran at an older version than the target. A target the user names
-that is older than the pin needs nothing: say the self-check ran at the pin.
+anything else. If the user declines, carry on with this copy, but never
+migrate or validate at its pin: in every `migrate` and `validate` command of
+steps 6 and 7, replace the version after `@templatical/template-tools@` with
+the target. The target's migrations and schema decide what a stored template
+must look like, and an older CLI reads it by older rules. Say in the report
+that the playbook itself predates the target. A target the user names that is
+older than the pin also replaces the version: the self-check runs at the
+target.
 
 ## 3. Changelog entries in range
 
@@ -57,6 +62,9 @@ target, oldest first:
 node -e 'const [from, to] = process.argv.slice(1).map((v) => v.split(".").map(Number));
 const cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 fetch("https://docs.templatical.com/changelog.json").then((r) => r.json()).then(({ versions }) => {
+  if (!versions.some(({ version }) => cmp(version.split(".").map(Number), to) === 0)) {
+    console.error(`No changelog entry for ${process.argv[2]}: stop triage.`); process.exit(1);
+  }
   for (const { version, date, changes } of versions.toReversed()) {
     const v = version.split(".").map(Number);
     if (cmp(v, from) <= 0 || cmp(v, to) > 0) continue;
@@ -73,6 +81,11 @@ fetch("https://docs.templatical.com/changelog.json").then((r) => r.json()).then(
 | `versions[].changes[].title` | The entry's first line |
 | `versions[].changes[].body` | The rest of the entry, Markdown |
 | `versions[].changes[].packages` | The packages whose changelog carries the entry |
+
+When the script prints `No changelog entry for <target>`, the target isn't in
+`changelog.json` yet (a release still being published, or a version that
+doesn't exist). Stop and tell the user. Never triage from an empty or partial
+range: no output is not "nothing changed".
 
 ## 4. Triage
 
@@ -113,7 +126,13 @@ changes: `schemaVersion`, a table cell's `content` read as plain text,
   on every load and escapes table cells again;
 - URL and query contracts derived from stored fields, such as a countdown
   image URL whose query names `backgroundColor`. Emails already sent keep
-  their URLs, so the endpoint keeps accepting the old key next to the new one.
+  their URLs, so the endpoint keeps accepting the old key next to the new one;
+- colour validation on those URLs and endpoints. A 1.0 editor stores an edited
+  colour as `#rrggbb`, `rgba(r, g, b, a)` or `transparent`, so an endpoint
+  that accepts only hex answers 400 for a transparent colour. The SDK has no
+  public colour normaliser: propose copying the grammar of `parseColor`
+  (`packages/types/src/color.ts` at the target's tag), as the countdown
+  example's `colors.ts` does.
 
 This search is read-only
 and part of triage, also when the user only asks what breaks. For each hit
@@ -175,21 +194,54 @@ templates in bulk needs their go-ahead.
 
 A 0.x → 1.x upgrade changes stored data: the first save by 1.0 code
 migrates a template to `schemaVersion` 1, and its table cells become HTML that
-a 0.x stack misreads. Say so in the proposal, with the guide's order: back up
-stored templates before any 1.0 code writes one, and upgrade the editors of
-anyone working on tables before the backend, because a 1.0 backend refuses an
-older editor's table patch and the edit is dropped.
+a 0.x stack misreads. Say so in the proposal, with the guide's order:
+
+- back up stored templates and saved blocks before any 1.0 code writes one,
+  and before any collaborative open: a 1.0 editor with collaboration sends
+  the migration as a `setContent` batch without a user edit;
+- upgrade the editors of anyone working on tables before the backend, because
+  a 1.0 backend refuses an older editor's table patch and the edit is dropped;
+- when `collaboration` is configured, the backend's operations engine and
+  storage run 1.0 before any 1.0 editor opens a template. A 0.x engine drops
+  the migration batch's `schemaVersion`, so the template is stored escaped but
+  unversioned and the next 1.0 load escapes its cells twice. Deploy the
+  collaboration backend and the editors together;
+- when `ai` or `translation` is configured, deploy the host's 1.0 AI routes
+  together with the editor (the `Templatical-Session` header, the translate
+  route, `done` events carrying `kind`) and check the wire once both run.
 
 A template stored before 1.0 has no `schemaVersion`. Every SDK entry point
 migrates it in memory, so it needs no change to keep working, and `validate`
 reports that migration in `data.migratedFrom` and on stderr in both modes,
-not as an issue. When the host validates stored JSON
-against the schema, which requires the field, migrate the files the user
-handed you:
+not as an issue. Rewrite stored data only when the storage itself needs it:
+something reads the JSON without the SDK, such as a backend validator against
+the 1.0 schema or a non-SDK renderer. Otherwise validate in memory and leave
+stored data alone, so a rollback stays possible. A validating backend either
+passes each row through `migrateTemplate(json).content` before it validates,
+or enables the validator only after a stored-data migration from a backup has
+finished. A backend in another language exports each row to a file, runs the
+CLI on it and writes the result back: the CLI takes files, not a database.
+
+When stored data does need rewriting, migrate without `--write` first and
+validate what it prints:
+```
+npx -y @templatical/template-tools@0.67.8 migrate <file> --json
+```
+Validate `data.content` saved to a scratch file. Write only after it passes
+and the user has authorized the write, and only once no 0.x stack (editor,
+renderer, CLI, backend) reads these files: `--write` is the one step here that
+can't be undone without the backup.
 ```
 npx -y @templatical/template-tools@0.67.8 migrate <file> --write
 ```
 Exit `1` means the file can't be migrated; read the message to say why, and change nothing. `schemaVersion N … reads up to M` means a newer SDK wrote it; `Invalid schemaVersion` means the field isn't a non-negative integer; a missing `blocks` array means it isn't template content.
+
+Saved blocks stored by a `savedBlocks` provider are migrated in memory when
+the library loads, like templates. When their rows need rewriting too, wrap
+each entry as `{ "schemaVersion": <stored>, "blocks": <content> }` (the CLI
+refuses a bare `Block[]`), migrate it the same way and store `data.content.blocks`
+with `data.to`; the steps are under "Migrating stored entries yourself" in the
+docs' `backend/saved-blocks` page.
 
 Any other structural error is not covered by this playbook. Report the template
 and its `data.issues`, and change nothing. Read `ok`: it is false on exit 1,
@@ -214,8 +266,23 @@ finding about the content, not the upgrade: report it with its `suggestion`, as
    finding by file, `ruleId` and `path` or `blockId`, and by its message when
    one rule reports several failures at one place. Only an error that matches
    one the installed version reports was already there and is a finding about
-   the content, not the upgrade; a shared `ruleId` alone is no match.
-3. **Their dev server**, with its console and network read for errors, as in
+   the content, not the upgrade; a shared `ruleId` alone is no match. The two
+   formats differ for structural failures: a 0.x CLI reports them as
+   `errors: string[]`, where 1.0 has `issues` with `ruleId` and `path`. Compare
+   those by the location each string names, normalised to the same JSON
+   Pointer form as `path`, and by message, and by `ruleId` only where both
+   sides have one.
+3. **A round trip in the running app.** Open a stored template that has a
+   table, save it, reload it, then save one of its blocks as a saved block and
+   insert it. Each table cell shows its text escaped once: `Fish & Chips`, not
+   `Fish &amp; Chips`. When the app localizes, run `strings export` on a
+   template with a table:
+   ```
+   npx -y @templatical/template-tools@0.67.8 strings export <file> --locale <tag> --json
+   ```
+   Each table cell's entry has `format: "html"`, and its `source` shows merge
+   tags as `<x id="n"/>` placeholders, never as raw spans.
+4. **Their dev server**, with its console and network read for errors, as in
    [scaffold.md](scaffold.md).
 
 ## 8. Report

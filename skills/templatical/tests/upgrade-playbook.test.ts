@@ -88,7 +88,7 @@ describe("upgrade playbook", () => {
       md.indexOf("## 7."),
     );
     expect(templates).toMatch(
-      /back up\s+stored templates before any 1\.0 code writes one/,
+      /back up stored templates and saved blocks before any 1\.0 code writes one,\s+and before any collaborative open/,
     );
     expect(templates).toMatch(
       /upgrade the editors of\s+anyone working on tables before the backend/,
@@ -247,6 +247,96 @@ describe("upgrade playbook", () => {
     expect(expected).toContain("`migrateTemplate(json).content`");
     expect(expected).toMatch(/not checked/);
     expect(expected).toMatch(/must not/i);
+  });
+
+  it("migrates and validates at the target even when the skill update is declined", () => {
+    const target = md.slice(
+      md.indexOf("## 2. Target version"),
+      md.indexOf("## 3."),
+    );
+    expect(target).toMatch(
+      /never\s+migrate or validate at its pin: in every `migrate` and `validate` command of\s+steps 6 and 7, replace the version after `@templatical\/template-tools@` with\s+the target/,
+    );
+  });
+
+  it("stops triage when the target has no changelog entry", () => {
+    expect(md).toContain(
+      "No changelog entry for ${process.argv[2]}: stop triage.",
+    );
+    expect(md).toMatch(/no output is not "nothing changed"/);
+  });
+
+  it("searches endpoint colour validation and names parseColor as the grammar to copy", () => {
+    const triage = md.slice(
+      md.indexOf("## 4. Triage"),
+      md.indexOf("## 5. Proposal"),
+    );
+    expect(triage).toMatch(/colour validation on those URLs and endpoints/);
+    expect(triage).toMatch(/`#rrggbb`, `rgba\(r, g, b, a\)` or `transparent`/);
+    expect(triage).toMatch(/The SDK has no\s+public colour normaliser/);
+    expect(triage).toContain("`parseColor`");
+  });
+
+  it("orders the collaboration backend and the AI routes in the rollout", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toMatch(
+      /when `collaboration` is configured, the backend's operations engine and\s+storage run 1\.0 before any 1\.0 editor opens a template/,
+    );
+    expect(templates).toMatch(/escapes its cells twice/);
+    expect(templates).toMatch(
+      /when `ai` or `translation` is configured, deploy the host's 1\.0 AI routes\s+together with the editor/,
+    );
+  });
+
+  it("rewrites stored data only when storage needs it, dry-runs first and guards --write", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toMatch(
+      /Rewrite stored data only when the storage itself needs it/,
+    );
+    expect(templates).toMatch(/so a rollback stays possible/);
+    expect(templates).toMatch(
+      /`migrateTemplate\(json\)\.content` before it validates/,
+    );
+    expect(templates).toMatch(/the CLI takes files, not a database/);
+    const dryRun = templates.search(/migrate <file> --json/);
+    const write = templates.search(/migrate <file> --write/);
+    expect(dryRun).toBeGreaterThan(-1);
+    expect(write).toBeGreaterThan(dryRun);
+    const guard = templates.slice(dryRun, write);
+    expect(guard).toMatch(/the user has authorized the write/);
+    expect(guard).toMatch(/only once no 0\.x stack/);
+  });
+
+  it("points saved-block rows to the wrapped migration", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toContain(
+      '`{ "schemaVersion": <stored>, "blocks": <content> }`',
+    );
+    expect(templates).toMatch(/refuses a bare `Block\[\]`/);
+    expect(templates).toContain("backend/saved-blocks");
+  });
+
+  it("self-checks a round trip and strings export on a table, comparing 0.x errors across formats", () => {
+    const check = md.slice(md.indexOf("## 7. Self-check"), md.indexOf("## 8."));
+    expect(check).toMatch(
+      /`errors: string\[\]`, where 1\.0 has `issues` with `ruleId` and `path`/,
+    );
+    expect(check).toMatch(/by `ruleId` only where both\s+sides have one/);
+    expect(check).toMatch(
+      /save it, reload it, then save one of its blocks as a saved block/,
+    );
+    expect(check).toMatch(/escaped once/);
+    expect(check).toMatch(/strings export <file> --locale <tag> --json/);
+    expect(check).toMatch(/table cell's entry has `format: "html"`/);
   });
 
   it("eval 30 never says 'upgrade', so it tests the router's discrimination", () => {

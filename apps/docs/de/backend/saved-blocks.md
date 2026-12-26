@@ -136,6 +136,14 @@ type SavedBlockPatch = Partial<{
 - **Ein Speicher, der die Version verwirft, führt die Migration bei jedem Laden erneut aus.** In Version 1 gespeicherter Inhalt wird dann als Version 0 gelesen, sodass Schema-Schritt 1 seine Tabellenzellen erneut maskiert: Eine als `Fish &amp; Chips` gespeicherte Zelle (angezeigt als „Fish & Chips“) lädt als `Fish &amp;amp; Chips` und zeigt die Maskierung als Text, nach jedem Speichern eine Stufe mehr.
 - **Ein Patch mit `content` und ohne `schemaVersion` stammt von einem Editor vor 1.0.** Ein 1.0-Editor sendet immer beides. Speichern Sie diesen Inhalt während eines schrittweisen Deployments als Version 0, nie unter der Version, die der Eintrag vorher hatte.
 - **Ein Patch ohne `content` ändert keine Version.** Umbenennen oder eine neue Kategorie lässt die gespeicherte `schemaVersion` unverändert.
+- **Ein Eintrag mit einer Version, die neuer als das SDK ist, wird ausgelassen.** Nach einem Rollback auf ein älteres SDK scheitert ein Eintrag, den ein neueres geschrieben hat, mit `TemplateSchemaVersionError` (`schema_version_unsupported`), wird über `onError` gemeldet und fehlt in der Bibliothek; der Rest der Liste lädt weiterhin. Behalten Sie solche Einträge gespeichert: Sie erscheinen wieder, sobald das SDK aktualisiert ist.
+
+#### Gespeicherte Einträge selbst migrieren {#migrate-stored-entries}
+
+Das ist nicht nötig: `useSavedBlocks` migriert jeden Eintrag im Speicher, wenn die Liste lädt, und das nächste Speichern legt die aktuelle Version ab. Migrieren Sie die gespeicherten Zeilen nur, wenn etwas sie ohne das SDK liest, etwa ein Validator gegen das 1.0-Schema. Sichern Sie die Zeilen vorher, und erst wenn kein Editor vor 1.0 sie mehr liest. Es gibt kein öffentliches `migrateBlocks`; verpacken Sie das `Block[]` des Eintrags als Vorlageninhalt und behalten Sie seine Version:
+
+- **JavaScript:** `migrateTemplate({ schemaVersion: row.schemaVersion, blocks: row.content })` aus `@templatical/types` gibt `{ content, from, migrated }` zurück; speichern Sie `content.blocks` und `CURRENT_SCHEMA_VERSION`, wenn `migrated` `true` ist.
+- **Jeder andere Stack:** Schreiben Sie jede Zeile als `{ "schemaVersion": 0, "blocks": [ … ] }` in eine Datei und führen Sie `npx -y @templatical/template-tools@1 migrate entry.json --json` aus. Die CLI nimmt eine Datei mit einem `blocks`-Array; ein reines `Block[]` scheitert mit `invalid_input`. Speichern Sie `data.content.blocks` und `data.to`. Prüfen Sie es: `data.from` ist die gespeicherte Version, und `data.migrated` ist bei einem vor 1.0 gespeicherten Eintrag `true`.
 
 ### Eine feste Kategorieliste {#fixed-categories}
 

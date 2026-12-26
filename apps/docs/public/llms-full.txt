@@ -3067,7 +3067,7 @@ export declare function applyLocaleStrings(
 };
 ```
 
-`TRANSLATION_MAX_FIELDS = 50` and `TRANSLATION_MAX_CHARS = 20_000` cap each call. `TRANSLATABLE_HTML_FIELDS` is `{ title: ["content"], paragraph: ["content"] }`; every other eligible field is `text`. HTML blocks remain manually translatable and are excluded from `localeStrings`.
+`TRANSLATION_MAX_FIELDS = 50` and `TRANSLATION_MAX_CHARS = 20_000` cap each call. `TRANSLATABLE_HTML_FIELDS` is `{ title: ["content"], paragraph: ["content"], table: ["rows.*.cells.*.content"] }`, path patterns where `*` is an element id, so match a concrete path segment by segment rather than with `includes`; every other eligible field is `text`. HTML blocks remain manually translatable and are excluded from `localeStrings`.
 
 `maskTags(text, syntax, format, options?: { doNotTranslate?: readonly string[] })` masks chips whole only in HTML and raw value/logic tags in either format. Text tokens are `<x id="n"/>`; attribute tokens are `__xn__`, sharing source-order ids from 1 per field. `unmaskTags(text, tokens)` restores original bytes only for the exact id multiset, otherwise `null`.
 
@@ -6519,6 +6519,14 @@ type SavedBlockPatch = Partial<{
 - **A store that drops the version re-runs the migration on every load.** Content saved at version 1 comes back read as version 0, so schema step 1 escapes its table cells again: a cell stored as `Fish &amp; Chips` (shown as "Fish & Chips") loads as `Fish &amp;amp; Chips` and shows the escaping as text, one level more after each save.
 - **A patch with `content` and no `schemaVersion` comes from an editor before 1.0.** A 1.0 editor always sends both. During a rolling deploy, store that content as version 0, never under the version the entry had before.
 - **A patch without `content` changes no version.** A rename or a new category leaves the stored `schemaVersion` as it is.
+- **An entry stored at a version newer than the SDK is left out.** After a rollback to an older SDK, an entry a newer one wrote fails with `TemplateSchemaVersionError` (`schema_version_unsupported`), is reported through `onError` and is missing from the library; the rest of the list still loads. Keep such entries stored: they appear again once the SDK is upgraded.
+
+#### Migrating stored entries yourself {#migrate-stored-entries}
+
+You don't have to: `useSavedBlocks` migrates each entry in memory when the list loads, and the next save stores the current version. Migrate the stored rows only when something reads them without the SDK, such as a validator against the 1.0 schema. Back up the rows first, and only once no editor before 1.0 reads them. There is no public `migrateBlocks`; wrap the entry's `Block[]` as template content and keep its version:
+
+- **JavaScript:** `migrateTemplate({ schemaVersion: row.schemaVersion, blocks: row.content })` from `@templatical/types` returns `{ content, from, migrated }`; store `content.blocks` and `CURRENT_SCHEMA_VERSION` when `migrated` is `true`.
+- **Any other stack:** write each row as `{ "schemaVersion": 0, "blocks": [ … ] }` to a file and run `npx -y @templatical/template-tools@1 migrate entry.json --json`. The CLI takes a file with a `blocks` array; a bare `Block[]` fails with `invalid_input`. Store `data.content.blocks` and `data.to`. Check it: `data.from` is the stored version and `data.migrated` is `true` for an entry stored before 1.0.
 
 ### A fixed category list {#fixed-categories}
 
@@ -7304,7 +7312,7 @@ export declare function applyLocaleStrings(
 
 `TranslationRequest.fields` contains 1–50 fields, with at most 20,000 UTF-16 units (`text.length`) together. IDs are `<blockId>/<path>` or `settings/<path>`. `sourceLocale` is the default; `targetLocale` is the selected version. `templateId` is the loaded template's id or `null`. The kit validates unique nonempty ids and locale tags. A result may be partial; omitted fields keep their previous value, and the editor ignores unknown ids.
 
-Only title and paragraph `content` use `format: "html"`; every other eligible field uses `"text"`. HTML blocks are excluded from Translate and remain editable by hand. Empty defaults, `set` overrides and hidden blocks are excluded too.
+Title and paragraph `content` and each table cell's `content` use `format: "html"`; every other eligible field uses `"text"`. HTML blocks are excluded from Translate and remain editable by hand. Empty defaults, `set` overrides and hidden blocks are excluded too.
 
 The editor masks whole merge/logic chips in HTML, and raw tags matched by the active syntax in either format. Text content uses `<x id="n"/>`; HTML attribute values use `__xn__`, sharing ids from 1 in source order per field. Return each id exactly once, in either accepted form; `<x id="n"></x>` is also accepted. Placeholders may move for word order. Missing, duplicate or extra ids keep the old value and report `tags_changed`. Existing translations are masked with source token ids. If their tags no longer match, the old translation is not sent and the field is translated from the current default. `localeStrings` retains its masked current source and `sourceHash`, omitting `text`; coverage alone selects gaps or all fields. Returned HTML goes through the editor’s DOMPurify-based `sanitizeHtml` with tokens protected, then original tags are restored byte for byte. The pure helpers do not sanitize HTML; headless callers own that step.
 
@@ -11454,6 +11462,7 @@ import {
 } from "@templatical/types";
 import type { CountdownBlock } from "@templatical/types";
 import gifenc from "gifenc";
+import { readColor } from "./colors.ts";
 import { segments } from "./segments.ts";
 
 const { GIFEncoder, quantize, applyPalette } = gifenc;
@@ -11533,10 +11542,9 @@ function readFields(params: URLSearchParams): {
     return Math.max(min, Math.min(max, Number(raw)));
   };
   const color = (name: keyof Fields | "backgroundColor", fallback: string) => {
-    const text = value(name, fallback);
-    if (!/^#[\da-f]{3}(?:[\da-f]{3})?$/i.test(text))
-      throw new ValidationError(`Invalid ${name}`);
-    return text;
+    const parsed = readColor(value(name, fallback));
+    if (!parsed) throw new ValidationError(`Invalid ${name}`);
+    return parsed.css;
   };
   const targetDate = bounded("targetDate", defaults.targetDate, 40);
   const timezone = bounded("timezone", defaults.timezone, 64);
@@ -11665,6 +11673,9 @@ function renderGif(fields: Fields, target: number, now: number): Uint8Array {
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext("2d");
   const gif = GIFEncoder();
+  // A background with alpha below 1 needs the alpha-aware palette, or its
+  // see-through pixels quantize to black.
+  const seeThrough = (readColor(fields.digitBackgroundColor)?.alpha ?? 1) < 1;
 
   for (let frame = 0; frame < count; frame++) {
     ctx.fillStyle = fields.digitBackgroundColor;
@@ -11711,12 +11722,29 @@ function renderGif(fields: Fields, target: number, now: number): Uint8Array {
       }
     }
     const pixels = ctx.getImageData(0, 0, width, height).data;
-    const palette = quantize(pixels, 32);
-    gif.writeFrame(applyPalette(pixels, palette), width, height, {
-      palette,
-      delay: FRAME_DELAY,
-      repeat: -1,
-    });
+    if (seeThrough) {
+      // GIF transparency is one bit: a pixel below half alpha is transparent.
+      const palette = quantize(pixels, 32, {
+        format: "rgba4444",
+        oneBitAlpha: true,
+      });
+      const transparentIndex = palette.findIndex((entry) => entry[3] === 0);
+      gif.writeFrame(applyPalette(pixels, palette, "rgba4444"), width, height, {
+        palette,
+        delay: FRAME_DELAY,
+        repeat: -1,
+        ...(transparentIndex >= 0
+          ? { transparent: true, transparentIndex }
+          : {}),
+      });
+    } else {
+      const palette = quantize(pixels, 32);
+      gif.writeFrame(applyPalette(pixels, palette), width, height, {
+        palette,
+        delay: FRAME_DELAY,
+        repeat: -1,
+      });
+    }
   }
   gif.finish();
   return gif.bytes();
@@ -11767,7 +11795,7 @@ createServer((request, response) => {
 });
 ```
 
-The query key for the background behind the digits is `digitBackgroundColor`, the field's 1.0 name. Before 1.0 the field and its query key were `backgroundColor`, and emails already sent keep the image URLs they were sent with, so `readFields` reads `backgroundColor` when `digitBackgroundColor` is absent. An endpoint of your own keeps accepting the old key for as long as those emails can be opened.
+The query key for the background behind the digits is `digitBackgroundColor`, the field's 1.0 name. Before 1.0 the field and its query key were `backgroundColor`, and emails already sent keep the image URLs they were sent with, so `readFields` reads `backgroundColor` when `digitBackgroundColor` is absent. An endpoint of your own keeps accepting the old key for as long as those emails can be opened. A host's `imageUrl` may also keep sending `backgroundColor` alongside or instead of the new key: the endpoint reads it anyway.
 
 `server.ts` imports the unit breakdown from `segments.ts`: each visible unit takes what is left after the larger visible units.
 
@@ -11824,6 +11852,41 @@ export function segments(
     });
   }
   return result;
+}
+```
+
+Colours are read by `colors.ts`, which accepts the spellings listed under [Endpoint limits](#endpoint-limits):
+
+```ts
+/**
+ * The colour spellings a Templatical editor stores, plus the shorter hex forms:
+ * `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb(r, g, b)`, `rgba(r, g, b, a)` and
+ * `transparent`, case-insensitive. Channels are 0–255 and alpha 0–1, as the
+ * SDK's `parseColor` reads them. The CSS text goes to the canvas unchanged.
+ */
+export type QueryColor = { css: string; alpha: number };
+
+const HEX = /^#(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i;
+const NUMBER = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
+
+export function readColor(text: string): QueryColor | null {
+  const value = text.trim().toLowerCase();
+  if (value === "transparent") return { css: value, alpha: 0 };
+  if (HEX.test(value))
+    return {
+      css: value,
+      alpha: value.length === 9 ? parseInt(value.slice(7), 16) / 255 : 1,
+    };
+  const match = /^(rgba?)\(([^()]*)\)$/.exec(value);
+  if (!match) return null;
+  const parts = match[2].split(",").map((part) => part.trim());
+  if (parts.length !== (match[1] === "rgba" ? 4 : 3)) return null;
+  if (!parts.every((part) => NUMBER.test(part))) return null;
+  const numbers = parts.map(Number);
+  if (numbers.slice(0, 3).some((channel) => channel > 255)) return null;
+  const alpha = numbers[3] ?? 1;
+  if (alpha > 1) return null;
+  return { css: value, alpha };
 }
 ```
 
@@ -11924,6 +11987,7 @@ A backend that renders the sent email (a `render.toMjml` provider, or `renderToM
 These apply with either approach:
 
 - Read only the block fields the image needs, and clamp them: a target-date range, font-size bounds, a maximum label length, and a measured canvas cap. The example rejects canvases above 1,200 × 160 pixels.
+- Accept every colour spelling a 1.0 editor stores: `#rrggbb`, `rgba(r, g, b, a)` for a partly transparent colour (channels 0–255, alpha rounded to three decimals) and `transparent`. Older templates also hold `#rgb`. An endpoint that accepts only hex answers 400 once an author makes a colour transparent. The SDK has no public colour normaliser; the example's `colors.ts` follows the grammar of the SDK's internal `parseColor` (on `@templatical/types/internal`, not covered by semver, so copy it rather than import it). GIF transparency is one bit, so the example draws a digit background with alpha below 1 with pixels under half alpha transparent.
 - Never fetch `expiredImageUrl` from the server. Redirect to it, or accept only your own asset host; fetching an address from the request turns the endpoint into an open proxy.
 - Cache images rendered from stored blocks per parameter set, for no longer than the accuracy you need: a countdown that shows seconds and is cached for a minute can open up to 59 seconds behind, and each shorter lifetime costs more renders. Image proxies send many recipients through few IP addresses, so per-IP rate limits can't tell abuse from a large send.
 - Keep image encoding fast and cache responses by URL for a short time. The image depends on request time.
@@ -15101,9 +15165,11 @@ Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result
 
 1. **Back up stored templates and saved blocks** before any 1.0 code writes one. The first save by a 1.0 editor or backend migrates the whole template to `schemaVersion` 1: [table cells](#rich-table-cells) become inline HTML, which a 0.x editor, renderer or CLI shows as escaped markup. With collaboration, a 1.0 editor that opens an older template sends that migration as a `setContent` batch on its own, without a user edit.
 2. **Upgrade the editors of anyone working on tables before the backend.** A 1.0 backend refuses an older editor's partial patch to a table block with `schema_version_unsupported`, and that edit is dropped.
+
+   **With collaboration, the backend's operations engine and storage run 1.0 before any 1.0 editor opens a template.** A 0.x engine applies the editor's migration `setContent` and drops its `schemaVersion`, so the template is stored with escaped cells but no version, and the next 1.0 load escapes the cells a second time. Deploy the collaboration backend and the editors together, at a time when no one edits a table in a 0.x editor.
 3. **Deploy the backend with the rolling-deploy window** described in [Collaboration and the operations wire](#collaboration-and-the-operations-wire): read a batch without `schemaVersion` as `0` and without `origin` as `"edit"`.
 4. **Deploy the AI routes and the editor together.** The [AI wire](#ai-wire) has no compatibility window for the old header, route or `done` shape.
-5. **Migrate stored templates** with `templatical migrate <file> --write` or `migrateTemplate(content).content` if your backend validates stored JSON against the schema, which now requires `schemaVersion`.
+5. **Migrate stored templates only if something reads them without the SDK,** such as a backend that validates stored JSON against the 1.0 schema, which requires `schemaVersion`. Otherwise leave them as stored: the SDK migrates them in memory, and a rollback stays possible. A validating backend either migrates on read, passing the row through `migrateTemplate(json).content` before it validates, or enables the validator only after a stored-data migration has finished from a backup. A backend not written in JavaScript exports each template to a file, runs `npx -y @templatical/template-tools@1 migrate <file>` (the CLI takes files, not a database), validates the result and writes it back; [saved blocks](/backend/saved-blocks#migrate-stored-entries) are wrapped as `{ "schemaVersion": 0, "blocks": [ … ] }` first.
 6. **Close the window** once every editor runs 1.0: refuse batches that miss `schemaVersion` or `origin`.
 
 Every place that reads stored templates (the editor, your backend, the CLI, server-side rendering) moves to 1.0 in the same rollout: a 0.x reader can't read what 1.0 writes.
@@ -15294,7 +15360,7 @@ These are removed with no public replacement: `AnchorInfo`, `CANIEMAIL_DATA_DATE
 | `validateTemplate(content, definitions)` | `validateTemplate(content, { definitions })` |
 | `ValidationResult.errors: string[]` | `ValidationResult.issues: ValidationIssue[]`; `valid` is false when any issue has severity `error` |
 
-Exit codes: `0` success, `1` invalid structure or an `error`-severity lint issue, `2` misuse or a broken tool, `3` a missing optional dependency. `valid: true` doesn't mean exit `0`. See [Template Tools](/api/template-tools#exit-codes).
+Exit codes: `0` success, `1` invalid structure or an `error`-severity lint issue, `2` misuse or a broken tool, `3` a missing optional dependency. `validate --json` reports `data.valid: true` exactly when it exits `0`; a command-level failure carries `error` and no `data.valid`. The library's `validateTemplate` checks structure only, so its `valid: true` says nothing about lint. See [Template Tools](/api/template-tools#exit-codes).
 
 ## AI wire
 
@@ -15361,6 +15427,8 @@ A template stored before 1.0 has no `schemaVersion` and reads as version 0. Ever
 
 A table cell's `content` is inline HTML instead of plain text, and `renderToMjml` no longer escapes it. Content you write by hand escapes `&`, `<` and `>` in cell text (`a &amp; b`). Schema step 1 escapes every cell of a template or saved block stored without `schemaVersion`, so it renders the same text as before. A 0.x stack reading a migrated template shows that escaping as text, which is why the [upgrade order](#upgrade-order) starts with a backup.
 
+Translation follows: `TRANSLATABLE_HTML_FIELDS` lists `table: ["rows.*.cells.*.content"]`, so `localeStrings`, Translate and `templatical strings` send a cell as `format: "html"`, like a paragraph. A `TranslationProvider` translates cells with HTML handling, and code that matched a path with `TRANSLATABLE_HTML_FIELDS[type].includes(path)` matches segment by segment instead, because `*` stands for a row or cell id.
+
 ### Renamed block fields
 
 | 0.x | 1.0 |
@@ -15378,7 +15446,7 @@ Migration runs inside SDK entry points only. Code that reads stored template JSO
 | Key | Stored before 1.0 | Saved by 1.0 |
 |---|---|---|
 | `schemaVersion` | absent (reads as 0) | `1` |
-| A table cell's `content` | plain text | inline HTML: `&`, `<` and `>` in the text are escaped |
+| A table cell's `content` | plain text | inline HTML: `&`, `<` and `>` in the text are escaped. A merge-tag value reaches the rendered HTML unescaped, as in a paragraph (0.x escaped it), which a send-time Liquid pass needs |
 | A section's `hero.verticalAlign` | `"middle"` | `"center"` |
 | A countdown's background behind the digits | `backgroundColor` | `digitBackgroundColor` |
 | A wrapper's `borderRadius` | a number | a number or `{ topLeft, topRight, bottomRight, bottomLeft }` |
@@ -15402,7 +15470,7 @@ No migration step rewrites stored colours: the editor writes the canonical form 
   ```bash
   npx -y @templatical/template-tools@1 validate emails/welcome.json
   ```
-- **Write it at the current version** when your backend validates stored JSON against the schema:
+- **Write it at the current version** only when something reads stored JSON without the SDK, after a backup and once no 0.x stack reads it:
   ```bash
   npx -y @templatical/template-tools@1 migrate emails/welcome.json --write
   ```

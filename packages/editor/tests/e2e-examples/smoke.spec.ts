@@ -20,6 +20,7 @@ import {
   createTableBlock,
   createTitleBlock,
 } from "@templatical/types";
+import { readColor } from "../../../../examples/countdown-image/src/colors.ts";
 import { segments } from "../../../../examples/countdown-image/src/segments.ts";
 
 const KIND = process.env.EXAMPLE_KIND;
@@ -766,6 +767,67 @@ test.describe("image endpoint example", () => {
     expect(
       await status("digitBackgroundColor=bad&backgroundColor=%23123456"),
     ).toBe(400);
+  });
+
+  test("accepts every colour spelling a 1.0 editor stores", async ({
+    request,
+  }) => {
+    const status = async (name: string, color: string) =>
+      (
+        await request.get(
+          `/countdown.gif?${new URLSearchParams({
+            targetDate: "2000-01-01T00:00",
+            timezone: "UTC",
+            [name]: color,
+          })}`,
+        )
+      ).status();
+    for (const color of [
+      "#123",
+      "#123456",
+      "#12345680",
+      "rgb(18, 52, 86)",
+      "rgba(18, 52, 86, 0.5)",
+      "transparent",
+      "RGBA(0, 0, 0, 0)",
+    ])
+      for (const name of [
+        "digitBackgroundColor",
+        "backgroundColor",
+        "digitColor",
+      ])
+        expect.soft(await status(name, color), `${name}=${color}`).toBe(200);
+    for (const color of [
+      "red",
+      "rgba(256, 0, 0, 1)",
+      "rgba(0, 0, 0, 1.5)",
+      "rgb(0, 0, 0, 1)",
+      "rgba(0, 0, 0)",
+      "#12345",
+    ])
+      expect.soft(await status("digitBackgroundColor", color), color).toBe(400);
+    expect(readColor("rgba(18, 52, 86, 0.5)")).toEqual({
+      css: "rgba(18, 52, 86, 0.5)",
+      alpha: 0.5,
+    });
+    expect(readColor("transparent")).toEqual({ css: "transparent", alpha: 0 });
+  });
+
+  test("draws a transparent digit background as GIF transparency", async ({
+    request,
+  }) => {
+    const response = await request.get(
+      "/countdown.gif?targetDate=2000-01-01T00%3A00&timezone=UTC&digitBackgroundColor=transparent",
+    );
+    expect(response.status()).toBe(200);
+    const bytes = new Uint8Array(await response.body());
+    // Graphic Control Extension: 21 F9 04, then the packed byte whose bit 0
+    // is the transparent-colour flag.
+    const gce = bytes.findIndex(
+      (byte, i) => byte === 0x21 && bytes[i + 1] === 0xf9 && bytes[i + 2] === 4,
+    );
+    expect(gce).toBeGreaterThan(0);
+    expect(bytes[gce + 3] & 1).toBe(1);
   });
 
   test("renders one expired frame", async ({ request }) => {

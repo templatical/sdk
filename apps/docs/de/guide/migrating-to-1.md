@@ -29,9 +29,11 @@ Bitten Sie dann Ihren Coding-Agenten: „Aktualisiere Templatical auf 1.0“. Er
 
 1. **Sichern Sie gespeicherte Templates und Saved Blocks,** bevor 1.0-Code eines davon schreibt. Das erste Speichern durch einen 1.0-Editor oder ein 1.0-Backend migriert das ganze Template auf `schemaVersion` 1: [Tabellenzellen](#rich-table-cells) werden zu Inline-HTML, das ein 0.x-Editor, -Renderer oder -CLI als maskiertes Markup anzeigt. Mit Collaboration sendet ein 1.0-Editor, der ein älteres Template öffnet, diese Migration von sich aus als `setContent`-Batch, ohne Bearbeitung durch eine Person.
 2. **Aktualisieren Sie die Editoren aller, die an Tabellen arbeiten, vor dem Backend.** Ein 1.0-Backend lehnt den Teil-Patch eines älteren Editors an einem Tabellenblock mit `schema_version_unsupported` ab, und diese Änderung geht verloren.
+
+   **Mit Collaboration laufen Operations-Engine und Speicher des Backends auf 1.0, bevor ein 1.0-Editor ein Template öffnet.** Eine 0.x-Engine wendet das Migrations-`setContent` des Editors an und verwirft dessen `schemaVersion`. Das Template wird dann mit maskierten Zellen, aber ohne Version gespeichert, und das nächste Laden durch 1.0 maskiert die Zellen ein zweites Mal. Deployen Sie das Collaboration-Backend und die Editoren gemeinsam, zu einem Zeitpunkt, an dem niemand eine Tabelle in einem 0.x-Editor bearbeitet.
 3. **Deployen Sie das Backend mit dem Übergangsfenster** aus [Collaboration und das Operations-Protokoll](#collaboration-and-the-operations-wire): Lesen Sie einen Batch ohne `schemaVersion` als `0` und ohne `origin` als `"edit"`.
 4. **Deployen Sie die KI-Routen und den Editor gemeinsam.** Das [KI-Protokoll](#ai-wire) hat kein Übergangsfenster für den alten Header, die alte Route oder die alte `done`-Form.
-5. **Migrieren Sie gespeicherte Templates** mit `templatical migrate <file> --write` oder `migrateTemplate(content).content`, wenn Ihr Backend gespeichertes JSON gegen das Schema validiert, das jetzt `schemaVersion` verlangt.
+5. **Migrieren Sie gespeicherte Templates nur, wenn etwas sie ohne das SDK liest,** etwa ein Backend, das gespeichertes JSON gegen das 1.0-Schema validiert, das `schemaVersion` verlangt. Sonst lassen Sie sie, wie sie gespeichert sind: Das SDK migriert sie im Speicher, und ein Rollback bleibt möglich. Ein validierendes Backend migriert entweder beim Lesen, indem es die Zeile vor dem Validieren durch `migrateTemplate(json).content` führt, oder schaltet den Validator erst ein, wenn eine Migration der gespeicherten Daten nach einer Sicherung abgeschlossen ist. Ein Backend, das nicht in JavaScript geschrieben ist, exportiert jedes Template in eine Datei, führt `npx -y @templatical/template-tools@1 migrate <file>` aus (die CLI nimmt Dateien, keine Datenbank), validiert das Ergebnis und schreibt es zurück; [Saved Blocks](/de/backend/saved-blocks#migrate-stored-entries) werden dafür zuerst als `{ "schemaVersion": 0, "blocks": [ … ] }` verpackt.
 6. **Schließen Sie das Fenster,** sobald jeder Editor 1.0 nutzt: Lehnen Sie Batches ohne `schemaVersion` oder `origin` ab.
 
 Jede Stelle, die gespeicherte Templates liest (der Editor, Ihr Backend, die CLI, serverseitiges Rendering), wechselt im selben Rollout auf 1.0: Ein 0.x-Leser kann nicht lesen, was 1.0 schreibt.
@@ -222,7 +224,7 @@ Diese entfallen ohne öffentlichen Ersatz: `AnchorInfo`, `CANIEMAIL_DATA_DATE`, 
 | `validateTemplate(content, definitions)` | `validateTemplate(content, { definitions })` |
 | `ValidationResult.errors: string[]` | `ValidationResult.issues: ValidationIssue[]`; `valid` ist false, sobald ein Problem den Schweregrad `error` hat |
 
-Exit-Codes: `0` Erfolg, `1` ungültige Struktur oder ein Lint-Problem mit Schweregrad `error`, `2` falsche Bedienung oder ein defektes Werkzeug, `3` eine fehlende optionale Abhängigkeit. `valid: true` bedeutet nicht Exit `0`. Siehe [Template Tools](/de/api/template-tools#exit-codes).
+Exit-Codes: `0` Erfolg, `1` ungültige Struktur oder ein Lint-Problem mit Schweregrad `error`, `2` falsche Bedienung oder ein defektes Werkzeug, `3` eine fehlende optionale Abhängigkeit. `validate --json` meldet `data.valid: true` genau dann, wenn es mit `0` endet; ein Fehler auf Befehlsebene trägt `error` und kein `data.valid`. `validateTemplate` aus der Bibliothek prüft nur die Struktur, sein `valid: true` sagt also nichts über Lint aus. Siehe [Template Tools](/de/api/template-tools#exit-codes).
 
 ## KI-Protokoll {#ai-wire}
 
@@ -289,6 +291,8 @@ Ein vor 1.0 gespeichertes Template hat kein `schemaVersion` und wird als Version
 
 Der `content` einer Tabellenzelle ist Inline-HTML statt reinem Text, und `renderToMjml` maskiert ihn nicht mehr. Inhalt, den Sie von Hand schreiben, maskiert `&`, `<` und `>` im Zelltext (`a &amp; b`). Schema-Schritt 1 maskiert jede Zelle eines Templates oder Saved Blocks, das ohne `schemaVersion` gespeichert wurde, sodass es denselben Text wie zuvor rendert. Ein 0.x-Stack, der ein migriertes Template liest, zeigt diese Maskierung als Text an; deshalb beginnt die [Reihenfolge des Updates](#upgrade-order) mit einer Sicherung.
 
+Die Übersetzung folgt dem: `TRANSLATABLE_HTML_FIELDS` führt `table: ["rows.*.cells.*.content"]`, sodass `localeStrings`, Übersetzen und `templatical strings` eine Zelle wie einen Absatz als `format: "html"` senden. Ein `TranslationProvider` übersetzt Zellen mit HTML-Verarbeitung, und Code, der einen Pfad mit `TRANSLATABLE_HTML_FIELDS[type].includes(path)` verglichen hat, vergleicht stattdessen Segment für Segment, weil `*` für eine Zeilen- oder Zell-ID steht.
+
 ### Umbenannte Blockfelder {#renamed-block-fields}
 
 | 0.x | 1.0 |
@@ -306,7 +310,7 @@ Die Migration läuft nur in SDK-Einstiegspunkten. Code, der gespeichertes Templa
 | Schlüssel | Vor 1.0 gespeichert | Von 1.0 gespeichert |
 |---|---|---|
 | `schemaVersion` | fehlt (gilt als 0) | `1` |
-| `content` einer Tabellenzelle | reiner Text | Inline-HTML: `&`, `<` und `>` im Text sind maskiert |
+| `content` einer Tabellenzelle | reiner Text | Inline-HTML: `&`, `<` und `>` im Text sind maskiert. Ein Merge-Tag-Wert erreicht das gerenderte HTML unmaskiert, wie in einem Absatz (0.x hat ihn maskiert), was ein Liquid-Durchlauf beim Versand braucht |
 | `hero.verticalAlign` einer Sektion | `"middle"` | `"center"` |
 | Hintergrund hinter den Ziffern eines Countdowns | `backgroundColor` | `digitBackgroundColor` |
 | `borderRadius` eines Wrappers | eine Zahl | eine Zahl oder `{ topLeft, topRight, bottomRight, bottomLeft }` |
@@ -330,7 +334,7 @@ Kein Migrationsschritt schreibt gespeicherte Farben um: Der Editor schreibt die 
   ```bash
   npx -y @templatical/template-tools@1 validate emails/welcome.json
   ```
-- **Schreiben Sie es in der aktuellen Version,** wenn Ihr Backend gespeichertes JSON gegen das Schema validiert:
+- **Schreiben Sie es in der aktuellen Version,** nur wenn etwas gespeichertes JSON ohne das SDK liest, nach einer Sicherung und erst wenn kein 0.x-Stack es mehr liest:
   ```bash
   npx -y @templatical/template-tools@1 migrate emails/welcome.json --write
   ```

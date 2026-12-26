@@ -7,6 +7,7 @@ import {
 } from "@templatical/types";
 import type { CountdownBlock } from "@templatical/types";
 import gifenc from "gifenc";
+import { readColor } from "./colors.ts";
 import { segments } from "./segments.ts";
 
 const { GIFEncoder, quantize, applyPalette } = gifenc;
@@ -86,10 +87,9 @@ function readFields(params: URLSearchParams): {
     return Math.max(min, Math.min(max, Number(raw)));
   };
   const color = (name: keyof Fields | "backgroundColor", fallback: string) => {
-    const text = value(name, fallback);
-    if (!/^#[\da-f]{3}(?:[\da-f]{3})?$/i.test(text))
-      throw new ValidationError(`Invalid ${name}`);
-    return text;
+    const parsed = readColor(value(name, fallback));
+    if (!parsed) throw new ValidationError(`Invalid ${name}`);
+    return parsed.css;
   };
   const targetDate = bounded("targetDate", defaults.targetDate, 40);
   const timezone = bounded("timezone", defaults.timezone, 64);
@@ -218,6 +218,9 @@ function renderGif(fields: Fields, target: number, now: number): Uint8Array {
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext("2d");
   const gif = GIFEncoder();
+  // A background with alpha below 1 needs the alpha-aware palette, or its
+  // see-through pixels quantize to black.
+  const seeThrough = (readColor(fields.digitBackgroundColor)?.alpha ?? 1) < 1;
 
   for (let frame = 0; frame < count; frame++) {
     ctx.fillStyle = fields.digitBackgroundColor;
@@ -264,12 +267,29 @@ function renderGif(fields: Fields, target: number, now: number): Uint8Array {
       }
     }
     const pixels = ctx.getImageData(0, 0, width, height).data;
-    const palette = quantize(pixels, 32);
-    gif.writeFrame(applyPalette(pixels, palette), width, height, {
-      palette,
-      delay: FRAME_DELAY,
-      repeat: -1,
-    });
+    if (seeThrough) {
+      // GIF transparency is one bit: a pixel below half alpha is transparent.
+      const palette = quantize(pixels, 32, {
+        format: "rgba4444",
+        oneBitAlpha: true,
+      });
+      const transparentIndex = palette.findIndex((entry) => entry[3] === 0);
+      gif.writeFrame(applyPalette(pixels, palette, "rgba4444"), width, height, {
+        palette,
+        delay: FRAME_DELAY,
+        repeat: -1,
+        ...(transparentIndex >= 0
+          ? { transparent: true, transparentIndex }
+          : {}),
+      });
+    } else {
+      const palette = quantize(pixels, 32);
+      gif.writeFrame(applyPalette(pixels, palette), width, height, {
+        palette,
+        delay: FRAME_DELAY,
+        repeat: -1,
+      });
+    }
   }
   gif.finish();
   return gif.bytes();

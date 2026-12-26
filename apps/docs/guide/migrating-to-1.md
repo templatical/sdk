@@ -29,9 +29,11 @@ Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result
 
 1. **Back up stored templates and saved blocks** before any 1.0 code writes one. The first save by a 1.0 editor or backend migrates the whole template to `schemaVersion` 1: [table cells](#rich-table-cells) become inline HTML, which a 0.x editor, renderer or CLI shows as escaped markup. With collaboration, a 1.0 editor that opens an older template sends that migration as a `setContent` batch on its own, without a user edit.
 2. **Upgrade the editors of anyone working on tables before the backend.** A 1.0 backend refuses an older editor's partial patch to a table block with `schema_version_unsupported`, and that edit is dropped.
+
+   **With collaboration, the backend's operations engine and storage run 1.0 before any 1.0 editor opens a template.** A 0.x engine applies the editor's migration `setContent` and drops its `schemaVersion`, so the template is stored with escaped cells but no version, and the next 1.0 load escapes the cells a second time. Deploy the collaboration backend and the editors together, at a time when no one edits a table in a 0.x editor.
 3. **Deploy the backend with the rolling-deploy window** described in [Collaboration and the operations wire](#collaboration-and-the-operations-wire): read a batch without `schemaVersion` as `0` and without `origin` as `"edit"`.
 4. **Deploy the AI routes and the editor together.** The [AI wire](#ai-wire) has no compatibility window for the old header, route or `done` shape.
-5. **Migrate stored templates** with `templatical migrate <file> --write` or `migrateTemplate(content).content` if your backend validates stored JSON against the schema, which now requires `schemaVersion`.
+5. **Migrate stored templates only if something reads them without the SDK,** such as a backend that validates stored JSON against the 1.0 schema, which requires `schemaVersion`. Otherwise leave them as stored: the SDK migrates them in memory, and a rollback stays possible. A validating backend either migrates on read, passing the row through `migrateTemplate(json).content` before it validates, or enables the validator only after a stored-data migration has finished from a backup. A backend not written in JavaScript exports each template to a file, runs `npx -y @templatical/template-tools@1 migrate <file>` (the CLI takes files, not a database), validates the result and writes it back; [saved blocks](/backend/saved-blocks#migrate-stored-entries) are wrapped as `{ "schemaVersion": 0, "blocks": [ … ] }` first.
 6. **Close the window** once every editor runs 1.0: refuse batches that miss `schemaVersion` or `origin`.
 
 Every place that reads stored templates (the editor, your backend, the CLI, server-side rendering) moves to 1.0 in the same rollout: a 0.x reader can't read what 1.0 writes.
@@ -222,7 +224,7 @@ These are removed with no public replacement: `AnchorInfo`, `CANIEMAIL_DATA_DATE
 | `validateTemplate(content, definitions)` | `validateTemplate(content, { definitions })` |
 | `ValidationResult.errors: string[]` | `ValidationResult.issues: ValidationIssue[]`; `valid` is false when any issue has severity `error` |
 
-Exit codes: `0` success, `1` invalid structure or an `error`-severity lint issue, `2` misuse or a broken tool, `3` a missing optional dependency. `valid: true` doesn't mean exit `0`. See [Template Tools](/api/template-tools#exit-codes).
+Exit codes: `0` success, `1` invalid structure or an `error`-severity lint issue, `2` misuse or a broken tool, `3` a missing optional dependency. `validate --json` reports `data.valid: true` exactly when it exits `0`; a command-level failure carries `error` and no `data.valid`. The library's `validateTemplate` checks structure only, so its `valid: true` says nothing about lint. See [Template Tools](/api/template-tools#exit-codes).
 
 ## AI wire
 
@@ -289,6 +291,8 @@ A template stored before 1.0 has no `schemaVersion` and reads as version 0. Ever
 
 A table cell's `content` is inline HTML instead of plain text, and `renderToMjml` no longer escapes it. Content you write by hand escapes `&`, `<` and `>` in cell text (`a &amp; b`). Schema step 1 escapes every cell of a template or saved block stored without `schemaVersion`, so it renders the same text as before. A 0.x stack reading a migrated template shows that escaping as text, which is why the [upgrade order](#upgrade-order) starts with a backup.
 
+Translation follows: `TRANSLATABLE_HTML_FIELDS` lists `table: ["rows.*.cells.*.content"]`, so `localeStrings`, Translate and `templatical strings` send a cell as `format: "html"`, like a paragraph. A `TranslationProvider` translates cells with HTML handling, and code that matched a path with `TRANSLATABLE_HTML_FIELDS[type].includes(path)` matches segment by segment instead, because `*` stands for a row or cell id.
+
 ### Renamed block fields
 
 | 0.x | 1.0 |
@@ -306,7 +310,7 @@ Migration runs inside SDK entry points only. Code that reads stored template JSO
 | Key | Stored before 1.0 | Saved by 1.0 |
 |---|---|---|
 | `schemaVersion` | absent (reads as 0) | `1` |
-| A table cell's `content` | plain text | inline HTML: `&`, `<` and `>` in the text are escaped |
+| A table cell's `content` | plain text | inline HTML: `&`, `<` and `>` in the text are escaped. A merge-tag value reaches the rendered HTML unescaped, as in a paragraph (0.x escaped it), which a send-time Liquid pass needs |
 | A section's `hero.verticalAlign` | `"middle"` | `"center"` |
 | A countdown's background behind the digits | `backgroundColor` | `digitBackgroundColor` |
 | A wrapper's `borderRadius` | a number | a number or `{ topLeft, topRight, bottomRight, bottomLeft }` |
@@ -330,7 +334,7 @@ No migration step rewrites stored colours: the editor writes the canonical form 
   ```bash
   npx -y @templatical/template-tools@1 validate emails/welcome.json
   ```
-- **Write it at the current version** when your backend validates stored JSON against the schema:
+- **Write it at the current version** only when something reads stored JSON without the SDK, after a backup and once no 0.x stack reads it:
   ```bash
   npx -y @templatical/template-tools@1 migrate emails/welcome.json --write
   ```
