@@ -192,17 +192,17 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 | 0.x | 1.0 |
 |---|---|
 | `RenderOptions.defaultFallbackFont` | `RenderOptions.defaultFallback`, the name `init({ fonts })` and `RenderPayload.fonts` use. Pass `payload.fonts.defaultFallback` straight through. |
-| `new RenderContext(containerWidth, customFonts, defaultFallbackFont, allowHtmlBlocks, …)` | `new RenderContext({ containerWidth, customFonts, defaultFallback, allowHtmlBlocks, … })`, typed `RenderContextOptions`; only `containerWidth` is required. The `defaultFallbackFont` field is `defaultFallback`. |
+| `new RenderContext(…)` from `@templatical/renderer`, and its `defaultFallbackFont` field | `RenderContext` is exported as a type only, so it can't be constructed from the public entry: a `blockRenderers` callback receives its context. The context's `defaultFallbackFont` field is `defaultFallback`. `RenderContextOptions` is exported only because the class type names it. |
 | `getWidthPercentages(layout)` | `sectionColumnPercents(section)` from `@templatical/types`, which also reads `columnWidths`, or `COLUMN_LAYOUT_PERCENTS[layout]` for a preset |
-| `getWidthPixels(layout, width)` | Removed with no public replacement |
+| `getWidthPixels(layout, width)` | No replacement: compute a column's width as `sectionColumnPercents(section)[i] / 100` × the section's content width |
 | `resolveParagraphGap` re-exported by the renderer | Removed from the renderer; it stays in `@templatical/types/internal`, not covered by semver |
 
 ## Other exports
 
 | 0.x | 1.0 |
 |---|---|
-| `FontOption` from `@templatical/editor` | Removed; no public signature used it |
-| `processAlive`, `openBrowser`, `deepEqual`, `PID_FILE`, `pidfilePath`, `PidfileInfo`, `readPidfile`, `verifyLiveServer`, `IDENTITY_TIMEOUT_MS`, `LiveServerCheck` from `@templatical/template-tools/live` | Removed: they serve the `live` CLI command. `startBridge`, `startBridgePreferring` and `WORKING_DIR` stay. |
+| `FontOption` from `@templatical/editor` | Removed; no public signature used it. Remove the import, and define an application-owned type if you need one. |
+| `processAlive`, `openBrowser`, `deepEqual`, `PID_FILE`, `pidfilePath`, `PidfileInfo`, `readPidfile`, `verifyLiveServer`, `IDENTITY_TIMEOUT_MS`, `LiveServerCheck` from `@templatical/template-tools/live` | Removed with no replacement: they were internals of the `live` CLI command. Drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`. `startBridge`, `startBridgePreferring` and `WORKING_DIR` stay. |
 
 ## Quality lint options
 
@@ -322,6 +322,8 @@ A template stored before 1.0 has no `schemaVersion` and reads as version 0. Ever
 ### Rich table cells
 
 A table cell's `content` is inline HTML instead of plain text, and `renderToMjml` no longer escapes it. Content you write by hand escapes `&`, `<` and `>` in cell text (`a &amp; b`). Schema step 1 escapes every cell of a template or saved block stored without `schemaVersion`, so it renders the same text as before. A 0.x stack reading a migrated template shows that escaping as text, which is why the [upgrade order](#upgrade-order) starts with a backup.
+
+In a table cell, a merge-tag or logic-tag value that contains `<` or `>` reaches the rendered HTML escaped, as in 0.x, so a send-time engine sees `&lt;` and `&gt;`: `{% if a < b %}` goes out as `{% if a &lt; b %}`. A value without them goes out raw, such as <code v-pre>{{ email }}</code> or <code v-pre>{{ x|default('y') }}</code>. Titles and paragraphs write every value raw.
 
 ### Renamed block fields
 

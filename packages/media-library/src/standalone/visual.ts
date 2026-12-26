@@ -137,10 +137,19 @@ function unmount(): void {
 }
 
 /**
- * The `--tpl-user-*` properties this library wrote on each container, so a
- * later call clears only its own values and never a host's inline style.
+ * The `--tpl-user-*` values this library last wrote on each container, so a
+ * later call clears only a value that is still its own: a property the host
+ * has since overwritten inline stays.
  */
-const writtenThemeProperties = new WeakMap<HTMLElement, Set<string>>();
+const writtenThemeProperties = new WeakMap<HTMLElement, Map<string, string>>();
+
+/**
+ * A unitless zero is a valid length on its own but not inside `calc()` or
+ * `max()`, which need `0px` to subtract from or add to.
+ */
+function normalizeRadius(radius: string): string {
+  return /^[+-]?(?:0+\.?0*|\.0+)$/.test(radius) ? "0px" : radius;
+}
 
 // `--tpl-user-*`: `.tpl` redeclares `--tpl-primary` and the radii from these
 // hooks, so writing `--tpl-primary` on the container is wiped by that rule.
@@ -153,20 +162,27 @@ function applyThemeOverrides(
   if (primary) {
     next.set("--tpl-user-primary", primary);
   }
-  const radius = overrides.radius?.trim();
-  if (radius) {
+  const trimmedRadius = overrides.radius?.trim();
+  if (trimmedRadius) {
+    const radius = normalizeRadius(trimmedRadius);
     next.set("--tpl-user-radius", radius);
     next.set("--tpl-user-radius-sm", `max(0px, ${radius} - 3px)`);
     next.set("--tpl-user-radius-lg", `calc(${radius} + 4px)`);
   }
 
-  for (const name of writtenThemeProperties.get(container) ?? []) {
-    if (!next.has(name)) container.style.removeProperty(name);
+  const written = writtenThemeProperties.get(container) ?? new Map();
+  for (const [name, value] of written) {
+    if (
+      !next.has(name) &&
+      container.style.getPropertyValue(name).trim() === value
+    ) {
+      container.style.removeProperty(name);
+    }
   }
   for (const [name, value] of next) {
     container.style.setProperty(name, value);
   }
-  writtenThemeProperties.set(container, new Set(next.keys()));
+  writtenThemeProperties.set(container, next);
 }
 
 const TemplaticalMedia = {

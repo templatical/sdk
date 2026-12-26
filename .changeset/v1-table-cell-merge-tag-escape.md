@@ -1,6 +1,6 @@
 ---
 "@templatical/renderer": major
-"@templatical/types": major
+"@templatical/types": minor
 ---
 
 Breaking changes:

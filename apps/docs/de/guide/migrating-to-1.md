@@ -192,17 +192,17 @@ Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templati
 | 0.x | 1.0 |
 |---|---|
 | `RenderOptions.defaultFallbackFont` | `RenderOptions.defaultFallback`, der Name, den `init({ fonts })` und `RenderPayload.fonts` verwenden. Reichen Sie `payload.fonts.defaultFallback` direkt durch. |
-| `new RenderContext(containerWidth, customFonts, defaultFallbackFont, allowHtmlBlocks, …)` | `new RenderContext({ containerWidth, customFonts, defaultFallback, allowHtmlBlocks, … })`, typisiert als `RenderContextOptions`; nur `containerWidth` ist erforderlich. Das Feld `defaultFallbackFont` heißt `defaultFallback`. |
+| `new RenderContext(…)` aus `@templatical/renderer` und sein Feld `defaultFallbackFont` | `RenderContext` wird nur als Typ exportiert und lässt sich daher nicht über den öffentlichen Einstiegspunkt erzeugen: Ein `blockRenderers`-Callback erhält seinen Kontext. Das Feld `defaultFallbackFont` des Kontexts heißt `defaultFallback`. `RenderContextOptions` wird nur exportiert, weil der Klassentyp es nennt. |
 | `getWidthPercentages(layout)` | `sectionColumnPercents(section)` aus `@templatical/types`, das auch `columnWidths` liest, oder `COLUMN_LAYOUT_PERCENTS[layout]` für eine Voreinstellung |
-| `getWidthPixels(layout, width)` | Entfällt ohne öffentlichen Ersatz |
+| `getWidthPixels(layout, width)` | Kein Ersatz: Berechnen Sie die Breite einer Spalte als `sectionColumnPercents(section)[i] / 100` × die Inhaltsbreite der Section |
 | `resolveParagraphGap`, vom Renderer erneut exportiert | Aus dem Renderer entfernt; es bleibt in `@templatical/types/internal`, das nicht unter semver fällt |
 
 ## Weitere Exporte {#other-exports}
 
 | 0.x | 1.0 |
 |---|---|
-| `FontOption` aus `@templatical/editor` | Entfällt; keine öffentliche Signatur verwendete es |
-| `processAlive`, `openBrowser`, `deepEqual`, `PID_FILE`, `pidfilePath`, `PidfileInfo`, `readPidfile`, `verifyLiveServer`, `IDENTITY_TIMEOUT_MS`, `LiveServerCheck` aus `@templatical/template-tools/live` | Entfallen: Sie dienen dem CLI-Befehl `live`. `startBridge`, `startBridgePreferring` und `WORKING_DIR` bleiben. |
+| `FontOption` aus `@templatical/editor` | Entfällt; keine öffentliche Signatur verwendete es. Entfernen Sie den Import und definieren Sie bei Bedarf einen eigenen Typ in Ihrer Anwendung. |
+| `processAlive`, `openBrowser`, `deepEqual`, `PID_FILE`, `pidfilePath`, `PidfileInfo`, `readPidfile`, `verifyLiveServer`, `IDENTITY_TIMEOUT_MS`, `LiveServerCheck` aus `@templatical/template-tools/live` | Entfallen ohne Ersatz: Sie waren Interna des CLI-Befehls `live`. Steuern Sie die Bridge mit `templatical live`, `templatical live reload` und `templatical live stop`. `startBridge`, `startBridgePreferring` und `WORKING_DIR` bleiben. |
 
 ## Lint-Optionen von Quality {#quality-lint-options}
 
@@ -322,6 +322,8 @@ Ein vor 1.0 gespeichertes Template hat kein `schemaVersion` und wird als Version
 ### Rich-Text-Tabellenzellen {#rich-table-cells}
 
 Der `content` einer Tabellenzelle ist Inline-HTML statt reinem Text, und `renderToMjml` maskiert ihn nicht mehr. Inhalt, den Sie von Hand schreiben, maskiert `&`, `<` und `>` im Zelltext (`a &amp; b`). Schema-Schritt 1 maskiert jede Zelle eines Templates oder Saved Blocks, das ohne `schemaVersion` gespeichert wurde, sodass es denselben Text wie zuvor rendert. Ein 0.x-Stack, der ein migriertes Template liest, zeigt diese Maskierung als Text an; deshalb beginnt die [Reihenfolge des Updates](#upgrade-order) mit einer Sicherung.
+
+In einer Tabellenzelle erreicht ein Merge-Tag- oder Logik-Tag-Wert, der `<` oder `>` enthält, das gerenderte HTML maskiert, wie in 0.x, sodass eine Template-Engine beim Versand `&lt;` und `&gt;` sieht: `{% if a < b %}` geht als `{% if a &lt; b %}` hinaus. Ein Wert ohne diese Zeichen geht unverändert hinaus, etwa <code v-pre>{{ email }}</code> oder <code v-pre>{{ x|default('y') }}</code>. Titel und Absätze schreiben jeden Wert unverändert.
 
 ### Umbenannte Blockfelder {#renamed-block-fields}
 

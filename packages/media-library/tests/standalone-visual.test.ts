@@ -450,6 +450,45 @@ describe("standalone visual", () => {
     expect(container.style.getPropertyValue("--tpl-user-bg")).toBe("#fafafa");
   });
 
+  it("writes a unitless zero radius as 0px so the derived radii stay valid CSS", async () => {
+    await mockTranslations();
+    await mockApp();
+    const container = document.createElement("div");
+
+    await initFn({
+      container,
+      provider: fakeProvider(),
+      themeOverrides: { radius: "0" },
+    });
+
+    expect(container.style.getPropertyValue("--tpl-user-radius")).toBe("0px");
+    expect(container.style.getPropertyValue("--tpl-user-radius-sm")).toBe(
+      "max(0px, 0px - 3px)",
+    );
+    expect(container.style.getPropertyValue("--tpl-user-radius-lg")).toBe(
+      "calc(0px + 4px)",
+    );
+  });
+
+  it("keeps a value the host wrote over one of its own properties", async () => {
+    await mockTranslations();
+    await mockApp();
+    const container = document.createElement("div");
+
+    const instance = await initFn({
+      container,
+      provider: fakeProvider(),
+      themeOverrides: { primary: "#abc", radius: "6px" },
+    });
+    container.style.setProperty("--tpl-user-primary", "#123456");
+    instance.setThemeOverrides({});
+
+    expect(container.style.getPropertyValue("--tpl-user-primary")).toBe(
+      "#123456",
+    );
+    expect(container.style.getPropertyValue("--tpl-user-radius")).toBe("");
+  });
+
   it("leaves a host's inline theme property alone when no overrides are set", async () => {
     await mockTranslations();
     await mockApp();

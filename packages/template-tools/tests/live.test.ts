@@ -130,6 +130,11 @@ describe("readWorkingFile", () => {
 });
 
 describe("readPidfile", () => {
+  it("reads a pidfile that isn't valid JSON as null", () => {
+    const cwd = project();
+    writeFileSync(join(cwd, ".templatical", "live-server.pid"), "{ not json");
+    expect(readPidfile(cwd)).toBe(null);
+  });
   it.each([{ pid: -1, port: 4747 }, { pid: 0, port: 4747 }, { pid: 1.5, port: 4747 }, { pid: "12", port: 4747 }, { pid: 12, port: 0 }, { pid: 12, port: 70000 }])("rejects malformed pidfile values %j", (info) => {
     const cwd = project();
     writeFileSync(join(cwd, ".templatical", "live-server.pid"), JSON.stringify(info));

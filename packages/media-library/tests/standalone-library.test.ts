@@ -112,6 +112,22 @@ describe("standalone MediaLibrary source", () => {
 });
 
 describe("standalone MediaLibrary chrome", () => {
+  it("formats the upload hint in the uiLocale it is given", async () => {
+    const mimeTypes = {
+      images: ["image/png"],
+      documents: ["application/pdf"],
+      videos: ["video/mp4"],
+    };
+    const hint = async (extra: Record<string, unknown>) =>
+      (await mountLibrary(fakeProvider({ mimeTypes }), extra))
+        .find('[data-testid="media-upload-zone"]')
+        .text();
+
+    // Narrow conjunction lists: `、` in Japanese, `, ` in English.
+    expect(await hint({ uiLocale: "ja" })).toContain("Images、Documents、Videos");
+    expect(await hint({ uiLocale: "en" })).toContain("Images, Documents, Videos");
+  });
+
   it("emits ready even when the first browse rejects", async () => {
     const wrapper = await mountLibrary(
       fakeProvider({
