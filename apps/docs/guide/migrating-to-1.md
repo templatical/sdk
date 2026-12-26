@@ -299,6 +299,21 @@ A table cell's `content` is inline HTML instead of plain text, and `renderToMjml
 
 Schema step 1 rewrites the first two in every template and saved block stored without `schemaVersion`, language layers included, and every SDK entry point that loads content runs it, so stored templates keep rendering the same email. Only code that reads or writes these fields itself changes.
 
+### Code that reads templates without the SDK {#code-that-reads-templates-without-the-sdk}
+
+Migration runs inside SDK entry points only. Code that reads stored template JSON itself sees it as stored: a template saved before 1.0 in the 0.x shape, and one that 1.0 code saved in the 1.0 shape. That code includes a backend that renders, indexes or reports on templates, a countdown image endpoint that reads the block's fields, export and import scripts, and other services or repositories that share the store. Check it for these keys:
+
+| Key | Stored before 1.0 | Saved by 1.0 |
+|---|---|---|
+| `schemaVersion` | absent (reads as 0) | `1` |
+| A table cell's `content` | plain text | inline HTML: `&`, `<` and `>` in the text are escaped |
+| A section's `hero.verticalAlign` | `"middle"` | `"center"` |
+| A countdown's background behind the digits | `backgroundColor` | `digitBackgroundColor` |
+| A wrapper's `borderRadius` | a number | a number or `{ topLeft, topRight, bottomRight, bottomLeft }` |
+| Colour fields | as written | as written until the field is edited, then canonical: lowercase `#rrggbb`, `rgba(r, g, b, a)` or `transparent`; `""` means unset |
+
+Either read both shapes until every stored template is saved at the current version, or pass the JSON through `migrateTemplate(json).content` from `@templatical/types` before reading it. No migration rewrites colours, so normalise a colour before you compare it, whatever the template's `schemaVersion`. To rewrite stored files once, run `templatical migrate <file> --write`. The [Agent Skill](#upgrading-with-the-agent-skill) searches the codebase it runs in for these keys and asks which other services read your templates; it can't see code outside that codebase.
+
 ### Colour contract
 
 | 0.x | 1.0 |
