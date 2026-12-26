@@ -76,4 +76,4 @@ The error carries the `schemaVersion` it found. A saved block from a newer SDK i
 npx -y @templatical/template-tools validate emails/welcome.json
 ```
 
-A file stored at an older version is migrated in memory and then validated, and stderr names `templatical migrate`; `--json` adds `migratedFrom`, valid or not; a file without a `blocks` array isn't migrated and fails structurally with no `migratedFrom`. A newer or malformed `schemaVersion` exits `1` with a structural error.
+A file stored at an older version is migrated in memory and then validated, and stderr names `templatical migrate`; `--json` adds `migratedFrom`, valid or not. A file without a `blocks` array, or one a migration step can't read, is checked as written, with no `migratedFrom` and no stderr note. A newer or malformed `schemaVersion` exits `1` with a structural error.

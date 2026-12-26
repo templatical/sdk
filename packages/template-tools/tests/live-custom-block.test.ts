@@ -301,6 +301,17 @@ describe("bridge custom-block mode", () => {
     expect(t.blocks[1].hero.verticalAlign).toBe("center");
   });
 
+  it("answers 422 on /template when the --host file is missing", async () => {
+    const cwd = mkdtempSync(join(tmpdir(), "tt-nohost-"));
+    mkdirSync(join(cwd, ".templatical/custom-blocks"), { recursive: true });
+    writeFileSync(join(cwd, ".templatical/custom-blocks/quote.json"), JSON.stringify(def()));
+    const h = await startBridge({ cwd, customBlock: ".templatical/custom-blocks/quote.json", host: ".templatical/missing.json" });
+    open.push(h);
+    const res = await fetch(`${h.url}template`);
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toContain("--host");
+  });
+
   it("answers 422 for a 0.x --host table that migration can't read", async () => {
     const cwd = mkdtempSync(join(tmpdir(), "tt-v0badhost-"));
     mkdirSync(join(cwd, ".templatical/custom-blocks"), { recursive: true });

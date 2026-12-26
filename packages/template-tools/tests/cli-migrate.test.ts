@@ -261,6 +261,25 @@ describe("schemaVersion in validate and edit", () => {
     });
   });
 
+  it("strings import with only skipped entries leaves a 0.x file unwritten and exits 0", () => {
+    const { file, out } = exportV0Strings();
+    const before = readFileSync(file, "utf8");
+
+    expect(runStrings(parseArgs(["strings", "import", file, out]))).toBe(0);
+
+    expect(readFileSync(file, "utf8")).toBe(before);
+    expect(stdout.join("")).toBe(
+      [
+        `Applied 0 strings; ${file} is stored at schemaVersion 0 and was not written`,
+        "  Skipped countdown_1/labelDays: missing",
+        "  Skipped countdown_1/labelHours: missing",
+        "  Skipped countdown_1/labelMinutes: missing",
+        "  Skipped countdown_1/labelSeconds: missing",
+        "  Skipped countdown_1/expiredMessage: missing",
+      ].join("\n") + "\n",
+    );
+  });
+
   it("strings import says a 0.x file is now stored at the current version", () => {
     const { file, out, strings } = exportV0Strings();
     strings.strings[0].text = "Tage";
@@ -301,6 +320,7 @@ describe("schemaVersion in validate and edit", () => {
         (i: { path: string }) => i.path === "/blocks/0/rows/0/cells/0/id",
       ),
     ).toBe(true);
+    expect(stderr.join("")).not.toContain("schemaVersion");
   });
 
   it("reports a 0.x template's own issues with migratedFrom", async () => {
