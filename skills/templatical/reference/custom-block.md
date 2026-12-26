@@ -168,7 +168,10 @@ With a recipe, add `--fetch --values '{"productId":"123"}'` (the values that
 worked with `custom-block fetch`) to put a state filled from the real
 endpoint at the top. It calls their API on start and on every `live reload`;
 ask first if a call costs money or changes anything on their side. The
-`fetch` entry in each reload's output says whether it worked.
+`fetch` entry in each reload's output says whether it worked. The editor's
+data-source button in the preview calls the recipe too, with or without
+`--fetch`, and sends its `${env:…}` header values: say so before the user
+clicks it against a paid or writing endpoint.
 
 The loop for every change: edit the working file → `custom-block validate` →
 `live reload`. Notes the user leaves (Alt-click) arrive on `GET /content`, as
