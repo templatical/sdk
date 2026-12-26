@@ -352,7 +352,7 @@ await editor.load(template.id);
 await editor.save();
 ```
 
-- **`create(input?)`** speichert den aktuellen Inhalt als neue Vorlage und übernimmt das Ergebnis. Übergeben Sie `content`, um zuvor den Inhalt des Editors zu ersetzen.
+- **`create(input?)`** speichert den aktuellen Inhalt als neue Vorlage und übernimmt das Ergebnis. Übergeben Sie `content`, um stattdessen diesen Inhalt zu speichern; er ersetzt den Inhalt des Editors, sobald die Vorlage angelegt ist.
 - **`load(id)`** holt eine Vorlage und macht sie zum Inhalt des Editors; lokale Änderungen werden verworfen.
 - **`save()`** speichert Name und Inhalt der geladenen Vorlage als einen Patch.
 

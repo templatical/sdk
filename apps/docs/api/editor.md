@@ -352,7 +352,7 @@ await editor.load(template.id);
 await editor.save();
 ```
 
-- **`create(input?)`** persists the current content as a new template and adopts the result. Pass `content` to replace the editor's content first.
+- **`create(input?)`** persists the current content as a new template and adopts the result. Pass `content` to store that instead; it replaces the editor's content once the template is created.
 - **`load(id)`** fetches a template and makes it the editor's content, discarding local edits.
 - **`save()`** persists the loaded template's name and content as one patch.
 

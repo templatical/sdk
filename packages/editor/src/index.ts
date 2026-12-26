@@ -889,9 +889,10 @@ export interface TemplaticalEditor extends TemplaticalEditorBase {
    * Persist the current content as a new template through the configured
    * `templates` provider, and make the result the editor's template.
    *
-   * `input.content`, when given, replaces the editor's content first. Always
-   * present on the type; rejects with an explanatory error when no provider is
-   * configured or when the provider set `create: false` — the same convention as
+   * `input.content`, when given, is stored instead of the editor's content and
+   * replaces it once the provider has created the template. Always present on
+   * the type; rejects with an explanatory error when no provider is configured
+   * or when the provider set `create: false` — the same convention as
    * {@link toMjml}.
    */
   create(input?: {
@@ -1485,10 +1486,11 @@ function createEditorInstance({
       if (!editorRef.value) {
         return Promise.reject(new Error("[Templatical] Editor not ready"));
       }
-      // Supplied content becomes editor state before the provider is called,
-      // so it is consumer content arriving in and gets the same treatment as
-      // `setContent`. A contentless create is forwarded as-is — core then
-      // persists the state it already holds, which is normalized already.
+      // Supplied content goes to the provider and becomes editor state once the
+      // template exists, so it is consumer content arriving in and gets the
+      // same treatment as `setContent`. A contentless create is forwarded
+      // as-is — core then persists the state it already holds, which is
+      // normalized already.
       return editorRef.value.create(
         input?.content
           ? {

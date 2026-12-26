@@ -179,8 +179,8 @@ export interface UseEditorReturn {
   setName: (name: string) => void;
   /**
    * Persist the current content as a new template. `input.content`, when given,
-   * replaces the editor's content first — so `create({ content })` both loads
-   * and stores in one step.
+   * is stored instead and replaces the editor's content once the provider has
+   * created the template.
    */
   create: (input?: {
     name?: string;
@@ -878,23 +878,29 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
     let created: Template;
     const request = ++loadingRequest;
+    // Read once and cloned: the caller may change its object while the request
+    // runs, and the editor has to end up with what the provider was given.
+    const supplied =
+      input?.content !== undefined ? safeClone(input.content) : undefined;
+    const content = supplied ?? state.content;
     state.isLoading = true;
     try {
-      if (input?.content !== undefined) {
-        state.content = input.content;
-        contentReplaced.value++;
-      }
       // Omit `name` entirely when unset rather than sending `undefined` — a
       // provider serialising the input to JSON would otherwise receive a key it
       // never asked for.
       const revisionAtRequest = revision;
       created = await providerCreate(
-        input?.name !== undefined
-          ? { name: input.name, content: state.content }
-          : { content: state.content },
+        input?.name !== undefined ? { name: input.name, content } : { content },
       );
       state.template = created;
-      if (revision === revisionAtRequest) {
+      if (supplied !== undefined) {
+        // Only now, as in `load()`: until the provider answers, the previous
+        // template is still the open one, and a save, an autosave or a
+        // collaboration batch would write this content into it.
+        state.content = supplied;
+        contentReplaced.value++;
+        state.isDirty = false;
+      } else if (revision === revisionAtRequest) {
         state.isDirty = false;
       }
       loadVersion.value++;
