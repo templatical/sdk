@@ -165,7 +165,7 @@ export function backgroundImageHostClass(
 
 const HERO_JUSTIFY: Record<HeroVerticalAlign, string> = {
   top: "flex-start",
-  middle: "center",
+  center: "center",
   bottom: "flex-end",
 };
 
@@ -396,9 +396,8 @@ export function getWrapperStyle(
   if (block.styles.padding && !block.fullWidth) {
     style.padding = paddingCss(block.styles.padding);
   }
-  if (!block.fullWidth && block.borderRadius && block.borderRadius > 0) {
-    style.borderRadius = `${block.borderRadius}px`;
-  }
+  const radius = block.fullWidth ? null : toBorderRadiusCss(block.borderRadius);
+  if (radius !== null) style.borderRadius = radius;
   Object.assign(
     style,
     getBackgroundImageStyle(block.backgroundImage, options.backgroundImageUrl),

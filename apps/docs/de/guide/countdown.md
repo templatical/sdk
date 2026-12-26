@@ -150,7 +150,7 @@ let currentTemplateId = "tpl_123";
 const PREVIEW_FIELDS = [
   "targetDate", "timezone", "showDays", "showHours", "showMinutes", "showSeconds",
   "separator", "digitFontSize", "digitColor", "labelColor", "labelFontSize",
-  "backgroundColor", "fontFamily", "labelDays", "labelHours", "labelMinutes",
+  "digitBackgroundColor", "fontFamily", "labelDays", "labelHours", "labelMinutes",
   "labelSeconds", "expiredMessage", "expiredImageUrl", "hideOnExpiry",
 ] as const satisfies readonly (keyof CountdownBlock)[];
 

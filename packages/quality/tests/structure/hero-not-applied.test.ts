@@ -16,7 +16,7 @@ const MEASURED: BackgroundImage = {
   naturalWidth: 1200,
   naturalHeight: 800,
 };
-const MATCH: SectionHero = { height: "image", verticalAlign: "middle" };
+const MATCH: SectionHero = { height: "image", verticalAlign: "center" };
 
 function hits(blocks: Block[], options: LintOptions = {}) {
   const content = createDefaultTemplateContent();

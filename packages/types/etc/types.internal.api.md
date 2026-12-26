@@ -209,7 +209,7 @@ type CornerRadius = Record<BorderCorner, number>;
 
 // @public
 interface CountdownBlock extends BaseBlock {
-    backgroundColor: string;
+    digitBackgroundColor: string;
     digitColor: string;
     // (undocumented)
     digitFontSize: number;
@@ -374,7 +374,7 @@ interface HeroCandidate {
 type HeroNotAppliedReason = "columns" | "image" | "size";
 
 // @public
-type HeroVerticalAlign = "top" | "middle" | "bottom";
+type HeroVerticalAlign = "top" | "center" | "bottom";
 
 // @public (undocumented)
 interface HtmlBlock extends BaseBlock {
@@ -961,7 +961,7 @@ interface VideoBlock extends BaseBlock {
 // @public
 interface WrapperBlock extends BaseBlock {
     backgroundImage?: BackgroundImage;
-    borderRadius?: number;
+    borderRadius?: BorderRadiusValue;
     // (undocumented)
     children: Block[];
     fullWidth?: boolean;

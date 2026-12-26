@@ -36,7 +36,7 @@ async function mountWithDialog(withLayout: boolean) {
     createSectionBlock({
       columns: "1",
       // A hero with no image yet: an editable section shows its hint.
-      hero: { height: "image", verticalAlign: "middle" },
+      hero: { height: "image", verticalAlign: "center" },
       children: [
         [
           createParagraphBlock({ content: "<p>Body copy</p>" }),

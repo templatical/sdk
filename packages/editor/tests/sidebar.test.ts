@@ -407,7 +407,7 @@ describe('Sidebar', () => {
     expect(addBlock.mock.calls[0][0]).toMatchObject({
       type: 'section',
       columns: '1',
-      hero: { height: 'image', verticalAlign: 'middle' },
+      hero: { height: 'image', verticalAlign: 'center' },
     });
   });
 

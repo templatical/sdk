@@ -727,6 +727,22 @@ describe("renderToMjml layout option", () => {
     expect(JSON.stringify(content)).toBe(before);
   });
 
+  it("writes a layout wrapper's per-corner radius on mj-wrapper", async () => {
+    const content = withBlocks([createParagraphBlock({ content: "<p>x</p>" })]);
+    const layout = cardLayout();
+    const band = layout.blocks[1] as Extract<Block, { type: "wrapper" }>;
+    band.borderRadius = {
+      topLeft: 12,
+      topRight: 12,
+      bottomRight: 0,
+      bottomLeft: 0,
+    };
+
+    const mjml = await renderToMjml(content, { layout });
+
+    expect(mjml).toMatch(/<mj-wrapper[^>]*border-radius="12px 12px 0px 0px"/);
+  });
+
   it("rejects a card layout when content emits mj-wrapper via section.wrapper", async () => {
     const content = withBlocks([
       createSectionBlock({

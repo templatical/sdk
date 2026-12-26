@@ -405,7 +405,7 @@ describe("localization recompute", () => {
           naturalWidth: 1200,
           naturalHeight: 800,
         },
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
         children: [[createParagraphBlock({ content: `<p>${id}</p>` })]],
       });
     content.blocks.push(hero("hero-1"), hero("hero-2"), hero("hero-3"));

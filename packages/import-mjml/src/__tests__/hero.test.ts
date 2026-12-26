@@ -26,7 +26,7 @@ describe("mj-hero import", () => {
     const section = blocks[0] as SectionBlock;
     expect(section).toMatchObject({
       columns: "1",
-      hero: { height: "image", verticalAlign: "middle" },
+      hero: { height: "image", verticalAlign: "center" },
       backgroundImage: {
         url: URL,
         size: "cover",
@@ -67,7 +67,7 @@ describe("mj-hero import", () => {
       );
       expect(section.hero).toEqual({
         height: "image",
-        verticalAlign: "middle",
+        verticalAlign: "center",
       });
       expect(section.backgroundImage).toMatchObject({
         naturalWidth: 600,

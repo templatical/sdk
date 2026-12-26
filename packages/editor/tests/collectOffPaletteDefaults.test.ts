@@ -3,7 +3,7 @@ import { collectOffPaletteDefaults } from "../src/utils/collectOffPaletteDefault
 
 describe("collectOffPaletteDefaults", () => {
   it("lists the factory default colours that fall outside the palette", () => {
-    // `#ffffff` covers button.textColor / countdown.backgroundColor /
+    // `#ffffff` covers button.textColor / countdown.digitBackgroundColor /
     // template.backgroundColor; everything else is off this palette.
     const offenders = collectOffPaletteDefaults(["#ffffff", "#7c3aed"]);
     expect(offenders).toEqual([

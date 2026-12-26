@@ -1,0 +1,246 @@
+{
+  "name": "0 → 1 renames \"middle\" in a language's hero overrides, below a wrapper's children and in replaced children",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": "image",
+          "verticalAlign": "top"
+        },
+        "l10n": {
+          "de": {
+            "set": {
+              "hero": {
+                "height": "image",
+                "verticalAlign": "middle"
+              }
+            }
+          },
+          "fr": {
+            "set": {
+              "hero.verticalAlign": "middle"
+            }
+          },
+          "it": {
+            "set": {
+              "hero.verticalAlign": "bottom",
+              "hero.height": 300
+            }
+          },
+          "es": null
+        }
+      },
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "s2",
+            "type": "section",
+            "columns": "1",
+            "children": [
+              []
+            ],
+            "backgroundImage": {
+              "url": "https://cdn.test/hero.jpg",
+              "size": "cover",
+              "position": {
+                "x": "center",
+                "y": "center"
+              },
+              "repeat": "no-repeat",
+              "naturalWidth": 1200,
+              "naturalHeight": 800
+            },
+            "hero": {
+              "height": "image",
+              "verticalAlign": "top"
+            }
+          }
+        ],
+        "l10n": {
+          "de": {
+            "set": {
+              "children.s2.hero.verticalAlign": "middle",
+              "children.s2.hero": {
+                "height": 200,
+                "verticalAlign": "middle"
+              }
+            }
+          },
+          "fr": {
+            "set": {
+              "children": [
+                {
+                  "id": "s3",
+                  "type": "section",
+                  "columns": "1",
+                  "children": [
+                    []
+                  ],
+                  "backgroundImage": {
+                    "url": "https://cdn.test/hero.jpg",
+                    "size": "cover",
+                    "position": {
+                      "x": "center",
+                      "y": "center"
+                    },
+                    "repeat": "no-repeat",
+                    "naturalWidth": 1200,
+                    "naturalHeight": 800
+                  },
+                  "hero": {
+                    "height": "image",
+                    "verticalAlign": "middle"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": "image",
+          "verticalAlign": "top"
+        },
+        "l10n": {
+          "de": {
+            "set": {
+              "hero": {
+                "height": "image",
+                "verticalAlign": "center"
+              }
+            }
+          },
+          "fr": {
+            "set": {
+              "hero.verticalAlign": "center"
+            }
+          },
+          "it": {
+            "set": {
+              "hero.verticalAlign": "bottom",
+              "hero.height": 300
+            }
+          },
+          "es": null
+        }
+      },
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "s2",
+            "type": "section",
+            "columns": "1",
+            "children": [
+              []
+            ],
+            "backgroundImage": {
+              "url": "https://cdn.test/hero.jpg",
+              "size": "cover",
+              "position": {
+                "x": "center",
+                "y": "center"
+              },
+              "repeat": "no-repeat",
+              "naturalWidth": 1200,
+              "naturalHeight": 800
+            },
+            "hero": {
+              "height": "image",
+              "verticalAlign": "top"
+            }
+          }
+        ],
+        "l10n": {
+          "de": {
+            "set": {
+              "children.s2.hero.verticalAlign": "center",
+              "children.s2.hero": {
+                "height": 200,
+                "verticalAlign": "center"
+              }
+            }
+          },
+          "fr": {
+            "set": {
+              "children": [
+                {
+                  "id": "s3",
+                  "type": "section",
+                  "columns": "1",
+                  "children": [
+                    []
+                  ],
+                  "backgroundImage": {
+                    "url": "https://cdn.test/hero.jpg",
+                    "size": "cover",
+                    "position": {
+                      "x": "center",
+                      "y": "center"
+                    },
+                    "repeat": "no-repeat",
+                    "naturalWidth": 1200,
+                    "naturalHeight": 800
+                  },
+                  "hero": {
+                    "height": "image",
+                    "verticalAlign": "center"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  }
+}

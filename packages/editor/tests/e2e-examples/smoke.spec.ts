@@ -745,6 +745,29 @@ test.describe("image endpoint example", () => {
     expect(response.status()).toBe(400);
   });
 
+  test("reads the digit background from digitBackgroundColor, or the 0.x backgroundColor", async ({
+    request,
+  }) => {
+    const status = async (extra: string) =>
+      (
+        await request.get(
+          `/countdown.gif?targetDate=2000-01-01T00%3A00&timezone=UTC&${extra}`,
+        )
+      ).status();
+    // Sent emails keep GIF URLs with the 0.x name, so it is still validated
+    // and drawn when the new name is absent.
+    expect(await status("backgroundColor=%23123456")).toBe(200);
+    expect(await status("backgroundColor=bad")).toBe(400);
+    expect(await status("digitBackgroundColor=bad")).toBe(400);
+    // The new name wins: the old one is not read at all.
+    expect(
+      await status("digitBackgroundColor=%23123456&backgroundColor=bad"),
+    ).toBe(200);
+    expect(
+      await status("digitBackgroundColor=bad&backgroundColor=%23123456"),
+    ).toBe(400);
+  });
+
   test("renders one expired frame", async ({ request }) => {
     const response = await request.get(
       "/countdown.gif?targetDate=2000-01-01T00%3A00&timezone=UTC",

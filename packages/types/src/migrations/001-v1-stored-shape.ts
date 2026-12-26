@@ -1,7 +1,15 @@
 import type { MigrationDocument, MigrationStep } from "./step";
 
 /**
- * 0 → 1: table cells become inline HTML. Before 1.0 a cell held plain text,
+ * 0 → 1: the stored shape 1.0 reads. Three changes, each rendering the
+ * template exactly as before:
+ *
+ * - A section hero's `verticalAlign` `"middle"` becomes `"center"`.
+ * - A countdown's `backgroundColor` (the digits' background) becomes
+ *   `digitBackgroundColor`, so it no longer reads like `styles.backgroundColor`.
+ * - Table cells become inline HTML, described below.
+ *
+ * Before 1.0 a table cell held plain text,
  * which the renderer escaped; from 1.0 it holds the markup the cell shows.
  * This step escapes `&`, `<` and `>` in each stored cell so it renders the
  * same text as before.
@@ -22,7 +30,8 @@ import type { MigrationDocument, MigrationStep } from "./step";
 export const step001: MigrationStep = {
   from: 0,
   to: 1,
-  blockTypes: ["table"],
+  blockTypes: ["table", "section", "countdown"],
+  blockFields: { section: ["hero"], countdown: ["backgroundColor"] },
   settings: false,
   migrate(document: MigrationDocument): void {
     walkBlocks(document.blocks);
@@ -40,6 +49,8 @@ function walkBlocks(blocks: unknown): void {
   for (const block of blocks) {
     if (!isRecord(block)) continue;
     if (block.type === "table") migrateTable(block);
+    if (block.type === "section") migrateSection(block);
+    if (block.type === "countdown") migrateCountdown(block);
     if (block.type === "section" && Array.isArray(block.children)) {
       for (const column of block.children) walkBlocks(column);
     } else if (Array.isArray(block.children)) {
@@ -51,7 +62,7 @@ function walkBlocks(blocks: unknown): void {
 
 /**
  * A language layer can replace a block's children (`set.children`), and a
- * table among them is rendered in that language like any other.
+ * block among them is rendered in that language like any other.
  */
 function walkLocalizedChildren(block: Record<string, unknown>): void {
   if (!isRecord(block.l10n)) return;
@@ -59,12 +70,12 @@ function walkLocalizedChildren(block: Record<string, unknown>): void {
     if (!isRecord(layer) || !isRecord(layer.set)) continue;
     for (const [path, value] of Object.entries(layer.set)) {
       if (path !== "children" && !path.startsWith("children.")) continue;
-      // A path into a table below the children (`children.tb1.rows.r1…`)
+      // A path into a block below the children (`children.tb1.rows.r1…`)
       // overrides one of its fields. Overrides resolve in the base, so the
-      // path is walked through the base until it reaches the table.
-      const tablePath = pathBelowTable(block, layer.set, path);
-      if (tablePath !== null) {
-        migrateTableOverride(layer.set, path, tablePath, value);
+      // path is walked through the base until it reaches the block.
+      const below = pathBelowBlock(block, layer.set, path);
+      if (below !== null) {
+        migrateOverride(below.type, layer.set, path, below.path, value);
         continue;
       }
       if (!Array.isArray(value)) {
@@ -147,17 +158,99 @@ function migrateTableOverride(
 }
 
 /**
- * The rest of `path` below the first table it passes through in `block`, or
- * `null` when it reaches no table before its last segment. Array elements are
+ * Convert a language override of a field of a block of `type`: `fieldPath` is
+ * the override's path from the block, `key` its key in `set`.
+ */
+function migrateOverride(
+  type: unknown,
+  set: Record<string, unknown>,
+  key: string,
+  fieldPath: string,
+  value: unknown,
+): void {
+  if (type === "table") {
+    migrateTableOverride(set, key, fieldPath, value);
+  } else if (type === "section") {
+    if (fieldPath === "hero") migrateHero(value);
+    else if (fieldPath === "hero.verticalAlign" && value === "middle") {
+      set[key] = "center";
+    }
+  } else if (type === "countdown" && fieldPath === "backgroundColor") {
+    renameKey(
+      set,
+      key,
+      `${key.slice(0, -"backgroundColor".length)}digitBackgroundColor`,
+    );
+  }
+}
+
+function migrateSection(section: Record<string, unknown>): void {
+  migrateHero(section.hero);
+  for (const set of layerSets(section)) {
+    for (const [path, value] of Object.entries(set)) {
+      migrateOverride("section", set, path, path, value);
+    }
+  }
+}
+
+function migrateHero(hero: unknown): void {
+  if (isRecord(hero) && hero.verticalAlign === "middle") {
+    hero.verticalAlign = "center";
+  }
+}
+
+function migrateCountdown(countdown: Record<string, unknown>): void {
+  renameKey(countdown, "backgroundColor", "digitBackgroundColor");
+  for (const set of layerSets(countdown)) {
+    for (const [path, value] of Object.entries(set)) {
+      migrateOverride("countdown", set, path, path, value);
+    }
+  }
+}
+
+/** Each language layer's `set` on a block. */
+function layerSets(block: Record<string, unknown>): Record<string, unknown>[] {
+  if (!isRecord(block.l10n)) return [];
+  return Object.values(block.l10n).flatMap((layer) =>
+    isRecord(layer) && isRecord(layer.set) ? [layer.set] : [],
+  );
+}
+
+/**
+ * Rename `from` to `to` in place, keeping the key's position. A value already
+ * stored under `to` wins, and `from` is dropped.
+ */
+function renameKey(
+  target: Record<string, unknown>,
+  from: string,
+  to: string,
+): void {
+  if (!Object.hasOwn(target, from)) return;
+  const entries = Object.entries(target);
+  const keepTo = Object.hasOwn(target, to);
+  for (const [name] of entries) delete target[name];
+  for (const [name, value] of entries) {
+    if (name === from) {
+      if (!keepTo) target[to] = value;
+    } else {
+      target[name] = value;
+    }
+  }
+}
+
+/**
+ * The block below `block` whose field `path` overrides, with the rest of
+ * `path` from that block, or `null` when it reaches no block before its last
+ * segment. Array elements are
  * found by `id`, as language paths address them. A shallower override in the
  * same layer (`children` replaced) is what the path resolves through, as
  * localization applies it first.
  */
-function pathBelowTable(
+function pathBelowBlock(
   block: Record<string, unknown>,
   set: Record<string, unknown>,
   path: string,
-): string | null {
+): { type: unknown; path: string } | null {
   const segments = path.split(".");
   let current: unknown = block;
   for (let index = 0; index < segments.length - 1; index++) {
@@ -171,8 +264,13 @@ function pathBelowTable(
           ? current[segment]
           : undefined;
     if (current === undefined) return null;
-    if (isRecord(current) && current.type === "table") {
-      return segments.slice(index + 1).join(".");
+    // A block whose own children the path continues into is passed through.
+    if (
+      isRecord(current) &&
+      typeof current.type === "string" &&
+      segments[index + 1] !== "children"
+    ) {
+      return { type: current.type, path: segments.slice(index + 1).join(".") };
     }
   }
   return null;

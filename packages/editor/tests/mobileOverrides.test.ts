@@ -101,7 +101,7 @@ function heroAndPlain(base: TemplateContent): void {
         naturalWidth: 1200,
         naturalHeight: 600,
       },
-      hero: { height: "image", verticalAlign: "middle" },
+      hero: { height: "image", verticalAlign: "center" },
     } as Block,
     createSectionBlock({ id: "plain", columns: "1", children: [[]] }),
   ];

@@ -226,7 +226,7 @@ function buildFixtureTemplate(): TemplateContent {
           naturalWidth: 600,
           naturalHeight: 400,
         },
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
         styles: {
           padding: { top: 48, right: 24, bottom: 48, left: 24 },
           backgroundColor: "#0f172a",

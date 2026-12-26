@@ -714,7 +714,7 @@ export type CornerRadius = Record<BorderCorner, number>;
 
 // @public
 export interface CountdownBlock extends BaseBlock {
-    backgroundColor: string;
+    digitBackgroundColor: string;
     digitColor: string;
     // (undocumented)
     digitFontSize: number;
@@ -1057,7 +1057,7 @@ export interface HeaderOptions {
 export type HeadingLevel = 1 | 2 | 3 | 4;
 
 // @public
-export type HeroVerticalAlign = "top" | "middle" | "bottom";
+export type HeroVerticalAlign = "top" | "center" | "bottom";
 
 // @public (undocumented)
 export interface HtmlBlock extends BaseBlock {
@@ -2307,7 +2307,7 @@ export type ViewportSize = "desktop" | "mobile";
 // @public
 export interface WrapperBlock extends BaseBlock {
     backgroundImage?: BackgroundImage;
-    borderRadius?: number;
+    borderRadius?: BorderRadiusValue;
     // (undocumented)
     children: Block[];
     fullWidth?: boolean;

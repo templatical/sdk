@@ -22,6 +22,8 @@ Stored JSON without `schemaVersion` is read as version `0`: every template and s
 |---|---|---|
 | `0` | Every template and saved block written before 1.0, which carries no `schemaVersion` | — |
 | `1` | A table cell's `content` is inline HTML instead of plain text | Escapes `&`, `<` and `>` in each cell, in the base rows, in translated cell text, in tables a language's replacement `children` holds and in a language's overrides of their rows and cells, so the cell renders the text it showed. A merge-tag or logic-tag span stays a tag when its `data-merge-tag` or `data-logic-merge-tag` attribute has a value and a `</span>` closes it; an unclosed one is escaped like other text. A translation that matched its cell keeps matching it. |
+| `1` | A section hero's `verticalAlign` `"middle"` is `"center"` | Rewrites `"middle"` in `hero`, in a language's `hero` and `hero.verticalAlign` overrides, and in sections a language's replacement `children` holds. Other values stay as written. |
+| `1` | A countdown's `backgroundColor` is `digitBackgroundColor` | Renames the field in place, and a language's `backgroundColor` override of a countdown. A stored `digitBackgroundColor` wins over the old name. |
 
 ## Where migration runs
 
