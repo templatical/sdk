@@ -15287,7 +15287,7 @@ The server kit mounts no routes, sets no CORS headers and builds no `done` event
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Keyed by `AiWireErrorCode`. Guard a plain string with `Object.hasOwn(AI_ERROR_STATUS, code)` and keep a fallback status for your own codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
 
-A provider you write yourself, rather than `createHttpAiProvider`, changes one method. Over HTTP the response needs no change: it may add `nextCursor` only to a request that passed `limit`, and a request without `limit` still returns every message.
+A provider you write yourself, rather than `createHttpAiProvider`, changes one method. Over HTTP an existing `{ data }` response needs no change for a request without `limit`, which is the editor's: it returns every message and no `nextCursor`. To serve a request that passes `limit`, the backend returns at most `limit` messages and a `nextCursor` when more remain; `createHttpAiProvider` rejects a longer page as `ai_provider_error`.
 
 | 0.x | 1.0 |
 |---|---|
