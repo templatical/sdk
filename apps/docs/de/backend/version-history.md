@@ -166,7 +166,7 @@ Der Umschlag existiert, damit späteres seitenweises Laden keine brechende Ände
 
 ```ts
 versionHistory: {
-  list, get, create, restore,
+  list, getContent, create, restore,
   onCreated:   (version) => {},
   onRestored:  (template) => {},
 }
@@ -193,7 +193,7 @@ await history.load();
 history.versions.value;                      // TemplateVersion[] — diese Seite
 history.nextCursor.value;                    // string | undefined — als { cursor } zurückgeben
 history.peekContent(v);                      // TemplateContent | null — kein Roundtrip
-await history.resolveContent(v);             // der Hinweis oder get(), zwischengespeichert
+await history.resolveContent(v);             // der Hinweis oder getContent(), zwischengespeichert
 await history.restore(v.id);
 ```
 

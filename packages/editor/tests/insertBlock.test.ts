@@ -71,6 +71,22 @@ function topLevelIds(editor: Exposed): string[] {
   return editor.getContent().blocks.map((block) => block.id);
 }
 
+describe("Delete key", () => {
+  it("deletes the selected block through the editor's deleteBlock", async () => {
+    const keep = createParagraphBlock({ content: "<p>Keep</p>" });
+    const drop = createParagraphBlock({ content: "<p>Drop</p>" });
+    const { wrapper, editor } = await mountRealEditor([keep, drop]);
+
+    await wrapper.find(`[data-block-id="${drop.id}"]`).trigger("click");
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Delete", bubbles: true }),
+    );
+    await nextTick();
+
+    expect(topLevelIds(editor)).toEqual([keep.id]);
+  });
+});
+
 describe("insertBlock", () => {
   it("inserts below the selected block, then below the block it inserted", async () => {
     const first = createParagraphBlock({ content: "<p>First</p>" });

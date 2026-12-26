@@ -1141,7 +1141,7 @@ describe('SavedBlocksBrowserModal', () => {
       content: [createTitleBlock()],
     };
 
-    /** A remove() that drops the entry, as the real composable does. */
+    /** A delete() that drops the entry, as the real composable does. */
     function removeForReal(headless: ReturnType<typeof makeHeadless>) {
       headless.delete.mockImplementation(async (id: string) => {
         headless.savedBlocks.value = headless.savedBlocks.value.filter(

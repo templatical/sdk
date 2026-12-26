@@ -448,6 +448,34 @@ it("refuses removal through a legacy fix in a language view", async () => {
   lint.destroy();
 });
 
+it("removes a block through a fix in the default language", async () => {
+  const useTemplateLint = await loadComposable();
+  const content = ref(createContent());
+  content.value.settings.locale = "en";
+  const lint = useTemplateLint({
+    content,
+    options: { disabled: true },
+    updateBlock: () => {},
+    updateSettings: () => {},
+    deleteBlock: (id) => {
+      content.value.blocks = content.value.blocks.filter(
+        (block) => block.id !== id,
+      );
+    },
+  });
+  lint.applyFix({
+    blockId: "b1",
+    ruleId: "structure.empty-section",
+    severity: "warning",
+    message: "Empty",
+    suggestion: "Remove",
+    reference: "",
+    fix: { description: "Remove", apply: (ctx) => ctx.deleteBlock("b1") },
+  });
+  expect(content.value.blocks.map((block) => block.id)).toEqual([]);
+  lint.destroy();
+});
+
 describe("applying a fix after the content changed", () => {
   function fixIssue(content: TemplateContent) {
     // Like a real fix: it writes back a field as it was when linted.

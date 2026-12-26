@@ -166,7 +166,7 @@ The envelope exists so that adding pagination later is not a breaking change: a 
 
 ```ts
 versionHistory: {
-  list, get, create, restore,
+  list, getContent, create, restore,
   onCreated:   (version) => {},
   onRestored:  (template) => {},
 }
@@ -193,7 +193,7 @@ await history.load();
 history.versions.value;                      // TemplateVersion[] — this page
 history.nextCursor.value;                    // string | undefined — pass back as { cursor }
 history.peekContent(v);                      // TemplateContent | null — no round-trip
-await history.resolveContent(v);             // the hint, or get(), cached
+await history.resolveContent(v);             // the hint, or getContent(), cached
 await history.restore(v.id);
 ```
 
