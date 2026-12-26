@@ -19,8 +19,15 @@ export interface MigrationStep {
   blockTypes: readonly string[];
   /**
    * For a type in `blockTypes`, the top-level fields this step changes. An
-   * older batch's patch on a block of that type is refused only when it names
-   * one of them; a type left out here refuses every older patch.
+   * older batch's `updateBlock` or `updateBlockLocale` on a block of that type,
+   * or its `removeLocale` guard over one, is refused only when its `set`,
+   * `unset`, `expect` (or the guard's layer) names one of them.
+   *
+   * A type in `blockTypes` left out here is refused whole: an `updateBlock`
+   * that carries `set` (one with only `unset` or `expect` applies), every
+   * `updateBlockLocale`, and every `removeLocale` guard that names the block.
+   * A language path through a container's `children` is judged by the child
+   * block it reaches.
    */
   blockFields?: Readonly<Record<string, readonly string[]>>;
   /** Whether this step changes stored settings fields. */

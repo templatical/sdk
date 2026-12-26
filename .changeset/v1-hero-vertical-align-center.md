@@ -1,5 +1,7 @@
 ---
 "@templatical/types": major
+"@templatical/core": major
+"@templatical/ai-kit": major
 "@templatical/renderer": major
 "@templatical/editor": major
 "@templatical/import-mjml": major

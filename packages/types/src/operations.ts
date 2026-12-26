@@ -1006,27 +1006,73 @@ function assertElementIds(content: TemplateContent, index: number): void {
 // --- The operations ----------------------------------------------------------
 
 /**
- * Whether a later migration step refuses an older batch's patch of a block of
- * `type`. A step that names the type's changed fields (`blockFields`) refuses
- * a patch only when one of `paths` (top-level keys or language paths) starts
- * at one of them; a step that names the type alone refuses it whenever
- * `wholeType` holds.
+ * Whether a later migration step refuses an older batch's patch of `block`.
+ * Each of `paths` (top-level keys or language paths) is judged against the
+ * block it reaches: a language path through a container's `children`
+ * (`children.cd1.backgroundColor`) names a field of that child. A step that
+ * names a type's changed fields (`blockFields`) refuses only a path that
+ * starts at one of them. A step that names a type alone refuses the patch
+ * when the type is the block's own and `wholeType` holds, and any path that
+ * reaches a child of that type.
  */
 function olderPatchRefused(
   steps: readonly MigrationStep[],
-  type: string,
+  block: Json,
   wholeType: boolean,
   paths: readonly string[],
 ): boolean {
+  const own = String(block.type);
+  const targets = paths.map((path) => pathTarget(block, path));
   return steps.some((step) => {
-    if (!step.blockTypes.includes(type)) return false;
-    const fields =
-      step.blockFields && Object.hasOwn(step.blockFields, type)
-        ? step.blockFields[type]
-        : null;
-    if (fields === null) return wholeType;
-    return paths.some((path) => fields.includes(path.split(".")[0]));
+    if (step.blockTypes.includes(own) && !fieldsOf(step, own) && wholeType) {
+      return true;
+    }
+    return targets.some(({ type, field, child }) => {
+      if (!step.blockTypes.includes(type)) return false;
+      const fields = fieldsOf(step, type);
+      return fields ? fields.includes(field) : child;
+    });
   });
+}
+
+function fieldsOf(step: MigrationStep, type: string): readonly string[] | null {
+  return step.blockFields && Object.hasOwn(step.blockFields, type)
+    ? step.blockFields[type]
+    : null;
+}
+
+/**
+ * The block `path` names a field of, starting from `block`: the last element
+ * of a `children` list it passes through, found by `id` as language paths
+ * address them. `field` is the path's first segment below that block, and
+ * `child` whether it is a descendant rather than `block` itself.
+ */
+function pathTarget(
+  block: Json,
+  path: string,
+): { type: string; field: string; child: boolean } {
+  const segments = path.split(".");
+  let target = block;
+  let start = 0;
+  let current: unknown = block;
+  for (let index = 0; index < segments.length - 1; index++) {
+    const segment = segments[index];
+    current = Array.isArray(current)
+      ? current.find((item) => isRecord(item) && item.id === segment)
+      : isRecord(current) && Object.hasOwn(current, segment)
+        ? current[segment]
+        : undefined;
+    if (current === undefined) break;
+    if (isRecord(current) && index > 0 && segments[index - 1] === "children") {
+      target = current;
+      start = index + 1;
+    }
+  }
+  return {
+    type: String(target.type),
+    field: segments[start],
+    child: target !== block,
+  };
 }
 
 function keysOf(value: unknown): string[] {
@@ -1062,7 +1108,7 @@ function applyOne(
         location &&
         olderPatchRefused(
           steps,
-          String(location.block.type),
+          location.block as unknown as Json,
           op.op === "updateBlockLocale" || op.set !== undefined,
           op.op === "updateBlock"
             ? [...keysOf(op.set), ...stringsOf(op.unset), ...keysOf(op.expect)]
@@ -1096,7 +1142,7 @@ function applyOne(
           location &&
           olderPatchRefused(
             steps,
-            String(location.block.type),
+            location.block as unknown as Json,
             true,
             isRecord(layer)
               ? [...keysOf(layer.text), ...keysOf(layer.set)]

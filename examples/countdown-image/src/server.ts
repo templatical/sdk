@@ -59,7 +59,9 @@ function readFields(params: URLSearchParams): {
   fields: Fields;
   target: number;
 } {
-  const value = (name: keyof Fields, fallback: string) =>
+  // `backgroundColor` is the 0.x name of `digitBackgroundColor`: GIF URLs in
+  // emails already sent keep it, so it is still read.
+  const value = (name: keyof Fields | "backgroundColor", fallback: string) =>
     params.get(name) ?? fallback;
   const bounded = (name: keyof Fields, fallback: string, max: number) => {
     const text = value(name, fallback);
@@ -83,7 +85,7 @@ function readFields(params: URLSearchParams): {
       throw new ValidationError(`Invalid ${name}`);
     return Math.max(min, Math.min(max, Number(raw)));
   };
-  const color = (name: keyof Fields, fallback: string) => {
+  const color = (name: keyof Fields | "backgroundColor", fallback: string) => {
     const text = value(name, fallback);
     if (!/^#[\da-f]{3}(?:[\da-f]{3})?$/i.test(text))
       throw new ValidationError(`Invalid ${name}`);
@@ -127,7 +129,9 @@ function readFields(params: URLSearchParams): {
       digitColor: color("digitColor", defaults.digitColor),
       labelColor: color("labelColor", defaults.labelColor),
       digitBackgroundColor: color(
-        "digitBackgroundColor",
+        params.has("digitBackgroundColor")
+          ? "digitBackgroundColor"
+          : "backgroundColor",
         defaults.digitBackgroundColor,
       ),
       digitFontSize: size("digitFontSize", defaults.digitFontSize, 8, 72),

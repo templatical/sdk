@@ -254,7 +254,14 @@ Siehe [das Protokoll](/de/api/ai-kit#das-protokoll).
 | `origin` nur als `"ai"` | Erforderliches `origin`: `edit`, `undo`, `redo`, `ai` oder `migration`. Setzen Sie es auf Ihren eigenen Batches und geben Sie das eingehende zurück. |
 | `applyOperations(content, ops)` | `applyOperations(content, ops, { schemaVersion })` mit der Version des eingehenden Batches, damit ältere Payloads migrieren und neuere abgelehnt werden |
 
-`applyOperations` und `invertOperations` migrieren ein älteres Dokument vor der Verwendung und geben Inhalt mit `CURRENT_SCHEMA_VERSION` zurück. Der Teil-Patch eines älteren Batches an einem Blockfeld, das eine Migration geändert hat (Schritt 1: jeder Patch einer Tabelle, `hero` einer Sektion, `backgroundColor` eines Countdowns), oder sein `removeLocale`-Guard über einem solchen Feld wird mit `schema_version_unsupported` abgelehnt: Bauen Sie ihn aus dem aktuellen Inhalt neu und senden Sie ihn in der aktuellen Version erneut. Ein Dokument ohne Version, dessen `blocks` kein Array ist, wird mit `invalid_template` abgelehnt.
+`applyOperations` und `invertOperations` migrieren ein älteres Dokument vor der Verwendung und geben Inhalt mit `CURRENT_SCHEMA_VERSION` zurück. Ein Dokument ohne Version, dessen `blocks` kein Array ist, wird mit `invalid_template` abgelehnt.
+
+Bei einem älteren Batch lehnt Schritt 1 mit `schema_version_unsupported` ab:
+
+- **Eine Tabelle**, unabhängig davon, welches Feld der Patch nennt: ein `updateBlock` mit `set` (eines nur mit `unset` oder `expect` wird angewendet), jedes `updateBlockLocale` und einen `removeLocale`-Guard, der die Tabelle nennt.
+- **`hero` einer Sektion oder `backgroundColor` eines Countdowns**: ein `updateBlock` oder `updateBlockLocale`, dessen `set`, `unset` oder `expect` dieses Feld nennt, und einen `removeLocale`-Guard, dessen Ebene es nennt. Patches an den übrigen Feldern dieser Blöcke werden angewendet.
+
+Ein Sprachpfad durch die `children` eines Wrappers (`children.cd1.backgroundColor`) wird nach dem Kindblock beurteilt, den er erreicht: Er wird abgelehnt, wenn er eine Tabelle erreicht oder ein abgelehntes Feld einer Sektion oder eines Countdowns nennt. Bauen Sie einen abgelehnten Patch aus dem aktuellen Inhalt neu und senden Sie ihn in der aktuellen Version erneut.
 
 Während eines schrittweisen Deployments sendet ein 0.x-Editor kein `schemaVersion` und `origin` nur als `"ai"`. Lesen Sie ein fehlendes `schemaVersion` als `0` und ein fehlendes `origin` als `"edit"`, bis jeder Editor 1.0 nutzt, und lehnen Sie danach Batches ab, denen eines davon fehlt. Siehe [Collaboration](/de/backend/collaboration) und [Operationen](/de/api/operations).
 

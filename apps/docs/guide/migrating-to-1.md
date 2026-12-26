@@ -254,7 +254,14 @@ See [the wire](/api/ai-kit#the-wire).
 | `origin` only as `"ai"` | Required `origin`: `edit`, `undo`, `redo`, `ai` or `migration`. Set it on your own batches and echo the incoming one. |
 | `applyOperations(content, ops)` | `applyOperations(content, ops, { schemaVersion })` with the incoming batch's version, so older payloads migrate and newer ones are refused |
 
-`applyOperations` and `invertOperations` migrate an older document before use and return content stamped with `CURRENT_SCHEMA_VERSION`. An older batch's partial patch to a block field a migration changed (step 1: any table patch, a section's `hero`, a countdown's `backgroundColor`), or its `removeLocale` guard over such a field, is refused with `schema_version_unsupported`: rebuild it from current content and resend it at the current version. An unversioned document whose `blocks` isn't an array is refused with `invalid_template`.
+`applyOperations` and `invertOperations` migrate an older document before use and return content stamped with `CURRENT_SCHEMA_VERSION`. An unversioned document whose `blocks` isn't an array is refused with `invalid_template`.
+
+For an older batch, step 1 refuses, with `schema_version_unsupported`:
+
+- **A table**, whichever field the patch names: an `updateBlock` that carries `set` (one with only `unset` or `expect` applies), every `updateBlockLocale`, and a `removeLocale` guard that names the table.
+- **A section's `hero` or a countdown's `backgroundColor`**: an `updateBlock` or `updateBlockLocale` whose `set`, `unset` or `expect` names that field, and a `removeLocale` guard whose layer does. Patches to the blocks' other fields apply.
+
+A language path through a wrapper's `children` (`children.cd1.backgroundColor`) is judged by the child block it reaches, so it is refused when it reaches a table or names a refused field of a section or countdown. Rebuild a refused patch from current content and resend it at the current version.
 
 During a rolling deploy, a 0.x editor sends no `schemaVersion` and sends `origin` only as `"ai"`. Read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` until every editor runs 1.0, then refuse batches that miss either. See [Collaboration](/backend/collaboration) and [Operations](/api/operations).
 
