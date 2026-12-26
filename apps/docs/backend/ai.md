@@ -103,7 +103,7 @@ Every field and its nullability are in `AiAltTextRequest` in [the contract](#the
 
 The image goes to the model by URL. The model provider fetches it, so your backend must authorize the template and block and resolve private or signed media. `currentAlt` is `null` when empty or decorative; `linkHref` comes from `linkUrl`. `nearbyText` contains the nearest plain text before and after the image in its column, falling back to its section, capped at 2,000 code points. `locale` is the active template language (the default in the default view): a BCP 47 tag of at most 35 UTF-16 units. `image.url` must use `http:` or `https:` and is at most 2,048 UTF-16 units; `currentAlt` and `linkHref` are each `null` or at most 2,048 units. `blockId` is 1–200 units.
 
-`maxLength` is the effective accessibility lint `altMaxLength` threshold: an integer from 1 to 1,000, default 125 when absent, invalid or lint is disabled. It counts UTF-16 units (`string.length`). Use the request's value with `checkAltText` on your backend. The server in the [backend guide](/guide/bring-your-own-ai#the-server) and `evalAltTextWith` make one repair retry for empty, multiline, HTML or over-long alt text. If the second answer is invalid, the final `checkAltText` raises `ai_output_invalid` (502).
+`maxLength` is the effective accessibility lint `altMaxLength` threshold: an integer from 1 to 1,000, default 125 when absent, invalid or lint is disabled. It counts UTF-16 units (`string.length`). Use the request's value with `checkAltText` on your backend. The server in the [backend guide](/guide/bring-your-own-ai#the-server) and `evalAltTextWith` make one repair retry for empty, multiline, HTML or over-long alt text. If the second answer is invalid, the final `checkAltText` raises `invalid_ai_output` (502).
 
 `AI_ALT_TEXT_RULES`, exported from `@templatical/editor`, contains exactly `a11y.img-missing-alt`, `a11y.img-alt-is-filename`, `a11y.img-alt-too-long` and `a11y.img-linked-no-context`. The Issues panel offers **Write alt text** once per image for `a11y.img-missing-alt`, `a11y.img-alt-is-filename`, `a11y.img-alt-too-long` and `a11y.img-linked-no-context`. The inline review has an editable draft. **Accept** writes `{ alt, decorative: false }`; **Mark decorative** writes `{ alt: "", decorative: true }`; **Cancel** and Escape write nothing. An empty `alt` alone still triggers `img-missing-alt`. The renderer forces `alt=""` and `role="presentation"` for decorative images.
 
@@ -113,9 +113,9 @@ When at least two distinct images have alt-text findings, **Write missing alt te
 
 ### Rewrite
 
-`rewrite` gets a paragraph's `html` and a `preset` (`shorten`, `expand`, `friendlier`, `formal`, `fixGrammar`, `translate` with a `language`), an `instruction`, or both; it streams the text for a live preview and answers the final HTML.
+`rewrite` gets a paragraph's `html` and a `preset` (`shorten`, `expand`, `friendlier`, `formal`, `fixGrammar`, `translate` with a `targetLocale`, a BCP 47 tag), an `instruction`, or both; it streams the text for a live preview and answers the final HTML.
 
-Field translation uses the independent [translation provider](/backend/translation), with gaps-only selection and exact placeholder checks. Rewrite’s **Translate** preset targets its chosen `language`, including from a language view. `checkRewrite` requires the exact merge and logic tag multiset; for `custom` syntax it checks chips and declared tag values literally.
+Field translation uses the independent [translation provider](/backend/translation), with gaps-only selection and exact placeholder checks. Rewrite’s **Translate** preset targets its chosen `targetLocale`, including from a language view. `checkRewrite` requires the exact merge and logic tag multiset; for `custom` syntax it checks chips and declared tag values literally.
 
 ### Chat starters
 
@@ -154,7 +154,7 @@ Reject with an `SdkError` whose `code` the editor knows, and whose message the u
 | `rate_limited` | Too many requests; a `ThrottledError` with `retryAfterMs` |
 | `ai_turn_running` | A turn is already running on this template |
 | `content_too_large` | The template is too large for the model |
-| `ai_output_invalid` | The model's rewrite or alt-text output broke the rules |
+| `invalid_ai_output` | The model's rewrite or alt-text output broke the rules |
 | `ai_provider_error` | The model provider failed |
 
 Undo and Redo may reject with an operation's code (`precondition_failed`, …) as a `CollaborationConflict`. An `AbortError` means the user stopped the call and is never shown. The editor says each failure in words and passes it to `init({ onError })` too.

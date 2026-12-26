@@ -4001,7 +4001,7 @@ it("abandons a completed rewrite response even when it emitted no text chunks", 
         {
           html: "<p>Hi</p>",
           preset: "shorter",
-          language: null,
+          targetLocale: null,
           instruction: null,
         },
         () => {},

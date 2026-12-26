@@ -9,34 +9,34 @@ import type {
 } from "@templatical/types";
 import { isLocaleTag, SdkError } from "@templatical/types";
 import {
-  AI_GENERATE_FIELDS,
+  AI_CHAT_FIELDS,
   AI_ERROR_MESSAGES,
   AI_LIMITS,
   AI_SESSION_HEADER,
   matchAiRoute,
   type AiFixFindingBody,
   type AiAltTextBody,
-  type AiGenerateBody,
+  type AiChatBody,
   type AiRewriteBody,
 } from "../wire";
 import { requestRefusals } from "./request-refusals";
 
 export type AiWireRequest = {
-  template: string;
+  templateId: string;
   /** `Templatical-Session`, when sent. */
   sessionId: string | null;
 } & (
   | { route: "translate"; body: TranslationRequest }
-  | { route: "generate"; body: AiGenerateBody }
+  | { route: "chat"; body: AiChatBody }
   | { route: "fixFinding"; body: AiFixFindingBody }
-  | { route: "rewriteText"; body: AiRewriteBody }
+  | { route: "rewrite"; body: AiRewriteBody }
   | { route: "altText"; body: AiAltTextBody }
   | { route: "conversationMessages"; params: AiConversationListParams }
   | { route: "clearConversation" }
-  | { route: "undoMessage" | "redoMessage"; message: string }
+  | { route: "undoMessage" | "redoMessage"; messageId: string }
   | {
       route: "settleReplay";
-      message: string;
+      messageId: string;
       replayId: string;
       body: { direction: "undo" | "redo"; applied: boolean };
     }
@@ -213,8 +213,8 @@ export async function readAiRequest(
   const url = new URL(request.url);
   const match = matchAiRoute(request.method, url.pathname);
   if (!match) return null;
-  const base: Pick<AiWireRequest, "template" | "sessionId"> = {
-    template: match.template,
+  const base: Pick<AiWireRequest, "templateId" | "sessionId"> = {
+    templateId: match.templateId,
     sessionId: request.headers.get(AI_SESSION_HEADER),
   };
 
@@ -238,7 +238,7 @@ export async function readAiRequest(
       return { ...base, route: match.route };
     case "undoMessage":
     case "redoMessage":
-      return { ...base, route: match.route, message: match.message ?? "" };
+      return { ...base, route: match.route, messageId: match.messageId ?? "" };
     default:
       break;
   }
@@ -246,13 +246,13 @@ export async function readAiRequest(
   let attachments: AiChatAttachment[] = [];
   let body: unknown;
   if (
-    match.route === "generate" &&
+    match.route === "chat" &&
     request.headers.get("Content-Type")?.startsWith("multipart/form-data")
   ) {
     const form = await request
       .formData()
       .catch(() => invalid("Send the message as multipart form data."));
-    const files = form.getAll(AI_GENERATE_FIELDS.attachment);
+    const files = form.getAll(AI_CHAT_FIELDS.attachment);
     if (files.length > AI_LIMITS.attachmentsMax)
       invalid("Attach at most 4 files.");
     if (
@@ -288,12 +288,12 @@ export async function readAiRequest(
       }
     };
     body = {
-      locale: json(AI_GENERATE_FIELDS.locale),
-      message: form.get(AI_GENERATE_FIELDS.message),
-      selectedBlockId: form.get(AI_GENERATE_FIELDS.selectedBlockId),
-      revision: form.get(AI_GENERATE_FIELDS.revision),
-      mergeTags: json(AI_GENERATE_FIELDS.mergeTags),
-      content: json(AI_GENERATE_FIELDS.content),
+      locale: json(AI_CHAT_FIELDS.locale),
+      message: form.get(AI_CHAT_FIELDS.message),
+      selectedBlockId: form.get(AI_CHAT_FIELDS.selectedBlockId),
+      revision: form.get(AI_CHAT_FIELDS.revision),
+      mergeTags: json(AI_CHAT_FIELDS.mergeTags),
+      content: json(AI_CHAT_FIELDS.content),
     };
   } else {
     body = await request.json().catch(() => invalid("Send a JSON body."));
@@ -373,12 +373,12 @@ export async function readAiRequest(
       return {
         ...base,
         route: "settleReplay",
-        message: match.message!,
+        messageId: match.messageId!,
         replayId: match.replayId!,
         body: { direction: body.direction, applied: body.applied },
       };
     }
-    case "generate": {
+    case "chat": {
       const message = body.message;
       if (
         typeof message !== "string" ||
@@ -394,7 +394,7 @@ export async function readAiRequest(
         invalid("selectedBlockId must be at most 200 characters.");
       return {
         ...base,
-        route: "generate",
+        route: "chat",
         body: {
           locale: locale(body.locale),
           message,
@@ -421,7 +421,7 @@ export async function readAiRequest(
           revision: revision(body.revision),
         },
       };
-    case "rewriteText": {
+    case "rewrite": {
       const html = body.html;
       if (
         typeof html !== "string" ||
@@ -440,24 +440,25 @@ export async function readAiRequest(
       );
       if (preset === null && instruction === null)
         invalid("Choose a preset or write an instruction.");
-      const language = body.language === "" ? null : (body.language ?? null);
+      const targetLocale =
+        body.targetLocale === "" ? null : (body.targetLocale ?? null);
       if (
-        language !== null &&
-        (typeof language !== "string" ||
-          !/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(language))
+        targetLocale !== null &&
+        (typeof targetLocale !== "string" ||
+          !/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(targetLocale))
       ) {
-        invalid("language must be a BCP 47 tag.");
+        invalid("targetLocale must be a BCP 47 tag.");
       }
-      if (preset === "translate" && language === null)
+      if (preset === "translate" && targetLocale === null)
         invalid("Choose a language to translate into.");
       return {
         ...base,
-        route: "rewriteText",
+        route: "rewrite",
         body: {
           locale: locale(body.locale),
           html,
           preset: preset as AiRewritePreset | null,
-          language,
+          targetLocale,
           instruction,
           mergeTags: mergeTags(body.mergeTags),
         },

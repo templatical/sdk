@@ -99,7 +99,7 @@ describe.each(["", "collaboration=1&user=Ada"])(
         mergeTags: { syntax: "liquid", tags: [] },
         html: "<p>Entdecken Sie unsere neue Kollektion.</p>",
         preset: "shorten",
-        language: null,
+        targetLocale: null,
         instruction: null,
         locale: "de",
       };

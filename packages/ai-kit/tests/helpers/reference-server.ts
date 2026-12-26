@@ -128,8 +128,8 @@ export function createReferenceHandler(
     }
     if (!read)
       return aiJsonResponse({ message: "Not found.", code: "not_found" }, 404);
-    const history = conversations.get(read.template) ?? [];
-    conversations.set(read.template, history);
+    const history = conversations.get(read.templateId) ?? [];
+    conversations.set(read.templateId, history);
 
     switch (read.route) {
       case "translate":
@@ -144,18 +144,18 @@ export function createReferenceHandler(
         } catch (error) {
           return aiErrorResponse(error);
         }
-      case "generate":
+      case "chat":
       case "fixFinding": {
         const turn = read;
-        const kind: AiMessageKind = turn.route === "generate" ? "chat" : "fix";
+        const kind: AiMessageKind = turn.route === "chat" ? "chat" : "fix";
         const requestText =
-          turn.route === "generate"
+          turn.route === "chat"
             ? buildChatRequest(turn.body.message, {
                 hasAttachments: turn.body.attachments.length > 0,
               })
             : buildFixRequest(turn.body.finding);
         const userText =
-          turn.route === "generate"
+          turn.route === "chat"
             ? turn.body.message
             : `Fix: ${turn.body.finding.message}`;
         return aiEventStream(async (stream) => {
@@ -166,11 +166,11 @@ export function createReferenceHandler(
               revision: turn.body.revision,
               mergeTags: turn.body.mergeTags,
               selectedBlockId:
-                turn.route === "generate" ? turn.body.selectedBlockId : null,
+                turn.route === "chat" ? turn.body.selectedBlockId : null,
               request: requestText,
               sessionId: turn.sessionId,
               attachments:
-                turn.route === "generate"
+                turn.route === "chat"
                   ? turn.body.attachments.map(({ kind, file }) => ({
                       kind,
                       mediaType: file.type,
@@ -188,7 +188,7 @@ export function createReferenceHandler(
               role: "user",
               kind,
               text: userText,
-              ...(turn.route === "generate" && turn.body.attachments.length
+              ...(turn.route === "chat" && turn.body.attachments.length
                 ? {
                     attachments: turn.body.attachments.map(
                       ({ name, kind }) => ({ name, kind }),
@@ -230,7 +230,7 @@ export function createReferenceHandler(
         const body = read.body;
         const built = buildAltTextRequest({
           ...body,
-          templateId: read.template,
+          templateId: read.templateId,
           sessionId: read.sessionId ?? "",
         });
         // Authorize this template and block as on every route. The model provider
@@ -270,7 +270,7 @@ export function createReferenceHandler(
           });
         });
       }
-      case "rewriteText": {
+      case "rewrite": {
         const body = read.body;
         const prompt = buildRewritePrompt(body);
         return aiEventStream(async (stream) => {
@@ -298,9 +298,9 @@ export function createReferenceHandler(
             );
           }
           if (!check.ok) {
-            throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, {
+            throw new SdkError(AI_ERROR_MESSAGES.invalid_ai_output, {
               statusCode: 422,
-              code: "ai_output_invalid",
+              code: "invalid_ai_output",
             });
           }
           stream.send({ type: "done", kind: "rewrite", html: check.html });
@@ -323,16 +323,16 @@ export function createReferenceHandler(
         });
       }
       case "clearConversation":
-        conversations.delete(read.template);
+        conversations.delete(read.templateId);
         for (const [id, replay] of pending)
-          if (replay.template === read.template) pending.delete(id);
+          if (replay.template === read.templateId) pending.delete(id);
         return aiJsonResponse(null, 204);
       case "settleReplay": {
         const replay = pending.get(read.replayId);
         if (
           replay &&
-          replay.template === read.template &&
-          replay.message === read.message &&
+          replay.template === read.templateId &&
+          replay.message === read.messageId &&
           replay.direction === read.body.direction &&
           replay.sessionId === read.sessionId
         ) {
@@ -347,7 +347,7 @@ export function createReferenceHandler(
         const undo = read.route === "undoMessage";
         const entry = history.find(
           (stored) =>
-            stored.message.id === read.message &&
+            stored.message.id === read.messageId &&
             stored.message.role === "assistant",
         );
         if (!entry) {
@@ -374,8 +374,8 @@ export function createReferenceHandler(
         }
         const replayId = crypto.randomUUID();
         pending.set(replayId, {
-          template: read.template,
-          message: read.message,
+          template: read.templateId,
+          message: read.messageId,
           entry,
           direction: undo ? "undo" : "redo",
           sessionId: read.sessionId,

@@ -103,7 +103,7 @@ Alle Felder und ihre Nullbarkeit stehen in `AiAltTextRequest` im [Vertrag](#der-
 
 Das Bild erreicht das Modell per URL. Der Modellanbieter ruft sie ab; Ihr Backend muss daher Template und Block autorisieren und private oder signierte Medien auflösen. `currentAlt` ist bei leerem Alt-Text oder dekorativen Bildern `null`; `linkHref` stammt aus `linkUrl`. `nearbyText` enthält den nächsten Klartext vor und nach dem Bild in seiner Spalte, ersatzweise in seinem Abschnitt, begrenzt auf 2.000 Codepoints. `locale` ist die aktive Template-Sprache (die Standardsprache in der Standardansicht): ein BCP-47-Tag mit höchstens 35 UTF-16-Einheiten. `image.url` muss `http:` oder `https:` verwenden und ist auf 2.048 UTF-16-Einheiten begrenzt; `currentAlt` und `linkHref` sind jeweils `null` oder höchstens 2.048 Einheiten lang. `blockId` hat 1–200 Einheiten.
 
-`maxLength` ist der wirksame Accessibility-Lint-Schwellwert `altMaxLength`: eine Ganzzahl von 1 bis 1.000, Standard 125 bei fehlendem oder ungültigem Wert oder deaktiviertem Lint. Gezählt werden UTF-16-Einheiten (`string.length`). Verwenden Sie den Anfragewert mit `checkAltText` in Ihrem Backend. Der Server im [Backend-Leitfaden](/de/guide/bring-your-own-ai#der-server) und `evalAltTextWith` senden bei leerem, mehrzeiligem, HTML-haltigem oder zu langem Alt-Text genau eine Reparaturanfrage. Ist auch die zweite Antwort ungültig, löst die abschließende Prüfung mit `checkAltText` den Fehler `ai_output_invalid` (502) aus.
+`maxLength` ist der wirksame Accessibility-Lint-Schwellwert `altMaxLength`: eine Ganzzahl von 1 bis 1.000, Standard 125 bei fehlendem oder ungültigem Wert oder deaktiviertem Lint. Gezählt werden UTF-16-Einheiten (`string.length`). Verwenden Sie den Anfragewert mit `checkAltText` in Ihrem Backend. Der Server im [Backend-Leitfaden](/de/guide/bring-your-own-ai#der-server) und `evalAltTextWith` senden bei leerem, mehrzeiligem, HTML-haltigem oder zu langem Alt-Text genau eine Reparaturanfrage. Ist auch die zweite Antwort ungültig, löst die abschließende Prüfung mit `checkAltText` den Fehler `invalid_ai_output` (502) aus.
 
 `AI_ALT_TEXT_RULES` aus `@templatical/editor` enthält genau `a11y.img-missing-alt`, `a11y.img-alt-is-filename`, `a11y.img-alt-too-long` und `a11y.img-linked-no-context`. Das Issues-Panel bietet **Alt-Text schreiben** einmal je Bild für `a11y.img-missing-alt`, `a11y.img-alt-is-filename`, `a11y.img-alt-too-long` und `a11y.img-linked-no-context` an. Die Inline-Prüfung enthält einen bearbeitbaren Entwurf. **Übernehmen** schreibt `{ alt, decorative: false }`; **Als dekorativ markieren** schreibt `{ alt: "", decorative: true }`; **Abbrechen** und Escape schreiben nichts. Ein leerer `alt` allein löst weiterhin `img-missing-alt` aus. Der Renderer erzwingt bei dekorativen Bildern `alt=""` und `role="presentation"`.
 
@@ -113,9 +113,9 @@ Wenn mindestens zwei unterschiedliche Bilder Alt-Text-Befunde haben, öffnet **F
 
 ### Umformulieren
 
-`rewrite` erhält das `html` eines Absatzes und ein `preset` (`shorten`, `expand`, `friendlier`, `formal`, `fixGrammar`, `translate` mit einer `language`), eine `instruction` oder beides. Es streamt den Text für eine Live-Vorschau und liefert das fertige HTML.
+`rewrite` erhält das `html` eines Absatzes und ein `preset` (`shorten`, `expand`, `friendlier`, `formal`, `fixGrammar`, `translate` mit einer `targetLocale`, einem BCP-47-Tag), eine `instruction` oder beides. Es streamt den Text für eine Live-Vorschau und liefert das fertige HTML.
 
-Feldübersetzung verwendet den unabhängigen [Übersetzungsprovider](/de/backend/translation), mit Lückenauswahl und exakter Platzhalterprüfung. Rewrites Vorgabe **Übersetzen** zielt auf die gewählte `language`, auch aus einer Sprachansicht. `checkRewrite` verlangt die exakte Merge-/Logik-Tag-Multimenge; bei `custom` prüft es Chips und deklarierte Tag-Werte wörtlich.
+Feldübersetzung verwendet den unabhängigen [Übersetzungsprovider](/de/backend/translation), mit Lückenauswahl und exakter Platzhalterprüfung. Rewrites Vorgabe **Übersetzen** zielt auf die gewählte `targetLocale`, auch aus einer Sprachansicht. `checkRewrite` verlangt die exakte Merge-/Logik-Tag-Multimenge; bei `custom` prüft es Chips und deklarierte Tag-Werte wörtlich.
 
 ### Einstiegsanfragen
 
@@ -154,7 +154,7 @@ Lehnen Sie mit einem `SdkError` ab, dessen `code` der Editor kennt und dessen Na
 | `rate_limited` | Zu viele Anfragen; ein `ThrottledError` mit `retryAfterMs` |
 | `ai_turn_running` | Auf diesem Template läuft bereits ein Durchlauf |
 | `content_too_large` | Das Template ist für das Modell zu groß |
-| `ai_output_invalid` | Die Umformulierung oder Alt-Text-Ausgabe des Modells verletzt die Regeln |
+| `invalid_ai_output` | Die Umformulierung oder Alt-Text-Ausgabe des Modells verletzt die Regeln |
 | `ai_provider_error` | Der Modell-Provider ist fehlgeschlagen |
 
 Rückgängig und Wiederholen dürfen mit einem Operationscode (`precondition_failed`, …) als `CollaborationConflict` ablehnen. Ein `AbortError` bedeutet, dass die Person den Aufruf gestoppt hat; er wird nie angezeigt. Der Editor beschreibt jeden Fehler in Worten und reicht ihn auch an `init({ onError })` weiter.

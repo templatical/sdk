@@ -61,7 +61,7 @@ describe("checkAltText", () => {
       expect.objectContaining({
         name: "SdkError",
         statusCode: 502,
-        code: "ai_output_invalid",
+        code: "invalid_ai_output",
         message: "The AI couldn't produce a valid result. Try again.",
       }),
     );
@@ -73,13 +73,13 @@ describe("checkAltText", () => {
     );
     expect(() =>
       checkAltText("x".repeat(59) + "😀", { maxLength: 60 }),
-    ).toThrowError(expect.objectContaining({ code: "ai_output_invalid" }));
+    ).toThrowError(expect.objectContaining({ code: "invalid_ai_output" }));
     expect(
       checkAltText("x".repeat(123) + "😀", { maxLength: 125 }),
     ).toHaveLength(125);
     expect(() =>
       checkAltText("x".repeat(124) + "😀", { maxLength: 125 }),
-    ).toThrowError(expect.objectContaining({ code: "ai_output_invalid" }));
+    ).toThrowError(expect.objectContaining({ code: "invalid_ai_output" }));
   });
   it.each([
     "Shop\nnow",
@@ -93,7 +93,7 @@ describe("checkAltText", () => {
       expect.objectContaining({
         name: "SdkError",
         statusCode: 502,
-        code: "ai_output_invalid",
+        code: "invalid_ai_output",
         message: "The AI couldn't produce a valid result. Try again.",
       }),
     );

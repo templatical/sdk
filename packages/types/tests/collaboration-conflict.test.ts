@@ -54,7 +54,7 @@ describe("CollaborationConflict", () => {
   it("keeps a status the backend sent over the default", () => {
     const conflict = new CollaborationConflict("Refused.", {
       code: "precondition_failed",
-      status: 412,
+      statusCode: 412,
     });
 
     expect(conflict.statusCode).toBe(412);

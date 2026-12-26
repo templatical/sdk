@@ -71,7 +71,7 @@ describe("first-party model adapter documentation", () => {
         "cacheReadInputTokens",
         "cacheWriteInputTokens",
         "retryAfterMs",
-        "ai_output_invalid",
+        "invalid_ai_output",
         "ai_provider_error",
       ])
         expect(source).toContain(`\`${field}\``);

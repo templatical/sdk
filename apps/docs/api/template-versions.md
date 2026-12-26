@@ -65,7 +65,7 @@ Content whose `schemaVersion` is higher than `CURRENT_SCHEMA_VERSION` was writte
 | `code` | When |
 |---|---|
 | `schema_version_unsupported` | `schemaVersion` is newer than this SDK reads |
-| `schema_version_invalid` | `schemaVersion` is not a non-negative integer |
+| `invalid_schema_version` | `schemaVersion` is not a non-negative integer |
 | `invalid_template` | the value has no `blocks` array |
 
 The error carries the `schemaVersion` it found. A saved block from a newer SDK is left out of the library and reported through `onError`; the rest of the library loads.

@@ -197,7 +197,7 @@ describe("migrateTemplate", () => {
       const error = errorOf(() =>
         migrateTemplate({ schemaVersion: value, blocks: [], settings }),
       );
-      expect(error.code).toBe("schema_version_invalid");
+      expect(error.code).toBe("invalid_schema_version");
       expect(error.schemaVersion).toEqual(value);
     },
   );
@@ -271,7 +271,7 @@ describe("toCurrentTemplate", () => {
       "schema_version_unsupported",
     );
     expect(errorOf(() => toCurrentTemplate({ schemaVersion: -1 })).code).toBe(
-      "schema_version_invalid",
+      "invalid_schema_version",
     );
   });
 });
@@ -333,7 +333,7 @@ describe("readSchemaVersion messages", () => {
     cyclic.self = cyclic;
     for (const input of [value, cyclic]) {
       const error = errorOf(() => readSchemaVersion(input));
-      expect(error.code).toBe("schema_version_invalid");
+      expect(error.code).toBe("invalid_schema_version");
     }
     expect(errorOf(() => readSchemaVersion(value)).message).toBe(
       `[Templatical] Invalid schemaVersion ${shown}: expected a non-negative integer.`,

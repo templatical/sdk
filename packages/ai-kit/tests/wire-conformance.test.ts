@@ -96,7 +96,7 @@ describe("runAiWireConformance", () => {
     const reference = createReferenceHandler();
     server = await serve(async (request) => {
       const response = await reference(request);
-      if (!new URL(request.url).pathname.endsWith("/rewrite-text"))
+      if (!new URL(request.url).pathname.endsWith("/rewrite"))
         return response;
       const headers = new Headers(response.headers);
       headers.set("Content-Type", "application/json");
@@ -130,7 +130,7 @@ describe("runAiWireConformance", () => {
   it("bounds a probe fetch that never receives response headers", async () => {
     const reference = createReferenceHandler();
     server = await serve((request) =>
-      new URL(request.url).pathname.endsWith("/generate")
+      new URL(request.url).pathname.endsWith("/chat")
         ? new Promise(() => {})
         : reference(request),
     );
@@ -144,7 +144,7 @@ describe("runAiWireConformance", () => {
     expect(report).not.toBeNull();
     expect(
       report?.checks.some(
-        (check) => !check.ok && /generate.*20 ms/.test(check.detail),
+        (check) => !check.ok && /chat.*20 ms/.test(check.detail),
       ),
     ).toBe(true);
   });
@@ -153,7 +153,7 @@ describe("runAiWireConformance", () => {
     const reference = createReferenceHandler();
     server = await serve(async (request) => {
       if (
-        new URL(request.url).pathname.endsWith("/generate") &&
+        new URL(request.url).pathname.endsWith("/chat") &&
         request.headers.get("Content-Type")?.startsWith("application/json") &&
         (await request.clone().json()).message === ""
       ) {
@@ -184,7 +184,7 @@ describe("runAiWireConformance", () => {
     expect(report).not.toBeNull();
     expect(
       report?.checks.some(
-        (check) => !check.ok && /generate.*20 ms/.test(check.detail),
+        (check) => !check.ok && /chat.*20 ms/.test(check.detail),
       ),
     ).toBe(true);
   });
@@ -341,7 +341,7 @@ it("passes a backend without history or attachments and reports disabled checks 
   );
 });
 
-it("skips the invalid-generate probe when chat is disabled", async () => {
+it("skips the invalid-chat probe when chat is disabled", async () => {
   const reference = createReferenceHandler();
   const requests: string[] = [];
   server = await serve((request) => {
@@ -364,7 +364,7 @@ it("skips the invalid-generate probe when chat is disabled", async () => {
     ok: true,
     detail: "skipped: chat is disabled",
   });
-  expect(requests.filter((path) => /\/ai\/generate$/.test(path))).toEqual([]);
+  expect(requests.filter((path) => /\/ai\/chat$/.test(path))).toEqual([]);
 });
 
 it("reports an unreadable response body without leaking the transport TypeError", async () => {
@@ -507,7 +507,7 @@ it("maps chat files into model attachments and keeps metadata only in user histo
     "plan.pdf",
   );
   const response = await handle(
-    new Request("https://x.test/templates/metadata/ai/generate", {
+    new Request("https://x.test/templates/metadata/ai/chat", {
       method: "POST",
       body: form,
     }),

@@ -163,7 +163,7 @@ describe("errors", () => {
     for (const code of [
       "rate_limited",
       "ai_turn_running",
-      "ai_output_invalid",
+      "invalid_ai_output",
       "ai_provider_error",
       "feature_unavailable",
       "limit_reached",

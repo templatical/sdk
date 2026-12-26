@@ -17,7 +17,7 @@ import { createHttpTranslationProvider } from "@templatical/ai-kit/client";
 const editor = await init({
   container: "#editor",
   localization: { locales: ["en", "de"], doNotTranslate: ["Sable"] },
-  translation: createHttpTranslationProvider({ url: "/api" }),
+  translation: createHttpTranslationProvider({ baseUrl: "/api" }),
 });
 ```
 
@@ -59,9 +59,9 @@ Reject with a readable message and one of these string `code` values, for exampl
 
 ## HTTP wire
 
-`createHttpTranslationProvider({ url, headers?, fetch? })` uses a base `url`, an optional `headers: () => Record<string, string> | Promise<Record<string, string>>`, and optional `fetch: typeof fetch`. Keep service credentials on your backend; use `headers` for your application's authentication.
+`createHttpTranslationProvider({ baseUrl, headers?, credentials?, fetch? })` takes the same options as `createHttpAiProvider`: a `baseUrl`, optional `headers` (`Record<string, string>` or a function returning one, async allowed, called per request), optional `credentials` (`fetch`'s, for cookie auth) and an optional `fetch: typeof fetch`. The options type is `HttpTranslationProviderOptions`. Keep service credentials on your backend; use `headers` for your application's authentication.
 
-The route name is `translate`: `POST /templates/{template}/ai/translate`, relative to `url`. Use `_` for `{template}` when `templateId` is `null`. The JSON body is the full `TranslationRequest`, and 200 returns `TranslationResult` as JSON. Requests and responses carry `Templatical-AI-Wire: 1`; this route uses no SSE and needs no session header. Errors use `{ message, code, ...details }` with the status above. Cross-origin servers allow `Templatical-AI-Wire`, `Content-Type` and their auth header, and expose `Templatical-AI-Wire`.
+The route name is `translate`: `POST /templates/{template}/ai/translate`, relative to `baseUrl`. Use `_` for `{template}` when `templateId` is `null`. The JSON body is the full `TranslationRequest`, and 200 returns `TranslationResult` as JSON. Requests and responses carry `Templatical-AI-Wire: 1`; this route uses no SSE and needs no session header. Errors use `{ message, code, ...details }` with the status above. Cross-origin servers allow `Templatical-AI-Wire`, `Content-Type` and their auth header, and expose `Templatical-AI-Wire`.
 
 ## Server implementation
 

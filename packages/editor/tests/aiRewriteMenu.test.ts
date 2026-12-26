@@ -85,7 +85,7 @@ describe("AiRewriteMenu (D22)", () => {
       .trigger("click");
 
     expect(feature.rewrite).toHaveBeenCalledWith(
-      { html: PARAGRAPH, preset: "shorten", language: null, instruction: null },
+      { html: PARAGRAPH, preset: "shorten", targetLocale: null, instruction: null },
       expect.any(Function),
       expect.any(AbortSignal),
     );
@@ -104,7 +104,7 @@ describe("AiRewriteMenu (D22)", () => {
       {
         html: PARAGRAPH,
         preset: "translate",
-        language: "de",
+        targetLocale: "de",
         instruction: null,
       },
       expect.any(Function),
@@ -128,7 +128,7 @@ describe("AiRewriteMenu (D22)", () => {
       {
         html: PARAGRAPH,
         preset: null,
-        language: null,
+        targetLocale: null,
         instruction: "Make it punchy",
       },
       expect.any(Function),
@@ -257,7 +257,7 @@ describe("AiRewriteMenu (D22)", () => {
 
   it("says a refusal in words", async () => {
     answer = async () => {
-      throw new SdkError("x", { statusCode: 422, code: "ai_output_invalid" });
+      throw new SdkError("x", { statusCode: 422, code: "invalid_ai_output" });
     };
     const { wrapper } = await mountMenu();
     await wrapper
@@ -425,7 +425,7 @@ describe("AiRewriteMenu validation and cancellation regressions", () => {
     requests[0].reject(
       new SdkError("Old request failed", {
         statusCode: 422,
-        code: "ai_output_invalid",
+        code: "invalid_ai_output",
       }),
     );
     await flushPromises();

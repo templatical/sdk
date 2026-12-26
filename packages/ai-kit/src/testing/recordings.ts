@@ -4,7 +4,7 @@ import {
   createParagraphBlock,
   createTitleBlock,
 } from "@templatical/types";
-import { walkBlocks } from "../server/content-rules";
+import { collectBlockRecords } from "../server/content-rules";
 import type { AiMockScript, AiRecordedEvent } from "./mock-provider";
 
 const text = (value: string): AiRecordedEvent => ({
@@ -21,8 +21,9 @@ function firstOfType(
   content: TemplateContent,
   type: string,
 ): { id: string } | undefined {
-  return walkBlocks(content.blocks).find((block) => block.type === type) as
-    { id: string } | undefined;
+  return collectBlockRecords(content.blocks).find(
+    (block) => block.type === type,
+  ) as { id: string } | undefined;
 }
 
 function lastTopLevelId(content: TemplateContent): string | null {
@@ -144,7 +145,7 @@ export const AI_RECORDINGS: AiMockScript = {
   fixFinding: (request) => {
     const target = request.finding.blockId;
     const block = target
-      ? walkBlocks(request.content.blocks).find(
+      ? collectBlockRecords(request.content.blocks).find(
           (candidate) => candidate.id === target,
         )
       : undefined;

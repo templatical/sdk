@@ -206,7 +206,7 @@ export class FakeCollaborationServer {
             "A batch holds 1 to 100 operations.",
             {
               code: "invalid_operation",
-              status: 422,
+              statusCode: 422,
             },
           );
         }
@@ -218,7 +218,7 @@ export class FakeCollaborationServer {
         ) {
           throw new CollaborationConflict(
             "The template changed since this batch's base revision.",
-            { code: "precondition_failed", status: 409 },
+            { code: "precondition_failed", statusCode: 409 },
           );
         }
         try {

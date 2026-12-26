@@ -52,10 +52,10 @@ export async function handle(request: Request): Promise<Response> {
     return aiErrorResponse(error);
   }
   if (!read) return aiJsonResponse({ message: 'Not found.', code: 'not_found' }, 404);
-  // Authorize read.template and any message id for this user on every AI route.
+  // Authorize read.templateId and any message id for this user on every AI route.
 
   switch (read.route) {
-    case 'generate':
+    case 'chat':
     case 'fixFinding': {
       const turn = read;
       return aiEventStream(async (stream) => {
@@ -65,12 +65,12 @@ export async function handle(request: Request): Promise<Response> {
             revision: turn.body.revision,
             mergeTags: turn.body.mergeTags,
             sessionId: turn.sessionId,
-            selectedBlockId: turn.route === 'generate' ? turn.body.selectedBlockId : null,
+            selectedBlockId: turn.route === 'chat' ? turn.body.selectedBlockId : null,
             request:
-              turn.route === 'generate'
+              turn.route === 'chat'
                 ? buildChatRequest(turn.body.message, { hasAttachments: turn.body.attachments.length > 0 })
                 : buildFixRequest(turn.body.finding),
-            attachments: turn.route === 'generate'
+            attachments: turn.route === 'chat'
               ? turn.body.attachments.map(({ kind, file }) => ({ kind, mediaType: file.type, data: file }))
               : [],
           },
@@ -85,7 +85,7 @@ export async function handle(request: Request): Promise<Response> {
       const body = read.body;
       // Authorize the template and block as on every route. The model provider
       // fetches the image URL; resolve private or signed media in your backend.
-      const built = buildAltTextRequest({ ...body, templateId: read.template, sessionId: read.sessionId ?? '' });
+      const built = buildAltTextRequest({ ...body, templateId: read.templateId, sessionId: read.sessionId ?? '' });
       return aiEventStream(async (stream) => {
         let answer = '';
         for await (const part of model.stream({ ...built, tools: [], signal: stream.signal })) {
@@ -102,7 +102,7 @@ export async function handle(request: Request): Promise<Response> {
         stream.send({ type: 'done', kind: 'alt', alt: checkAltText(answer, { maxLength: body.maxLength }) });
       });
     }
-    case 'rewriteText': {
+    case 'rewrite': {
       const body = read.body;
       const prompt = buildRewritePrompt(body);
       return aiEventStream(async (stream) => {
@@ -110,7 +110,7 @@ export async function handle(request: Request): Promise<Response> {
         if (!check.ok) {
           check = checkRewrite(await complete(rewriteInstructions, buildRewriteRepairPrompt(prompt, check.reason), stream.signal), body.html, body.mergeTags);
         }
-        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, { statusCode: 422, code: 'ai_output_invalid' });
+        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.invalid_ai_output, { statusCode: 422, code: 'invalid_ai_output' });
         stream.send({ type: 'done', kind: 'rewrite', html: check.html });
       });
     }
@@ -177,7 +177,7 @@ Alle drei Adapter unterstützen Chat, Fix, Umformulieren und Alt-Text. Sie akzep
 - **Fehler:**
   - Ein 429 des Providers führt zu `ThrottledError`; dessen `retryAfterMs` stammt aus `retry-after`.
   - Eine Ablehnung oder ein Inhaltsfilter führt zu `ai_provider_error`.
-  - Eine am Tokenlimit abgeschnittene Ausgabe während eines Tool-Aufrufs führt zu `ai_output_invalid`.
+  - Eine am Tokenlimit abgeschnittene Ausgabe während eines Tool-Aufrufs führt zu `invalid_ai_output`.
   - Jeder andere Provider-Fehler wird unverändert weitergegeben, damit Ihre Logs ihn behalten. Das Protokoll meldet ihn als `ai_provider_error`.
 
 ### Grenzen der Adapter

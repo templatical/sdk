@@ -23,7 +23,7 @@ describe("HTTP translation", () => {
       const seen: Request[] = [];
       let headersRead = 0;
       const provider = create({
-        url: "https://api.test/base/",
+        baseUrl: "https://api.test/base/",
         headers: async () => ({ Authorization: `Bearer ${++headersRead}` }),
         fetch: async (input, init) => {
           const req = new Request(input, init);
@@ -51,6 +51,38 @@ describe("HTTP translation", () => {
       expect(seen[1].headers.get("Authorization")).toBe("Bearer 2");
     },
   );
+  it("takes static headers and passes credentials, like createHttpAiProvider", async () => {
+    const seen: RequestInit[] = [];
+    const provider = create({
+      baseUrl: "https://api.test",
+      headers: { Authorization: "Bearer static" },
+      credentials: "include",
+      fetch: async (_input, init) => {
+        seen.push(init ?? {});
+        return Response.json({ fields: [] });
+      },
+    });
+    expect(
+      await provider.translate(request, new AbortController().signal),
+    ).toEqual({ fields: [] });
+    expect(new Headers(seen[0].headers).get("Authorization")).toBe(
+      "Bearer static",
+    );
+    expect(seen[0].credentials).toBe("include");
+  });
+
+  it("leaves credentials to fetch's default when none are set", async () => {
+    const seen: RequestInit[] = [];
+    await create({
+      baseUrl: "https://api.test",
+      fetch: async (_input, init) => {
+        seen.push(init ?? {});
+        return Response.json({ fields: [] });
+      },
+    }).translate(request, new AbortController().signal);
+    expect("credentials" in seen[0]).toBe(false);
+  });
+
   it("runs the HTTP reader and streaming server together", async () => {
     const model = scriptedModel([
       [
@@ -63,7 +95,7 @@ describe("HTTP translation", () => {
       ],
     ]);
     const provider = create({
-      url: "https://api.test",
+      baseUrl: "https://api.test",
       fetch: async (input, init) => {
         try {
           return aiJsonResponse(
@@ -88,7 +120,7 @@ describe("HTTP translation", () => {
     [502, "translation_failed"],
   ] as const)("keeps wire error %s %s", async (status, code) => {
     const provider = create({
-      url: "https://api.test",
+      baseUrl: "https://api.test",
       fetch: async () =>
         Response.json(
           { code, message: "Try later", limit: "translation" },
@@ -112,7 +144,7 @@ describe("HTTP translation", () => {
     { fields: [{ id: "x", text: 4 }] },
   ])("rejects malformed success %#", async (body) => {
     const provider = create({
-      url: "https://api.test",
+      baseUrl: "https://api.test",
       fetch: async () => Response.json(body),
     });
     await expect(
@@ -121,7 +153,7 @@ describe("HTTP translation", () => {
   });
   it("accepts a partial response", async () => {
     const provider = create({
-      url: "https://api.test",
+      baseUrl: "https://api.test",
       fetch: async () => Response.json({ fields: [] }),
     });
     expect(
@@ -136,7 +168,7 @@ describe("HTTP translation", () => {
       },
     ]) {
       await expect(
-        create({ url: "https://api.test", fetch }).translate(
+        create({ baseUrl: "https://api.test", fetch }).translate(
           request,
           new AbortController().signal,
         ),
@@ -146,7 +178,7 @@ describe("HTTP translation", () => {
   it("aborts before transport and during auth setup", async () => {
     const stop = new AbortController();
     const provider = create({
-      url: "https://api.test",
+      baseUrl: "https://api.test",
       headers: async () => {
         stop.abort();
         return {};
@@ -165,7 +197,7 @@ describe("HTTP translation", () => {
   it("passes a live abort to fetch", async () => {
     const stop = new AbortController();
     const provider = create({
-      url: "https://api.test",
+      baseUrl: "https://api.test",
       fetch: (_input, init) =>
         new Promise((_resolve, reject) => {
           init?.signal?.addEventListener(
@@ -188,7 +220,7 @@ it("keeps a plain model error inside the translation error contract over HTTP", 
     stream: () => rejectingStream(new Error("Model unavailable")),
   });
   const provider = create({
-    url: "https://api.test",
+    baseUrl: "https://api.test",
     fetch: (input, init) => handle(new Request(input, init)),
   });
   await expect(

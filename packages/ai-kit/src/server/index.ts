@@ -24,7 +24,7 @@ export {
   mergeTagTokensIn,
   unknownMergeTags,
 } from "./merge-tags";
-export { contentRuleRefusal, walkBlocks } from "./content-rules";
+export { contentRuleRefusal, collectBlockRecords } from "./content-rules";
 export { describeOp, opRefusal } from "./refusal";
 export type { NamedLock } from "./refusal";
 export { applyOperationsTool } from "./tool";

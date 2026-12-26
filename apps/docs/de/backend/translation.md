@@ -17,7 +17,7 @@ import { createHttpTranslationProvider } from "@templatical/ai-kit/client";
 const editor = await init({
   container: "#editor",
   localization: { locales: ["en", "de"], doNotTranslate: ["Sable"] },
-  translation: createHttpTranslationProvider({ url: "/api" }),
+  translation: createHttpTranslationProvider({ baseUrl: "/api" }),
 });
 ```
 
@@ -59,9 +59,9 @@ Lehnen Sie mit verständlicher Nachricht und einem dieser String-`code`-Werte ab
 
 ## HTTP-Protokoll
 
-`createHttpTranslationProvider({ url, headers?, fetch? })` verwendet eine Basis-`url`, optional `headers: () => Record<string, string> | Promise<Record<string, string>>` und optional `fetch: typeof fetch`. Dienstschlüssel bleiben im Backend; `headers` dient der Authentifizierung Ihrer Anwendung.
+`createHttpTranslationProvider({ baseUrl, headers?, credentials?, fetch? })` nimmt dieselben Optionen wie `createHttpAiProvider`: eine `baseUrl`, optional `headers` (`Record<string, string>` oder eine Funktion, die eines liefert, auch asynchron, pro Anfrage aufgerufen), optional `credentials` (die von `fetch`, für Cookie-Authentifizierung) und optional `fetch: typeof fetch`. Der Optionstyp ist `HttpTranslationProviderOptions`. Dienstschlüssel bleiben im Backend; `headers` dient der Authentifizierung Ihrer Anwendung.
 
-Der Routenname ist `translate`: `POST /templates/{template}/ai/translate`, relativ zu `url`. Bei `templateId: null` ist `{template}` gleich `_`. Der JSON-Body ist die vollständige `TranslationRequest`; 200 liefert `TranslationResult` als JSON. Anfragen und Antworten tragen `Templatical-AI-Wire: 1`; diese Route verwendet kein SSE und benötigt keinen Sitzungsheader. Fehler verwenden `{ message, code, ...details }` mit dem obigen Status. Cross-Origin-Server erlauben `Templatical-AI-Wire`, `Content-Type` und ihren Auth-Header und exponieren `Templatical-AI-Wire`.
+Der Routenname ist `translate`: `POST /templates/{template}/ai/translate`, relativ zu `baseUrl`. Bei `templateId: null` ist `{template}` gleich `_`. Der JSON-Body ist die vollständige `TranslationRequest`; 200 liefert `TranslationResult` als JSON. Anfragen und Antworten tragen `Templatical-AI-Wire: 1`; diese Route verwendet kein SSE und benötigt keinen Sitzungsheader. Fehler verwenden `{ message, code, ...details }` mit dem obigen Status. Cross-Origin-Server erlauben `Templatical-AI-Wire`, `Content-Type` und ihren Auth-Header und exponieren `Templatical-AI-Wire`.
 
 ## Server-Implementierung
 
