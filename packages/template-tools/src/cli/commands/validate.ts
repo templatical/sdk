@@ -6,9 +6,10 @@ import { renderToMjml } from "@templatical/renderer";
 import { lintCompiledHtml } from "@templatical/quality";
 import {
   CURRENT_SCHEMA_VERSION,
+  migrateTemplate,
+  TemplateSchemaVersionError,
   type TemplateContent,
 } from "@templatical/types";
-import { readSchemaVersion } from "@templatical/types/internal";
 import { requireMjml } from "../mjml";
 import { customBlockRenderOptions, readDefinitions } from "../definitions";
 
@@ -26,12 +27,15 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
       ? await requireMjml(cwd, "Validating HTML size")
       : null;
 
-  const data = readTemplateFile(file, cwd);
+  const { data, migratedFrom } = readAtCurrentVersion(
+    readTemplateFile(file, cwd),
+  );
+  const migration = migratedFrom !== undefined ? { migratedFrom } : {};
   const structural = validateTemplate(data, { definitions });
 
   if (!structural.valid) {
     emitResult(
-      { valid: false, issues: structural.issues },
+      { valid: false, issues: structural.issues, ...migration },
       () =>
         [
           `✗ Structural validation failed (${structural.issues.length}):`,
@@ -56,14 +60,10 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
     );
   }
 
-  // Stored before 1.0 (or by an older SDK): read in memory at the current
-  // version, which every SDK entry point does too. Advice, not a failure.
-  const storedVersion = readSchemaVersion(
-    (data as { schemaVersion?: unknown }).schemaVersion,
-  );
-  if (storedVersion < CURRENT_SCHEMA_VERSION) {
+  // Stored before 1.0 (or by an older SDK): advice, not a failure.
+  if (migratedFrom !== undefined) {
     note(
-      `${file} is stored at schemaVersion ${storedVersion}; it was read as ${CURRENT_SCHEMA_VERSION}. Run \`templatical migrate ${file} --write\` to store it.`,
+      `${file} is stored at schemaVersion ${migratedFrom}; it was read as ${CURRENT_SCHEMA_VERSION}. Run \`templatical migrate ${file} --write\` to store it.`,
     );
   }
 
@@ -85,9 +85,7 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
     {
       valid,
       issues,
-      ...(storedVersion < CURRENT_SCHEMA_VERSION
-        ? { migratedFrom: storedVersion }
-        : {}),
+      ...migration,
       ...(htmlBytes !== undefined ? { htmlBytes } : {}),
     },
     () => {
@@ -107,4 +105,24 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
   // Exit 1 follows from error-severity issues only. Warnings and info,
   // including missing and stale translations, stay advisory.
   return blocking.length > 0 ? EXIT.invalid : EXIT.ok;
+}
+
+/**
+ * Content stored at an older `schemaVersion` (missing is 0) is migrated in
+ * memory before it is checked, as every SDK entry point reads it, so a field a
+ * step renamed is not reported against the current schema. A newer or invalid
+ * `schemaVersion`, or a value without a `blocks` array, is passed on as
+ * written: structural validation reports it as an issue.
+ */
+function readAtCurrentVersion(raw: unknown): {
+  data: unknown;
+  migratedFrom?: number;
+} {
+  try {
+    const { content, from, migrated } = migrateTemplate(raw);
+    return migrated ? { data: content, migratedFrom: from } : { data: raw };
+  } catch (error) {
+    if (!(error instanceof TemplateSchemaVersionError)) throw error;
+    return { data: raw };
+  }
 }

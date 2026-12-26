@@ -99,6 +99,7 @@ interface SavedBlock {
   id: string;            // vom Provider zugewiesen, von create() zurückgegeben
   name: string;
   content: Block[];      // Blöcke der obersten Ebene; eine Section enthält ihre eigenen Kinder
+  schemaVersion: number; // Version der gespeicherten Form von content; siehe „Gespeicherte Version“
   category?: string;     // optional — Freitext oder feste Liste, steuert den Browserfilter
   canUpdate?: boolean;   // optional — fehlt = erlaubt; false verbietet
   canDelete?: boolean;
@@ -109,12 +110,14 @@ interface SavedBlock {
 interface SavedBlockInput {
   name: string;
   content: Block[];
+  schemaVersion: number; // immer CURRENT_SCHEMA_VERSION
   category?: string;
 }
 
 type SavedBlockPatch = Partial<{
   name: string;
   content: Block[];
+  schemaVersion: number; // kommt mit content, nie ohne
   category: string; // "" löscht die Kategorie; fehlender Key lässt sie
 }>;
 ```
@@ -124,6 +127,15 @@ type SavedBlockPatch = Partial<{
 - **Die Reihenfolge kommt vom Provider.** Der Editor stellt die Reihenfolge von `list()` dar und sortiert nie um; Filtern grenzt ein, ohne umzuordnen. Sortieren Sie serverseitig, bevor `list()` zurückgibt.
 - **Das Filtern geschieht im Editor.** Suchfeld und Kategoriefilter arbeiten im Speicher auf dem, was `list()` zurückgegeben hat. `list()` akzeptiert `{ search, category }`, doch der Editor sendet es nie — dieser Weg existiert für Aufrufer, die `useSavedBlocks` direkt ansteuern (siehe [Headless-Nutzung](#headless-nutzung)). Welche Einträge jemand überhaupt sehen darf, wird in `list()` entschieden.
 - **Zeitstempel dienen nur der Anzeige.** Jeder Eintrag zeigt eine relative Angabe wie „vor 5 Min." (aus `updatedAt`, ersatzweise `createdAt`), das absolute Datum beim Überfahren. Lassen Sie beide weg, entfällt die Angabe.
+
+### Gespeicherte Version {#schema-version}
+
+`schemaVersion` ist die Version der gespeicherten Form des `content` eines Eintrags, dieselbe Zahl wie `TemplateContent.schemaVersion`. Der Editor sendet sie mit jedem `create` und mit jedem `update`-Patch, der `content` enthält. Speichern Sie sie mit dem Eintrag und geben Sie sie unverändert aus `list` und `update` zurück.
+
+- **Bei unbekannter Version fehlt der Schlüssel.** Ein vor 1.0 gespeicherter Eintrag hat keine: `useSavedBlocks` liest ein fehlendes `schemaVersion` als 0 und migriert den Eintrag, wenn die Liste lädt. `null` ist keine Version: Ein solcher Eintrag scheitert mit `TemplateSchemaVersionError` (`schema_version_invalid`), wird über `onError` gemeldet und fehlt in der Bibliothek.
+- **Ein Speicher, der die Version verwirft, führt die Migration bei jedem Laden erneut aus.** In Version 1 gespeicherter Inhalt wird dann als Version 0 gelesen, sodass Schema-Schritt 1 seine Tabellenzellen erneut maskiert: Eine als `Fish &amp; Chips` gespeicherte Zelle (angezeigt als „Fish & Chips“) lädt als `Fish &amp;amp; Chips` und zeigt die Maskierung als Text, nach jedem Speichern eine Stufe mehr.
+- **Ein Patch mit `content` und ohne `schemaVersion` stammt von einem Editor vor 1.0.** Ein 1.0-Editor sendet immer beides. Speichern Sie diesen Inhalt während eines schrittweisen Deployments als Version 0 (ohne den Schlüssel), nie unter der Version, die der Eintrag vorher hatte.
+- **Ein Patch ohne `content` ändert keine Version.** Umbenennen oder eine neue Kategorie lässt die gespeicherte `schemaVersion` unverändert.
 
 ### Eine feste Kategorieliste {#fixed-categories}
 

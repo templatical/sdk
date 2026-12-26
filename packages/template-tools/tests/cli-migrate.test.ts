@@ -14,6 +14,7 @@ import {
 } from "../src/cli/io";
 import { main } from "../src/bin";
 import { validateTemplate } from "../src/validate";
+import { createCountdownBlock, createSectionBlock } from "@templatical/types";
 
 const pad = { top: 0, right: 0, bottom: 0, left: 0 };
 const BLOCKS = [
@@ -166,6 +167,94 @@ describe("schemaVersion in validate and edit", () => {
     expect(stderr.join("")).toContain(
       `${file} is stored at schemaVersion 0; it was read as 1. Run \`templatical migrate ${file} --write\` to store it.`,
     );
+  });
+
+  // 0.x content that only the 0 → 1 step makes valid: a countdown with
+  // `backgroundColor` and a hero aligned `"middle"`.
+  function v0Blocks() {
+    const { digitBackgroundColor, ...countdown } = createCountdownBlock({
+      id: "countdown_1",
+      targetDate: "2027-01-01T00:00",
+    });
+    const section = createSectionBlock({
+      id: "section_1",
+      columns: "1",
+      backgroundImage: {
+        url: "https://example.com/hero.jpg",
+        size: "cover",
+        position: { x: "center", y: "center" },
+        repeat: false,
+      },
+      hero: { height: 300, verticalAlign: "center" },
+      children: [[]],
+    });
+    return [
+      { ...countdown, backgroundColor: digitBackgroundColor },
+      { ...section, hero: { height: 300, verticalAlign: "middle" } },
+    ];
+  }
+
+  it("migrates a 0.x countdown and hero in memory before checking them", async () => {
+    const file = write("t.json", { blocks: v0Blocks(), settings: SETTINGS });
+    setJsonMode(true);
+
+    expect(await runValidate(parseArgs(["validate", file]))).toBe(0);
+
+    const data = JSON.parse(stdout.join("")).data;
+    expect(data.valid).toBe(true);
+    expect(data.migratedFrom).toBe(0);
+    expect(
+      data.issues.filter((i: { ruleId: string }) =>
+        i.ruleId.startsWith("schema."),
+      ),
+    ).toEqual([]);
+    // The file on disk is not touched.
+    expect(read(file)).not.toHaveProperty("schemaVersion");
+  });
+
+  it("reports a 0.x template's own issues with migratedFrom", async () => {
+    const [countdown] = v0Blocks();
+    const file = write("t.json", {
+      blocks: [countdown, { id: "x", type: "nope" }],
+      settings: SETTINGS,
+    });
+    setJsonMode(true);
+
+    expect(await runValidate(parseArgs(["validate", file]))).toBe(1);
+
+    const data = JSON.parse(stdout.join("")).data;
+    expect(data.valid).toBe(false);
+    expect(data.migratedFrom).toBe(0);
+    expect(data.issues.map((i: { ruleId: string }) => i.ruleId)).toEqual([
+      "schema.unknown-block-type",
+    ]);
+  });
+
+  it("checks a newer or malformed schemaVersion as written, with no migratedFrom", async () => {
+    for (const schemaVersion of [2, null, -1, 1.5]) {
+      stdout.length = 0;
+      const file = write("t.json", {
+        schemaVersion,
+        blocks: v0Blocks(),
+        settings: SETTINGS,
+      });
+      setJsonMode(true);
+
+      expect(await runValidate(parseArgs(["validate", file]))).toBe(1);
+
+      const data = JSON.parse(stdout.join("")).data;
+      expect(data).not.toHaveProperty("migratedFrom");
+      expect(data.issues[0]).toMatchObject({
+        ruleId: schemaVersion === 2 ? "schema.schemaVersion" : "schema.type",
+        path: "/schemaVersion",
+      });
+      // The countdown is checked as written, against the current schema.
+      expect(
+        data.issues.some(
+          (i: { ruleId: string }) => i.ruleId === "schema.required",
+        ),
+      ).toBe(true);
+    }
   });
 
   it("says nothing about the version of a current template", async () => {

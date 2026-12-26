@@ -76,4 +76,4 @@ Der Fehler trägt die gefundene `schemaVersion`. Ein Saved Block aus einem neuer
 npx -y @templatical/template-tools validate emails/welcome.json
 ```
 
-Eine Datei mit älterer Version wird gültig geprüft, und stderr nennt `templatical migrate`; `--json` ergänzt `migratedFrom`. Eine neuere oder ungültige `schemaVersion` endet mit Exit `1` und einem Strukturfehler.
+Eine Datei mit älterer Version wird im Speicher migriert und dann geprüft, und stderr nennt `templatical migrate`; `--json` ergänzt `migratedFrom`, ob gültig oder nicht. Eine neuere oder ungültige `schemaVersion` endet mit Exit `1` und einem Strukturfehler.
