@@ -90,9 +90,63 @@ describe("upgrade playbook", () => {
     expect(templates).toMatch(
       /back up stored templates and saved blocks before any 1\.0 code writes one,\s+and before any collaborative open/,
     );
+    // A 1.0 backend reads a 0.x batch as version 0 and refuses more than
+    // table patches; the bullet names every one.
     expect(templates).toMatch(
-      /upgrade the editors of\s+anyone working on tables before the backend/,
+      /Backend first: a\s+1\.0 backend reads a 0\.x editor's batch as version 0 and refuses its patch to\s+a table, to a section's `hero` or to a countdown's `backgroundColor`, and\s+any language path through a wrapper's `children`/,
     );
+  });
+
+  it("reads a missing batch version as 0 during the window, never passing it on", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toContain(
+      "`Number.isInteger(req.body.schemaVersion) ? req.body.schemaVersion : 0`",
+    );
+    expect(templates).toContain('`req.body.origin ?? "edit"`');
+    expect(templates).toMatch(
+      /`applyOperations` reads an absent or `undefined` `schemaVersion` as the\s+current version/,
+    );
+  });
+
+  it("refuses a 0.x saved-block content patch over an entry already at version 1", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toMatch(
+      /stores it as version 0 only while the entry\s+is still at version 0, and refuses it when the entry is already at version\s+1/,
+    );
+  });
+
+  it("separates an in-memory validate from the stored bytes", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toMatch(
+      /checked the document after an\s+in-memory migration, not the bytes on disk/,
+    );
+    expect(templates).toMatch(
+      /output of `migrateTemplate` or `templatical migrate --write`, which rewrites\s+table cells, `verticalAlign` and `digitBackgroundColor` together/,
+    );
+    expect(templates).toMatch(/Never store\s+hand-renamed fields/);
+    const check = md.slice(md.indexOf("## 7. Self-check"), md.indexOf("## 8."));
+    expect(check).toMatch(
+      /Exit `0` with `data\.migratedFrom` set means the template is valid after an\s+in-memory migration/,
+    );
+  });
+
+  it("reads a failed migrate --json from error.message, with no data", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toContain('"error": { "code": "invalid_input",');
+    expect(templates).toMatch(/with no `data`: read `error\.message`/);
+    expect(templates).toMatch(/needs the wrapping below/);
   });
 
   it("keeps entries filed under a package the consumer doesn't list", () => {
@@ -283,7 +337,7 @@ describe("upgrade playbook", () => {
       md.indexOf("## 7."),
     );
     expect(templates).toMatch(
-      /when `collaboration` is configured, the backend's operations engine and\s+storage run 1\.0 before any 1\.0 editor opens a template/,
+      /when `collaboration` is configured, deploy the backend's operations engine\s+and storage together with the editors/,
     );
     expect(templates).toMatch(/escapes its cells twice/);
     expect(templates).toMatch(
