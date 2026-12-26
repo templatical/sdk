@@ -3,6 +3,7 @@ import type {
   AiFeatureName,
   AiReplay,
   AiReplayOutcome,
+  AiConversationListParams,
   AiRequestBase,
   AiTurnHandlers,
   AiTurnResult,
@@ -86,6 +87,7 @@ export function createHttpAiProviderWithFetch(
       session?: string;
       stream?: boolean;
       signal?: AbortSignal;
+      query?: URLSearchParams;
     },
   ): Promise<Response> {
     init.signal?.throwIfAborted();
@@ -110,7 +112,9 @@ export function createHttpAiProviderWithFetch(
     let response: Response;
     try {
       init.signal?.throwIfAborted();
-      response = await fetchRequest(`${base}${aiRoutePath(route, params)}`, {
+      const query = init.query?.toString();
+      const url = `${base}${aiRoutePath(route, params)}${query ? `?${query}` : ""}`;
+      response = await fetchRequest(url, {
         method: AI_ROUTES[route].method,
         headers,
         body,
@@ -385,16 +389,36 @@ export function createHttpAiProviderWithFetch(
                 },
               );
             },
-            list: async (templateId: string) => {
+            list: async (
+              templateId: string,
+              params?: AiConversationListParams,
+            ) => {
+              const query = new URLSearchParams();
+              if (params?.limit !== undefined)
+                query.set("limit", String(params.limit));
+              if (params?.cursor !== undefined)
+                query.set("cursor", params.cursor);
               const response = await request(
                 "conversationMessages",
                 { template: templateId },
-                {},
+                { query },
               );
-              const body = await json<{ data?: unknown }>(response);
+              const body = await json<{ data?: unknown; nextCursor?: unknown }>(
+                response,
+              );
               if (!isRecord(body)) throw providerFailure();
               if (!Array.isArray(body.data)) throw providerFailure();
-              return body.data;
+              if (
+                body.nextCursor !== undefined &&
+                typeof body.nextCursor !== "string"
+              )
+                throw providerFailure();
+              return {
+                messages: body.data,
+                ...(typeof body.nextCursor === "string"
+                  ? { nextCursor: body.nextCursor }
+                  : {}),
+              };
             },
             clear: async (templateId: string) => {
               await request("clearConversation", { template: templateId }, {});

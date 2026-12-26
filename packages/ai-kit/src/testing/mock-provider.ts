@@ -2,6 +2,7 @@ import type {
   AiAltTextRequest,
   TemplateContent,
   AiChatMessage,
+  AiConversationListParams,
   AiChatRequest,
   AiProvider,
   Operation,
@@ -319,12 +320,24 @@ export function createMockAiProvider(script: AiMockScript): AiProvider {
               if (outcome.applied)
                 replay.entry.message.undone = outcome.direction === "undo";
             },
-            list: async (templateId: string) =>
-              safeClone(
-                (conversations.get(templateId) ?? []).map(
-                  (item) => item.message,
-                ),
-              ),
+            // Pages oldest first; the cursor is the next message's index.
+            list: async (
+              templateId: string,
+              params?: AiConversationListParams,
+            ) => {
+              const all = (conversations.get(templateId) ?? []).map(
+                (item) => item.message,
+              );
+              const start = Math.max(0, Number(params?.cursor ?? 0) || 0);
+              const end =
+                params?.limit === undefined
+                  ? all.length
+                  : Math.min(all.length, start + Math.max(0, params.limit));
+              return {
+                messages: safeClone(all.slice(start, end)),
+                ...(end < all.length ? { nextCursor: String(end) } : {}),
+              };
+            },
             clear: async (templateId: string) => {
               conversations.delete(templateId);
               for (const [id, replay] of pending)

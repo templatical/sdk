@@ -306,8 +306,19 @@ export function createReferenceHandler(
           stream.send({ type: "done", kind: "rewrite", html: check.html });
         });
       }
-      case "conversationMessages":
-        return aiJsonResponse({ data: history.map((entry) => entry.message) });
+      case "conversationMessages": {
+        // Pages oldest first; the cursor is the next message's index.
+        const all = history.map((entry) => entry.message);
+        const start = Number(read.params.cursor ?? 0) || 0;
+        const end =
+          read.params.limit === undefined
+            ? all.length
+            : Math.min(all.length, start + read.params.limit);
+        return aiJsonResponse({
+          data: all.slice(start, end),
+          ...(end < all.length ? { nextCursor: String(end) } : {}),
+        });
+      }
       case "clearConversation":
         conversations.delete(read.template);
         for (const [id, replay] of pending)

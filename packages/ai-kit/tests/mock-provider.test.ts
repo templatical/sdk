@@ -109,6 +109,39 @@ describe("createMockAiProvider (D35)", () => {
     vi.useRealTimers();
   });
 
+  it("pages history by limit and cursor, oldest first", async () => {
+    const ai = createMockAiProvider({
+      conversation: true,
+      chat: [
+        {
+          events: [
+            { type: "text", text: "Hi." },
+            { type: "done", kind: "turn", messageId: null },
+          ],
+        },
+      ],
+    });
+    const editor = createStandInEditor(content);
+    await (ai.chat as Function)(
+      { ...base, message: "Hello", selectedBlockId: null },
+      editor.handlers(),
+      new AbortController().signal,
+    );
+
+    const first = await ai.conversation!.list("t-1", { limit: 1 });
+    expect(first.messages.map((m) => m.role)).toEqual(["user"]);
+    expect(first.nextCursor).toBe("1");
+    const second = await ai.conversation!.list("t-1", {
+      limit: 1,
+      cursor: first.nextCursor,
+    });
+    expect(second.messages.map((m) => m.role)).toEqual(["assistant"]);
+    expect(second).not.toHaveProperty("nextCursor");
+    const all = await ai.conversation!.list("t-1");
+    expect(all.messages).toHaveLength(2);
+    expect(all).not.toHaveProperty("nextCursor");
+  });
+
   it("keeps history when asked: list, undo, redo, clear", async () => {
     const ai = createMockAiProvider({
       conversation: true,
@@ -129,7 +162,7 @@ describe("createMockAiProvider (D35)", () => {
       new AbortController().signal,
     );
 
-    const messages = await ai.conversation!.list("t-1");
+    const { messages } = await ai.conversation!.list("t-1");
     expect(
       messages.map((m) => [m.role, m.kind, m.text, m.batches.length]),
     ).toEqual([
@@ -155,7 +188,7 @@ describe("createMockAiProvider (D35)", () => {
         },
       ],
     });
-    expect((await ai.conversation!.list("t-1"))[1].undone).toBe(false);
+    expect((await ai.conversation!.list("t-1")).messages[1].undone).toBe(false);
     const outcome = {
       replayId: undo.replayId,
       direction: "undo" as const,
@@ -163,12 +196,12 @@ describe("createMockAiProvider (D35)", () => {
       sessionId: "s",
     };
     await ai.conversation!.settleReplay("t-1", messages[1].id, outcome);
-    expect((await ai.conversation!.list("t-1"))[1].undone).toBe(false);
+    expect((await ai.conversation!.list("t-1")).messages[1].undone).toBe(false);
     await ai.conversation!.settleReplay("t-1", messages[1].id, {
       ...outcome,
       applied: true,
     });
-    expect((await ai.conversation!.list("t-1"))[1].undone).toBe(false);
+    expect((await ai.conversation!.list("t-1")).messages[1].undone).toBe(false);
     const accepted = await (ai.conversation!.undo as Function)(
       "t-1",
       messages[1].id,
@@ -179,7 +212,7 @@ describe("createMockAiProvider (D35)", () => {
       replayId: accepted.replayId,
       applied: true,
     });
-    expect((await ai.conversation!.list("t-1"))[1].undone).toBe(true);
+    expect((await ai.conversation!.list("t-1")).messages[1].undone).toBe(true);
     const redo = await (ai.conversation!.redo as Function)(
       "t-1",
       messages[1].id,
@@ -197,7 +230,7 @@ describe("createMockAiProvider (D35)", () => {
         },
       ],
     });
-    expect((await ai.conversation!.list("t-1"))[1].undone).toBe(true);
+    expect((await ai.conversation!.list("t-1")).messages[1].undone).toBe(true);
     await ai.conversation!.settleReplay("t-1", messages[1].id, {
       replayId: redo.replayId,
       direction: "redo",
@@ -209,9 +242,9 @@ describe("createMockAiProvider (D35)", () => {
       replayId: accepted.replayId,
       applied: true,
     });
-    expect((await ai.conversation!.list("t-1"))[1].undone).toBe(false);
+    expect((await ai.conversation!.list("t-1")).messages[1].undone).toBe(false);
     await (ai.conversation!.clear as Function)("t-1");
-    expect(await ai.conversation!.list("t-1")).toEqual([]);
+    expect(await ai.conversation!.list("t-1")).toEqual({ messages: [] });
   });
 
   it("rejects a rewrite done event that omits kind", async () => {
@@ -440,7 +473,7 @@ describe("createMockAiProvider (D35)", () => {
     expect(editor.serverBatches).toEqual([batch]);
     expect(editor.applied).toEqual([]);
     expect(editor.content).toEqual(content);
-    const messages = await ai.conversation!.list("t-1");
+    const { messages } = await ai.conversation!.list("t-1");
     expect(
       messages.map((message) => ({
         role: message.role,
@@ -468,7 +501,7 @@ describe("createMockAiProvider (D35)", () => {
     await expect(
       (ai.conversation!.redo as Function)("t-1", "missing", { sessionId: "s" }),
     ).rejects.toMatchObject(error);
-    expect(await ai.conversation!.list("t-1")).toEqual([]);
+    expect(await ai.conversation!.list("t-1")).toEqual({ messages: [] });
   });
 
   it("records chat attachments as metadata only on the user message", async () => {
@@ -500,7 +533,7 @@ describe("createMockAiProvider (D35)", () => {
       createStandInEditor(content).handlers(),
       new AbortController().signal,
     );
-    const messages = await ai.conversation!.list("t-1");
+    const { messages } = await ai.conversation!.list("t-1");
     expect(
       messages.map(({ role, kind, text, attachments }) => ({
         role,

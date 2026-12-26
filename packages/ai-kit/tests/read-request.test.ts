@@ -95,6 +95,34 @@ describe("readAiRequest", () => {
     });
   });
 
+  it("reads history paging from the query string", async () => {
+    const get = (query: string) =>
+      readAiRequest(
+        new Request(
+          `https://api.example.com/ai/templates/t-1/ai/conversation-messages${query}`,
+        ),
+      );
+    expect(await get("")).toEqual({
+      template: "t-1",
+      sessionId: null,
+      route: "conversationMessages",
+      params: {},
+    });
+    expect(await get("?limit=20&cursor=abc")).toMatchObject({
+      params: { limit: 20, cursor: "abc" },
+    });
+    for (const limit of ["0", "-1", "1.5", "x"]) {
+      await expect(get(`?limit=${limit}`)).rejects.toMatchObject({
+        statusCode: 422,
+        message: "limit must be a positive integer.",
+      });
+    }
+    await expect(get(`?cursor=${"c".repeat(1001)}`)).rejects.toMatchObject({
+      statusCode: 422,
+      message: "cursor must be at most 1,000 code points.",
+    });
+  });
+
   it("answers null for a request that isn't the wire's", async () => {
     expect(await readAiRequest(new Request("https://x.test/health"))).toBe(
       null,

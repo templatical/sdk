@@ -29,7 +29,7 @@ MIT, ohne LLM-SDK und ohne reine Node-API: Web Streams und `fetch`, sodass derse
 
 ## Anfrage-, Ergebnis- und Verlaufsfelder
 
-Die vollständigen Provider-Deklarationen aus `@templatical/types` enthalten Anfragen, Ergebnisse, Handler und Verlauf einschließlich `AiChatAttachment` und `AiAltTextRequest`. `conversation.list` liefert Nachrichten vom ältesten zum neuesten Eintrag; `createdAt` ist ISO 8601. `batches` ist für Benutzernachrichten leer; `revision` ist für editorseitige Batches `null`, für serverseitige Batches eine Zahl. Nur Benutzernachrichten haben optionale Anhang-Metadaten, keine Dateien.
+Die vollständigen Provider-Deklarationen aus `@templatical/types` enthalten Anfragen, Ergebnisse, Handler und Verlauf einschließlich `AiChatAttachment` und `AiAltTextRequest`. `conversation.list(templateId, params?)` liefert `{ messages, nextCursor? }`, die Nachrichten vom ältesten zum neuesten Eintrag. Der Editor ruft es ohne Parameter auf und ignoriert `nextCursor`; `createdAt` ist ISO 8601. `batches` ist für Benutzernachrichten leer; `revision` ist für editorseitige Batches `null`, für serverseitige Batches eine Zahl. Nur Benutzernachrichten haben optionale Anhang-Metadaten, keine Dateien.
 
 <<< @/snippets/ai-contract.ts
 
@@ -364,7 +364,7 @@ Jede Anfrage und Antwort enthält `Templatical-AI-Wire: 1`; Durchläufe, Alt-Tex
 | `POST /templates/{t}/ai/fix-finding` | JSON `{ locale, finding, mergeTags, content, revision }` | SSE |
 | `POST /templates/{t}/ai/rewrite-text` | JSON `{ locale, html, preset, language, instruction, mergeTags }` | SSE: `text`*, `done { kind: "rewrite", html }` |
 | `POST /templates/{t}/ai/alt-text` | JSON `{ blockId, image: { url }, currentAlt, linkHref, nearbyText, locale, maxLength }` | SSE: `done { kind: "alt", alt }` |
-| `GET /templates/{t}/ai/conversation-messages` | — | JSON `{ data: AiChatMessage[] }` |
+| `GET /templates/{t}/ai/conversation-messages` | Optionale Query-Parameter `limit` (positive Ganzzahl) und `cursor` | JSON `{ data: AiChatMessage[], nextCursor?: string }` |
 | `POST /templates/{t}/ai/messages/{m}/undo`, `…/redo` | — | JSON `{ data: { operations, replayId } }` or `{ data: { batchId, revision } }` |
 | `POST /templates/{t}/ai/messages/{m}/replays/{replayId}` | JSON `{ direction, applied }`, `Templatical-Session` | 204 |
 | `DELETE /templates/{t}/ai/conversation` | — | 204 |

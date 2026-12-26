@@ -1709,6 +1709,8 @@ export type {
   AiChatMessage,
   AiChatRequest,
   AiAltTextRequest,
+  AiConversationListParams,
+  AiConversationListResult,
   AiConversationProvider,
   AiChatAttachment,
   AiFixFinding,

@@ -7,6 +7,7 @@
 import { AiAltTextRequest } from '@templatical/types';
 import { AiAppliedBatch } from '@templatical/types';
 import { AiChatAttachment } from '@templatical/types';
+import { AiConversationListParams } from '@templatical/types';
 import { AiFixFinding } from '@templatical/types';
 import { AiMergeTags } from '@templatical/types';
 import { AiMergeTagSyntax } from '@templatical/types';
@@ -274,7 +275,10 @@ export type AiWireRequest = {
     route: "altText";
     body: AiAltTextBody;
 } | {
-    route: "conversationMessages" | "clearConversation";
+    route: "conversationMessages";
+    params: AiConversationListParams;
+} | {
+    route: "clearConversation";
 } | {
     route: "undoMessage" | "redoMessage";
     message: string;

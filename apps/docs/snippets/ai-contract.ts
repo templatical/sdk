@@ -163,6 +163,20 @@ export interface AiChatMessage {
   createdAt: string;
 }
 
+export interface AiConversationListParams {
+  /** Maximum messages to return. A provider may return fewer, never more. */
+  limit?: number;
+  /** Opaque cursor from a previous result's `nextCursor`. */
+  cursor?: string;
+}
+
+export interface AiConversationListResult {
+  /** Oldest first. */
+  messages: AiChatMessage[];
+  /** Cursor for the next page; absent on the last one. The editor ignores it. */
+  nextCursor?: string;
+}
+
 export interface AiConversationProvider {
   /** Settle an editor-applied replay, idempotently, after applying or refusing it. */
   settleReplay(
@@ -170,8 +184,11 @@ export interface AiConversationProvider {
     messageId: string,
     outcome: AiReplayOutcome,
   ): Promise<void>;
-  /** Oldest first. */
-  list(templateId: string): Promise<AiChatMessage[]>;
+  /** One page of messages, oldest first. */
+  list(
+    templateId: string,
+    params?: AiConversationListParams,
+  ): Promise<AiConversationListResult>;
   /** New chat; `false` hides the button. */
   clear: false | ((templateId: string) => Promise<void>);
   undo:

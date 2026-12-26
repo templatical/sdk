@@ -1320,7 +1320,16 @@ export function useAiFeature(options: UseAiFeatureOptions): UseAiFeatureReturn {
     scope.isLoadingHistory.value = true;
     scope.loaded = false;
     try {
-      const request = conversation.list(scope.id).then((list) => {
+      // One page, called bare; `nextCursor` is ignored (as in version history).
+      const request = conversation.list(scope.id).then((page) => {
+        // The pre-1.0 shape was a bare array, so name the contract when a
+        // provider still returns one rather than failing inside the merge.
+        if (!page || !Array.isArray(page.messages))
+          throw new SdkError(
+            "conversation.list must resolve to { messages, nextCursor? }.",
+            { statusCode: 502, code: "ai_provider_error" },
+          );
+        const list = page.messages;
         if (
           destroyed ||
           saved.generation !== scope.generation ||

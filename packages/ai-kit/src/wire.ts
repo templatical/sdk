@@ -215,9 +215,11 @@ export const AI_GENERATE_FIELDS = {
   attachment: "attachment",
 } as const;
 
-/** `GET …/conversation-messages`. */
+/** `GET …/conversation-messages`, optionally with `?limit=` and `?cursor=`. */
 export interface AiConversationResponse {
   data: AiChatMessage[];
+  /** Present when more messages follow; sent back as `?cursor=`. */
+  nextCursor?: string;
 }
 
 /** `POST …/messages/{m}/undo` and `…/redo`. */

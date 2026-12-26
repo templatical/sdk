@@ -211,6 +211,37 @@ export interface AiChatMessage {
 }
 
 /**
+ * What {@link AiConversationProvider.list} accepts. The editor calls `list`
+ * with no params and shows the first page; these fields serve headless callers
+ * and providers that page their own storage. A provider that returns the whole
+ * conversation at once may ignore them.
+ */
+export interface AiConversationListParams {
+  /** Maximum messages to return. A provider may return fewer, never more. */
+  limit?: number;
+  /**
+   * Opaque cursor taken from a previous result's
+   * {@link AiConversationListResult.nextCursor}.
+   */
+  cursor?: string;
+}
+
+/**
+ * What {@link AiConversationProvider.list} resolves to: an envelope, so a
+ * cursor has a place to live and paging can be added without breaking an
+ * implementation.
+ */
+export interface AiConversationListResult {
+  /** Oldest first. */
+  messages: AiChatMessage[];
+  /**
+   * Cursor for the next page, or absent on the last one. Opaque to the editor,
+   * which ignores it: pass it back as {@link AiConversationListParams.cursor}.
+   */
+  nextCursor?: string;
+}
+
+/**
  * A stored conversation per template: the chat panel loads it, and Undo and
  * Redo work after a reload. Without it the chat lives in memory.
  */
@@ -221,8 +252,11 @@ export interface AiConversationProvider {
     messageId: string,
     outcome: AiReplayOutcome,
   ): Promise<void>;
-  /** Oldest first. */
-  list(templateId: string): Promise<AiChatMessage[]>;
+  /** One page of messages, oldest first. See {@link AiConversationListResult}. */
+  list(
+    templateId: string,
+    params?: AiConversationListParams,
+  ): Promise<AiConversationListResult>;
   /** New chat; `false` hides the button. */
   clear: false | ((templateId: string) => Promise<void>);
   undo:

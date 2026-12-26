@@ -238,6 +238,12 @@ Das Server-Kit bindet keine Routen ein, setzt keine CORS-Header und baut keine `
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Mit Schlüsseln aus `AiWireErrorCode`. Prüfen Sie einen einfachen String mit `Object.hasOwn(AI_ERROR_STATUS, code)` und behalten Sie einen Rückfall-Status für Ihre eigenen Codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
 
+Ein selbst geschriebener Provider, also nicht `createHttpAiProvider`, ändert eine Methode. Über HTTP kann die Antwort ein optionales `nextCursor` ergänzen und braucht keine Änderung.
+
+| 0.x | 1.0 |
+|---|---|
+| `conversation.list(templateId): Promise<AiChatMessage[]>` | `conversation.list(templateId, params?: { limit?, cursor? }): Promise<{ messages: AiChatMessage[]; nextCursor?: string }>`. Geben Sie `{ messages }` zurück; der Editor lädt eine Seite und ignoriert `nextCursor`. Ein reines Array wird als `ai_provider_error` gemeldet. |
+
 Siehe [das Protokoll](/de/api/ai-kit#das-protokoll).
 
 ## Collaboration und das Operations-Protokoll {#collaboration-and-the-operations-wire}

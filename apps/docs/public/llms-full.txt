@@ -32,7 +32,7 @@ MIT, with no LLM SDK and no Node-only API: Web Streams and `fetch`, so the same 
 
 ## Request, result and history fields
 
-The complete provider declarations from `@templatical/types` cover requests, results, handlers and history, including `AiChatAttachment` and `AiAltTextRequest`. `conversation.list` returns messages oldest first; `createdAt` is ISO 8601. User messages have empty `batches`; an editor-applied batch has `revision: null`, a server-applied batch a numeric revision. Only user messages carry optional attachment metadata, never files.
+The complete provider declarations from `@templatical/types` cover requests, results, handlers and history, including `AiChatAttachment` and `AiAltTextRequest`. `conversation.list(templateId, params?)` resolves to `{ messages, nextCursor? }`, messages oldest first. The editor calls it with no params and ignores `nextCursor`; `createdAt` is ISO 8601. User messages have empty `batches`; an editor-applied batch has `revision: null`, a server-applied batch a numeric revision. Only user messages carry optional attachment metadata, never files.
 
 ```ts
 import type {
@@ -200,6 +200,20 @@ export interface AiChatMessage {
   createdAt: string;
 }
 
+export interface AiConversationListParams {
+  /** Maximum messages to return. A provider may return fewer, never more. */
+  limit?: number;
+  /** Opaque cursor from a previous result's `nextCursor`. */
+  cursor?: string;
+}
+
+export interface AiConversationListResult {
+  /** Oldest first. */
+  messages: AiChatMessage[];
+  /** Cursor for the next page; absent on the last one. The editor ignores it. */
+  nextCursor?: string;
+}
+
 export interface AiConversationProvider {
   /** Settle an editor-applied replay, idempotently, after applying or refusing it. */
   settleReplay(
@@ -207,8 +221,11 @@ export interface AiConversationProvider {
     messageId: string,
     outcome: AiReplayOutcome,
   ): Promise<void>;
-  /** Oldest first. */
-  list(templateId: string): Promise<AiChatMessage[]>;
+  /** One page of messages, oldest first. */
+  list(
+    templateId: string,
+    params?: AiConversationListParams,
+  ): Promise<AiConversationListResult>;
   /** New chat; `false` hides the button. */
   clear: false | ((templateId: string) => Promise<void>);
   undo:
@@ -896,7 +913,7 @@ Every request and response carries `Templatical-AI-Wire: 1`; turns, alt text, Un
 | `POST /templates/{t}/ai/fix-finding` | JSON `{ locale, finding, mergeTags, content, revision }` | SSE |
 | `POST /templates/{t}/ai/rewrite-text` | JSON `{ locale, html, preset, language, instruction, mergeTags }` | SSE: `text`*, `done { kind: "rewrite", html }` |
 | `POST /templates/{t}/ai/alt-text` | JSON `{ blockId, image: { url }, currentAlt, linkHref, nearbyText, locale, maxLength }` | SSE: `done { kind: "alt", alt }` |
-| `GET /templates/{t}/ai/conversation-messages` | — | JSON `{ data: AiChatMessage[] }` |
+| `GET /templates/{t}/ai/conversation-messages` | Optional query `limit` (positive integer) and `cursor` | JSON `{ data: AiChatMessage[], nextCursor?: string }` |
 | `POST /templates/{t}/ai/messages/{m}/undo`, `…/redo` | — | JSON `{ data: { operations, replayId } }` or `{ data: { batchId, revision } }` |
 | `POST /templates/{t}/ai/messages/{m}/replays/{replayId}` | JSON `{ direction, applied }`, `Templatical-Session` | 204 |
 | `DELETE /templates/{t}/ai/conversation` | — | 204 |
@@ -4069,6 +4086,20 @@ export interface AiChatMessage {
   createdAt: string;
 }
 
+export interface AiConversationListParams {
+  /** Maximum messages to return. A provider may return fewer, never more. */
+  limit?: number;
+  /** Opaque cursor from a previous result's `nextCursor`. */
+  cursor?: string;
+}
+
+export interface AiConversationListResult {
+  /** Oldest first. */
+  messages: AiChatMessage[];
+  /** Cursor for the next page; absent on the last one. The editor ignores it. */
+  nextCursor?: string;
+}
+
 export interface AiConversationProvider {
   /** Settle an editor-applied replay, idempotently, after applying or refusing it. */
   settleReplay(
@@ -4076,8 +4107,11 @@ export interface AiConversationProvider {
     messageId: string,
     outcome: AiReplayOutcome,
   ): Promise<void>;
-  /** Oldest first. */
-  list(templateId: string): Promise<AiChatMessage[]>;
+  /** One page of messages, oldest first. */
+  list(
+    templateId: string,
+    params?: AiConversationListParams,
+  ): Promise<AiConversationListResult>;
   /** New chat; `false` hides the button. */
   clear: false | ((templateId: string) => Promise<void>);
   undo:
@@ -4246,7 +4280,7 @@ Deterministic lint reports specific content, client and size findings. It does n
 
 After applying or refusing operations, the editor calls `settleReplay(templateId, messageId, { replayId, direction, applied, sessionId })`. Change `undone` only on `applied: true`; with `applied: false`, or no settlement, keep the message's state. Settle each `replayId` once; later settlements are no-ops. A server-applied `{ applied }` answer is never settled. A settlement failure reaches `onError`, and the local row keeps the direction actually applied to the template.
 
-`conversation.list` returns `AiChatMessage[]` oldest first. `createdAt` is ISO 8601; `batches` is empty for user messages. A server-applied batch has a numeric `revision`; an editor-applied batch has `revision: null`. `kind` is `"chat" | "fix"`; alt-text drafts create no history. Optional user-message `attachments` retain only names and kinds, never files.
+`conversation.list(templateId, params?)` returns one page, `{ messages: AiChatMessage[]; nextCursor?: string }`, messages oldest first. `params` is `{ limit?, cursor? }`. The editor loads one page: it calls `list` with no params and ignores `nextCursor`, so a provider that pages must return the messages the chat should show in its first page. Headless callers pass `nextCursor` back as `cursor` for the next page; a provider that returns the whole conversation omits it. Over HTTP, `createHttpAiProvider` sends `limit` and `cursor` as query parameters and reads `nextCursor` from the response. `createdAt` is ISO 8601; `batches` is empty for user messages. A server-applied batch has a numeric `revision`; an editor-applied batch has `revision: null`. `kind` is `"chat" | "fix"`; alt-text drafts create no history. Optional user-message `attachments` retain only names and kinds, never files.
 
 ## AI in language views
 
@@ -15252,6 +15286,12 @@ The server kit mounts no routes, sets no CORS headers and builds no `done` event
 | `{ type: "done", alt }` | `{ type: "done", kind: "alt", alt }` |
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Keyed by `AiWireErrorCode`. Guard a plain string with `Object.hasOwn(AI_ERROR_STATUS, code)` and keep a fallback status for your own codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
+
+A provider you write yourself, rather than `createHttpAiProvider`, changes one method. Over HTTP the response may add an optional `nextCursor` and needs no change.
+
+| 0.x | 1.0 |
+|---|---|
+| `conversation.list(templateId): Promise<AiChatMessage[]>` | `conversation.list(templateId, params?: { limit?, cursor? }): Promise<{ messages: AiChatMessage[]; nextCursor?: string }>`. Return `{ messages }`; the editor loads one page and ignores `nextCursor`. A bare array is reported as `ai_provider_error`. |
 
 See [the wire](/api/ai-kit#the-wire).
 

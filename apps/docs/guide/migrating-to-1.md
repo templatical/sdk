@@ -238,6 +238,12 @@ The server kit mounts no routes, sets no CORS headers and builds no `done` event
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Keyed by `AiWireErrorCode`. Guard a plain string with `Object.hasOwn(AI_ERROR_STATUS, code)` and keep a fallback status for your own codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
 
+A provider you write yourself, rather than `createHttpAiProvider`, changes one method. Over HTTP the response may add an optional `nextCursor` and needs no change.
+
+| 0.x | 1.0 |
+|---|---|
+| `conversation.list(templateId): Promise<AiChatMessage[]>` | `conversation.list(templateId, params?: { limit?, cursor? }): Promise<{ messages: AiChatMessage[]; nextCursor?: string }>`. Return `{ messages }`; the editor loads one page and ignores `nextCursor`. A bare array is reported as `ai_provider_error`. |
+
 See [the wire](/api/ai-kit#the-wire).
 
 ## Collaboration and the operations wire

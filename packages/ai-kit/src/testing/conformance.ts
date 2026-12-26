@@ -1,5 +1,6 @@
 import type {
   AiAltTextRequest,
+  AiChatMessage,
   AiMergeTags,
   AiProvider,
   TemplateContent,
@@ -350,16 +351,27 @@ export async function runAiProviderConformance(
   // History.
   const conversation = provider.conversation;
   if (conversation) {
-    const list = await call("conversation.list", () =>
+    // `list` resolves to `{ messages, nextCursor? }`; `null` for any other shape.
+    const messagesOf = (page: unknown): AiChatMessage[] | null =>
+      typeof page === "object" &&
+      page !== null &&
+      Array.isArray((page as { messages?: unknown }).messages) &&
+      ((page as { nextCursor?: unknown }).nextCursor === undefined ||
+        typeof (page as { nextCursor?: unknown }).nextCursor === "string")
+        ? (page as { messages: AiChatMessage[] }).messages
+        : null;
+    const page = await call("conversation.list", () =>
       conversation.list(templateId),
     );
-    if (list !== NO_RESULT) {
+    if (page !== NO_RESULT) {
+      const list = messagesOf(page) ?? [];
       const validMessages = await add(
         "conversation: lists messages in the Y7 shape",
         () => {
-          const problem = Array.isArray(list)
-            ? (list.map(messageProblem).find((p) => p !== null) ?? null)
-            : "not a list";
+          const problem =
+            messagesOf(page) === null
+              ? "not a { messages, nextCursor? } envelope"
+              : (list.map(messageProblem).find((p) => p !== null) ?? null);
           return {
             ok: problem === null,
             detail: problem ?? `${list.length} message(s)`,
@@ -399,12 +411,12 @@ export async function runAiProviderConformance(
           typeof value.replayId === "string" &&
           value.replayId !== "";
         const state = async () => {
-          const rows = await call("conversation.list", () =>
-            conversation.list(templateId),
+          const rows = messagesOf(
+            await call("conversation.list", () =>
+              conversation.list(templateId),
+            ),
           );
-          return Array.isArray(rows)
-            ? rows.find((row) => row.id === target)?.undone
-            : undefined;
+          return rows?.find((row) => row.id === target)?.undone;
         };
         for (const [direction, step] of [
           ["undo", undo],
@@ -509,12 +521,12 @@ export async function runAiProviderConformance(
     if (typeof conversation.clear === "function") {
       const clear = conversation.clear;
       await call("conversation.clear", () => clear(templateId));
-      const after = await call("conversation.list", () =>
-        conversation.list(templateId),
+      const after = messagesOf(
+        await call("conversation.list", () => conversation.list(templateId)),
       );
       await add("conversation: clear empties it", () => ({
-        ok: Array.isArray(after) && after.length === 0,
-        detail: `${Array.isArray(after) ? after.length : "?"} message(s) left`,
+        ok: after !== null && after.length === 0,
+        detail: `${after ? after.length : "?"} message(s) left`,
       }));
     }
   } else {
