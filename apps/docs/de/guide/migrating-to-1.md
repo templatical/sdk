@@ -299,6 +299,21 @@ Der `content` einer Tabellenzelle ist Inline-HTML statt reinem Text, und `render
 
 Schema-Schritt 1 schreibt die ersten beiden in jedem Template und Saved Block um, das ohne `schemaVersion` gespeichert wurde, Sprachebenen eingeschlossen, und jeder SDK-Einstiegspunkt, der Inhalte lädt, führt ihn aus, sodass gespeicherte Templates dieselbe E-Mail rendern. Nur Code, der diese Felder selbst liest oder schreibt, ändert sich.
 
+### Code, der Templates ohne das SDK liest {#code-that-reads-templates-without-the-sdk}
+
+Die Migration läuft nur in SDK-Einstiegspunkten. Code, der gespeichertes Template-JSON selbst liest, sieht es so, wie es gespeichert ist: ein vor 1.0 gespeichertes Template in der 0.x-Form und eines, das 1.0-Code gespeichert hat, in der 1.0-Form. Dazu gehören ein Backend, das Templates rendert, indiziert oder auswertet, ein Countdown-Bild-Endpunkt, der die Felder des Blocks liest, Export- und Importskripte sowie andere Dienste oder Repositories, die denselben Speicher nutzen. Prüfen Sie ihn auf diese Schlüssel:
+
+| Schlüssel | Vor 1.0 gespeichert | Von 1.0 gespeichert |
+|---|---|---|
+| `schemaVersion` | fehlt (gilt als 0) | `1` |
+| `content` einer Tabellenzelle | reiner Text | Inline-HTML: `&`, `<` und `>` im Text sind maskiert |
+| `hero.verticalAlign` einer Sektion | `"middle"` | `"center"` |
+| Hintergrund hinter den Ziffern eines Countdowns | `backgroundColor` | `digitBackgroundColor` |
+| `borderRadius` eines Wrappers | eine Zahl | eine Zahl oder `{ topLeft, topRight, bottomRight, bottomLeft }` |
+| Farbfelder | wie geschrieben | kanonisch: `#rrggbb` in Kleinbuchstaben, `rgba(r, g, b, a)` oder `transparent`; `""` heißt nicht gesetzt |
+
+Lesen Sie entweder beide Formen, bis jedes gespeicherte Template in der aktuellen Version gespeichert ist, oder geben Sie das JSON vor dem Lesen durch `migrateTemplate(json).content` aus `@templatical/types`. Um gespeicherte Dateien einmal umzuschreiben, führen Sie `templatical migrate <file> --write` aus. Der [Agent Skill](#upgrading-with-the-agent-skill) durchsucht die Codebasis, in der er läuft, nach diesen Schlüsseln und fragt, welche anderen Dienste Ihre Templates lesen; Code außerhalb dieser Codebasis sieht er nicht.
+
 ### Farbvertrag {#colour-contract}
 
 | 0.x | 1.0 |

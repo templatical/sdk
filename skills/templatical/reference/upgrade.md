@@ -150,6 +150,19 @@ npx -y @templatical/template-tools@0.67.8 migrate <file> --write
 ```
 Exit `1` means the file can't be migrated; read the message to say why, and change nothing. `schemaVersion N … reads up to M` means a newer SDK wrote it; `Invalid schemaVersion` means the field isn't a non-negative integer; a missing `blocks` array means it isn't template content.
 
+Code that reads stored template JSON without the SDK gets no in-memory
+migration. Search the consumer's code for the raw keys whose stored form 1.0
+changes: `schemaVersion`, a table cell's `content` read as plain text,
+`verticalAlign` and `"middle"`, a countdown's `backgroundColor`, a wrapper's
+`borderRadius`, and colour values compared as written. For each hit outside an
+`@templatical/*` call, propose the guide's fix from "Code that reads templates
+without the SDK": read both shapes, or pass the JSON through
+`migrateTemplate(json).content` first. Then ask which other services,
+repositories or scripts read the stored templates (a backend renderer, a
+countdown image endpoint, search indexing, reports, exports). You can only
+search the codebase you run in: name each one they list in the report as not
+checked.
+
 Any other structural error is not covered by this playbook. Report the template
 and its `data.issues`, and change nothing. Read `ok`: it is false on exit 1,
 and `data` still holds `{ valid, issues }`. An error-severity lint issue is a
@@ -174,5 +187,6 @@ finding about the content, not the upgrade: report it with its `suggestion`, as
 ## 8. Report
 
 For each entry in range: applied, not applicable, or needs the user. Name what
-you could not verify, such as a template you had no copy of. Don't touch git:
+you could not verify, such as a template you had no copy of or a service
+that reads stored templates outside this codebase. Don't touch git:
 the changes are the user's to review and commit.
