@@ -254,8 +254,8 @@ export interface UseEditorReturn {
   setName: (name: string) => void;
   /**
    * Persist the current content as a new template. `input.content`, when given,
-   * replaces the editor's content first — so `create({ content })` both loads
-   * and stores in one step.
+   * is stored instead and replaces the editor's content once the provider has
+   * created the template.
    */
   create: (input?: {
     name?: string;
@@ -993,25 +993,42 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       );
     }
 
+    // Read once, cloned and migrated: the caller may change its object while
+    // the request runs, and the editor has to end up with what the provider was
+    // given. Before the request number moves, so content that cannot be cloned
+    // or is from a newer schema leaves a load that is still running alone.
+    let supplied: TemplateContent | undefined;
+    try {
+      supplied =
+        input?.content !== undefined
+          ? toCurrentTemplate(safeClone(input.content))
+          : undefined;
+    } catch (error) {
+      options.onError?.(error as Error);
+      throw error;
+    }
+    const content = supplied ?? state.content;
+
     let created: Template;
     const request = ++loadingRequest;
     state.isLoading = true;
     try {
-      if (input?.content !== undefined) {
-        state.content = toCurrentTemplate(input.content);
-        contentReplaced.value++;
-      }
       // Omit `name` entirely when unset rather than sending `undefined` — a
       // provider serialising the input to JSON would otherwise receive a key it
       // never asked for.
       const revisionAtRequest = revision;
       created = await providerCreate(
-        input?.name !== undefined
-          ? { name: input.name, content: state.content }
-          : { content: state.content },
+        input?.name !== undefined ? { name: input.name, content } : { content },
       );
       state.template = created;
-      if (revision === revisionAtRequest) {
+      if (supplied !== undefined) {
+        // Only now, as in `load()`: until the provider answers, the previous
+        // template is still the open one, and a save, an autosave or a
+        // collaboration batch would write this content into it.
+        state.content = supplied;
+        contentReplaced.value++;
+        state.isDirty = false;
+      } else if (revision === revisionAtRequest) {
         state.isDirty = false;
       }
       loadVersion.value++;
