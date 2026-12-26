@@ -310,9 +310,9 @@ Migration runs inside SDK entry points only. Code that reads stored template JSO
 | A section's `hero.verticalAlign` | `"middle"` | `"center"` |
 | A countdown's background behind the digits | `backgroundColor` | `digitBackgroundColor` |
 | A wrapper's `borderRadius` | a number | a number or `{ topLeft, topRight, bottomRight, bottomLeft }` |
-| Colour fields | as written | canonical: lowercase `#rrggbb`, `rgba(r, g, b, a)` or `transparent`; `""` means unset |
+| Colour fields | as written | as written until the field is edited, then canonical: lowercase `#rrggbb`, `rgba(r, g, b, a)` or `transparent`; `""` means unset |
 
-Either read both shapes until every stored template is saved at the current version, or pass the JSON through `migrateTemplate(json).content` from `@templatical/types` before reading it. To rewrite stored files once, run `templatical migrate <file> --write`. The [Agent Skill](#upgrading-with-the-agent-skill) searches the codebase it runs in for these keys and asks which other services read your templates; it can't see code outside that codebase.
+Either read both shapes until every stored template is saved at the current version, or pass the JSON through `migrateTemplate(json).content` from `@templatical/types` before reading it. No migration rewrites colours, so normalise a colour before you compare it, whatever the template's `schemaVersion`. To rewrite stored files once, run `templatical migrate <file> --write`. The [Agent Skill](#upgrading-with-the-agent-skill) searches the codebase it runs in for these keys and asks which other services read your templates; it can't see code outside that codebase.
 
 ### Colour contract
 

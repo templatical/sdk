@@ -157,7 +157,8 @@ changes: `schemaVersion`, a table cell's `content` read as plain text,
 `borderRadius`, and colour values compared as written. For each hit outside an
 `@templatical/*` call, propose the guide's fix from "Code that reads templates
 without the SDK": read both shapes, or pass the JSON through
-`migrateTemplate(json).content` first. Then ask which other services,
+`migrateTemplate(json).content` first. No migration rewrites colours, so a
+colour comparison normalises both sides whatever the `schemaVersion`. Then ask which other services,
 repositories or scripts read the stored templates (a backend renderer, a
 countdown image endpoint, search indexing, reports, exports). You can only
 search the codebase you run in: name each one they list in the report as not

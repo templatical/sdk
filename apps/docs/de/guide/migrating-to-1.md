@@ -310,9 +310,9 @@ Die Migration läuft nur in SDK-Einstiegspunkten. Code, der gespeichertes Templa
 | `hero.verticalAlign` einer Sektion | `"middle"` | `"center"` |
 | Hintergrund hinter den Ziffern eines Countdowns | `backgroundColor` | `digitBackgroundColor` |
 | `borderRadius` eines Wrappers | eine Zahl | eine Zahl oder `{ topLeft, topRight, bottomRight, bottomLeft }` |
-| Farbfelder | wie geschrieben | kanonisch: `#rrggbb` in Kleinbuchstaben, `rgba(r, g, b, a)` oder `transparent`; `""` heißt nicht gesetzt |
+| Farbfelder | wie geschrieben | wie geschrieben, bis das Feld bearbeitet wird, dann kanonisch: `#rrggbb` in Kleinbuchstaben, `rgba(r, g, b, a)` oder `transparent`; `""` heißt nicht gesetzt |
 
-Lesen Sie entweder beide Formen, bis jedes gespeicherte Template in der aktuellen Version gespeichert ist, oder geben Sie das JSON vor dem Lesen durch `migrateTemplate(json).content` aus `@templatical/types`. Um gespeicherte Dateien einmal umzuschreiben, führen Sie `templatical migrate <file> --write` aus. Der [Agent Skill](#upgrading-with-the-agent-skill) durchsucht die Codebasis, in der er läuft, nach diesen Schlüsseln und fragt, welche anderen Dienste Ihre Templates lesen; Code außerhalb dieser Codebasis sieht er nicht.
+Lesen Sie entweder beide Formen, bis jedes gespeicherte Template in der aktuellen Version gespeichert ist, oder geben Sie das JSON vor dem Lesen durch `migrateTemplate(json).content` aus `@templatical/types`. Keine Migration schreibt Farben um; normalisieren Sie eine Farbe daher vor jedem Vergleich, unabhängig von der `schemaVersion` des Templates. Um gespeicherte Dateien einmal umzuschreiben, führen Sie `templatical migrate <file> --write` aus. Der [Agent Skill](#upgrading-with-the-agent-skill) durchsucht die Codebasis, in der er läuft, nach diesen Schlüsseln und fragt, welche anderen Dienste Ihre Templates lesen; Code außerhalb dieser Codebasis sieht er nicht.
 
 ### Farbvertrag {#colour-contract}
 
