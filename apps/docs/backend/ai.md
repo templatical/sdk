@@ -69,7 +69,7 @@ Authors can attach PNG, JPEG, WebP, GIF or PDF files with **Attach files** or dr
 
 The header button labelled **AI** opens and closes the AI assistant.
 
-History has kind `chat` and stores only optional user-message `attachments: { name: string; kind: "image" | "pdf" }[]`. The backend decides whether to retain files. The [multipart generate wire](/api/ai-kit#chat-attachments) and [backend guide](/guide/bring-your-own-ai) show parsing and model mapping.
+History has kind `chat` and stores only optional user-message `attachments: { name: string; kind: "image" | "pdf" }[]`. The backend decides whether to retain files. The [multipart chat wire](/api/ai-kit#chat-attachments) and [backend guide](/guide/bring-your-own-ai) show parsing and model mapping.
 
 ### Fix with AI
 
