@@ -4,7 +4,7 @@
   "version": "0.67.8",
   "bugs": "https://github.com/templatical/sdk/issues",
   "devDependencies": {
-    "@lucide/vue": "^1.95.0",
+    "@lucide/vue": "^1.96.0",
     "@templatical/core": "workspace:*",
     "@templatical/media-library": "workspace:*",
     "@templatical/types": "workspace:*",
