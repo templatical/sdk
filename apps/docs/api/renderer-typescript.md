@@ -171,7 +171,7 @@ const alt = escapeAttr('Photo of "sunrise" at O\'Hare');
 // 'Photo of &quot;sunrise&quot; at O\'Hare'
 ```
 
-### `convertMergeTagsToValues(html)`
+### `convertMergeTagsToValues(html, options?)`
 
 Converts merge tag HTML spans (used internally by the editor's rich text system) back into their plain text syntax. The editor stores merge tags as `<span data-merge-tag="...">` elements; this function strips the spans and leaves the raw merge tag syntax:
 
@@ -188,6 +188,8 @@ const cleaned = convertMergeTagsToValues(editorHtml);
 ::: tip
 You typically don't need to call this directly -- the renderer calls it internally when processing title and paragraph blocks. It's exported for advanced use cases where you're working with editor HTML outside the normal rendering pipeline.
 :::
+
+`options.escapeUnsafeValues` (default `false`) writes a value that contains `<` or `>` with `&`, `<` and `>` escaped, so it lands as text; any other value is written as stored. Table cells render with it on: a merge-tag or logic-tag value in a cell such as `{% if a < b %}` reaches the HTML as `{% if a &lt; b %}`, while <code v-pre>{{ email }}</code> and <code v-pre>{{ x|default('y') }}</code> stay raw. No built-in syntax uses `<` or `>` in its delimiters. Titles and paragraphs render values as stored.
 
 ### `isHiddenOnAll(block)`
 

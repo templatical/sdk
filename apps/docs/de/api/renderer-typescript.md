@@ -171,7 +171,7 @@ const alt = escapeAttr('Photo of "sunrise" at O\'Hare');
 // 'Photo of &quot;sunrise&quot; at O\'Hare'
 ```
 
-### `convertMergeTagsToValues(html)`
+### `convertMergeTagsToValues(html, options?)`
 
 Konvertiert HTML-Spans für Merge-Tags (vom Rich-Text-System des Editors intern verwendet) zurück in ihre einfache Textsyntax. Der Editor speichert Merge-Tags als `<span data-merge-tag="...">`-Elemente; diese Funktion entfernt die Spans und lässt die rohe Merge-Tag-Syntax übrig:
 
@@ -188,6 +188,8 @@ const cleaned = convertMergeTagsToValues(editorHtml);
 ::: tip
 Sie müssen diese Funktion normalerweise nicht direkt aufrufen — der Renderer ruft sie intern beim Verarbeiten von Title- und Paragraph-Blöcken auf. Sie wird für fortgeschrittene Anwendungsfälle exportiert, in denen Sie mit Editor-HTML außerhalb der normalen Rendering-Pipeline arbeiten.
 :::
+
+`options.escapeUnsafeValues` (Standard `false`) schreibt einen Wert, der `<` oder `>` enthält, mit maskiertem `&`, `<` und `>`, sodass er als Text ankommt; jeder andere Wert wird wie gespeichert geschrieben. Tabellenzellen rendern damit: Ein Merge-Tag- oder Logik-Tag-Wert in einer Zelle wie `{% if a < b %}` erreicht das HTML als `{% if a &lt; b %}`, während <code v-pre>{{ email }}</code> und <code v-pre>{{ x|default('y') }}</code> unverändert bleiben. Keine eingebaute Syntax verwendet `<` oder `>` in ihren Begrenzern. Titel und Absätze rendern Werte wie gespeichert.
 
 ### `isHiddenOnAll(block)`
 

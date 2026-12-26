@@ -762,7 +762,12 @@ export type ContentDirection = "ltr" | "rtl";
 export type ConversionStatus = "converted" | "approximated" | "html-fallback" | "skipped";
 
 // @public
-export function convertMergeTagsToValues(html: string): string;
+export interface ConvertMergeTagsOptions {
+    escapeUnsafeValues?: boolean;
+}
+
+// @public
+export function convertMergeTagsToValues(html: string, options?: ConvertMergeTagsOptions): string;
 
 // @public
 export type CornerRadius = Record<BorderCorner, number>;
