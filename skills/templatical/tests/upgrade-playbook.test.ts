@@ -102,9 +102,7 @@ describe("upgrade playbook", () => {
       md.indexOf("## 6. Stored templates"),
       md.indexOf("## 7."),
     );
-    expect(templates).toContain(
-      "`Number.isInteger(req.body.schemaVersion) ? req.body.schemaVersion : 0`",
-    );
+    expect(templates).toContain("`req.body.schemaVersion ?? 0`");
     expect(templates).toContain('`req.body.origin ?? "edit"`');
     expect(templates).toMatch(
       /`applyOperations` reads an absent or `undefined` `schemaVersion` as the\s+current version/,
@@ -309,7 +307,7 @@ describe("upgrade playbook", () => {
       md.indexOf("## 3."),
     );
     expect(target).toMatch(
-      /never\s+migrate or validate at its pin: in every `migrate` and `validate` command of\s+steps 6 and 7, replace the version after `@templatical\/template-tools@` with\s+the target/,
+      /never\s+migrate, validate or export strings at its pin: in every `migrate`, `validate`\s+and `strings export` command of steps 6 and 7, replace the version after `@templatical\/template-tools@` with\s+the target/,
     );
   });
 
@@ -391,6 +389,12 @@ describe("upgrade playbook", () => {
     expect(check).toMatch(/escaped once/);
     expect(check).toMatch(/strings export <file> --locale <tag> --json/);
     expect(check).toMatch(/table cell's entry has `format: "html"`/);
+    expect(check).toMatch(
+      /Run it at the target, like `migrate` and `validate`/,
+    );
+    expect(check).toMatch(
+      /export and import a strings file\s+with the same version, and re-export after upgrading/,
+    );
   });
 
   it("eval 30 never says 'upgrade', so it tests the router's discrimination", () => {

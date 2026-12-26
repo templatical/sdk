@@ -42,8 +42,8 @@ Compare that `sdkVersion` with the version this skill pins in
 [cli.md](cli.md). A pin older than `sdkVersion` means this copy of the skill
 predates the latest release: offer `npx skills update templatical` before
 anything else. If the user declines, carry on with this copy, but never
-migrate or validate at its pin: in every `migrate` and `validate` command of
-steps 6 and 7, replace the version after `@templatical/template-tools@` with
+migrate, validate or export strings at its pin: in every `migrate`, `validate`
+and `strings export` command of steps 6 and 7, replace the version after `@templatical/template-tools@` with
 the target. The target's migrations and schema decide what a stored template
 must look like, and an older CLI reads it by older rules. Say in the report
 that the playbook itself predates the target. A target the user names that is
@@ -218,7 +218,7 @@ a 0.x stack misreads. Say so in the proposal, with the guide's order:
   edit;
 - during that window the backend reads a batch without `schemaVersion` as
   `0` and one without `origin` as `"edit"`:
-  `Number.isInteger(req.body.schemaVersion) ? req.body.schemaVersion : 0` and
+  `req.body.schemaVersion ?? 0` and
   `req.body.origin ?? "edit"`. Never pass the missing field on:
   `applyOperations` reads an absent or `undefined` `schemaVersion` as the
   current version and applies a 0.x patch unchecked. Once every editor runs
@@ -311,8 +311,12 @@ finding about the content, not the upgrade: report it with its `suggestion`, as
    ```
    npx -y @templatical/template-tools@0.67.8 strings export <file> --locale <tag> --json
    ```
+   Run it at the target, like `migrate` and `validate` (step 2).
    Each table cell's entry has `format: "html"`, and its `source` shows merge
-   tags as `<x id="n"/>` placeholders, never as raw spans.
+   tags as `<x id="n"/>` placeholders, never as raw spans. Table-cell placeholders can
+   differ between template-tools versions: export and import a strings file
+   with the same version, and re-export after upgrading instead of importing
+   a file an older version exported.
 4. **Their dev server**, with its console and network read for errors, as in
    [scaffold.md](scaffold.md).
 

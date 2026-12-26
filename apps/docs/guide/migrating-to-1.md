@@ -23,7 +23,7 @@ npx skills add templatical/sdk
 npx skills update templatical
 ```
 
-Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result with your own typecheck and build, `templatical validate` on one of your stored templates, and your dev server. The skill changes your code; the [upgrade order](#upgrade-order) below is yours to carry out (backing up stored templates, deploying editors before the backend, and the AI routes with the editor), and the skill's proposal names it. The rest of this page lists every change, for review or for upgrading by hand.
+Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result with your own typecheck and build, `templatical validate` on one of your stored templates, and your dev server. The skill changes your code; the [upgrade order](#upgrade-order) below is yours to carry out (backing up stored templates, deploying the editors, the backend's operations engine and storage together while no one edits in a 0.x editor, and the AI routes with the editor), and the skill's proposal names it. The rest of this page lists every change, for review or for upgrading by hand.
 
 ## Upgrade order
 
@@ -33,7 +33,7 @@ Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result
    - **Backend first:** a 1.0 backend reads a 0.x editor's batch as version 0 and refuses, with `schema_version_unsupported`, its patch to a table, to a section's `hero` or to a countdown's `backgroundColor`, and any language path through a wrapper's `children` ([the full list](#collaboration-and-the-operations-wire)). The editor drops that edit.
 3. **Deploy the backend with the rolling-deploy window** described in [Collaboration and the operations wire](#collaboration-and-the-operations-wire): read a batch without `schemaVersion` as `0` and without `origin` as `"edit"`. Passing the missing field on doesn't do that: `applyOperations` reads an absent or `undefined` `schemaVersion` as the current version and applies a 0.x editor's patch as if a 1.0 editor wrote it.
 4. **Deploy the AI routes and the editor together.** The [AI wire](#ai-wire) has no compatibility window for the old header, route or `done` shape.
-5. **Migrate stored templates only if something reads them without the SDK,** such as a backend that validates stored JSON against the 1.0 schema, which requires `schemaVersion`. Otherwise leave them as stored: the SDK migrates them in memory, and a rollback stays possible. A validating backend either migrates on read, passing the row through `migrateTemplate(json).content` before it validates, or enables the validator only after a stored-data migration has finished from a backup. A backend not written in JavaScript exports each template to a file, runs `npx -y @templatical/template-tools@1 migrate <file>` (the CLI takes files, not a database), validates the result and writes it back; [saved blocks](/backend/saved-blocks#migrate-stored-entries) are wrapped as `{ "schemaVersion": 0, "blocks": [ … ] }` first.
+5. **Migrate stored templates only if something reads them without the SDK,** such as a backend that validates stored JSON against the 1.0 schema, which requires `schemaVersion`. Otherwise leave them as stored: the SDK migrates them in memory, and a rollback stays possible. A validating backend either migrates on read, passing the row through `migrateTemplate(json).content` before it validates, or enables the validator only after a stored-data migration has finished from a backup. A backend not written in JavaScript exports each template to a file, runs `npx -y @templatical/template-tools@1 migrate <file>` (the CLI takes files, not a database), validates the result and writes it back; [saved blocks](/backend/saved-blocks#migrate-stored-entries) are wrapped as `{ "schemaVersion": <stored version>, "blocks": [ … ] }` first, with `0` only when the row stores no version. Write a row back only while no editor saves it, or only if it is unchanged since the export (compare its `updatedAt` or revision), storing the content and its version in one write: an editor save in between is otherwise overwritten.
 6. **Close the window** once every editor runs 1.0: refuse batches that miss `schemaVersion` or `origin`.
 
 Every place that reads stored templates (the editor, your backend, the CLI, server-side rendering) moves to 1.0 in the same rollout: a 0.x reader can't read what 1.0 writes.
@@ -281,9 +281,11 @@ Rebuild a refused patch from current content and resend it at the current versio
 During a rolling deploy, a 0.x editor sends no `schemaVersion` and sends `origin` only as `"ai"`. `applyOperations` reads an absent or `undefined` `schemaVersion` as the current version, so a backend that passes `req.body.schemaVersion` through as it arrives applies a 0.x editor's table, hero or countdown patch as current. Until every editor runs 1.0, read the two fields like this:
 
 ```ts
-const schemaVersion = Number.isInteger(req.body.schemaVersion) ? req.body.schemaVersion : 0;
+const schemaVersion = req.body.schemaVersion ?? 0;
 const origin = req.body.origin ?? 'edit';
 ```
+
+A present `schemaVersion` goes to `applyOperations` as it arrives, and the engine refuses one that isn't an integer from 0 to `CURRENT_SCHEMA_VERSION` with `schema_version_unsupported`; only an absent one is read as `0`.
 
 Once every editor runs 1.0, refuse batches that miss either, as the [sample backend](/backend/collaboration#applying-a-batch) does. See [Operations](/api/operations).
 
@@ -322,7 +324,7 @@ Migration runs inside SDK entry points only. Code that reads stored template JSO
 | Key | Stored before 1.0 | Saved by 1.0 |
 |---|---|---|
 | `schemaVersion` | absent (reads as 0) | `1` |
-| A table cell's `content` | plain text, with merge-tag spans | inline HTML: `&`, `<` and `>` in the text are escaped, and `data-merge-tag` and `data-logic-merge-tag` spans stay as the 0.x renderer read them. In the rendered HTML, a merge-tag value that contains `<` or `>` is escaped, as 0.x did; any other value goes out unescaped, as in a paragraph, which a send-time Liquid pass needs |
+| A table cell's `content` | plain text, with merge-tag spans | inline HTML: `&`, `<` and `>` in the text are escaped, and `data-merge-tag` and `data-logic-merge-tag` spans stay as the 0.x renderer read them. |
 | A section's `hero.verticalAlign` | `"middle"` | `"center"` |
 | A countdown's background behind the digits | `backgroundColor` | `digitBackgroundColor` |
 | A wrapper's `borderRadius` | a number | a number or `{ topLeft, topRight, bottomRight, bottomLeft }` |

@@ -137,7 +137,7 @@ describe("strings import over a template stored before 1.0", () => {
 // unchecked. Every page that describes the upgrade window shows one snippet.
 describe("the operations upgrade window", () => {
   const SNIPPET = [
-    "const schemaVersion = Number.isInteger(req.body.schemaVersion) ? req.body.schemaVersion : 0;",
+    "const schemaVersion = req.body.schemaVersion ?? 0;",
     "const origin = req.body.origin ?? 'edit';",
   ].join("\n");
   const pages = [

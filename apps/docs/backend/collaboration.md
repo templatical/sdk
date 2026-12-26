@@ -100,9 +100,11 @@ When a batch carries `origin: 'ai'`, broadcast it with `actor.type: 'ai'`, the s
 During a rolling deploy, editors before 1.0 send no `schemaVersion` and send `origin` only as `"ai"`. Until every editor runs 1.0, read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` so older editors keep saving. Every editor released before 1.0 writes version 0 content, which is what makes reading the missing stamp as `0` correct. Don't pass the missing field on: `applyOperations` reads an absent or `undefined` `schemaVersion` as the current version and would apply an older editor's table patch as if a 1.0 editor wrote it. During the window, read the two fields like this:
 
 ```ts
-const schemaVersion = Number.isInteger(req.body.schemaVersion) ? req.body.schemaVersion : 0;
+const schemaVersion = req.body.schemaVersion ?? 0;
 const origin = req.body.origin ?? 'edit';
 ```
+
+A present `schemaVersion` goes to `applyOperations` as it arrives, and the engine refuses one that isn't an integer from 0 to `CURRENT_SCHEMA_VERSION` with `schema_version_unsupported`; only an absent one is read as `0`.
 
 At version 0, the engine still refuses (`schema_version_unsupported`) an older editor's patch to a table, to a section's `hero` or to a countdown's `backgroundColor`, and any language path through a wrapper's `children`, and the editor drops that edit. Deploy the editors with this backend, as the [upgrade order](/guide/migrating-to-1#upgrade-order) describes.
 

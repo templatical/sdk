@@ -143,7 +143,9 @@ type SavedBlockPatch = Partial<{
 You don't have to: `useSavedBlocks` migrates each entry in memory when the list loads, and the next save stores the current version. Migrate the stored rows only when something reads them without the SDK, such as a validator against the 1.0 schema. Back up the rows first, and only once no editor before 1.0 reads them. There is no public `migrateBlocks`; wrap the entry's `Block[]` as template content and keep its version:
 
 - **JavaScript:** `migrateTemplate({ schemaVersion: row.schemaVersion, blocks: row.content })` from `@templatical/types` returns `{ content, from, migrated }`; store `content.blocks` and `CURRENT_SCHEMA_VERSION` when `migrated` is `true`.
-- **Any other stack:** write each row as `{ "schemaVersion": 0, "blocks": [ … ] }` to a file and run `npx -y @templatical/template-tools@1 migrate entry.json --json`. The CLI takes a file with a `blocks` array; a bare `Block[]` fails with `invalid_input`. Store `data.content.blocks` and `data.to`. Check it: `data.from` is the stored version and `data.migrated` is `true` for an entry stored before 1.0.
+- **Any other stack:** write each row as `{ "schemaVersion": <stored version>, "blocks": [ … ] }` to a file, using the row's stored `schemaVersion` and `0` only when the row has none, and run `npx -y @templatical/template-tools@1 migrate entry.json --json`. The CLI takes a file with a `blocks` array; a bare `Block[]` fails with `invalid_input`. Store `data.content.blocks` and `data.to`. Check it: `data.from` is the stored version and `data.migrated` is `true` for an entry stored before 1.0.
+
+The write-back must not race an editor's save. Run it while no editor writes saved blocks, or write each row back only if it is unchanged since you read it (compare its `updatedAt` or revision), storing `content` and `schemaVersion` in one write. Otherwise a save made in between is acknowledged and then overwritten with the older content, and the backup doesn't hold it.
 
 ### A fixed category list {#fixed-categories}
 

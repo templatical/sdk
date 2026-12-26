@@ -2356,9 +2356,9 @@ Both commands work on a language version, never on the template’s default lang
 | `--do-not-translate <file>` | JSON array of protected terms, on both commands. At most 500 terms, each 1–100 characters after trimming. Matching is case-sensitive, longest first, non-overlapping, in text and HTML attribute values. Word boundaries are characters other than Unicode letters, numbers or `_`. |
 | `--out <file>` | Export destination; default stdout. Import destination; default overwrite the input template. Creates parent directories. |
 
-Use the same syntax, definitions and protected terms on both commands. The masking and exact placeholder check are the [translation contract](/backend/translation#provider-contract): `<x id="n"/>` in text and `__xn__` in HTML attributes, sharing one id sequence per field. Import checks placeholders, restores the original bytes, then rejects unsafe markup as `unsafe_html`:
+Use the same syntax, definitions and protected terms on both commands, and the same template-tools version: table-cell placeholders can differ between versions, so re-export after upgrading instead of importing a file an older version exported. The masking and exact placeholder check are the [translation contract](/backend/translation#provider-contract): `<x id="n"/>` in text and `__xn__` in HTML attributes, sharing one id sequence per field. Import checks placeholders, restores the original bytes, then rejects unsafe markup as `unsafe_html`:
 
-- **`html` strings:** allowed tags are `p`, `strong`, `b`, `em`, `i`, `u`, `s`, `a`, `br`, `span` (including merge/logic chips). Any `on*` attribute is refused, and so is a string that ends inside a tag. A comment, CDATA section, declaration or processing instruction is refused unless the field’s default contains the same one byte for byte; browsers end a CDATA section in HTML at its first `>`.
+- **`html` strings:** allowed tags are `p`, `strong`, `b`, `em`, `i`, `u`, `s`, `a`, `br`, `span`, `sub`, `sup`, `mark` (including merge/logic chips). Any `on*` attribute is refused, and so is a string that ends inside a tag. A comment, CDATA section, declaration or processing instruction is refused unless the field’s default contains the same one byte for byte; browsers end a CDATA section in HTML at its first `>`.
 - **`style` attributes in `html` strings:** every `style` value in the string, on any element, must equal a `style` value in the field’s default, byte for byte and as written: different spacing, case or character references make a different value. A new or changed value is refused as `unsafe_html`, because a style can fetch a remote file or overlay the email. A translation that moves a default style to another element, drops it, or has no styles passes. The comparison is of the text as written: the editor's Translate decodes character references first, so it accepts `AT&#38;T` for a default `AT&amp;T`, which import refuses; see the [translation contract](/backend/translation#provider-contract).
 - **URL attributes in `html` strings** follow the editor sanitizer (`sanitizeHtml`). Only `href`, `xlink:href`, `background`, `poster` and `src`, from `HTML_URL_ATTRIBUTES`, are checked as URLs. Character references are decoded, tab, LF and CR are removed, leading control characters and spaces are stripped, and trailing whitespace is removed, as a browser does. These attributes may be empty, relative, a `#` fragment, or use `http:`, `https:`, `mailto:`, `tel:`, `ftp:`, `ftps:`, `sms:`, `xmpp:` or `cid:`. Only `src` may also be a `data:image/` URL of type `png`, `jpeg`, `jpg`, `gif`, `webp` or `svg+xml` followed by `;` (for example `data:image/png;base64,…`). Any other scheme is refused, including `javascript:`, `vbscript:`, `data:` and `file:`. `srcdoc`, `ping`, `formaction` and `action`, from `HTML_FORBIDDEN_ATTRIBUTES`, are always refused, even when empty or using `https:`. Tags and `on*` handlers are checked separately.
 - **`text`-format strings,** custom-block `text` and `textarea` fields included: every tag, comment, CDATA section and declaration must also be in the field’s default, byte for byte. A string that ends inside a tag counts as a tag. A `<` directly before a letter reads as markup, so `a<b` is refused unless the default contains that markup byte for byte. Write `a < b` with a space for a comparison. The human output then prints `A "<" directly before a letter reads as markup. Write "a < b" with a space.` under the refused entry; the `--json` rejection keeps the shape `{ id, reason }`.
@@ -4845,9 +4845,11 @@ When a batch carries `origin: 'ai'`, broadcast it with `actor.type: 'ai'`, the s
 During a rolling deploy, editors before 1.0 send no `schemaVersion` and send `origin` only as `"ai"`. Until every editor runs 1.0, read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` so older editors keep saving. Every editor released before 1.0 writes version 0 content, which is what makes reading the missing stamp as `0` correct. Don't pass the missing field on: `applyOperations` reads an absent or `undefined` `schemaVersion` as the current version and would apply an older editor's table patch as if a 1.0 editor wrote it. During the window, read the two fields like this:
 
 ```ts
-const schemaVersion = Number.isInteger(req.body.schemaVersion) ? req.body.schemaVersion : 0;
+const schemaVersion = req.body.schemaVersion ?? 0;
 const origin = req.body.origin ?? 'edit';
 ```
+
+A present `schemaVersion` goes to `applyOperations` as it arrives, and the engine refuses one that isn't an integer from 0 to `CURRENT_SCHEMA_VERSION` with `schema_version_unsupported`; only an absent one is read as `0`.
 
 At version 0, the engine still refuses (`schema_version_unsupported`) an older editor's patch to a table, to a section's `hero` or to a countdown's `backgroundColor`, and any language path through a wrapper's `children`, and the editor drops that edit. Deploy the editors with this backend, as the [upgrade order](/guide/migrating-to-1#upgrade-order) describes.
 
@@ -6535,7 +6537,9 @@ type SavedBlockPatch = Partial<{
 You don't have to: `useSavedBlocks` migrates each entry in memory when the list loads, and the next save stores the current version. Migrate the stored rows only when something reads them without the SDK, such as a validator against the 1.0 schema. Back up the rows first, and only once no editor before 1.0 reads them. There is no public `migrateBlocks`; wrap the entry's `Block[]` as template content and keep its version:
 
 - **JavaScript:** `migrateTemplate({ schemaVersion: row.schemaVersion, blocks: row.content })` from `@templatical/types` returns `{ content, from, migrated }`; store `content.blocks` and `CURRENT_SCHEMA_VERSION` when `migrated` is `true`.
-- **Any other stack:** write each row as `{ "schemaVersion": 0, "blocks": [ … ] }` to a file and run `npx -y @templatical/template-tools@1 migrate entry.json --json`. The CLI takes a file with a `blocks` array; a bare `Block[]` fails with `invalid_input`. Store `data.content.blocks` and `data.to`. Check it: `data.from` is the stored version and `data.migrated` is `true` for an entry stored before 1.0.
+- **Any other stack:** write each row as `{ "schemaVersion": <stored version>, "blocks": [ … ] }` to a file, using the row's stored `schemaVersion` and `0` only when the row has none, and run `npx -y @templatical/template-tools@1 migrate entry.json --json`. The CLI takes a file with a `blocks` array; a bare `Block[]` fails with `invalid_input`. Store `data.content.blocks` and `data.to`. Check it: `data.from` is the stored version and `data.migrated` is `true` for an entry stored before 1.0.
+
+The write-back must not race an editor's save. Run it while no editor writes saved blocks, or write each row back only if it is unchanged since you read it (compare its `updatedAt` or revision), storing `content` and `schemaVersion` in one write. Otherwise a save made in between is acknowledged and then overwritten with the older content, and the backup doesn't hold it.
 
 ### A fixed category list {#fixed-categories}
 
@@ -11687,6 +11691,8 @@ function renderGif(fields: Fields, target: number, now: number): Uint8Array {
   const seeThrough = (readColor(fields.digitBackgroundColor)?.alpha ?? 1) < 1;
 
   for (let frame = 0; frame < count; frame++) {
+    // A transparent background doesn't cover the previous frame's digits.
+    ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = fields.digitBackgroundColor;
     ctx.fillRect(0, 0, width, height);
     const remaining = remainingAt(frame);
@@ -15168,7 +15174,7 @@ npx skills add templatical/sdk
 npx skills update templatical
 ```
 
-Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result with your own typecheck and build, `templatical validate` on one of your stored templates, and your dev server. The skill changes your code; the [upgrade order](#upgrade-order) below is yours to carry out (backing up stored templates, deploying editors before the backend, and the AI routes with the editor), and the skill's proposal names it. The rest of this page lists every change, for review or for upgrading by hand.
+Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result with your own typecheck and build, `templatical validate` on one of your stored templates, and your dev server. The skill changes your code; the [upgrade order](#upgrade-order) below is yours to carry out (backing up stored templates, deploying the editors, the backend's operations engine and storage together while no one edits in a 0.x editor, and the AI routes with the editor), and the skill's proposal names it. The rest of this page lists every change, for review or for upgrading by hand.
 
 ## Upgrade order
 
@@ -15178,7 +15184,7 @@ Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result
    - **Backend first:** a 1.0 backend reads a 0.x editor's batch as version 0 and refuses, with `schema_version_unsupported`, its patch to a table, to a section's `hero` or to a countdown's `backgroundColor`, and any language path through a wrapper's `children` ([the full list](#collaboration-and-the-operations-wire)). The editor drops that edit.
 3. **Deploy the backend with the rolling-deploy window** described in [Collaboration and the operations wire](#collaboration-and-the-operations-wire): read a batch without `schemaVersion` as `0` and without `origin` as `"edit"`. Passing the missing field on doesn't do that: `applyOperations` reads an absent or `undefined` `schemaVersion` as the current version and applies a 0.x editor's patch as if a 1.0 editor wrote it.
 4. **Deploy the AI routes and the editor together.** The [AI wire](#ai-wire) has no compatibility window for the old header, route or `done` shape.
-5. **Migrate stored templates only if something reads them without the SDK,** such as a backend that validates stored JSON against the 1.0 schema, which requires `schemaVersion`. Otherwise leave them as stored: the SDK migrates them in memory, and a rollback stays possible. A validating backend either migrates on read, passing the row through `migrateTemplate(json).content` before it validates, or enables the validator only after a stored-data migration has finished from a backup. A backend not written in JavaScript exports each template to a file, runs `npx -y @templatical/template-tools@1 migrate <file>` (the CLI takes files, not a database), validates the result and writes it back; [saved blocks](/backend/saved-blocks#migrate-stored-entries) are wrapped as `{ "schemaVersion": 0, "blocks": [ … ] }` first.
+5. **Migrate stored templates only if something reads them without the SDK,** such as a backend that validates stored JSON against the 1.0 schema, which requires `schemaVersion`. Otherwise leave them as stored: the SDK migrates them in memory, and a rollback stays possible. A validating backend either migrates on read, passing the row through `migrateTemplate(json).content` before it validates, or enables the validator only after a stored-data migration has finished from a backup. A backend not written in JavaScript exports each template to a file, runs `npx -y @templatical/template-tools@1 migrate <file>` (the CLI takes files, not a database), validates the result and writes it back; [saved blocks](/backend/saved-blocks#migrate-stored-entries) are wrapped as `{ "schemaVersion": <stored version>, "blocks": [ … ] }` first, with `0` only when the row stores no version. Write a row back only while no editor saves it, or only if it is unchanged since the export (compare its `updatedAt` or revision), storing the content and its version in one write: an editor save in between is otherwise overwritten.
 6. **Close the window** once every editor runs 1.0: refuse batches that miss `schemaVersion` or `origin`.
 
 Every place that reads stored templates (the editor, your backend, the CLI, server-side rendering) moves to 1.0 in the same rollout: a 0.x reader can't read what 1.0 writes.
@@ -15426,9 +15432,11 @@ Rebuild a refused patch from current content and resend it at the current versio
 During a rolling deploy, a 0.x editor sends no `schemaVersion` and sends `origin` only as `"ai"`. `applyOperations` reads an absent or `undefined` `schemaVersion` as the current version, so a backend that passes `req.body.schemaVersion` through as it arrives applies a 0.x editor's table, hero or countdown patch as current. Until every editor runs 1.0, read the two fields like this:
 
 ```ts
-const schemaVersion = Number.isInteger(req.body.schemaVersion) ? req.body.schemaVersion : 0;
+const schemaVersion = req.body.schemaVersion ?? 0;
 const origin = req.body.origin ?? 'edit';
 ```
+
+A present `schemaVersion` goes to `applyOperations` as it arrives, and the engine refuses one that isn't an integer from 0 to `CURRENT_SCHEMA_VERSION` with `schema_version_unsupported`; only an absent one is read as `0`.
 
 Once every editor runs 1.0, refuse batches that miss either, as the [sample backend](/backend/collaboration#applying-a-batch) does. See [Operations](/api/operations).
 
@@ -15467,7 +15475,7 @@ Migration runs inside SDK entry points only. Code that reads stored template JSO
 | Key | Stored before 1.0 | Saved by 1.0 |
 |---|---|---|
 | `schemaVersion` | absent (reads as 0) | `1` |
-| A table cell's `content` | plain text, with merge-tag spans | inline HTML: `&`, `<` and `>` in the text are escaped, and `data-merge-tag` and `data-logic-merge-tag` spans stay as the 0.x renderer read them. In the rendered HTML, a merge-tag value that contains `<` or `>` is escaped, as 0.x did; any other value goes out unescaped, as in a paragraph, which a send-time Liquid pass needs |
+| A table cell's `content` | plain text, with merge-tag spans | inline HTML: `&`, `<` and `>` in the text are escaped, and `data-merge-tag` and `data-logic-merge-tag` spans stay as the 0.x renderer read them. |
 | A section's `hero.verticalAlign` | `"middle"` | `"center"` |
 | A countdown's background behind the digits | `backgroundColor` | `digitBackgroundColor` |
 | A wrapper's `borderRadius` | a number | a number or `{ topLeft, topRight, bottomRight, bottomLeft }` |

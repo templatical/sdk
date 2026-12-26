@@ -410,6 +410,36 @@ describe("strings import", () => {
       read(file).blocks[0].l10n.de.text["rows.r.cells.c.content"].value,
     ).toBe(`Fisch &amp; Pommes <em>Fett</em> ${chip}`);
   });
+  it.each(["sub", "sup", "mark"])(
+    "round-trips a table cell that keeps <%s>",
+    (tag) => {
+      const html = `H<${tag}>2</${tag}>O`;
+      const content = fixture();
+      content.blocks = [
+        createTableBlock({
+          id: "t",
+          rows: [{ id: "r", cells: [{ id: "c", content: html }] }],
+        }),
+      ];
+      write(file, content);
+      const data = exported();
+      expect(data.strings[0].source).toBe(html);
+      data.strings[0].text = `Wasser H<${tag}>2</${tag}>O`;
+      const strings = join(dir, "strings.json");
+      write(strings, data);
+      const result = run("import", file, strings, "--json");
+      expect(result.status, result.stderr).toBe(0);
+      expect(JSON.parse(result.stdout).data).toEqual({
+        applied: 1,
+        rejected: [],
+        skipped: [],
+        file,
+      });
+      expect(
+        read(file).blocks[0].l10n.de.text["rows.r.cells.c.content"].value,
+      ).toBe(`Wasser H<${tag}>2</${tag}>O`);
+    },
+  );
   it("checks custom-block text fields from definitions against their source", () => {
     const definition: CustomBlockDefinition = {
       type: "welcome",

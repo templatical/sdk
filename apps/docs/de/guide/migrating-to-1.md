@@ -23,7 +23,7 @@ npx skills add templatical/sdk
 npx skills update templatical
 ```
 
-Bitten Sie dann Ihren Coding-Agenten: „Aktualisiere Templatical auf 1.0“. Er prüft das Ergebnis mit Ihrem eigenen Typecheck und Build, `templatical validate` auf einem Ihrer gespeicherten Templates und Ihrem Dev-Server. Der Skill ändert Ihren Code; die [Reihenfolge des Updates](#upgrade-order) unten führen Sie selbst aus (gespeicherte Templates sichern, Editoren vor dem Backend ausrollen, die KI-Routen zusammen mit dem Editor), und der Vorschlag des Skills nennt sie. Der Rest dieser Seite listet jede Änderung auf, zum Prüfen oder für ein Update von Hand.
+Bitten Sie dann Ihren Coding-Agenten: „Aktualisiere Templatical auf 1.0“. Er prüft das Ergebnis mit Ihrem eigenen Typecheck und Build, `templatical validate` auf einem Ihrer gespeicherten Templates und Ihrem Dev-Server. Der Skill ändert Ihren Code; die [Reihenfolge des Updates](#upgrade-order) unten führen Sie selbst aus (gespeicherte Templates sichern, die Editoren, die Operations-Engine und den Speicher des Backends gemeinsam ausrollen, während niemand in einem 0.x-Editor arbeitet, die KI-Routen zusammen mit dem Editor), und der Vorschlag des Skills nennt sie. Der Rest dieser Seite listet jede Änderung auf, zum Prüfen oder für ein Update von Hand.
 
 ## Reihenfolge des Updates {#upgrade-order}
 
@@ -33,7 +33,7 @@ Bitten Sie dann Ihren Coding-Agenten: „Aktualisiere Templatical auf 1.0“. Er
    - **Backend zuerst:** Ein 1.0-Backend liest den Batch eines 0.x-Editors als Version 0 und lehnt mit `schema_version_unsupported` dessen Patch an einer Tabelle, an `hero` einer Sektion oder an `backgroundColor` eines Countdowns sowie jeden Sprachpfad durch die `children` eines Wrappers ab ([die vollständige Liste](#collaboration-and-the-operations-wire)). Der Editor verwirft diese Änderung.
 3. **Deployen Sie das Backend mit dem Übergangsfenster** aus [Collaboration und das Operations-Protokoll](#collaboration-and-the-operations-wire): Lesen Sie einen Batch ohne `schemaVersion` als `0` und ohne `origin` als `"edit"`. Das fehlende Feld weiterzureichen leistet das nicht: `applyOperations` liest eine fehlende oder `undefined` `schemaVersion` als aktuelle Version und wendet den Patch eines 0.x-Editors an, als hätte ihn ein 1.0-Editor geschrieben.
 4. **Deployen Sie die KI-Routen und den Editor gemeinsam.** Das [KI-Protokoll](#ai-wire) hat kein Übergangsfenster für den alten Header, die alte Route oder die alte `done`-Form.
-5. **Migrieren Sie gespeicherte Templates nur, wenn etwas sie ohne das SDK liest,** etwa ein Backend, das gespeichertes JSON gegen das 1.0-Schema validiert, das `schemaVersion` verlangt. Sonst lassen Sie sie, wie sie gespeichert sind: Das SDK migriert sie im Speicher, und ein Rollback bleibt möglich. Ein validierendes Backend migriert entweder beim Lesen, indem es die Zeile vor dem Validieren durch `migrateTemplate(json).content` führt, oder schaltet den Validator erst ein, wenn eine Migration der gespeicherten Daten nach einer Sicherung abgeschlossen ist. Ein Backend, das nicht in JavaScript geschrieben ist, exportiert jedes Template in eine Datei, führt `npx -y @templatical/template-tools@1 migrate <file>` aus (die CLI nimmt Dateien, keine Datenbank), validiert das Ergebnis und schreibt es zurück; [Saved Blocks](/de/backend/saved-blocks#migrate-stored-entries) werden dafür zuerst als `{ "schemaVersion": 0, "blocks": [ … ] }` verpackt.
+5. **Migrieren Sie gespeicherte Templates nur, wenn etwas sie ohne das SDK liest,** etwa ein Backend, das gespeichertes JSON gegen das 1.0-Schema validiert, das `schemaVersion` verlangt. Sonst lassen Sie sie, wie sie gespeichert sind: Das SDK migriert sie im Speicher, und ein Rollback bleibt möglich. Ein validierendes Backend migriert entweder beim Lesen, indem es die Zeile vor dem Validieren durch `migrateTemplate(json).content` führt, oder schaltet den Validator erst ein, wenn eine Migration der gespeicherten Daten nach einer Sicherung abgeschlossen ist. Ein Backend, das nicht in JavaScript geschrieben ist, exportiert jedes Template in eine Datei, führt `npx -y @templatical/template-tools@1 migrate <file>` aus (die CLI nimmt Dateien, keine Datenbank), validiert das Ergebnis und schreibt es zurück; [Saved Blocks](/de/backend/saved-blocks#migrate-stored-entries) werden dafür zuerst als `{ "schemaVersion": <gespeicherte Version>, "blocks": [ … ] }` verpackt, mit `0` nur, wenn die Zeile keine Version speichert. Schreiben Sie eine Zeile nur zurück, solange kein Editor sie speichert, oder nur, wenn sie seit dem Export unverändert ist (vergleichen Sie ihr `updatedAt` oder ihre Revision), und speichern Sie Inhalt und Version in einem Schreibvorgang: Sonst überschreiben Sie ein Speichern durch einen Editor dazwischen.
 6. **Schließen Sie das Fenster,** sobald jeder Editor 1.0 nutzt: Lehnen Sie Batches ohne `schemaVersion` oder `origin` ab.
 
 Jede Stelle, die gespeicherte Templates liest (der Editor, Ihr Backend, die CLI, serverseitiges Rendering), wechselt im selben Rollout auf 1.0: Ein 0.x-Leser kann nicht lesen, was 1.0 schreibt.
@@ -281,9 +281,11 @@ Bauen Sie einen abgelehnten Patch aus dem aktuellen Inhalt neu und senden Sie ih
 Während eines schrittweisen Deployments sendet ein 0.x-Editor kein `schemaVersion` und `origin` nur als `"ai"`. `applyOperations` liest ein fehlendes oder `undefined` `schemaVersion` als aktuelle Version; ein Backend, das `req.body.schemaVersion` so weiterreicht, wie es ankommt, wendet deshalb den Tabellen-, Hero- oder Countdown-Patch eines 0.x-Editors als aktuell an. Lesen Sie die beiden Felder so, bis jeder Editor 1.0 nutzt:
 
 ```ts
-const schemaVersion = Number.isInteger(req.body.schemaVersion) ? req.body.schemaVersion : 0;
+const schemaVersion = req.body.schemaVersion ?? 0;
 const origin = req.body.origin ?? 'edit';
 ```
+
+Eine vorhandene `schemaVersion` geht unverändert an `applyOperations`, und die Engine lehnt eine, die keine ganze Zahl von 0 bis `CURRENT_SCHEMA_VERSION` ist, mit `schema_version_unsupported` ab; nur eine fehlende wird als `0` gelesen.
 
 Sobald jeder Editor 1.0 nutzt, lehnen Sie Batches ab, denen eines davon fehlt, wie es das [Beispiel-Backend](/de/backend/collaboration#einen-batch-anwenden) tut. Siehe [Operationen](/de/api/operations).
 
@@ -322,7 +324,7 @@ Die Migration läuft nur in SDK-Einstiegspunkten. Code, der gespeichertes Templa
 | Schlüssel | Vor 1.0 gespeichert | Von 1.0 gespeichert |
 |---|---|---|
 | `schemaVersion` | fehlt (gilt als 0) | `1` |
-| `content` einer Tabellenzelle | reiner Text, mit Merge-Tag-Spans | Inline-HTML: `&`, `<` und `>` im Text sind maskiert, und Spans mit `data-merge-tag` und `data-logic-merge-tag` bleiben so, wie der 0.x-Renderer sie gelesen hat. Im gerenderten HTML wird ein Merge-Tag-Wert, der `<` oder `>` enthält, maskiert, wie in 0.x; jeder andere Wert geht unmaskiert hinaus, wie in einem Absatz, was ein Liquid-Durchlauf beim Versand braucht |
+| `content` einer Tabellenzelle | reiner Text, mit Merge-Tag-Spans | Inline-HTML: `&`, `<` und `>` im Text sind maskiert, und Spans mit `data-merge-tag` und `data-logic-merge-tag` bleiben so, wie der 0.x-Renderer sie gelesen hat. |
 | `hero.verticalAlign` einer Sektion | `"middle"` | `"center"` |
 | Hintergrund hinter den Ziffern eines Countdowns | `backgroundColor` | `digitBackgroundColor` |
 | `borderRadius` eines Wrappers | eine Zahl | eine Zahl oder `{ topLeft, topRight, bottomRight, bottomLeft }` |

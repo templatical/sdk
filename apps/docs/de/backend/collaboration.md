@@ -100,9 +100,11 @@ Trägt ein Batch `origin: 'ai'`, senden Sie ihn mit `actor.type: 'ai'` und derse
 Während einer gestaffelten Bereitstellung senden Editoren vor 1.0 keine `schemaVersion` und `origin` nur als `"ai"`. Bis alle Editoren 1.0 verwenden, lesen Sie eine fehlende `schemaVersion` als `0` und einen fehlenden `origin` als `"edit"`, damit ältere Editoren weiter speichern. Jeder vor 1.0 veröffentlichte Editor schreibt Inhalt der Version 0; deshalb ist es korrekt, den fehlenden Stempel als `0` zu lesen. Reichen Sie das fehlende Feld nicht weiter: `applyOperations` liest eine fehlende oder `undefined` `schemaVersion` als aktuelle Version und würde den Tabellen-Patch eines älteren Editors anwenden, als hätte ihn ein 1.0-Editor geschrieben. Lesen Sie die beiden Felder während des Fensters so:
 
 ```ts
-const schemaVersion = Number.isInteger(req.body.schemaVersion) ? req.body.schemaVersion : 0;
+const schemaVersion = req.body.schemaVersion ?? 0;
 const origin = req.body.origin ?? 'edit';
 ```
+
+Eine vorhandene `schemaVersion` geht unverändert an `applyOperations`, und die Engine lehnt eine, die keine ganze Zahl von 0 bis `CURRENT_SCHEMA_VERSION` ist, mit `schema_version_unsupported` ab; nur eine fehlende wird als `0` gelesen.
 
 Bei Version 0 lehnt die Engine weiterhin (`schema_version_unsupported`) den Patch eines älteren Editors an einer Tabelle, an `hero` einer Sektion oder an `backgroundColor` eines Countdowns sowie jeden Sprachpfad durch die `children` eines Wrappers ab, und der Editor verwirft diese Änderung. Deployen Sie die Editoren zusammen mit diesem Backend, wie es die [Reihenfolge des Updates](/de/guide/migrating-to-1#upgrade-order) beschreibt.
 

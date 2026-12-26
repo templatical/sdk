@@ -223,6 +223,8 @@ function renderGif(fields: Fields, target: number, now: number): Uint8Array {
   const seeThrough = (readColor(fields.digitBackgroundColor)?.alpha ?? 1) < 1;
 
   for (let frame = 0; frame < count; frame++) {
+    // A transparent background doesn't cover the previous frame's digits.
+    ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = fields.digitBackgroundColor;
     ctx.fillRect(0, 0, width, height);
     const remaining = remainingAt(frame);
