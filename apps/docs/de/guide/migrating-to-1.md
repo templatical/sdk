@@ -28,10 +28,10 @@ Bitten Sie dann Ihren Coding-Agenten: „Aktualisiere Templatical auf 1.0“. Er
 ## Reihenfolge des Updates {#upgrade-order}
 
 1. **Sichern Sie gespeicherte Templates und Saved Blocks,** bevor 1.0-Code eines davon schreibt. Das erste Speichern durch einen 1.0-Editor oder ein 1.0-Backend migriert das ganze Template auf `schemaVersion` 1: [Tabellenzellen](#rich-table-cells) werden zu Inline-HTML, das ein 0.x-Editor, -Renderer oder -CLI als maskiertes Markup anzeigt. Mit Collaboration sendet ein 1.0-Editor, der ein älteres Template öffnet, diese Migration von sich aus als `setContent`-Batch, ohne Bearbeitung durch eine Person.
-2. **Aktualisieren Sie die Editoren aller, die an Tabellen arbeiten, vor dem Backend.** Ein 1.0-Backend lehnt den Teil-Patch eines älteren Editors an einem Tabellenblock mit `schema_version_unsupported` ab, und diese Änderung geht verloren.
-
-   **Mit Collaboration laufen Operations-Engine und Speicher des Backends auf 1.0, bevor ein 1.0-Editor ein Template öffnet.** Eine 0.x-Engine wendet das Migrations-`setContent` des Editors an und verwirft dessen `schemaVersion`. Das Template wird dann mit maskierten Zellen, aber ohne Version gespeichert, und das nächste Laden durch 1.0 maskiert die Zellen ein zweites Mal. Deployen Sie das Collaboration-Backend und die Editoren gemeinsam, zu einem Zeitpunkt, an dem niemand eine Tabelle in einem 0.x-Editor bearbeitet.
-3. **Deployen Sie das Backend mit dem Übergangsfenster** aus [Collaboration und das Operations-Protokoll](#collaboration-and-the-operations-wire): Lesen Sie einen Batch ohne `schemaVersion` als `0` und ohne `origin` als `"edit"`.
+2. **Deployen Sie mit Collaboration die Operations-Engine und den Speicher des Backends zusammen mit den Editoren,** zu einem Zeitpunkt, an dem niemand in einem 0.x-Editor arbeitet. Jede Reihenfolge für sich verliert Änderungen:
+   - **Editoren zuerst:** Eine 0.x-Engine wendet das Migrations-`setContent` eines 1.0-Editors an und verwirft dessen `schemaVersion`. Das Template wird dann mit maskierten Zellen, aber ohne Version gespeichert, und das nächste Laden durch 1.0 maskiert die Zellen ein zweites Mal.
+   - **Backend zuerst:** Ein 1.0-Backend liest den Batch eines 0.x-Editors als Version 0 und lehnt mit `schema_version_unsupported` dessen Patch an einer Tabelle, an `hero` einer Sektion oder an `backgroundColor` eines Countdowns sowie jeden Sprachpfad durch die `children` eines Wrappers ab ([die vollständige Liste](#collaboration-and-the-operations-wire)). Der Editor verwirft diese Änderung.
+3. **Deployen Sie das Backend mit dem Übergangsfenster** aus [Collaboration und das Operations-Protokoll](#collaboration-and-the-operations-wire): Lesen Sie einen Batch ohne `schemaVersion` als `0` und ohne `origin` als `"edit"`. Das fehlende Feld weiterzureichen leistet das nicht: `applyOperations` liest eine fehlende oder `undefined` `schemaVersion` als aktuelle Version und wendet den Patch eines 0.x-Editors an, als hätte ihn ein 1.0-Editor geschrieben.
 4. **Deployen Sie die KI-Routen und den Editor gemeinsam.** Das [KI-Protokoll](#ai-wire) hat kein Übergangsfenster für den alten Header, die alte Route oder die alte `done`-Form.
 5. **Migrieren Sie gespeicherte Templates nur, wenn etwas sie ohne das SDK liest,** etwa ein Backend, das gespeichertes JSON gegen das 1.0-Schema validiert, das `schemaVersion` verlangt. Sonst lassen Sie sie, wie sie gespeichert sind: Das SDK migriert sie im Speicher, und ein Rollback bleibt möglich. Ein validierendes Backend migriert entweder beim Lesen, indem es die Zeile vor dem Validieren durch `migrateTemplate(json).content` führt, oder schaltet den Validator erst ein, wenn eine Migration der gespeicherten Daten nach einer Sicherung abgeschlossen ist. Ein Backend, das nicht in JavaScript geschrieben ist, exportiert jedes Template in eine Datei, führt `npx -y @templatical/template-tools@1 migrate <file>` aus (die CLI nimmt Dateien, keine Datenbank), validiert das Ergebnis und schreibt es zurück; [Saved Blocks](/de/backend/saved-blocks#migrate-stored-entries) werden dafür zuerst als `{ "schemaVersion": 0, "blocks": [ … ] }` verpackt.
 6. **Schließen Sie das Fenster,** sobald jeder Editor 1.0 nutzt: Lehnen Sie Batches ohne `schemaVersion` oder `origin` ab.
@@ -266,9 +266,9 @@ Siehe [das Protokoll](/de/api/ai-kit#das-protokoll).
 | Ein abgelehntes `join` ließ den Verbindungsstatus unverändert | Der Editor setzt die Verbindung auf `offline`, bevor er `onError` aufruft |
 | `OperationBatch`, `RevisionedBatch` ohne Version | Versehen Sie jeden Batch, den Sie erzeugen, mit `schemaVersion` (nutzen Sie `CURRENT_SCHEMA_VERSION`) und geben Sie sie unverändert in jedem `RevisionedBatch` zurück, den Sie verteilen oder zum Aufholen ausliefern |
 | `origin` nur als `"ai"` | Erforderliches `origin`: `edit`, `undo`, `redo`, `ai` oder `migration`. Setzen Sie es auf Ihren eigenen Batches und geben Sie das eingehende zurück. |
-| `applyOperations(content, ops)` | `applyOperations(content, ops, { schemaVersion })` mit der Version des eingehenden Batches, damit ältere Payloads migrieren und neuere abgelehnt werden |
+| `applyOperations(content, ops)`, `applyOperations(content, ops, { locks, session })` | `applyOperations(content, ops, { schemaVersion, locks, session })` mit der Version des eingehenden Batches, damit ältere Payloads migrieren und neuere abgelehnt werden. Der 0.x-Aufruf besteht die Typprüfung weiterhin: Ohne `schemaVersion` liest die Engine den Batch als aktuell und prüft keine Version. |
 
-`applyOperations` und `invertOperations` migrieren ein älteres Dokument vor der Verwendung und geben Inhalt mit `CURRENT_SCHEMA_VERSION` zurück. Ein Dokument ohne Version, dessen `blocks` kein Array ist, wird mit `invalid_template` abgelehnt.
+`applyOperations` und `invertOperations` migrieren ein älteres Dokument vor der Verwendung. `applyOperations` gibt Inhalt mit `CURRENT_SCHEMA_VERSION` zurück. `invertOperations` gibt ein `Operation[]` zurück; ein inverses `setContent` darin trägt nur dann eine `schemaVersion`, wenn das ursprüngliche `setContent` eine trug. Ein Dokument ohne Version, dessen `blocks` kein Array ist, wird mit `invalid_template` abgelehnt.
 
 Bei einem älteren Batch lehnt Schritt 1 mit `schema_version_unsupported` ab:
 
@@ -278,7 +278,14 @@ Bei einem älteren Batch lehnt Schritt 1 mit `schema_version_unsupported` ab:
 
 Bauen Sie einen abgelehnten Patch aus dem aktuellen Inhalt neu und senden Sie ihn in der aktuellen Version erneut.
 
-Während eines schrittweisen Deployments sendet ein 0.x-Editor kein `schemaVersion` und `origin` nur als `"ai"`. Lesen Sie ein fehlendes `schemaVersion` als `0` und ein fehlendes `origin` als `"edit"`, bis jeder Editor 1.0 nutzt, und lehnen Sie danach Batches ab, denen eines davon fehlt. Siehe [Collaboration](/de/backend/collaboration) und [Operationen](/de/api/operations).
+Während eines schrittweisen Deployments sendet ein 0.x-Editor kein `schemaVersion` und `origin` nur als `"ai"`. `applyOperations` liest ein fehlendes oder `undefined` `schemaVersion` als aktuelle Version; ein Backend, das `req.body.schemaVersion` so weiterreicht, wie es ankommt, wendet deshalb den Tabellen-, Hero- oder Countdown-Patch eines 0.x-Editors als aktuell an. Lesen Sie die beiden Felder so, bis jeder Editor 1.0 nutzt:
+
+```ts
+const schemaVersion = Number.isInteger(req.body.schemaVersion) ? req.body.schemaVersion : 0;
+const origin = req.body.origin ?? 'edit';
+```
+
+Sobald jeder Editor 1.0 nutzt, lehnen Sie Batches ab, denen eines davon fehlt, wie es das [Beispiel-Backend](/de/backend/collaboration#einen-batch-anwenden) tut. Siehe [Operationen](/de/api/operations).
 
 ## Gespeicherte Templates {#stored-templates}
 
@@ -294,7 +301,7 @@ Ein vor 1.0 gespeichertes Template hat kein `schemaVersion` und wird als Version
 
 ### Rich-Text-Tabellenzellen {#rich-table-cells}
 
-Der `content` einer Tabellenzelle ist Inline-HTML statt reinem Text, und `renderToMjml` maskiert ihn nicht mehr. Inhalt, den Sie von Hand schreiben, maskiert `&`, `<` und `>` im Zelltext (`a &amp; b`). Schema-Schritt 1 maskiert jede Zelle eines Templates oder Saved Blocks, das ohne `schemaVersion` gespeichert wurde, sodass es denselben Text wie zuvor rendert. Ein 0.x-Stack, der ein migriertes Template liest, zeigt diese Maskierung als Text an; deshalb beginnt die [Reihenfolge des Updates](#upgrade-order) mit einer Sicherung.
+Der `content` einer Tabellenzelle ist Inline-HTML statt reinem Text, und `renderToMjml` maskiert ihn nicht mehr. Inhalt, den Sie von Hand schreiben, maskiert `&`, `<` und `>` im Zelltext (`a &amp; b`). Schema-Schritt 1 maskiert `&`, `<` und `>` in jeder Zelle eines Templates oder Saved Blocks, das ohne `schemaVersion` gespeichert wurde, sodass es denselben Text wie zuvor rendert. Spans mit `data-merge-tag` und `data-logic-merge-tag` behält er wie geschrieben, weil auch der 0.x-Renderer sie als Tags gelesen hat. Ein 0.x-Stack, der ein migriertes Template liest, zeigt diese Maskierung als Text an; deshalb beginnt die [Reihenfolge des Updates](#upgrade-order) mit einer Sicherung.
 
 Die Übersetzung folgt dem: `TRANSLATABLE_HTML_FIELDS` führt `table: ["rows.*.cells.*.content"]`, sodass `localeStrings`, Übersetzen und `templatical strings` eine Zelle wie einen Absatz als `format: "html"` senden. Ein `TranslationProvider` übersetzt Zellen mit HTML-Verarbeitung, und Code, der einen Pfad mit `TRANSLATABLE_HTML_FIELDS[type].includes(path)` verglichen hat, vergleicht stattdessen Segment für Segment, weil `*` für eine Zeilen- oder Zell-ID steht.
 
@@ -315,7 +322,7 @@ Die Migration läuft nur in SDK-Einstiegspunkten. Code, der gespeichertes Templa
 | Schlüssel | Vor 1.0 gespeichert | Von 1.0 gespeichert |
 |---|---|---|
 | `schemaVersion` | fehlt (gilt als 0) | `1` |
-| `content` einer Tabellenzelle | reiner Text | Inline-HTML: `&`, `<` und `>` im Text sind maskiert. Ein Merge-Tag-Wert erreicht das gerenderte HTML unmaskiert, wie in einem Absatz (0.x hat ihn maskiert), was ein Liquid-Durchlauf beim Versand braucht |
+| `content` einer Tabellenzelle | reiner Text, mit Merge-Tag-Spans | Inline-HTML: `&`, `<` und `>` im Text sind maskiert, und Spans mit `data-merge-tag` und `data-logic-merge-tag` bleiben so, wie der 0.x-Renderer sie gelesen hat. Im gerenderten HTML wird ein Merge-Tag-Wert, der `<` oder `>` enthält, maskiert, wie in 0.x; jeder andere Wert geht unmaskiert hinaus, wie in einem Absatz, was ein Liquid-Durchlauf beim Versand braucht |
 | `hero.verticalAlign` einer Sektion | `"middle"` | `"center"` |
 | Hintergrund hinter den Ziffern eines Countdowns | `backgroundColor` | `digitBackgroundColor` |
 | `borderRadius` eines Wrappers | eine Zahl | eine Zahl oder `{ topLeft, topRight, bottomRight, bottomLeft }` |

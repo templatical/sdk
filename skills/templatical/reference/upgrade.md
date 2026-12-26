@@ -184,6 +184,14 @@ run `migrate` on it (below) and validate again; never add a field to it by
 hand, because a migration step can rename a field (`backgroundColor` becomes
 `digitBackgroundColor`) or rewrite a value, which a hand edit gets wrong.
 
+`validate` exiting `0` on such a file, with `data.migratedFrom` set and a
+stderr note naming `templatical migrate`, checked the document after an
+in-memory migration, not the bytes on disk: the stored JSON still fails the
+1.0 schema. When the host validates stored JSON, the stored bytes must be the
+output of `migrateTemplate` or `templatical migrate --write`, which rewrites
+table cells, `verticalAlign` and `digitBackgroundColor` together. Never store
+hand-renamed fields.
+
 For a template already at the target's `schemaVersion`, find the entry that
 made the field required. When its note
 names the value the runtime uses for content stored before the field existed,
@@ -199,13 +207,26 @@ a 0.x stack misreads. Say so in the proposal, with the guide's order:
 - back up stored templates and saved blocks before any 1.0 code writes one,
   and before any collaborative open: a 1.0 editor with collaboration sends
   the migration as a `setContent` batch without a user edit;
-- upgrade the editors of anyone working on tables before the backend, because
-  a 1.0 backend refuses an older editor's table patch and the edit is dropped;
-- when `collaboration` is configured, the backend's operations engine and
-  storage run 1.0 before any 1.0 editor opens a template. A 0.x engine drops
+- when `collaboration` is configured, deploy the backend's operations engine
+  and storage together with the editors, at a time when no one edits in a 0.x
+  editor. Either order alone loses edits. Editors first: a 0.x engine drops
   the migration batch's `schemaVersion`, so the template is stored escaped but
-  unversioned and the next 1.0 load escapes its cells twice. Deploy the
-  collaboration backend and the editors together;
+  unversioned and the next 1.0 load escapes its cells twice. Backend first: a
+  1.0 backend reads a 0.x editor's batch as version 0 and refuses its patch to
+  a table, to a section's `hero` or to a countdown's `backgroundColor`, and
+  any language path through a wrapper's `children`; the editor drops that
+  edit;
+- during that window the backend reads a batch without `schemaVersion` as
+  `0` and one without `origin` as `"edit"`:
+  `Number.isInteger(req.body.schemaVersion) ? req.body.schemaVersion : 0` and
+  `req.body.origin ?? "edit"`. Never pass the missing field on:
+  `applyOperations` reads an absent or `undefined` `schemaVersion` as the
+  current version and applies a 0.x patch unchecked. Once every editor runs
+  1.0, it refuses a batch that misses either;
+- a `savedBlocks` store that receives a `content` patch without
+  `schemaVersion` (a 0.x editor) stores it as version 0 only while the entry
+  is still at version 0, and refuses it when the entry is already at version
+  1, or its escaped cells are escaped twice on the next load;
 - when `ai` or `translation` is configured, deploy the host's 1.0 AI routes
   together with the editor (the `Templatical-Session` header, the translate
   route, `done` events carrying `kind`) and check the wire once both run.
@@ -234,7 +255,13 @@ can't be undone without the backup.
 ```
 npx -y @templatical/template-tools@0.67.8 migrate <file> --write
 ```
-Exit `1` means the file can't be migrated; read the message to say why, and change nothing. `schemaVersion N … reads up to M` means a newer SDK wrote it; `Invalid schemaVersion` means the field isn't a non-negative integer; a missing `blocks` array means it isn't template content.
+Exit `1` means the file can't be migrated, and change nothing. With `--json`
+the output is `{ "ok": false, "version": 1, "error": { "code": "invalid_input",
+"message": "…" } }` with no `data`: read `error.message` to say why.
+`schemaVersion N … reads up to M` means a newer SDK wrote it;
+`Invalid schemaVersion` means the field isn't a non-negative integer; a missing
+`blocks` array means it isn't template content, and a saved-block row that
+fails this way is a bare `Block[]` that needs the wrapping below.
 
 Saved blocks stored by a `savedBlocks` provider are migrated in memory when
 the library loads, like templates. When their rows need rewriting too, wrap
@@ -260,6 +287,10 @@ finding about the content, not the upgrade: report it with its `suggestion`, as
    ```
    Use templates the app actually stores: an export from their database, the
    fixture, seed and preset files, or `editor.getContent()` saved to a file.
+   Exit `0` with `data.migratedFrom` set means the template is valid after an
+   in-memory migration; when the host validates stored JSON itself, also
+   validate the bytes it stores, which must come from `migrateTemplate` or
+   `migrate --write` (step 6).
    Validate every one of them, not a sample. Act on the exit code as
    [cli.md](cli.md) defines it. Before calling a failure a regression, run the
    same files through the installed version's CLI and compare each error
