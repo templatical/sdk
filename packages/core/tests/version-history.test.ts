@@ -11,7 +11,7 @@ import type {
  * Reactive state over a `VersionHistoryProvider`.
  *
  * The load-bearing case here is the split between `TemplateVersion.content` (a
- * per-entry cache hint) and `get` (the operation). A provider that hydrates its
+ * per-entry cache hint) and `getContent` (the operation). A provider that hydrates its
  * list must never be asked for content it already handed over — that is what
  * keeps scrubbing through history synchronous — while one that omits it must
  * pay exactly one round-trip per version and none afterwards.
@@ -37,7 +37,7 @@ function setup(
 ) {
   const provider: VersionHistoryProvider = {
     list: vi.fn(async () => ({ versions: [] as TemplateVersion[] })),
-    get: vi.fn(async () => content("fetched")),
+    getContent: vi.fn(async () => content("fetched")),
     create: vi.fn(async (_t: string, c: TemplateContent) => ({
       id: "ver-new",
       createdAt: "2026-08-16T11:00:00Z",
@@ -135,7 +135,7 @@ describe("useVersionHistory", () => {
       await expect(history.resolveContent(hinted)).resolves.toEqual(
         content("hinted"),
       );
-      expect(provider.get).not.toHaveBeenCalled();
+      expect(provider.getContent).not.toHaveBeenCalled();
     });
 
     it("evaluates the hint per entry — one hydrated, one not", async () => {
@@ -152,8 +152,8 @@ describe("useVersionHistory", () => {
       await expect(history.resolveContent(bare)).resolves.toEqual(
         content("fetched"),
       );
-      expect(provider.get).toHaveBeenCalledTimes(1);
-      expect(provider.get).toHaveBeenCalledWith("tpl-1", "ver-1");
+      expect(provider.getContent).toHaveBeenCalledTimes(1);
+      expect(provider.getContent).toHaveBeenCalledWith("tpl-1", "ver-1");
     });
 
     it("caches a fetched version, so the second visit is synchronous too", async () => {
@@ -167,14 +167,14 @@ describe("useVersionHistory", () => {
       await expect(history.resolveContent(bare)).resolves.toEqual(
         content("fetched"),
       );
-      expect(provider.get).toHaveBeenCalledTimes(1);
+      expect(provider.getContent).toHaveBeenCalledTimes(1);
     });
 
     it("reports a failed get and re-throws", async () => {
       const onError = vi.fn();
       const error = new Error("get failed");
       const { history } = setup(
-        { get: vi.fn(async () => { throw error; }) },
+        { getContent: vi.fn(async () => { throw error; }) },
         { onError },
       );
 

@@ -53,7 +53,7 @@ const editor = await init({
     // replace with your API
     list: async (templateId) =>
       fetch(\`/api/templates/\${templateId}/versions\`).then((r) => r.json()),
-    get: async (templateId, versionId) =>
+    getContent: async (templateId, versionId) =>
       fetch(\`/api/templates/\${templateId}/versions/\${versionId}\`).then((r) =>
         r.json(),
       ),

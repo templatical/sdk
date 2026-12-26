@@ -2611,7 +2611,7 @@ export interface VersionHistoryProvider extends VersionHistoryOptions {
     create: false | ((templateId: string, content: TemplateContent, meta?: {
         label?: string;
     }) => Promise<TemplateVersion>);
-    get(templateId: string, versionId: string): Promise<TemplateContent>;
+    getContent(templateId: string, versionId: string): Promise<TemplateContent>;
     list(templateId: string, params?: VersionHistoryListParams): Promise<VersionHistoryListResult>;
     restore: false | ((templateId: string, versionId: string) => Promise<Template>);
 }

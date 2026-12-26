@@ -23,10 +23,10 @@ export interface TemplateVersion {
   author?: { id?: string; name?: string };
   /**
    * Optional eager content — a **cache hint**, never an alternative to
-   * {@link VersionHistoryProvider.get}.
+   * {@link VersionHistoryProvider.getContent}.
    *
    * When present the editor previews this version instantly and never calls
-   * `get` for it. Evaluated **per entry**, so a provider may hydrate the recent
+   * `getContent` for it. Evaluated **per entry**, so a provider may hydrate the recent
    * versions and omit the older ones.
    *
    * This exists because scrubbing through history is synchronous: once the
@@ -115,14 +115,14 @@ export interface VersionHistoryOptions {
  * const provider: VersionHistoryProvider = {
  *   list: (templateId) =>
  *     fetch(`/api/templates/${templateId}/versions`).then((r) => r.json()),
- *   get: (templateId, versionId) =>
+ *   getContent: (templateId, versionId) =>
  *     fetch(`/api/templates/${templateId}/versions/${versionId}`)
  *       .then((r) => r.json())
  *       .then((v) => v.content),
  *   create: false,
  *   // No atomic restore endpoint? Compose it: read the old content, save it.
  *   restore: async (templateId, versionId) => {
- *     const content = await provider.get(templateId, versionId);
+ *     const content = await provider.getContent(templateId, versionId);
  *     return templates.save(templateId, { content });
  *   },
  * };
@@ -140,7 +140,7 @@ export interface VersionHistoryProvider extends VersionHistoryOptions {
    * {@link TemplateVersion.content} is the optimisation, and optimisations don't
    * get to be mandatory.
    */
-  get(templateId: string, versionId: string): Promise<TemplateContent>;
+  getContent(templateId: string, versionId: string): Promise<TemplateContent>;
   /**
    * Record the current content as a version on demand, or `false` to disable
    * it — the editor then offers no way to create one by hand, and the history
@@ -165,7 +165,7 @@ export interface VersionHistoryProvider extends VersionHistoryOptions {
    * **History is append-only:** a restore adds an entry rather than rewriting
    * one, so undo stays coherent and two backends can't disagree about what
    * history looks like afterwards. A store with no atomic endpoint composes it
-   * in one line — `get` the old content, then `save` it — accepting two
+   * in one line — read the old content with `getContent`, then `save` it — accepting two
    * round-trips and a narrower failure window.
    */
   restore:

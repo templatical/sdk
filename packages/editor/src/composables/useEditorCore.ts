@@ -213,7 +213,7 @@ export interface BaseEditorReturn {
     content: TemplateContent;
     selectedBlockId: string | null;
     viewport: ViewportSize;
-    darkMode: boolean;
+    darkPreview: boolean;
     previewMode: boolean;
     uiTheme: UiTheme;
     isDirty: boolean;
@@ -240,13 +240,13 @@ export interface BaseEditorReturn {
   setContent: UseEditorReturn["setContent"];
   selectBlock: (blockId: string | null) => void;
   setViewport: (viewport: ViewportSize) => void;
-  setDarkMode: (darkMode: boolean) => void;
+  setDarkPreview: (darkPreview: boolean) => void;
   setPreviewMode: (previewMode: boolean) => void;
   setUiTheme: (theme: UiTheme) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   updateSettings: (updates: Partial<TemplateSettings>) => void;
   addBlock: UseEditorReturn["addBlock"];
-  removeBlock: (blockId: string) => void;
+  deleteBlock: (blockId: string) => void;
   moveBlock: UseEditorReturn["moveBlock"];
   isBlockLocked: (blockId: string, structure?: boolean) => boolean;
   markDirty: () => void;
@@ -474,7 +474,7 @@ export function useEditorCore(
   // --- Block actions ---
   const blockActions = useBlockActions({
     addBlock: editor.addBlock,
-    removeBlock: editor.removeBlock,
+    deleteBlock: editor.deleteBlock,
     updateBlock: editor.updateBlock,
     selectBlock: editor.selectBlock,
     findBlockLocation: editor.findBlockLocation,
@@ -651,7 +651,7 @@ export function useEditorCore(
       history,
       selectBlock: (id) => editor.selectBlock(id),
       getSelectedBlockId: () => editor.state.selectedBlockId,
-      removeBlock: (id) => editor.removeBlock(id),
+      deleteBlock: (id) => editor.deleteBlock(id),
       onSave: handleSaveShortcut,
       // Read off the capability rather than a new option, so neither editor has
       // to know about the pick session to get Escape/Enter working.
@@ -913,7 +913,7 @@ export function useEditorCore(
   provide(KEYBOARD_REORDER_KEY, keyboardReorder);
 
   // --- Template lint (accessibility + structure) ---
-  // editor.updateBlock / updateSettings / removeBlock are wrapped by
+  // editor.updateBlock / updateSettings / deleteBlock are wrapped by
   // useHistoryInterceptor, so each fix patch lands as its own undo entry.
   const templateLint: UseTemplateLintReturn | null = isLintFullyDisabled(
     config.lint,
@@ -932,7 +932,7 @@ export function useEditorCore(
         mergeTagSyntax,
         updateBlock: editor.updateBlock,
         updateSettings: editor.updateSettings,
-        removeBlock: editor.removeBlock,
+        deleteBlock: editor.deleteBlock,
       });
   provide(TEMPLATE_LINT_KEY, templateLint);
 

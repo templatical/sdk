@@ -76,7 +76,7 @@ describe("useTemplateLint", () => {
           options: {},
           updateBlock: vi.fn(),
           updateSettings: vi.fn(),
-          removeBlock: vi.fn(),
+          deleteBlock: vi.fn(),
         });
       const first = start();
       mock.rejectImport(new Error("quality missing"));
@@ -105,7 +105,7 @@ describe("useTemplateLint", () => {
       options: {},
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
       debounce: 10,
     });
 
@@ -144,7 +144,7 @@ describe("useTemplateLint", () => {
       options: {},
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
     });
     expect(result.ready.value).toBe(false);
     expect(result.unavailable.value).toBe(false);
@@ -178,7 +178,7 @@ describe("useTemplateLint", () => {
       options,
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
     });
     await vi.waitFor(() => expect(result.unavailable.value).toBe(true));
 
@@ -206,7 +206,7 @@ describe("useTemplateLint", () => {
       options: {},
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
       debounce: 10,
     });
 
@@ -248,7 +248,7 @@ describe("useTemplateLint", () => {
       options: {},
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
       debounce: 10,
     });
 
@@ -273,7 +273,7 @@ describe("useTemplateLint", () => {
       options: { disabled: true },
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
     });
 
     // Even if we resolve the (un-awaited) import, nothing should run.
@@ -299,7 +299,7 @@ describe("useTemplateLint", () => {
       },
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
     });
 
     mock.resolveImport();
@@ -323,7 +323,7 @@ describe("useTemplateLint", () => {
       options,
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
     });
 
     mock.resolveImport();
@@ -345,7 +345,7 @@ describe("useTemplateLint", () => {
       options,
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
       debounce: 10,
     });
 
@@ -426,7 +426,7 @@ it("refuses removal through a legacy fix in a language view", async () => {
     options: { disabled: true, contentLocale: "de" },
     updateBlock: () => {},
     updateSettings: () => {},
-    removeBlock: (id) => {
+    deleteBlock: (id) => {
       content.value.blocks = content.value.blocks.filter(
         (block) => block.id !== id,
       );
@@ -441,7 +441,7 @@ it("refuses removal through a legacy fix in a language view", async () => {
     reference: "",
     fix: {
       description: "Legacy removal without metadata",
-      apply: (ctx) => ctx.removeBlock("b1"),
+      apply: (ctx) => ctx.deleteBlock("b1"),
     },
   });
   expect(content.value.blocks.map((block) => block.id)).toEqual(["b1"]);
@@ -480,7 +480,7 @@ describe("applying a fix after the content changed", () => {
       options: {},
       updateBlock,
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
       debounce: 10_000,
     });
     mock.resolveImport();

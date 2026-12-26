@@ -38,7 +38,7 @@ export const linkTargetBlankNoRel: Rule = {
       blockId: block.id,
       fix: {
         description: 'Add rel="noopener"',
-        apply: (ctx: Omit<LintPatchContext, "removeBlock">) => {
+        apply: (ctx: Omit<LintPatchContext, "deleteBlock">) => {
           if (isTable(block)) {
             // Rows and cells that are not the shape the type says stay as
             // they are, as detection skipped them.

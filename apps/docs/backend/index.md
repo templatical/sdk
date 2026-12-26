@@ -39,7 +39,7 @@ Most keys stand alone; `collaboration` also requires `templates`. A feature is *
 | Provider | The editor gives you | You implement |
 | --- | --- | --- |
 | [Saving & loading](/backend/templates) | inline name field, save button, save status, `Cmd`/`Ctrl`+`S`, autosave, unsaved-changes guard | `load` · `create` · `save` |
-| [Version history](/backend/version-history) | header control, version list, preview on the canvas with its own banner, restore with confirmation | `list` · `get` · `create` · `restore` |
+| [Version history](/backend/version-history) | header control, version list, preview on the canvas with its own banner, restore with confirmation | `list` · `getContent` · `create` · `restore` |
 | [Comments](/backend/comments) | review panel, threads and replies, per-block count badges, resolve and reopen | `list` · `create` · `update` · `delete` · `setResolved` |
 | [Collaboration](/backend/collaboration) | others' edits live, a presence bar, block locks with outlines, undo that skips steps others overtook | `join` · `submit` · `operationsAfter` · and, together, `acquireLock` · `renewLock` · `releaseLock` |
 | [Saved blocks](/backend/saved-blocks) | pick session on the canvas, searchable browser with live preview, insert-at-position, rename, delete | `list` · `create` · `update` · `delete` |

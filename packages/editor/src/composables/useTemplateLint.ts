@@ -53,7 +53,7 @@ export interface UseTemplateLintOptions {
   mergeTagSyntax?: SyntaxPresetName | SyntaxPreset;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   updateSettings: (updates: Partial<TemplateSettings>) => void;
-  removeBlock: (blockId: string) => void;
+  deleteBlock: (blockId: string) => void;
   /** Debounce in ms; defaults to 500 to match the plan. */
   debounce?: number;
 }
@@ -211,10 +211,10 @@ export function useTemplateLint(
       },
       updateBlock: opts.updateBlock,
       updateSettings: opts.updateSettings,
-      removeBlock: (blockId) => {
+      deleteBlock: (blockId) => {
         const defaultLocale = opts.content.value.settings.locale ?? "en";
         if ((opts.options.contentLocale ?? defaultLocale) === defaultLocale)
-          opts.removeBlock(blockId);
+          opts.deleteBlock(blockId);
       },
     });
     // The content watcher will re-lint via the debounced watcher.

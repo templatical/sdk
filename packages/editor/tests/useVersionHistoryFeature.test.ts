@@ -46,7 +46,7 @@ function setup(
 ) {
   const provider: VersionHistoryProvider = {
     list: vi.fn(async () => ({ versions: [] as TemplateVersion[] })),
-    get: vi.fn(async () => content("fetched")),
+    getContent: vi.fn(async () => content("fetched")),
     create: vi.fn(async () => version("ver-safety")),
     restore: vi.fn(async () => ({
       id: "tpl-1",
@@ -179,13 +179,13 @@ describe("useVersionHistoryFeature", () => {
 
       await feature.navigate(version("ver-1"));
 
-      expect(provider.get).toHaveBeenCalledWith("tpl-1", "ver-1");
+      expect(provider.getContent).toHaveBeenCalledWith("tpl-1", "ver-1");
       expect(editor.setContent).toHaveBeenCalledWith(content("fetched"), { markDirty: false });
     });
 
     it("leaves the user editing when the fetch fails", async () => {
       const { feature, editor, onError } = setup({
-        get: vi.fn(async () => {
+        getContent: vi.fn(async () => {
           throw new Error("get failed");
         }),
       });
@@ -230,7 +230,7 @@ describe("useVersionHistoryFeature", () => {
     it("enters once when a second entry resolves after the first", async () => {
       const resolvers: Record<string, (c: TemplateContent) => void> = {};
       const { feature, editor, autoSave } = setup({
-        get: vi.fn(
+        getContent: vi.fn(
           (_template: string, id: string) =>
             new Promise<TemplateContent>((done) => {
               resolvers[id] = done;
@@ -270,7 +270,7 @@ describe("useVersionHistoryFeature", () => {
       const pending = feature.navigate(second);
       expect(editor.setContent).toHaveBeenCalledWith(content("v1"), { markDirty: false });
       expect(feature.previewingVersion.value?.id).toBe("ver-1");
-      expect(provider.get).not.toHaveBeenCalled();
+      expect(provider.getContent).not.toHaveBeenCalled();
 
       await pending;
     });
@@ -287,7 +287,7 @@ describe("useVersionHistoryFeature", () => {
       expect(editor.setContent).not.toHaveBeenCalled();
       await pending;
 
-      expect(provider.get).toHaveBeenCalledWith("tpl-1", "ver-1");
+      expect(provider.getContent).toHaveBeenCalledWith("tpl-1", "ver-1");
       expect(editor.setContent).toHaveBeenCalledWith(content("fetched"), { markDirty: false });
     });
 
@@ -305,7 +305,7 @@ describe("useVersionHistoryFeature", () => {
       expect(editor.setContent).toHaveBeenCalledWith(content("fetched"), { markDirty: false });
       await pending;
 
-      expect(provider.get).toHaveBeenCalledTimes(1);
+      expect(provider.getContent).toHaveBeenCalledTimes(1);
     });
 
     it("keeps the pre-preview backup across hops, so Cancel still returns to the user's work", async () => {
@@ -663,7 +663,7 @@ describe("useVersionHistoryFeature", () => {
     it("writes nothing after the scope is disposed mid-fetch", async () => {
       let release!: (value: TemplateContent) => void;
       const ctx = setup({
-        get: vi.fn(
+        getContent: vi.fn(
           () =>
             new Promise<TemplateContent>((resolve) => {
               release = resolve;

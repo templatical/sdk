@@ -79,6 +79,8 @@ Nehmen Sie jedes weitere `@templatical/*`-Paket aus Ihrer `package.json` mit `@1
 | `init({ socialIconsBaseUrl })` | `init({ render: { …provider, socialIconsBaseUrl } })`, am `RenderProvider` |
 | `init({ htmlBlockPreview: { enabled: true } })` | `init({ htmlBlockPreview: true })`. Der Typ `HtmlBlockPreviewConfig` entfällt; annotieren Sie mit `boolean`. |
 | `init({ paletteBlocks: [] })` zeigte die volle Palette | `paletteBlocks: []` zeigt keine Paletteneinträge; lassen Sie den Schlüssel für die volle Palette weg. Der Typ ist `PaletteEntry[]` (ein Blocktyp, `"hero"` oder `` `custom:${string}` ``) statt `string[]`. |
+| `init({ header: { darkModeToggle: false } })` | `init({ header: { darkPreviewToggle: false } })`. Der Schalter steuert die dunkle Vorschau der Arbeitsfläche; `uiTheme` bleibt unverändert. |
+| `init({ versionHistory: { get } })` | `init({ versionHistory: { getContent } })`, mit derselben Signatur `(templateId, versionId) => Promise<TemplateContent>`. Benennen Sie die Methode in Ihrem `VersionHistoryProvider` um. |
 | `init({ lint: { disabled: true } })` | `init({ lint: false })`. Typisieren Sie den Rest mit `EditorLintOptions`, das weglässt, was der Editor selbst setzt: `messageLocale` (aus `uiLocale`), `contentLocale` (die aktive Template-Sprache), `customBlocks` und `mergeTagSyntax`. Die [Umbenennungen der Lint-Optionen](#quality-lint-options) gelten auch innerhalb von `lint`. |
 
 ## Methoden der Editor-Instanz {#editor-instance-methods}
@@ -168,6 +170,9 @@ Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templati
 | `moveBlock(blockId, index, sectionId, column)` | `moveBlock(blockId, { parent: { sectionId, column }, index })`. Lassen Sie `parent` für die oberste Ebene weg. |
 | `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: BlockParent \| null, index }`, wobei `BlockParent` `{ sectionId: string; column: number }` ist |
 | `setContent(content, markDirty?)` | `setContent(content, { markDirty })`. Ohne Angabe gilt der Editor weiterhin als geändert. |
+| `useEditor().removeBlock(blockId)` | `deleteBlock(blockId)`. Dieselbe Umbenennung gilt für die Option `removeBlock` von `useBlockActions` und für `HistoryInterceptorEditor`. |
+| `useComments().remove(commentId)`, `useSavedBlocks().remove(id)` | `delete(commentId)`, `delete(id)`. `delete` ist ein reserviertes Wort; destrukturieren Sie es daher unter einem anderen Namen: `const { delete: deleteComment } = useComments(options)`. |
+| `state.darkMode`, `setDarkMode(value)` | `state.darkPreview`, `setDarkPreview(value)`. Es ist die dunkle Vorschau der Arbeitsfläche; `uiTheme` bleibt unverändert. |
 | `@vue/reactivity` wurde mit Core installiert | Ein erforderlicher Peer. Siehe [Pakete und Peers](#packages-and-peers). |
 
 `useEditor` und `useCollaboration` akzeptieren `normalizeMigrated(content)`, das nach der Migration auf geladene Inhalte angewendet wird; `useEditor` gibt `takeMigratedTemplate(templateId)` für einen Collaboration-Controller zurück.
@@ -183,6 +188,7 @@ Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templati
 | `LintOptions.locale` | `LintOptions.messageLocale`. `contentLocale` wählt weiterhin die Inhaltssprache. |
 | Optionen `compatibility`, `locale` von `lintHtmlFragment` | `compat`, `messageLocale` und Schweregrad-Überschreibungen in seiner `rules`-Map |
 | `LintIssue` ohne Kategorie | `LintIssue.category: LintCategory`, die Union der sechs Regelpräfixe |
+| `LintPatchContext.removeBlock` | `LintPatchContext.deleteBlock` |
 | `LintPatchContext` ohne `getBlock` | `getBlock(blockId)` ist erforderlich. Geben Sie den Block aus Ihrem aktuellen Inhalt in der geprüften Sprache zurück: `resolveLocale(content, contentLocale)`, wenn `lintTemplate` mit einem `contentLocale` lief. |
 | `localization.merge-tags-differ` mit `warning` | `error`, daher endet `templatical validate` damit mit Exit `1` |
 | `formatMessage`, `formatStructureMessage`, `formatLinkMessage`, `formatLocalizationMessage`, `formatDeliverabilityMessage` | `formatIssueMessage(ruleId, params?, locale?)` |

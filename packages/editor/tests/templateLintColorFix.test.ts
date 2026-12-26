@@ -34,7 +34,7 @@ describe("colour lint fixes", () => {
         } as never;
       },
       updateSettings: () => undefined,
-      removeBlock: () => undefined,
+      deleteBlock: () => undefined,
       debounce: 0,
     });
     for (let i = 0; i < 200 && !lint.ready.value; i++)
@@ -86,7 +86,7 @@ describe("colour lint fixes", () => {
       options: { contentLocale: "de" },
       updateBlock: (_id, patch) => patches.push(patch),
       updateSettings: () => undefined,
-      removeBlock: () => undefined,
+      deleteBlock: () => undefined,
       debounce: 0,
     });
     for (let i = 0; i < 200 && !lint.ready.value; i++)
@@ -135,7 +135,7 @@ describe("colour lint fixes", () => {
         updates.push(title.color);
       },
       updateSettings: () => undefined,
-      removeBlock: () => undefined,
+      deleteBlock: () => undefined,
     });
     lint.applyFix(issue);
     expect(title.color).toBe("#ff0000");

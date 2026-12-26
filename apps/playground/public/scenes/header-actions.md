@@ -32,7 +32,7 @@ actions.append(button, menu);
 
 const editor = await init({
   container: document.getElementById("editor"),
-  header: { actions: actions, previewToggle: false, darkModeToggle: false },
+  header: { actions: actions, previewToggle: false, darkPreviewToggle: false },
 });
 
 // Style [data-tpl-compact="true"] in CSS; keep this element in your own framework root.

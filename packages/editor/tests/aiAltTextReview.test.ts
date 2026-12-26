@@ -192,7 +192,7 @@ describe("bulk alt text review in IssuesPanel", () => {
     // component. This is the first review opened in this test file.
     expect(review(wrapper).exists()).toBe(false);
     expect(pool.calls).toHaveLength(0);
-    editor.removeBlock("i2");
+    editor.deleteBlock("i2");
     await vi.waitFor(() => expect(review(wrapper).exists()).toBe(true));
     await flushPromises();
     expect(
@@ -478,7 +478,7 @@ describe("bulk alt text review in IssuesPanel", () => {
     const { wrapper, editor, ai } = await setup(pool.provider);
     const apply = vi.spyOn(ai, "applyAltTexts");
     await open(wrapper);
-    editor.removeBlock("i2");
+    editor.deleteBlock("i2");
     await flushPromises();
     expect(pool.calls[1].signal.aborted).toBe(true);
     expect(rows(wrapper)).toHaveLength(4);
@@ -502,7 +502,7 @@ describe("bulk alt text review in IssuesPanel", () => {
     const { wrapper, editor, ai } = await setup();
     const apply = vi.spyOn(ai, "applyAltTexts");
     await open(wrapper);
-    editor.removeBlock("i2");
+    editor.deleteBlock("i2");
     await button(wrapper, "Apply accepted (5)").trigger("click");
     await flushPromises();
     expect(apply).toHaveBeenCalledExactlyOnceWith([

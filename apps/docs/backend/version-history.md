@@ -19,7 +19,7 @@ const editor = await init({
       return { versions: await res.json() };
     },
 
-    get: async (templateId, versionId) => {
+    getContent: async (templateId, versionId) => {
       const res = await fetch(
         `/api/templates/${templateId}/versions/${versionId}`,
       );
@@ -58,13 +58,13 @@ interface TemplateVersion {
 
 interface VersionHistoryProvider {
   list(templateId: string, params?: VersionHistoryListParams): Promise<VersionHistoryListResult>;
-  get(templateId: string, versionId: string): Promise<TemplateContent>;
+  getContent(templateId: string, versionId: string): Promise<TemplateContent>;
   create:  false | ((templateId: string, content: TemplateContent, meta?: { label?: string }) => Promise<TemplateVersion>);
   restore: false | ((templateId: string, versionId: string) => Promise<Template>);
 }
 ```
 
-`list` and `get` cannot be turned off — the editor must always be able to show a version and fetch its content. `create` and `restore` each take `false` in place of a function: `false` states that the action is unavailable, and the editor hides it rather than disabling it. `restore: false` leaves the history browsable with no Restore button; `create: false` means only your `save` records versions.
+`list` and `getContent` cannot be turned off — the editor must always be able to show a version and fetch its content. `create` and `restore` each take `false` in place of a function: `false` states that the action is unavailable, and the editor hides it rather than disabling it. `restore: false` leaves the history browsable with no Restore button; `create: false` means only your `save` records versions.
 
 The editor renders `list()`'s order verbatim and never re-sorts. Ordering is your store's call.
 
@@ -105,7 +105,7 @@ A store with no atomic restore endpoint composes one in a line:
 
 ```ts
 restore: async (templateId, versionId) => {
-  const content = await versions.get(templateId, versionId);
+  const content = await versions.getContent(templateId, versionId);
   return templates.save(templateId, { content });
 },
 ```
@@ -139,9 +139,9 @@ list: async (templateId) => {
 },
 ```
 
-It is a **cache hint, never an alternative to `get`**, and it is evaluated per entry — hydrating recent versions and omitting older ones is a supported middle ground. When it is absent the editor calls `get` once for that version and caches the result, so only the first visit waits.
+It is a **cache hint, never an alternative to `getContent`**, and it is evaluated per entry — hydrating recent versions and omitting older ones is a supported middle ground. When it is absent the editor calls `getContent` once for that version and caches the result, so only the first visit waits.
 
-`get` stays required: the editor must always be able to obtain a version's content, whether or not the hint is there.
+`getContent` stays required: the editor must always be able to obtain a version's content, whether or not the hint is there.
 
 ## In the editor
 

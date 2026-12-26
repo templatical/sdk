@@ -62,7 +62,7 @@ export interface UseCommentsReturn {
   /** Rejects with an {@link SdkError} when `update` is disabled or there is no user. */
   update: (commentId: string, patch: CommentPatch) => Promise<Comment>;
   /** Rejects with an {@link SdkError} when `delete` is disabled or there is no user. */
-  remove: (commentId: string) => Promise<void>;
+  delete: (commentId: string) => Promise<void>;
   /** Rejects with an {@link SdkError} when `setResolved` is disabled or there is no user. */
   setResolved: (commentId: string, resolved: boolean) => Promise<Comment>;
   /** Look one up by id, root or reply. `null` when it isn't loaded. */
@@ -332,7 +332,7 @@ export function useComments(options: UseCommentsOptions): UseCommentsReturn {
     }
   }
 
-  async function remove(commentId: string): Promise<void> {
+  async function deleteComment(commentId: string): Promise<void> {
     const { delete: providerDelete } = provider;
     if (typeof providerDelete !== "function") refuse("delete");
     const templateId = requireTemplateId("delete");
@@ -430,7 +430,7 @@ export function useComments(options: UseCommentsOptions): UseCommentsReturn {
     load,
     create,
     update,
-    remove,
+    delete: deleteComment,
     setResolved,
     find,
     isOwn,

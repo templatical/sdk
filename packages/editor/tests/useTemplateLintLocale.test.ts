@@ -71,7 +71,7 @@ describe("live locale lint", () => {
       mergeTagSyntax: "mailchimp",
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
       debounce: 1,
     });
     try {

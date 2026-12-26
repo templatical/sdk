@@ -19,7 +19,7 @@ const editor = await init({
       return { versions: await res.json() };
     },
 
-    get: async (templateId, versionId) => {
+    getContent: async (templateId, versionId) => {
       const res = await fetch(
         `/api/templates/${templateId}/versions/${versionId}`,
       );
@@ -58,13 +58,13 @@ interface TemplateVersion {
 
 interface VersionHistoryProvider {
   list(templateId: string, params?: VersionHistoryListParams): Promise<VersionHistoryListResult>;
-  get(templateId: string, versionId: string): Promise<TemplateContent>;
+  getContent(templateId: string, versionId: string): Promise<TemplateContent>;
   create:  false | ((templateId: string, content: TemplateContent, meta?: { label?: string }) => Promise<TemplateVersion>);
   restore: false | ((templateId: string, versionId: string) => Promise<Template>);
 }
 ```
 
-`list` und `get` lassen sich nicht abschalten — der Editor muss eine Version immer anzeigen und ihren Inhalt beschaffen können. `create` und `restore` nehmen jeweils `false` statt einer Funktion entgegen: Ein `false` erklärt die Aktion für nicht verfügbar, und der Editor blendet sie aus, statt sie zu deaktivieren. Mit `restore: false` bleibt der Verlauf durchsuchbar, ohne Schaltfläche; mit `create: false` zeichnet nur Ihr `save` Versionen auf.
+`list` und `getContent` lassen sich nicht abschalten — der Editor muss eine Version immer anzeigen und ihren Inhalt beschaffen können. `create` und `restore` nehmen jeweils `false` statt einer Funktion entgegen: Ein `false` erklärt die Aktion für nicht verfügbar, und der Editor blendet sie aus, statt sie zu deaktivieren. Mit `restore: false` bleibt der Verlauf durchsuchbar, ohne Schaltfläche; mit `create: false` zeichnet nur Ihr `save` Versionen auf.
 
 Der Editor rendert die Reihenfolge von `list()` unverändert und sortiert nie um. Die Reihenfolge bestimmt Ihr Speicher.
 
@@ -105,7 +105,7 @@ Ein Speicher ohne atomaren Restore-Endpunkt setzt es in einer Zeile zusammen:
 
 ```ts
 restore: async (templateId, versionId) => {
-  const content = await versions.get(templateId, versionId);
+  const content = await versions.getContent(templateId, versionId);
   return templates.save(templateId, { content });
 },
 ```
@@ -139,9 +139,9 @@ list: async (templateId) => {
 },
 ```
 
-Es ist ein **Cache-Hinweis, nie ein Ersatz für `get`**, und wird pro Eintrag ausgewertet — die jüngsten Versionen mitliefern und ältere weglassen ist ein unterstützter Mittelweg. Fehlt es, ruft der Editor für diese Version einmal `get` auf und merkt sich das Ergebnis, es wartet also nur der erste Besuch.
+Es ist ein **Cache-Hinweis, nie ein Ersatz für `getContent`**, und wird pro Eintrag ausgewertet — die jüngsten Versionen mitliefern und ältere weglassen ist ein unterstützter Mittelweg. Fehlt es, ruft der Editor für diese Version einmal `getContent` auf und merkt sich das Ergebnis, es wartet also nur der erste Besuch.
 
-`get` bleibt erforderlich: Der Editor muss den Inhalt einer Version immer beschaffen können, ob der Hinweis da ist oder nicht.
+`getContent` bleibt erforderlich: Der Editor muss den Inhalt einer Version immer beschaffen können, ob der Hinweis da ist oder nicht.
 
 ## Im Editor
 

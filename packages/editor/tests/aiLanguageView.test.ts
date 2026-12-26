@@ -513,7 +513,7 @@ describe("language-aware AI", () => {
         },
         updateBlock: editor.updateBlock,
         updateSettings: editor.updateSettings,
-        removeBlock: editor.removeBlock,
+        deleteBlock: editor.deleteBlock,
         debounce: 1,
       }),
     )!;
