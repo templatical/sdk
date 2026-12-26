@@ -224,7 +224,8 @@ export interface AiConversationListParams {
   limit?: number;
   /**
    * Opaque cursor taken from a previous result's
-   * {@link AiConversationListResult.nextCursor}.
+   * {@link AiConversationListResult.nextCursor}. It applies only together
+   * with `limit`: a call without `limit` is unpaged and ignores it.
    */
   cursor?: string;
 }

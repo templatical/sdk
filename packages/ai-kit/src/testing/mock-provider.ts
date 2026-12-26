@@ -337,7 +337,11 @@ export function createMockAiProvider(script: AiMockScript): AiProvider {
               const all = (conversations.get(templateId) ?? []).map(
                 (item) => item.message,
               );
-              const start = Math.max(0, Number(params?.cursor ?? 0) || 0);
+              // A cursor pages only together with limit.
+              const start =
+                limit === undefined
+                  ? 0
+                  : Math.max(0, Number(params?.cursor ?? 0) || 0);
               const end =
                 limit === undefined
                   ? all.length

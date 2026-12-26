@@ -393,11 +393,16 @@ export function createHttpAiProviderWithFetch(
               templateId: string,
               params?: AiConversationListParams,
             ) => {
+              // Read once: the paging decision must not change mid-request.
+              const limit = params?.limit;
+              const cursor = params?.cursor;
               const query = new URLSearchParams();
-              if (params?.limit !== undefined)
-                query.set("limit", String(params.limit));
-              if (params?.cursor !== undefined)
-                query.set("cursor", params.cursor);
+              // A cursor pages only together with limit; an unpaged read
+              // sends neither.
+              if (limit !== undefined) {
+                query.set("limit", String(limit));
+                if (cursor !== undefined) query.set("cursor", cursor);
+              }
               const response = await request(
                 "conversationMessages",
                 { template: templateId },
@@ -408,12 +413,13 @@ export function createHttpAiProviderWithFetch(
               );
               if (!isRecord(body)) throw providerFailure();
               if (!Array.isArray(body.data)) throw providerFailure();
+              if (limit !== undefined && body.data.length > limit)
+                throw providerFailure();
               // An unpaged read must be complete, so a cursor there is a
               // contract breach, not a page to follow.
               if (
                 body.nextCursor !== undefined &&
-                (typeof body.nextCursor !== "string" ||
-                  params?.limit === undefined)
+                (typeof body.nextCursor !== "string" || limit === undefined)
               )
                 throw providerFailure();
               return {

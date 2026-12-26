@@ -238,7 +238,7 @@ Das Server-Kit bindet keine Routen ein, setzt keine CORS-Header und baut keine `
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Mit Schlüsseln aus `AiWireErrorCode`. Prüfen Sie einen einfachen String mit `Object.hasOwn(AI_ERROR_STATUS, code)` und behalten Sie einen Rückfall-Status für Ihre eigenen Codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
 
-Ein selbst geschriebener Provider, also nicht `createHttpAiProvider`, ändert eine Methode. Über HTTP kann die Antwort ein optionales `nextCursor` ergänzen und braucht keine Änderung.
+Ein selbst geschriebener Provider, also nicht `createHttpAiProvider`, ändert eine Methode. Über HTTP braucht die Antwort keine Änderung: Sie darf `nextCursor` nur bei einer Anfrage mit `limit` ergänzen, und eine Anfrage ohne `limit` liefert weiterhin alle Nachrichten.
 
 | 0.x | 1.0 |
 |---|---|

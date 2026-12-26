@@ -547,6 +547,42 @@ describe("createHttpAiProvider: history and features", () => {
     );
   });
 
+  it("sends no cursor without limit, since that read is unpaged", async () => {
+    const seen = fakeFetch(() => jsonResponse({ data: [{ id: "m-1" }] }));
+    expect(
+      await provider().conversation!.list("t-1", { cursor: "c-2" }),
+    ).toEqual({ messages: [{ id: "m-1" }] });
+    expect(seen[0].url).toBe(
+      "https://api.example.com/ai/templates/t-1/ai/conversation-messages",
+    );
+  });
+
+  it("rejects a paged response with more messages than limit", async () => {
+    fakeFetch(() => jsonResponse({ data: [{ id: "m-1" }, { id: "m-2" }] }));
+    await expect(
+      provider().conversation!.list("t-1", { limit: 1 }),
+    ).rejects.toMatchObject({ statusCode: 502, code: "ai_provider_error" });
+  });
+
+  it("keeps the paging decision it sent when params change mid-request", async () => {
+    let release!: (response: Response) => void;
+    fakeFetch(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const params: { limit?: number } = { limit: 1 };
+    const pending = provider().conversation!.list("t-1", params);
+    await Promise.resolve();
+    delete params.limit;
+    release(jsonResponse({ data: [{ id: "m-1" }], nextCursor: "c-2" }));
+    expect(await pending).toEqual({
+      messages: [{ id: "m-1" }],
+      nextCursor: "c-2",
+    });
+  });
+
   it("rejects a nextCursor on an unpaged history response", async () => {
     const seen = fakeFetch(() =>
       jsonResponse({ data: [{ id: "m-1" }], nextCursor: "c-2" }),

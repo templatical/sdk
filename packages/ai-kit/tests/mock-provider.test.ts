@@ -140,6 +140,15 @@ describe("createMockAiProvider (D35)", () => {
     const all = await ai.conversation!.list("t-1");
     expect(all.messages).toHaveLength(2);
     expect(all).not.toHaveProperty("nextCursor");
+    // A cursor without limit is an unpaged read: every message.
+    const cursorOnly = await ai.conversation!.list("t-1", {
+      cursor: first.nextCursor,
+    });
+    expect(cursorOnly.messages.map((m) => m.role)).toEqual([
+      "user",
+      "assistant",
+    ]);
+    expect(cursorOnly).not.toHaveProperty("nextCursor");
     for (const limit of [0, 1.5, -1]) {
       await expect(
         ai.conversation!.list("t-1", { limit }),

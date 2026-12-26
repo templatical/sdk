@@ -309,7 +309,10 @@ export function createReferenceHandler(
       case "conversationMessages": {
         // Pages oldest first; the cursor is the next message's index.
         const all = history.map((entry) => entry.message);
-        const start = Number(read.params.cursor ?? 0) || 0;
+        const start =
+          read.params.limit === undefined
+            ? 0
+            : Number(read.params.cursor ?? 0) || 0;
         const end =
           read.params.limit === undefined
             ? all.length
