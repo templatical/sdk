@@ -1,5 +1,5 @@
 {
-  "name": "older wrapper language patch of a countdown child's other field passes the version check and meets the path rule",
+  "name": "older removeLocale guard over a wrapper path through children is refused, even for an untouched field",
   "content": {
     "schemaVersion": 1,
     "blocks": [
@@ -33,7 +33,14 @@
             "borderWidth": 1
           }
         ],
-        "styles": {}
+        "styles": {},
+        "l10n": {
+          "de": {
+            "set": {
+              "children.cd2.digitColor": "#ff0000"
+            }
+          }
+        }
       }
     ],
     "settings": {
@@ -47,19 +54,24 @@
   "schemaVersion": 0,
   "ops": [
     {
-      "op": "updateBlockLocale",
-      "blockId": "w1",
+      "op": "removeLocale",
       "locale": "de",
-      "set": {
-        "children.cd2.digitColor": "#ff0000"
+      "expect": {
+        "blocks": {
+          "w1": {
+            "set": {
+              "children.cd2.digitColor": "#ff0000"
+            }
+          }
+        }
       }
     }
   ],
   "result": {
     "error": {
-      "code": "invalid_operation",
+      "code": "schema_version_unsupported",
       "opIndex": 0,
-      "message": "Override path \"children.cd2.digitColor\" is immutable or doesn't resolve."
+      "blockId": "w1"
     }
   }
 }

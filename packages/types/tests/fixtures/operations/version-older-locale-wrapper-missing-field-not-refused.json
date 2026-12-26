@@ -1,5 +1,5 @@
 {
-  "name": "older wrapper language path through a field that doesn't exist passes the version check and meets the path rule",
+  "name": "older wrapper language path through a field that isn't children passes the version check and is then validated as usual",
   "content": {
     "schemaVersion": 1,
     "blocks": [

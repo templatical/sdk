@@ -1,5 +1,5 @@
 {
-  "name": "older removeLocale guard that isn't a layer, over a countdown, passes the version check and is compared as written",
+  "name": "older removeLocale guard that isn't a layer, over a countdown, passes the version check and is then validated as usual",
   "content": {
     "schemaVersion": 1,
     "blocks": [

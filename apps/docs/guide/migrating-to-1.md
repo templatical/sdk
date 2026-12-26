@@ -258,10 +258,11 @@ See [the wire](/api/ai-kit#the-wire).
 
 For an older batch, step 1 refuses, with `schema_version_unsupported`:
 
-- **A table**, whichever field the patch names: an `updateBlock` that carries `set` (one with only `unset` or `expect` applies), every `updateBlockLocale`, and a `removeLocale` guard that names the table.
-- **A section's `hero` or a countdown's `backgroundColor`**: an `updateBlock` or `updateBlockLocale` whose `set`, `unset` or `expect` names that field, and a `removeLocale` guard whose layer does. Patches to the blocks' other fields apply.
+- **A table**, whichever field the patch names: an `updateBlock` that carries `set` (one with only `unset` or `expect` passes the version check and is then validated as usual), every `updateBlockLocale`, and a `removeLocale` guard that names the table.
+- **A section's `hero` or a countdown's `backgroundColor`**: an `updateBlock` or `updateBlockLocale` whose `set`, `unset` or `expect` names that field, and a `removeLocale` guard whose layer does. A patch to the blocks' other fields passes the version check and is then validated as usual.
+- **A wrapper's child**: any language path through the wrapper's `children` (an `updateBlockLocale` `set`, `unset` or `expect` key, or a `removeLocale` guard layer key starting with `children.`), whichever child or field it names. A field such as `fieldValues.children…` is not such a path.
 
-A language path through a wrapper's `children` (`children.cd1.backgroundColor`) is judged by the child block it reaches, so it is refused when it reaches a table or names a refused field of a section or countdown. A path to a child the wrapper doesn't hold is refused too, since its type can't be checked; other paths, such as `fieldValues.children…`, are fields of the block itself. Rebuild a refused patch from current content and resend it at the current version.
+Rebuild a refused patch from current content and resend it at the current version.
 
 During a rolling deploy, a 0.x editor sends no `schemaVersion` and sends `origin` only as `"ai"`. Read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` until every editor runs 1.0, then refuse batches that miss either. See [Collaboration](/backend/collaboration) and [Operations](/api/operations).
 

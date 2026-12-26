@@ -258,10 +258,11 @@ Siehe [das Protokoll](/de/api/ai-kit#das-protokoll).
 
 Bei einem älteren Batch lehnt Schritt 1 mit `schema_version_unsupported` ab:
 
-- **Eine Tabelle**, unabhängig davon, welches Feld der Patch nennt: ein `updateBlock` mit `set` (eines nur mit `unset` oder `expect` wird angewendet), jedes `updateBlockLocale` und einen `removeLocale`-Guard, der die Tabelle nennt.
-- **`hero` einer Sektion oder `backgroundColor` eines Countdowns**: ein `updateBlock` oder `updateBlockLocale`, dessen `set`, `unset` oder `expect` dieses Feld nennt, und einen `removeLocale`-Guard, dessen Ebene es nennt. Patches an den übrigen Feldern dieser Blöcke werden angewendet.
+- **Eine Tabelle**, unabhängig davon, welches Feld der Patch nennt: ein `updateBlock` mit `set` (eines nur mit `unset` oder `expect` besteht die Versionsprüfung und wird danach wie üblich geprüft), jedes `updateBlockLocale` und einen `removeLocale`-Guard, der die Tabelle nennt.
+- **`hero` einer Sektion oder `backgroundColor` eines Countdowns**: ein `updateBlock` oder `updateBlockLocale`, dessen `set`, `unset` oder `expect` dieses Feld nennt, und einen `removeLocale`-Guard, dessen Ebene es nennt. Ein Patch an den übrigen Feldern dieser Blöcke besteht die Versionsprüfung und wird danach wie üblich geprüft.
+- **Ein Kind eines Wrappers**: jeden Sprachpfad durch die `children` des Wrappers (ein Schlüssel in `set`, `unset` oder `expect` eines `updateBlockLocale` oder in der Ebene eines `removeLocale`-Guards, der mit `children.` beginnt), egal welches Kind oder Feld er nennt. Ein Feld wie `fieldValues.children…` ist kein solcher Pfad.
 
-Ein Sprachpfad durch die `children` eines Wrappers (`children.cd1.backgroundColor`) wird nach dem Kindblock beurteilt, den er erreicht: Er wird abgelehnt, wenn er eine Tabelle erreicht oder ein abgelehntes Feld einer Sektion oder eines Countdowns nennt. Ein Pfad zu einem Kind, das der Wrapper nicht enthält, wird ebenfalls abgelehnt, da sich sein Typ nicht prüfen lässt; andere Pfade wie `fieldValues.children…` sind Felder des Blocks selbst. Bauen Sie einen abgelehnten Patch aus dem aktuellen Inhalt neu und senden Sie ihn in der aktuellen Version erneut.
+Bauen Sie einen abgelehnten Patch aus dem aktuellen Inhalt neu und senden Sie ihn in der aktuellen Version erneut.
 
 Während eines schrittweisen Deployments sendet ein 0.x-Editor kein `schemaVersion` und `origin` nur als `"ai"`. Lesen Sie ein fehlendes `schemaVersion` als `0` und ein fehlendes `origin` als `"edit"`, bis jeder Editor 1.0 nutzt, und lehnen Sie danach Batches ab, denen eines davon fehlt. Siehe [Collaboration](/de/backend/collaboration) und [Operationen](/de/api/operations).
 

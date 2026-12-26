@@ -24,11 +24,13 @@ export interface MigrationStep {
    * `unset`, `expect` (or the guard's layer) names one of them.
    *
    * A type in `blockTypes` left out here is refused whole: an `updateBlock`
-   * that carries `set` (one with only `unset` or `expect` applies), every
-   * `updateBlockLocale`, and every `removeLocale` guard that names the block.
-   * A language path through a wrapper's `children` is judged by the child
-   * block it reaches; one to a child the wrapper doesn't hold is refused when
-   * the field is listed for any type or some type is refused whole.
+   * that carries `set` (one with only `unset` or `expect` passes this check
+   * and is then validated as usual), every `updateBlockLocale`, and every
+   * `removeLocale` guard that names the block.
+   *
+   * While any step lists `blockTypes`, a wrapper's language path through
+   * `children` (a `set`, `unset` or `expect` key, or a guard layer key,
+   * starting with `children.`) is refused whichever child or field it names.
    */
   blockFields?: Readonly<Record<string, readonly string[]>>;
   /** Whether this step changes stored settings fields. */
