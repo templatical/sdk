@@ -84,7 +84,7 @@ editor.unmount();
 | `uiLocale`           | `string`                                                                                   | No       | Editor UI language (e.g. `'en'`, `'de'`, `'pt-BR'`, `'es'`, `'ca'`, `'fr'`, `'nl'`, `'ja'`, `'da'`, `'pl'`, `'ro'`, `'ru'`, `'tr'`). Defaults to `'en'`. Also seeds a blank template's `settings.locale` unless `templateDefaults.locale` is set. `getLocale` / `setLocale` stay the template's content language. See [Internationalization](/guide/i18n)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `chrome`             | `ChromeOptions`                                                                            | No       | `{ branding?, smallScreenNotice?, mobileOverrides? }`. Each is on unless set to `false`. `branding: false` hides "Powered by Templatical". `smallScreenNotice: false` renders the editor below a ~768px viewport. `mobileOverrides: false` hides the Mobile section and turns off `structure.mobile-override-ignored`. `header` stays its own object. See [Hiding mobile overrides](#mobile-overrides). |
 | `lint`               | `false \| EditorLintOptions`                                                               | No       | Template linter configuration. `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. Unset, linting starts at editor mount. `lint: false` skips the import entirely and hides the sidebar tab and inline badges. See [Quality options](/quality/options)                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `header`             | `HeaderOptions`                                                                            | No       | Host-owned `actions?: HTMLElement` before Test email and Save; `darkModeToggle`, `previewToggle` and `viewportToggle` default to `true` and hide their controls when `false`. See [Header actions](#header-actions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `header`             | `HeaderOptions`                                                                            | No       | Host-owned `actions?: HTMLElement` before Test email and Save; `darkPreviewToggle`, `previewToggle` and `viewportToggle` default to `true` and hide their controls when `false`. See [Header actions](#header-actions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ### Container element requirements
 
@@ -98,7 +98,7 @@ If your integration must use an unsupported element (e.g. mounting into a `<form
 
 ### Header actions {#header-actions}
 
-`header.actions` moves a host-owned `HTMLElement` into the header's right column, after AI and before Test email and Save. `header.darkModeToggle`, `header.previewToggle` and `header.viewportToggle` default to `true`; set any of them to `false` to hide that centre control for the entire editor session.
+`header.actions` moves a host-owned `HTMLElement` into the header's right column, after AI and before Test email and Save. `header.darkPreviewToggle`, `header.previewToggle` and `header.viewportToggle` default to `true`; set any of them to `false` to hide that centre control for the entire editor session.
 
 ```ts
 import { init } from "@templatical/editor";
@@ -111,7 +111,7 @@ actions.innerHTML =
 
 const editor = await init({
   container: document.getElementById("editor")!,
-  header: { actions, previewToggle: false, darkModeToggle: false },
+  header: { actions, previewToggle: false, darkPreviewToggle: false },
 });
 ```
 
@@ -503,7 +503,7 @@ import { useBlockActions } from "@templatical/core";
 
 const actions = useBlockActions({
   addBlock: editor.addBlock,
-  removeBlock: editor.removeBlock,
+  deleteBlock: editor.deleteBlock,
   updateBlock: editor.updateBlock,
   selectBlock: editor.selectBlock,
 });

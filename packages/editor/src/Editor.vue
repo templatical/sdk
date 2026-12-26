@@ -599,7 +599,7 @@ const versionHistory = props.config.versionHistory
       // previewing one would put them on a canvas where every other tag is a
       // chip. Wrapped at `setContent` rather than at the provider, because
       // version content also arrives off the hydrated list and out of the
-      // `fetched` cache without touching `get()`.
+      // `fetched` cache without touching `getContent()`.
       editor: withNormalizedContentWrites(editor, liveMergeTags),
       history: core.history,
       conditionPreview: core.conditionPreview,
@@ -747,7 +747,7 @@ defineExpose({
   <div
     ref="rootEl"
     class="tpl tpl:relative tpl:h-full"
-    :class="{ 'tpl:dark': editor.state.darkMode }"
+    :class="{ 'tpl:dark': editor.state.darkPreview }"
     :data-tpl-theme="core.resolvedTheme.value"
     :style="core.themeStyles.value"
     @dragover.prevent
@@ -909,7 +909,7 @@ defineExpose({
             :viewport="editor.state.viewport"
             :content="core.previewResolution.content.value"
             :selected-block-id="editor.state.selectedBlockId"
-            :dark-mode="editor.state.darkMode"
+            :dark-mode="editor.state.darkPreview"
             :preview-mode="editor.state.previewMode"
             @select-block="editor.selectBlock"
           />

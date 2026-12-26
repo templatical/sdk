@@ -191,7 +191,7 @@ describe("useCollaboration", () => {
     it("sends a structural change at once and confirms it", async () => {
       const a = await openClient(server, "Ada");
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       expect(server.submits).toBe(1);
@@ -251,9 +251,9 @@ describe("useCollaboration", () => {
           return submit(...args);
         });
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
-      a.editor.removeBlock("t1");
+      a.editor.deleteBlock("t1");
       await settle();
       expect(spy).toHaveBeenCalledTimes(1);
 
@@ -270,7 +270,7 @@ describe("useCollaboration", () => {
       const submit = vi.spyOn(a.provider, "submit");
       server.failNextSubmit = new TypeError("Failed to fetch");
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       expect(server.revision).toBe(0);
 
@@ -330,7 +330,7 @@ describe("useCollaboration", () => {
       const b = await openClient(server, "Grace");
       const untouched = b.editor.content.value.blocks[1];
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       server.deliverAll();
       await settle();
@@ -388,9 +388,9 @@ describe("useCollaboration", () => {
     it("applies batches strictly by revision", async () => {
       const a = await openClient(server, "Ada");
       const b = await openClient(server, "Grace");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
-      a.editor.removeBlock("t1");
+      a.editor.deleteBlock("t1");
       await settle();
 
       const [first, second] = server
@@ -409,9 +409,9 @@ describe("useCollaboration", () => {
     it("fetches a gap that isn't filled within a second", async () => {
       const a = await openClient(server, "Ada");
       const b = await openClient(server, "Grace");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
-      a.editor.removeBlock("t1");
+      a.editor.deleteBlock("t1");
       await settle();
 
       const [, second] = server.queueFor(b.collaboration.sessionId).splice(0);
@@ -430,7 +430,7 @@ describe("useCollaboration", () => {
 
       b.editor.updateBlock("t1", { content: "Typing" } as Partial<Block>);
       await settle();
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       server.deliver(b.collaboration.sessionId);
       await settle();
@@ -446,8 +446,8 @@ describe("useCollaboration", () => {
       const a = await openClient(server, "Ada");
       const b = await openClient(server, "Grace");
 
-      a.editor.removeBlock("d1");
-      b.editor.removeBlock("t1");
+      a.editor.deleteBlock("d1");
+      b.editor.deleteBlock("t1");
       await settle();
       server.deliverAll();
       await settle();
@@ -459,7 +459,7 @@ describe("useCollaboration", () => {
 
     it("recognises its own batch when it is echoed back", async () => {
       const a = await openClient(server, "Ada");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       // A broadcast that reached its author, as when no socket id was sent.
@@ -576,7 +576,7 @@ describe("useCollaboration", () => {
         },
       );
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       await vi.advanceTimersByTimeAsync(30_000);
 
@@ -592,7 +592,7 @@ describe("useCollaboration", () => {
   describe("undo and redo", () => {
     it("undoes and redoes with inverse batches", async () => {
       const a = await openClient(server, "Ada");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       a.collaboration.undo();
@@ -658,13 +658,13 @@ describe("useCollaboration", () => {
     it("clears redo on a new edit and never records remote edits", async () => {
       const a = await openClient(server, "Ada");
       const b = await openClient(server, "Grace");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       a.collaboration.undo();
       await settle();
       expect(a.collaboration.canRedo.value).toBe(true);
 
-      a.editor.removeBlock("t1");
+      a.editor.deleteBlock("t1");
       await settle();
       expect(a.collaboration.canRedo.value).toBe(false);
 
@@ -816,7 +816,7 @@ describe("useCollaboration", () => {
     it("sends an edit with its origin and schema version", async () => {
       const a = await openClient(server, "Ada");
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       expect(server.submitted.at(-1)).toMatchObject({
@@ -1146,7 +1146,7 @@ describe("useCollaboration", () => {
         await gate;
         return submit(...args);
       });
-      a.editor.removeBlock("d1"); // The earlier edit is in flight.
+      a.editor.deleteBlock("d1"); // The earlier edit is in flight.
       await settle();
 
       expect(
@@ -1374,7 +1374,7 @@ describe("useCollaboration", () => {
           settings: { width: 600 },
         } as unknown as TemplateContent, { markDirty: false });
       await settle();
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       server.deliverAll();
       await settle();
@@ -1534,7 +1534,7 @@ describe("useCollaboration", () => {
         normalizeRemoteOperations: normalize,
       });
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       expect(server.submits).toBe(1);

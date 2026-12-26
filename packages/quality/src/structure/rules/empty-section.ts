@@ -26,7 +26,7 @@ export const emptySection: Rule = {
         description: "Remove the empty section",
         removesBlock: true,
         apply: (ctx) => {
-          ctx.removeBlock(section.id);
+          ctx.deleteBlock(section.id);
         },
       },
     };

@@ -267,7 +267,7 @@ describe("useSavedBlocks", () => {
     });
   });
 
-  describe("remove", () => {
+  describe("delete", () => {
     it("removes the block from the list", async () => {
       const b1 = createSavedBlock("b1", "Header");
       const b2 = createSavedBlock("b2", "Footer");
@@ -275,11 +275,13 @@ describe("useSavedBlocks", () => {
         list: vi.fn().mockResolvedValue([b1, b2]),
       });
 
-      const { savedBlocks, load, remove } = useSavedBlocks({ provider });
+      const saved = useSavedBlocks({ provider });
+      const { savedBlocks, load, delete: deleteSavedBlock } = saved;
 
       await load();
-      await remove("b1");
+      await deleteSavedBlock("b1");
 
+      expect(Object.keys(saved)).not.toContain("remove");
       expect(savedBlocks.value).toEqual([b2]);
       expect(provider.delete).toHaveBeenCalledWith("b1");
     });
@@ -293,13 +295,13 @@ describe("useSavedBlocks", () => {
       });
       const onError = vi.fn();
 
-      const { savedBlocks, load, remove } = useSavedBlocks({
+      const { savedBlocks, load, delete: deleteSavedBlock } = useSavedBlocks({
         provider,
         onError,
       });
 
       await load();
-      await expect(remove("b1")).rejects.toThrow("Delete failed");
+      await expect(deleteSavedBlock("b1")).rejects.toThrow("Delete failed");
 
       expect(onError).toHaveBeenCalledWith(error);
       expect(savedBlocks.value).toEqual([b1]);
@@ -310,9 +312,9 @@ describe("useSavedBlocks", () => {
         delete: vi.fn().mockRejectedValue(new Error("Delete failed")),
       });
 
-      const { remove } = useSavedBlocks({ provider });
+      const { delete: deleteSavedBlock } = useSavedBlocks({ provider });
 
-      await expect(remove("b1")).rejects.toThrow("Delete failed");
+      await expect(deleteSavedBlock("b1")).rejects.toThrow("Delete failed");
     });
   });
 });
@@ -421,11 +423,11 @@ describe("useSavedBlocks categories", () => {
         ]),
     });
 
-    const { categories, load, remove } = useSavedBlocks({ provider });
+    const { categories, load, delete: deleteSavedBlock } = useSavedBlocks({ provider });
     await load();
     expect(categories.value).toEqual(["Kept", "Solo"]);
 
-    await remove("a");
+    await deleteSavedBlock("a");
 
     expect(categories.value).toEqual(["Kept"]);
   });
@@ -586,17 +588,17 @@ describe("useSavedBlocks permissions", () => {
       );
     });
 
-    it("rejects remove when the provider disabled it", async () => {
-      const { remove } = useSavedBlocks({
+    it("rejects delete when the provider disabled it", async () => {
+      const { delete: deleteSavedBlock } = useSavedBlocks({
         provider: createMockProvider({ delete: false }),
       });
 
-      await expect(remove("a")).rejects.toThrow(/delete is disabled/);
+      await expect(deleteSavedBlock("a")).rejects.toThrow(/delete is disabled/);
     });
 
     it("leaves the list untouched when a mutation is refused", async () => {
       const stored = [entry("a")];
-      const { savedBlocks, load, remove } = useSavedBlocks({
+      const { savedBlocks, load, delete: deleteSavedBlock } = useSavedBlocks({
         provider: createMockProvider({
           list: vi.fn().mockResolvedValue(stored),
           delete: false,
@@ -604,7 +606,7 @@ describe("useSavedBlocks permissions", () => {
       });
       await load();
 
-      await expect(remove("a")).rejects.toThrow();
+      await expect(deleteSavedBlock("a")).rejects.toThrow();
 
       expect(savedBlocks.value).toEqual(stored);
     });
@@ -675,14 +677,14 @@ describe("useSavedBlocks permissions", () => {
     });
 
     it("rejects deleting a loaded entry that opted out", async () => {
-      const { load, remove } = useSavedBlocks({
+      const { load, delete: deleteSavedBlock } = useSavedBlocks({
         provider: createMockProvider({
           list: vi.fn().mockResolvedValue([entry("a", { canDelete: false })]),
         }),
       });
       await load();
 
-      await expect(remove("a")).rejects.toThrow(/not permitted for entry "a"/);
+      await expect(deleteSavedBlock("a")).rejects.toThrow(/not permitted for entry "a"/);
     });
 
     it("still permits sibling entries that did not opt out", async () => {
@@ -694,10 +696,10 @@ describe("useSavedBlocks permissions", () => {
             entry("free"),
           ]),
       });
-      const { load, remove } = useSavedBlocks({ provider });
+      const { load, delete: deleteSavedBlock } = useSavedBlocks({ provider });
       await load();
 
-      await remove("free");
+      await deleteSavedBlock("free");
 
       expect(provider.delete).toHaveBeenCalledWith("free");
     });
@@ -787,9 +789,9 @@ describe("useSavedBlocks events", () => {
       onDeleted,
     });
 
-    const { load, remove } = useSavedBlocks({ provider });
+    const { load, delete: deleteSavedBlock } = useSavedBlocks({ provider });
     await load();
-    await remove("b1");
+    await deleteSavedBlock("b1");
 
     // An implementation passing just the id would satisfy a bare "was
     // called" check — asserting a property (and full equality) catches that.
@@ -802,8 +804,8 @@ describe("useSavedBlocks events", () => {
     const onDeleted = vi.fn();
     const provider = createMockProvider({ onDeleted });
 
-    const { remove } = useSavedBlocks({ provider });
-    await remove("never-loaded");
+    const { delete: deleteSavedBlock } = useSavedBlocks({ provider });
+    await deleteSavedBlock("never-loaded");
 
     expect(onDeleted).not.toHaveBeenCalled();
   });
@@ -818,12 +820,12 @@ describe("useSavedBlocks events", () => {
       },
     });
 
-    const { load, remove, savedBlocks } = useSavedBlocks({
+    const { load, delete: deleteSavedBlock, savedBlocks } = useSavedBlocks({
       provider,
       onError,
     });
     await load();
-    await remove("b1");
+    await deleteSavedBlock("b1");
 
     expect(savedBlocks.value).toEqual([]);
     expect(onError).toHaveBeenCalledTimes(1);

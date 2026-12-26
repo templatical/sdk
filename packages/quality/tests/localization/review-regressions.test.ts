@@ -217,15 +217,15 @@ describe("localized lint review regressions", () => {
       const english = lintTemplate(content, options).find(
         (finding) => finding.ruleId === "structure.empty-section",
       );
-      const removeBlock = vi.fn();
+      const deleteBlock = vi.fn();
       expect(english?.fix).toBeDefined();
       english!.fix!.apply({
         updateBlock: vi.fn(),
         getBlock: (id) => content.blocks.find((block) => block.id === id),
         updateSettings: vi.fn(),
-        removeBlock,
+        deleteBlock,
       });
-      expect(removeBlock).toHaveBeenCalledExactlyOnceWith("empty");
+      expect(deleteBlock).toHaveBeenCalledExactlyOnceWith("empty");
     }
   });
 
@@ -249,16 +249,16 @@ describe("localized lint review regressions", () => {
     )?.fix;
     expect(patch).toBeDefined();
     const updateBlock = vi.fn();
-    const removeBlock = vi.fn();
+    const deleteBlock = vi.fn();
     patch!.apply({
       getBlock: (id) => content.blocks.find((block) => block.id === id),
       updateBlock,
       updateSettings: vi.fn(),
-      removeBlock,
+      deleteBlock,
     });
     expect(updateBlock).toHaveBeenCalledExactlyOnceWith("decorative", {
       alt: "",
     });
-    expect(removeBlock).not.toHaveBeenCalled();
+    expect(deleteBlock).not.toHaveBeenCalled();
   });
 });

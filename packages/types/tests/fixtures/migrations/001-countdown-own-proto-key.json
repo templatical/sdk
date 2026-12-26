@@ -1,0 +1,54 @@
+{
+  "name": "0 → 1 keeps an own \"__proto__\" key a data property when it renames a countdown's backgroundColor, on the block and in a language layer",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "cd1",
+        "type": "countdown",
+        "targetDate": "2027-01-01T18:00",
+        "timezone": "Europe/Berlin",
+        "__proto__": {
+          "digitColor": "#ff0000"
+        },
+        "backgroundColor": "#ffeecc",
+        "labelColor": "#6b7280",
+        "l10n": {
+          "de": {
+            "set": {
+              "__proto__": {
+                "labelColor": "#00ff00"
+              },
+              "backgroundColor": "#000000"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "cd1",
+        "type": "countdown",
+        "targetDate": "2027-01-01T18:00",
+        "timezone": "Europe/Berlin",
+        "__proto__": {
+          "digitColor": "#ff0000"
+        },
+        "digitBackgroundColor": "#ffeecc",
+        "labelColor": "#6b7280",
+        "l10n": {
+          "de": {
+            "set": {
+              "__proto__": {
+                "labelColor": "#00ff00"
+              },
+              "digitBackgroundColor": "#000000"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

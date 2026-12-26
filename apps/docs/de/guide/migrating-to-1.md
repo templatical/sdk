@@ -81,6 +81,8 @@ Nehmen Sie jedes weitere `@templatical/*`-Paket aus Ihrer `package.json` mit `@1
 | `init({ socialIconsBaseUrl })` | `init({ render: { …provider, socialIconsBaseUrl } })`, am `RenderProvider` |
 | `init({ htmlBlockPreview: { enabled: true } })` | `init({ htmlBlockPreview: true })`. Der Typ `HtmlBlockPreviewConfig` entfällt; annotieren Sie mit `boolean`. |
 | `init({ paletteBlocks: [] })` zeigte die volle Palette | `paletteBlocks: []` zeigt keine Paletteneinträge; lassen Sie den Schlüssel für die volle Palette weg. Der Typ ist `PaletteEntry[]` (ein Blocktyp, `"hero"` oder `` `custom:${string}` ``) statt `string[]`. |
+| `init({ header: { darkModeToggle: false } })` | `init({ header: { darkPreviewToggle: false } })`. Der Schalter steuert die dunkle Vorschau der Arbeitsfläche; `uiTheme` bleibt unverändert. |
+| `init({ versionHistory: { get } })` | `init({ versionHistory: { getContent } })`, mit derselben Signatur `(templateId, versionId) => Promise<TemplateContent>`. Benennen Sie die Methode in Ihrem `VersionHistoryProvider` um. |
 | `init({ lint: { disabled: true } })` | `init({ lint: false })`. Typisieren Sie den Rest mit `EditorLintOptions`, das weglässt, was der Editor selbst setzt: `messageLocale` (aus `uiLocale`), `contentLocale` (die aktive Template-Sprache), `customBlocks` und `mergeTagSyntax`. Die [Umbenennungen der Lint-Optionen](#quality-lint-options) gelten auch innerhalb von `lint`. |
 
 ## Methoden der Editor-Instanz {#editor-instance-methods}
@@ -112,7 +114,7 @@ Jede `*-light`-Token-Familie heißt jetzt `*-subtle`. Die Farbe bleibt gleich.
 
 ## Namen in `@templatical/types` {#templatical-types-names}
 
-Umbenannte Exporte, auch aus `@templatical/editor` re-exportiert:
+Umbenannte Exporte. `@templatical/editor` exportiert auch die Typen darunter: `SocialBlock`, `MenuItem`, `TableRow`, `TableCell` und `PercentWidth`.
 
 | 0.x | 1.0 |
 |---|---|
@@ -127,11 +129,9 @@ Umbenannte Exporte, auch aus `@templatical/editor` re-exportiert:
 | `DividerPercentWidth` | `PercentWidth` |
 | `ConversionStatus`, `ImportReportEntry`, `ImportReport`, `ImportResult` aus einem Importer | Dieselben Namen aus `@templatical/types`. Jeder Importer re-exportiert sie weiterhin. |
 
-Diese Exporte liegen jetzt in `@templatical/types/internal`, das Templaticals eigenen Paketen dient und nicht unter semver fällt: `AppliedHero`, `BACKGROUND_POSITIONS_X`, `BACKGROUND_POSITIONS_Y`, `BORDER_CORNERS`, `BORDER_SIDES`, `BUILT_IN_FONT_STACKS`, `BorderSide`, `CustomBlockFieldType`, `HEADING_LEVEL_FONT_SIZE`, `MOBILE_OVERRIDE_FIELDS`, `PARAGRAPH_LINE_HEIGHT`, `SOCIAL_ICON_GLYPHS`, `SOCIAL_ICON_STYLES`, `SOCIAL_ICON_TONES`, `SocialIconGlyph`, `TITLE_FONT_WEIGHT`, `TITLE_LINE_HEIGHT`, `applyMobileOverrides`, `assertNoSlotInContent`, `assertNoWrapperInContent`, `blockIdsOf`, `builtInPresetOf`, `canMergeTableCell`, `canSplitTableCell`, `cellColSpan`, `decodeHtmlEntities`, `deepEqual`, `deepMergeDefaults`, `encodeCssUrl`, `fillEmptyParagraphs`, `findOpenTagEnd`, `firstFontFamily`, `formatFontFamilies`, `getMergeTagSample`, `getTagAttrValue`, `hasMergeTagSamples`, `imageAspectRatio`, `isGenericFontFamily`, `isPluralString`, `isTranslatablePath`, `migrateBlocks`, `mobileDesktopField`, `mobileOverrideFields`, `parseFontFamilies`, `parseHtmlSpan`, `quoteFontFamily`, `readSchemaVersion`, `replaceMergeTagSpans`, `resolveBackgroundImage`, `resolveFontStack`, `resolveHero`, `resolveHtmlLogicMergeTagLabels`, `resolveHtmlMergeTagLabels`, `resolveMobileOverrides`, `resolveParagraphGap`, `resolveSyntax`, `rowSpanTotal`, `scanCombinedSyntaxMatches`, `scanSyntaxMatches`, `socialIconAssetDir`, `socialIconColors`, `socialIconGlyphScale`, `socialIconHalo`, `substituteHtmlMergeTagSamples`, `substituteTextMergeTagSamples`, `toBorderCss`, `toBorderDeclarations`, `toBorderRadiusCss`, `toCurrentTemplate`, `toTableCellHtml`, `uniformBorder`, `unwrapHtmlResolvedMergeTags`.
+Diese Exporte liegen jetzt in `@templatical/types/internal`, das Templaticals eigenen Paketen dient und nicht unter semver fällt: `AppliedHero`, `BACKGROUND_POSITIONS_X`, `BACKGROUND_POSITIONS_Y`, `BORDER_CORNERS`, `BORDER_SIDES`, `BUILT_IN_FONT_STACKS`, `BorderSide`, `CustomBlockFieldType`, `HEADING_LEVEL_FONT_SIZE`, `MOBILE_OVERRIDE_FIELDS`, `PARAGRAPH_LINE_HEIGHT`, `SOCIAL_ICON_GLYPHS`, `SOCIAL_ICON_STYLES`, `SOCIAL_ICON_TONES`, `SocialIconGlyph`, `TITLE_FONT_WEIGHT`, `TITLE_LINE_HEIGHT`, `applyMobileOverrides`, `assertNoSlotInContent`, `assertNoWrapperInContent`, `blockIdsOf`, `builtInPresetOf`, `decodeHtmlEntities`, `deepEqual`, `deepMergeDefaults`, `encodeCssUrl`, `fillEmptyParagraphs`, `findOpenTagEnd`, `firstFontFamily`, `formatFontFamilies`, `getMergeTagSample`, `getTagAttrValue`, `hasMergeTagSamples`, `imageAspectRatio`, `isGenericFontFamily`, `isPluralString`, `isTranslatablePath`, `mobileDesktopField`, `mobileOverrideFields`, `parseFontFamilies`, `quoteFontFamily`, `replaceMergeTagSpans`, `resolveBackgroundImage`, `resolveFontStack`, `resolveHero`, `resolveHtmlLogicMergeTagLabels`, `resolveHtmlMergeTagLabels`, `resolveMobileOverrides`, `resolveParagraphGap`, `resolveSyntax`, `scanCombinedSyntaxMatches`, `scanSyntaxMatches`, `socialIconAssetDir`, `socialIconColors`, `socialIconGlyphScale`, `socialIconHalo`, `substituteHtmlMergeTagSamples`, `substituteTextMergeTagSamples`, `toBorderCss`, `toBorderDeclarations`, `toBorderRadiusCss`, `uniformBorder`, `unwrapHtmlResolvedMergeTags`.
 
-Für gespeicherte Inhalte nutzen Sie `migrateTemplate(content)` aus dem Haupteinstieg statt `toCurrentTemplate`, `migrateBlocks` oder `readSchemaVersion`.
-
-Diese Exporte entfallen in `@templatical/types` ohne öffentlichen Ersatz: `BACKGROUND_SIZES`, `COUNTDOWN_ALT_LOCALES`, `ExportResult`, `FontFamily`, `HERO_VERTICAL_ALIGNS`, `HeroCandidate`, `HeroNotAppliedReason`, `MobileOverrideIgnoredReason`, `RTL_LANGUAGE_PRIMARY_SUBTAGS`, `ResolvedBackgroundImage`, `ResolvedHero`, `ResolvedMobileOverrides`, `SOCIAL_ICON_TONE_COLORS`, `SyntaxMatch`, `TableCellHtml`, `isRtlLanguageTag`, `normalizeFontStack`, `scanMergeTagSpans`. Behalten Sie eine eigene Kopie, wenn Sie sich auf einen davon verlassen haben.
+Diese Exporte entfallen in `@templatical/types` ohne öffentlichen Ersatz: `BACKGROUND_SIZES`, `COUNTDOWN_ALT_LOCALES`, `ExportResult`, `FontFamily`, `HERO_VERTICAL_ALIGNS`, `HeroCandidate`, `HeroNotAppliedReason`, `MobileOverrideIgnoredReason`, `RTL_LANGUAGE_PRIMARY_SUBTAGS`, `ResolvedBackgroundImage`, `ResolvedHero`, `ResolvedMobileOverrides`, `SOCIAL_ICON_TONE_COLORS`, `SyntaxMatch`, `isRtlLanguageTag`, `normalizeFontStack`, `scanMergeTagSpans`. Behalten Sie eine eigene Kopie, wenn Sie sich auf einen davon verlassen haben.
 
 `@templatical/renderer` entfernt `DEFAULT_TEXT_FONT_SIZE` ohne Ersatz, und `RenderContext` ist nur noch ein Typ: Sie erhalten einen Kontext in einem `blockRenderers`-Callback.
 
@@ -170,6 +170,9 @@ Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templati
 | `moveBlock(blockId, index, sectionId, column)` | `moveBlock(blockId, { parent: { sectionId, column }, index })`. Lassen Sie `parent` für die oberste Ebene weg. |
 | `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: BlockParent \| null, index }`, wobei `BlockParent` `{ sectionId: string; column: number }` ist |
 | `setContent(content, markDirty?)` | `setContent(content, { markDirty })`. Ohne Angabe gilt der Editor weiterhin als geändert. |
+| `useEditor().removeBlock(blockId)` | `deleteBlock(blockId)`. Dieselbe Umbenennung gilt für die Option `removeBlock` von `useBlockActions` und für `HistoryInterceptorEditor`. |
+| `useComments().remove(commentId)`, `useSavedBlocks().remove(id)` | `delete(commentId)`, `delete(id)`. `delete` ist ein reserviertes Wort; destrukturieren Sie es daher unter einem anderen Namen: `const { delete: deleteComment } = useComments(options)`. |
+| `state.darkMode`, `setDarkMode(value)` | `state.darkPreview`, `setDarkPreview(value)`. Es ist die dunkle Vorschau der Arbeitsfläche; `uiTheme` bleibt unverändert. |
 | `@vue/reactivity` wurde mit Core installiert | Ein erforderlicher Peer. Siehe [Pakete und Peers](#packages-and-peers). |
 
 `useEditor` und `useCollaboration` akzeptieren `normalizeMigrated(content)`, das nach der Migration auf geladene Inhalte angewendet wird; `useEditor` gibt `takeMigratedTemplate(templateId)` für einen Collaboration-Controller zurück.
@@ -185,6 +188,7 @@ Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templati
 | `LintOptions.locale` | `LintOptions.messageLocale`. `contentLocale` wählt weiterhin die Inhaltssprache. |
 | Optionen `compatibility`, `locale` von `lintHtmlFragment` | `compat`, `messageLocale` und Schweregrad-Überschreibungen in seiner `rules`-Map |
 | `LintIssue` ohne Kategorie | `LintIssue.category: LintCategory`, die Union der sechs Regelpräfixe |
+| `LintPatchContext.removeBlock` | `LintPatchContext.deleteBlock` |
 | `LintPatchContext` ohne `getBlock` | `getBlock(blockId)` ist erforderlich. Geben Sie den Block aus Ihrem aktuellen Inhalt in der geprüften Sprache zurück: `resolveLocale(content, contentLocale)`, wenn `lintTemplate` mit einem `contentLocale` lief. |
 | `localization.merge-tags-differ` mit `warning` | `error`, daher endet `templatical validate` damit mit Exit `1` |
 | `formatMessage`, `formatStructureMessage`, `formatLinkMessage`, `formatLocalizationMessage`, `formatDeliverabilityMessage` | `formatIssueMessage(ruleId, params?, locale?)` |
@@ -239,6 +243,7 @@ Das Server-Kit bindet keine Routen ein, setzt keine CORS-Header und baut keine `
 | `{ type: "done", alt }` | `{ type: "done", kind: "alt", alt }` |
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Mit Schlüsseln aus `AiWireErrorCode`. Prüfen Sie einen einfachen String mit `Object.hasOwn(AI_ERROR_STATUS, code)` und behalten Sie einen Rückfall-Status für Ihre eigenen Codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
+| `AiWireRequest` für die Route `conversationMessages`: `{ route: "conversationMessages" }` | `{ route: "conversationMessages", params: AiConversationListParams }`, `params` ist Pflicht. Code, der eine solche Anfrage baut, übergibt `params: {}` für ein Lesen ohne Seiten; `readAiRequest` füllt es aus den Query-Parametern `limit` und `cursor`. |
 
 Ein selbst geschriebener Provider, also nicht `createHttpAiProvider`, ändert eine Methode. Über HTTP braucht eine bestehende `{ data }`-Antwort für eine Anfrage ohne `limit`, die des Editors, keine Änderung: Sie liefert alle Nachrichten und kein `nextCursor`. Für eine Anfrage mit `limit` liefert das Backend höchstens `limit` Nachrichten und ein `nextCursor`, wenn weitere folgen; eine längere Seite meldet `createHttpAiProvider` als `ai_provider_error`.
 

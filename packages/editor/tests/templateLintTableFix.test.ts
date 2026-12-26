@@ -49,7 +49,7 @@ async function open() {
       } as never;
     },
     updateSettings: () => {},
-    removeBlock: () => {},
+    deleteBlock: () => {},
     debounce: 0,
   });
   await waitReady(lint.ready);

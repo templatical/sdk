@@ -637,7 +637,7 @@ describe("editor language routing", () => {
     editor.resetLocaleFields("t1");
     editor.keepTranslations("t1", ["content"]);
     editor.addBlock(createTitleBlock());
-    editor.removeBlock("t1");
+    editor.deleteBlock("t1");
     editor.moveBlock("t1", { index: 1 });
     expect(editor.content.value).toEqual(before);
   });
@@ -899,7 +899,7 @@ describe("locale mutation history eligibility", () => {
     editor.updateBlock("t1", { content: "Ignored" });
     editor.updateSettings({ width: 800 });
     editor.addBlock(createTitleBlock({ id: "ignored" }));
-    editor.removeBlock("t1");
+    editor.deleteBlock("t1");
     editor.moveBlock("t1", { index: 1 });
     expect(editor.content.value).toEqual(before);
     expect(history.canUndo.value).toBe(false);
@@ -909,7 +909,7 @@ describe("locale mutation history eligibility", () => {
 });
 
 describe("structural history eligibility", () => {
-  it.each(["removeBlock", "moveBlock", "addBlock", "duplicateBlock"] as const)(
+  it.each(["deleteBlock", "moveBlock", "addBlock", "duplicateBlock"] as const)(
     "%s refusals preserve content, dirty state, undo and redo",
     async (method) => {
       const reasons =
@@ -952,7 +952,7 @@ describe("structural history eligibility", () => {
           useHistoryInterceptor(editor, history);
           const actions = useBlockActions({
             addBlock: editor.addBlock,
-            removeBlock: editor.removeBlock,
+            deleteBlock: editor.deleteBlock,
             updateBlock: editor.updateBlock,
             selectBlock: editor.selectBlock,
             findBlockLocation: editor.findBlockLocation,
@@ -984,7 +984,7 @@ describe("structural history eligibility", () => {
           expect(history.canUndo.value).toBe(true);
           expect(history.canRedo.value).toBe(true);
           const id = reason === "missing" ? "missing" : "t1";
-          if (method === "removeBlock") editor.removeBlock(id);
+          if (method === "deleteBlock") editor.deleteBlock(id);
           if (method === "moveBlock") editor.moveBlock(id, { index: 1 });
           if (method === "addBlock")
             editor.addBlock(createTitleBlock(), { parent: { sectionId: reason === "missing" ? "missing" : "s1", column: 0 } });

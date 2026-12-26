@@ -151,8 +151,7 @@ export interface EditorState {
     activeLocale: string | null;
     // (undocumented)
     content: TemplateContent;
-    // (undocumented)
-    darkMode: boolean;
+    darkPreview: boolean;
     // (undocumented)
     isDirty: boolean;
     isLoading: boolean;
@@ -184,6 +183,8 @@ export interface HistoryInterceptorEditor {
     // (undocumented)
     contentReplaced?: Readonly<Ref<number>>;
     // (undocumented)
+    deleteBlock: (blockId: string) => void;
+    // (undocumented)
     isBlockLocked: (blockId: string) => boolean;
     // (undocumented)
     keepTranslations?: (blockId: string, paths: string[]) => void;
@@ -192,8 +193,6 @@ export interface HistoryInterceptorEditor {
         parent?: BlockParent;
         index: number;
     }) => void;
-    // (undocumented)
-    removeBlock: (blockId: string) => void;
     // (undocumented)
     removeLocale?: (locale: string) => void;
     // (undocumented)
@@ -263,12 +262,12 @@ export interface UseBlockActionsOptions {
         index?: number;
     }) => void;
     blockDefaults?: BlockDefaults | (() => BlockDefaults);
+    // (undocumented)
+    deleteBlock: (blockId: string) => void;
     findBlockLocation?: (blockId: string) => {
         parent: BlockParent | null;
         index: number;
     } | null;
-    // (undocumented)
-    removeBlock: (blockId: string) => void;
     // (undocumented)
     selectBlock: (blockId: string | null) => void;
     // (undocumented)
@@ -385,6 +384,7 @@ export interface UseCommentsReturn {
     commentCountByBlock: ComputedRef<Map<string, number>>;
     comments: Ref<Comment_2[]>;
     create: (input: CommentInput) => Promise<Comment_2>;
+    delete: (commentId: string) => Promise<void>;
     find: (commentId: string) => Comment_2 | null;
     // (undocumented)
     isLoading: Ref<boolean>;
@@ -392,7 +392,6 @@ export interface UseCommentsReturn {
     // (undocumented)
     isSubmitting: Ref<boolean>;
     load: (params?: CommentsListParams) => Promise<void>;
-    remove: (commentId: string) => Promise<void>;
     setResolved: (commentId: string, resolved: boolean) => Promise<Comment_2>;
     totalCount: ComputedRef<number>;
     unresolvedCount: ComputedRef<number>;
@@ -475,6 +474,8 @@ export interface UseEditorReturn {
     }) => Promise<Template>;
     createSetDefaultLocaleOperation: (locale: string) => SetDefaultLocaleOperation;
     // (undocumented)
+    deleteBlock: (blockId: string) => void;
+    // (undocumented)
     findBlockLocation: (blockId: string) => {
         parent: BlockParent | null;
         index: number;
@@ -493,8 +494,6 @@ export interface UseEditorReturn {
         parent?: BlockParent;
         index: number;
     }) => void;
-    // (undocumented)
-    removeBlock: (blockId: string) => void;
     // (undocumented)
     removeLocale: (locale: string) => void;
     // (undocumented)
@@ -515,7 +514,7 @@ export interface UseEditorReturn {
     // (undocumented)
     setCustomBlockDefinitions: (defs: readonly CustomBlockDefinition[]) => void;
     // (undocumented)
-    setDarkMode: (darkMode: boolean) => void;
+    setDarkPreview: (darkPreview: boolean) => void;
     setName: (name: string) => void;
     // (undocumented)
     setPreviewMode: (previewMode: boolean) => void;
@@ -599,12 +598,12 @@ export interface UseSavedBlocksReturn {
     categoryList: Ref<string[] | null>;
     categoryListStatus: Ref<"idle" | "loading" | "ready" | "failed">;
     create: (name: string, content: Block[], category?: string) => Promise<SavedBlock>;
+    delete: (id: string) => Promise<void>;
     hasCategoryList: ComputedRef<boolean>;
     // (undocumented)
     isLoading: Ref<boolean>;
     load: (params?: SavedBlocksListParams) => Promise<void>;
     loadCategories: () => Promise<void>;
-    remove: (id: string) => Promise<void>;
     savedBlocks: Ref<SavedBlock[]>;
     update: (id: string, patch: SavedBlockPatch) => Promise<SavedBlock>;
     usesCategoryList: ComputedRef<boolean>;

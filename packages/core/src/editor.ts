@@ -129,7 +129,8 @@ export interface EditorState {
   activeLocale: string | null;
   selectedBlockId: string | null;
   viewport: ViewportSize;
-  darkMode: boolean;
+  /** Whether the canvas shows the email inverted for a dark-mode preview. Independent of `uiTheme`. */
+  darkPreview: boolean;
   previewMode: boolean;
   isDirty: boolean;
   /** True for the duration of a `save()` call. */
@@ -219,7 +220,7 @@ export interface UseEditorReturn {
   ) => void;
   selectBlock: (blockId: string | null) => void;
   setViewport: (viewport: ViewportSize) => void;
-  setDarkMode: (darkMode: boolean) => void;
+  setDarkPreview: (darkPreview: boolean) => void;
   setPreviewMode: (previewMode: boolean) => void;
   setUiTheme: (theme: UiTheme) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
@@ -228,7 +229,7 @@ export interface UseEditorReturn {
     block: Block,
     options?: { parent?: BlockParent; index?: number },
   ) => void;
-  removeBlock: (blockId: string) => void;
+  deleteBlock: (blockId: string) => void;
   moveBlock: (
     blockId: string,
     options: { parent?: BlockParent; index: number },
@@ -303,7 +304,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     activeLocale: null,
     selectedBlockId: null,
     viewport: "desktop",
-    darkMode: false,
+    darkPreview: false,
     previewMode: false,
     isDirty: false,
     isSaving: false,
@@ -657,8 +658,8 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     state.viewport = viewport;
   }
 
-  function setDarkMode(darkMode: boolean): void {
-    state.darkMode = darkMode;
+  function setDarkPreview(darkPreview: boolean): void {
+    state.darkPreview = darkPreview;
   }
 
   function setUiTheme(theme: UiTheme): void {
@@ -877,8 +878,8 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     touch();
   }
 
-  function removeBlock(blockId: string): void {
-    if (!canEditStructure(structuralContext, "removeBlock", [blockId])) return;
+  function deleteBlock(blockId: string): void {
+    if (!canEditStructure(structuralContext, "deleteBlock", [blockId])) return;
     const parent = findBlockParent(state.content.blocks, blockId);
     if (parent) {
       const index = parent.blocks.findIndex((b) => b.id === blockId);
@@ -1152,13 +1153,13 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     setContent,
     selectBlock,
     setViewport,
-    setDarkMode,
+    setDarkPreview,
     setUiTheme,
     setPreviewMode,
     updateBlock,
     updateSettings,
     addBlock,
-    removeBlock,
+    deleteBlock,
     moveBlock,
     markDirty,
     findBlockLocation,

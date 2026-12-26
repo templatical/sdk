@@ -84,7 +84,7 @@ editor.unmount();
 | `uiLocale`           | `string`                                                                                   | Nein     | Sprache der Editor-Oberfläche (z. B. `'en'`, `'de'`, `'pt-BR'`, `'es'`, `'ca'`, `'fr'`, `'nl'`, `'ja'`, `'da'`, `'pl'`, `'ro'`, `'ru'`, `'tr'`). Standardwert ist `'en'`. Setzt bei einem leeren Template auch `settings.locale`, solange `templateDefaults.locale` fehlt. `getLocale` / `setLocale` bleiben die Inhaltssprache des Templates. Siehe [Internationalisierung](/de/guide/i18n)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `chrome`             | `ChromeOptions`                                                                            | Nein     | `{ branding?, smallScreenNotice?, mobileOverrides? }`. Jede Angabe ist an, solange sie nicht `false` ist. `branding: false` blendet „Powered by Templatical“ aus. `smallScreenNotice: false` rendert den Editor unterhalb von etwa 768px. `mobileOverrides: false` blendet den Abschnitt „Mobil“ aus und schaltet `structure.mobile-override-ignored` ab. `header` bleibt ein eigenes Objekt. Siehe [Mobile Einstellungen ausblenden](#mobile-overrides). |
 | `lint`               | `false \| EditorLintOptions`                                                               | Nein     | Konfiguration des Template-Linters. `@templatical/quality` ist eine optionale Abhängigkeit des Editors und wird standardmäßig mitinstalliert. Sie können es weglassen: Der Editor funktioniert ohne das Paket und blendet den Tab „Probleme“ aus. Ohne Angabe startet Linting beim Mounten des Editors. `lint: false` überspringt den Import vollständig und blendet den Sidebar-Tab sowie die Inline-Marker aus. Siehe [Quality-Optionen](/de/quality/options)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `header`             | `HeaderOptions`                                                                            | Nein     | Host-eigenes `actions?: HTMLElement` vor Test-E-Mail und Speichern; `darkModeToggle`, `previewToggle` und `viewportToggle` sind standardmäßig `true` und blenden ihr Bedienelement bei `false` aus. Siehe [Header-Aktionen](#header-actions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `header`             | `HeaderOptions`                                                                            | Nein     | Host-eigenes `actions?: HTMLElement` vor Test-E-Mail und Speichern; `darkPreviewToggle`, `previewToggle` und `viewportToggle` sind standardmäßig `true` und blenden ihr Bedienelement bei `false` aus. Siehe [Header-Aktionen](#header-actions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ### Anforderungen an das Container-Element
 
@@ -98,7 +98,7 @@ Wenn Ihre Integration ein nicht unterstütztes Element verwenden muss (z. B. Mou
 
 ### Header-Aktionen {#header-actions}
 
-`header.actions` verschiebt ein Host-eigenes `HTMLElement` in die rechte Header-Spalte, nach AI und vor Test-E-Mail und Speichern. `header.darkModeToggle`, `header.previewToggle` und `header.viewportToggle` sind standardmäßig `true`; mit `false` bleibt das jeweilige Bedienelement während der gesamten Editor-Sitzung ausgeblendet.
+`header.actions` verschiebt ein Host-eigenes `HTMLElement` in die rechte Header-Spalte, nach AI und vor Test-E-Mail und Speichern. `header.darkPreviewToggle`, `header.previewToggle` und `header.viewportToggle` sind standardmäßig `true`; mit `false` bleibt das jeweilige Bedienelement während der gesamten Editor-Sitzung ausgeblendet.
 
 ```ts
 import { init } from "@templatical/editor";
@@ -111,7 +111,7 @@ actions.innerHTML =
 
 const editor = await init({
   container: document.getElementById("editor")!,
-  header: { actions, previewToggle: false, darkModeToggle: false },
+  header: { actions, previewToggle: false, darkPreviewToggle: false },
 });
 ```
 
@@ -503,7 +503,7 @@ import { useBlockActions } from "@templatical/core";
 
 const actions = useBlockActions({
   addBlock: editor.addBlock,
-  removeBlock: editor.removeBlock,
+  deleteBlock: editor.deleteBlock,
   updateBlock: editor.updateBlock,
   selectBlock: editor.selectBlock,
 });

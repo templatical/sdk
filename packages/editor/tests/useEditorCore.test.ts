@@ -109,7 +109,7 @@ function makeEditor(): BaseEditorReturn {
     content: { blocks: [], settings: {} },
     selectedBlockId: null,
     viewport: 'desktop' as const,
-    darkMode: false,
+    darkPreview: false,
     previewMode: false,
     uiTheme: 'auto' as const,
     isDirty: false,
@@ -127,7 +127,7 @@ function makeEditor(): BaseEditorReturn {
     setContent: vi.fn(),
     selectBlock: vi.fn(),
     setViewport: vi.fn(),
-    setDarkMode: vi.fn(),
+    setDarkPreview: vi.fn(),
     setPreviewMode: vi.fn(),
     setUiTheme: vi.fn((theme: string) => {
       state.uiTheme = theme;
@@ -135,7 +135,7 @@ function makeEditor(): BaseEditorReturn {
     updateBlock: vi.fn(),
     updateSettings: vi.fn(),
     addBlock: vi.fn(),
-    removeBlock: vi.fn(),
+    deleteBlock: vi.fn(),
     moveBlock: vi.fn(),
     isBlockLocked: vi.fn(() => false),
     markDirty: vi.fn(),
@@ -296,7 +296,7 @@ describe('useEditorCore', () => {
       const arg = vi.mocked(useBlockActions).mock.calls[0][0];
       expect((arg.blockDefaults as any)().title.content).toBe('Default title');
       expect(typeof arg.addBlock).toBe('function');
-      expect(typeof arg.removeBlock).toBe('function');
+      expect(typeof arg.deleteBlock).toBe('function');
     });
   });
 

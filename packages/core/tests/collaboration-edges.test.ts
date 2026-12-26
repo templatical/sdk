@@ -585,7 +585,7 @@ describe("useCollaboration at the edges", () => {
       vi.spyOn(provider, "join").mockRejectedValueOnce(refused);
 
       const a = await openClient(server, "Ada", { provider });
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       expect(a.errors).toEqual([refused]);
@@ -599,7 +599,7 @@ describe("useCollaboration at the edges", () => {
   describe("switching templates", () => {
     it("keeps the session when the open template is saved", async () => {
       const a = await openClient(server, "Ada");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       const join = vi.spyOn(a.provider, "join");
 
@@ -754,9 +754,9 @@ describe("useCollaboration at the edges", () => {
         },
       );
 
-      a.editor.removeBlock("d1"); // revision 1; its answer is held
+      a.editor.deleteBlock("d1"); // revision 1; its answer is held
       await settle();
-      b.editor.removeBlock("t1"); // revision 2, waits behind a's own
+      b.editor.deleteBlock("t1"); // revision 2, waits behind a's own
       await settle();
       t.first.deliver(a.collaboration.sessionId);
       await settle();
@@ -778,7 +778,7 @@ describe("useCollaboration at the edges", () => {
       const acquire = vi.spyOn(a.provider, "acquireLock");
 
       a.editor.selectBlock("t1");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       a.collaboration.flush();
 
@@ -846,9 +846,9 @@ describe("useCollaboration at the edges", () => {
       server.deliverAll();
       await settle();
       const operationsAfter = vi.spyOn(a.provider, "operationsAfter");
-      b.editor.removeBlock("d1");
+      b.editor.deleteBlock("d1");
       await settle();
-      b.editor.removeBlock("t1");
+      b.editor.deleteBlock("t1");
       await settle();
       b.editor.updateBlock("p1", { content: "Right" } as Partial<Block>);
       b.collaboration.flush();
@@ -873,7 +873,7 @@ describe("useCollaboration at the edges", () => {
   describe("history", () => {
     it("neither undoes nor redoes while suspended", async () => {
       const a = await openClient(server, "Ada");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       a.collaboration.suspend();
@@ -904,7 +904,7 @@ describe("useCollaboration at the edges", () => {
     it("keeps at most maxUndo steps", async () => {
       const a = await openClient(server, "Ada", { maxUndo: 2 });
       for (const id of ["d1", "t1", "s1"]) {
-        a.editor.removeBlock(id);
+        a.editor.deleteBlock(id);
         await settle();
       }
 
@@ -921,9 +921,9 @@ describe("useCollaboration at the edges", () => {
 
     it("clears both stacks", async () => {
       const a = await openClient(server, "Ada");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
-      a.editor.removeBlock("t1");
+      a.editor.deleteBlock("t1");
       await settle();
       a.collaboration.undo();
       await settle();
@@ -988,7 +988,7 @@ describe("useCollaboration at the edges", () => {
       a.collaboration.destroy();
       await a.editor.load(server.templateId);
       await settle();
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       expect(server.clients.size).toBe(0);

@@ -443,7 +443,7 @@ describe("localization finish review", () => {
     );
     editor.setActiveLocale("de");
     editor.keepTranslations("title", ["content"]);
-    editor.removeBlock("image");
+    editor.deleteBlock("image");
     await nextTick();
     expect(
       wrapper.get('[data-testid="language-status-de"] svg').classes(),
