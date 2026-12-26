@@ -260,7 +260,7 @@ For an older batch, step 1 refuses, with `schema_version_unsupported`:
 
 - **A table**, whichever field the patch names: an `updateBlock` that carries `set` (one with only `unset` or `expect` passes the version check and is then validated as usual), every `updateBlockLocale`, and a `removeLocale` guard that names the table.
 - **A section's `hero` or a countdown's `backgroundColor`**: an `updateBlock` or `updateBlockLocale` whose `set`, `unset` or `expect` names that field, and a `removeLocale` guard whose layer does. A patch to the blocks' other fields passes the version check and is then validated as usual.
-- **A wrapper's child**: any language path through the wrapper's `children` (an `updateBlockLocale` `text`, `set`, `unset` or `expect` key, or a `removeLocale` guard layer key starting with `children.`), whichever child or field it names. A field such as `fieldValues.children…` is not such a path.
+- **A wrapper's child**: any language path through the wrapper's `children` (an `updateBlockLocale` `text`, `set`, `unset` or `expect` key, or a `removeLocale` guard layer key that is `children` or starts with `children.`), whichever child or field it names. A field such as `fieldValues.children…` is not such a path.
 
 Rebuild a refused patch from current content and resend it at the current version.
 

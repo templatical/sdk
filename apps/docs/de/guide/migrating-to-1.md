@@ -260,7 +260,7 @@ Bei einem älteren Batch lehnt Schritt 1 mit `schema_version_unsupported` ab:
 
 - **Eine Tabelle**, unabhängig davon, welches Feld der Patch nennt: ein `updateBlock` mit `set` (eines nur mit `unset` oder `expect` besteht die Versionsprüfung und wird danach wie üblich geprüft), jedes `updateBlockLocale` und einen `removeLocale`-Guard, der die Tabelle nennt.
 - **`hero` einer Sektion oder `backgroundColor` eines Countdowns**: ein `updateBlock` oder `updateBlockLocale`, dessen `set`, `unset` oder `expect` dieses Feld nennt, und einen `removeLocale`-Guard, dessen Ebene es nennt. Ein Patch an den übrigen Feldern dieser Blöcke besteht die Versionsprüfung und wird danach wie üblich geprüft.
-- **Ein Kind eines Wrappers**: jeden Sprachpfad durch die `children` des Wrappers (ein Schlüssel in `text`, `set`, `unset` oder `expect` eines `updateBlockLocale` oder in der Ebene eines `removeLocale`-Guards, der mit `children.` beginnt), egal welches Kind oder Feld er nennt. Ein Feld wie `fieldValues.children…` ist kein solcher Pfad.
+- **Ein Kind eines Wrappers**: jeden Sprachpfad durch die `children` des Wrappers (ein Schlüssel in `text`, `set`, `unset` oder `expect` eines `updateBlockLocale` oder in der Ebene eines `removeLocale`-Guards, der `children` lautet oder mit `children.` beginnt), egal welches Kind oder Feld er nennt. Ein Feld wie `fieldValues.children…` ist kein solcher Pfad.
 
 Bauen Sie einen abgelehnten Patch aus dem aktuellen Inhalt neu und senden Sie ihn in der aktuellen Version erneut.
 

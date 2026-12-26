@@ -30,7 +30,7 @@ export interface MigrationStep {
    *
    * While any step lists `blockTypes`, a wrapper's language path through
    * `children` (a `text`, `set`, `unset` or `expect` key, or a guard layer
-   * key, starting with `children.`) is refused whichever child or field it names.
+   * key, that is `children` or starts with `children.`) is refused whichever child or field it names.
    */
   blockFields?: Readonly<Record<string, readonly string[]>>;
   /** Whether this step changes stored settings fields. */
