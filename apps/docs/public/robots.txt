@@ -1,5 +1,7 @@
 # The frozen Templatical 0.x docs. Templatical 1.0 is current:
 # https://docs.templatical.com/ (upgrade: https://docs.templatical.com/guide/migrating-to-1).
-# This snapshot is kept for teams still on 0.x and is not crawled.
+# Every page carries <meta name="robots" content="noindex">. Crawling stays
+# allowed on purpose: a crawler blocked here never reads that tag, and could
+# still list the bare URLs it finds linked from the 1.x docs.
 User-agent: *
-Disallow: /
+Allow: /

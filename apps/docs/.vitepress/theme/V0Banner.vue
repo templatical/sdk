@@ -71,7 +71,11 @@ onBeforeUnmount(() => {
   line-height: 1.5;
   text-align: center;
   color: var(--vp-c-text-1);
-  background: var(--vp-c-warning-soft);
+  /* The tint is translucent; laid over the page colour it stays opaque, so
+     content scrolling under the fixed banner doesn't show through. */
+  background:
+    linear-gradient(var(--vp-c-warning-soft), var(--vp-c-warning-soft)),
+    var(--vp-c-bg);
   border-bottom: 1px solid var(--vp-c-divider);
 }
 @media (min-width: 960px) {
