@@ -785,8 +785,12 @@ export interface CountdownBlock extends BaseBlock {
   /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   labelColor: string;
   labelFontSize: number;
-  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
-  backgroundColor: string;
+  /**
+   * Background behind the digits, drawn by the countdown image.
+   * `styles.backgroundColor` is the block's own cell around it.
+   * Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`.
+   */
+  digitBackgroundColor: string;
   fontFamily?: string;
   labelDays: string;
   labelHours: string;
@@ -832,10 +836,11 @@ export interface WrapperBlock extends BaseBlock {
   type: "wrapper";
   children: Block[];
   /**
-   * Corner radius in px. Ignored while `fullWidth` is on: a viewport-wide
-   * band has no visible corners, so the renderer omits `border-radius`.
+   * Corner radius in px, one number or one per corner. Ignored while
+   * `fullWidth` is on: a viewport-wide band has no visible corners, so the
+   * renderer omits `border-radius`.
    */
-  borderRadius?: number;
+  borderRadius?: BorderRadiusValue;
   /** Image behind the band; `styles.backgroundColor` is its fallback. */
   backgroundImage?: BackgroundImage;
   /**

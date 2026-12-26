@@ -17,6 +17,12 @@ export interface MigrationStep {
   to: number;
   /** Block types whose stored fields this step changes. */
   blockTypes: readonly string[];
+  /**
+   * For a type in `blockTypes`, the top-level fields this step changes. An
+   * older batch's patch on a block of that type is refused only when it names
+   * one of them; a type left out here refuses every older patch.
+   */
+  blockFields?: Readonly<Record<string, readonly string[]>>;
   /** Whether this step changes stored settings fields. */
   settings: boolean;
   migrate(document: MigrationDocument): void;

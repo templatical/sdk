@@ -1,0 +1,15 @@
+---
+"@templatical/types": major
+"@templatical/renderer": major
+"@templatical/editor": major
+"@templatical/import-mjml": major
+"@templatical/import-easy-email-pro": major
+"@templatical/template-tools": major
+---
+
+Breaking changes:
+
+- `HeroVerticalAlign` `"middle"` → `"center"`, matching `BackgroundPositionY`: write `section.hero.verticalAlign: "center"`. `HERO_VERTICAL_ALIGNS` is `["top", "center", "bottom"]`, and `resolveHero` reads an unknown value as `"center"`.
+- Stored templates and saved blocks migrate automatically: schema step 1 rewrites `"middle"` to `"center"`, language layers included, in every SDK entry point that loads content. Only code that reads or writes `verticalAlign` itself changes.
+
+The renderer still writes `vertical-align="middle"` on `mj-hero`, so the email is unchanged. The MJML and Easy Email Pro importers read `vertical-align="middle"` as `"center"`. During a rolling deploy, a 1.0 backend refuses an older batch's patch that names a section's `hero` with `schema_version_unsupported`; other section patches from a 0.x editor still apply.

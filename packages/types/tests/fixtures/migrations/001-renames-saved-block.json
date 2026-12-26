@@ -1,0 +1,76 @@
+{
+  "name": "0 → 1 renames hero and countdown fields in a saved block's bare blocks (no settings)",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          [
+            {
+              "id": "cd1",
+              "type": "countdown",
+              "targetDate": "2027-01-01T18:00",
+              "timezone": "Europe/Berlin",
+              "digitColor": "#1a1a1a",
+              "backgroundColor": "#eeeeee"
+            }
+          ]
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": "image",
+          "verticalAlign": "middle"
+        }
+      }
+    ]
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          [
+            {
+              "id": "cd1",
+              "type": "countdown",
+              "targetDate": "2027-01-01T18:00",
+              "timezone": "Europe/Berlin",
+              "digitColor": "#1a1a1a",
+              "digitBackgroundColor": "#eeeeee"
+            }
+          ]
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": "image",
+          "verticalAlign": "center"
+        }
+      }
+    ]
+  }
+}

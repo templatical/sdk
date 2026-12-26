@@ -1,5 +1,9 @@
 import type { AppliedHero } from "@templatical/types/internal";
-import type { Block, SectionBlock } from "@templatical/types";
+import type {
+  Block,
+  HeroVerticalAlign,
+  SectionBlock,
+} from "@templatical/types";
 import {
   columnWidthsIssue,
   isSection,
@@ -166,6 +170,13 @@ ${body}
  * (it inlines none, so its text keeps the body's `dir`). An unset fill is
  * `transparent`, since mj-hero's own default is white.
  */
+/** mj-hero names the centre `middle`. */
+const MJ_HERO_VERTICAL_ALIGN: Readonly<Record<HeroVerticalAlign, string>> = {
+  top: "top",
+  center: "middle",
+  bottom: "bottom",
+};
+
 function renderHero(
   block: SectionBlock,
   hero: AppliedHero,
@@ -196,7 +207,7 @@ function renderHero(
     .filter((value) => value !== "")
     .join("\n");
 
-  return `<mj-hero mode="${geometry.mode}" height="${geometry.height}px" background-url="${escapeAttr(hero.image.url)}" background-width="${geometry.backgroundWidth}px" background-height="${geometry.backgroundHeight}px" background-position="${escapeAttr(hero.image.position)}"${bgColor} padding="${padding}" vertical-align="${escapeAttr(hero.verticalAlign)}"${borderRadiusAttrStr}${visibilityAttr}>
+  return `<mj-hero mode="${geometry.mode}" height="${geometry.height}px" background-url="${escapeAttr(hero.image.url)}" background-width="${geometry.backgroundWidth}px" background-height="${geometry.backgroundHeight}px" background-position="${escapeAttr(hero.image.position)}"${bgColor} padding="${padding}" vertical-align="${MJ_HERO_VERTICAL_ALIGN[hero.verticalAlign]}"${borderRadiusAttrStr}${visibilityAttr}>
 ${content}
 </mj-hero>`;
 }

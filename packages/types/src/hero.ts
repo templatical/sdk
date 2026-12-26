@@ -5,11 +5,11 @@ import {
 } from "./background-image";
 
 /** Where a hero's content sits in its box. */
-export type HeroVerticalAlign = "top" | "middle" | "bottom";
+export type HeroVerticalAlign = "top" | "center" | "bottom";
 
 export const HERO_VERTICAL_ALIGNS: readonly HeroVerticalAlign[] = [
   "top",
-  "middle",
+  "center",
   "bottom",
 ];
 
@@ -65,7 +65,7 @@ export interface HeroCandidate {
  * one column, a usable background image, then — for `height: "image"` — the
  * image's size. Values from tampered JSON fall back instead of reaching MJML:
  * a height that isn't a finite number of at least 1 reads as `"image"`, an
- * unknown `verticalAlign` as `"middle"`.
+ * unknown `verticalAlign` as `"center"`.
  */
 export function resolveHero(section: HeroCandidate): ResolvedHero | null {
   const hero = section.hero;
@@ -83,7 +83,7 @@ export function resolveHero(section: HeroCandidate): ResolvedHero | null {
 
   const verticalAlign = HERO_VERTICAL_ALIGNS.includes(hero.verticalAlign)
     ? hero.verticalAlign
-    : "middle";
+    : "center";
   return { applied: true, image, height, verticalAlign, aspectRatio };
 }
 

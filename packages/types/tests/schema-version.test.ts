@@ -110,6 +110,36 @@ describe("migrateTemplate", () => {
   const settings = createDefaultTemplateContent().settings;
   const paragraph = { id: "p1", type: "paragraph", content: "<p>Hi</p>" };
 
+  it("renames a countdown's backgroundColor in place, keeping the key's position", () => {
+    const countdown = {
+      id: "cd1",
+      type: "countdown",
+      labelFontSize: 12,
+      backgroundColor: "#ffffff",
+      fontFamily: "Arial",
+      l10n: { de: { set: { digitColor: "#111111", backgroundColor: "#000000" } } },
+    };
+
+    const block = migrateTemplate({ blocks: [countdown], settings }).content
+      .blocks[0] as unknown as Record<string, unknown> & {
+      l10n: { de: { set: Record<string, unknown> } };
+    };
+
+    expect(Object.keys(block)).toEqual([
+      "id",
+      "type",
+      "labelFontSize",
+      "digitBackgroundColor",
+      "fontFamily",
+      "l10n",
+    ]);
+    expect(block.digitBackgroundColor).toBe("#ffffff");
+    expect(Object.keys(block.l10n.de.set)).toEqual([
+      "digitColor",
+      "digitBackgroundColor",
+    ]);
+  });
+
   it("reads a template without schemaVersion as 0 and stamps the current version on a copy", () => {
     const input = { blocks: [paragraph], settings };
     const before = JSON.stringify(input);

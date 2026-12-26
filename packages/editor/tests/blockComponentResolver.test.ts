@@ -241,7 +241,7 @@ describe("getBlockWrapperStyle for a hero", () => {
   it("draws a matching hero at the renderer's fixed height for its desktop box, on every viewport", () => {
     const section = createSectionBlock({
       backgroundImage: image,
-      hero: { height: "image", verticalAlign: "middle" },
+      hero: { height: "image", verticalAlign: "center" },
     });
     const style = getBlockWrapperStyle(section, { heroBoxWidth: 600 });
     expect(style).toMatchObject({ minHeight: "400px" });
@@ -261,7 +261,7 @@ describe("getBlockWrapperStyle for a hero", () => {
     async (width, naturalWidth, naturalHeight) => {
       const section = createSectionBlock({
         backgroundImage: { ...image, naturalWidth, naturalHeight },
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
         styles: {
           padding: { top: 0, right: 0, bottom: 0, left: 0 },
           backgroundColor: "",
@@ -306,7 +306,7 @@ describe("getBlockWrapperStyle for a hero", () => {
     const style = getBlockWrapperStyle(
       createSectionBlock({
         backgroundImage: createBackgroundImage("https://cdn.test/hero.jpg"),
-        hero: { height: 320, verticalAlign: "middle" },
+        hero: { height: 320, verticalAlign: "center" },
       }),
     );
     expect(style).toMatchObject({
@@ -322,7 +322,7 @@ describe("getBlockWrapperStyle for a hero", () => {
         columns: "2",
         children: [[], []],
         backgroundImage: image,
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
         border,
       }),
     );
@@ -443,6 +443,13 @@ describe("getWrapperStyle", () => {
       padding: "24px 24px 24px 24px",
       borderRadius: "12px",
     });
+  });
+
+  it("draws a per-corner radius the way the export writes it", () => {
+    const block = createWrapperBlock({
+      borderRadius: { topLeft: 12, topRight: 12, bottomRight: 0, bottomLeft: 0 },
+    });
+    expect(getWrapperStyle(block)?.borderRadius).toBe("12px 12px 0px 0px");
   });
 
   it("omits unset fields — a padding-only band has no bg or radius", () => {
@@ -768,7 +775,7 @@ describe("getCachedBlockWrapperStyle for a hero", () => {
         naturalWidth: 1200,
         naturalHeight: 800,
       },
-      hero: { height: "image", verticalAlign: "middle" },
+      hero: { height: "image", verticalAlign: "center" },
     });
     const style = getCachedBlockWrapperStyle(
       section,

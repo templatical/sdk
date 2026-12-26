@@ -569,7 +569,7 @@ describe("buildTopLevel", () => {
     expect(s.children[0][0].type).toBe("title");
     expect(s.children[0].some((b) => b.type === "image")).toBe(false);
     expect(s.styles.backgroundColor).toBe("#000000");
-    expect(s.hero).toEqual({ height: "image", verticalAlign: "middle" });
+    expect(s.hero).toEqual({ height: "image", verticalAlign: "center" });
     expect(s.backgroundImage).toMatchObject({
       url: "https://cdn.test/hero.png",
       size: "cover",

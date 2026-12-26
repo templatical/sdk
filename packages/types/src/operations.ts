@@ -8,7 +8,7 @@ import {
   migrateTemplate,
   readSchemaVersion,
 } from "./schema-version";
-import { MIGRATION_STEPS } from "./migrations";
+import { MIGRATION_STEPS, type MigrationStep } from "./migrations";
 import { deepEqual } from "./deep-equal";
 import {
   defaultLocaleOf,
@@ -1005,6 +1005,40 @@ function assertElementIds(content: TemplateContent, index: number): void {
 
 // --- The operations ----------------------------------------------------------
 
+/**
+ * Whether a later migration step refuses an older batch's patch of a block of
+ * `type`. A step that names the type's changed fields (`blockFields`) refuses
+ * a patch only when one of `paths` (top-level keys or language paths) starts
+ * at one of them; a step that names the type alone refuses it whenever
+ * `wholeType` holds.
+ */
+function olderPatchRefused(
+  steps: readonly MigrationStep[],
+  type: string,
+  wholeType: boolean,
+  paths: readonly string[],
+): boolean {
+  return steps.some((step) => {
+    if (!step.blockTypes.includes(type)) return false;
+    const fields =
+      step.blockFields && Object.hasOwn(step.blockFields, type)
+        ? step.blockFields[type]
+        : null;
+    if (fields === null) return wholeType;
+    return paths.some((path) => fields.includes(path.split(".")[0]));
+  });
+}
+
+function keysOf(value: unknown): string[] {
+  return isRecord(value) ? Object.keys(value) : [];
+}
+
+function stringsOf(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
 function applyOne(
   content: TemplateContent,
   raw: Operation,
@@ -1021,16 +1055,25 @@ function applyOne(
   }
   const steps = MIGRATION_STEPS.slice(engine.schemaVersion);
   if (steps.length) {
-    if (
-      (op.op === "updateBlock" && op.set !== undefined) ||
-      op.op === "updateBlockLocale"
-    ) {
+    if (op.op === "updateBlock" || op.op === "updateBlockLocale") {
       const location =
         typeof op.blockId === "string" ? locate(content, op.blockId) : null;
       if (
         location &&
-        steps.some((step) =>
-          step.blockTypes.includes(String(location.block.type)),
+        olderPatchRefused(
+          steps,
+          String(location.block.type),
+          op.op === "updateBlockLocale" || op.set !== undefined,
+          op.op === "updateBlock"
+            ? [...keysOf(op.set), ...stringsOf(op.unset), ...keysOf(op.expect)]
+            : [
+                ...keysOf(op.text),
+                ...keysOf(op.set),
+                ...stringsOf(op.unset),
+                ...(isRecord(op.expect)
+                  ? [...keysOf(op.expect.text), ...keysOf(op.expect.set)]
+                  : []),
+              ],
         )
       ) {
         fail(
@@ -1048,10 +1091,16 @@ function applyOne(
     ) {
       for (const blockId of Object.keys(op.expect.blocks)) {
         const location = locate(content, blockId);
+        const layer = op.expect.blocks[blockId];
         if (
           location &&
-          steps.some((step) =>
-            step.blockTypes.includes(String(location.block.type)),
+          olderPatchRefused(
+            steps,
+            String(location.block.type),
+            true,
+            isRecord(layer)
+              ? [...keysOf(layer.text), ...keysOf(layer.set)]
+              : [],
           )
         ) {
           fail(

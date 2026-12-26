@@ -355,7 +355,7 @@ interface BackgroundImage {
 
 interface SectionHero {
   height: 'image' | number; // 'image': as tall as the image across the desktop box; a number: fixed px, padding included
-  verticalAlign: 'top' | 'middle' | 'bottom';
+  verticalAlign: 'top' | 'center' | 'bottom';
 }
 ```
 
@@ -565,7 +565,7 @@ interface CountdownBlock extends BaseBlock {
   digitColor: string;
   labelColor: string;
   labelFontSize: number;
-  backgroundColor: string;
+  digitBackgroundColor: string; // drawn behind the digits; styles.backgroundColor is the block's cell
   fontFamily?: string;
   labelDays: string;
   labelHours: string;
@@ -596,7 +596,7 @@ interface SlotBlock extends BaseBlock {
 interface WrapperBlock extends BaseBlock {
   type: 'wrapper';
   children: Block[];
-  borderRadius?: number; // ignored while fullWidth is on; the stored value stays
+  borderRadius?: BorderRadiusValue; // ignored while fullWidth is on; the stored value stays
   backgroundImage?: BackgroundImage;
   fullWidth?: boolean; // true: band spans the recipient's window; children stay at settings.width
 }

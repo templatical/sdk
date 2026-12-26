@@ -5,6 +5,7 @@ import type {
   BackgroundSize,
   BorderRadiusValue,
   BorderSideValue,
+  HeroVerticalAlign,
   SectionHero,
   SpacingValue,
 } from "@templatical/types";
@@ -525,7 +526,12 @@ export interface ReadHero {
   notes: string[];
 }
 
-const HERO_ALIGNS = ["top", "middle", "bottom"] as const;
+/** mj-hero's `vertical-align` values; it names the centre `middle`. */
+const HERO_ALIGNS: Readonly<Record<string, HeroVerticalAlign>> = {
+  top: "top",
+  middle: "center",
+  bottom: "bottom",
+};
 
 const HERO_DROPPED_ATTRIBUTES = [
   "inner-padding",
@@ -593,9 +599,12 @@ export function readMjmlHero(
     : null;
 
   const rawAlign = read("vertical-align")?.trim();
-  const verticalAlign =
-    HERO_ALIGNS.find((align) => align === rawAlign?.toLowerCase()) ?? "top";
-  if (rawAlign && verticalAlign !== rawAlign.toLowerCase()) {
+  const alignKey = rawAlign?.toLowerCase();
+  const known = alignKey !== undefined && Object.hasOwn(HERO_ALIGNS, alignKey);
+  const verticalAlign: HeroVerticalAlign = known
+    ? HERO_ALIGNS[alignKey]
+    : "top";
+  if (rawAlign && !known) {
     notes.push(
       `${label} vertical-align "${rawAlign}" has no Templatical equivalent; imported as "top".`,
     );

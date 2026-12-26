@@ -763,7 +763,7 @@ export function countdownAltText(block: CountdownBlock, locale: string | undefin
 
 // @public
 export interface CountdownBlock extends BaseBlock {
-    backgroundColor: string;
+    digitBackgroundColor: string;
     digitColor: string;
     // (undocumented)
     digitFontSize: number;
@@ -1198,7 +1198,7 @@ export function getVideoThumbnail(url: string | null | undefined, customThumbnai
 export type HeadingLevel = 1 | 2 | 3 | 4;
 
 // @public
-export type HeroVerticalAlign = "top" | "middle" | "bottom";
+export type HeroVerticalAlign = "top" | "center" | "bottom";
 
 // @public (undocumented)
 export const HTML_BLOCK_DEFAULTS: BlockDefaultsFor<HtmlBlock>;
@@ -2647,7 +2647,7 @@ export function withImpliedLocaleDefaults<T>(target: T, base?: unknown): T;
 // @public
 export interface WrapperBlock extends BaseBlock {
     backgroundImage?: BackgroundImage;
-    borderRadius?: number;
+    borderRadius?: BorderRadiusValue;
     // (undocumented)
     children: Block[];
     fullWidth?: boolean;

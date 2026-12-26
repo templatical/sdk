@@ -47,7 +47,7 @@ type Fields = Pick<
   | "separator"
   | "digitColor"
   | "labelColor"
-  | "backgroundColor"
+  | "digitBackgroundColor"
   | "digitFontSize"
   | "labelFontSize"
   | "expiredMessage"
@@ -126,7 +126,10 @@ function readFields(params: URLSearchParams): {
       separator,
       digitColor: color("digitColor", defaults.digitColor),
       labelColor: color("labelColor", defaults.labelColor),
-      backgroundColor: color("backgroundColor", defaults.backgroundColor),
+      digitBackgroundColor: color(
+        "digitBackgroundColor",
+        defaults.digitBackgroundColor,
+      ),
       digitFontSize: size("digitFontSize", defaults.digitFontSize, 8, 72),
       labelFontSize: size("labelFontSize", defaults.labelFontSize, 8, 32),
       expiredMessage: bounded(
@@ -213,7 +216,7 @@ function renderGif(fields: Fields, target: number, now: number): Uint8Array {
   const gif = GIFEncoder();
 
   for (let frame = 0; frame < count; frame++) {
-    ctx.fillStyle = fields.backgroundColor;
+    ctx.fillStyle = fields.digitBackgroundColor;
     ctx.fillRect(0, 0, width, height);
     const remaining = remainingAt(frame);
     if (remaining === 0) {

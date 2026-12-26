@@ -173,10 +173,10 @@ function updateField(field: keyof CountdownBlock, value: unknown): void {
     </FieldRow>
   </div>
 
-  <FieldRow path="backgroundColor" :label="t.countdown.background">
+  <FieldRow path="digitBackgroundColor" :label="t.countdown.background">
     <ColorPicker
-      :model-value="block.backgroundColor"
-      @update:model-value="updateField('backgroundColor', $event)"
+      :model-value="block.digitBackgroundColor"
+      @update:model-value="updateField('digitBackgroundColor', $event)"
     />
   </FieldRow>
 

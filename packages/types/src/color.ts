@@ -62,8 +62,8 @@ export const COLOR_FIELDS: Readonly<
     { path: "digitColor", schema: "CountdownBlock.digitColor", required: true },
     { path: "labelColor", schema: "CountdownBlock.labelColor", required: true },
     {
-      path: "backgroundColor",
-      schema: "CountdownBlock.backgroundColor",
+      path: "digitBackgroundColor",
+      schema: "CountdownBlock.digitBackgroundColor",
       required: true,
     },
   ],

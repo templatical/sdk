@@ -45,7 +45,7 @@ export function createHeroSection(
   return createSectionBlock({
     columns: "1",
     children: [[title, paragraph, button]],
-    hero: { height: "image", verticalAlign: "middle" },
+    hero: { height: "image", verticalAlign: "center" },
     styles: {
       padding: { top: 48, right: 24, bottom: 48, left: 24 },
       backgroundColor: HERO_FALLBACK_COLOR,
