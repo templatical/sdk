@@ -93,7 +93,7 @@ describe("collaboration history across a loaded or created document", () => {
     const a = await openClient(server, "Ada", { provider });
     const { release, spy } = gateSubmit(provider, { answerLate: true });
 
-    a.editor.removeBlock("d1");
+    a.editor.deleteBlock("d1");
     await settle();
     expect(server.revision).toBe(1);
     expect(a.collaboration.revision.value).toBe(0);
@@ -105,7 +105,7 @@ describe("collaboration history across a loaded or created document", () => {
 
     release();
     await settle();
-    a.editor.removeBlock("t1");
+    a.editor.deleteBlock("t1");
     await settle();
 
     expect(spy.mock.calls).toHaveLength(2);
@@ -119,9 +119,9 @@ describe("collaboration history across a loaded or created document", () => {
   it("replays valid queued batches over a same-id load before sending them", async () => {
     const a = await openClient(server, "Ada");
     const { release, spy } = gateSubmit(a.provider);
-    a.editor.removeBlock("d1");
+    a.editor.deleteBlock("d1");
     await settle();
-    a.editor.removeBlock("t1");
+    a.editor.deleteBlock("t1");
     await settle();
     expect(spy).toHaveBeenCalledTimes(1);
     expect(ids(server.content)).toEqual(["t1", "s1", "d1"]);
@@ -184,7 +184,7 @@ describe("collaboration history across a loaded or created document", () => {
         provider: setup.provider,
         templates: setup.templates,
       });
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       expect(a.collaboration.canUndo.value).toBe(true);
 
@@ -211,7 +211,7 @@ describe("collaboration history across a loaded or created document", () => {
       provider: setup.provider,
       templates: setup.templates,
     });
-    a.editor.removeBlock("d1");
+    a.editor.deleteBlock("d1");
     await settle();
     a.collaboration.undo();
     await settle();

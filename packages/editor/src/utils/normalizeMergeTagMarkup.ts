@@ -572,7 +572,7 @@ interface ContentWritingEditor {
  *
  * This is how version history is covered. Its content reaches the canvas by
  * three routes — `version.content` off a hydrated list, a `fetched` cache, and
- * `provider.get()` — so wrapping the *provider*, the way the `templates` path
+ * `provider.getContent()` — so wrapping the *provider*, the way the `templates` path
  * does, would miss two of them. `setContent` is the one chokepoint they share.
  *
  * A version is not guaranteed to hold normalized content just because a save

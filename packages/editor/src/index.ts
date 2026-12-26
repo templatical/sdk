@@ -271,7 +271,7 @@ export interface TemplaticalEditorConfig {
    * user can browse, preview and restore.
    *
    * The editor owns the header's history control, the preview banner and the
-   * restore flow; you own the storage. `list` and `get` are the operations;
+   * restore flow; you own the storage. `list` and `getContent` are the operations;
    * `create` and `restore` can each be turned off by passing `false` instead of
    * a function.
    *
@@ -281,7 +281,7 @@ export interface TemplaticalEditorConfig {
    *   versionHistory: {
    *     list: (templateId) =>
    *       fetch(`/api/templates/${templateId}/versions`).then((r) => r.json()),
-   *     get: (templateId, versionId) =>
+   *     getContent: (templateId, versionId) =>
    *       fetch(`/api/templates/${templateId}/versions/${versionId}`)
    *         .then((r) => r.json())
    *         .then((v) => v.content),
@@ -827,7 +827,7 @@ export interface HeaderOptions {
    */
   actions?: HTMLElement;
   /** `false` hides the dark-mode preview toggle. Defaults to `true`. */
-  darkModeToggle?: boolean;
+  darkPreviewToggle?: boolean;
   /** `false` hides the Preview toggle. Defaults to `true`. */
   previewToggle?: boolean;
   /** `false` hides the Desktop/Mobile viewport switch. Defaults to `true`. */

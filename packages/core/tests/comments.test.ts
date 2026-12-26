@@ -252,10 +252,11 @@ describe("useComments", () => {
       await comments.load();
       onDeleted.mockClear();
 
-      await comments.remove("c-1");
+      await comments.delete("c-1");
 
       expect(provider.delete).toHaveBeenCalledWith("tpl-1", "c-1");
       expect(comments.comments.value.map((c) => c.id)).toEqual(["c-2"]);
+      expect(Object.keys(comments)).not.toContain("remove");
       expect(onDeleted).toHaveBeenCalledWith(
         expect.objectContaining({ id: "c-1" }),
         { origin: "local" },
@@ -275,7 +276,7 @@ describe("useComments", () => {
       });
       await comments.load();
 
-      await comments.remove("r-1");
+      await comments.delete("r-1");
 
       expect(comments.comments.value).toHaveLength(1);
       expect(comments.comments.value[0].replies?.map((r) => r.id)).toEqual([
@@ -354,7 +355,7 @@ describe("useComments", () => {
       await expect(comments.update("c-1", { body: "x" })).rejects.toThrow(
         /update is disabled by the provider/,
       );
-      await expect(comments.remove("c-1")).rejects.toThrow(
+      await expect(comments.delete("c-1")).rejects.toThrow(
         /delete is disabled by the provider/,
       );
       await expect(comments.setResolved("c-1", true)).rejects.toThrow(
@@ -383,7 +384,7 @@ describe("useComments", () => {
       for (const call of [
         () => comments.create({ body: "x" }),
         () => comments.update("c-1", { body: "x" }),
-        () => comments.remove("c-1"),
+        () => comments.delete("c-1"),
         () => comments.setResolved("c-1", true),
       ]) {
         await expect(call()).rejects.toThrow(/who is commenting/);

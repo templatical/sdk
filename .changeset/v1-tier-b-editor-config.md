@@ -6,7 +6,7 @@
 Breaking changes:
 
 - `locale` → `uiLocale`. Before: `init({ locale: "de" })`. After: `init({ uiLocale: "de" })`. `getLocale` / `setLocale` stay the template's content language.
-- `setTheme(theme)` → `setUiTheme(uiTheme)`. Before: `editor.setTheme("dark")`. After: `editor.setUiTheme("dark")`. The `theme` config key is unchanged.
+- `setTheme(theme)` → `setUiTheme(uiTheme)`. Before: `editor.setTheme("dark")`. After: `editor.setUiTheme("dark")`. The `uiTheme` config key is unchanged; the `theme` config key is renamed to `themeOverrides` (see the theme-token changeset).
 - `onRequestMedia` → `media.onRequest`. Before: `init({ onRequestMedia })`. After: `init({ media: { onRequest } })`. A provider is an object whose `list` is a function; `{ onRequest }` alone never mounts the library, and `onRequest` wins when both are set.
 - `onRemoteChange` → `collaboration.onRemoteChange`. Before: `init({ onRemoteChange })`. After: `init({ collaboration: { onRemoteChange } })`.
 - `branding`, `smallScreenNotice` and `mobileOverrides` → `chrome`. Before: `init({ branding: false, smallScreenNotice: false, mobileOverrides: false })`. After: `init({ chrome: { branding: false, smallScreenNotice: false, mobileOverrides: false } })`. Each stays on unless `false`. `header` stays separate.

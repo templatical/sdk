@@ -17,7 +17,7 @@ import type { UseHistoryReturn } from "../src/history";
 function createMockEditor(): UseEditorReturn {
   return {
     addBlock: vi.fn(),
-    removeBlock: vi.fn(),
+    deleteBlock: vi.fn(),
     moveBlock: vi.fn(),
     updateBlock: vi.fn(),
     updateSettings: vi.fn(),
@@ -57,12 +57,12 @@ describe("useHistoryInterceptor", () => {
     expect(callOrder).toEqual(["record", "addBlock"]);
   });
 
-  it("calls history.record() before editor.removeBlock()", () => {
+  it("calls history.record() before editor.deleteBlock()", () => {
     const editor = createMockEditor();
     const history = createMockHistory();
     useHistoryInterceptor(editor, history);
 
-    editor.removeBlock("block-1");
+    editor.deleteBlock("block-1");
 
     expect(history.record).toHaveBeenCalledOnce();
   });
@@ -131,7 +131,7 @@ describe("useHistoryInterceptor", () => {
       expect(history.canUndo.value).toBe(false);
     });
 
-    it("skips recording when removeBlock targets a locked block", () => {
+    it("skips recording when deleteBlock targets a locked block", () => {
       const content = createDefaultTemplateContent();
       content.blocks = [createParagraphBlock()];
       const lockedId = content.blocks[0].id;
@@ -144,7 +144,7 @@ describe("useHistoryInterceptor", () => {
       const recordSpy = vi.spyOn(history, "record");
       useHistoryInterceptor(editor, history);
 
-      editor.removeBlock(lockedId);
+      editor.deleteBlock(lockedId);
 
       expect(recordSpy).not.toHaveBeenCalled();
       expect(history.canUndo.value).toBe(false);
@@ -197,7 +197,7 @@ describe("useHistoryInterceptor", () => {
     const history = createMockHistory();
     const originals = {
       addBlock: editor.addBlock,
-      removeBlock: editor.removeBlock,
+      deleteBlock: editor.deleteBlock,
       moveBlock: editor.moveBlock,
       updateBlock: editor.updateBlock,
       updateSettings: editor.updateSettings,
@@ -211,8 +211,8 @@ describe("useHistoryInterceptor", () => {
     editor.addBlock(block, { parent: { sectionId: "s1", column: 0 }, index: 5 });
     expect(originals.addBlock).toHaveBeenCalledWith(block, { parent: { sectionId: "s1", column: 0 }, index: 5 });
 
-    editor.removeBlock("b2");
-    expect(originals.removeBlock).toHaveBeenCalledWith("b2");
+    editor.deleteBlock("b2");
+    expect(originals.deleteBlock).toHaveBeenCalledWith("b2");
 
     editor.moveBlock("b3", { parent: { sectionId: "s2", column: 1 }, index: 2 });
     expect(originals.moveBlock).toHaveBeenCalledWith("b3", { parent: { sectionId: "s2", column: 1 }, index: 2 });
@@ -274,7 +274,7 @@ function unregisteredAdapter(seed: TemplateContent, locked: Set<string>) {
     addBlock: (block: Block, options?: { parent?: { sectionId: string; column: number } }) => {
       list(options?.parent?.sectionId, options?.parent?.column).push(block);
     },
-    removeBlock: (id: string) => {
+    deleteBlock: (id: string) => {
       const location = findBlockLocation(id);
       if (location)
         list(location.parent?.sectionId, location.parent?.column).splice(
@@ -371,7 +371,7 @@ describe("ref-backed history adapters", () => {
         expect(children()).toEqual([]);
         history.redo();
         expect(children().map((block) => block.id)).toEqual(["inserted"]);
-        adapter.removeBlock("inserted");
+        adapter.deleteBlock("inserted");
         expect(children()).toEqual([]);
         history.undo();
         expect(children().map((block) => block.id)).toEqual(["inserted"]);
@@ -387,7 +387,7 @@ describe("ref-backed history adapters", () => {
         }
         const before = safeClone(adapter.content.value);
         const record = vi.spyOn(history, "record");
-        adapter.removeBlock("inserted");
+        adapter.deleteBlock("inserted");
         expect(() =>
           adapter.addBlock(createParagraphBlock({ id: "refused" }), { parent: { sectionId: "section", column: 0 } }),
         ).not.toThrow();

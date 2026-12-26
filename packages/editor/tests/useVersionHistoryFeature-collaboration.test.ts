@@ -35,7 +35,7 @@ const VERSION: TemplateVersion = {
 function setup(restore?: VersionHistoryProvider["restore"]) {
   const provider: VersionHistoryProvider = {
     list: vi.fn(async () => ({ versions: [VERSION] })),
-    get: vi.fn(async () => content("fetched")),
+    getContent: vi.fn(async () => content("fetched")),
     create: false,
     restore:
       restore ??

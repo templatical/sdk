@@ -92,7 +92,7 @@ describe("structure colour rules", () => {
         },
         getBlock: (id) => callerContent.blocks.find((block) => block.id === id),
         updateSettings: () => undefined,
-        removeBlock: () => undefined,
+        deleteBlock: () => undefined,
       });
     expect(
       (callerContent.blocks[0] as typeof menu).items.map((item) => item.color),
@@ -114,7 +114,7 @@ describe("structure colour rules", () => {
       updateBlock: (_id, patch) => patches.push(patch),
       getBlock: (id) => content.blocks.find((block) => block.id === id),
       updateSettings: () => undefined,
-      removeBlock: () => undefined,
+      deleteBlock: () => undefined,
     });
     expect(patches).toEqual([]);
   });
@@ -139,7 +139,7 @@ describe("structure colour rules", () => {
       updateBlock: (_id, patch) => patches.push(patch),
       getBlock: (id) => content.blocks.find((block) => block.id === id),
       updateSettings: () => undefined,
-      removeBlock: () => undefined,
+      deleteBlock: () => undefined,
     });
     expect(patches).toEqual([{ color: "#aabbcc" }]);
   });
@@ -183,7 +183,7 @@ describe("structure colour rules", () => {
         updateBlock: (id, patch) => patches.push([id, patch]),
         getBlock: (id) => content.blocks.find((block) => block.id === id),
         updateSettings: (patch) => patches.push([null, patch]),
-        removeBlock: () => undefined,
+        deleteBlock: () => undefined,
       });
     expect(patches).toEqual([
       [null, { linkColor: "#ff0000" }],

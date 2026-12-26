@@ -18,7 +18,7 @@ export interface HistoryInterceptorEditor {
     block: Block,
     options?: { parent?: BlockParent; index?: number },
   ) => void;
-  removeBlock: (blockId: string) => void;
+  deleteBlock: (blockId: string) => void;
   moveBlock: (
     blockId: string,
     options: { parent?: BlockParent; index: number },
@@ -83,7 +83,7 @@ export function useHistoryInterceptor(
     inheritMutationGuard(original, editor[key]!);
   }
   const originalAddBlock = editor.addBlock;
-  const originalRemoveBlock = editor.removeBlock;
+  const originalDeleteBlock = editor.deleteBlock;
   const originalMoveBlock = editor.moveBlock;
   const originalUpdateBlock = editor.updateBlock;
   const originalUpdateSettings = editor.updateSettings;
@@ -97,10 +97,10 @@ export function useHistoryInterceptor(
     originalAddBlock(block, options);
   };
 
-  editor.removeBlock = (blockId) => {
-    if (!canMutate(editor, "removeBlock", [blockId])) return;
+  editor.deleteBlock = (blockId) => {
+    if (!canMutate(editor, "deleteBlock", [blockId])) return;
     history.record();
-    originalRemoveBlock(blockId);
+    originalDeleteBlock(blockId);
   };
 
   editor.moveBlock = (blockId, options) => {
@@ -110,7 +110,7 @@ export function useHistoryInterceptor(
   };
 
   inheritMutationGuard(originalAddBlock, editor.addBlock);
-  inheritMutationGuard(originalRemoveBlock, editor.removeBlock);
+  inheritMutationGuard(originalDeleteBlock, editor.deleteBlock);
   inheritMutationGuard(originalMoveBlock, editor.moveBlock);
 
   editor.updateBlock = (blockId, updates) => {

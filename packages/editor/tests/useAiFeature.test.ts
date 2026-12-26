@@ -3199,7 +3199,7 @@ describe("useAiFeature alt text", () => {
     const altText = vi.fn(async () => ({ alt: "Shop arrivals" }));
     const { ai, editor, onError } = await openLocal({ altText });
     editor.addBlock(safeClone(image) as never);
-    editor.removeBlock("i");
+    editor.deleteBlock("i");
     const error = await ai.draftAltText("i").catch((error) => error);
     expect(error).toBeInstanceOf(SdkError);
     expect(error).toMatchObject({

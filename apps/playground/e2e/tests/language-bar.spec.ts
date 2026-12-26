@@ -46,7 +46,7 @@ async function mountPreview(page: Page, shadowDom: boolean, scale = 1) {
                   { id: "v1", createdAt: "2026-10-28T12:00:00Z", content },
                 ],
               }),
-              get: async () => content,
+              getContent: async () => content,
               create: false,
               restore: false,
             },

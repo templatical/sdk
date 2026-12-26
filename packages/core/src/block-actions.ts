@@ -8,7 +8,7 @@ export interface UseBlockActionsOptions {
     block: Block,
     options?: { parent?: BlockParent; index?: number },
   ) => void;
-  removeBlock: (blockId: string) => void;
+  deleteBlock: (blockId: string) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   selectBlock: (blockId: string | null) => void;
   /** Locate a block in the tree — used by `duplicateBlock` to insert the
@@ -49,8 +49,13 @@ export interface UseBlockActionsReturn {
 export function useBlockActions(
   options: UseBlockActionsOptions,
 ): UseBlockActionsReturn {
-  const { addBlock, removeBlock, updateBlock, selectBlock, findBlockLocation } =
-    options;
+  const {
+    addBlock,
+    deleteBlock: deleteFromEditor,
+    updateBlock,
+    selectBlock,
+    findBlockLocation,
+  } = options;
 
   function createAndAddBlock(
     type: BlockType,
@@ -113,7 +118,7 @@ export function useBlockActions(
   }
 
   function deleteBlock(blockId: string): void {
-    removeBlock(blockId);
+    deleteFromEditor(blockId);
   }
 
   function updateBlockProperty<K extends keyof Block>(

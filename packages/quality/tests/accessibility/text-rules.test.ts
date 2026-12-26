@@ -101,7 +101,7 @@ describe("a11y.text-justified", () => {
       },
       getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
-      removeBlock: () => {},
+      deleteBlock: () => {},
     });
     return patched;
   }
