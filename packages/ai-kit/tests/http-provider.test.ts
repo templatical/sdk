@@ -186,7 +186,7 @@ describe("createHttpAiProvider: turns", () => {
       operationCount: 2,
     });
     expect(seen[0].url).toBe(
-      "https://api.example.com/ai/templates/t-1/ai/generate",
+      "https://api.example.com/ai/templates/t-1/ai/chat",
     );
     expect(seen[0].method).toBe("POST");
     expect(seen[0].headers.get("Templatical-AI-Wire")).toBe("1");
@@ -398,7 +398,7 @@ describe("createHttpAiProvider: one-shot features", () => {
           ...base,
           html: "<p>Hi</p>",
           preset: "friendlier",
-          language: null,
+          targetLocale: null,
           instruction: null,
         },
         { onText: () => {} },
@@ -426,7 +426,7 @@ describe("createHttpAiProvider: one-shot features", () => {
         ...base,
         html: "<p>Hi</p>",
         preset: "friendlier",
-        language: null,
+        targetLocale: null,
         instruction: null,
       },
       { onText },
@@ -438,7 +438,7 @@ describe("createHttpAiProvider: one-shot features", () => {
       locale: null,
       html: "<p>Hi</p>",
       preset: "friendlier",
-      language: null,
+      targetLocale: null,
       instruction: null,
       mergeTags: base.mergeTags,
     });
@@ -842,7 +842,7 @@ describe("createHttpAiProvider altText", () => {
 });
 
 describe("chat attachment transport", () => {
-  it("uses repeated attachment parts, the generate fields and the session header", async () => {
+  it("uses repeated attachment parts, the chat fields and the session header", async () => {
     const seen = fakeFetch(() =>
       streamResponse(sse({ type: "done", kind: "turn", messageId: null })),
     );
@@ -866,7 +866,7 @@ describe("chat attachment transport", () => {
       new AbortController().signal,
     );
     expect(seen[0].url).toBe(
-      "https://api.example.com/ai/templates/t-1/ai/generate",
+      "https://api.example.com/ai/templates/t-1/ai/chat",
     );
     expect(seen[0].headers.get("Templatical-Session")).toBe("s-1");
     expect(seen[0].headers.get("Content-Type")).toBe(null);

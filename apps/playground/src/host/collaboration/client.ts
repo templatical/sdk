@@ -105,7 +105,7 @@ export function createSharedCollaboration(options: {
     if (!error.code) return new Error(error.message);
     return new CollaborationConflict(error.message, {
       code: error.code,
-      ...(error.status !== undefined ? { status: error.status } : {}),
+      ...(error.status !== undefined ? { statusCode: error.status } : {}),
       ...(error.opIndex !== undefined ? { opIndex: error.opIndex } : {}),
       ...(error.holder ? { holder: error.holder } : {}),
       ...(error.holders ? { holders: error.holders } : {}),

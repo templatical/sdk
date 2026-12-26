@@ -28,9 +28,9 @@ describe("the wire", () => {
       ),
     ).toEqual({
       translate: "POST /templates/{template}/ai/translate",
-      generate: "POST /templates/{template}/ai/generate",
+      chat: "POST /templates/{template}/ai/chat",
       fixFinding: "POST /templates/{template}/ai/fix-finding",
-      rewriteText: "POST /templates/{template}/ai/rewrite-text",
+      rewrite: "POST /templates/{template}/ai/rewrite",
       altText: "POST /templates/{template}/ai/alt-text",
       conversationMessages:
         "GET /templates/{template}/ai/conversation-messages",
@@ -44,29 +44,29 @@ describe("the wire", () => {
 
   it("fills a route's ids, encoded", () => {
     expect(
-      aiRoutePath("undoMessage", { template: "tpl 1", message: "m/2" }),
+      aiRoutePath("undoMessage", { templateId: "tpl 1", messageId: "m/2" }),
     ).toBe("/templates/tpl%201/ai/messages/m%2F2/undo");
   });
 
   it("matches a request to its route under any base path", () => {
     expect(
-      matchAiRoute("post", "/api/ai/templates/tpl%201/ai/generate"),
+      matchAiRoute("post", "/api/ai/templates/tpl%201/ai/chat"),
     ).toEqual({
-      route: "generate",
-      template: "tpl 1",
-      message: null,
+      route: "chat",
+      templateId: "tpl 1",
+      messageId: null,
     });
     expect(matchAiRoute("POST", "/templates/t-1/ai/messages/m-9/redo")).toEqual(
-      { route: "redoMessage", template: "t-1", message: "m-9" },
+      { route: "redoMessage", templateId: "t-1", messageId: "m-9" },
     );
     expect(matchAiRoute("POST", "/templates/t-1/translate")).toBe(null);
     expect(matchAiRoute("POST", "/templates/t-1/ai/translate")).toEqual({
       route: "translate",
-      template: "t-1",
-      message: null,
+      templateId: "t-1",
+      messageId: null,
     });
-    expect(matchAiRoute("GET", "/templates/t-1/ai/generate")).toBe(null);
-    expect(matchAiRoute("POST", "/templates/t-1/ai/generate/extra")).toBe(null);
+    expect(matchAiRoute("GET", "/templates/t-1/ai/chat")).toBe(null);
+    expect(matchAiRoute("POST", "/templates/t-1/ai/chat/extra")).toBe(null);
   });
 
   it("answers each AI code with S7's status and message", () => {
@@ -76,7 +76,7 @@ describe("the wire", () => {
       rate_limited: 429,
       ai_turn_running: 409,
       content_too_large: 413,
-      ai_output_invalid: 422,
+      invalid_ai_output: 422,
       ai_provider_error: 502,
       not_found: 404,
       precondition_failed: 409,
@@ -111,8 +111,8 @@ describe("the wire", () => {
 it("matches and encodes replay settlement", () => {
   expect(
     aiRoutePath("settleReplay", {
-      template: "t/1",
-      message: "m 2",
+      templateId: "t/1",
+      messageId: "m 2",
       replayId: "r/3",
     }),
   ).toBe("/templates/t%2F1/ai/messages/m%202/replays/r%2F3");
@@ -120,14 +120,14 @@ it("matches and encodes replay settlement", () => {
     matchAiRoute("POST", "/templates/t%2F1/ai/messages/m%202/replays/r%2F3"),
   ).toEqual({
     route: "settleReplay",
-    template: "t/1",
-    message: "m 2",
+    templateId: "t/1",
+    messageId: "m 2",
     replayId: "r/3",
   });
 });
 
 it.each([
-  "/templates/%ZZ/ai/generate",
+  "/templates/%ZZ/ai/chat",
   "/templates/t/ai/messages/%/undo",
   "/templates/t/ai/messages/m/replays/%E0%A4",
 ])("treats malformed route escapes as no route: %s", (path) => {

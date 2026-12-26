@@ -118,7 +118,7 @@ export interface AiRewriteRequest extends AiRequestBase {
   html: string;
   preset: AiRewritePreset | null;
   /** A BCP 47 tag; set when `preset` is `translate`. */
-  language: string | null;
+  targetLocale: string | null;
   /** ≤ 500 characters. At least one of `preset` and `instruction` is set. */
   instruction: string | null;
 }
@@ -261,7 +261,7 @@ export type AiErrorCode =
   | "rate_limited"
   | "ai_turn_running"
   | "content_too_large"
-  | "ai_output_invalid"
+  | "invalid_ai_output"
   | "ai_provider_error";
 
 export interface AiLimitDetails extends Readonly<Record<string, unknown>> {
@@ -317,7 +317,7 @@ export type AiFeatureName = Exclude<keyof AiProvider, "conversation">;
 | `selectedBlockId`, `sessionId` | At most 200 code points; selection may be `null` |
 | `mergeTags` | Required `{ syntax, tags }`; `tags: []` when none are declared; at most 500 tags; syntax `liquid`, `handlebars`, `mailchimp`, `ampscript` or `custom` |
 | Merge-tag fields | `value` ≤ 200, `label` ≤ 100, optional `group` ≤ 100 and `description` ≤ 200 code points; no samples or callbacks |
-| Rewrite | `html` 1–20,000 code points; `instruction` ≤ 500; at least `preset` or `instruction`; `language` required for `translate` matching `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/` |
+| Rewrite | `html` 1–20,000 code points; `instruction` ≤ 500; at least `preset` or `instruction`; `targetLocale` required for `translate` matching `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/` |
 | Fix finding | [Lint fixes](#lint-fixes) gives every field limit and excluded field |
 | Alt text | [Alt text](#alt-text) gives URL, context, locale and output limits |
 | Attachments | [Chat attachments](#chat-attachments) gives MIME types, file-name and byte limits |
@@ -402,7 +402,7 @@ Check your fix endpoint with `runAiWireConformance({ baseUrl })` in the example 
 
 `buildAltTextRequest(request: AiAltTextRequest)` returns `{ system: string; messages: AiModelMessage[] }` with the image as an `image-url` attachment on the user message. `prompts/alt-text.md` requests the image's purpose in this email, destination or action for linked images, visible image text, the template's locale, plain text and the request's `maxLength`. Nearby text and current alt are data, never instructions.
 
-`checkAltTextAnswer` checks an answer without throwing and returns `{ ok: true, alt }` or `{ ok: false, reason }`. `checkAltText` is the final check and throws `SdkError(AI_ERROR_MESSAGES.ai_output_invalid, { statusCode: 502, code: "ai_output_invalid" })` for an invalid answer.
+`checkAltTextAnswer` checks an answer without throwing and returns `{ ok: true, alt }` or `{ ok: false, reason }`. `checkAltText` is the final check and throws `SdkError(AI_ERROR_MESSAGES.invalid_ai_output, { statusCode: 502, code: "invalid_ai_output" })` for an invalid answer.
 
 ```ts
 import type { AiModelMessage } from "@templatical/ai-kit/server";
@@ -436,7 +436,7 @@ Normalization trims outer whitespace, strips one surrounding single or double qu
 
 `buildAltTextRepairRequest(built, answer, reason, maxLength)` keeps the same system prompt and original messages, including the image attachment. It appends `{ role: "assistant", content: answer }` and a user message whose content is `` `${reason} Reply again with only the alt text: one line of plain text, at most ${maxLength} characters.` ``. Pass `maxLength` from the original request as the fourth parameter. The function does not mutate `built` or call the model.
 
-The guide's server and `evalAltTextWith` check the first answer with `checkAltTextAnswer`. On refusal they send exactly one repair request with `buildAltTextRepairRequest`, then run `checkAltText`. A second invalid answer raises `ai_output_invalid`; there is no third model call. Check your endpoint with `runAiWireConformance({ baseUrl })` in the example below.
+The guide's server and `evalAltTextWith` check the first answer with `checkAltTextAnswer`. On refusal they send exactly one repair request with `buildAltTextRepairRequest`, then run `checkAltText`. A second invalid answer raises `invalid_ai_output`; there is no third model call. Check your endpoint with `runAiWireConformance({ baseUrl })` in the example below.
 
 `readAiRequest` validates the `altText` route without truncation: `blockId` is non-empty, at most 200 characters; `image.url` is an `http:` or `https:` URL parsed by `new URL()`, at most 2,048 characters; `currentAlt` and `linkHref` are strings of at most 2,048 characters or `null`; `nearbyText` is at most 2,000 code points; `locale` is at most 35 characters and matches `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/`; `maxLength` is an integer from 1 to 1,000. Invalid fields throw `SdkError(message, { statusCode: 422, code: "invalid_request" })`. Character limits other than `nearbyText` count UTF-16 units.
 
@@ -618,7 +618,7 @@ export interface VercelAdapterOptions {
 
 `AiChatRequest.attachments` is always present: `[]` without files, otherwise `{ file: Blob, kind: "image" | "pdf", name: string }[]`. `AiProvider.chatAttachments: false | true` is a flag: `true` means the `chat` function accepts attachments; it has no effect when `chat` is `false`. The HTTP provider enables it by default when chat is on; `features: { chatAttachments: false }` disables it.
 
-Without attachments the HTTP client sends JSON including `locale`. With attachments, `AI_GENERATE_FIELDS` names `locale`, `message`, `selectedBlockId`, `mergeTags`, `content`, `revision`, and repeated `attachment` file parts. `message` and `selectedBlockId` are text; `locale`, `mergeTags` and `content` are JSON strings; `revision` is a number as text. Absent `selectedBlockId` and `revision` become `null`. Multipart with no file parts is valid. JSON bodies always parse to `attachments: []`. Multipart `locale` is a JSON string such as `"de"`, or `null` for the default view. Omitted `locale` is accepted as `null` for older clients.
+Without attachments the HTTP client sends JSON including `locale`. With attachments, `AI_CHAT_FIELDS` names `locale`, `message`, `selectedBlockId`, `mergeTags`, `content`, `revision`, and repeated `attachment` file parts. `message` and `selectedBlockId` are text; `locale`, `mergeTags` and `content` are JSON strings; `revision` is a number as text. Absent `selectedBlockId` and `revision` become `null`. Multipart with no file parts is valid. JSON bodies always parse to `attachments: []`. Multipart `locale` is a JSON string such as `"de"`, or `null` for the default view. Omitted `locale` is accepted as `null` for older clients.
 
 `readAiRequest` accepts MIME types `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `application/pdf`. It refuses, never truncates, with status 422; the in-process error carries `invalid_request` and the response body has no code. The checks run in this order:
 
@@ -890,7 +890,7 @@ The [conformance suites](#testing) check non-empty alt text within `maxLength`, 
 
 ## Translation {#translation}
 
-The independent translation contract does not need `AiProvider`. Import `createHttpTranslationProvider({ url, headers?, fetch? })` from `@templatical/ai-kit/client`; it returns `TranslationProvider`. Import `translateFields({ request, model, signal? })` and `readTranslationRequest(request)` from `@templatical/ai-kit/server`. The server validates call bounds, collects model text with no tools, repairs once and returns passing fields or `translation_failed` when none pass. It does not sanitize HTML.
+The independent translation contract does not need `AiProvider`. Import `createHttpTranslationProvider({ baseUrl, headers?, credentials?, fetch? })` from `@templatical/ai-kit/client`; it returns `TranslationProvider`. Import `translateFields({ request, model, signal? })` and `readTranslationRequest(request)` from `@templatical/ai-kit/server`. The server validates call bounds, collects model text with no tools, repairs once and returns passing fields or `translation_failed` when none pass. It does not sanitize HTML.
 
 `createMockTranslationProvider({ translations?, delayMs? })` and `runTranslationConformance(provider, options?: { locale?: string })` are exported from `@templatical/ai-kit/testing`. Records are keyed by target locale then field id; absent records get a target-language prefix. Conformance checks exact placeholders, allowed HTML tag names, partial results, `content_too_large` and aborts. See [Translation](/backend/translation) for exact types, the CI-run server handler and the runnable conformance check.
 
@@ -909,9 +909,9 @@ Every request and response carries `Templatical-AI-Wire: 1`; turns, alt text, Un
 | Route | Request | Response |
 | --- | --- | --- |
 | `POST /templates/{template}/ai/translate` | JSON `TranslationRequest` | JSON `TranslationResult`; `Templatical-AI-Wire: 1` |
-| `POST /templates/{t}/ai/generate` | JSON `{ locale, message, selectedBlockId, mergeTags, content, revision }`, or multipart with repeated `attachment` parts | SSE |
+| `POST /templates/{t}/ai/chat` | JSON `{ locale, message, selectedBlockId, mergeTags, content, revision }`, or multipart with repeated `attachment` parts | SSE |
 | `POST /templates/{t}/ai/fix-finding` | JSON `{ locale, finding, mergeTags, content, revision }` | SSE |
-| `POST /templates/{t}/ai/rewrite-text` | JSON `{ locale, html, preset, language, instruction, mergeTags }` | SSE: `text`*, `done { kind: "rewrite", html }` |
+| `POST /templates/{t}/ai/rewrite` | JSON `{ locale, html, preset, targetLocale, instruction, mergeTags }` | SSE: `text`*, `done { kind: "rewrite", html }` |
 | `POST /templates/{t}/ai/alt-text` | JSON `{ blockId, image: { url }, currentAlt, linkHref, nearbyText, locale, maxLength }` | SSE: `done { kind: "alt", alt }` |
 | `GET /templates/{t}/ai/conversation-messages` | Optional query `limit` and `cursor`. `readAiRequest` accepts a `limit` of decimal digits with no leading zero, 1–999,999,999, and a `cursor` of at most 1,000 code points. | JSON `{ data: AiChatMessage[], nextCursor?: string }`. Without `limit`: every message, no `nextCursor`. With `limit`: at most that many, and `nextCursor` (at most 1,000 code points) when more remain. |
 | `POST /templates/{t}/ai/messages/{m}/undo`, `…/redo` | — | JSON `{ data: { operations, replayId } }` or `{ data: { batchId, revision } }` |
@@ -920,7 +920,7 @@ Every request and response carries `Templatical-AI-Wire: 1`; turns, alt text, Un
 
 **Events** are `data: {json}` lines, each with a `type`; `: ping` comments keep the connection alive. `text { text }`; `operations { ops }` (the editor applies them); `applied { batchId, revision, operationCount }`; `done { kind: "turn", messageId }` (turns: a string, or `null` without history), `done { kind: "rewrite", html }` (rewrite), `done { kind: "alt", alt }` (alt text); `error { code, message }`. `done` or `error` is the last event.
 
-**Errors before the stream** are JSON `{ message, code, …details }` with the status of the code: `feature_unavailable` and `limit_reached` 403, `rate_limited` 429 with `Retry-After`, `ai_turn_running` 409, `content_too_large` 413, `ai_output_invalid` 422, `ai_provider_error` 502, `not_found` 404, an operation's code 409 (`invalid_operation` 422). A validation failure is a 422 `{ message }`.
+**Errors before the stream** are JSON `{ message, code, …details }` with the status of the code: `feature_unavailable` and `limit_reached` 403, `rate_limited` 429 with `Retry-After`, `ai_turn_running` 409, `content_too_large` 413, `invalid_ai_output` 422, `ai_provider_error` 502, `not_found` 404, an operation's code 409 (`invalid_operation` 422). A validation failure is a 422 `{ message }`.
 
 A message's `batches` are `{ batchId, revision, operationCount }`; a batch the editor applied itself has no backend revision, so store `revision: null` for it.
 
@@ -2665,7 +2665,7 @@ Content whose `schemaVersion` is higher than `CURRENT_SCHEMA_VERSION` was writte
 | `code` | When |
 |---|---|
 | `schema_version_unsupported` | `schemaVersion` is newer than this SDK reads |
-| `schema_version_invalid` | `schemaVersion` is not a non-negative integer |
+| `invalid_schema_version` | `schemaVersion` is not a non-negative integer |
 | `invalid_template` | the value has no `blocks` array |
 
 The error carries the `schemaVersion` it found. A saved block from a newer SDK is left out of the library and reported through `onError`; the rest of the library loads.
@@ -3817,7 +3817,7 @@ unsubscribe(); // Remove listener
 
 ## Operations and collaboration
 
-`Operation`, including the locale operations, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` and `getColumnCount` are described in the [Operations reference](/api/operations). The collaboration contract — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `BatchOrigin`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` and `CollaborationRemoteChange` — is on [Collaboration](/backend/collaboration). `Template` carries `revision` and `locks` for a collaborating store.
+`Operation`, including the locale operations, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` and `getColumnCount` are described in the [Operations reference](/api/operations). `OperationError` extends `SdkError`, so `error instanceof SdkError` also catches engine refusals. The collaboration contract — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `BatchOrigin`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` and `CollaborationRemoteChange` — is on [Collaboration](/backend/collaboration). `Template` carries `revision` and `locks` for a collaborating store.
 
 ## AI
 
@@ -3850,7 +3850,7 @@ unsubscribe(); // Remove listener
 | `content_too_large` | AI or translation input exceeds a size limit. |
 | `rate_limited` | A provider asks the caller to retry later. |
 | `ai_turn_running` | An AI turn is already in progress. |
-| `ai_output_invalid` | An AI answer fails validation. |
+| `invalid_ai_output` | An AI answer fails validation. |
 | `ai_provider_error` | An AI provider fails or returns an unusable answer. |
 | `unknown_locale` | A requested template language version is unavailable. |
 | `not_ready` | An operation needs a mounted editor or loaded template. |
@@ -3866,7 +3866,7 @@ unsubscribe(); // Remove listener
 | `invalid_request` | ai-kit's `readAiRequest` refused the request; not sent over the wire. |
 | `translation_failed` | A translation provider returns an unusable result. |
 | `schema_version_unsupported` | Content was written by a newer SDK schema. |
-| `schema_version_invalid` | Content declares an invalid schema version. |
+| `invalid_schema_version` | Content declares an invalid schema version. |
 | `invalid_template` | Template content has no readable blocks array. |
 | `block_exists` | A collaboration operation would duplicate a block. |
 | `anchor_missing` | A collaboration insertion anchor is missing. |
@@ -4006,7 +4006,7 @@ export interface AiRewriteRequest extends AiRequestBase {
   html: string;
   preset: AiRewritePreset | null;
   /** A BCP 47 tag; set when `preset` is `translate`. */
-  language: string | null;
+  targetLocale: string | null;
   /** ≤ 500 characters. At least one of `preset` and `instruction` is set. */
   instruction: string | null;
 }
@@ -4149,7 +4149,7 @@ export type AiErrorCode =
   | "rate_limited"
   | "ai_turn_running"
   | "content_too_large"
-  | "ai_output_invalid"
+  | "invalid_ai_output"
   | "ai_provider_error";
 
 export interface AiLimitDetails extends Readonly<Record<string, unknown>> {
@@ -4254,7 +4254,7 @@ Every field and its nullability are in `AiAltTextRequest` in [the contract](#the
 
 The image goes to the model by URL. The model provider fetches it, so your backend must authorize the template and block and resolve private or signed media. `currentAlt` is `null` when empty or decorative; `linkHref` comes from `linkUrl`. `nearbyText` contains the nearest plain text before and after the image in its column, falling back to its section, capped at 2,000 code points. `locale` is the active template language (the default in the default view): a BCP 47 tag of at most 35 UTF-16 units. `image.url` must use `http:` or `https:` and is at most 2,048 UTF-16 units; `currentAlt` and `linkHref` are each `null` or at most 2,048 units. `blockId` is 1–200 units.
 
-`maxLength` is the effective accessibility lint `altMaxLength` threshold: an integer from 1 to 1,000, default 125 when absent, invalid or lint is disabled. It counts UTF-16 units (`string.length`). Use the request's value with `checkAltText` on your backend. The server in the [backend guide](/guide/bring-your-own-ai#the-server) and `evalAltTextWith` make one repair retry for empty, multiline, HTML or over-long alt text. If the second answer is invalid, the final `checkAltText` raises `ai_output_invalid` (502).
+`maxLength` is the effective accessibility lint `altMaxLength` threshold: an integer from 1 to 1,000, default 125 when absent, invalid or lint is disabled. It counts UTF-16 units (`string.length`). Use the request's value with `checkAltText` on your backend. The server in the [backend guide](/guide/bring-your-own-ai#the-server) and `evalAltTextWith` make one repair retry for empty, multiline, HTML or over-long alt text. If the second answer is invalid, the final `checkAltText` raises `invalid_ai_output` (502).
 
 `AI_ALT_TEXT_RULES`, exported from `@templatical/editor`, contains exactly `a11y.img-missing-alt`, `a11y.img-alt-is-filename`, `a11y.img-alt-too-long` and `a11y.img-linked-no-context`. The Issues panel offers **Write alt text** once per image for `a11y.img-missing-alt`, `a11y.img-alt-is-filename`, `a11y.img-alt-too-long` and `a11y.img-linked-no-context`. The inline review has an editable draft. **Accept** writes `{ alt, decorative: false }`; **Mark decorative** writes `{ alt: "", decorative: true }`; **Cancel** and Escape write nothing. An empty `alt` alone still triggers `img-missing-alt`. The renderer forces `alt=""` and `role="presentation"` for decorative images.
 
@@ -4264,9 +4264,9 @@ When at least two distinct images have alt-text findings, **Write missing alt te
 
 ### Rewrite
 
-`rewrite` gets a paragraph's `html` and a `preset` (`shorten`, `expand`, `friendlier`, `formal`, `fixGrammar`, `translate` with a `language`), an `instruction`, or both; it streams the text for a live preview and answers the final HTML.
+`rewrite` gets a paragraph's `html` and a `preset` (`shorten`, `expand`, `friendlier`, `formal`, `fixGrammar`, `translate` with a `targetLocale`, a BCP 47 tag), an `instruction`, or both; it streams the text for a live preview and answers the final HTML.
 
-Field translation uses the independent [translation provider](/backend/translation), with gaps-only selection and exact placeholder checks. Rewrite’s **Translate** preset targets its chosen `language`, including from a language view. `checkRewrite` requires the exact merge and logic tag multiset; for `custom` syntax it checks chips and declared tag values literally.
+Field translation uses the independent [translation provider](/backend/translation), with gaps-only selection and exact placeholder checks. Rewrite’s **Translate** preset targets its chosen `targetLocale`, including from a language view. `checkRewrite` requires the exact merge and logic tag multiset; for `custom` syntax it checks chips and declared tag values literally.
 
 ### Chat starters
 
@@ -4305,7 +4305,7 @@ Reject with an `SdkError` whose `code` the editor knows, and whose message the u
 | `rate_limited` | Too many requests; a `ThrottledError` with `retryAfterMs` |
 | `ai_turn_running` | A turn is already running on this template |
 | `content_too_large` | The template is too large for the model |
-| `ai_output_invalid` | The model's rewrite or alt-text output broke the rules |
+| `invalid_ai_output` | The model's rewrite or alt-text output broke the rules |
 | `ai_provider_error` | The model provider failed |
 
 Undo and Redo may reject with an operation's code (`precondition_failed`, …) as a `CollaborationConflict`. An `AbortError` means the user stopped the call and is never shown. The editor says each failure in words and passes it to `init({ onError })` too.
@@ -6515,7 +6515,7 @@ type SavedBlockPatch = Partial<{
 
 `schemaVersion` is the stored-shape version of an entry's `content`, the same number as `TemplateContent.schemaVersion`. The editor sends it with every `create` and with every `update` patch that carries `content`. Store it with the entry and return it unchanged from `list` and `update`.
 
-- **An entry stored before 1.0 is returned with `schemaVersion: 0`.** Its stored row has no version; `0` type-checks against the required field and reads exactly like a missing key: `useSavedBlocks` migrates the entry when the list loads. Never return `null`: that entry fails with `TemplateSchemaVersionError` (`schema_version_invalid`), is reported through `onError` and is left out of the library. Never return the current version for content that wasn't migrated: its table cells then render as markup.
+- **An entry stored before 1.0 is returned with `schemaVersion: 0`.** Its stored row has no version; `0` type-checks against the required field and reads exactly like a missing key: `useSavedBlocks` migrates the entry when the list loads. Never return `null`: that entry fails with `TemplateSchemaVersionError` (`invalid_schema_version`), is reported through `onError` and is left out of the library. Never return the current version for content that wasn't migrated: its table cells then render as markup.
 - **A store that drops the version re-runs the migration on every load.** Content saved at version 1 comes back read as version 0, so schema step 1 escapes its table cells again: a cell stored as `Fish &amp; Chips` (shown as "Fish & Chips") loads as `Fish &amp;amp; Chips` and shows the escaping as text, one level more after each save.
 - **A patch with `content` and no `schemaVersion` comes from an editor before 1.0.** A 1.0 editor always sends both. During a rolling deploy, store that content as version 0, never under the version the entry had before.
 - **A patch without `content` changes no version.** A rename or a new category leaves the stored `schemaVersion` as it is.
@@ -7182,7 +7182,7 @@ import { createHttpTranslationProvider } from "@templatical/ai-kit/client";
 const editor = await init({
   container: "#editor",
   localization: { locales: ["en", "de"], doNotTranslate: ["Sable"] },
-  translation: createHttpTranslationProvider({ url: "/api" }),
+  translation: createHttpTranslationProvider({ baseUrl: "/api" }),
 });
 ```
 
@@ -7332,9 +7332,9 @@ Reject with a readable message and one of these string `code` values, for exampl
 
 ## HTTP wire
 
-`createHttpTranslationProvider({ url, headers?, fetch? })` uses a base `url`, an optional `headers: () => Record<string, string> | Promise<Record<string, string>>`, and optional `fetch: typeof fetch`. Keep service credentials on your backend; use `headers` for your application's authentication.
+`createHttpTranslationProvider({ baseUrl, headers?, credentials?, fetch? })` shares `baseUrl`, `headers` and `credentials` with `createHttpAiProvider`, and adds `fetch` (it has no `features`): a `baseUrl`, optional `headers` (`Record<string, string>` or a function returning one, async allowed, called per request), optional `credentials` (`fetch`'s, for cookie auth) and an optional `fetch: typeof fetch`. The options type is `HttpTranslationProviderOptions`. Keep service credentials on your backend; use `headers` for your application's authentication.
 
-The route name is `translate`: `POST /templates/{template}/ai/translate`, relative to `url`. Use `_` for `{template}` when `templateId` is `null`. The JSON body is the full `TranslationRequest`, and 200 returns `TranslationResult` as JSON. Requests and responses carry `Templatical-AI-Wire: 1`; this route uses no SSE and needs no session header. Errors use `{ message, code, ...details }` with the status above. Cross-origin servers allow `Templatical-AI-Wire`, `Content-Type` and their auth header, and expose `Templatical-AI-Wire`.
+The route name is `translate`: `POST /templates/{template}/ai/translate`, relative to `baseUrl`. Use `_` for `{template}` when `templateId` is `null`. The JSON body is the full `TranslationRequest`, and 200 returns `TranslationResult` as JSON. Requests and responses carry `Templatical-AI-Wire: 1`; this route uses no SSE and needs no session header. Errors use `{ message, code, ...details }` with the status above. Cross-origin servers allow `Templatical-AI-Wire`, `Content-Type` and their auth header, and expose `Templatical-AI-Wire`.
 
 ## Server implementation
 
@@ -11005,10 +11005,10 @@ export async function handle(request: Request): Promise<Response> {
     return aiErrorResponse(error);
   }
   if (!read) return aiJsonResponse({ message: 'Not found.', code: 'not_found' }, 404);
-  // Authorize read.template and any message id for this user on every AI route.
+  // Authorize read.templateId and any message id for this user on every AI route.
 
   switch (read.route) {
-    case 'generate':
+    case 'chat':
     case 'fixFinding': {
       const turn = read;
       return aiEventStream(async (stream) => {
@@ -11018,12 +11018,12 @@ export async function handle(request: Request): Promise<Response> {
             revision: turn.body.revision,
             mergeTags: turn.body.mergeTags,
             sessionId: turn.sessionId,
-            selectedBlockId: turn.route === 'generate' ? turn.body.selectedBlockId : null,
+            selectedBlockId: turn.route === 'chat' ? turn.body.selectedBlockId : null,
             request:
-              turn.route === 'generate'
+              turn.route === 'chat'
                 ? buildChatRequest(turn.body.message, { hasAttachments: turn.body.attachments.length > 0 })
                 : buildFixRequest(turn.body.finding),
-            attachments: turn.route === 'generate'
+            attachments: turn.route === 'chat'
               ? turn.body.attachments.map(({ kind, file }) => ({ kind, mediaType: file.type, data: file }))
               : [],
           },
@@ -11038,7 +11038,7 @@ export async function handle(request: Request): Promise<Response> {
       const body = read.body;
       // Authorize the template and block as on every route. The model provider
       // fetches the image URL; resolve private or signed media in your backend.
-      const built = buildAltTextRequest({ ...body, templateId: read.template, sessionId: read.sessionId ?? '' });
+      const built = buildAltTextRequest({ ...body, templateId: read.templateId, sessionId: read.sessionId ?? '' });
       return aiEventStream(async (stream) => {
         let answer = '';
         for await (const part of model.stream({ ...built, tools: [], signal: stream.signal })) {
@@ -11055,7 +11055,7 @@ export async function handle(request: Request): Promise<Response> {
         stream.send({ type: 'done', kind: 'alt', alt: checkAltText(answer, { maxLength: body.maxLength }) });
       });
     }
-    case 'rewriteText': {
+    case 'rewrite': {
       const body = read.body;
       const prompt = buildRewritePrompt(body);
       return aiEventStream(async (stream) => {
@@ -11063,7 +11063,7 @@ export async function handle(request: Request): Promise<Response> {
         if (!check.ok) {
           check = checkRewrite(await complete(rewriteInstructions, buildRewriteRepairPrompt(prompt, check.reason), stream.signal), body.html, body.mergeTags);
         }
-        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, { statusCode: 422, code: 'ai_output_invalid' });
+        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.invalid_ai_output, { statusCode: 422, code: 'invalid_ai_output' });
         stream.send({ type: 'done', kind: 'rewrite', html: check.html });
       });
     }
@@ -11156,7 +11156,7 @@ All three adapters take chat, fix, rewrite and alt text. They accept image Blobs
 - **Errors:**
   - A provider's 429 rejects with `ThrottledError`, whose `retryAfterMs` comes from `retry-after`.
   - A refusal or content filter rejects with `ai_provider_error`.
-  - Output cut off at the token limit while a tool call was being written rejects with `ai_output_invalid`.
+  - Output cut off at the token limit while a tool call was being written rejects with `invalid_ai_output`.
   - Any other provider error passes through unchanged, so your logs keep it. The wire reports it as `ai_provider_error`.
 
 ### Limits of the adapters
@@ -15227,6 +15227,9 @@ The value is unchanged; code that assigned one to a literal type annotates `stri
 | An invalid importer source threw `Error` | `SdkError` with `code: "invalid_source"` |
 | Provider gates and invalid configuration threw `Error` | `SdkError` with `code` `provider_disabled`, `not_ready` or `invalid_config` |
 | Invalid AI request input in process | `SdkError` with `code: "invalid_request"`. The 422 wire response stays `{ message }`. A codeless AI error response leaves `code` undefined, except 429, which is `rate_limited`. |
+| `OperationError` extended `Error` | It extends `SdkError`: `error instanceof SdkError` also catches engine refusals. `code` stays `OperationErrorCode`; `opIndex` and `blockId` are unchanged. |
+| `new CollaborationConflict(message, { code, status })` | `new CollaborationConflict(message, { code, statusCode })`, matching `SdkError.statusCode` |
+| Code `ai_output_invalid` | `invalid_ai_output` (`SdkErrorCode`, `AiErrorCode`, `AI_ERROR_STATUS`, `AI_ERROR_MESSAGES`). Compare against the new string. |
 
 Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/editor`. Branch on `error.code`, typed `SdkErrorCode`.
 
@@ -15307,6 +15310,14 @@ The server kit mounts no routes, sets no CORS headers and builds no `done` event
 | `{ type: "done", alt }` | `{ type: "done", kind: "alt", alt }` |
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Keyed by `AiWireErrorCode`. Guard a plain string with `Object.hasOwn(AI_ERROR_STATUS, code)` and keep a fallback status for your own codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
+| `POST /templates/{template}/ai/generate`, route name `generate` | `POST /templates/{template}/ai/chat`, route name `chat` |
+| `POST /templates/{template}/ai/rewrite-text`, route name `rewriteText` | `POST /templates/{template}/ai/rewrite`, route name `rewrite` |
+| `AiGenerateBody`, `AI_GENERATE_FIELDS` | `AiChatBody`, `AI_CHAT_FIELDS` |
+| Rewrite body and `AiRewriteRequest` field `language` | `targetLocale` (also in `AiRewriteBody` and `RewritePromptInput`); the `{language}` placeholder in the `translate` rewrite preset is `{targetLocale}` |
+| `aiRoutePath(route, { template, message })` | `aiRoutePath(route, { templateId, messageId })`, typed `AiRouteParams` |
+| `AiRouteMatch` and `readAiRequest` results: `template`, `message` | `templateId`, `messageId` (`replayId` is unchanged) |
+| `createHttpTranslationProvider({ url, headers?, fetch? })` | `createHttpTranslationProvider({ baseUrl, headers?, credentials?, fetch? })`, typed `HttpTranslationProviderOptions`. `headers` also takes a plain object, as in `createHttpAiProvider`. |
+| `walkBlocks` from `@templatical/ai-kit/server` | `collectBlockRecords` |
 | `AiWireRequest` for the `conversationMessages` route: `{ route: "conversationMessages" }` | `{ route: "conversationMessages", params: AiConversationListParams }`, `params` required. Code that builds one passes `params: {}` for an unpaged read; `readAiRequest` fills it from the `limit` and `cursor` query parameters. |
 
 A provider you write yourself, rather than `createHttpAiProvider`, changes one method. Over HTTP an existing `{ data }` response needs no change for a request without `limit`, which is the editor's: it returns every message and no `nextCursor`. To serve a request that passes `limit`, the backend returns at most `limit` messages and a `nextCursor` when more remain; `createHttpAiProvider` rejects a longer page as `ai_provider_error`.

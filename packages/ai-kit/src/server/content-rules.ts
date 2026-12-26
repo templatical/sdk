@@ -3,15 +3,15 @@
  * columns (lists of blocks) and a wrapper's are blocks, so any list is walked
  * and any object is a block (S8's `McpContentRules::walk`).
  */
-export function walkBlocks(nodes: unknown): Record<string, unknown>[] {
+export function collectBlockRecords(nodes: unknown): Record<string, unknown>[] {
   if (!Array.isArray(nodes)) return [];
   const blocks: Record<string, unknown>[] = [];
   for (const node of nodes) {
     if (Array.isArray(node)) {
-      blocks.push(...walkBlocks(node));
+      blocks.push(...collectBlockRecords(node));
     } else if (typeof node === "object" && node !== null) {
       const block = node as Record<string, unknown>;
-      blocks.push(block, ...walkBlocks(block.children));
+      blocks.push(block, ...collectBlockRecords(block.children));
     }
   }
   return blocks;
@@ -56,7 +56,7 @@ export function localeLayerRuleRefusal(
         block.customType)
   )
     return "you can't change a block's customType";
-  for (const child of walkBlocks(setFields.children)) {
+  for (const child of collectBlockRecords(setFields.children)) {
     if (typeof child.id !== "string") continue;
     const original = base.get(child.id) ?? existing.get(child.id);
     if (original !== undefined && original.type !== child.type)
@@ -70,7 +70,7 @@ function childrenById(
   block: Record<string, unknown>,
 ): Map<string, Record<string, unknown>> {
   const byId = new Map<string, Record<string, unknown>>();
-  for (const child of walkBlocks(block.children)) {
+  for (const child of collectBlockRecords(block.children)) {
     if (typeof child.id === "string") byId.set(child.id, child);
   }
   return byId;
@@ -86,7 +86,7 @@ export function contentRuleRefusal(
   existing: ReadonlyMap<string, Record<string, unknown>>,
   forbidden: readonly string[],
 ): string | null {
-  for (const block of walkBlocks(blocks)) {
+  for (const block of collectBlockRecords(blocks)) {
     const previous =
       typeof block.id === "string" ? existing.get(block.id) : undefined;
     if (

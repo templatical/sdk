@@ -18,7 +18,7 @@ import {
   contentRuleRefusal,
   localeLayerRuleRefusal,
   updateBlockRuleRefusal,
-  walkBlocks,
+  collectBlockRecords,
 } from "./content-rules";
 import { mergeTagTokensIn, unknownMergeTags } from "./merge-tags";
 import { engineRefusal, opRefusal, type NamedLock } from "./refusal";
@@ -123,7 +123,7 @@ function hasInvalidLocaleLayers(blocks: unknown, settings?: unknown): boolean {
     if (Object.values(settings.l10n).some((layer) => !isLocaleLayer(layer)))
       return true;
   }
-  const pending = walkBlocks(blocks);
+  const pending = collectBlockRecords(blocks);
   for (let index = 0; index < pending.length; index++) {
     const l10n = pending[index].l10n;
     if (l10n === undefined) continue;
@@ -137,7 +137,7 @@ function hasInvalidLocaleLayers(blocks: unknown, settings?: unknown): boolean {
         !hasValidLocalizedChildren(pending[index].type, set.children)
       )
         return true;
-      pending.push(...walkBlocks(set?.children));
+      pending.push(...collectBlockRecords(set?.children));
     }
   }
   return false;
@@ -193,7 +193,7 @@ export function createEditingSession(
     }
 
     const existing = new Map<string, Record<string, unknown>>();
-    for (const block of walkBlocks(content.blocks)) {
+    for (const block of collectBlockRecords(content.blocks)) {
       if (typeof block.id === "string") existing.set(block.id, block);
     }
     for (const [index, op] of parsed.entries()) {
@@ -278,11 +278,11 @@ export function createEditingSession(
         if (op.op !== "deleteBlock") continue;
         const previous = existing.get(op.blockId);
         if (!previous) continue;
-        for (const block of walkBlocks([previous])) {
+        for (const block of collectBlockRecords([previous])) {
           if (typeof block.id === "string") deleted.add(block.id);
         }
       }
-      for (const block of walkBlocks(next.blocks)) {
+      for (const block of collectBlockRecords(next.blocks)) {
         if (typeof block.id !== "string") continue;
         const previous = existing.get(block.id);
         if (!previous || deleted.has(block.id)) continue;
@@ -405,7 +405,7 @@ export function createEditingSession(
     if (base === null)
       return refuse("the template has an invalid locale layer");
     const baseBlocks = new Map<string, Record<string, unknown>>();
-    for (const block of walkBlocks(base.blocks)) {
+    for (const block of collectBlockRecords(base.blocks)) {
       if (typeof block.id === "string") baseBlocks.set(block.id, block);
     }
     const baseReason = contentRuleRefusal(
@@ -427,7 +427,7 @@ export function createEditingSession(
       );
       if (view === null)
         return refuse("the template has an invalid locale layer");
-      for (const block of walkBlocks(view.blocks)) {
+      for (const block of collectBlockRecords(view.blocks)) {
         const original =
           typeof block.id === "string" ? baseBlocks.get(block.id) : undefined;
         if (original !== undefined && block.type !== original.type)

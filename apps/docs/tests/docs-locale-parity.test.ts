@@ -230,8 +230,8 @@ describe("AI alt-text factual corrections in the German mirror", () => {
     expect(de).toContain("während unabhängiger Alt-Text-Entwürfe können Sie weiterhin Fixes starten");
   });
 
-  it("includes invalid alt-text output in ai_output_invalid in both languages", () => {
-    const row = (source: string) => source.split("\n").find(line => line.startsWith("| `ai_output_invalid` |"));
+  it("includes invalid alt-text output in invalid_ai_output in both languages", () => {
+    const row = (source: string) => source.split("\n").find(line => line.startsWith("| `invalid_ai_output` |"));
     expect(row(en)).toContain("rewrite or alt-text output");
     expect(row(de)).toContain("Umformulierung oder Alt-Text-Ausgabe");
   });

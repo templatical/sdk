@@ -23,9 +23,9 @@ export const AI_SESSION_HEADER = "Templatical-Session";
 
 export type AiRouteName =
   | "translate"
-  | "generate"
+  | "chat"
   | "fixFinding"
-  | "rewriteText"
+  | "rewrite"
   | "altText"
   | "conversationMessages"
   | "undoMessage"
@@ -42,12 +42,9 @@ export interface AiRoute {
 /** The wire's routes (A1 §4). */
 export const AI_ROUTES: Readonly<Record<AiRouteName, AiRoute>> = {
   translate: { method: "POST", path: "/templates/{template}/ai/translate" },
-  generate: { method: "POST", path: "/templates/{template}/ai/generate" },
+  chat: { method: "POST", path: "/templates/{template}/ai/chat" },
   fixFinding: { method: "POST", path: "/templates/{template}/ai/fix-finding" },
-  rewriteText: {
-    method: "POST",
-    path: "/templates/{template}/ai/rewrite-text",
-  },
+  rewrite: { method: "POST", path: "/templates/{template}/ai/rewrite" },
   altText: { method: "POST", path: "/templates/{template}/ai/alt-text" },
   conversationMessages: {
     method: "GET",
@@ -71,22 +68,32 @@ export const AI_ROUTES: Readonly<Record<AiRouteName, AiRoute>> = {
   },
 };
 
+/** The ids a route's path carries. */
+export interface AiRouteParams {
+  templateId: string;
+  messageId?: string;
+  replayId?: string;
+}
+
+const PATH_PARAMS = {
+  template: "templateId",
+  message: "messageId",
+  replayId: "replayId",
+} as const satisfies Record<string, keyof AiRouteParams>;
+
 /** A route's path with its ids filled in, each URI-encoded. */
-export function aiRoutePath(
-  route: AiRouteName,
-  params: { template: string; message?: string; replayId?: string },
-): string {
+export function aiRoutePath(route: AiRouteName, params: AiRouteParams): string {
   return AI_ROUTES[route].path.replace(
     /\{(template|message|replayId)\}/g,
-    (_, key: "template" | "message" | "replayId") =>
-      encodeURIComponent(params[key] ?? ""),
+    (_, key: keyof typeof PATH_PARAMS) =>
+      encodeURIComponent(params[PATH_PARAMS[key]] ?? ""),
   );
 }
 
 export interface AiRouteMatch {
   route: AiRouteName;
-  template: string;
-  message: string | null;
+  templateId: string;
+  messageId: string | null;
   replayId?: string;
 }
 
@@ -118,8 +125,8 @@ export function matchAiRoute(
     try {
       return {
         route: matcher.route,
-        template: decodeURIComponent(found[1]),
-        message: matcher.hasMessage ? decodeURIComponent(found[2]) : null,
+        templateId: decodeURIComponent(found[1]),
+        messageId: matcher.hasMessage ? decodeURIComponent(found[2]) : null,
         ...(matcher.route === "settleReplay"
           ? { replayId: decodeURIComponent(found[3]) }
           : {}),
@@ -177,7 +184,7 @@ export type AiWireEvent =
 
 export type AiAltTextBody = Omit<AiAltTextRequest, "templateId" | "sessionId">;
 
-export interface AiGenerateBody {
+export interface AiChatBody {
   locale?: string | null;
   attachments: AiChatAttachment[];
   message: string;
@@ -199,13 +206,14 @@ export interface AiRewriteBody {
   locale?: string | null;
   html: string;
   preset: AiRewritePreset | null;
-  language: string | null;
+  /** A BCP 47 tag; set when `preset` is `translate`. */
+  targetLocale: string | null;
   instruction: string | null;
   mergeTags: AiMergeTags;
 }
 
-/** The multipart fields of generate; mergeTags and content are JSON strings. */
-export const AI_GENERATE_FIELDS = {
+/** The multipart fields of chat; mergeTags and content are JSON strings. */
+export const AI_CHAT_FIELDS = {
   locale: "locale",
   message: "message",
   selectedBlockId: "selectedBlockId",
@@ -249,7 +257,7 @@ export const AI_ERROR_STATUS = {
   rate_limited: 429,
   ai_turn_running: 409,
   content_too_large: 413,
-  ai_output_invalid: 422,
+  invalid_ai_output: 422,
   ai_provider_error: 502,
   translation_failed: 502,
   not_found: 404,
@@ -276,7 +284,7 @@ export const AI_ERROR_MESSAGES: Readonly<Record<AiErrorCode, string>> = {
   rate_limited: "Too many AI requests. Try again in a moment.",
   ai_turn_running: "An AI request is already running on this template.",
   content_too_large: "This template is too large for AI.",
-  ai_output_invalid: "The AI couldn't produce a valid result. Try again.",
+  invalid_ai_output: "The AI couldn't produce a valid result. Try again.",
   ai_provider_error: "AI is unavailable right now. Try again later.",
 };
 

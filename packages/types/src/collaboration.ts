@@ -118,22 +118,22 @@ export class CollaborationConflict extends SdkError {
 
   constructor(
     message: string,
-    details: {
+    options: {
       code: CollaborationConflictCode;
-      status?: number;
+      statusCode?: number;
       opIndex?: number;
       holder?: BlockLockHolder;
       holders?: BlockLockHolder[];
     },
   ) {
     super(message, {
-      statusCode: details.status ?? defaultStatus(details.code),
-      code: details.code,
+      statusCode: options.statusCode ?? defaultStatus(options.code),
+      code: options.code,
     });
     this.name = "CollaborationConflict";
-    if (details.opIndex !== undefined) this.opIndex = details.opIndex;
-    if (details.holder !== undefined) this.holder = details.holder;
-    if (details.holders !== undefined) this.holders = details.holders;
+    if (options.opIndex !== undefined) this.opIndex = options.opIndex;
+    if (options.holder !== undefined) this.holder = options.holder;
+    if (options.holders !== undefined) this.holders = options.holders;
   }
 }
 

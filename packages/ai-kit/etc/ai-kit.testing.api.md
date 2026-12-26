@@ -30,7 +30,7 @@ export const AI_ERROR_STATUS: {
     readonly rate_limited: 429;
     readonly ai_turn_running: 409;
     readonly content_too_large: 413;
-    readonly ai_output_invalid: 422;
+    readonly invalid_ai_output: 422;
     readonly ai_provider_error: 502;
     readonly translation_failed: 502;
     readonly not_found: 404;

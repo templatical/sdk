@@ -262,7 +262,7 @@ export interface UseAiFeatureReturn {
   rewrite: (
     input: Pick<
       AiRewriteRequest,
-      "html" | "preset" | "language" | "instruction"
+      "html" | "preset" | "targetLocale" | "instruction"
     >,
     onText: (text: string) => void,
     signal: AbortSignal,

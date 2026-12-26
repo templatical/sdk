@@ -1095,7 +1095,7 @@ describe("multimodal and lint evals", () => {
     });
     const invalid = scriptedModel([[{ type: "text", text: "a".repeat(126) }]]);
     await expect(testing.evalAltTextWith(invalid)(input)).rejects.toMatchObject(
-      { code: "ai_output_invalid" },
+      { code: "invalid_ai_output" },
     );
   });
 
@@ -1167,7 +1167,7 @@ describe("multimodal and lint evals", () => {
     ).rejects.toMatchObject({
       name: "SdkError",
       statusCode: 502,
-      code: "ai_output_invalid",
+      code: "invalid_ai_output",
     });
     expect(model.calls).toHaveLength(2);
   });

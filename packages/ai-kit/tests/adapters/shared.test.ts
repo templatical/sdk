@@ -51,7 +51,7 @@ describe("adapter helpers", () => {
     expect(refused()).toBeInstanceOf(SdkError);
     expect(cutOff()).toMatchObject({
       statusCode: 422,
-      code: "ai_output_invalid",
+      code: "invalid_ai_output",
     });
   });
 

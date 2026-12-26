@@ -155,6 +155,9 @@ The value is unchanged; code that assigned one to a literal type annotates `stri
 | An invalid importer source threw `Error` | `SdkError` with `code: "invalid_source"` |
 | Provider gates and invalid configuration threw `Error` | `SdkError` with `code` `provider_disabled`, `not_ready` or `invalid_config` |
 | Invalid AI request input in process | `SdkError` with `code: "invalid_request"`. The 422 wire response stays `{ message }`. A codeless AI error response leaves `code` undefined, except 429, which is `rate_limited`. |
+| `OperationError` extended `Error` | It extends `SdkError`: `error instanceof SdkError` also catches engine refusals. `code` stays `OperationErrorCode`; `opIndex` and `blockId` are unchanged. |
+| `new CollaborationConflict(message, { code, status })` | `new CollaborationConflict(message, { code, statusCode })`, matching `SdkError.statusCode` |
+| Code `ai_output_invalid` | `invalid_ai_output` (`SdkErrorCode`, `AiErrorCode`, `AI_ERROR_STATUS`, `AI_ERROR_MESSAGES`). Compare against the new string. |
 
 Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/editor`. Branch on `error.code`, typed `SdkErrorCode`.
 
@@ -235,6 +238,14 @@ The server kit mounts no routes, sets no CORS headers and builds no `done` event
 | `{ type: "done", alt }` | `{ type: "done", kind: "alt", alt }` |
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Keyed by `AiWireErrorCode`. Guard a plain string with `Object.hasOwn(AI_ERROR_STATUS, code)` and keep a fallback status for your own codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
+| `POST /templates/{template}/ai/generate`, route name `generate` | `POST /templates/{template}/ai/chat`, route name `chat` |
+| `POST /templates/{template}/ai/rewrite-text`, route name `rewriteText` | `POST /templates/{template}/ai/rewrite`, route name `rewrite` |
+| `AiGenerateBody`, `AI_GENERATE_FIELDS` | `AiChatBody`, `AI_CHAT_FIELDS` |
+| Rewrite body and `AiRewriteRequest` field `language` | `targetLocale` (also in `AiRewriteBody` and `RewritePromptInput`); the `{language}` placeholder in the `translate` rewrite preset is `{targetLocale}` |
+| `aiRoutePath(route, { template, message })` | `aiRoutePath(route, { templateId, messageId })`, typed `AiRouteParams` |
+| `AiRouteMatch` and `readAiRequest` results: `template`, `message` | `templateId`, `messageId` (`replayId` is unchanged) |
+| `createHttpTranslationProvider({ url, headers?, fetch? })` | `createHttpTranslationProvider({ baseUrl, headers?, credentials?, fetch? })`, typed `HttpTranslationProviderOptions`. `headers` also takes a plain object, as in `createHttpAiProvider`. |
+| `walkBlocks` from `@templatical/ai-kit/server` | `collectBlockRecords` |
 | `AiWireRequest` for the `conversationMessages` route: `{ route: "conversationMessages" }` | `{ route: "conversationMessages", params: AiConversationListParams }`, `params` required. Code that builds one passes `params: {}` for an unpaged read; `readAiRequest` fills it from the `limit` and `cursor` query parameters. |
 
 A provider you write yourself, rather than `createHttpAiProvider`, changes one method. Over HTTP an existing `{ data }` response needs no change for a request without `limit`, which is the editor's: it returns every message and no `nextCursor`. To serve a request that passes `limit`, the backend returns at most `limit` messages and a `nextCursor` when more remain; `createHttpAiProvider` rejects a longer page as `ai_provider_error`.

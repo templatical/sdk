@@ -17,7 +17,7 @@ function post(path: string, body: unknown, session = "s-1"): Request {
 
 describe("readAiRequest", () => {
   it("refuses a non-JSON body on a JSON route with 422", async () => {
-    const request = new Request(post("/templates/t-1/ai/rewrite-text", {}), {
+    const request = new Request(post("/templates/t-1/ai/rewrite", {}), {
       body: "this is not JSON",
     });
     await expect(readAiRequest(request)).rejects.toMatchObject({
@@ -29,7 +29,7 @@ describe("readAiRequest", () => {
   it("reads a chat turn", async () => {
     expect(
       await readAiRequest(
-        post("/templates/t-1/ai/generate", {
+        post("/templates/t-1/ai/chat", {
           message: "Hi",
           selectedBlockId: null,
           mergeTags: { syntax: "liquid" as const, tags: [] },
@@ -38,8 +38,8 @@ describe("readAiRequest", () => {
         }),
       ),
     ).toEqual({
-      route: "generate",
-      template: "t-1",
+      route: "chat",
+      templateId: "t-1",
       sessionId: "s-1",
       body: {
         locale: null,
@@ -55,7 +55,7 @@ describe("readAiRequest", () => {
 
   it.each([
     [
-      "/templates/t-1/ai/generate",
+      "/templates/t-1/ai/chat",
       {
         message: "",
         selectedBlockId: null,
@@ -66,22 +66,22 @@ describe("readAiRequest", () => {
       "The message must be 1 to 4,000 characters.",
     ],
     [
-      "/templates/t-1/ai/rewrite-text",
+      "/templates/t-1/ai/rewrite",
       {
         html: "<p>x</p>",
         preset: null,
-        language: null,
+        targetLocale: null,
         instruction: null,
         mergeTags: { syntax: "liquid" as const, tags: [] },
       },
       "Choose a preset or write an instruction.",
     ],
     [
-      "/templates/t-1/ai/rewrite-text",
+      "/templates/t-1/ai/rewrite",
       {
         html: "<p>x</p>",
         preset: "translate",
-        language: null,
+        targetLocale: null,
         instruction: null,
         mergeTags: { syntax: "liquid" as const, tags: [] },
       },
@@ -103,7 +103,7 @@ describe("readAiRequest", () => {
         ),
       );
     expect(await get("")).toEqual({
-      template: "t-1",
+      templateId: "t-1",
       sessionId: null,
       route: "conversationMessages",
       params: {},
@@ -150,7 +150,7 @@ describe("readAiRequest merge-tag field validation", () => {
   ])("rejects %s with 422", async (_name, entry) => {
     await expect(
       readAiRequest(
-        post("/templates/t-1/ai/generate", {
+        post("/templates/t-1/ai/chat", {
           message: "Hi",
           content,
           mergeTags: { syntax: "liquid", tags: [entry] },
@@ -162,7 +162,7 @@ describe("readAiRequest merge-tag field validation", () => {
   it("rejects an unknown syntax with 422", async () => {
     await expect(
       readAiRequest(
-        post("/templates/t-1/ai/generate", {
+        post("/templates/t-1/ai/chat", {
           message: "Hi",
           content,
           mergeTags: { syntax: "unknown", tags: [tag] },
@@ -187,13 +187,13 @@ describe("readAiRequest merge-tag field validation", () => {
       };
       expect(
         await readAiRequest(
-          post("/templates/t-1/ai/generate", {
+          post("/templates/t-1/ai/chat", {
             message: "Hi",
             content,
             mergeTags,
           }),
         ),
-      ).toMatchObject({ route: "generate", body: { mergeTags } });
+      ).toMatchObject({ route: "chat", body: { mergeTags } });
     },
   );
 
@@ -204,14 +204,14 @@ describe("readAiRequest merge-tag field validation", () => {
       mergeTags: { syntax: "liquid", tags: Array(500).fill(tag) },
     };
     const result = await readAiRequest(
-      post("/templates/t-1/ai/generate", body),
+      post("/templates/t-1/ai/chat", body),
     );
     expect(
-      result?.route === "generate" && result.body.mergeTags?.tags,
+      result?.route === "chat" && result.body.mergeTags?.tags,
     ).toHaveLength(500);
     await expect(
       readAiRequest(
-        post("/templates/t-1/ai/generate", {
+        post("/templates/t-1/ai/chat", {
           ...body,
           mergeTags: { syntax: "liquid", tags: Array(501).fill(tag) },
         }),
@@ -380,16 +380,16 @@ describe("readAiRequest fix-finding field validation", () => {
   );
 });
 
-describe("readAiRequest language field validation", () => {
+describe("readAiRequest targetLocale validation", () => {
   it.each(["!!!", " ", "p", "pt_BR", "pt-", "eng-123456789"])(
-    "rejects malformed language %j with 422",
+    "rejects malformed targetLocale %j with 422",
     async (language) => {
       await expect(
         readAiRequest(
-          post("/templates/t-1/ai/rewrite-text", {
+          post("/templates/t-1/ai/rewrite", {
             html: "<p>Hi</p>",
             preset: "translate",
-            language,
+            targetLocale: language,
             instruction: null,
             mergeTags: { syntax: "liquid" as const, tags: [] },
           }),
@@ -397,7 +397,7 @@ describe("readAiRequest language field validation", () => {
       ).rejects.toMatchObject({
         name: "SdkError",
         statusCode: 422,
-        message: "language must be a BCP 47 tag.",
+        message: "targetLocale must be a BCP 47 tag.",
       });
     },
   );
@@ -405,31 +405,31 @@ describe("readAiRequest language field validation", () => {
   it("accepts pt-BR (guard)", async () => {
     expect(
       await readAiRequest(
-        post("/templates/t-1/ai/rewrite-text", {
+        post("/templates/t-1/ai/rewrite", {
           html: "<p>Hi</p>",
           preset: "translate",
-          language: "pt-BR",
+          targetLocale: "pt-BR",
           instruction: null,
           mergeTags: { syntax: "liquid" as const, tags: [] },
         }),
       ),
-    ).toMatchObject({ route: "rewriteText", body: { language: "pt-BR" } });
+    ).toMatchObject({ route: "rewrite", body: { targetLocale: "pt-BR" } });
   });
 
-  it("accepts a language matching the required shape beyond the old length cap", async () => {
+  it("accepts a targetLocale matching the required shape beyond the old length cap", async () => {
     expect(
       await readAiRequest(
-        post("/templates/t-1/ai/rewrite-text", {
+        post("/templates/t-1/ai/rewrite", {
           html: "<p>Hi</p>",
           preset: "translate",
-          language: "en-Latn-US-variant1-variant2-variant3",
+          targetLocale: "en-Latn-US-variant1-variant2-variant3",
           instruction: null,
           mergeTags: { syntax: "liquid" as const, tags: [] },
         }),
       ),
     ).toMatchObject({
-      route: "rewriteText",
-      body: { language: "en-Latn-US-variant1-variant2-variant3" },
+      route: "rewrite",
+      body: { targetLocale: "en-Latn-US-variant1-variant2-variant3" },
     });
   });
 });
@@ -444,8 +444,8 @@ it("reads replay settlement and refuses malformed outcomes", async () => {
     ),
   ).toEqual({
     route: "settleReplay",
-    template: "t",
-    message: "m",
+    templateId: "t",
+    messageId: "m",
     replayId: "r",
     sessionId: "s-1",
     body: { direction: "undo", applied: false },
@@ -469,7 +469,7 @@ it("reads replay settlement and refuses malformed outcomes", async () => {
 });
 
 describe("final fix: request boundaries", () => {
-  it.each(["generate", "fix-finding"])(
+  it.each(["chat", "fix-finding"])(
     "caps serialized content bytes on %s",
     async (route) => {
       const content = {
@@ -502,17 +502,17 @@ describe("final fix: request boundaries", () => {
     );
     expect(
       await readAiRequest(
-        post("/templates/t/ai/generate", {
+        post("/templates/t/ai/chat", {
           mergeTags: { syntax: "liquid", tags: [] },
           message: "Hi",
           content,
         }),
       ),
-    ).toMatchObject({ route: "generate" });
+    ).toMatchObject({ route: "chat" });
     content.settings.padding += "x";
     await expect(
       readAiRequest(
-        post("/templates/t/ai/generate", {
+        post("/templates/t/ai/chat", {
           mergeTags: { syntax: "liquid", tags: [] },
           message: "Hi",
           content,
@@ -531,7 +531,7 @@ describe("final fix: request boundaries", () => {
       await expect(
         readAiRequest(
           post(
-            "/templates/t/ai/generate",
+            "/templates/t/ai/chat",
             body,
             kind === "session" ? "s".repeat(201) : "s",
           ),
@@ -544,7 +544,7 @@ describe("final fix: request boundaries", () => {
     expect(
       await readAiRequest(
         post(
-          "/templates/t/ai/generate",
+          "/templates/t/ai/chat",
           {
             message: emoji.repeat(4000),
             content,
@@ -564,7 +564,7 @@ describe("final fix: request boundaries", () => {
           "s".repeat(200),
         ),
       ),
-    ).toMatchObject({ route: "generate" });
+    ).toMatchObject({ route: "chat" });
     expect(
       await readAiRequest(
         post("/templates/t/ai/fix-finding", {
@@ -580,13 +580,13 @@ describe("final fix: request boundaries", () => {
     ).toMatchObject({ route: "fixFinding" });
     expect(
       await readAiRequest(
-        post("/templates/t/ai/rewrite-text", {
+        post("/templates/t/ai/rewrite", {
           mergeTags: { syntax: "liquid", tags: [] },
           html: emoji.repeat(20_000),
           instruction: emoji.repeat(500),
         }),
       ),
-    ).toMatchObject({ route: "rewriteText" });
+    ).toMatchObject({ route: "rewrite" });
   });
 });
 
@@ -612,7 +612,7 @@ describe("readAiRequest validation messages", () => {
     "rejects %s content with the exact validation error",
     async (_label, content) => {
       await validation(
-        post("/templates/t/ai/generate", {
+        post("/templates/t/ai/chat", {
           mergeTags: { syntax: "liquid", tags: [] },
           message: "Hi",
           content,
@@ -626,7 +626,7 @@ describe("readAiRequest validation messages", () => {
     "rejects revision %j with the exact validation error",
     async (revision) => {
       await validation(
-        post("/templates/t/ai/generate", {
+        post("/templates/t/ai/chat", {
           mergeTags: { syntax: "liquid", tags: [] },
           message: "Hi",
           content,
@@ -644,7 +644,7 @@ describe("readAiRequest validation messages", () => {
     "rejects %s with the exact validation error",
     async (_label, instruction) => {
       await validation(
-        post("/templates/t/ai/rewrite-text", {
+        post("/templates/t/ai/rewrite", {
           mergeTags: { syntax: "liquid", tags: [] },
           html: "<p>Hi</p>",
           preset: "shorten",
@@ -664,7 +664,7 @@ describe("readAiRequest validation messages", () => {
     "rejects %s rewrite HTML with the exact validation error",
     async (_label, html) => {
       await validation(
-        post("/templates/t/ai/rewrite-text", {
+        post("/templates/t/ai/rewrite", {
           mergeTags: { syntax: "liquid", tags: [] },
           html,
           preset: "shorten",
@@ -676,7 +676,7 @@ describe("readAiRequest validation messages", () => {
 
   it("rejects an unknown rewrite preset with the exact validation error", async () => {
     await validation(
-      post("/templates/t/ai/rewrite-text", {
+      post("/templates/t/ai/rewrite", {
         mergeTags: { syntax: "liquid", tags: [] },
         html: "<p>Hi</p>",
         preset: "poetic",
@@ -707,7 +707,7 @@ describe("readAiRequest alt text", () => {
   it("reads the exact body and session", async () => {
     expect(await read()).toEqual({
       route: "altText",
-      template: "t-1",
+      templateId: "t-1",
       sessionId: "s-1",
       body,
     });
@@ -783,7 +783,7 @@ describe("readAiRequest alt text", () => {
   });
 });
 
-describe("generate multipart attachments", () => {
+describe("chat multipart attachments", () => {
   const mb = 1024 * 1024;
   function form(files: { type: string; size?: number; name?: string }[] = []) {
     const data = new FormData();
@@ -801,7 +801,7 @@ describe("generate multipart attachments", () => {
   }
   const read = (data: FormData) =>
     readAiRequest(
-      new Request("https://x.test/templates/t/ai/generate", {
+      new Request("https://x.test/templates/t/ai/chat", {
         method: "POST",
         body: data,
       }),
@@ -815,7 +815,7 @@ describe("generate multipart attachments", () => {
   ])("maps %s with the original name and bytes", async (type) => {
     const result = await read(form([{ type, name: "reference", size: 7 }]));
     expect(result).toMatchObject({
-      route: "generate",
+      route: "chat",
       body: {
         message: "Use these references",
         selectedBlockId: null,
@@ -830,7 +830,7 @@ describe("generate multipart attachments", () => {
         ],
       },
     });
-    if (result?.route !== "generate") throw new Error("Expected generate");
+    if (result?.route !== "chat") throw new Error("Expected chat");
     expect(result.body.attachments[0].file.type).toBe(type);
     expect(result.body.attachments[0].file.size).toBe(7);
   });
@@ -851,13 +851,13 @@ describe("generate multipart attachments", () => {
       ]),
     );
     expect(
-      result?.route === "generate" && result.body.attachments,
+      result?.route === "chat" && result.body.attachments,
     ).toHaveLength(4);
   });
   it("rejects an unparseable multipart form with its exact error", async () => {
     await expect(
       readAiRequest(
-        new Request("https://x.test/templates/t/ai/generate", {
+        new Request("https://x.test/templates/t/ai/chat", {
           method: "POST",
           headers: { "Content-Type": "multipart/form-data" },
           body: "broken",
@@ -965,7 +965,7 @@ describe("generate multipart attachments", () => {
 });
 
 describe("required merge-tag context", () => {
-  it.each(["generate", "rewrite-text", "fix-finding"])(
+  it.each(["chat", "rewrite", "fix-finding"])(
     "refuses null and missing mergeTags on %s with 422",
     async (route) => {
       for (const mergeTags of [null, undefined]) {
@@ -996,7 +996,7 @@ describe("required merge-tag context", () => {
       if (value === "null") body.set("mergeTags", "null");
       await expect(
         readAiRequest(
-          new Request("https://x.test/templates/t/ai/generate", {
+          new Request("https://x.test/templates/t/ai/chat", {
             method: "POST",
             body,
           }),

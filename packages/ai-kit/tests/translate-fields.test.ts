@@ -230,7 +230,7 @@ describe("translateFields", () => {
   });
 });
 
-it.each(["ai_provider_error", "ai_output_invalid"])(
+it.each(["ai_provider_error", "invalid_ai_output"])(
   "repairs adapter refusal or cut-off %s and rejects with translation_failed",
   async (code) => {
     let calls = 0;
