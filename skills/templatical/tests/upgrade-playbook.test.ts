@@ -173,8 +173,12 @@ describe("upgrade playbook", () => {
     ])
       expect(md).toContain(key);
     expect(md).toMatch(
-      /name each one they list in the report as not\s+checked/,
+      /name\s+each\s+one\s+they\s+list\s+in\s+the\s+report\s+as\s+not\s+checked/,
     );
+    // Triage (step 4) runs it, so a "what breaks?" request that stops there still does.
+    const audit = md.indexOf("reads stored template JSON without the SDK");
+    expect(audit).toBeGreaterThan(md.indexOf("## 4. Triage"));
+    expect(audit).toBeLessThan(md.indexOf("## 5. Proposal"));
   });
 
   it("eval 50 sends raw template readers through the guide and names what it can't search", () => {
