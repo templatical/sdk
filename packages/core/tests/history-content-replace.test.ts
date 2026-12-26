@@ -236,4 +236,58 @@ describe("headless history after document replacement", () => {
     expect(editor.state.template?.id).toBe("new");
     expect(text()).toBe("<p>B1</p>");
   });
+
+  it.each<[string, (input: { content?: TemplateContent }) => void]>([
+    ["reassigned", (input) => (input.content = content("B2"))],
+    ["deleted", (input) => delete input.content],
+    ["edited in place", (input) => (input.content!.blocks = [])],
+  ])(
+    "create keeps the content the provider was given when input.content is %s meanwhile",
+    async (_, change) => {
+      let answer!: () => void;
+      const create = vi.fn(
+        (input: { content: TemplateContent }) =>
+          new Promise<Template>((resolve) => {
+            answer = () => resolve({ id: "new", content: input.content });
+          }),
+      );
+      const { editor, text } = open(provider({ create }));
+      await editor.load("x");
+
+      const input: { content?: TemplateContent } = { content: content("B1") };
+      const creating = editor.create(input);
+      change(input);
+      answer();
+      await creating;
+
+      expect(create).toHaveBeenCalledWith({ content: content("B1") });
+      expect(editor.state.template?.id).toBe("new");
+      expect(text()).toBe("<p>B1</p>");
+      expect(editor.state.isDirty).toBe(false);
+    },
+  );
+
+  it("create with the editor's own content drops an edit made meanwhile", async () => {
+    let answer!: () => void;
+    let stored = "";
+    const { editor, text, edit } = open(
+      provider({
+        create: (input) =>
+          new Promise((resolve) => {
+            stored = JSON.stringify(input.content);
+            answer = () => resolve({ id: "new", content: JSON.parse(stored) });
+          }),
+      }),
+    );
+    await editor.load("x");
+
+    const creating = editor.create({ content: editor.content.value });
+    edit("X2");
+    answer();
+    await creating;
+
+    expect(text()).toBe("<p>X1</p>");
+    expect(JSON.stringify(editor.content.value)).toBe(stored);
+    expect(editor.state.isDirty).toBe(false);
+  });
 });

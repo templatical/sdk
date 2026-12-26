@@ -1486,10 +1486,11 @@ function createEditorInstance({
       if (!editorRef.value) {
         return Promise.reject(new Error("[Templatical] Editor not ready"));
       }
-      // Supplied content becomes editor state before the provider is called,
-      // so it is consumer content arriving in and gets the same treatment as
-      // `setContent`. A contentless create is forwarded as-is — core then
-      // persists the state it already holds, which is normalized already.
+      // Supplied content goes to the provider and becomes editor state once the
+      // template exists, so it is consumer content arriving in and gets the
+      // same treatment as `setContent`. A contentless create is forwarded
+      // as-is — core then persists the state it already holds, which is
+      // normalized already.
       return editorRef.value.create(
         input?.content
           ? {

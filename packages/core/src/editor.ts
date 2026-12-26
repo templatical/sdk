@@ -878,7 +878,11 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
     let created: Template;
     const request = ++loadingRequest;
-    const content = input?.content ?? state.content;
+    // Read once and cloned: the caller may change its object while the request
+    // runs, and the editor has to end up with what the provider was given.
+    const supplied =
+      input?.content !== undefined ? safeClone(input.content) : undefined;
+    const content = supplied ?? state.content;
     state.isLoading = true;
     try {
       // Omit `name` entirely when unset rather than sending `undefined` — a
@@ -889,11 +893,11 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
         input?.name !== undefined ? { name: input.name, content } : { content },
       );
       state.template = created;
-      if (input?.content !== undefined) {
+      if (supplied !== undefined) {
         // Only now, as in `load()`: until the provider answers, the previous
         // template is still the open one, and a save, an autosave or a
         // collaboration batch would write this content into it.
-        state.content = input.content;
+        state.content = supplied;
         contentReplaced.value++;
         state.isDirty = false;
       } else if (revision === revisionAtRequest) {
