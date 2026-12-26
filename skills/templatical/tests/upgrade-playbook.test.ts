@@ -128,6 +128,55 @@ describe("upgrade playbook", () => {
     expect(templates).toMatch(/in bulk needs their go-ahead/);
   });
 
+  it("migrates a template older than the target instead of hand-adding a required field", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    const migrate = templates.search(
+      /When the template has no `schemaVersion`, or one older than the target's,\s+run `migrate` on it/,
+    );
+    const recipe = templates.search(
+      /For a template already at the target's `schemaVersion`, find the entry that\s+made the field required/,
+    );
+    expect(migrate).toBeGreaterThan(-1);
+    expect(recipe).toBeGreaterThan(migrate);
+    expect(templates).toMatch(/never add a field to it by\s+hand/);
+  });
+
+  it("searches provider code for schemaVersion persistence and stored-field URL contracts", () => {
+    const triage = md.slice(
+      md.indexOf("## 4. Triage"),
+      md.indexOf("## 5. Proposal"),
+    );
+    expect(triage).toMatch(
+      /provider code that stores saved blocks or templates/,
+    );
+    expect(triage).toMatch(
+      /persist\s+`schemaVersion` and return it unchanged, and return `0`, never `null`,\s+for an entry stored before 1\.0/,
+    );
+    expect(triage).toMatch(
+      /URL and query contracts derived from stored fields/,
+    );
+    expect(triage).toMatch(/keeps accepting the old key next to the new one/);
+  });
+
+  it("copies an export moved to /internal privately and never imports it", () => {
+    expect(md).toMatch(
+      /propose copying\s+the function into the consumer's own code and tell the user to raise it\s+upstream/,
+    );
+    expect(md).toMatch(/Never import from\s+`@templatical\/\*\/internal`/);
+  });
+
+  it("validates every stored template and compares rule ids with the installed version", () => {
+    const check = md.slice(md.indexOf("## 7. Self-check"), md.indexOf("## 8."));
+    expect(check).toMatch(/Validate every one of them, not a sample/);
+    expect(check).toMatch(
+      /run the\s+same files through the installed version's CLI and compare each error\s+finding by file, `ruleId` and `path` or `blockId`/,
+    );
+    expect(check).toMatch(/a shared `ruleId` alone is no match/);
+  });
+
   it("self-checks with the consumer's build and the pinned validator under the exit-code contract", () => {
     const check = md.slice(md.indexOf("## 7. Self-check"), md.indexOf("## 8."));
     expect(check).toMatch(/typecheck and their build/);

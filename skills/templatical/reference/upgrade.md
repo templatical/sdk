@@ -103,7 +103,19 @@ store: code that reads stored template JSON without the SDK gets no in-memory
 migration. Search the consumer's code for the raw keys whose stored form 1.0
 changes: `schemaVersion`, a table cell's `content` read as plain text,
 `verticalAlign` and `"middle"`, a countdown's `backgroundColor`, a wrapper's
-`borderRadius`, and colour values compared as written. This search is read-only
+`borderRadius`, and colour values compared as written. Also search for:
+
+- provider code that stores saved blocks or templates (a `savedBlocks` or
+  `templates` provider and the backend routes behind it). It must persist
+  `schemaVersion` and return it unchanged, and return `0`, never `null`,
+  for an entry stored before 1.0; see the saved-blocks entry in
+  [providers.md](providers.md). A store that drops it re-runs the migration
+  on every load and escapes table cells again;
+- URL and query contracts derived from stored fields, such as a countdown
+  image URL whose query names `backgroundColor`. Emails already sent keep
+  their URLs, so the endpoint keeps accepting the old key next to the new one.
+
+This search is read-only
 and part of triage, also when the user only asks what breaks. For each hit
 outside an `@templatical/*` call, the proposal carries the guide's fix from
 "Code that reads templates without the SDK": read both shapes, or pass the JSON
@@ -113,6 +125,13 @@ ask which other services, repositories or scripts read the stored templates (a
 backend renderer, a countdown image endpoint, search indexing, reports,
 exports). You can only search the codebase you run in: name each one they list
 in the report as not checked.
+
+When the code imports an export the target moved to an `@templatical/*/internal`
+entry, or removed, and the entry names no public replacement, propose copying
+the function into the consumer's own code and tell the user to raise it
+upstream as an issue on `templatical/sdk`. Never import from
+`@templatical/*/internal`: it isn't covered by semver and can change in any
+release.
 
 ## 5. Proposal
 
@@ -141,7 +160,13 @@ can still require a field that such a template predates, and `validate` then
 exits `1` with `must have required property '<field>'` on an email that
 renders fine.
 
-For each such error, find the entry that made the field required. When its note
+When the template has no `schemaVersion`, or one older than the target's,
+run `migrate` on it (below) and validate again; never add a field to it by
+hand, because a migration step can rename a field (`backgroundColor` becomes
+`digitBackgroundColor`) or rewrite a value, which a hand edit gets wrong.
+
+For a template already at the target's `schemaVersion`, find the entry that
+made the field required. When its note
 names the value the runtime uses for content stored before the field existed,
 add that value and validate again. Use the fallback value, not a factory default
 for new templates, which can differ: the fallback keeps the email as it
@@ -177,13 +202,19 @@ finding about the content, not the upgrade: report it with its `suggestion`, as
 1. **Their typecheck and their build**, through their own scripts. A type error
    that names a symbol from an applied entry means its replacement is
    incomplete.
-2. **A stored template through the target's validator:**
+2. **Stored templates through the target's validator:**
    ```
    npx -y @templatical/template-tools@0.67.8 validate <file> --json
    ```
-   Use a template the app actually stores: an export from their database, a
-   fixture or seed file, or `editor.getContent()` saved to a file. Act on the
-   exit code as [cli.md](cli.md) defines it.
+   Use templates the app actually stores: an export from their database, the
+   fixture, seed and preset files, or `editor.getContent()` saved to a file.
+   Validate every one of them, not a sample. Act on the exit code as
+   [cli.md](cli.md) defines it. Before calling a failure a regression, run the
+   same files through the installed version's CLI and compare each error
+   finding by file, `ruleId` and `path` or `blockId`, and by its message when
+   one rule reports several failures at one place. Only an error that matches
+   one the installed version reports was already there and is a finding about
+   the content, not the upgrade; a shared `ruleId` alone is no match.
 3. **Their dev server**, with its console and network read for errors, as in
    [scaffold.md](scaffold.md).
 

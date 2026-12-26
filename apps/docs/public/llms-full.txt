@@ -2314,7 +2314,7 @@ Add `--json` for exactly one stdout line: `{ "ok": boolean, "version": 1, "data"
 npx -y @templatical/template-tools validate emails/welcome.json
 ```
 
-Structural validation against the generated JSON Schema, followed by `lintTemplate` over accessibility, structure, links, deliverability, compatibility and localization. `--locale de` selects the version to lint (the default is `settings.locale`); it does not select message language. `--html` also compiles the selected version to check HTML size and needs `mjml`. Missing/stale translations are warnings. `localization.merge-tags-differ` is `severity: "error"`, so it exits `1` with `data.valid` false. An unknown locale exits `1` as `invalid_input` (`unknown_locale` in `error.message` with `--json`, on stderr in human mode) and has no `data`; an empty or missing `--locale` value is misuse (exit `2`, `usage`). Pass `--definitions <file>` for custom `text` and `textarea` translations; the same definitions feed validation, quality lint and `--html` rendering. See [Localized templates](/guide/localized-templates#check-your-work). A template stored at an older `schemaVersion` (or without one) is validated as migrated, and stderr names `templatical migrate`; a newer or malformed `schemaVersion` is a structural error. `--json` puts `{ valid, issues }` in `data`, plus `htmlBytes` with `--html` and `migratedFrom` (the stored version) when the file is older. Structural issues come first and lint does not run until the template is structurally valid, so one array holds whichever set was produced. Each issue is `{ ruleId, severity, message, path?, blockId? }`; lint issues also carry `{ blockId, category, ruleId, severity, message, suggestion, reference }`, optionally with `excerpt`, `clients` and `fix` (`{ description, removesBlock? }`, which the CLI doesn't apply). `path` is a JSON Pointer (`""` at the template root). `blockId` is `null` for a template-level lint issue. Select localization findings by `ruleId`, for example by piping `validate template.json --locale de --json` into `jq '.data.issues[] | select(.ruleId | startswith("localization."))'`. An exception inside quality lint is `error.code` `internal` (exit 2) with no `data`.
+Structural validation against the generated JSON Schema, followed by `lintTemplate` over accessibility, structure, links, deliverability, compatibility and localization. `--locale de` selects the version to lint (the default is `settings.locale`); it does not select message language. `--html` also compiles the selected version to check HTML size and needs `mjml`. Missing/stale translations are warnings. `localization.merge-tags-differ` is `severity: "error"`, so it exits `1` with `data.valid` false. An unknown locale exits `1` as `invalid_input` (`unknown_locale` in `error.message` with `--json`, on stderr in human mode) and has no `data`; an empty or missing `--locale` value is misuse (exit `2`, `usage`). Pass `--definitions <file>` for custom `text` and `textarea` translations; the same definitions feed validation, quality lint and `--html` rendering. See [Localized templates](/guide/localized-templates#check-your-work). A template stored at an older `schemaVersion` (or without one) is validated as migrated, and stderr names `templatical migrate`; a newer or malformed `schemaVersion` is a structural error. `--json` puts `{ valid, issues }` in `data`, plus `htmlBytes` with `--html` and `migratedFrom` (the stored version) when the file is older, has a `blocks` array and migration succeeds, whether or not it is valid. When a migration step can't read a value (such as a table cell id that isn't a string), the file is checked as written, with no `migratedFrom` and no stderr note. Structural issues come first and lint does not run until the template is structurally valid, so one array holds whichever set was produced. Each issue is `{ ruleId, severity, message, path?, blockId? }`; lint issues also carry `{ blockId, category, ruleId, severity, message, suggestion, reference }`, optionally with `excerpt`, `clients` and `fix` (`{ description, removesBlock? }`, which the CLI doesn't apply). `path` is a JSON Pointer (`""` at the template root). `blockId` is `null` for a template-level lint issue. Select localization findings by `ruleId`, for example by piping `validate template.json --locale de --json` into `jq '.data.issues[] | select(.ruleId | startswith("localization."))'`. An exception inside quality lint is `error.code` `internal` (exit 2) with no `data`.
 
 ### `schema [--out <file> | -o <file>]`
 
@@ -2365,7 +2365,7 @@ Use the same syntax, definitions and protected terms on both commands. The maski
 
 Import rejection reasons are `stale` (the current default’s hash changed), `tags_changed` (placeholders or restored tags/terms differ), `unknown_field`, `not_translatable` and `unsafe_html`. Accepted strings are validated and written even when others are rejected. Rejections leave those fields’ stored values intact. Import exits `0` when nothing is rejected, and `1` with `ok: false` and the result in `data` otherwise. Export exits `0`. An unknown locale exits `1` as `invalid_input` (`unknown_locale` in `error.message` with `--json`, on stderr in human mode) with no `data`. The default language exits `1` as `invalid_input` with no `data`. Missing arguments and a strings file from another default language exit `2` (`usage`). An unreadable file, a file that is not the strings format, or invalid definitions or term files exit `1` (`invalid_input`).
 
-Without `--out`, human mode prints the strings file. With `--json`, that file is `data`. With `--out <file> --json`, `data` is `{ file, sourceLocale, targetLocale, count }` and human stdout stays empty. Import’s `--json` `data` is `{ applied, rejected: [{ id, reason }], skipped: [{ id, reason }], file }`, where `applied` counts fields. `ok` is false when any field was rejected. `skipped` lists every entry without `text`: `reason` is `"stale"` when its field is out of date and `"missing"` otherwise. Human output prints one `Skipped <id>: <reason>` line per entry. A skipped entry leaves its field unchanged and doesn't change the exit code. Check `ok` and each `data.rejected` entry, then run `validate template.json --locale de --json` and read `data.issues` for remaining missing/stale values.
+Without `--out`, human mode prints the strings file. With `--json`, that file is `data`. With `--out <file> --json`, `data` is `{ file, sourceLocale, targetLocale, count }` and human stdout stays empty. Import’s `--json` `data` is `{ applied, rejected: [{ id, reason }], skipped: [{ id, reason }], file }`, where `applied` counts fields. `ok` is false when any field was rejected. `skipped` lists every entry without `text`: `reason` is `"stale"` when its field is out of date and `"missing"` otherwise. Human output prints one `Skipped <id>: <reason>` line per entry. A skipped entry leaves its field unchanged and doesn't change the exit code. A template stored at an older `schemaVersion` (or without one) is migrated in memory first. When no field applies, import writes nothing, and `data` is `{ applied: 0, rejected, skipped, migratedFrom }` with no `file`, so the file stays readable by the stack that wrote it. When a field applies, the file is written at the current `schemaVersion`: `data` adds `migratedFrom`, and stderr says the file is now stored at the current version. Check `ok` and each `data.rejected` entry, then run `validate template.json --locale de --json` and read `data.issues` for remaining missing/stale values.
 
 ### Definitions
 
@@ -2676,7 +2676,7 @@ The error carries the `schemaVersion` it found. A saved block from a newer SDK i
 npx -y @templatical/template-tools validate emails/welcome.json
 ```
 
-A file stored at an older version validates, and stderr names `templatical migrate`; `--json` adds `migratedFrom`. A newer or malformed `schemaVersion` exits `1` with a structural error.
+A file stored at an older version is migrated in memory and then validated, and stderr names `templatical migrate`; `--json` adds `migratedFrom`, valid or not. A file without a `blocks` array, or one a migration step can't read, is checked as written, with no `migratedFrom` and no stderr note. A newer or malformed `schemaVersion` exits `1` with a structural error.
 
 ---
 
@@ -6482,6 +6482,7 @@ interface SavedBlock {
   id: string;            // assigned by the provider, returned from create()
   name: string;
   content: Block[];      // top-level blocks; a section carries its own children
+  schemaVersion: number; // stored-shape version of content; 0 when stored before 1.0, see "Stored version"
   category?: string;     // optional — free text or a fixed list, drives the browser filter
   canUpdate?: boolean;   // optional — absent means allowed; set false to forbid
   canDelete?: boolean;
@@ -6492,12 +6493,14 @@ interface SavedBlock {
 interface SavedBlockInput {
   name: string;
   content: Block[];
+  schemaVersion: number; // always CURRENT_SCHEMA_VERSION
   category?: string;
 }
 
 type SavedBlockPatch = Partial<{
   name: string;
   content: Block[];
+  schemaVersion: number; // sent with content, never without it
   category: string; // "" clears the category; omitting the key leaves it
 }>;
 ```
@@ -6507,6 +6510,15 @@ type SavedBlockPatch = Partial<{
 - **Ordering comes from the provider.** The editor renders `list()`'s order and never re-sorts; filtering narrows without reordering. Sort server-side, before `list()` returns.
 - **Filtering happens in the editor.** The search box and category filter run in memory over whatever `list()` returned. `list()` accepts `{ search, category }`, but the editor never sends it — that path exists for callers driving `useSavedBlocks` directly (see [Headless use](#headless-use)). Which entries a user may see at all is decided in `list()`.
 - **Timestamps are display only.** Each entry shows a relative "5m ago" label (from `updatedAt`, falling back to `createdAt`) with the absolute date on hover. Omit both and no label renders.
+
+### Stored version {#schema-version}
+
+`schemaVersion` is the stored-shape version of an entry's `content`, the same number as `TemplateContent.schemaVersion`. The editor sends it with every `create` and with every `update` patch that carries `content`. Store it with the entry and return it unchanged from `list` and `update`.
+
+- **An entry stored before 1.0 is returned with `schemaVersion: 0`.** Its stored row has no version; `0` type-checks against the required field and reads exactly like a missing key: `useSavedBlocks` migrates the entry when the list loads. Never return `null`: that entry fails with `TemplateSchemaVersionError` (`schema_version_invalid`), is reported through `onError` and is left out of the library. Never return the current version for content that wasn't migrated: its table cells then render as markup.
+- **A store that drops the version re-runs the migration on every load.** Content saved at version 1 comes back read as version 0, so schema step 1 escapes its table cells again: a cell stored as `Fish &amp; Chips` (shown as "Fish & Chips") loads as `Fish &amp;amp; Chips` and shows the escaping as text, one level more after each save.
+- **A patch with `content` and no `schemaVersion` comes from an editor before 1.0.** A 1.0 editor always sends both. During a rolling deploy, store that content as version 0, never under the version the entry had before.
+- **A patch without `content` changes no version.** A rename or a new category leaves the stored `schemaVersion` as it is.
 
 ### A fixed category list {#fixed-categories}
 
@@ -11755,6 +11767,8 @@ createServer((request, response) => {
 });
 ```
 
+The query key for the background behind the digits is `digitBackgroundColor`, the field's 1.0 name. Before 1.0 the field and its query key were `backgroundColor`, and emails already sent keep the image URLs they were sent with, so `readFields` reads `backgroundColor` when `digitBackgroundColor` is absent. An endpoint of your own keeps accepting the old key for as long as those emails can be opened.
+
 `server.ts` imports the unit breakdown from `segments.ts`: each visible unit takes what is left after the larger visible units.
 
 ```ts
@@ -11895,7 +11909,7 @@ export const imageUrl = (block: CountdownBlock): string => {
 
 The endpoint then decides what to render:
 
-- **No editor session (a recipient or an image proxy):** ignore the query string, load the stored template, find the block by id and render from its stored fields. Answer 404 when the template or block doesn't exist. Deleting the template stops later requests from resolving; a copy a recipient's client or a cache already fetched stays as it is.
+- **No editor session (a recipient or an image proxy):** ignore the query string, load the stored template, find the block by id and render from its stored fields. A block stored before 1.0 names the background behind the digits `backgroundColor` until 1.0 code saves the template or it is migrated, so stored blocks arrive in both shapes: read `digitBackgroundColor ?? backgroundColor`, or pass the template through `migrateTemplate(json).content` from `@templatical/types` first. Answer 404 when the template or block doesn't exist. Deleting the template stops later requests from resolving; a copy a recipient's client or a cache already fetched stays as it is.
 - **An authenticated editor session:** render from the query string, so unsaved changes show on the canvas. The canvas sends your cookies only when the endpoint is on your app's site.
 - **Sent emails stay as sent** only if the URL names a template version rather than the live template; otherwise editing the countdown later changes emails already delivered.
 
@@ -15338,10 +15352,10 @@ During a rolling deploy, a 0.x editor sends no `schemaVersion` and sends `origin
 | 0.x | 1.0 |
 |---|---|
 | `TemplateContent` without a version | `TemplateContent.schemaVersion` is required. Add `schemaVersion: CURRENT_SCHEMA_VERSION` to content built by hand, or pass it through `migrateTemplate(content).content`. |
-| `SavedBlock`, `SavedBlockInput` without a version | `schemaVersion` is required on both. A `SavedBlocksProvider` stores it from `create` and from an `update` patch that carries it, and returns it from `list`. |
+| `SavedBlock`, `SavedBlockInput` without a version | `schemaVersion` is required on both. A `SavedBlocksProvider` stores it from `create` and from an `update` patch that carries it, and returns it from `list` unchanged; an entry stored before 1.0 is returned with `schemaVersion: 0`, never `null`. See [Saved blocks](/backend/saved-blocks#schema-version). |
 | The template JSON Schema had no version field | It requires `schemaVersion`. Run `templatical migrate <file> --write` or `migrateTemplate` over templates stored before 1.0 if you validate stored JSON against it. |
 
-A template stored before 1.0 has no `schemaVersion` and reads as version 0. Every SDK entry point that loads content migrates it in memory, so it keeps loading, rendering and linting without a change on disk, and refuses content a newer SDK wrote with `TemplateSchemaVersionError` (`schema_version_unsupported`). Structural validation (`validateTemplate`, `templatical validate`) checks the document as written and reports a newer version as a `schema.schemaVersion` issue instead of throwing. See [Template versions](/api/template-versions).
+A template stored before 1.0 has no `schemaVersion` and reads as version 0. Every SDK entry point that loads content migrates it in memory, so it keeps loading, rendering and linting without a change on disk, and refuses content a newer SDK wrote with `TemplateSchemaVersionError` (`schema_version_unsupported`). `validateTemplate` checks the document as written and reports a newer version as a `schema.schemaVersion` issue instead of throwing. `templatical validate` migrates an older document in memory before it checks it, as the editor reads it, and reports the stored version in `data.migratedFrom`, valid or not; a newer or invalid `schemaVersion` is a structural issue. Only a document with a `blocks` array whose migration succeeds is read this way: one without the array, or one a migration step can't read (such as a table cell id that isn't a string), is checked as written, with no `migratedFrom` and no stderr note. A template migrated as the editor loads it opens with no unsaved changes (`isDirty()` is `false`), so it stays stored at its old version until the next save, unless collaboration sends the migration itself (see [Upgrade order](#upgrade-order)). See [Template versions](/api/template-versions).
 
 ### Rich table cells
 
@@ -19036,7 +19050,7 @@ A minor release deprecates an item with a `@deprecated` tag that names its repla
 
 ## Stored data
 
-A release that changes what a stored field means ships a migration step, and `CURRENT_SCHEMA_VERSION` goes up by one. Every entry point that loads stored content (the editor, the renderer, the operations engine) migrates older content when it loads it, so templates saved by an earlier release keep loading. Structural validation (`validateTemplate`, `templatical validate`) checks the stored document as written. Once a file passes structural validation, `templatical validate` notes that it's stored at an older `schemaVersion`, and `templatical migrate <file> --write` writes it at the current version. A new optional field doesn't change the version.
+A release that changes what a stored field means ships a migration step, and `CURRENT_SCHEMA_VERSION` goes up by one. Every entry point that loads stored content (the editor, the renderer, the operations engine) migrates older content when it loads it, so templates saved by an earlier release keep loading. `validateTemplate` checks the stored document as written. `templatical validate` migrates an older file in memory first and notes that it's stored at an older `schemaVersion`, and `templatical migrate <file> --write` writes it at the current version. A new optional field doesn't change the version.
 
 Content from a newer SDK, whose `schemaVersion` is above this SDK's `CURRENT_SCHEMA_VERSION`, is refused with `schema_version_unsupported`, never guessed at. A release whose `CURRENT_SCHEMA_VERSION` is lower can't read templates saved after that step, so when an upgrade raises the version, upgrade every place that reads stored templates (your backend, the CLI, server-side rendering) together with the editor. See [Template versions](/api/template-versions).
 
