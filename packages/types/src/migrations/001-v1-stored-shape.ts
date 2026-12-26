@@ -219,6 +219,10 @@ function layerSets(block: Record<string, unknown>): Record<string, unknown>[] {
 /**
  * Rename `from` to `to` in place, keeping the key's position. A value already
  * stored under `to` wins, and `from` is dropped.
+ *
+ * Keys go back with `defineProperty`, never assignment: stored JSON can carry
+ * an own `"__proto__"` key, and assigning it would replace the object's
+ * prototype instead of restoring the key.
  */
 function renameKey(
   target: Record<string, unknown>,
@@ -230,11 +234,13 @@ function renameKey(
   const keepTo = Object.hasOwn(target, to);
   for (const [name] of entries) delete target[name];
   for (const [name, value] of entries) {
-    if (name === from) {
-      if (!keepTo) target[to] = value;
-    } else {
-      target[name] = value;
-    }
+    if (name === from && keepTo) continue;
+    Object.defineProperty(target, name === from ? to : name, {
+      value,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
   }
 }
 
