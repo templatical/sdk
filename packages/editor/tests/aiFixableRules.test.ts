@@ -1,10 +1,11 @@
+import { resolve } from "node:path";
+import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_A11Y_THRESHOLDS, type LintIssue } from "@templatical/quality";
 import {
   ACCESSIBILITY_RULES,
-  DEFAULT_A11Y_THRESHOLDS,
   DELIVERABILITY_RULES,
-  type LintIssue,
-} from "@templatical/quality";
+} from "@templatical/quality/internal";
 import {
   AI_ALT_TEXT_RULES,
   DEFAULT_ALT_MAX_LENGTH,
@@ -12,6 +13,26 @@ import {
   AI_FIXABLE_RULES,
   toAiFixFinding,
 } from "../src/utils/aiFixableRules";
+
+it("types the rule lists as readonly string arrays", () => {
+  const program = ts.createProgram(
+    [resolve(import.meta.dirname, "ai-rule-lists.fixture.ts")],
+    {
+      noEmit: true,
+      strict: true,
+      skipLibCheck: true,
+      types: [],
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      module: ts.ModuleKind.Preserve,
+      target: ts.ScriptTarget.ES2022,
+    },
+  );
+  expect(
+    ts.getPreEmitDiagnostics(program).map((diagnostic) =>
+      ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
+    ),
+  ).toEqual([]);
+});
 
 describe("AI lint rule projection", () => {
   it("offers only rule ids that quality actually emits", () => {
@@ -57,10 +78,23 @@ describe("effectiveAltMaxLength", () => {
     expect(DEFAULT_ALT_MAX_LENGTH).toBe(DEFAULT_A11Y_THRESHOLDS.altMaxLength);
     expect(DEFAULT_ALT_MAX_LENGTH).toBe(125);
   });
-  it.each([1, 60, 1000])("takes the configured integer %s", value => {
-    expect(effectiveAltMaxLength({ accessibility: { thresholds: { altMaxLength: value } } })).toBe(value);
+  it.each([1, 60, 1000])("takes the configured integer %s", (value) => {
+    expect(
+      effectiveAltMaxLength({ a11y: { thresholds: { altMaxLength: value } } }),
+    ).toBe(value);
   });
-  it.each([undefined, {}, { accessibility: null }, { disabled: true, accessibility: { thresholds: { altMaxLength: 60 } } }, { accessibility: false }, { accessibility: true }, { accessibility: {} }, ...[0, 1001, 2.5, NaN, Infinity, "60"].map(altMaxLength => ({ accessibility: { thresholds: { altMaxLength } } }))])("falls back for %j", lint => {
+  it.each([
+    undefined,
+    {},
+    { a11y: null },
+    { disabled: true, a11y: { thresholds: { altMaxLength: 60 } } },
+    { a11y: false },
+    { a11y: true },
+    { a11y: {} },
+    ...[0, 1001, 2.5, NaN, Infinity, "60"].map((altMaxLength) => ({
+      a11y: { thresholds: { altMaxLength } },
+    })),
+  ])("falls back for %j", (lint) => {
     expect(effectiveAltMaxLength(lint as never)).toBe(125);
   });
 });

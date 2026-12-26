@@ -103,12 +103,18 @@ export function templateInputError(body: unknown, partial: boolean): string | nu
 /** A message to send back as 400, or null when the body is acceptable. */
 export function savedBlockInputError(body: unknown, partial: boolean): string | null {
   if (typeof body !== "object" || body === null) return "Expected a JSON object.";
-  const { name, content, category } = body as Record<string, unknown>;
+  const { name, content, schemaVersion, category } = body as Record<string, unknown>;
   if (name === undefined ? !partial : typeof name !== "string" || name.trim() === "") {
     return "`name` must be a non-empty string.";
   }
   if (content === undefined ? !partial : !Array.isArray(content)) {
     return "`content` must be an array of blocks.";
+  }
+  if (
+    schemaVersion !== undefined &&
+    !(Number.isInteger(schemaVersion) && (schemaVersion as number) >= 0)
+  ) {
+    return "`schemaVersion` must be a non-negative integer.";
   }
   if (category !== undefined && typeof category !== "string") return "`category` must be a string.";
   return null;
@@ -167,6 +173,7 @@ export async function createSavedBlock(input: SavedBlockInput): Promise<SavedBlo
     id: randomUUID(),
     name: input.name.trim(),
     content: input.content,
+    schemaVersion: input.schemaVersion,
     ...(input.category && { category: input.category }),
     createdAt: now,
     updatedAt: now,
@@ -183,6 +190,9 @@ export function updateSavedBlock(id: string, patch: SavedBlockPatch): Promise<Sa
       ...current,
       ...(patch.name !== undefined && { name: patch.name.trim() }),
       ...(patch.content !== undefined && { content: patch.content }),
+      ...(patch.schemaVersion !== undefined && {
+        schemaVersion: patch.schemaVersion,
+      }),
       ...(patch.category !== undefined && { category: patch.category }),
       updatedAt: new Date().toISOString(),
     };

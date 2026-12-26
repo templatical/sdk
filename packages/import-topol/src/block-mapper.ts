@@ -9,10 +9,9 @@ import {
   createParagraphBlock,
   createSpacerBlock,
   createTitleBlock,
-  findOpenTagEnd,
-  getTagAttrValue,
   roundHundredths,
 } from "@templatical/types";
+import { findOpenTagEnd, getTagAttrValue } from "@templatical/types/internal";
 import type { Block, BlockStyles } from "@templatical/types";
 import {
   attr,
@@ -380,8 +379,8 @@ function convertText(node: TopolNode, ctx: MapContext): Converted {
         ...baseStyles(node, ctx),
       }),
       entry: {
-        sourceTag: "mj-text",
-        templaticalBlockType: "paragraph",
+        sourceType: "mj-text",
+        blockType: "paragraph",
         status: notes.length ? "approximated" : "converted",
         ...(notes.length ? { note: notes.join(" ") } : {}),
       },
@@ -420,8 +419,8 @@ function convertText(node: TopolNode, ctx: MapContext): Converted {
   return {
     block,
     entry: {
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: notes.length ? "approximated" : "converted",
       ...(notes.length ? { note: notes.join(" ") } : {}),
     },
@@ -523,8 +522,8 @@ function convertButton(node: TopolNode, ctx: MapContext): Converted | null {
       ...baseStyles(node, ctx),
     }),
     entry: {
-      sourceTag: node.tagName,
-      templaticalBlockType: "button",
+      sourceType: node.tagName,
+      blockType: "button",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
@@ -534,7 +533,7 @@ function convertButton(node: TopolNode, ctx: MapContext): Converted | null {
 function convertImage(
   node: TopolNode,
   ctx: MapContext,
-  sourceTag: string,
+  sourceType: string,
 ): Converted | null {
   const src = attr(node, "src");
   if (!src) return null;
@@ -553,7 +552,7 @@ function convertImage(
       ? ("full" as const)
       : Math.round(pxWidth);
 
-  const isGif = sourceTag === "mj-gif";
+  const isGif = sourceType === "mj-gif";
 
   return {
     block: createImageBlock({
@@ -565,8 +564,8 @@ function convertImage(
       ...base,
     }),
     entry: {
-      sourceTag,
-      templaticalBlockType: "image",
+      sourceType,
+      blockType: "image",
       status: isGif ? "approximated" : "converted",
       ...(isGif
         ? {
@@ -585,16 +584,57 @@ function convertSpacer(node: TopolNode, ctx: MapContext): Converted {
       ...baseStyles(node, ctx),
     }),
     entry: {
-      sourceTag: "mj-spacer",
-      templaticalBlockType: "spacer",
+      sourceType: "mj-spacer",
+      blockType: "spacer",
       status: "converted",
     },
   };
 }
 
 function convertDivider(node: TopolNode, ctx: MapContext): Converted {
-  const color = parseColor(attr(node, "border-color"));
+  const rawColor = attr(node, "border-color");
+  const transparent =
+    rawColor?.trim().toLowerCase() === "transparent" ||
+    isZeroAlphaRgba(rawColor);
+  const color = parseColor(rawColor);
   const thickness = attr(node, "border-width");
+  const borderStyle = attr(node, "border-style")?.trim().toLowerCase();
+  const thicknessPx = thickness === undefined ? 1 : parsePxValue(thickness);
+  const styles = baseStyles(node, ctx);
+  if (
+    transparent ||
+    (thickness !== undefined && thicknessPx === 0) ||
+    borderStyle === "none" ||
+    borderStyle === "hidden"
+  ) {
+    const { top, bottom } = styles.styles.padding;
+    const height =
+      Math.max(0, top) +
+      Math.max(0, bottom) +
+      (transparent && borderStyle !== "none" && borderStyle !== "hidden"
+        ? Math.max(0, thicknessPx)
+        : 0);
+    return {
+      block:
+        height > 0
+          ? createSpacerBlock({
+              height,
+              styles: {
+                ...styles.styles,
+                padding: { top: 0, right: 0, bottom: 0, left: 0 },
+              },
+            })
+          : null,
+      entry: {
+        sourceType: "mj-divider",
+        blockType: height > 0 ? "spacer" : null,
+        status: height > 0 ? "converted" : "skipped",
+        ...(height > 0
+          ? { note: `Undrawn divider imported as a ${height}px spacer.` }
+          : {}),
+      },
+    };
+  }
   return {
     block: createDividerBlock({
       lineStyle: parseBorderStyle(attr(node, "border-style")),
@@ -602,11 +642,11 @@ function convertDivider(node: TopolNode, ctx: MapContext): Converted {
       ...(thickness === undefined
         ? {}
         : { thickness: parsePxValue(thickness) }),
-      ...baseStyles(node, ctx),
+      ...styles,
     }),
     entry: {
-      sourceTag: "mj-divider",
-      templaticalBlockType: "divider",
+      sourceType: "mj-divider",
+      blockType: "divider",
       status: "converted",
     },
   };
@@ -643,8 +683,8 @@ export function convertLeaf(
           ...baseStyles(node, ctx),
         }),
         entry: {
-          sourceTag: node.tagName,
-          templaticalBlockType: "html",
+          sourceType: node.tagName,
+          blockType: "html",
           status: "html-fallback",
           note: `<${node.tagName}> has no Templatical block equivalent; the original node is preserved as JSON.`,
         },

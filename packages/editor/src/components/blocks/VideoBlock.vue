@@ -156,12 +156,12 @@ const mergeTagValue = computed(() =>
     <!-- Empty state -->
     <div
       v-else
-      class="tpl:flex tpl:box-border tpl:min-h-[150px] tpl:flex-col tpl:items-center tpl:justify-center tpl:gap-2 tpl:rounded tpl:border-2 tpl:border-dashed tpl:text-sm tpl:border-[var(--tpl-border-light)] tpl:bg-[var(--tpl-bg-hover)] tpl:text-[var(--tpl-text-dim)]"
+      class="tpl:flex tpl:box-border tpl:min-h-[150px] tpl:flex-col tpl:items-center tpl:justify-center tpl:gap-2 tpl:rounded tpl:border-2 tpl:border-dashed tpl:text-sm tpl:border-[var(--tpl-border-subtle)] tpl:bg-[var(--tpl-bg-hover)] tpl:text-[var(--tpl-text-dim)]"
     >
       <Video
         :size="40"
         :stroke-width="1.5"
-        class="tpl:text-[var(--tpl-border-light)]"
+        class="tpl:text-[var(--tpl-border-subtle)]"
       />
       <span>{{ t.video.addVideo }}</span>
     </div>

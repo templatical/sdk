@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import mjml2html from "mjml";
 import { createButtonBlock } from "@templatical/types";
-import { renderBlock, RenderContext } from "../src";
+import { renderBlock } from "../src";
+import { RenderContext } from "../src/render-context";
 
 /**
  * `align` on `mj-button` lands on the table cell that wraps the button, which

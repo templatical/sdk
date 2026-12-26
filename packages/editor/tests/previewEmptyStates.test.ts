@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
 import "./dom-stubs";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { computed, h, ref } from "vue";
 import { VueDraggable } from "vue-draggable-plus";
-import { RenderContext, renderBlock } from "@templatical/renderer";
+import { renderBlock } from "@templatical/renderer";
+import { RenderContext } from "../../renderer/src/render-context";
 import {
   createDefaultTemplateContent,
   createHtmlBlock,
@@ -14,7 +13,7 @@ import {
   createMenuBlock,
   createParagraphBlock,
   createSectionBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   createTableBlock,
   createVideoBlock,
@@ -29,7 +28,7 @@ import VideoBlock from "../src/components/blocks/VideoBlock.vue";
 import HtmlBlock from "../src/components/blocks/HtmlBlock.vue";
 import MenuBlock from "../src/components/blocks/MenuBlock.vue";
 import TableBlock from "../src/components/blocks/TableBlock.vue";
-import SocialIconsBlock from "../src/components/blocks/SocialIconsBlock.vue";
+import SocialBlock from "../src/components/blocks/SocialBlock.vue";
 import SpacerBlock from "../src/components/blocks/SpacerBlock.vue";
 import BlockWrapper from "../src/components/blocks/BlockWrapper.vue";
 import BlockPreviewCanvas from "../src/components/BlockPreviewCanvas.vue";
@@ -99,14 +98,14 @@ describe("isEmptyInEmail matches the renderer", () => {
     ],
     ["table with no rows", createTableBlock({ rows: [] })],
     ["table with rows", createTableBlock()],
-    ["social with no icons", createSocialIconsBlock({ icons: [] })],
+    ["social with no icons", createSocialBlock({ icons: [] })],
     [
       "social with only a blank custom icon",
-      createSocialIconsBlock({ icons: [blankCustom] }),
+      createSocialBlock({ icons: [blankCustom] }),
     ],
     [
       "social with a platform icon",
-      createSocialIconsBlock({ icons: [facebook, blankCustom] }),
+      createSocialBlock({ icons: [facebook, blankCustom] }),
     ],
     ["spacer", createSpacerBlock()],
   ];
@@ -150,7 +149,7 @@ describe("block empty states are edit-only", () => {
     ["html", HtmlBlock, () => createHtmlBlock({ content: "" }), "Add HTML content in the panel"],
     ["menu", MenuBlock, () => createMenuBlock({ items: [] }), "Add menu links"],
     ["table", TableBlock, () => createTableBlock({ rows: [] }), "Add a table"],
-    ["social", SocialIconsBlock, () => createSocialIconsBlock({ icons: [] }), "Add social icons"],
+    ["social", SocialBlock, () => createSocialBlock({ icons: [] }), "Add social icons"],
   ] as const)("%s renders nothing on a preview surface", (_name, component, make, prompt) => {
     const preview = mountBlock(component, make(), surface(true));
     expect(preview.element.nodeType).toBe(Node.COMMENT_NODE);
@@ -194,33 +193,19 @@ describe("block empty states are edit-only", () => {
   });
 
   it("social: a preview drops a custom icon with no image, editing keeps its box", () => {
-    const block = createSocialIconsBlock({ icons: [facebook, blankCustom] });
-    const preview = mountBlock(SocialIconsBlock, block, surface(true));
+    const block = createSocialBlock({ icons: [facebook, blankCustom] });
+    const preview = mountBlock(SocialBlock, block, surface(true));
     expect(preview.findAll("a")).toHaveLength(1);
     expect(preview.find('[role="img"]').exists()).toBe(false);
 
-    const editing = mountBlock(SocialIconsBlock, block, surface(false));
+    const editing = mountBlock(SocialBlock, block, surface(false));
     expect(editing.findAll("a")).toHaveLength(2);
     expect(editing.find('[role="img"]').attributes("aria-label")).toBe(
       enTranslations.social.customIconMissing,
     );
 
-    const onlyBlank = createSocialIconsBlock({ icons: [blankCustom] });
-    expect(mountBlock(SocialIconsBlock, onlyBlank, surface(true)).element.nodeType).toBe(Node.COMMENT_NODE);
-  });
-
-  it("table: the empty-cell placeholder only matches editable cells", () => {
-    const source = readFileSync(
-      resolve(__dirname, "../src/components/blocks/TableBlock.vue"),
-      "utf8",
-    );
-    const rules = source.match(/[^{}]*:empty::before[^{]*(?=\{)/g) ?? [];
-    expect(rules).toHaveLength(1);
-    const selectors = rules[0]!.replace(/\/\*[\s\S]*?\*\//g, "").split(",");
-    expect(selectors.map((s) => s.trim())).toEqual([
-      '.tpl-table-editable :deep(th[contenteditable="true"]:empty::before)',
-      '.tpl-table-editable :deep(td[contenteditable="true"]:empty::before)',
-    ]);
+    const onlyBlank = createSocialBlock({ icons: [blankCustom] });
+    expect(mountBlock(SocialBlock, onlyBlank, surface(true)).element.nodeType).toBe(Node.COMMENT_NODE);
   });
 });
 

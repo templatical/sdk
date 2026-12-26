@@ -70,7 +70,7 @@ describe("buildTopLevel", () => {
     expect(s.styles.backgroundColor).toBe("#ffffff");
     expect(
       entries.some(
-        (e) => e.sourceTag === "standard-section" && e.status === "converted",
+        (e) => e.sourceType === "standard-section" && e.status === "converted",
       ),
     ).toBe(true);
   });
@@ -106,10 +106,10 @@ describe("buildTopLevel", () => {
     const s = blocks[0] as SectionBlock;
     expect(s.columns).toBe("3");
     expect(s.stackOnMobile).toBe(false);
-    expect(entries.some((e) => e.sourceTag === "standard-group")).toBe(false);
+    expect(entries.some((e) => e.sourceType === "standard-group")).toBe(false);
     expect(entries[0]).toEqual({
-      sourceTag: "standard-section",
-      templaticalBlockType: "section",
+      sourceType: "standard-section",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -302,7 +302,7 @@ describe("buildTopLevel", () => {
       },
       p,
     );
-    expect((blocks[0] as SectionBlock).styles.backgroundColor).toBe("#263D29");
+    expect((blocks[0] as SectionBlock).styles.backgroundColor).toBe("#263d29");
   });
 
   it("folds wrapper paint onto the inner section", () => {
@@ -363,7 +363,7 @@ describe("buildTopLevel", () => {
       p,
     );
     const section = blocks[0] as SectionBlock;
-    expect(section.styles.backgroundColor).toBe("#263D29");
+    expect(section.styles.backgroundColor).toBe("#263d29");
     expect(section.backgroundImage).toBeUndefined();
     expect(section.wrapper?.fullWidth).toBe(true);
     expect(section.wrapper?.backgroundImage?.url).toBe(
@@ -538,7 +538,7 @@ describe("buildTopLevel", () => {
       painted,
     );
     const section = blocks[0] as SectionBlock;
-    expect(section.styles.backgroundColor).toBe("#263D29");
+    expect(section.styles.backgroundColor).toBe("#263d29");
     expect(section.backgroundImage).toBeUndefined();
     expect(section.wrapper).toBeUndefined();
   });
@@ -569,7 +569,7 @@ describe("buildTopLevel", () => {
     expect(s.children[0][0].type).toBe("title");
     expect(s.children[0].some((b) => b.type === "image")).toBe(false);
     expect(s.styles.backgroundColor).toBe("#000000");
-    expect(s.hero).toEqual({ height: "image", verticalAlign: "middle" });
+    expect(s.hero).toEqual({ height: "image", verticalAlign: "center" });
     expect(s.backgroundImage).toMatchObject({
       url: "https://cdn.test/hero.png",
       size: "cover",
@@ -579,8 +579,8 @@ describe("buildTopLevel", () => {
       naturalHeight: 800,
     });
     expect(entries[0]).toEqual({
-      sourceTag: "standard-hero",
-      templaticalBlockType: "section",
+      sourceType: "standard-hero",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -638,7 +638,7 @@ describe("buildTopLevel", () => {
       },
       p,
     );
-    expect((blocks[0] as SectionBlock).styles.backgroundColor).toBe("#263D29");
+    expect((blocks[0] as SectionBlock).styles.backgroundColor).toBe("#263d29");
   });
 
   it("flattens a nested group inside a column", () => {
@@ -692,7 +692,7 @@ describe("buildTopLevel", () => {
     });
     expect(empty.blocks).toEqual([]);
     expect(empty.entries[0]).toMatchObject({
-      sourceTag: "standard-wrapper",
+      sourceType: "standard-wrapper",
       status: "skipped",
     });
 
@@ -716,9 +716,7 @@ describe("buildTopLevel", () => {
       ],
     });
     expect(two.blocks).toHaveLength(2);
-    expect(
-      two.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual(
+    expect(two.entries.filter((e) => e.blockType === "section")).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ status: "approximated" }),
       ]),
@@ -757,9 +755,7 @@ describe("buildTopLevel", () => {
     });
     const section = blocks[0] as SectionBlock;
     expect(section.styles.backgroundColor).toBe("#111111");
-    expect(
-      entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toContainEqual(
+    expect(entries.filter((e) => e.blockType === "section")).toContainEqual(
       expect.objectContaining({
         status: "approximated",
         note: "Dropped the inner wrapper's border radius 8px, padding; the outer band's styling is kept.",
@@ -798,9 +794,7 @@ describe("buildTopLevel", () => {
     });
     const section = blocks[0] as SectionBlock;
     expect(section.wrapper?.backgroundColor).toBe("#111111");
-    expect(
-      entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toContainEqual(
+    expect(entries.filter((e) => e.blockType === "section")).toContainEqual(
       expect.objectContaining({
         status: "approximated",
         note: "Dropped the inner wrapper's border radius 8px, padding; the outer band's styling is kept.",
@@ -843,7 +837,7 @@ describe("buildTopLevel", () => {
       ],
     });
     const notes = entries
-      .filter((e) => e.templaticalBlockType === "section")
+      .filter((e) => e.blockType === "section")
       .map((e) => [e.status, e.note]);
     expect(notes).toEqual([
       [
@@ -874,7 +868,7 @@ describe("buildTopLevel", () => {
     const s = blocks[0] as SectionBlock;
     expect(s.children[0][0].type).toBe("title");
     expect(s.children[0].some((b) => b.type === "image")).toBe(false);
-    expect(entries.some((e) => e.sourceTag === "standard-hero")).toBe(true);
+    expect(entries.some((e) => e.sourceType === "standard-hero")).toBe(true);
   });
 
   it("flattens mixed columns and groups, and copies desktop-only visibility", () => {
@@ -1123,8 +1117,8 @@ describe("buildTopLevel", () => {
       padding: { top: 0, right: 0, bottom: 0, left: 0 },
     });
     expect(entries[0]).toEqual({
-      sourceTag: "standard-section",
-      templaticalBlockType: "section",
+      sourceType: "standard-section",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -1150,8 +1144,8 @@ describe("buildTopLevel", () => {
       "#111111",
     );
     expect(color.entries[0]).toEqual({
-      sourceTag: "standard-section",
-      templaticalBlockType: "section",
+      sourceType: "standard-section",
+      blockType: "section",
       status: "approximated",
       note: "Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
     });
@@ -1226,8 +1220,8 @@ describe("buildTopLevel", () => {
       [col([para("A")], "30%"), col([para("B")], "40%")],
     );
     expect(entries[0]).toEqual({
-      sourceTag: "standard-section",
-      templaticalBlockType: "section",
+      sourceType: "standard-section",
+      blockType: "section",
       status: "approximated",
       note: "Column widths 30%, 40% have no exact Templatical layout; resolved to \"2\". Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
     });
@@ -1251,8 +1245,8 @@ describe("buildTopLevel", () => {
     expect(section.wrapper?.backgroundColor).toBe("#111111");
     expect(entries).toEqual([
       {
-        sourceTag: "page-header",
-        templaticalBlockType: "section",
+        sourceType: "page-header",
+        blockType: "section",
         status: "approximated",
         note: "Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
       },
@@ -1266,8 +1260,8 @@ describe("buildTopLevel", () => {
     const red = createSectionBlock();
     red.wrapper = { backgroundColor: "#ee0000" };
     const blueEntry = {
-      sourceTag: "standard-section",
-      templaticalBlockType: "section" as const,
+      sourceType: "standard-section",
+      blockType: "section" as const,
       status: "converted" as const,
     };
     const redEntry = { ...blueEntry };
@@ -1286,24 +1280,54 @@ describe("buildTopLevel", () => {
     // These hand-built entries have no section identity, so each dropped
     // wrapper gets a band entry of its own.
     expect(blueEntry).toEqual({
-      sourceTag: "standard-section",
-      templaticalBlockType: "section",
+      sourceType: "standard-section",
+      blockType: "section",
       status: "approximated",
       note: "page-header holding 3 sections was applied to each of them — Templatical has no multi-section band.",
     });
     expect(redEntry).toEqual(blueEntry);
     expect(entries.slice(2)).toEqual([
       {
-        sourceTag: "page-header",
-        templaticalBlockType: "section",
+        sourceType: "page-header",
+        blockType: "section",
         status: "approximated",
         note: "Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
       },
       {
-        sourceTag: "page-header",
-        templaticalBlockType: "section",
+        sourceType: "page-header",
+        blockType: "section",
         status: "approximated",
         note: "Dropped the inner wrapper's background #ee0000; the outer band's styling is kept.",
+      },
+    ]);
+  });
+
+  it("returns nothing for a node with no type", () => {
+    expect(build({ data: {}, attributes: {}, children: [] })).toEqual({
+      blocks: [],
+      entries: [],
+    });
+  });
+
+  it("names a typeless band standard-wrapper when a lossy background has no section entry", () => {
+    const section = createSectionBlock();
+    const entries: ReturnType<typeof build>["entries"] = [];
+    applyWrapper(
+      {
+        data: {},
+        attributes: { "background-url": "u", "background-repeat": "repeat-x" },
+        children: [],
+      },
+      [section],
+      entries,
+      { resolve: contextFromPage(page), warnings: [] },
+    );
+    expect(entries).toEqual([
+      {
+        sourceType: "standard-wrapper",
+        blockType: "section",
+        status: "approximated",
+        note: 'Wrapper background-repeat "repeat-x" has no exact Templatical equivalent; imported as "repeat".',
       },
     ]);
   });
@@ -1325,8 +1349,8 @@ describe("buildTopLevel", () => {
     expect(section.wrapper?.backgroundColor).toBe("#111111");
     expect(entries).toEqual([
       {
-        sourceTag: "standard-wrapper",
-        templaticalBlockType: "section",
+        sourceType: "standard-wrapper",
+        blockType: "section",
         status: "approximated",
         note: "Dropped the inner wrapper's background #0000ee; the outer band's styling is kept.",
       },
@@ -1339,8 +1363,8 @@ describe("buildTopLevel", () => {
       "#111111",
     );
     expect(entries[0]).toEqual({
-      sourceTag: "standard-section",
-      templaticalBlockType: "section",
+      sourceType: "standard-section",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -1387,8 +1411,8 @@ describe("background images", () => {
       repeat: false,
     });
     expect(entries[0]).toEqual({
-      sourceTag: "standard-section",
-      templaticalBlockType: "section",
+      sourceType: "standard-section",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -1398,8 +1422,8 @@ describe("background images", () => {
       section("Hi", { "background-url": "u", "background-size": "100%" }),
     );
     expect(entries[0]).toEqual({
-      sourceTag: "standard-section",
-      templaticalBlockType: "section",
+      sourceType: "standard-section",
+      blockType: "section",
       status: "approximated",
       note: 'Section background-size "100%" has no exact Templatical equivalent; imported as "cover".',
     });
@@ -1433,12 +1457,10 @@ describe("background images", () => {
       attributes: { "background-url": "u", "background-repeat": "repeat-x" },
       children: [section("A")],
     });
-    expect(
-      entries.filter((entry) => entry.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(entries.filter((entry) => entry.blockType === "section")).toEqual([
       {
-        sourceTag: "standard-section",
-        templaticalBlockType: "section",
+        sourceType: "standard-section",
+        blockType: "section",
         status: "approximated",
         note: 'Wrapper background-repeat "repeat-x" has no exact Templatical equivalent; imported as "repeat".',
       },
@@ -1454,7 +1476,7 @@ describe("background images", () => {
       children: [section("A"), section("B"), section("C")],
     });
     const sectionEntries = entries.filter(
-      (entry) => entry.templaticalBlockType === "section",
+      (entry) => entry.blockType === "section",
     );
     expect(sectionEntries).toHaveLength(3);
     for (const entry of sectionEntries) {

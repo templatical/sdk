@@ -1,4 +1,4 @@
-import { createSocialIconsBlock, generateId } from "@templatical/types";
+import { createSocialBlock, generateId } from "@templatical/types";
 import type {
   SocialIcon,
   SocialIconTone,
@@ -167,7 +167,7 @@ export function convertSocial(
   }
 
   return {
-    block: createSocialIconsBlock({
+    block: createSocialBlock({
       icons,
       align: parseAlignment(attr(node, "align"), "center"),
       ...(iconSize ? { iconSize } : {}),
@@ -176,8 +176,8 @@ export function convertSocial(
       ...baseStyles(node, _ctx),
     }),
     entry: {
-      sourceTag: "mj-social",
-      templaticalBlockType: "social",
+      sourceType: "mj-social",
+      blockType: "social",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },

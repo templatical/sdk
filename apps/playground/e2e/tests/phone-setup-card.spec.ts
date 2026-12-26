@@ -118,9 +118,9 @@ test.describe("Phone setup card", () => {
     const picker = page.getByTestId("scene-value-picker");
     await expect(picker).toHaveValue("de");
     await picker.selectOption("fr");
-    await expect(page).toHaveURL(/[?&]locale=fr\b/);
+    await expect(page).toHaveURL(/[?&]uiLocale=fr\b/);
     await expect(page.locator(SELECTORS.setupCardSnippet)).toContainText(
-      'locale: "fr"',
+      'uiLocale: "fr"',
     );
   });
 

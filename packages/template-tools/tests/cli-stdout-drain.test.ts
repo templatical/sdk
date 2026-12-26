@@ -116,12 +116,20 @@ describe.skipIf(!existsSync(BIN))("stdout drain before exit", () => {
       "--json",
     ]);
     expect(format.status).toBe(2);
-    expect(format.stderr).toContain("--format needs a value.");
-    expect(format.stdout).toBe("");
+    expect(format.stderr).toBe("");
+    expect(JSON.parse(format.stdout)).toEqual({
+      ok: false,
+      version: 1,
+      error: { code: "usage", message: "--format needs a value." },
+    });
 
     const cwd = await runCli(["list", "--cwd", "--json"]);
     expect(cwd.status).toBe(2);
-    expect(cwd.stderr).toContain("--cwd needs a value.");
-    expect(cwd.stdout).toBe("");
+    expect(cwd.stderr).toBe("");
+    expect(JSON.parse(cwd.stdout)).toEqual({
+      ok: false,
+      version: 1,
+      error: { code: "usage", message: "--cwd needs a value." },
+    });
   });
 });

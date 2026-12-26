@@ -1,4 +1,5 @@
-import { isPluralString, type PluralString } from "@templatical/types";
+import type { PluralString } from "@templatical/types";
+import { isPluralString } from "@templatical/types/internal";
 
 type MessageValue = string | PluralString;
 type MessagePair = { message: MessageValue; suggestion: MessageValue };

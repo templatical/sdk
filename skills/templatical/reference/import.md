@@ -34,9 +34,15 @@ npx -y @templatical/template-tools@0.67.8 import <source-file> [--format <fmt>] 
 
 It auto-detects the format from the file's name and content when `--format` is
 omitted, writes the result to a working file `.templatical/<name>.json` (same
-as a generated template — `--out <name>` overrides the default, which is the
-source file's own name), and reports how many blocks converted cleanly vs.
+as a generated template — `--out <path>` overrides the default, which is
+`.templatical/<source basename>.json`; the path is relative to the working
+directory or absolute), and reports how many blocks converted cleanly vs.
 were approximated vs. fell back to `html` vs. were skipped, plus warnings.
+Read `ok` and `data`. `data.report` is the full `ImportReport` (`entries`,
+`warnings`, `summary`), and `data.format`, `data.file` and `data.customFonts`
+sit beside it. Human output still prints the counts.
+
+The library converters return `ImportResult` from `@templatical/types`: `content`, `report` and `customFonts`. Each `report.entries` item is `{ sourceType, blockType, status, note? }`. `customFonts` is `[]` unless the source names web fonts, which the Beefree converter does. `convertBeeFreeTemplate` and `convertUnlayerTemplate` accept a JSON object or JSON text.
 
 One detail worth knowing, because it changes which file you point at: some
 builders export a stylesheet beside the HTML rather than inlining it. If a

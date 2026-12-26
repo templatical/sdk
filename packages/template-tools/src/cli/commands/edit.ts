@@ -6,8 +6,9 @@ import {
   safeClone,
 } from "@templatical/types";
 import { flagValue, type ParsedArgs } from "../args";
-import { emit } from "../output";
+import { emitResult } from "../output";
 import {
+  currentTemplate,
   EXIT,
   InvalidTemplateError,
   readTemplateFile,
@@ -20,9 +21,9 @@ import { readDefinitions } from "../definitions";
 function parseOperations(args: ParsedArgs, cwd: string): unknown[] {
   const inline = flagValue(args, "op");
   const batchFile = flagValue(args, "ops");
-  // !== undefined, not truthy: flagValue returns "" for an explicitly-empty
-  // flag, and a truthy check would let --op "" --ops <file> silently run the
-  // batch instead of reporting that both were passed.
+  // !== undefined, not truthy. The parser rejects an empty operand, and a
+  // truthy check would still hide a present flag whose value is empty if one
+  // ever arrived, then silently run the other batch.
   if (inline !== undefined && batchFile !== undefined) {
     throw new UsageError("Pass either --op or --ops, not both.");
   }
@@ -77,7 +78,10 @@ export function runEdit(args: ParsedArgs): number {
         "see the operations reference.",
     );
   }
-  const before = readTemplateFile(file, cwd) as TemplateContent;
+  const before = currentTemplate(
+    readTemplateFile(file, cwd),
+    file,
+  ) as TemplateContent;
   const definitions = readDefinitions(args, cwd);
 
   // All or nothing: the engine throws at the first refused operation and
@@ -108,16 +112,17 @@ export function runEdit(args: ParsedArgs): number {
 
   // An operation can produce a structurally invalid document, so validate
   // before writing: the working file must always be valid.
-  const { valid, errors } = validateTemplate(content, definitions);
-  if (!valid) {
+  const structural = validateTemplate(content, { definitions });
+  if (!structural.valid) {
+    const messages = structural.issues.map((item) => item.message);
     throw new InvalidTemplateError(
-      `The edited template is not structurally valid (${errors.length} error(s)); ${file} was not written.`,
-      errors,
+      `The edited template is not structurally valid (${messages.length} error(s)); ${file} was not written.`,
+      messages,
     );
   }
 
   const path = writeTemplateFile(file, content, cwd);
-  emit(
+  emitResult(
     { applied: operations.length, file: path },
     () => `Applied ${operations.length} operation(s) to ${path}`,
   );

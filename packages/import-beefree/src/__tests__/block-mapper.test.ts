@@ -1,20 +1,40 @@
 import { describe, it, expect } from "vitest";
-import { HEADING_LEVEL_FONT_SIZE } from "@templatical/types";
+import { HEADING_LEVEL_FONT_SIZE } from "@templatical/types/internal";
 import {
   convertModule,
   findStyleAttr,
   skippedModuleEntry,
 } from "../block-mapper";
-import type { BeeFreeeImageContent, BeeFreeeModule } from "../types";
+import type { BeeFreeImageContent, BeeFreeModule } from "../types";
 import { realMenu, realTable, realVideo } from "./fixtures/real-modules";
 import { expectLinear } from "./expectLinear";
 
 function makeModule(
   type: string,
-  descriptor: BeeFreeeModule["descriptor"],
-): BeeFreeeModule {
+  descriptor: BeeFreeModule["descriptor"],
+): BeeFreeModule {
   return { type, descriptor };
 }
+
+it("keeps alpha rounded to zero transparent on a button and divider", () => {
+  const fill = "rgba(255,0,0,0.0004)";
+  const button = convertModule(
+    makeModule("mailup-bee-newsletter-modules-button", {
+      button: { label: "Go", style: { "background-color": fill } },
+    }),
+    [],
+  );
+  const divider = convertModule(
+    makeModule("mailup-bee-newsletter-modules-divider", {
+      divider: { style: { "border-top": `1px solid ${fill}` } },
+    }),
+    [],
+  );
+  expect(button.block.type).toBe("button");
+  if (button.block.type === "button")
+    expect(button.block.backgroundColor).toBe("transparent");
+  expect(divider.block.type).toBe("spacer");
+});
 
 /** The first `<tag …>` in `html`. A quoted value is not split on `>`. */
 function firstOpenTag(html: string, tag: string): string {
@@ -130,7 +150,7 @@ describe("convertModule", () => {
         expect(block.content).not.toContain("<div");
       }
       expect(entry.status).toBe("converted");
-      expect(entry.templaticalBlockType).toBe("paragraph");
+      expect(entry.blockType).toBe("paragraph");
       expect(warnings).toHaveLength(0);
     });
 
@@ -746,7 +766,7 @@ describe("convertModule", () => {
 
     describe("shown width", () => {
       function shown(
-        descriptor: BeeFreeeModule["descriptor"],
+        descriptor: BeeFreeModule["descriptor"],
         columnWidth?: number,
       ) {
         const block = convertModule(
@@ -1006,7 +1026,7 @@ describe("convertModule", () => {
       expect(square.borderRadius).toBeUndefined();
     });
 
-    function imageWith(image: BeeFreeeImageContent) {
+    function imageWith(image: BeeFreeImageContent) {
       const block = convertModule(
         makeModule("mailup-bee-newsletter-modules-image", { image }),
         [],
@@ -2323,7 +2343,7 @@ describe("convertModule", () => {
     });
 
     function dividerWith(
-      descriptor: BeeFreeeModule["descriptor"],
+      descriptor: BeeFreeModule["descriptor"],
       context?: Parameters<typeof convertModule>[2],
     ) {
       const { block, entry } = convertModule(
@@ -2365,7 +2385,7 @@ describe("convertModule", () => {
     // MJML draws a full divider across the column minus the divider's own
     // padding, so a px width that reaches that already renders as full.
     it("reads a px width that reaches the column's content width as full", () => {
-      const descriptor = (width: string): BeeFreeeModule["descriptor"] => ({
+      const descriptor = (width: string): BeeFreeModule["descriptor"] => ({
         divider: { style: { width } },
         style: { "padding-left": "10px", "padding-right": "10px" },
       });
@@ -2402,7 +2422,7 @@ describe("convertModule", () => {
     });
 
     // A float printed in exponent form ("1e-7%") would fall outside
-    // `DividerPercentWidth`'s pattern and fail validation.
+    // `PercentWidth`'s pattern and fail validation.
     it("keeps a percentage to two decimals", () => {
       expect(
         dividerWith({ divider: { style: { width: "37.5%" } } }).block.width,
@@ -2518,8 +2538,8 @@ describe("convertModule", () => {
         left: 0,
       });
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-divider",
-        templaticalBlockType: "spacer",
+        sourceType: "mailup-bee-newsletter-modules-divider",
+        blockType: "spacer",
         status: "converted",
         note: "The divider draws no line; imported as a 30px spacer.",
       });
@@ -2585,8 +2605,8 @@ describe("convertModule", () => {
 
     function iconsModule(
       icons: Array<Record<string, string>>,
-      overrides: Partial<BeeFreeeModule["descriptor"]> = {},
-    ): BeeFreeeModule {
+      overrides: Partial<BeeFreeModule["descriptor"]> = {},
+    ): BeeFreeModule {
       return makeModule(ICONS, {
         iconsList: { icons },
         computedStyle: {
@@ -2647,8 +2667,8 @@ describe("convertModule", () => {
         left: 5,
       });
       expect(entry).toEqual({
-        beeFreeModuleType: ICONS,
-        templaticalBlockType: "image",
+        sourceType: ICONS,
+        blockType: "image",
         status: "converted",
       });
     });
@@ -2667,7 +2687,7 @@ describe("convertModule", () => {
       expect(block.type === "image" && block.width).toBe(34);
     });
 
-    function html(module: BeeFreeeModule): { content: string; entry: unknown } {
+    function html(module: BeeFreeModule): { content: string; entry: unknown } {
       const { block, entry } = convertModule(module, [], { columnWidth: 600 });
       if (block.type !== "html") throw new Error("expected an html block");
       return { content: block.content, entry };
@@ -2678,8 +2698,8 @@ describe("convertModule", () => {
         iconsModule([{ ...gift, text: "Free gift", textPosition: "right" }]),
       );
       expect(entry).toEqual({
-        beeFreeModuleType: ICONS,
-        templaticalBlockType: "html",
+        sourceType: ICONS,
+        blockType: "html",
         status: "html-fallback",
         note: "Icons module rebuilt as an HTML table.",
       });
@@ -3089,7 +3109,7 @@ describe("convertModule", () => {
             url: "https://giphy.com/gifs/cat",
             width: "480px",
             height: "480px",
-          } as BeeFreeeImageContent,
+          } as BeeFreeImageContent,
           style: { width: "100%" },
           computedStyle: { class: "center fixedwidth", width: "354.75px" },
         }),
@@ -3106,8 +3126,8 @@ describe("convertModule", () => {
       // `url` is the GIF's page on giphy.com, not a link the author set.
       expect(block.linkUrl).toBeUndefined();
       expect(entry).toEqual({
-        beeFreeModuleType: ADDON,
-        templaticalBlockType: "image",
+        sourceType: ADDON,
+        blockType: "image",
         status: "converted",
       });
     });
@@ -3135,7 +3155,7 @@ describe("convertModule", () => {
     });
 
     it("converts an addon carrying text, a button or icons as that module", () => {
-      const typeOf = (descriptor: BeeFreeeModule["descriptor"]) =>
+      const typeOf = (descriptor: BeeFreeModule["descriptor"]) =>
         convertModule(makeModule(ADDON, descriptor), [], { columnWidth: 600 })
           .block.type;
       expect(typeOf({ paragraph: { html: "<p>Hi</p>" } })).toBe("paragraph");
@@ -3176,8 +3196,8 @@ describe("convertModule", () => {
         `<!-- Unsupported Beefree module: ${ADDON} -->`,
       );
       expect(entry).toEqual({
-        beeFreeModuleType: ADDON,
-        templaticalBlockType: "html",
+        sourceType: ADDON,
+        blockType: "html",
         status: "html-fallback",
         note: "The addon carries no content Templatical reads; converted to an HTML block.",
       });
@@ -3206,8 +3226,8 @@ describe("convertModule", () => {
       const { block, entry } = spacer({ height: "40px" });
       expect(block.type === "spacer" && block.height).toBe(40);
       expect(entry).toEqual({
-        beeFreeModuleType: SPACER,
-        templaticalBlockType: "spacer",
+        sourceType: SPACER,
+        blockType: "spacer",
         status: "converted",
       });
       expect(spacerHeight({ height: "12.6px" })).toBe(13);
@@ -3230,8 +3250,8 @@ describe("convertModule", () => {
             makeModule(SPACER, { spacer: { style: { height } } }),
           ),
         ).toEqual({
-          beeFreeModuleType: SPACER,
-          templaticalBlockType: null,
+          sourceType: SPACER,
+          blockType: null,
           status: "skipped",
           note: "The spacer is 0px tall.",
         });
@@ -3560,7 +3580,7 @@ describe("convertModule", () => {
     it("drops a rejected scheme on a recognised network and keeps a safe link", () => {
       const icon = (
         href: string,
-      ): BeeFreeeModule["descriptor"]["iconsList"] => ({
+      ): BeeFreeModule["descriptor"]["iconsList"] => ({
         icons: [
           {
             id: "f232c9a3-1c03-4a9f-abf7-93fae3155a76",
@@ -4489,15 +4509,15 @@ describe("convertModule", () => {
   describe("video", () => {
     function video(
       fields: Record<string, unknown>,
-      descriptor: Partial<BeeFreeeModule["descriptor"]> = {},
-    ): BeeFreeeModule {
+      descriptor: Partial<BeeFreeModule["descriptor"]> = {},
+    ): BeeFreeModule {
       return makeModule("mailup-bee-newsletter-modules-video", {
         video: {
           src: "https://www.youtube.com/watch?v=abcdefghijk",
           ...fields,
         },
         ...descriptor,
-      } as BeeFreeeModule["descriptor"]);
+      } as BeeFreeModule["descriptor"]);
     }
 
     it("converts video without video descriptor to empty video block", () => {
@@ -4540,8 +4560,8 @@ describe("convertModule", () => {
         left: 10,
       });
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-video",
-        templaticalBlockType: "video",
+        sourceType: "mailup-bee-newsletter-modules-video",
+        blockType: "video",
         status: "converted",
       });
       expect(warnings).toEqual([]);
@@ -4699,8 +4719,8 @@ describe("convertModule", () => {
 
   describe("menu", () => {
     function menu(
-      descriptor: Partial<BeeFreeeModule["descriptor"]>,
-    ): BeeFreeeModule {
+      descriptor: Partial<BeeFreeModule["descriptor"]>,
+    ): BeeFreeModule {
       return makeModule("mailup-bee-newsletter-modules-menu", {
         menuItemsList: {
           items: [
@@ -4709,7 +4729,7 @@ describe("convertModule", () => {
           ],
         },
         ...descriptor,
-      } as BeeFreeeModule["descriptor"]);
+      } as BeeFreeModule["descriptor"]);
     }
 
     it("imports a real corpus menu", () => {
@@ -4751,8 +4771,8 @@ describe("convertModule", () => {
         left: 0,
       });
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-menu",
-        templaticalBlockType: "menu",
+        sourceType: "mailup-bee-newsletter-modules-menu",
+        blockType: "menu",
         status: "approximated",
       });
       expect(warnings).toEqual([]);
@@ -4770,7 +4790,7 @@ describe("convertModule", () => {
               { text: "None", link: { href: "", target: "_self" } },
             ],
           },
-        } as BeeFreeeModule["descriptor"]),
+        } as BeeFreeModule["descriptor"]),
         [],
       );
       if (block.type !== "menu") throw new Error("expected a menu");
@@ -4896,7 +4916,7 @@ describe("convertModule", () => {
       const { block } = convertModule(
         makeModule("mailup-bee-newsletter-modules-menu", {
           menu: { items: [{ text: "Old", link: "https://x.test" }] },
-        } as unknown as BeeFreeeModule["descriptor"]),
+        } as unknown as BeeFreeModule["descriptor"]),
         [],
       );
       if (block.type !== "menu") throw new Error("expected a menu");
@@ -4915,7 +4935,7 @@ describe("convertModule", () => {
         style?: Record<string, string>;
         computedStyle?: Record<string, string>;
       } = {},
-    ): BeeFreeeModule {
+    ): BeeFreeModule {
       return makeModule("mailup-bee-newsletter-modules-table", {
         table: {
           content: {
@@ -4925,7 +4945,7 @@ describe("convertModule", () => {
           style: fields.style ?? {},
           computedStyle: fields.computedStyle ?? {},
         },
-      } as BeeFreeeModule["descriptor"]);
+      } as BeeFreeModule["descriptor"]);
     }
     const contents = (block: { rows: { cells: { content: string }[] }[] }) =>
       block.rows.map((r) => r.cells.map((c) => c.content));
@@ -4957,8 +4977,8 @@ describe("convertModule", () => {
         left: 10,
       });
       expect(entry).toEqual({
-        beeFreeModuleType: "mailup-bee-newsletter-modules-table",
-        templaticalBlockType: "table",
+        sourceType: "mailup-bee-newsletter-modules-table",
+        blockType: "table",
         status: "approximated",
         note: "Header row font weight 400, color #505659 not kept; Templatical draws the header bold in the body's color, size and alignment.",
       });
@@ -5215,25 +5235,29 @@ describe("convertModule", () => {
       expect(block.fontFamily).toBe("'Open Sans', sans-serif");
     });
 
-    it("strips HTML in cell content to plain text and flags it as approximated", () => {
+    it("keeps inline formatting and links in cell content as a clean conversion", () => {
       const warnings: string[] = [];
       const { block, entry } = convertModule(
         table({
-          rows: [row("<b>Weight</b>", '<a href="https://example.com">Buy</a>')],
+          rows: [
+            row(
+              "<p><b>Weight</b></p>",
+              '<a href="https://example.com" onclick="x()">Buy</a>',
+            ),
+          ],
         }),
         warnings,
       );
 
       if (block.type !== "table") throw new Error("expected a table");
-      // Tags removed; the cell keeps only its text (the link URL is lost).
-      expect(contents(block)).toEqual([["Weight", "Buy"]]);
-      expect(entry.status).toBe("approximated");
-      expect(warnings).toEqual([
-        "HTML inside one or more table cells was reduced to plain text; any cell formatting or links were dropped.",
+      expect(contents(block)).toEqual([
+        ["<b>Weight</b>", '<a href="https://example.com">Buy</a>'],
       ]);
+      expect(entry.status).toBe("converted");
+      expect(warnings).toEqual([]);
     });
 
-    it("keeps a space between a cell's paragraphs and line breaks", () => {
+    it("turns a cell's paragraphs into line breaks and flags the flattening", () => {
       const warnings: string[] = [];
       const { block, entry } = convertModule(
         table({
@@ -5251,11 +5275,19 @@ describe("convertModule", () => {
 
       if (block.type !== "table") throw new Error("expected a table");
       expect(contents(block)).toEqual([
-        ["First Second", "First Second Third", "One Two", "Boldface"],
+        [
+          "First<br>Second",
+          "First<br>Second<br>Third",
+          "One<br>Two",
+          "<b>Bold</b>face",
+        ],
       ]);
       expect(entry.status).toBe("approximated");
+      expect(entry.note).toBe(
+        "Markup a table cell can't hold was flattened: paragraphs and list items became line breaks, and other elements were dropped.",
+      );
       expect(warnings).toEqual([
-        "HTML inside one or more table cells was reduced to plain text; any cell formatting or links were dropped.",
+        "Markup a table cell can't hold was flattened in one or more cells: paragraphs and list items became line breaks, and images and other elements were dropped.",
       ]);
     });
 
@@ -5263,7 +5295,7 @@ describe("convertModule", () => {
       const cell = (n: number) => table({ rows: [row("<p a".repeat(n))] });
       const { block } = convertModule(cell(50_000), []);
       if (block.type !== "table") throw new Error("expected a table");
-      expect(contents(block)).toEqual([[""]]);
+      expect(contents(block)).toEqual([["&lt;p a".repeat(50_000)]]);
       expectLinear((n) => {
         const mod = cell(n);
         return () => convertModule(mod, []);
@@ -5285,7 +5317,7 @@ describe("convertModule", () => {
       const { block } = convertModule(
         makeModule("mailup-bee-newsletter-modules-table", {
           table: { rows: [{ cells: [{ content: "Old" }] }] },
-        } as unknown as BeeFreeeModule["descriptor"]),
+        } as unknown as BeeFreeModule["descriptor"]),
         [],
       );
       if (block.type !== "table") throw new Error("expected a table");
@@ -5378,7 +5410,7 @@ describe("convertModule", () => {
         expect(block.items).toHaveLength(0);
       }
       expect(entry.status).toBe("approximated");
-      expect(entry.templaticalBlockType).toBe("menu");
+      expect(entry.blockType).toBe("menu");
     });
   });
 
@@ -5396,7 +5428,7 @@ describe("convertModule", () => {
         expect(block.rows[0].cells).toHaveLength(3);
       }
       expect(entry.status).toBe("converted");
-      expect(entry.templaticalBlockType).toBe("table");
+      expect(entry.blockType).toBe("table");
     });
   });
 
@@ -5416,7 +5448,7 @@ describe("convertModule", () => {
         expect(block.content).toBe("<p>Some content</p>");
       }
       expect(entry.status).toBe("html-fallback");
-      expect(entry.templaticalBlockType).toBe("html");
+      expect(entry.blockType).toBe("html");
       expect(entry.note).toContain("Unknown module type");
     });
 
@@ -5482,7 +5514,7 @@ describe("convertModule", () => {
           expect(block.content).toBe("");
         }
         expect(entry.status).toBe("converted");
-        expect(entry.templaticalBlockType).toBe("paragraph");
+        expect(entry.blockType).toBe("paragraph");
         expect(warnings).toHaveLength(0);
       });
 
@@ -5497,7 +5529,7 @@ describe("convertModule", () => {
           expect(block.content).toBe("");
         }
         expect(entry.status).toBe("converted");
-        expect(entry.templaticalBlockType).toBe("paragraph");
+        expect(entry.blockType).toBe("paragraph");
       });
     });
 
@@ -5517,8 +5549,8 @@ describe("convertModule", () => {
           expect(block.content).toBe("<section>hi</section>");
         }
         expect(entry.status).toBe("html-fallback");
-        expect(entry.templaticalBlockType).toBe("html");
-        expect(entry.beeFreeModuleType).toBe(
+        expect(entry.blockType).toBe("html");
+        expect(entry.sourceType).toBe(
           "mailup-bee-newsletter-modules-brand-new",
         );
         expect(entry.note).toBe(

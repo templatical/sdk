@@ -4,7 +4,7 @@ import type {
   CustomBlock,
   TemplateContent,
 } from "@templatical/types";
-import { defaultLocaleOf } from "@templatical/types";
+import { defaultLocaleOf, SdkError } from "@templatical/types";
 import type { RenderFonts } from "./renderProvider";
 
 /**
@@ -92,8 +92,9 @@ export async function toMjmlForInstance(
 ): Promise<string> {
   const renderer = await tryLoadRenderer();
   if (!renderer) {
-    throw new Error(
+    throw new SdkError(
       "[Templatical] toMjml() requires the @templatical/renderer package. Please install it.",
+      { code: "render_unavailable" },
     );
   }
   const stylesheetResolver = instance.getCustomBlockStylesheet;

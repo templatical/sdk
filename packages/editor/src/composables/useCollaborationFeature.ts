@@ -20,14 +20,16 @@ import type {
   CollaborationActor,
   CollaborationConflictCode,
   CollaborationProvider,
-  CollaborationRemoteChange,
   EditorUser,
   MergeTagsConfig,
   Operation,
   Template,
 } from "@templatical/types";
 import type { EditorCapabilities } from "../types/editor-capabilities";
-import { normalizeRemoteOperations } from "../utils/normalizeMergeTagMarkup";
+import {
+  normalizeContentForConfig,
+  normalizeRemoteOperations,
+} from "../utils/normalizeMergeTagMarkup";
 
 /** How long a notice stays up. */
 export const COLLABORATION_NOTICE_MS = 5000;
@@ -150,7 +152,6 @@ export interface UseCollaborationFeatureOptions {
    * tags with it as it arrives, the way loaded content does.
    */
   mergeTags?: MergeTagsConfig;
-  onRemoteChange?: (change: CollaborationRemoteChange) => void;
   onError?: (error: Error) => void;
 }
 
@@ -354,15 +355,17 @@ export function useCollaborationFeature(
   const core = useCollaboration({
     provider: options.provider,
     loadTemplate: options.loadTemplate,
-    normalizeRemoteOperations: (ops, content) =>
-      normalizeRemoteOperations(ops, content, options.mergeTags),
+    normalizeRemoteOperations: (ops, content, schemaVersion) =>
+      normalizeRemoteOperations(ops, content, options.mergeTags, schemaVersion),
+    normalizeMigrated: (content) =>
+      normalizeContentForConfig(content, options.mergeTags),
     // The consumer's callback runs whatever happens to the notice: an
     // integrator's `onRemoteChange` must not depend on the editor's chrome.
     onRemoteChange: (change) => {
       try {
         noteAgent(change.actor, summarizeAgentEdit(change.ops));
       } finally {
-        options.onRemoteChange?.(change);
+        options.provider.onRemoteChange?.(change);
       }
     },
     // An agent's replace or restore, an AI's built template, or a batch too
@@ -385,15 +388,15 @@ export function useCollaborationFeature(
   const people = computed<CollaborationPerson[]>(() => {
     const members = core.members.value;
     const self = members.find((member) => member.sessionId === core.sessionId);
-    const myUserId = self?.userId ?? options.user?.id ?? null;
+    const myUserId = self?.id ?? options.user?.id ?? null;
     const byPerson = new Map<string, CollaborationPerson>();
     for (const member of members) {
       if (member.sessionId === core.sessionId) continue;
-      if (member.userId !== null && member.userId === myUserId) continue;
+      // `!= null`: a missing id (a pre-1.0 backend sends `userId`) is a guest,
+      // or every such member would share one `user:undefined` key.
+      if (member.id != null && member.id === myUserId) continue;
       const key =
-        member.userId !== null
-          ? `user:${member.userId}`
-          : `guest:${member.sessionId}`;
+        member.id != null ? `user:${member.id}` : `guest:${member.sessionId}`;
       if (byPerson.has(key)) continue;
       byPerson.set(key, {
         key,

@@ -223,7 +223,7 @@ export function createReferenceHandler(
               .flatMap((batch) => batch.inverse),
             after: result.content,
           });
-          stream.send({ type: "done", messageId: assistant.id });
+          stream.send({ type: "done", kind: "turn", messageId: assistant.id });
         });
       }
       case "altText": {
@@ -265,6 +265,7 @@ export function createReferenceHandler(
           }
           stream.send({
             type: "done",
+            kind: "alt",
             alt: checkAltText(answer, { maxLength: body.maxLength }),
           });
         });
@@ -297,17 +298,30 @@ export function createReferenceHandler(
             );
           }
           if (!check.ok) {
-            throw new SdkError(
-              AI_ERROR_MESSAGES.ai_output_invalid,
-              422,
-              "ai_output_invalid",
-            );
+            throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, {
+              statusCode: 422,
+              code: "ai_output_invalid",
+            });
           }
-          stream.send({ type: "done", html: check.html });
+          stream.send({ type: "done", kind: "rewrite", html: check.html });
         });
       }
-      case "conversationMessages":
-        return aiJsonResponse({ data: history.map((entry) => entry.message) });
+      case "conversationMessages": {
+        // Pages oldest first; the cursor is the next message's index.
+        const all = history.map((entry) => entry.message);
+        const start =
+          read.params.limit === undefined
+            ? 0
+            : Number(read.params.cursor ?? 0) || 0;
+        const end =
+          read.params.limit === undefined
+            ? all.length
+            : Math.min(all.length, start + read.params.limit);
+        return aiJsonResponse({
+          data: all.slice(start, end),
+          ...(end < all.length ? { nextCursor: String(end) } : {}),
+        });
+      }
       case "clearConversation":
         conversations.delete(read.template);
         for (const [id, replay] of pending)
@@ -338,11 +352,10 @@ export function createReferenceHandler(
         );
         if (!entry) {
           return aiErrorResponse(
-            new SdkError(
-              "That message isn't in this conversation.",
-              404,
-              "not_found",
-            ),
+            new SdkError("That message isn't in this conversation.", {
+              statusCode: 404,
+              code: "not_found",
+            }),
           );
         }
         if (

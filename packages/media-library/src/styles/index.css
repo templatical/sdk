@@ -60,31 +60,33 @@
   --tpl-bg-hover: var(--tpl-user-bg-hover, oklch(96% 0.006 60));
   --tpl-bg-active: var(--tpl-user-bg-active, oklch(93.5% 0.008 60));
   --tpl-border: var(--tpl-user-border, oklch(92% 0.006 60));
-  --tpl-border-light: var(--tpl-user-border-light, oklch(86% 0.01 60));
+  --tpl-border-subtle: var(--tpl-user-border-subtle, oklch(86% 0.01 60));
   --tpl-text: var(--tpl-user-text, oklch(18% 0.01 60));
   --tpl-text-muted: var(--tpl-user-text-muted, oklch(50% 0.015 60));
   --tpl-text-dim: var(--tpl-user-text-dim, oklch(68% 0.012 60));
   --tpl-primary: var(--tpl-user-primary, oklch(70% 0.16 55));
   --tpl-primary-hover: var(--tpl-user-primary-hover, oklch(63% 0.17 55));
-  --tpl-primary-light: var(--tpl-user-primary-light, oklch(95% 0.04 55));
+  --tpl-primary-subtle: var(--tpl-user-primary-subtle, oklch(95% 0.04 55));
   /* Label on Signal Amber. Alias of paper so light is near-white and dark is
-     near-black. Light mode is 2.80:1 — the Amber Contrast Exception. */
+     near-black. The dark block redeclares it from `--tpl-user-dark-on-primary`
+     with the same `var(--tpl-bg)` fallback. Light mode is 2.80:1 — the Amber
+     Contrast Exception. */
   --tpl-on-primary: var(--tpl-user-on-primary, var(--tpl-bg));
   --tpl-secondary: var(--tpl-user-secondary, oklch(60% 0.118 184.71));
   --tpl-secondary-hover: var(
     --tpl-user-secondary-hover,
     oklch(53.2% 0.105 186.39)
   );
-  --tpl-secondary-light: var(
-    --tpl-user-secondary-light,
+  --tpl-secondary-subtle: var(
+    --tpl-user-secondary-subtle,
     oklch(93.8% 0.03 186.82)
   );
   --tpl-success: var(--tpl-user-success, oklch(62.8% 0.194 155.1));
-  --tpl-success-light: var(--tpl-user-success-light, oklch(93.6% 0.043 163.51));
+  --tpl-success-subtle: var(--tpl-user-success-subtle, oklch(93.6% 0.043 163.51));
   --tpl-warning: var(--tpl-user-warning, oklch(76.9% 0.168 70.08));
-  --tpl-warning-light: var(--tpl-user-warning-light, oklch(95% 0.038 73.59));
+  --tpl-warning-subtle: var(--tpl-user-warning-subtle, oklch(95% 0.038 73.59));
   --tpl-danger: var(--tpl-user-danger, oklch(63.7% 0.237 25.33));
-  --tpl-danger-light: var(--tpl-user-danger-light, oklch(93.6% 0.032 17.72));
+  --tpl-danger-subtle: var(--tpl-user-danger-subtle, oklch(93.6% 0.032 17.72));
 
   /* 3-level radius */
   --tpl-radius: var(--tpl-user-radius, 10px);
@@ -129,7 +131,7 @@
   --tpl-overlay: var(--tpl-user-overlay, rgba(0, 0, 0, 0.5));
 
   /* Focus ring with amber accent */
-  --tpl-ring: var(--tpl-user-ring, 0 0 0 3px var(--tpl-primary-light));
+  --tpl-ring: var(--tpl-user-ring, 0 0 0 3px var(--tpl-primary-subtle));
 
   /* Spring easing transition */
   --tpl-transition: var(
@@ -145,34 +147,35 @@
   --tpl-bg-hover: var(--tpl-user-dark-bg-hover, oklch(26% 0.007 60));
   --tpl-bg-active: var(--tpl-user-dark-bg-active, oklch(30% 0.008 60));
   --tpl-border: var(--tpl-user-dark-border, oklch(30% 0.006 60));
-  --tpl-border-light: var(--tpl-user-dark-border-light, oklch(38% 0.008 60));
+  --tpl-border-subtle: var(--tpl-user-dark-border-subtle, oklch(38% 0.008 60));
   --tpl-text: var(--tpl-user-dark-text, oklch(93% 0.005 60));
   --tpl-text-muted: var(--tpl-user-dark-text-muted, oklch(65% 0.01 60));
   --tpl-text-dim: var(--tpl-user-dark-text-dim, oklch(50% 0.008 60));
   --tpl-primary: var(--tpl-user-dark-primary, oklch(73% 0.15 55));
   --tpl-primary-hover: var(--tpl-user-dark-primary-hover, oklch(78% 0.14 55));
-  --tpl-primary-light: var(--tpl-user-dark-primary-light, oklch(28% 0.05 55));
+  --tpl-primary-subtle: var(--tpl-user-dark-primary-subtle, oklch(28% 0.05 55));
+  --tpl-on-primary: var(--tpl-user-dark-on-primary, var(--tpl-bg));
   --tpl-secondary: var(--tpl-user-dark-secondary, oklch(63% 0.11 184.71));
   --tpl-secondary-hover: var(
     --tpl-user-dark-secondary-hover,
     oklch(68% 0.1 186.39)
   );
-  --tpl-secondary-light: var(
-    --tpl-user-dark-secondary-light,
+  --tpl-secondary-subtle: var(
+    --tpl-user-dark-secondary-subtle,
     oklch(25% 0.03 186.82)
   );
   --tpl-success: var(--tpl-user-dark-success, oklch(65% 0.18 155.1));
-  --tpl-success-light: var(
-    --tpl-user-dark-success-light,
+  --tpl-success-subtle: var(
+    --tpl-user-dark-success-subtle,
     oklch(25% 0.04 163.51)
   );
   --tpl-warning: var(--tpl-user-dark-warning, oklch(78% 0.16 70.08));
-  --tpl-warning-light: var(
-    --tpl-user-dark-warning-light,
+  --tpl-warning-subtle: var(
+    --tpl-user-dark-warning-subtle,
     oklch(28% 0.04 73.59)
   );
   --tpl-danger: var(--tpl-user-dark-danger, oklch(65% 0.22 25.33));
-  --tpl-danger-light: var(--tpl-user-dark-danger-light, oklch(25% 0.04 17.72));
+  --tpl-danger-subtle: var(--tpl-user-dark-danger-subtle, oklch(25% 0.04 17.72));
 
   --tpl-shadow: var(
     --tpl-user-dark-shadow,
@@ -196,7 +199,7 @@
   );
 
   --tpl-overlay: var(--tpl-user-dark-overlay, rgba(0, 0, 0, 0.7));
-  --tpl-ring: var(--tpl-user-dark-ring, 0 0 0 3px var(--tpl-primary-light));
+  --tpl-ring: var(--tpl-user-dark-ring, 0 0 0 3px var(--tpl-primary-subtle));
 }
 
 /* SDK Base Styles */
@@ -489,14 +492,14 @@
 .tpl ::-webkit-scrollbar-thumb {
   background-color: color-mix(
     in srgb,
-    var(--tpl-border-light) 60%,
+    var(--tpl-border-subtle) 60%,
     transparent
   );
   @apply tpl:rounded;
 }
 
 .tpl ::-webkit-scrollbar-thumb:hover {
-  background-color: var(--tpl-border-light);
+  background-color: var(--tpl-border-subtle);
 }
 
 /* Animations */
@@ -553,7 +556,7 @@
 
 .tpl-upload-zone-active {
   border-color: var(--tpl-primary) !important;
-  background-color: var(--tpl-primary-light) !important;
+  background-color: var(--tpl-primary-subtle) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

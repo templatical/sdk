@@ -54,6 +54,43 @@ function convert(
   return { result: oneBlock(convertElement($el, ctx)), warnings: ctx.warnings };
 }
 
+it("keeps alpha rounded to zero transparent on a button and divider", () => {
+  const fill = "rgba(255,0,0,0.0004)";
+  const button = convert(
+    `<mj-button background-color="${fill}">Go</mj-button>`,
+    "mj-button",
+  ).result;
+  const divider = convert(
+    `<mj-divider border-color="${fill}" border-width="3px" padding="2px 0 4px" css-class="tpl-hide-mobile" container-background-color="#123456" />`,
+    "mj-divider",
+  ).result;
+  expect((button?.block as ButtonBlock).backgroundColor).toBe("transparent");
+  expect(divider?.block?.type).toBe("spacer");
+  expect((divider?.block as SpacerBlock).height).toBe(9);
+  expect(divider?.entry.status).toBe("converted");
+  expect(divider?.entry.note).toContain("9px");
+  expect(divider?.block?.visibility).toEqual({ desktop: true, mobile: false });
+  expect(divider?.block?.styles.backgroundColor).toBe("#123456");
+  expect(divider?.block?.styles.padding).toEqual({
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  });
+  const empty = convert(
+    `<mj-divider border-color="${fill}" border-width="0px" padding="0" />`,
+    "mj-divider",
+  ).result;
+  expect(empty?.block).toBeNull();
+  expect(empty?.entry.status).toBe("skipped");
+  const defaultWidth = convert(
+    `<mj-divider border-color="${fill}" />`,
+    "mj-divider",
+  ).result;
+  expect(defaultWidth?.block?.type).toBe("spacer");
+  expect((defaultWidth?.block as SpacerBlock).height).toBe(1);
+});
+
 describe("mj-image", () => {
   it("converts src, alt and align", () => {
     const { result } = convert(
@@ -68,8 +105,8 @@ describe("mj-image", () => {
     expect(block.align).toBe("left");
     expect(block.width).toBe(300);
     expect(result!.entry).toEqual({
-      sourceTag: "mj-image",
-      templaticalBlockType: "image",
+      sourceType: "mj-image",
+      blockType: "image",
       status: "converted",
     });
   });
@@ -230,8 +267,8 @@ describe("mj-image", () => {
     );
     expect("borderRadius" in result!.block!).toBe(false);
     expect(result!.entry).toEqual({
-      sourceTag: "mj-image",
-      templaticalBlockType: "image",
+      sourceType: "mj-image",
+      blockType: "image",
       status: "approximated",
       note: 'Image border-radius "50%" could not be read; imported as square corners.',
     });
@@ -374,8 +411,8 @@ describe("mj-button", () => {
       '<a href="https://shop.test/buy" target="_blank"><img src="buy.png" alt="Buy"></a>',
     );
     expect(result!.entry).toEqual({
-      sourceTag: "mj-button",
-      templaticalBlockType: "html",
+      sourceType: "mj-button",
+      blockType: "html",
       status: "approximated",
       note: "Button HTML and link were kept; MJML button styling was not retained.",
     });
@@ -384,8 +421,8 @@ describe("mj-button", () => {
       '<mjml><mj-body><mj-section><mj-column><mj-button href="https://shop.test/buy"><img src="buy.png" alt="Buy"></mj-button></mj-column></mj-section></mj-body></mjml>',
     );
     expect(imported.report.entries).toContainEqual({
-      sourceTag: "mj-button",
-      templaticalBlockType: "html",
+      sourceType: "mj-button",
+      blockType: "html",
       status: "approximated",
       note: "Button HTML and link were kept; MJML button styling was not retained.",
     });
@@ -528,8 +565,8 @@ describe("mj-button border-radius", () => {
     );
     expect((result!.block as ButtonBlock).borderRadius).toBe(0);
     expect(result!.entry).toEqual({
-      sourceTag: "mj-button",
-      templaticalBlockType: "button",
+      sourceType: "mj-button",
+      blockType: "button",
       status: "approximated",
       note: 'Button border-radius "50%" could not be read; imported as square corners.',
     });
@@ -550,8 +587,8 @@ describe("mj-button border", () => {
   }
 
   const converted = {
-    sourceTag: "mj-button",
-    templaticalBlockType: "button",
+    sourceType: "mj-button",
+    blockType: "button",
     status: "converted",
   };
 
@@ -726,15 +763,15 @@ describe("mj-button width", () => {
   }
 
   const converted = {
-    sourceTag: "mj-button",
-    templaticalBlockType: "button",
+    sourceType: "mj-button",
+    blockType: "button",
     status: "converted",
   };
 
   function approximated(note: string) {
     return {
-      sourceTag: "mj-button",
-      templaticalBlockType: "button",
+      sourceType: "mj-button",
+      blockType: "button",
       status: "approximated",
       note,
     };
@@ -858,9 +895,10 @@ describe("mj-divider", () => {
     expect((result!.block as DividerBlock).thickness).toBe(1);
   });
 
-  it("honours an explicit zero border-width rather than falling back", () => {
+  it("skips an explicit zero border-width that takes no room", () => {
     const { result } = convert('<mj-divider border-width="0" />', "mj-divider");
-    expect((result!.block as DividerBlock).thickness).toBe(0);
+    expect(result!.block).toBeNull();
+    expect(result!.entry.status).toBe("skipped");
   });
 });
 
@@ -878,15 +916,15 @@ describe("mj-divider width", () => {
   }
 
   const converted = {
-    sourceTag: "mj-divider",
-    templaticalBlockType: "divider",
+    sourceType: "mj-divider",
+    blockType: "divider",
     status: "converted",
   };
 
   function approximated(note: string) {
     return {
-      sourceTag: "mj-divider",
-      templaticalBlockType: "divider",
+      sourceType: "mj-divider",
+      blockType: "divider",
       status: "approximated",
       note,
     };
@@ -916,8 +954,8 @@ describe("mj-divider width", () => {
     expect(dividerWith("150%")).toEqual({
       width: "full",
       entry: {
-        sourceTag: "mj-divider",
-        templaticalBlockType: "divider",
+        sourceType: "mj-divider",
+        blockType: "divider",
         status: "approximated",
         note: "Divider width 150% was clamped to 100%.",
       },
@@ -928,8 +966,8 @@ describe("mj-divider width", () => {
     expect(dividerWith("-10%")).toEqual({
       width: "0%",
       entry: {
-        sourceTag: "mj-divider",
-        templaticalBlockType: "divider",
+        sourceType: "mj-divider",
+        blockType: "divider",
         status: "approximated",
         note: "Divider width -10% was clamped to 0%.",
       },
@@ -959,8 +997,8 @@ describe("mj-divider width", () => {
     expect(dividerWith("-10px")).toEqual({
       width: 0,
       entry: {
-        sourceTag: "mj-divider",
-        templaticalBlockType: "divider",
+        sourceType: "mj-divider",
+        blockType: "divider",
         status: "approximated",
         note: "Divider width -10px was clamped to 0px.",
       },
@@ -1067,7 +1105,7 @@ describe("the fallback ladder", () => {
       content: "Visible",
     });
     expect(result!.entry).toMatchObject({
-      sourceTag: "mj-unknown",
+      sourceType: "mj-unknown",
       status: "html-fallback",
       note: expect.stringContaining("<mj-image>"),
     });
@@ -1084,8 +1122,8 @@ describe("the fallback ladder", () => {
       content: '<img src="kept.png" alt width="600" style="max-width:100%">',
     });
     expect(result!.entry).toEqual({
-      sourceTag: "mj-carousel",
-      templaticalBlockType: "html",
+      sourceType: "mj-carousel",
+      blockType: "html",
       status: "approximated",
       note: "Carousel interaction has no Templatical equivalent; its 1 images were kept as static HTML. 1 image(s) without src were omitted.",
     });
@@ -1099,7 +1137,7 @@ describe("the fallback ladder", () => {
 
     expect(result!.block).toMatchObject({ type: "html", content: "" });
     expect(result!.entry).toMatchObject({
-      sourceTag: "mj-carousel",
+      sourceType: "mj-carousel",
       status: "html-fallback",
       note: expect.stringContaining("<mj-carousel-image>"),
     });
@@ -1116,8 +1154,8 @@ describe("the fallback ladder", () => {
       "<!--[if mso]>x<![endif]-->",
     );
     expect(result!.entry).toEqual({
-      sourceTag: "mj-raw",
-      templaticalBlockType: "html",
+      sourceType: "mj-raw",
+      blockType: "html",
       status: "converted",
     });
   });
@@ -1142,8 +1180,8 @@ describe("the fallback ladder", () => {
       '<a href="https://shop.test/first"><img src="first.png" alt="First" width="600" style="max-width:100%"></a><img src="second.png" alt="Second" width="600" style="max-width:100%">',
     );
     expect(result!.entry).toEqual({
-      sourceTag: "mj-carousel",
-      templaticalBlockType: "html",
+      sourceType: "mj-carousel",
+      blockType: "html",
       status: "approximated",
       note: "Carousel interaction has no Templatical equivalent; its 2 images were kept as static HTML.",
     });
@@ -1162,7 +1200,7 @@ describe("the fallback ladder", () => {
 
     expect(
       imported.report.entries.some(
-        (entry) => entry.sourceTag === "mj-carousel",
+        (entry) => entry.sourceType === "mj-carousel",
       ),
     ).toBe(true);
     expect(html).toContain('<img src="first.png"');
@@ -1180,8 +1218,8 @@ describe("the fallback ladder", () => {
     expect(result).toEqual({
       block: null,
       entry: {
-        sourceTag: "mj-include",
-        templaticalBlockType: null,
+        sourceType: "mj-include",
+        blockType: null,
         status: "skipped",
         note: 'Cannot resolve <mj-include path="./header.mjml"> — the importer reads a single string and has no filesystem access. Inline the include before importing.',
       },
@@ -1314,7 +1352,7 @@ describe("the fallback ladder", () => {
     expect(html).not.toContain("<mj-carousel-image");
     expect(imported.report.entries).toContainEqual(
       expect.objectContaining({
-        sourceTag: "mj-carousel-image",
+        sourceType: "mj-carousel-image",
         status: "html-fallback",
         note: expect.stringContaining("<mj-carousel-image>"),
       }),
@@ -1344,7 +1382,7 @@ describe("the fallback ladder", () => {
     expect(html).not.toContain("<mj-hero");
     expect(imported.report.entries).toContainEqual(
       expect.objectContaining({
-        sourceTag: "mj-hero",
+        sourceType: "mj-hero",
         status: "html-fallback",
       }),
     );

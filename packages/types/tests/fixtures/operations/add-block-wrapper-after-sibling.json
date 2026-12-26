@@ -1,6 +1,7 @@
 {
   "name": "add block wrapper after sibling",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "A",
@@ -41,6 +42,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "A",

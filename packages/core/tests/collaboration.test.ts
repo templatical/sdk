@@ -24,6 +24,7 @@ import {
 import { FakeCollaborationServer } from "./helpers/fake-collaboration-server";
 
 const BASE = {
+  schemaVersion: 1,
   blocks: [
     { id: "t1", type: "title", content: "Hi" },
     {
@@ -98,6 +99,7 @@ async function openClient(
 describe("useCollaboration", () => {
   it("replays a wrapper move over a pending edit and keeps the wrapper child selected", async () => {
     const before = {
+      schemaVersion: 1,
       blocks: [
         {
           id: "A",
@@ -473,6 +475,7 @@ describe("useCollaboration", () => {
     it("reloads when the backend can't bridge the gap", async () => {
       const a = await openClient(server, "Ada");
       server.content = {
+        schemaVersion: 1,
         blocks: [{ id: "r1", type: "paragraph" }],
         settings: { width: 600 },
       } as unknown as TemplateContent;
@@ -482,7 +485,7 @@ describe("useCollaboration", () => {
         resync: true,
       });
 
-      server.clients.get(a.collaboration.sessionId)!.handlers.onResync(9);
+      server.clients.get(a.collaboration.sessionId)!.handlers.onResync({ revision: 9 });
       await settle();
 
       expect(ids(a.editor.content.value)).toEqual(["r1"]);
@@ -810,13 +813,16 @@ describe("useCollaboration", () => {
       expect(server.locks.size).toBe(0);
     });
 
-    it("sends an edit with no origin (guard)", async () => {
+    it("sends an edit with its origin and schema version", async () => {
       const a = await openClient(server, "Ada");
 
       a.editor.removeBlock("d1");
       await settle();
 
-      expect("origin" in server.submitted.at(-1)!).toBe(false);
+      expect(server.submitted.at(-1)).toMatchObject({
+        schemaVersion: 1,
+        origin: "edit",
+      });
       expect(server.log.at(-1)?.actor.type).toBe("user");
     });
   });
@@ -918,9 +924,12 @@ describe("useCollaboration", () => {
       expect(server.submitted.map((batch) => batch.baseRevision)).toEqual([
         0, 1,
       ]);
-      expect(server.submitted.every((batch) => !("origin" in batch))).toBe(
-        true,
-      );
+      expect(
+        server.submitted.map((batch) => [batch.schemaVersion, batch.origin]),
+      ).toEqual([
+        [1, "edit"],
+        [1, "edit"],
+      ]);
       expect(server.content).toEqual(expected);
       expect(a.editor.content.value).toEqual(expected);
       expect(a.collaboration.canUndo.value).toBe(true);
@@ -1187,7 +1196,7 @@ describe("useCollaboration", () => {
 
       await vi.advanceTimersByTimeAsync(COLLABORATION_LOCK_RENEW_MS);
       await settle();
-      expect(renew).toHaveBeenCalledWith(server.templateId, "p1", null);
+      expect(renew).toHaveBeenCalledWith({ templateId: server.templateId, blockId: "p1", locale: null });
 
       a.editor.selectBlock(null);
       await settle();
@@ -1360,13 +1369,10 @@ describe("useCollaboration", () => {
       const b = await openClient(server, "Grace");
 
       b.collaboration.suspend();
-      b.editor.setContent(
-        {
+      b.editor.setContent({
           blocks: [{ id: "v1", type: "paragraph" }],
           settings: { width: 600 },
-        } as unknown as TemplateContent,
-        false,
-      );
+        } as unknown as TemplateContent, { markDirty: false });
       await settle();
       a.editor.removeBlock("d1");
       await settle();
@@ -1491,6 +1497,7 @@ describe("useCollaboration", () => {
       expect(normalize).toHaveBeenCalledWith(
         ops,
         expect.objectContaining({ settings: { width: 600 } }),
+        1,
       );
       expect(a.remote).toEqual([{ actor: AGENT, locale: null, ops }]);
     });
@@ -1677,8 +1684,8 @@ describe("useCollaboration", () => {
       const handlers = server.clients.get(a.collaboration.sessionId)!.handlers;
       const catchUp = vi.spyOn(a.provider, "operationsAfter");
 
-      handlers.onResync(0, AGENT);
-      handlers.onResync(1);
+      handlers.onResync({ revision: 0, actor: AGENT });
+      handlers.onResync({ revision: 1 });
       await settle();
 
       expect(onRemoteResync).not.toHaveBeenCalled();

@@ -1,0 +1,70 @@
+{
+  "name": "older wrapper language path through children to a child the wrapper doesn't hold is refused",
+  "content": {
+    "schemaVersion": 1,
+    "blocks": [
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "cd2",
+            "type": "countdown",
+            "targetDate": "2027-01-01T18:00",
+            "timezone": "UTC",
+            "digitColor": "#1a1a1a",
+            "digitBackgroundColor": "#ffffff",
+            "styles": {}
+          },
+          {
+            "id": "tb2",
+            "type": "table",
+            "rows": [
+              {
+                "id": "r1",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "A"
+                  }
+                ]
+              }
+            ],
+            "borderWidth": 1
+          }
+        ],
+        "styles": {}
+      },
+      {
+        "id": "p1",
+        "type": "paragraph",
+        "content": "<p>Hi</p>"
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en",
+      "locales": [
+        "de"
+      ]
+    }
+  },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "updateBlockLocale",
+      "blockId": "w1",
+      "locale": "de",
+      "set": {
+        "children.nope.backgroundColor": "#000000"
+      }
+    }
+  ],
+  "result": {
+    "error": {
+      "code": "schema_version_unsupported",
+      "opIndex": 0,
+      "blockId": "w1"
+    }
+  }
+}

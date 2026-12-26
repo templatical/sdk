@@ -1,24 +1,35 @@
-import type { Block, TemplateContent } from "@templatical/types";
+import type { Block, SectionBlock, TemplateContent } from "@templatical/types";
 import { isSection, isWrapper } from "@templatical/types";
 import type { WalkContext } from "./types";
 import { isOpaqueHex } from "./contrast";
-
-export type Visitor = (block: Block, ctx: WalkContext) => void;
 
 const DEFAULT_BG = "#ffffff";
 const DEFAULT_TEXT = "#1a1a1a";
 
 /**
  * Pure traversal of the block tree. Calls `visit` once per block in
- * document order, providing a `WalkContext` that includes the resolved
- * background color (nearest opaque ancestor) and structural refs.
+ * document order, providing a context with the resolved background color
+ * (nearest opaque ancestor) and structural refs.
  *
  * Sections cannot nest (renderer enforces this), so the walker doesn't
  * descend into a section that lives inside a column. Wrappers are descended
  * so composed layout trees are fully visited. Custom blocks are visited but
  * not descended into.
  */
-export function walkBlocks(content: TemplateContent, visit: Visitor): void {
+export function walkBlocks(
+  content: TemplateContent,
+  visit: (
+    block: Block,
+    ctx: {
+      parent: Block | null;
+      section: SectionBlock | null;
+      columnIndex: number | null;
+      depth: number;
+      resolvedBackgroundColor: string;
+      resolvedTextColor: string;
+    },
+  ) => void,
+): void {
   const rootBg = isOpaqueHex(content.settings.backgroundColor)
     ? content.settings.backgroundColor.toLowerCase()
     : DEFAULT_BG;

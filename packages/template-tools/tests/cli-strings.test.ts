@@ -15,6 +15,8 @@ import {
 } from "@templatical/types";
 import { parseArgs } from "../src/cli/args";
 import { runStrings } from "../src/cli/commands/strings";
+import { InputError, InvalidTemplateError } from "../src/cli/io";
+import { setJsonMode } from "../src/cli/output";
 
 let dir: string;
 let file: string;
@@ -69,7 +71,8 @@ function fixture() {
 function exported(...args: string[]) {
   const result = run("export", file, "--locale", "de", ...args);
   expect(result.status, result.stderr).toBe(0);
-  return JSON.parse(result.stdout) as {
+  const body = JSON.parse(result.stdout);
+  return (args.includes("--json") ? body.data : body) as {
     templatical: string;
     sourceLocale: string;
     targetLocale: string;
@@ -120,7 +123,7 @@ describe("strings export", () => {
       write(strings, data);
       const result = run("import", file, strings, "--json");
       expect(result.status, result.stderr).toBe(0);
-      expect(JSON.parse(result.stdout)).toEqual({
+      expect(JSON.parse(result.stdout).data).toEqual({
         applied: 1,
         rejected: [],
         skipped: [],
@@ -179,10 +182,17 @@ describe("strings export", () => {
     const before = readFileSync(file, "utf8");
     const result = run("export", file, "--locale", "en", "--json");
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain(
-      `"en" is the default language of ${file}, not a language version.`,
-    );
-    expect(result.stdout).toBe("");
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      ok: false,
+      version: 1,
+      error: {
+        code: "invalid_input",
+        message: expect.stringContaining(
+          `"en" is the default language of ${file}, not a language version.`,
+        ),
+      },
+    });
     expect(readFileSync(file, "utf8")).toBe(before);
   });
   it("includes current translations with --only all and filters by --block", () => {
@@ -232,7 +242,7 @@ describe("strings export", () => {
       "--json",
     );
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({
+    expect(JSON.parse(result.stdout).data).toEqual({
       file: out,
       sourceLocale: "en",
       targetLocale: "de",
@@ -243,8 +253,15 @@ describe("strings export", () => {
   it("reports unknown_locale on stderr and exits 1 without stdout", () => {
     const result = run("export", file, "--locale", "fr", "--json");
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("unknown_locale");
-    expect(result.stdout).toBe("");
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      ok: false,
+      version: 1,
+      error: {
+        code: "invalid_input",
+        message: expect.stringContaining("unknown_locale"),
+      },
+    });
   });
   it.each([
     ["--only", "some"],
@@ -268,7 +285,7 @@ describe("strings import", () => {
     write(strings, data);
     const result = run("import", file, strings, "--json");
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({
+    expect(JSON.parse(result.stdout).data).toEqual({
       applied: 0,
       rejected: [],
       skipped: [
@@ -289,7 +306,7 @@ describe("strings import", () => {
     write(strings, data);
     const filled = run("import", file, strings, "--json");
     expect(filled.status, filled.stderr).toBe(0);
-    expect(JSON.parse(filled.stdout).applied).toBe(1);
+    expect(JSON.parse(filled.stdout).data.applied).toBe(1);
     expect(read(file).blocks[1].l10n.de.text.content).toEqual({
       value: "Neuer Text",
       sourceHash: sourceHash("New text"),
@@ -307,10 +324,15 @@ describe("strings import", () => {
     const before = readFileSync(file, "utf8");
     const result = run("import", file, strings, "--json");
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain(
-      `${strings} was exported from "en", but the default language of ${file} is "de". Export the strings again.`,
-    );
-    expect(result.stdout).toBe("");
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      ok: false,
+      version: 1,
+      error: {
+        code: "usage",
+        message: `${strings} was exported from "en", but the default language of ${file} is "de". Export the strings again.`,
+      },
+    });
     expect(readFileSync(file, "utf8")).toBe(before);
   });
   it("refuses a strings file that targets the default language with exit 1, writing nothing", () => {
@@ -322,10 +344,17 @@ describe("strings import", () => {
     const before = readFileSync(file, "utf8");
     const result = run("import", file, strings, "--json");
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain(
-      `"en" is the default language of ${file}, not a language version.`,
-    );
-    expect(result.stdout).toBe("");
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      ok: false,
+      version: 1,
+      error: {
+        code: "invalid_input",
+        message: expect.stringContaining(
+          `"en" is the default language of ${file}, not a language version.`,
+        ),
+      },
+    });
     expect(readFileSync(file, "utf8")).toBe(before);
   });
   it("rejects markup a text-format source doesn't carry as unsafe_html", () => {
@@ -336,7 +365,7 @@ describe("strings import", () => {
     write(strings, data);
     const result = run("import", file, strings, "--json");
     expect(result.status).toBe(1);
-    expect(JSON.parse(result.stdout)).toEqual({
+    expect(JSON.parse(result.stdout).data).toEqual({
       applied: 0,
       rejected: [{ id: "image/alt", reason: "unsafe_html" }],
       skipped: [],
@@ -388,7 +417,7 @@ describe("strings import", () => {
       "--json",
     );
     expect(unsafe.status).toBe(1);
-    expect(JSON.parse(unsafe.stdout).rejected).toEqual([
+    expect(JSON.parse(unsafe.stdout).data.rejected).toEqual([
       { id: "welcome/fieldValues.heading", reason: "unsafe_html" },
     ]);
     data.strings[0].text = "Nutzen Sie <b> für Fett";
@@ -419,7 +448,7 @@ describe("strings import", () => {
       write(strings, data);
       const result = run("import", file, strings, "--json");
       expect(result.status).toBe(1);
-      expect(JSON.parse(result.stdout)).toEqual({
+      expect(JSON.parse(result.stdout).data).toEqual({
         applied: 1,
         rejected: [{ id: "current/content", reason: "unsafe_html" }],
         skipped: [],
@@ -443,7 +472,7 @@ describe("strings import", () => {
     write(strings, data);
     const result = run("import", file, strings, "--json");
     expect(result.status).toBe(1);
-    expect(JSON.parse(result.stdout).rejected).toEqual([
+    expect(JSON.parse(result.stdout).data.rejected).toEqual([
       { id: "current/content", reason: "stale" },
     ]);
     expect(
@@ -480,7 +509,7 @@ describe("strings import", () => {
     write(strings, data);
     const result = run("import", file, strings, "--json");
     expect(result.status).toBe(1);
-    expect(JSON.parse(result.stdout).rejected).toEqual([
+    expect(JSON.parse(result.stdout).data.rejected).toEqual([
       { id: "copy/content", reason: "stale" },
     ]);
   });
@@ -503,9 +532,15 @@ describe("strings import", () => {
       dir,
     );
     expect(result.status).toBe(2);
-    expect(result.stdout).toBe("");
-    expect(result.stderr).toContain(`--${flag}`);
-    expect(result.stderr).toMatch(/needs/);
+    expect(result.stderr).toBe("");
+    const body = JSON.parse(result.stdout);
+    expect(body).toMatchObject({
+      ok: false,
+      version: 1,
+      error: { code: "usage" },
+    });
+    expect(body.error.message).toContain(`--${flag}`);
+    expect(body.error.message).toMatch(/needs/);
   });
   it("applies every value and stores its sourceHash", () => {
     const data = exported();
@@ -518,7 +553,7 @@ describe("strings import", () => {
     write(strings, data);
     const result = run("import", file, strings, "--json");
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({
+    expect(JSON.parse(result.stdout).data).toEqual({
       applied: 3,
       rejected: [],
       skipped: [],
@@ -556,7 +591,7 @@ describe("strings import", () => {
     write(strings, data);
     const result = run("import", file, strings, "--json");
     expect(result.status).toBe(1);
-    expect(JSON.parse(result.stdout)).toEqual({
+    expect(JSON.parse(result.stdout).data).toEqual({
       applied: 1,
       rejected: [
         { id: "missing/content", reason: "tags_changed" },
@@ -585,7 +620,7 @@ describe("strings import", () => {
     write(strings, data);
     const result = run("import", file, strings, "--json");
     expect(result.status).toBe(1);
-    expect(JSON.parse(result.stdout).rejected).toEqual([
+    expect(JSON.parse(result.stdout).data.rejected).toEqual([
       { id: "current/content", reason: "stale" },
     ]);
     expect(read(file).blocks[2].l10n.de.text.content.value).toBe("Willkommen");
@@ -623,7 +658,7 @@ describe("strings import", () => {
       "--json",
     );
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({
+    expect(JSON.parse(result.stdout).data).toEqual({
       applied: 1,
       rejected: [],
       skipped: [],
@@ -648,13 +683,13 @@ describe("strings import", () => {
     data.strings[0].text = "<script>bad()</script>";
     write(strings, data);
     expect(
-      JSON.parse(run("import", file, strings, "--json").stdout).rejected,
+      JSON.parse(run("import", file, strings, "--json").stdout).data.rejected,
     ).toEqual([{ id: "copy/content", reason: "tags_changed" }]);
     data.strings[0].text = data.strings[0].source;
     write(strings, data);
     const result = run("import", file, strings, "--json");
     expect(result.status).toBe(1);
-    expect(JSON.parse(result.stdout).rejected).toEqual([
+    expect(JSON.parse(result.stdout).data.rejected).toEqual([
       { id: "copy/content", reason: "unsafe_html" },
     ]);
   });
@@ -681,20 +716,29 @@ describe("strings import", () => {
     write(strings, data);
     const before = readFileSync(file, "utf8");
     const result = run("import", file, strings, "--json");
-    expect(result.status).toBe(2);
-    expect(result.stderr).toContain("strings/1");
-    expect(result.stdout).toBe("");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      ok: false,
+      version: 1,
+      error: {
+        code: "invalid_input",
+        message: expect.stringContaining("strings/1"),
+      },
+    });
     expect(readFileSync(file, "utf8")).toBe(before);
   });
   it("reports unreadable or non-JSON strings files and missing arguments as misuse", () => {
     const strings = join(dir, "strings.json");
     const missing = run("import", file, strings);
-    expect(missing.status).toBe(2);
+    expect(missing.status).toBe(1);
     expect(missing.stderr).toContain(`Could not read ${strings}`);
+    expect(missing.stdout).toBe("");
     writeFileSync(strings, "{");
     const invalid = run("import", file, strings);
-    expect(invalid.status).toBe(2);
+    expect(invalid.status).toBe(1);
     expect(invalid.stderr).toContain("not valid JSON");
+    expect(invalid.stdout).toBe("");
     const argument = run("import", file);
     expect(argument.status).toBe(2);
     expect(argument.stderr).toContain("strings import needs");
@@ -720,7 +764,8 @@ describe("strings import", () => {
       "--do-not-translate",
       terms,
     );
-    expect(result.status).toBe(2);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe("");
     expect(result.stderr).toContain(
       "--do-not-translate must be an array of at most 500 terms, each 1–100 characters.",
     );
@@ -742,7 +787,7 @@ describe("strings import diagnostics", () => {
     );
     const json = run("import", file, strings, "--json");
     expect(json.status).toBe(1);
-    expect(JSON.parse(json.stdout).rejected).toEqual([
+    expect(JSON.parse(json.stdout).data.rejected).toEqual([
       { id: "image/alt", reason: "unsafe_html" },
     ]);
     expect(json.stdout).not.toContain("reads as markup");
@@ -794,7 +839,7 @@ describe("strings import diagnostics", () => {
     write(file, content);
     const result = run("import", file, strings, "--json");
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({
+    expect(JSON.parse(result.stdout).data).toEqual({
       applied: 0,
       rejected: [],
       skipped: [
@@ -827,7 +872,7 @@ describe("strings import diagnostics", () => {
     write(strings, data);
     const result = run("import", file, strings, "--json");
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({
+    expect(JSON.parse(result.stdout).data).toEqual({
       applied: 1,
       rejected: [],
       skipped: [
@@ -852,7 +897,7 @@ describe("strings import inline styles", () => {
     write(strings, data);
     const result = run("import", file, strings, "--json");
     expect(result.status).toBe(1);
-    expect(JSON.parse(result.stdout)).toEqual({
+    expect(JSON.parse(result.stdout).data).toEqual({
       applied: 0,
       rejected: [{ id: "copy/content", reason: "unsafe_html" }],
       skipped: [],
@@ -882,7 +927,7 @@ describe("strings import inline styles", () => {
       write(strings, data);
       const result = run("import", file, strings, "--json");
       expect(result.status, result.stderr).toBe(0);
-      expect(JSON.parse(result.stdout)).toEqual({
+      expect(JSON.parse(result.stdout).data).toEqual({
         applied: 1,
         rejected: [],
         skipped: [],
@@ -914,7 +959,7 @@ describe("strings import inline styles", () => {
       write(strings, data);
       const result = run("import", file, strings, "--json");
       expect(result.status, result.stderr).toBe(accepted ? 0 : 1);
-      expect(JSON.parse(result.stdout)).toEqual({
+      expect(JSON.parse(result.stdout).data).toEqual({
         applied: accepted ? 1 : 0,
         rejected: accepted
           ? []
@@ -959,7 +1004,7 @@ describe("strings import inline styles", () => {
       write(strings, data);
       const result = run("import", file, strings, "--json");
       expect(result.status, result.stderr).toBe(accepted ? 0 : 1);
-      expect(JSON.parse(result.stdout).rejected).toEqual(
+      expect(JSON.parse(result.stdout).data.rejected).toEqual(
         accepted ? [] : [{ id: "copy/content", reason: "unsafe_html" }],
       );
       expect(read(file).blocks[0].l10n?.de.text.content.value).toBe(
@@ -980,7 +1025,10 @@ describe("strings import in process", () => {
       return true;
     });
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    setJsonMode(false);
+    vi.restoreAllMocks();
+  });
 
   it("lists rejections with the less-than hint, then entries without text as skipped", () => {
     const data = exported("--only", "all");
@@ -1046,5 +1094,71 @@ describe("strings import in process", () => {
     expect(read(file).blocks[0].l10n.de.text.content.value).toBe(
       "Hallo {{name}} Sable",
     );
+  });
+
+  it("rejects a strings file that is not strings/1", () => {
+    const strings = join(dir, "strings.json");
+    write(strings, { templatical: "strings/2" });
+    expect(() =>
+      runStrings(parseArgs(["strings", "import", file, strings, "--cwd", dir])),
+    ).toThrow(
+      new InputError(
+        `${strings} must be a strings/1 file with sourceLocale, targetLocale and LocaleString entries.`,
+      ),
+    );
+    expect(read(file).blocks[0].l10n).toBeUndefined();
+  });
+
+  it("rejects a template that is not structurally valid and lists each issue message", () => {
+    write(file, { blocks: [], settings: "nope" });
+    let caught: unknown;
+    try {
+      runStrings(
+        parseArgs(["strings", "export", file, "--locale", "de", "--cwd", dir]),
+      );
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(InvalidTemplateError);
+    expect((caught as InvalidTemplateError).message).toBe(
+      `${file} is not structurally valid.`,
+    );
+    expect((caught as InvalidTemplateError).errors).toEqual([
+      "settings must be an object",
+    ]);
+  });
+
+  it("prints the strings file in human mode and a count when --out is a path", () => {
+    setJsonMode(false);
+    const expected = exported();
+    stdout.length = 0;
+    expect(
+      runStrings(
+        parseArgs(["strings", "export", file, "--locale", "de", "--cwd", dir]),
+      ),
+    ).toBe(0);
+    expect(JSON.parse(stdout.join(""))).toEqual(expected);
+
+    stdout.length = 0;
+    const out = join(dir, "nested", "de.json");
+    expect(
+      runStrings(
+        parseArgs([
+          "strings",
+          "export",
+          file,
+          "--locale",
+          "de",
+          "--out",
+          out,
+          "--cwd",
+          dir,
+        ]),
+      ),
+    ).toBe(0);
+    expect(stdout.join("")).toBe(
+      `Exported ${expected.strings.length} strings to ${out}\n`,
+    );
+    expect(JSON.parse(readFileSync(out, "utf8"))).toEqual(expected);
   });
 });

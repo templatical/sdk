@@ -23,7 +23,6 @@ import {
   unmaskTags,
   type Block,
   type CustomBlockDefinition,
-  type LocaleCoverage,
   type LocaleString,
   type Operation,
   type SyntaxPreset,
@@ -31,6 +30,7 @@ import {
   type TranslationProvider,
   type TranslationResult,
 } from "@templatical/types";
+import type { LocaleCoverage } from "@templatical/types";
 import type { UseCollaborationFeatureReturn } from "./useCollaborationFeature";
 import { sanitizeHtmlForStorage } from "../utils/sanitizeHtml";
 
@@ -221,17 +221,15 @@ export function useTranslationFeature(
     blockId?: string;
   }): Promise<TranslationRunResult> {
     if (active)
-      throw new SdkError(
-        "A translation is already running.",
-        409,
-        "translation_running",
-      );
+      throw new SdkError("A translation is already running.", {
+        statusCode: 409,
+        code: "translation_running",
+      });
     if (!isAvailable.value)
-      throw new SdkError(
-        "Translation isn't available in this language.",
-        403,
-        "feature_unavailable",
-      );
+      throw new SdkError("Translation isn't available in this language.", {
+        statusCode: 403,
+        code: "feature_unavailable",
+      });
     const core = options.collaboration?.core;
     core?.flush();
     const locale = editor.activeLocale.value!;

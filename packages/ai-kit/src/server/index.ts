@@ -13,7 +13,11 @@ export {
   FIX_RULE_GUIDANCE,
   rewriteInstructions,
 } from "./prompts";
-export type { EditingPromptInput, RewritePromptInput } from "./prompts";
+export type {
+  AiFixRuleId,
+  EditingPromptInput,
+  RewritePromptInput,
+} from "./prompts";
 export {
   flattenMergeTags,
   mergeTagTokens,
@@ -57,6 +61,7 @@ export type {
   AiEventStreamOptions,
 } from "./event-stream";
 export { aiErrorEvent, aiErrorResponse, aiJsonResponse } from "./errors";
+export { AI_ERROR_STATUS, type AiWireErrorCode } from "../wire";
 export { readAiRequest } from "./read-request";
 export type { AiWireRequest } from "./read-request";
 export {

@@ -23,7 +23,11 @@ function reference(content: TemplateContent, locale: string): TemplateContent {
       return [view];
     });
   const { locales: _locales, l10n: _l10n, ...settings } = content.settings;
-  return { blocks: project(content.blocks), settings: { ...settings, locale } };
+  return {
+    schemaVersion: content.schemaVersion,
+    blocks: project(content.blocks),
+    settings: { ...settings, locale },
+  };
 }
 
 function contentWith(blocks: Block[]): TemplateContent {

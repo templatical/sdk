@@ -40,7 +40,13 @@ describe("the AI provider contract (BYO contract)", () => {
   it("lets a backend withhold each part of history", () => {
     const body = interfaceBody(ai, "AiConversationProvider");
     expect(body).toMatch(
-      /\n  list\(templateId: string\): Promise<AiChatMessage\[\]>;/,
+      /\n  list\(\s*templateId: string,\s*params\?: AiConversationListParams,?\s*\): Promise<AiConversationListResult>;/,
+    );
+    expect(interfaceBody(ai, "AiConversationListResult")).toMatch(
+      /messages: AiChatMessage\[\];[\s\S]*nextCursor\?: string;/,
+    );
+    expect(interfaceBody(ai, "AiConversationListParams")).toMatch(
+      /limit\?: number;[\s\S]*cursor\?: string;/,
     );
     expect(body).toMatch(
       /\n  clear: false \| \(\(templateId: string\) => Promise<void>\);/,
@@ -108,15 +114,14 @@ describe("the AI provider contract (BYO contract)", () => {
 
 describe("errors", () => {
   it("carries a refusal's details only when there are some", () => {
-    const limited = new SdkError(
-      "You've used this month's AI.",
-      403,
-      "limit_reached",
-      {
+    const limited = new SdkError("You've used this month's AI.", {
+      statusCode: 403,
+      code: "limit_reached",
+      details: {
         limit: "aiMonthly",
         resetsAt: "2026-11-01T00:00:00Z",
       },
-    );
+    });
     expect(limited.details).toEqual({
       limit: "aiMonthly",
       resetsAt: "2026-11-01T00:00:00Z",
@@ -124,7 +129,7 @@ describe("errors", () => {
     expect(limited.statusCode).toBe(403);
     expect(limited.code).toBe("limit_reached");
 
-    const plain = new SdkError("Nope.", 500);
+    const plain = new SdkError("Nope.", { statusCode: 500 });
     expect("details" in plain).toBe(false);
   });
 
@@ -133,20 +138,18 @@ describe("errors", () => {
       limit: "aiMonthly",
       resetsAt: "2026-11-01T00:00:00Z",
     };
-    const error = new SdkError(
-      "You've used this month's AI.",
-      403,
-      "limit_reached",
-      details,
-    );
+    const error = new SdkError("You've used this month's AI.", {
+      statusCode: 403,
+      code: "limit_reached",
+      details: details,
+    });
     expect(error.details).toEqual(details);
   });
 
   it("a throttled error says when to retry", () => {
     const error = new ThrottledError(
       "Too many AI requests. Try again in a moment.",
-      2000,
-      "rate_limited",
+      { retryAfterMs: 2000, code: "rate_limited" },
     );
     expect(error).toBeInstanceOf(SdkError);
     expect(error.name).toBe("ThrottledError");
@@ -186,13 +189,16 @@ describe("collaboration and AI (BY9, BYO contract)", () => {
 
   it("lets a batch say an AI turn made it", () => {
     expect(interfaceBody(collaboration, "OperationBatch")).toMatch(
-      /\n  origin\?: "ai";/,
+      /\n  origin: BatchOrigin;/,
     );
   });
 
   it("knows the ai actor", () => {
+    expect(collaboration).toContain(
+      'export type ActorType = "user" | "guest" | "mcp" | "api" | "ai";',
+    );
     expect(interfaceBody(collaboration, "CollaborationActor")).toContain(
-      'type: "user" | "guest" | "mcp" | "api" | "ai";',
+      "type: ActorType;",
     );
   });
 });
@@ -241,5 +247,7 @@ describe("invertOperations, now in @templatical/types", () => {
 });
 
 it("gives a provider's default ThrottledError its rate_limited code", () => {
-  expect(new ThrottledError("Slow down", 1000).code).toBe("rate_limited");
+  expect(new ThrottledError("Slow down", { retryAfterMs: 1000 }).code).toBe(
+    "rate_limited",
+  );
 });

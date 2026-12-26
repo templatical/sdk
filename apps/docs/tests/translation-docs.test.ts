@@ -75,7 +75,7 @@ describe("translation documentation", () => {
         "limit_reached",
         "content_too_large",
         "translation_failed",
-        "/templates/{template}/translate",
+        "/templates/{template}/ai/translate",
         "Templatical-AI-Wire: 1",
         "AbortError",
         // The single source for masking, do-not-translate and DeepL.
@@ -359,7 +359,7 @@ describe("translation documentation", () => {
     const provider = client.createHttpTranslationProvider({
       url: "https://example.test/api",
       fetch: async (url, init) => {
-        expect(String(url)).toContain("/templates/_/translate");
+        expect(String(url)).toContain("/templates/_/ai/translate");
         const response = await handleTranslation(new Request(url, init), model);
         expect(response.headers.get("Templatical-AI-Wire")).toBe("1");
         return response;

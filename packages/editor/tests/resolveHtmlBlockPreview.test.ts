@@ -10,15 +10,12 @@ describe("resolveHtmlBlockPreview", () => {
     expect(resolveHtmlBlockPreview(false)).toBe(false);
   });
 
-  it("returns true for the boolean shorthand true", () => {
+  it("returns true only for the boolean true", () => {
     expect(resolveHtmlBlockPreview(true)).toBe(true);
   });
 
-  it("returns true for { enabled: true }", () => {
-    expect(resolveHtmlBlockPreview({ enabled: true })).toBe(true);
-  });
-
-  it("returns false for { enabled: false }", () => {
-    expect(resolveHtmlBlockPreview({ enabled: false })).toBe(false);
+  it("stays off for the removed object form", () => {
+    expect(resolveHtmlBlockPreview({ enabled: true } as never)).toBe(false);
+    expect(resolveHtmlBlockPreview({ enabled: false } as never)).toBe(false);
   });
 });

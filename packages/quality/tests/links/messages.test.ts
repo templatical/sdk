@@ -6,7 +6,7 @@ import {
   getLinkMessages,
   SUPPORTED_LINK_MESSAGE_LOCALES,
 } from "../../src/links/messages";
-import { LINK_RULES } from "../../src";
+import { LINK_RULES } from "../../src/internal";
 import { messageMapParityErrors } from "../helpers/messageParity";
 
 const localeModules = import.meta.glob<{ default: typeof en }>(

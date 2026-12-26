@@ -13,6 +13,8 @@ import type { TemplaticalEditorConfig } from "./index";
 import { useEditor } from "@templatical/core";
 import type {
   Block,
+  MediaProvider,
+  MediaRequestOptions,
   MergeTagsConfig,
   Template,
   TemplateContent,
@@ -55,6 +57,7 @@ import { logger } from "./utils/logger";
 import {
   normalizeRemoteOperations,
   withNormalizedContentWrites,
+  normalizeContentForConfig,
   withNormalizedTemplateLoads,
 } from "./utils/normalizeMergeTagMarkup";
 import type { Translations } from "./i18n";
@@ -121,7 +124,10 @@ provide(SIZE_CHECK_KEY, {
     props.renderHtml?.() ??
     Promise.reject(new Error("HTML rendering is unavailable")),
   canRenderHtml: () => props.canRenderHtml?.() ?? false,
-  options: props.config.lint ?? {},
+  options:
+    props.config.lint === false
+      ? { disabled: true }
+      : resolveLintOptions(props.config),
 });
 
 // The fourth place consumer content enters (the other three are the entry
@@ -164,7 +170,6 @@ const collaboration =
         // The same source the load normalizer reads, so a tag arriving in a
         // batch looks the way a loaded one does.
         mergeTags: liveMergeTags,
-        onRemoteChange: props.config.onRemoteChange,
         onError: props.config.onError,
       })
     : null;
@@ -190,6 +195,10 @@ const structureNotice = ref(0);
 provide(LOCALIZATION_KEY, props.config.localization);
 const editor = useEditor({
   localization: props.config.localization ?? { locales: [] },
+  // Provider loads normalize merge tags before core migrates (the stored
+  // version has to reach core); cells stored before 1.0 are read only after.
+  normalizeMigrated: (content) =>
+    normalizeContentForConfig(content, liveMergeTags),
   onLocaleChange: props.config.onLocaleChange,
   onStructureChange: () => {
     structureNotice.value++;
@@ -198,7 +207,7 @@ const editor = useEditor({
   // Seed a new template's body font when no `content` was supplied, so
   // `init({ fonts: { defaultFont } })` also applies to blank templates.
   defaultFontFamily: props.config.fonts?.defaultFont,
-  // Not `props.config.templateDefaults` raw: the editor's own `locale` seeds
+  // Not `props.config.templateDefaults` raw: the editor's own `uiLocale` seeds
   // the template's content language when the consumer left it unset, so a
   // German editor stops producing `<mjml lang="en">` on a fresh template.
   templateDefaults: resolveTemplateDefaults(props.config),
@@ -265,15 +274,24 @@ const SavedBlocksPanels = defineAsyncComponent(
   () => import("./components/SavedBlocksPanels.vue"),
 );
 
-// --- Media (opt-in: a provider and/or an `onRequestMedia` override) ---
+// --- Media (opt-in: a provider and/or `media.onRequest`) ---
 // Instantiated before `useEditorCore` so the synthesized function is what
-// gets provided as `ON_REQUEST_MEDIA_KEY`. The modal mounts only on the
-// provider path — a callback-only config never downloads it.
+// gets provided as `ON_REQUEST_MEDIA_KEY`. The modal mounts only when `list`
+// is a function — `{ onRequest }` alone never downloads it.
+function isMediaProvider(
+  media: MediaProvider | MediaRequestOptions,
+): media is MediaProvider {
+  return typeof (media as { list?: unknown }).list === "function";
+}
+
+const mediaConfig = props.config.media;
+const mediaProvider =
+  mediaConfig && isMediaProvider(mediaConfig) ? mediaConfig : undefined;
 const mediaFeature =
-  props.config.media || props.config.onRequestMedia
+  mediaProvider || mediaConfig?.onRequest
     ? useMediaFeature({
-        provider: props.config.media,
-        onRequestMedia: props.config.onRequestMedia,
+        provider: mediaProvider,
+        onRequest: mediaConfig?.onRequest,
         getTemplateId: () => editor.state.template?.id,
         onError: props.config.onError,
       })
@@ -520,7 +538,7 @@ const core = useEditorCore({
   containerEl: rootEl,
   config: {
     uiTheme: props.config.uiTheme,
-    theme: props.config.theme,
+    themeOverrides: props.config.themeOverrides,
     blockDefaults: props.config.blockDefaults,
     templateDefaults: props.config.templateDefaults,
     customBlocks: props.config.customBlocks,
@@ -531,22 +549,23 @@ const core = useEditorCore({
     sectionWrapper: props.config.sectionWrapper,
     colors: props.config.colors,
     templateSettings: props.config.templateSettings,
-    mobileOverrides: props.config.mobileOverrides,
+    chrome: props.config.chrome,
     mergeTags: props.config.mergeTags,
     logicTags: props.config.logicTags,
     displayConditions: props.config.displayConditions,
     // The synthesized Browse/drop handler. Null when neither a provider nor a
     // callback is configured, which is what keeps image fields URL-only.
-    onRequestMedia: mediaFeature?.requestMedia ?? null,
+    onRequest: mediaFeature?.requestMedia ?? null,
     // Distinct from Browse: a read-only provider still opens the library.
     canDropMedia: mediaFeature?.canDrop ?? null,
     prefetchMedia: mediaFeature?.prefetch ?? null,
     resolvePreview: props.config.resolvePreview,
     resolveImageUrl: props.config.resolveImageUrl,
-    lint: resolveLintOptions(props.config),
+    lint:
+      props.config.lint === false ? false : resolveLintOptions(props.config),
     // For Intl-built labels (dates), which would otherwise format in the
     // BROWSER's locale and disagree with the translated chrome beside them.
-    locale: props.config.locale,
+    uiLocale: props.config.uiLocale,
   },
   translations: props.translations,
   fontsManager: props.fontsManager,
@@ -658,9 +677,9 @@ onUnmounted(() => topChromeObserver?.disconnect());
 
 // --- Small-screen gate (#235) ---
 // Below ~768px the three-pane chrome can't lay out usably; show a notice
-// instead. Opt out with `config.smallScreenNotice: false`.
+// instead. Opt out with `config.chrome.smallScreenNotice: false`.
 const { showNotice: showSmallScreenNotice } = useSmallScreenNotice(
-  () => props.config.smallScreenNotice,
+  () => props.config.chrome?.smallScreenNotice,
 );
 
 // --- Lifecycle ---
@@ -706,7 +725,7 @@ defineExpose({
     scrollToBlock(copy.id);
     return copy.id;
   },
-  setTheme: (theme: UiTheme) => editor.setUiTheme(theme),
+  setUiTheme: (uiTheme: UiTheme) => editor.setUiTheme(uiTheme),
   setMergeTags: core.setMergeTags,
   isDirty: () => editor.state.isDirty,
   create: templateLifecycle.create,
@@ -896,7 +915,7 @@ defineExpose({
       </div>
 
       <EditorFooter
-        v-if="config.branding !== false"
+        v-if="config.chrome?.branding !== false"
         :position-class="[bodyInsetClass]"
       />
 
@@ -992,14 +1011,14 @@ defineExpose({
       :feature="savedBlocks"
     />
 
-    <!-- Media library modal. Only mounted when a storage provider is
-         configured; the modal's chunk loads on first Browse. A callback-only
-         `onRequestMedia` never mounts this — the host brought a widget. -->
+    <!-- Media library modal. Only mounted when `media.list` is a function;
+         the modal's chunk loads on first Browse. `media.onRequest` alone
+         never mounts this — the host brought a widget. -->
     <MediaPanels
-      v-if="config.media && mediaFeature"
+      v-if="mediaProvider && mediaFeature"
       :feature="mediaFeature"
-      :provider="config.media"
-      :locale="config.locale"
+      :provider="mediaProvider"
+      :locale="config.uiLocale"
       :ui-theme="core.resolvedTheme.value"
       :popover-target="core.popoverRoot.value"
     />

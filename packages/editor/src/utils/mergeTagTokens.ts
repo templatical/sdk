@@ -2,8 +2,8 @@ import {
   decodeHtmlEntities,
   replaceMergeTagSpans,
   scanSyntaxMatches,
-  type SyntaxPreset,
-} from "@templatical/types";
+} from "@templatical/types/internal";
+import { type SyntaxPreset } from "@templatical/types";
 
 /**
  * The sorted merge-tag tokens `localization.merge-tags-differ` compares.

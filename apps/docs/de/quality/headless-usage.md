@@ -10,7 +10,7 @@ import { lintTemplate } from "@templatical/quality";
 const issues = lintTemplate(content); // a11y-, dann structure-, dann link-, dann deliverability-, compatibility- und localization-Issues
 ```
 
-Die einzelnen Linter-Funktionen — `lintAccessibility(content, options?)`, `lintStructure(content, options?)`, `lintLinks(content, options?)`, `lintDeliverability(content, options?)`, `lintCompatibility(content, options?)`, `lintLocalization(content, options?)` — liefern dieselbe Struktur und bleiben exportiert, falls Sie nur eine Teilmenge ausführen wollen. Sie können eine Teilmenge auch über `lintTemplate` ausführen, indem Sie Kategorien deaktivieren: `lintTemplate(content, { structure: false, links: false, deliverability: false, compatibility: false, localization: false })` führt nur die Barrierefreiheit aus.
+Die einzelnen Linter-Funktionen — `lintAccessibility(content, options?)`, `lintStructure(content, options?)`, `lintLinks(content, options?)`, `lintDeliverability(content, options?)`, `lintCompatibility(content, options?)`, `lintLocalization(content, options?)` — liefern dieselbe Struktur und bleiben exportiert, falls Sie nur eine Teilmenge ausführen wollen. Sie können eine Teilmenge auch über `lintTemplate` ausführen, indem Sie Kategorien deaktivieren: `lintTemplate(content, { structure: false, link: false, deliverability: false, compat: false, localization: false })` führt nur die Barrierefreiheit aus.
 
 ## Vor dem Speichern validieren
 
@@ -60,7 +60,9 @@ for (const [name, content] of Object.entries(templates)) {
   console.error(`FAIL ${name}: ${issues.length} Problem(e)`);
   for (const issue of issues) {
     const where = issue.blockId ? `Block ${issue.blockId}` : "Template";
-    console.error(`  [${issue.severity}] ${issue.ruleId} (${where}): ${issue.message}`);
+    console.error(
+      `  [${issue.severity}] ${issue.ruleId} (${where}): ${issue.message}`,
+    );
   }
 }
 
@@ -78,7 +80,9 @@ const issues = lintTemplate(content);
 const a11y = issues.filter((i) => i.ruleId.startsWith("a11y."));
 const structural = issues.filter((i) => i.ruleId.startsWith("structure."));
 const links = issues.filter((i) => i.ruleId.startsWith("link."));
-const deliverability = issues.filter((i) => i.ruleId.startsWith("deliverability."));
+const deliverability = issues.filter((i) =>
+  i.ruleId.startsWith("deliverability."),
+);
 ```
 
 ## Eigene Schweregrad-Policy
@@ -86,9 +90,7 @@ const deliverability = issues.filter((i) => i.ruleId.startsWith("deliverability.
 Ein Team möchte in CI nur Fehler, aber in Entwicklung die volle Info-Ausgabe:
 
 ```ts
-const SEVERITIES = process.env.CI
-  ? ["error"]
-  : ["error", "warning", "info"];
+const SEVERITIES = process.env.CI ? ["error"] : ["error", "warning", "info"];
 
 const issues = lintAccessibility(content).filter((i) =>
   SEVERITIES.includes(i.severity),
@@ -126,4 +128,4 @@ for (const { url, blockId, source } of walkUrls(content)) {
 }
 ```
 
-Wenn Ihre Custom-Regel beim Orchestrator mitmachen soll (Schweregrad-Overrides, lokalisierte Nachrichten, das Editor-Issues-Panel), implementieren Sie das `Rule`-Interface — `block` / `template` liefern einen `RuleHit` (`blockId`, optionale `params`, optionaler `fix`), und der Orchestrator kombiniert ihn mit `meta` und dem Nachrichtentemplate der aktiven Locale. Dasselbe `runRules`-Helper-Modul betreibt `lintAccessibility`, `lintStructure`, `lintLinks`, `lintDeliverability` und `lintLocalization`. `lintCompatibility` verwendet einen separaten Scanner: `scanBlock` erfasst Merkmale des verfassten HTML/CSS und der URLs, und `lintScan` wendet die Kompatibilitätsregeln auf diesen Scan an. `lintTemplate` verteilt an alle Kategorien.
+Wenn Ihre Custom-Regel beim Orchestrator mitmachen soll (Schweregrad-Overrides, lokalisierte Nachrichten, das Editor-Issues-Panel), implementieren Sie das `Rule`-Interface aus `@templatical/quality/internal` (nicht durch Semver abgedeckt) — `block` / `template` liefern einen `RuleHit` (`blockId`, optionale `params`, optionaler `fix`), und der Orchestrator kombiniert ihn mit `meta` und dem Nachrichtentemplate der aktiven Locale. Dasselbe `runRules`-Helper-Modul betreibt `lintAccessibility`, `lintStructure`, `lintLinks`, `lintDeliverability` und `lintLocalization`. `lintCompatibility` verwendet einen separaten Scanner: `scanBlock` erfasst Merkmale des verfassten HTML/CSS und der URLs, und `lintScan` wendet die Kompatibilitätsregeln auf diesen Scan an. `lintTemplate` verteilt an alle Kategorien.

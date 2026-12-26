@@ -26,8 +26,7 @@ beforeEach(() => {
 });
 
 type Location = {
-  targetSectionId?: string;
-  columnIndex?: number;
+  parent: { sectionId: string; column: number } | null;
   index: number;
 };
 
@@ -42,7 +41,7 @@ function makeEditor(
   // Records where the block went: the sidebar selects a block only once
   // `findBlockLocation` can see it landed.
   const addBlock = vi.fn((block: { id: string }) => {
-    locations[block.id] = { index: 0 };
+    locations[block.id] = { parent: null, index: 0 };
   });
   const selectBlock = vi.fn();
   const locked = new Set(options.lockedIds ?? []);
@@ -408,7 +407,7 @@ describe('Sidebar', () => {
     expect(addBlock.mock.calls[0][0]).toMatchObject({
       type: 'section',
       columns: '1',
-      hero: { height: 'image', verticalAlign: 'middle' },
+      hero: { height: 'image', verticalAlign: 'center' },
     });
   });
 
@@ -467,16 +466,14 @@ describe('Sidebar', () => {
       await wrapper.find('button[data-palette-type="title"]').trigger('click');
 
       expect(addBlock).toHaveBeenCalledOnce();
-      const [, targetSectionId, columnIndex, index] = addBlock.mock.calls[0];
-      expect(targetSectionId).toBeUndefined();
-      expect(columnIndex).toBeUndefined();
-      expect(index).toBeUndefined();
+      const [, position] = addBlock.mock.calls[0];
+      expect(position).toEqual({});
     });
 
     it('inserts directly below a selected top-level block', async () => {
       const { editor, addBlock } = makeEditor({
         selectedBlockId: 'block-a',
-        locations: { 'block-a': { index: 4 } },
+        locations: { 'block-a': { parent: null, index: 4 } },
       });
       const wrapper = mountSidebar({ [EDITOR_KEY]: editor });
 
@@ -485,17 +482,15 @@ describe('Sidebar', () => {
         .trigger('click');
 
       expect(addBlock).toHaveBeenCalledOnce();
-      const [, targetSectionId, columnIndex, index] = addBlock.mock.calls[0];
-      expect(targetSectionId).toBeUndefined();
-      expect(columnIndex).toBeUndefined();
-      expect(index).toBe(5);
+      const [, position] = addBlock.mock.calls[0];
+      expect(position).toEqual({ index: 5 });
     });
 
     it('inserts into the same section column below a nested selection', async () => {
       const { editor, addBlock } = makeEditor({
         selectedBlockId: 'child',
         locations: {
-          child: { targetSectionId: 'sec-1', columnIndex: 1, index: 2 },
+          child: { parent: { sectionId: 'sec-1', column: 1 }, index: 2 },
         },
       });
       const wrapper = mountSidebar({ [EDITOR_KEY]: editor });
@@ -505,10 +500,8 @@ describe('Sidebar', () => {
         .trigger('click');
 
       expect(addBlock).toHaveBeenCalledOnce();
-      const [, targetSectionId, columnIndex, index] = addBlock.mock.calls[0];
-      expect(targetSectionId).toBe('sec-1');
-      expect(columnIndex).toBe(1);
-      expect(index).toBe(3);
+      const [, position] = addBlock.mock.calls[0];
+      expect(position).toEqual({ parent: { sectionId: 'sec-1', column: 1 }, index: 3 });
     });
 
     it('places a section beside the parent section when the selection is nested', async () => {
@@ -517,8 +510,8 @@ describe('Sidebar', () => {
       const { editor, addBlock } = makeEditor({
         selectedBlockId: 'child',
         locations: {
-          child: { targetSectionId: 'sec-1', columnIndex: 0, index: 2 },
-          'sec-1': { index: 6 },
+          child: { parent: { sectionId: 'sec-1', column: 0 }, index: 2 },
+          'sec-1': { parent: null, index: 6 },
         },
       });
       const wrapper = mountSidebar({ [EDITOR_KEY]: editor });
@@ -528,17 +521,15 @@ describe('Sidebar', () => {
         .trigger('click');
 
       expect(addBlock).toHaveBeenCalledOnce();
-      const [, targetSectionId, columnIndex, index] = addBlock.mock.calls[0];
-      expect(targetSectionId).toBeUndefined();
-      expect(columnIndex).toBeUndefined();
-      expect(index).toBe(7);
+      const [, position] = addBlock.mock.calls[0];
+      expect(position).toEqual({ index: 7 });
     });
 
     it('appends when the parent section is locked by a collaborator', async () => {
       const { editor, addBlock } = makeEditor({
         selectedBlockId: 'child',
         locations: {
-          child: { targetSectionId: 'sec-1', columnIndex: 0, index: 2 },
+          child: { parent: { sectionId: 'sec-1', column: 0 }, index: 2 },
         },
         lockedIds: ['sec-1'],
       });
@@ -547,10 +538,8 @@ describe('Sidebar', () => {
       await wrapper.find('button[data-palette-type="image"]').trigger('click');
 
       expect(addBlock).toHaveBeenCalledOnce();
-      const [, targetSectionId, columnIndex, index] = addBlock.mock.calls[0];
-      expect(targetSectionId).toBeUndefined();
-      expect(columnIndex).toBeUndefined();
-      expect(index).toBeUndefined();
+      const [, position] = addBlock.mock.calls[0];
+      expect(position).toEqual({});
     });
 
     it('applies the resolved position to a keyboard-activated insert too', async () => {
@@ -558,7 +547,7 @@ describe('Sidebar', () => {
       // must not quietly keep the old append-at-end behaviour.
       const { editor, addBlock } = makeEditor({
         selectedBlockId: 'block-a',
-        locations: { 'block-a': { index: 0 } },
+        locations: { 'block-a': { parent: null, index: 0 } },
       });
       const wrapper = mountSidebar({ [EDITOR_KEY]: editor });
 
@@ -567,7 +556,7 @@ describe('Sidebar', () => {
         .trigger('keydown', { key: 'Enter' });
 
       expect(addBlock).toHaveBeenCalledOnce();
-      expect(addBlock.mock.calls[0][3]).toBe(1);
+      expect(addBlock.mock.calls[0][1]).toEqual({ index: 1 });
     });
 
     it('scrolls the inserted block into view', async () => {
@@ -843,27 +832,13 @@ describe('Sidebar — blocks (palette allowlist + order)', () => {
     expect(paletteTypes(wrapper)).toEqual(['hero', 'section']);
   });
 
-  it('treats an empty blocks array as the full default palette', () => {
+  it('shows no palette entries when the blocks array is empty', () => {
     const { editor } = makeEditor();
     const wrapper = mountSidebar({
       [EDITOR_KEY]: editor,
       [PALETTE_BLOCKS_KEY]: [],
     });
-    expect(paletteTypes(wrapper)).toEqual([
-      'section',
-      'hero',
-      'image',
-      'title',
-      'paragraph',
-      'button',
-      'divider',
-      'video',
-      'social',
-      'menu',
-      'table',
-      'spacer',
-      'html',
-    ]);
+    expect(paletteTypes(wrapper)).toEqual([]);
   });
 
   it('interleaves a custom block among built-ins via the custom: prefix', () => {

@@ -119,11 +119,18 @@ export function createSharedCollaboration(options: {
       case "batch":
         return handler.onBatch(event.batch);
       case "resync":
-        return handler.onResync(event.revision, event.actor);
+        return handler.onResync({
+          revision: event.revision,
+          actor: event.actor,
+        });
       case "lock":
         return handler.onLock(event.lock);
       case "unlock":
-        return handler.onUnlock(event.blockId, event.sessionId, event.locale);
+        return handler.onUnlock({
+          blockId: event.blockId,
+          sessionId: event.sessionId,
+          locale: event.locale,
+        });
       case "members":
         return handler.onMembers(event.members);
     }
@@ -184,7 +191,7 @@ export function createSharedCollaboration(options: {
     if (!result || !handler || joined !== current) return;
     handler.onMembers(result.members);
     for (const lock of result.locks) handler.onLock(lock);
-    handler.onResync(result.revision);
+    handler.onResync({ revision: result.revision });
   }
 
   const collaboration: CollaborationProvider = {
@@ -220,11 +227,11 @@ export function createSharedCollaboration(options: {
       call("submit", templateId, me(), batch),
     operationsAfter: async (templateId, revision) =>
       call<OperationsAfterResult>("operationsAfter", templateId, revision),
-    acquireLock: async (templateId, blockId, locale) =>
+    acquireLock: async ({ templateId, blockId, locale }) =>
       call("acquireLock", templateId, me(), blockId, locale ?? null),
-    renewLock: async (templateId, blockId, locale) =>
+    renewLock: async ({ templateId, blockId, locale }) =>
       call("renewLock", templateId, me(), blockId, locale ?? null),
-    releaseLock: async (templateId, blockId, locale) =>
+    releaseLock: async ({ templateId, blockId, locale }) =>
       call("releaseLock", templateId, me(), blockId, locale ?? null),
   };
 

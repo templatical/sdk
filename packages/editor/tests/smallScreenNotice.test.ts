@@ -132,7 +132,7 @@ describe("editor wiring (#235)", () => {
   ])("%s gates the chrome behind the small-screen notice", (path) => {
     const code = src(path);
     expect(code).toContain("useSmallScreenNotice(");
-    expect(code).toContain("() => props.config.smallScreenNotice");
+    expect(code).toContain("() => props.config.chrome?.smallScreenNotice");
     expect(code).toContain(
       '<SmallScreenNotice v-if="showSmallScreenNotice" />',
     );

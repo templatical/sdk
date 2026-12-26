@@ -9,7 +9,7 @@ function post(path: string, body: unknown, session = "s-1"): Request {
     headers: {
       "Content-Type": "application/json",
       "Templatical-AI-Wire": "1",
-      "X-Templatical-Session": session,
+      "Templatical-Session": session,
     },
     body: JSON.stringify(body),
   });
@@ -92,6 +92,34 @@ describe("readAiRequest", () => {
       name: "SdkError",
       statusCode: 422,
       message,
+    });
+  });
+
+  it("reads history paging from the query string", async () => {
+    const get = (query: string) =>
+      readAiRequest(
+        new Request(
+          `https://api.example.com/ai/templates/t-1/ai/conversation-messages${query}`,
+        ),
+      );
+    expect(await get("")).toEqual({
+      template: "t-1",
+      sessionId: null,
+      route: "conversationMessages",
+      params: {},
+    });
+    expect(await get("?limit=20&cursor=abc")).toMatchObject({
+      params: { limit: 20, cursor: "abc" },
+    });
+    for (const limit of ["0", "-1", "1.5", "x"]) {
+      await expect(get(`?limit=${limit}`)).rejects.toMatchObject({
+        statusCode: 422,
+        message: "limit must be a positive integer.",
+      });
+    }
+    await expect(get(`?cursor=${"c".repeat(1001)}`)).rejects.toMatchObject({
+      statusCode: 422,
+      message: "cursor must be at most 1,000 code points.",
     });
   });
 
@@ -259,7 +287,7 @@ describe("readAiRequest fix-finding field validation", () => {
     ).rejects.toMatchObject({
       name: "SdkError",
       statusCode: 422,
-      code: undefined,
+      code: "invalid_request",
       message,
     });
   });
@@ -274,7 +302,7 @@ describe("readAiRequest fix-finding field validation", () => {
     await expect(read({ ...lintFinding, [field]: 7 })).rejects.toMatchObject({
       name: "SdkError",
       statusCode: 422,
-      code: undefined,
+      code: "invalid_request",
       message:
         field === "ruleId"
           ? "finding.ruleId must be 1 to 200 characters."
@@ -295,7 +323,7 @@ describe("readAiRequest fix-finding field validation", () => {
     await expect(read(finding)).rejects.toMatchObject({
       name: "SdkError",
       statusCode: 422,
-      code: undefined,
+      code: "invalid_request",
       message:
         "finding must be { ruleId, message, suggestion, reference, blockId, excerpt? }.",
     });
@@ -345,7 +373,7 @@ describe("readAiRequest fix-finding field validation", () => {
       await expect(read(finding)).rejects.toMatchObject({
         name: "SdkError",
         statusCode: 422,
-        code: undefined,
+        code: "invalid_request",
         message: messages[field],
       });
     },
@@ -450,7 +478,8 @@ describe("final fix: request boundaries", () => {
       };
       await expect(
         readAiRequest(
-          post(`/templates/t/ai/${route}`, { mergeTags: { syntax: "liquid", tags: [] },
+          post(`/templates/t/ai/${route}`, {
+            mergeTags: { syntax: "liquid", tags: [] },
             message: "Hi",
             selectedBlockId: null,
             content,
@@ -473,13 +502,21 @@ describe("final fix: request boundaries", () => {
     );
     expect(
       await readAiRequest(
-        post("/templates/t/ai/generate", { mergeTags: { syntax: "liquid", tags: [] },  message: "Hi", content }),
+        post("/templates/t/ai/generate", {
+          mergeTags: { syntax: "liquid", tags: [] },
+          message: "Hi",
+          content,
+        }),
       ),
     ).toMatchObject({ route: "generate" });
     content.settings.padding += "x";
     await expect(
       readAiRequest(
-        post("/templates/t/ai/generate", { mergeTags: { syntax: "liquid", tags: [] },  message: "Hi", content }),
+        post("/templates/t/ai/generate", {
+          mergeTags: { syntax: "liquid", tags: [] },
+          message: "Hi",
+          content,
+        }),
       ),
     ).rejects.toMatchObject({ statusCode: 413, code: "content_too_large" });
   });
@@ -530,7 +567,8 @@ describe("final fix: request boundaries", () => {
     ).toMatchObject({ route: "generate" });
     expect(
       await readAiRequest(
-        post("/templates/t/ai/fix-finding", { mergeTags: { syntax: "liquid", tags: [] },
+        post("/templates/t/ai/fix-finding", {
+          mergeTags: { syntax: "liquid", tags: [] },
           content,
           finding: {
             ...lintFinding,
@@ -542,7 +580,8 @@ describe("final fix: request boundaries", () => {
     ).toMatchObject({ route: "fixFinding" });
     expect(
       await readAiRequest(
-        post("/templates/t/ai/rewrite-text", { mergeTags: { syntax: "liquid", tags: [] },
+        post("/templates/t/ai/rewrite-text", {
+          mergeTags: { syntax: "liquid", tags: [] },
           html: emoji.repeat(20_000),
           instruction: emoji.repeat(500),
         }),
@@ -555,7 +594,11 @@ describe("readAiRequest validation messages", () => {
   async function validation(request: Request, message: string): Promise<void> {
     const error = await readAiRequest(request).catch((error: unknown) => error);
     expect(error).toBeInstanceOf(SdkError);
-    expect(error).toMatchObject({ statusCode: 422, code: undefined, message });
+    expect(error).toMatchObject({
+      statusCode: 422,
+      code: "invalid_request",
+      message,
+    });
   }
 
   it.each([
@@ -569,7 +612,11 @@ describe("readAiRequest validation messages", () => {
     "rejects %s content with the exact validation error",
     async (_label, content) => {
       await validation(
-        post("/templates/t/ai/generate", { mergeTags: { syntax: "liquid", tags: [] },  message: "Hi", content }),
+        post("/templates/t/ai/generate", {
+          mergeTags: { syntax: "liquid", tags: [] },
+          message: "Hi",
+          content,
+        }),
         "content must be the template's content.",
       );
     },
@@ -579,7 +626,12 @@ describe("readAiRequest validation messages", () => {
     "rejects revision %j with the exact validation error",
     async (revision) => {
       await validation(
-        post("/templates/t/ai/generate", { mergeTags: { syntax: "liquid", tags: [] },  message: "Hi", content, revision }),
+        post("/templates/t/ai/generate", {
+          mergeTags: { syntax: "liquid", tags: [] },
+          message: "Hi",
+          content,
+          revision,
+        }),
         "revision must be a whole number or null.",
       );
     },
@@ -592,7 +644,8 @@ describe("readAiRequest validation messages", () => {
     "rejects %s with the exact validation error",
     async (_label, instruction) => {
       await validation(
-        post("/templates/t/ai/rewrite-text", { mergeTags: { syntax: "liquid", tags: [] },
+        post("/templates/t/ai/rewrite-text", {
+          mergeTags: { syntax: "liquid", tags: [] },
           html: "<p>Hi</p>",
           preset: "shorten",
           instruction,
@@ -611,7 +664,11 @@ describe("readAiRequest validation messages", () => {
     "rejects %s rewrite HTML with the exact validation error",
     async (_label, html) => {
       await validation(
-        post("/templates/t/ai/rewrite-text", { mergeTags: { syntax: "liquid", tags: [] },  html, preset: "shorten" }),
+        post("/templates/t/ai/rewrite-text", {
+          mergeTags: { syntax: "liquid", tags: [] },
+          html,
+          preset: "shorten",
+        }),
         "html must be 1 to 20,000 characters.",
       );
     },
@@ -619,7 +676,8 @@ describe("readAiRequest validation messages", () => {
 
   it("rejects an unknown rewrite preset with the exact validation error", async () => {
     await validation(
-      post("/templates/t/ai/rewrite-text", { mergeTags: { syntax: "liquid", tags: [] },
+      post("/templates/t/ai/rewrite-text", {
+        mergeTags: { syntax: "liquid", tags: [] },
         html: "<p>Hi</p>",
         preset: "poetic",
       }),
@@ -639,7 +697,13 @@ describe("readAiRequest alt text", () => {
     maxLength: 125,
   };
   const read = (patch = {}) =>
-    readAiRequest(post("/templates/t-1/ai/alt-text", { mergeTags: { syntax: "liquid", tags: [] },  ...body, ...patch }));
+    readAiRequest(
+      post("/templates/t-1/ai/alt-text", {
+        mergeTags: { syntax: "liquid", tags: [] },
+        ...body,
+        ...patch,
+      }),
+    );
   it("reads the exact body and session", async () => {
     expect(await read()).toEqual({
       route: "altText",
@@ -801,7 +865,7 @@ describe("generate multipart attachments", () => {
       ),
     ).rejects.toMatchObject({
       statusCode: 422,
-      code: undefined,
+      code: "invalid_request",
       message: "Send the message as multipart form data.",
     });
   });
@@ -844,7 +908,7 @@ describe("generate multipart attachments", () => {
       await expect(read(form([...files]))).rejects.toMatchObject({
         name: "SdkError",
         statusCode: 422,
-        code: undefined,
+        code: "invalid_request",
         message,
       });
     },
@@ -900,32 +964,47 @@ describe("generate multipart attachments", () => {
   });
 });
 
-
 describe("required merge-tag context", () => {
   it.each(["generate", "rewrite-text", "fix-finding"])(
     "refuses null and missing mergeTags on %s with 422",
     async (route) => {
       for (const mergeTags of [null, undefined]) {
-        await expect(readAiRequest(post(`/templates/t-1/ai/${route}`, {
-          message: "Hi", content, html: "<p>Hi</p>", preset: "shorten",
-          finding: lintFinding, mergeTags,
-        }))).rejects.toMatchObject({
+        await expect(
+          readAiRequest(
+            post(`/templates/t-1/ai/${route}`, {
+              message: "Hi",
+              content,
+              html: "<p>Hi</p>",
+              preset: "shorten",
+              finding: lintFinding,
+              mergeTags,
+            }),
+          ),
+        ).rejects.toMatchObject({
           statusCode: 422,
           message: "mergeTags must be { syntax, tags } with at most 500 tags.",
         });
       }
     },
   );
-  it.each(["null", "missing"])("refuses %s mergeTags in multipart", async (value) => {
-    const body = new FormData();
-    body.set("message", "Hi");
-    body.set("content", JSON.stringify(content));
-    if (value === "null") body.set("mergeTags", "null");
-    await expect(readAiRequest(new Request("https://x.test/templates/t/ai/generate", {
-      method: "POST", body,
-    }))).rejects.toMatchObject({
-      statusCode: 422,
-      message: "mergeTags must be { syntax, tags } with at most 500 tags.",
-    });
-  });
+  it.each(["null", "missing"])(
+    "refuses %s mergeTags in multipart",
+    async (value) => {
+      const body = new FormData();
+      body.set("message", "Hi");
+      body.set("content", JSON.stringify(content));
+      if (value === "null") body.set("mergeTags", "null");
+      await expect(
+        readAiRequest(
+          new Request("https://x.test/templates/t/ai/generate", {
+            method: "POST",
+            body,
+          }),
+        ),
+      ).rejects.toMatchObject({
+        statusCode: 422,
+        message: "mergeTags must be { syntax, tags } with at most 500 tags.",
+      });
+    },
+  );
 });

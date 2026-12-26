@@ -1,11 +1,11 @@
 import type {
   Comment,
-  CommentAuthor,
   CommentChange,
   CommentInput,
   CommentPatch,
   CommentsListParams,
   CommentsProvider,
+  CommentAuthor,
 } from "@templatical/types";
 import { SdkError } from "@templatical/types";
 import {
@@ -15,7 +15,7 @@ import {
   watch,
   type ComputedRef,
   type Ref,
-} from "vue";
+} from "@vue/reactivity";
 import { notifyHandler, wrapReportedError } from "./error-reporting";
 
 export interface UseCommentsOptions {
@@ -136,6 +136,7 @@ export function useComments(options: UseCommentsOptions): UseCommentsReturn {
     if (!templateId) {
       throw new SdkError(
         `[Templatical] Comments: ${action} needs a template. Call create() or load() first.`,
+        { code: "not_ready" },
       );
     }
     return templateId;
@@ -146,6 +147,7 @@ export function useComments(options: UseCommentsOptions): UseCommentsReturn {
     if (!user) {
       throw new SdkError(
         `[Templatical] Comments: ${action} needs to know who is commenting. Pass init({ user: { id, name } }) — an unattributed comment is not written.`,
+        { code: "invalid_config" },
       );
     }
     return user;
@@ -154,6 +156,7 @@ export function useComments(options: UseCommentsOptions): UseCommentsReturn {
   function refuse(action: string): never {
     throw new SdkError(
       `[Templatical] Comments: ${action} is disabled by the provider. Check the capability before calling — the editor's own UI hides the action.`,
+      { code: "provider_disabled" },
     );
   }
 
@@ -441,6 +444,15 @@ export interface UseCommentListenerOptions {
   comments: UseCommentsReturn;
   provider: CommentsProvider;
   getTemplateId: () => string | null;
+  /**
+   * Receives an error a provider's `subscribe` throws. Without it the error is
+   * logged with `console.error`.
+   */
+  onError?: (error: Error) => void;
+}
+
+function reportSubscribeError(error: Error): void {
+  console.error("[Templatical] Comments subscribe failed:", error);
 }
 
 /**
@@ -456,23 +468,39 @@ export interface UseCommentListenerOptions {
  * one's comments.
  */
 export function useCommentListener(options: UseCommentListenerOptions): void {
-  const { comments, provider, getTemplateId } = options;
+  const { comments, provider, getTemplateId, onError } = options;
   const { subscribe } = provider;
   if (typeof subscribe !== "function") return;
 
   let unsubscribe: (() => void) | null = null;
+  // Each subscription owns one generation. A callback or handle from an older
+  // one is ignored: a subscribe that changes the template re-enters before its
+  // own handle is returned.
+  let generation = 0;
+  // The id and generation of the last connect(), so a change that keeps the id
+  // (a rename replaces the template object) leaves a live subscription alone.
+  let connectedId: string | null = null;
+  let connectedGeneration = -1;
 
   function stop(): void {
-    unsubscribe?.();
+    generation++;
+    const previous = unsubscribe;
     unsubscribe = null;
+    if (previous) notifyHandler(onError ?? reportSubscribeError, previous);
   }
 
-  watch(
-    () => getTemplateId(),
-    (templateId) => {
-      stop();
-      if (!templateId) return;
-      unsubscribe = subscribe(templateId, (change: CommentChange) => {
+  function connect(templateId: string | null): void {
+    stop();
+    // The old unsubscribe may have disposed the scope.
+    if (disposed) return;
+    connectedId = templateId;
+    connectedGeneration = generation;
+    if (!templateId) return;
+    const mine = generation;
+    let handle: (() => void) | null = null;
+    notifyHandler(onError ?? reportSubscribeError, () => {
+      handle = subscribe!(templateId, (change: CommentChange) => {
+        if (mine !== generation) return;
         switch (change.type) {
           case "created":
             comments.applyRemoteCreate(change.comment);
@@ -485,9 +513,51 @@ export function useCommentListener(options: UseCommentListenerOptions): void {
             break;
         }
       });
-    },
-    { immediate: true },
-  );
+    });
+    const returned = handle as (() => void) | null;
+    if (mine !== generation) {
+      if (returned) notifyHandler(onError ?? reportSubscribeError, returned);
+      return;
+    }
+    unsubscribe = returned;
+  }
 
-  onScopeDispose(stop);
+  // Registered before the watcher: a subscribe that stops the scope during the
+  // immediate first run must still find this callback, which @vue/reactivity
+  // 3.5.0 skips once the scope has stopped.
+  let disposed = false;
+  onScopeDispose(() => {
+    disposed = true;
+    stop();
+  });
+
+  // @vue/reactivity runs a watcher inside the write that triggered it, so a
+  // template change re-subscribes in a microtask: a subscribe that throws or
+  // takes long must not interrupt `load()` between setting the template and its
+  // content.
+  watch(() => getTemplateId(), connect, {
+    immediate: true,
+    // Only later changes reach the scheduler: `immediate` runs the first
+    // subscription inline.
+    scheduler: (job) => {
+      if (
+        getTemplateId() === connectedId &&
+        generation === connectedGeneration
+      ) {
+        // Same id and nothing pending: the watcher skips its callback.
+        job();
+        return;
+      }
+      // The open subscription stops counting now; its events until the
+      // microtask runs belong to the template that was replaced.
+      const invalidated = ++generation;
+      queueMicrotask(() => {
+        job();
+        // The watcher skips its callback when the id changed and came back
+        // before this ran (A → B → A), yet the subscription was invalidated.
+        // Reconnect only if nothing connected or re-scheduled since.
+        if (generation === invalidated && !disposed) connect(getTemplateId());
+      });
+    },
+  });
 }

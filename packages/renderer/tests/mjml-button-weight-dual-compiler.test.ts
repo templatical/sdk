@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import nodeMjml from "mjml";
 import { createButtonBlock, type ButtonBlock } from "@templatical/types";
-import { renderBlock, RenderContext } from "../src";
+import { renderBlock } from "../src";
+import { RenderContext } from "../src/render-context";
 
 /**
  * A button's `font-weight` compiled by node `mjml` and by `mjml-browser`.

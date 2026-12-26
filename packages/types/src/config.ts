@@ -86,11 +86,6 @@ export interface TemplateSettingsConfig {
   fields?: boolean | Array<Exclude<keyof TemplateSettings, "locales" | "l10n">>;
 }
 
-export interface ExportResult {
-  html: string;
-  mjml: string;
-}
-
 export interface MergeTag {
   label: string;
   value: string;
@@ -262,31 +257,7 @@ export interface DisplayConditionsConfig {
   ) => Promise<DisplayCondition | null>;
 }
 
-export interface ThemeOverrides {
-  bg?: string;
-  bgElevated?: string;
-  bgHover?: string;
-  bgActive?: string;
-  border?: string;
-  borderLight?: string;
-  text?: string;
-  textMuted?: string;
-  textDim?: string;
-  primary?: string;
-  primaryHover?: string;
-  primaryLight?: string;
-  secondary?: string;
-  secondaryHover?: string;
-  secondaryLight?: string;
-  success?: string;
-  successLight?: string;
-  warning?: string;
-  warningLight?: string;
-  danger?: string;
-  dangerLight?: string;
-  canvasBg?: string;
-  dark?: Omit<ThemeOverrides, "dark">;
-}
+export type { ThemeOverrides } from "./theme-tokens";
 
 /**
  * The `code` any provider sends in a refusal. Codes read by the editor and AI
@@ -303,7 +274,35 @@ export type SdkErrorCode =
   | "ai_output_invalid"
   | "ai_provider_error"
   | "unknown_locale"
+  | "not_ready"
+  | "unmounted"
+  | "container_not_found"
+  | "render_unavailable"
+  | "provider_disabled"
+  | "invalid_config"
+  | "block_missing"
+  | "invalid_operation"
+  | "translation_running"
+  | "invalid_source"
+  | "invalid_request"
+  | "translation_failed"
+  | "schema_version_unsupported"
+  | "schema_version_invalid"
+  | "invalid_template"
+  | "block_exists"
+  | "anchor_missing"
+  | "precondition_failed"
+  | "lock_held"
+  | "locked_by_others"
+  | "lock_lost"
   | (string & {});
+
+export interface SdkErrorOptions {
+  code?: SdkErrorCode;
+  statusCode?: number;
+  details?: Readonly<Record<string, unknown>>;
+  cause?: unknown;
+}
 
 export class SdkError extends Error {
   /**
@@ -313,36 +312,20 @@ export class SdkError extends Error {
    */
   declare readonly details?: Readonly<Record<string, unknown>>;
 
-  /**
-   * @param code The error body's `code`, as sent. Absent when the body has
-   * none, which includes every `422` validation failure.
-   * @param details The error body's fields besides `message`, `errors` and
-   * `code`, or an AI stream's `error` event's besides `type`, `code` and
-   * `message`. Set only when there are some.
-   */
-  constructor(
-    message: string,
-    public readonly statusCode?: number,
-    public readonly code?: SdkErrorCode,
-    details?: Readonly<Record<string, unknown>>,
-  ) {
-    super(message);
+  readonly statusCode?: number;
+  readonly code?: SdkErrorCode;
+
+  constructor(message: string, options: SdkErrorOptions = {}) {
+    super(message, { cause: options.cause });
     this.name = "SdkError";
-    if (details !== undefined && Object.keys(details).length > 0) {
-      this.details = details;
+    this.statusCode = options.statusCode;
+    this.code = options.code;
+    if (
+      options.details !== undefined &&
+      Object.keys(options.details).length > 0
+    ) {
+      this.details = options.details;
     }
-  }
-
-  get isNotFound(): boolean {
-    return this.statusCode === 404;
-  }
-
-  get isUnauthorized(): boolean {
-    return this.statusCode === 401;
-  }
-
-  get isServerError(): boolean {
-    return this.statusCode !== undefined && this.statusCode >= 500;
   }
 }
 
@@ -353,13 +336,18 @@ export class SdkError extends Error {
  * again in a moment.
  */
 export class ThrottledError extends SdkError {
+  readonly retryAfterMs: number;
+
   constructor(
     message: string,
-    readonly retryAfterMs: number,
-    code: SdkErrorCode = "rate_limited",
-    details?: Readonly<Record<string, unknown>>,
+    options: SdkErrorOptions & { retryAfterMs: number },
   ) {
-    super(message, 429, code, details);
+    super(message, {
+      ...options,
+      statusCode: 429,
+      code: options.code ?? "rate_limited",
+    });
     this.name = "ThrottledError";
+    this.retryAfterMs = options.retryAfterMs;
   }
 }

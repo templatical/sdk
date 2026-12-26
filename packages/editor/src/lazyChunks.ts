@@ -47,3 +47,7 @@ export const titleEditorChunk = lazyChunk(
 export const paragraphEditorChunk = lazyChunk(
   () => import("./components/blocks/ParagraphEditor.vue"),
 );
+
+export const tableCellEditorChunk = lazyChunk(
+  () => import("./components/blocks/TableCellEditor.vue"),
+);

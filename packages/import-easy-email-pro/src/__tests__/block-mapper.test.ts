@@ -13,7 +13,7 @@ import type {
   ImageBlock,
   MenuBlock,
   ParagraphBlock,
-  SocialIconsBlock,
+  SocialBlock,
   SpacerBlock,
   TableBlock,
   TitleBlock,
@@ -51,6 +51,61 @@ function dividerWidth(
 }
 
 describe("convertLeaf", () => {
+  it("keeps alpha-zero button fills and divider lines transparent", () => {
+    for (const fill of ["rgba(0,0,0,0)", "rgba(255,0,0,0.0004)"]) {
+      const button = map({
+        type: "standard-button",
+        data: {},
+        attributes: { "background-color": fill },
+        children: [{ text: "Go" }],
+      }).blocks[0] as ButtonBlock;
+      expect(button.backgroundColor).toBe("transparent");
+      const divider = map({
+        type: "standard-divider",
+        data: {},
+        visible: "desktop",
+        attributes: {
+          "border-color": fill,
+          "border-width": "3px",
+          "padding-top": "2px",
+          "padding-bottom": "4px",
+        },
+        children: [],
+      });
+      expect(divider.blocks[0].type).toBe("spacer");
+      expect((divider.blocks[0] as SpacerBlock).height).toBe(9);
+      expect(divider.entries[0].status).toBe("converted");
+      expect(divider.entries[0].note).toContain("9px");
+      expect(divider.blocks[0].visibility).toEqual({
+        desktop: true,
+        mobile: false,
+      });
+      const empty = map({
+        type: "standard-divider",
+        data: {},
+        attributes: { "border-color": fill, "border-width": "0px" },
+        children: [],
+      });
+      expect(empty.blocks).toEqual([]);
+      expect(empty.entries[0].status).toBe("skipped");
+      const defaultWidth = map({
+        type: "standard-divider",
+        data: {},
+        attributes: { "border-color": fill },
+        children: [],
+      });
+      expect(defaultWidth.blocks[0].type).toBe("spacer");
+      expect((defaultWidth.blocks[0] as SpacerBlock).height).toBe(1);
+      const opaqueZero = map({
+        type: "standard-divider",
+        data: {},
+        attributes: { "border-color": "#ff0000", "border-width": "0px" },
+        children: [],
+      });
+      expect(opaqueZero.blocks).toEqual([]);
+      expect(opaqueZero.entries[0].status).toBe("skipped");
+    }
+  });
   it("maps a paragraph from children text, not from a missing field", () => {
     const { blocks, entries } = map({
       type: "standard-paragraph",
@@ -63,8 +118,8 @@ describe("convertLeaf", () => {
       '<p style="font-size: 36px">St. Patrick\'s Day</p>',
     );
     expect(entries[0]).toEqual({
-      sourceTag: "standard-paragraph",
-      templaticalBlockType: "paragraph",
+      sourceType: "standard-paragraph",
+      blockType: "paragraph",
       status: "converted",
     });
   });
@@ -94,8 +149,8 @@ describe("convertLeaf", () => {
     });
     expect(entries).toEqual([
       {
-        sourceTag: "standard-text",
-        templaticalBlockType: "paragraph",
+        sourceType: "standard-text",
+        blockType: "paragraph",
         status: "converted",
       },
     ]);
@@ -192,8 +247,8 @@ describe("convertLeaf", () => {
     expect(blocks[0].type).toBe("html");
     expect((blocks[0] as HtmlBlock).content).toBe(JSON.stringify(node));
     expect(entries[0]).toEqual({
-      sourceTag: "html-node",
-      templaticalBlockType: "html",
+      sourceType: "html-node",
+      blockType: "html",
       status: "html-fallback",
       note: 'Unknown Easy Email Pro type "html-node"; preserved as HTML.',
     });
@@ -250,7 +305,7 @@ describe("convertLeaf", () => {
     const b = blocks[0] as ButtonBlock;
     expect(b.text).toBe("Book a table");
     expect(b.url).toBe("https://x.test");
-    expect(b.backgroundColor).toBe("#C5900C");
+    expect(b.backgroundColor).toBe("#c5900c");
     expect(b.width).toBe("full");
   });
 
@@ -432,7 +487,7 @@ describe("convertLeaf", () => {
     });
     const b = blocks[0] as ButtonBlock;
     expect(b.backgroundColor).toBe("#ffffff");
-    expect(b.textColor).toBe("#C5900C");
+    expect(b.textColor).toBe("#c5900c");
     expect(entries[0].status).toBe("approximated");
     expect(entries[0].note).toMatch(/outline/i);
   });
@@ -566,7 +621,7 @@ describe("convertLeaf", () => {
       page,
     );
     expect((blocks[0] as ParagraphBlock).content).toBe(
-      '<p style="color: #FFFFFF">Hi</p>',
+      '<p style="color: #ffffff">Hi</p>',
     );
   });
 
@@ -602,12 +657,27 @@ describe("convertLeaf", () => {
     expect(blocks).toEqual([]);
     expect(entries).toEqual([
       {
-        sourceTag: "marketing-countdown",
-        templaticalBlockType: null,
+        sourceType: "marketing-countdown",
+        blockType: null,
         status: "skipped",
         note: "marketing-countdown has no GIF src and no overlay text; nothing to import.",
       },
     ]);
+  });
+
+  it("html-fallbacks a node with no type as unknown", () => {
+    const node = {
+      data: {},
+      attributes: {},
+      children: [],
+    } as EasyEmailProNode;
+    const { entries } = map(node);
+    expect(entries[0]).toEqual({
+      sourceType: "unknown",
+      blockType: "html",
+      status: "html-fallback",
+      note: 'Unknown Easy Email Pro type "unknown"; preserved as HTML.',
+    });
   });
 
   it("html-fallbacks an unknown type with JSON.stringify", () => {
@@ -623,8 +693,8 @@ describe("convertLeaf", () => {
       JSON.stringify(node),
     );
     expect(entries[0]).toEqual({
-      sourceTag: "amp_carousel",
-      templaticalBlockType: "html",
+      sourceType: "amp_carousel",
+      blockType: "html",
       status: "html-fallback",
       note: 'Unknown Easy Email Pro type "amp_carousel"; preserved as HTML.',
     });
@@ -650,8 +720,8 @@ describe("convertLeaf", () => {
     });
     expect(entries).toEqual([
       {
-        sourceTag: "raw",
-        templaticalBlockType: "html",
+        sourceType: "raw",
+        blockType: "html",
         status: "converted",
       },
     ]);
@@ -667,7 +737,7 @@ describe("convertLeaf", () => {
     const { blocks, entries } = map(node);
     expect((blocks[0] as HtmlBlock).content).toBe(JSON.stringify(node));
     expect(entries[0].status).toBe("html-fallback");
-    expect(entries[0].sourceTag).toBe("raw");
+    expect(entries[0].sourceType).toBe("raw");
   });
 
   it("maps a divider as converted", () => {
@@ -679,8 +749,8 @@ describe("convertLeaf", () => {
     });
     expect(blocks[0].type).toBe("divider");
     expect(entries[0]).toEqual({
-      sourceTag: "standard-divider",
-      templaticalBlockType: "divider",
+      sourceType: "standard-divider",
+      blockType: "divider",
       status: "converted",
     });
   });
@@ -725,8 +795,8 @@ describe("convertLeaf", () => {
     expect(blocks[0].type).toBe("spacer");
     expect((blocks[0] as SpacerBlock).height).toBe(40);
     expect(entries[0]).toEqual({
-      sourceTag: "standard-spacer",
-      templaticalBlockType: "spacer",
+      sourceType: "standard-spacer",
+      blockType: "spacer",
       status: "converted",
     });
   });
@@ -762,8 +832,8 @@ describe("convertLeaf", () => {
     expect(menu.items[1].text).toBe("Menu");
     expect(menu.items[1].url).toBe("https://b.test");
     expect(entries[0]).toEqual({
-      sourceTag: "standard-navbar",
-      templaticalBlockType: "menu",
+      sourceType: "standard-navbar",
+      blockType: "menu",
       status: "converted",
     });
   });
@@ -785,14 +855,14 @@ describe("convertLeaf", () => {
         },
       ],
     });
-    const social = blocks[0] as SocialIconsBlock;
+    const social = blocks[0] as SocialBlock;
     expect(social.type).toBe("social");
     expect(social.icons).toHaveLength(1);
     expect(social.icons[0].platform).toBe("facebook");
     expect(social.icons[0].url).toBe("https://example.com/x");
     expect(entries[0].status).toBe("approximated");
-    expect(entries[0].sourceTag).toBe("standard-social");
-    expect(entries[0].templaticalBlockType).toBe("social");
+    expect(entries[0].sourceType).toBe("standard-social");
+    expect(entries[0].blockType).toBe("social");
     expect(entries[0].note).toBe(
       "A recognised platform's own image was not used; it keeps the built-in icon.",
     );
@@ -813,7 +883,7 @@ describe("convertLeaf", () => {
           children: [],
         })),
       });
-      return (blocks[0] as SocialIconsBlock).icons.map((icon) => icon.platform);
+      return (blocks[0] as SocialBlock).icons.map((icon) => icon.platform);
     }
 
     expect(
@@ -871,9 +941,9 @@ describe("convertLeaf", () => {
       ],
     });
     expect(
-      (blocks[0] as SocialIconsBlock).icons.map((icon) => icon.platform),
+      (blocks[0] as SocialBlock).icons.map((icon) => icon.platform),
     ).toEqual(["custom", "custom", "custom", "custom"]);
-    expect((blocks[0] as SocialIconsBlock).icons[0]).toMatchObject({
+    expect((blocks[0] as SocialBlock).icons[0]).toMatchObject({
       imageUrl: "https://cdn.example.com/artsy.png",
       url: "https://notfacebook.example/acme",
       alt: "Artsy",
@@ -900,7 +970,7 @@ describe("convertLeaf", () => {
       })),
     });
     expect(
-      (blocks[0] as SocialIconsBlock).icons.map((icon) => icon.platform),
+      (blocks[0] as SocialBlock).icons.map((icon) => icon.platform),
     ).toEqual(["facebook", "facebook", "facebook", "custom"]);
     expect(entries[0].status).toBe("approximated");
   });
@@ -923,7 +993,7 @@ describe("convertLeaf", () => {
         },
       ],
     });
-    const social = blocks[0] as SocialIconsBlock;
+    const social = blocks[0] as SocialBlock;
     expect(social.icons[0]).toMatchObject({
       platform: "custom",
       imageUrl: "https://cdn.example.com/artsy.png",
@@ -931,8 +1001,8 @@ describe("convertLeaf", () => {
       alt: "Artsy",
     });
     expect(entries[0]).toEqual({
-      sourceTag: "standard-social",
-      templaticalBlockType: "social",
+      sourceType: "standard-social",
+      blockType: "social",
       status: "converted",
     });
   });
@@ -955,7 +1025,7 @@ describe("convertLeaf", () => {
         },
       ],
     });
-    const icon = (blocks[0] as SocialIconsBlock).icons[0];
+    const icon = (blocks[0] as SocialBlock).icons[0];
     expect(icon).toMatchObject({
       platform: "custom",
       imageUrl: "https://cdn.example.com/artsy.png",
@@ -981,7 +1051,7 @@ describe("convertLeaf", () => {
         },
       ],
     });
-    const { id, ...icon } = (blocks[0] as SocialIconsBlock).icons[0];
+    const { id, ...icon } = (blocks[0] as SocialBlock).icons[0];
     expect(id).toEqual(expect.any(String));
     expect(icon).toEqual({
       platform: "custom",
@@ -1016,7 +1086,7 @@ describe("convertLeaf", () => {
       ],
     });
     expect(
-      (blocks[0] as SocialIconsBlock).icons.map((icon) => icon.platform),
+      (blocks[0] as SocialBlock).icons.map((icon) => icon.platform),
     ).toEqual(["facebook", "custom"]);
     expect(entries[0].status).toBe("converted");
     expect(entries[0].note).toBeUndefined();
@@ -1048,7 +1118,7 @@ describe("convertLeaf", () => {
         },
       ],
     });
-    const icons = (blocks[0] as SocialIconsBlock).icons;
+    const icons = (blocks[0] as SocialBlock).icons;
     expect(icons[0]).toMatchObject({
       platform: "facebook",
       url: "https://facebook.com/acme",
@@ -1079,7 +1149,7 @@ describe("convertLeaf", () => {
         },
       ],
     });
-    const icon = (blocks[0] as SocialIconsBlock).icons[0];
+    const icon = (blocks[0] as SocialBlock).icons[0];
     expect(icon).toMatchObject({
       platform: "website",
       url: "https://artsy.net/partner",
@@ -1125,10 +1195,90 @@ describe("convertLeaf", () => {
     expect(table.rows[0].cells[0].content).toBe("A");
     expect(table.rows[0].cells[1].content).toBe("B");
     expect(entries[0]).toEqual({
-      sourceTag: "standard-table2",
-      templaticalBlockType: "table",
+      sourceType: "standard-table2",
+      blockType: "table",
       status: "converted",
     });
+  });
+
+  it("flattens block markup in a table2 cell to line breaks and approximates", () => {
+    const block = (tagName: string, text: string): EasyEmailProNode => ({
+      type: "html-block-node",
+      data: { tagName },
+      attributes: {},
+      children: [{ text }],
+    });
+    const { blocks, entries } = map({
+      type: "standard-table2",
+      data: {},
+      attributes: {},
+      children: [
+        {
+          type: "tr",
+          data: {},
+          attributes: {},
+          children: [
+            {
+              type: "td",
+              data: {},
+              attributes: {},
+              children: [block("p", "One"), block("p", "Two")],
+            },
+            {
+              type: "td",
+              data: {},
+              attributes: {},
+              children: [{ text: "a & b" }],
+            },
+          ],
+        },
+      ],
+    });
+    const table = blocks[0] as TableBlock;
+    expect(table.rows[0].cells.map((cell) => cell.content)).toEqual([
+      "One<br>Two",
+      "a &amp; b",
+    ]);
+    expect(entries).toEqual([
+      {
+        sourceType: "standard-table2",
+        blockType: "table",
+        status: "approximated",
+        note: "Markup a table cell can't hold was flattened in one or more cells: paragraphs and list items became line breaks, and images and other elements were dropped.",
+      },
+    ]);
+  });
+
+  it("reports a table2 cell whose paragraph colour is dropped as approximated", () => {
+    const { blocks, entries } = map({
+      type: "standard-table2",
+      data: {},
+      attributes: {},
+      children: [
+        {
+          type: "tr",
+          data: {},
+          attributes: {},
+          children: [
+            {
+              type: "td",
+              data: {},
+              attributes: {},
+              children: [
+                {
+                  type: "html-node",
+                  data: { tagName: "p" },
+                  attributes: { style: "color:red" },
+                  children: [{ text: "Red" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect((blocks[0] as TableBlock).rows[0].cells[0].content).toBe("Red");
+    expect(entries[0].status).toBe("approximated");
   });
 
   it("maps table2 rows and cells from the standard-table2-tr / -td shape", () => {
@@ -1168,8 +1318,8 @@ describe("convertLeaf", () => {
     expect(table.hasHeaderRow).toBe(false);
     expect(entries).toEqual([
       {
-        sourceTag: "standard-table2",
-        templaticalBlockType: "table",
+        sourceType: "standard-table2",
+        blockType: "table",
         status: "converted",
       },
     ]);
@@ -1230,8 +1380,8 @@ describe("convertLeaf", () => {
     expect(video.type).toBe("video");
     expect(video.url).toBe("https://youtube.com/watch?v=abc");
     expect(entries[0]).toEqual({
-      sourceTag: "common-video",
-      templaticalBlockType: "video",
+      sourceType: "common-video",
+      blockType: "video",
       status: "converted",
     });
   });
@@ -1247,7 +1397,7 @@ describe("convertLeaf", () => {
     expect(blocks[0].type).toBe("html");
     expect((blocks[0] as HtmlBlock).content).toBe(JSON.stringify(node));
     expect(entries[0].status).toBe("html-fallback");
-    expect(entries[0].sourceTag).toBe("common-video");
+    expect(entries[0].sourceType).toBe("common-video");
   });
 
   it("clamps a heading past h4 to level 4 and approximates", () => {
@@ -1305,8 +1455,8 @@ describe("convertLeaf", () => {
     expect((blocks[0] as ParagraphBlock).content).toBe("ENDS SOON");
     expect(entries).toEqual([
       {
-        sourceTag: "marketing-countdown",
-        templaticalBlockType: "paragraph",
+        sourceType: "marketing-countdown",
+        blockType: "paragraph",
         status: "approximated",
         note: "marketing-countdown GIF is the timer, kept as an image; a Templatical countdown block needs a countdown image provider",
       },

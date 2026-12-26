@@ -1,5 +1,5 @@
 import type { SocialIcon, TemplateContent } from "@templatical/types";
-import { isSocialIcons } from "@templatical/types";
+import { isSocial } from "@templatical/types";
 import type { Rule, RuleHit, RuleMeta } from "../../types";
 import { walkBlocks } from "../../walk";
 
@@ -22,7 +22,7 @@ export const socialIconMissingImage: Rule = {
   template(content: TemplateContent): RuleHit[] {
     const hits: RuleHit[] = [];
     walkBlocks(content, (block) => {
-      if (!isSocialIcons(block)) return;
+      if (!isSocial(block)) return;
       block.icons.forEach((icon, index) => {
         if (!missingImage(icon)) return;
         hits.push({

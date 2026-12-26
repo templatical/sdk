@@ -112,8 +112,7 @@ export async function translateFields(options: {
       )
         throw new SdkError(
           "The translation couldn't produce a valid result. Try again.",
-          502,
-          "translation_failed",
+          { statusCode: 502, code: "translation_failed" },
         );
     }
     signal?.throwIfAborted();
@@ -135,8 +134,7 @@ export async function translateFields(options: {
   if (accepted.size === 0)
     throw new SdkError(
       "The translation couldn't produce a valid result. Try again.",
-      502,
-      "translation_failed",
+      { statusCode: 502, code: "translation_failed" },
     );
   return {
     fields: request.fields.flatMap(({ id }) =>

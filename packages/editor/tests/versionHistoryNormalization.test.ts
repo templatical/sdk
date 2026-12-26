@@ -99,12 +99,12 @@ describe("withNormalizedContentWrites", () => {
     const editor = baseEditor();
     const wrapped = withNormalizedContentWrites(editor, MERGE_TAGS);
 
-    wrapped.setContent(content(BARE), false);
-    wrapped.setContent(content(BARE), true);
+    wrapped.setContent(content(BARE), { markDirty: false });
+    wrapped.setContent(content(BARE), { markDirty: true });
     wrapped.setContent(content(BARE));
 
-    expect(editor.setContent.mock.calls[0][1]).toBe(false);
-    expect(editor.setContent.mock.calls[1][1]).toBe(true);
+    expect(editor.setContent.mock.calls[0][1]).toEqual({ markDirty: false });
+    expect(editor.setContent.mock.calls[1][1]).toEqual({ markDirty: true });
     expect(editor.setContent.mock.calls[2][1]).toBeUndefined();
   });
 
@@ -226,7 +226,7 @@ describe("version history normalizes the content it puts on the canvas", () => {
 
     await feature.navigate(version("ver-1"));
 
-    expect(editor.setContent.mock.calls[0][1]).toBe(false);
+    expect(editor.setContent.mock.calls[0][1]).toEqual({ markDirty: false });
     expect(editor.state.isDirty).toBe(false);
   });
 

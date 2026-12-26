@@ -35,7 +35,7 @@ const IMAGE_MIME_PREFIX = "image/";
  * Drag-and-drop image upload onto an image block/field (#229). Wraps
  * `useDropZone`; filters dropped files to image MIME types client-side (the
  * authoritative size/type check stays server/plan-config side) and forwards
- * the first image to `onFiles`. The caller hands the file to `onRequestMedia`,
+ * the first image to `onFiles`. The caller hands the file to `onRequest`,
  * which uploads it and returns a `MediaResult` — identical to the Browse Media
  * path, only the input differs.
  *

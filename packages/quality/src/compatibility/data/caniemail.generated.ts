@@ -5,7 +5,7 @@ export const CANIEMAIL_SOURCE = {
   lastUpdateDate: "2026-09-16 13:05:00 +0000",
   sha256: "7328f873fae3bb24455d10bf3005464b2af12cbbcc5b54da51683d4911235628",
 } as const;
-export const CANIEMAIL_DATA_DATE = "2026-09-16";
+export const CANIEMAIL_DATA_DATE: string = "2026-09-16";
 // prettier-ignore
 export const CANIEMAIL_NICENAMES = {
   "family": {

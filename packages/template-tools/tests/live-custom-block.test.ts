@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { connect } from "node:net";
 import { createServer, request as httpRequest, type Server } from "node:http";
+import { v0Blocks, v0TableWithBadCellId } from "./helpers/v0-template";
 import { startBridge, startBridgePreferring, type BridgeHandle, type StartBridgeOptions } from "../src/live/index";
 
 const JSON_HDR = { "content-type": "application/json" };
@@ -278,6 +279,44 @@ describe("bridge custom-block mode", () => {
     mkdirSync(join(cwd, ".templatical/custom-blocks"), { recursive: true });
     writeFileSync(join(cwd, ".templatical/custom-blocks/quote.json"), JSON.stringify(def()));
     writeFileSync(join(cwd, ".templatical/welcome.json"), JSON.stringify({ blocks: "nope" }));
+    const h = await startBridge({ cwd, customBlock: ".templatical/custom-blocks/quote.json", host: ".templatical/welcome.json" });
+    open.push(h);
+    const res = await fetch(`${h.url}template`);
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toContain("--host");
+  });
+
+  it("accepts a 0.x --host template, migrated in memory", async () => {
+    const cwd = mkdtempSync(join(tmpdir(), "tt-v0host-"));
+    mkdirSync(join(cwd, ".templatical/custom-blocks"), { recursive: true });
+    writeFileSync(join(cwd, ".templatical/custom-blocks/quote.json"), JSON.stringify(def()));
+    writeFileSync(join(cwd, ".templatical/welcome.json"), JSON.stringify({ blocks: v0Blocks(), settings: { width: 600, backgroundColor: "#ffffff", textColor: "#111111", fontFamily: "Arial, sans-serif", linkUnderline: true, locale: "en" } }));
+    const h = await startBridge({ cwd, customBlock: ".templatical/custom-blocks/quote.json", host: ".templatical/welcome.json" });
+    open.push(h);
+    const res = await fetch(`${h.url}template`);
+    expect(res.status).toBe(200);
+    const t = await res.json();
+    expect(t.blocks[0]).toMatchObject({ id: "countdown_1", digitBackgroundColor: "#ffffff" });
+    expect(t.blocks[0]).not.toHaveProperty("backgroundColor");
+    expect(t.blocks[1].hero.verticalAlign).toBe("center");
+  });
+
+  it("answers 422 on /template when the --host file is missing", async () => {
+    const cwd = mkdtempSync(join(tmpdir(), "tt-nohost-"));
+    mkdirSync(join(cwd, ".templatical/custom-blocks"), { recursive: true });
+    writeFileSync(join(cwd, ".templatical/custom-blocks/quote.json"), JSON.stringify(def()));
+    const h = await startBridge({ cwd, customBlock: ".templatical/custom-blocks/quote.json", host: ".templatical/missing.json" });
+    open.push(h);
+    const res = await fetch(`${h.url}template`);
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toContain("--host");
+  });
+
+  it("answers 422 for a 0.x --host table that migration can't read", async () => {
+    const cwd = mkdtempSync(join(tmpdir(), "tt-v0badhost-"));
+    mkdirSync(join(cwd, ".templatical/custom-blocks"), { recursive: true });
+    writeFileSync(join(cwd, ".templatical/custom-blocks/quote.json"), JSON.stringify(def()));
+    writeFileSync(join(cwd, ".templatical/welcome.json"), JSON.stringify({ blocks: [v0TableWithBadCellId()], settings: { width: 600, backgroundColor: "#ffffff", textColor: "#111111", fontFamily: "Arial, sans-serif", linkUnderline: true, locale: "en" } }));
     const h = await startBridge({ cwd, customBlock: ".templatical/custom-blocks/quote.json", host: ".templatical/welcome.json" });
     open.push(h);
     const res = await fetch(`${h.url}template`);

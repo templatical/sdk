@@ -25,7 +25,9 @@ describe("getContrastRatio", () => {
 
   it("returns NaN for invalid input", () => {
     expect(getContrastRatio("nope", "#fff")).toBeNaN();
-    expect(getContrastRatio("#fff", "rgb(0,0,0)")).toBeNaN();
+    expect(getContrastRatio("#fff", "rgb(0,0,0)")).toBeCloseTo(21, 1);
+    expect(getContrastRatio("white", "black")).toBeCloseTo(21, 1);
+    expect(getContrastRatio("rgba(0, 0, 0, 0.5)", "white")).toBeNaN();
   });
 });
 

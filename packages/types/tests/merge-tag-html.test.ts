@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   convertMergeTagsToValues,
+} from "../src";
+import {
   getTagAttrValue,
   replaceMergeTagSpans,
+} from "../src/internal";
+import {
   scanMergeTagSpans,
-} from "../src";
+} from "../src/merge-tag-html";
 import { expectLinear } from "./helpers/expectLinear";
 
 describe("merge-tag HTML scanning", () => {

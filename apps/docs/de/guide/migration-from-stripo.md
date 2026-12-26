@@ -73,6 +73,8 @@ const editor = await init({
 - `content` — das konvertierte `TemplateContent`, bereit für den Editor
 - `report` — ein Konvertierungsbericht mit dem Status jedes Quellelements (`converted`, `approximated`, `html-fallback` oder `skipped`)
 
+`ImportReportEntry.sourceTag` heißt jetzt `sourceType`, und `templaticalBlockType` heißt jetzt `blockType`. `customFonts` ist erforderlich und hier `[]`, weil dieser Importer keine Webfonts aus der Quelle liest. `ConversionStatus`, `ImportReportEntry`, `ImportReport` und `ImportResult` sind in `@templatical/types` definiert und werden von diesem Paket re-exportiert.
+
 Übergeben Sie `options.css` zusammen mit dem Plugin-Speicher (`getTemplateData().css`). Diese Regeln gelten für jede Zelle, die der HTML-Importer konvertiert. Ein kompilierter Datei → HTML-Export trägt dieselben Regeln bereits inline.
 
 Nicht erkanntes HTML (keine Stripo-Klassenattribute) läuft durch `@templatical/import-html`; der Bericht enthält eine Warnung, die diesen Fallback benennt.
@@ -109,7 +111,7 @@ console.log(report.summary);
 
 for (const entry of report.entries) {
   if (entry.status === 'approximated') {
-    console.warn(`<${entry.sourceTag}> approximated:`, entry.note);
+    console.warn(`<${entry.sourceType}> approximated:`, entry.note);
   }
 }
 ```
@@ -136,7 +138,7 @@ Plugin-Speicher ist ein Tabellenbaum mit `esd-*`-Klassen. Jedes `esd-structure` 
 | `esd-block-text` | `title` / `paragraph` | Generisches HTML-Mapping des inneren Markups. |
 | `esd-block-image` | `image` | Generisches HTML-Mapping des inneren `<img>`, einschließlich seiner [Breitenregel](/de/guide/migration-from-html#image-width). |
 | `esd-block-button` | `button` | `href`, Text, `target="_blank"` → `openInNewTab`. Inline `background` / `color` / `border-radius`, sofern vorhanden. Inline-`font-size` (vom Anker, sonst vom umschließenden `es-button-border`) wird zu `fontSize`, wenn sie eine px-Länge oder eine bloße Zahl ist, auf ganze Pixel gerundet; jeder andere Wert oder einer, der auf 0 oder darunter gerundet wird, wird mit der Factory-Größe von 15px importiert, `approximated`. Inline-`line-height` (vom Anker, sonst vom umschließenden `es-button-border`, wobei ein Prozent- oder `em`-Wert zuerst an dessen `font-size` aufgelöst wird und ein `inherit` am Anker den Wert des Wrappers übernimmt; setzt der Anker eine eigene `font-size` und fehlt die des Wrappers oder ist sie kein px, gilt für den Wrapper ersatzweise 15px, und der Button wird vermerkt) wird zu `lineHeight`, einem Vielfachen der Schriftgröße: `150%` ist `1.5`, eine Zahl oder `em`-Länge ist sie selbst, und eine px-Länge wird durch die Schriftgröße des Buttons geteilt; `font-size:18px; line-height:27px` ergibt also `1.5`. Ein Prozent- oder `em`-Wert neben einer nicht lesbaren `font-size` des Ankers behält sein Verhältnis zu dieser 15px-Beschriftung. Ein `120%` am Anker, `normal` und ein fehlender Wert bleiben ungesetzt (1.2); ein `120%` am Wrapper wird wie jeder andere Prozentwert des Wrappers aufgelöst und bleibt nur ungesetzt, wenn es 1.2 der Beschriftung ergibt. Ein nicht lesbarer Wert wird mit 1.2 importiert, `approximated`. |
-| `esd-block-menu` (2+ Item-Zellen) | `menu` | Ein `MenuItemData` je Item-Zelle. |
+| `esd-block-menu` (2+ Item-Zellen) | `menu` | Ein `MenuItem` je Item-Zelle. |
 | `esd-block-menu` (1 Item-Zelle) | `paragraph` (oder das innere Mapping) | Ein gestapelter Schritt, keine Navigation — Password-Reset-Zeilen bleiben Fließtext. |
 | `esd-block-social` | `social` | Plattform aus `title` / `src` / `alt`. Ein unbekanntes Icon mit Bild wird ein benutzerdefiniertes Icon (eigenes Bild, Link und Alt-Text) im selben Social-Block. Ohne Bild wird es ein Website-Icon, und der Block wird als `approximated` gemeldet. |
 | `esd-block-spacer` | `spacer` oder `divider` | Ein sichtbarer `border-bottom` oder `border-top` am Spacer oder in der inneren Zelle wird ein Trenner (Stil, Farbe, Stärke und die Breitenregel unten). Sonst ein Spacer: Höhe aus `style`, dem `height`-Attribut oder dem vertikalen Padding. |
@@ -187,7 +189,7 @@ Ein Bild hinter mehreren Abschnitten, etwa ein Body-Bild oder ein Streifenbild �
 - **Block-IDs** — jeder importierte Block bekommt eine neu erzeugte ID.
 - **AMP / Timer / Module** — kein Templatical-Äquivalent; inneres Markup landet als `html` oder wird mit Warnung übersprungen.
 - **Plugin-CSS** — übergeben Sie `options.css` mit dem Plugin-Speicher. Regeln, die nur in diesem Stylesheet stehen, werden auf die konvertierten Blöcke angewendet. Kompilierte Exporte tragen sie bereits inline.
-- **Farben** — Hex (mit oder ohne `#`) und `rgb()` werden als 6-stelliges Hex importiert. Ein `rgb()` oder `rgba()` mit einem Alpha zwischen 0 und 1 bleibt als `rgba(r, g, b, a)` erhalten, das Alpha als Zahl (`50%` wird zu `0.5`), sodass zwei Schreibweisen einer Farbe übereinstimmen. Ein Alpha von 0 ist ungesetzt, wie `transparent`. Eine Füllung, ein Rahmen oder eine Button-Farbe in `hsl()`, `hsla()` oder als Farbname wird nicht gelesen.
+- **Farben** — Hex (mit oder ohne `#`) und `rgb()` werden als 6-stelliges Hex importiert. Ein teilweises Alpha wird auf drei Nachkommastellen gerundet; liegt der gerundete Wert zwischen 0 und 1, wird es als `rgba(r, g, b, a)` gespeichert. `50%` wird zu `0.5`, sodass zwei Schreibweisen einer Farbe übereinstimmen. Ein Alpha von 0 ist ungesetzt, wie `transparent`, außer bei einer Button-Füllung: Sie wird als `"transparent"` gespeichert und überschreibt den Blockstandard. Erkannte CSS-Farbnamen werden als kleingeschriebenes 6-stelliges Hex (`#rrggbb`) gespeichert; `hsl()` wird nicht gelesen. `hsla()` wird ebenfalls nicht gelesen.
 
 ## Was nicht automatisch abgebildet wird
 

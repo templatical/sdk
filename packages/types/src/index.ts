@@ -1,6 +1,7 @@
 // Blocks
+
+export { plural } from "./plural";
 export type { PluralString } from "./plural";
-export { plural, isPluralString } from "./plural";
 export type {
   BaseBlock,
   Block,
@@ -9,7 +10,6 @@ export type {
   BlockVisibility,
   BorderCorner,
   BorderRadiusValue,
-  BorderSide,
   BorderSideValue,
   BorderStyle,
   BorderValue,
@@ -19,12 +19,11 @@ export type {
   CountdownBlock,
   CustomBlock,
   DividerBlock,
-  DividerPercentWidth,
   PercentWidth,
   HtmlBlock,
   ImageBlock,
   MenuBlock,
-  MenuItemData,
+  MenuItem,
   MobileOverrides,
   SectionBlock,
   SectionWrapper,
@@ -36,13 +35,13 @@ export type {
   SocialIconTone,
   SocialIconSize,
   SocialIconStyle,
-  SocialIconsBlock,
+  SocialBlock,
   SocialPlatform,
   SpacerBlock,
   SpacingValue,
   TableBlock,
-  TableCellData,
-  TableRowData,
+  TableCell,
+  TableRow,
   TitleBlock,
   ParagraphBlock,
   HeadingLevel,
@@ -50,30 +49,16 @@ export type {
   WrapperBlock,
 } from "./blocks";
 export {
-  HEADING_LEVEL_FONT_SIZE,
   MOBILE_BREAKPOINT_PX,
-  MOBILE_OVERRIDE_FIELDS,
-  mobileOverrideFields,
   BUTTON_LINE_HEIGHT,
   buttonLineHeight,
-  TITLE_FONT_WEIGHT,
-  TITLE_LINE_HEIGHT,
-  PARAGRAPH_LINE_HEIGHT,
   RICH_TEXT_SPACING,
-  resolveParagraphGap,
-  BORDER_CORNERS,
-  BORDER_SIDES,
-  toBorderCss,
-  toBorderDeclarations,
-  toBorderRadiusCss,
-  uniformBorder,
 } from "./blocks";
 export { parsePercentWidth, roundHundredths } from "./percent-width";
 export type { VideoUrlInfo } from "./video";
 export { getVideoThumbnail, parseVideoUrl } from "./video";
 export type { CountdownProvider } from "./countdown";
 export {
-  COUNTDOWN_ALT_LOCALES,
   countdownAltText,
   countdownTargetTime,
   countdownWallTime,
@@ -90,49 +75,13 @@ export type {
   BackgroundPositionX,
   BackgroundPositionY,
   BackgroundSize,
-  ResolvedBackgroundImage,
 } from "./background-image";
-export {
-  BACKGROUND_POSITIONS_X,
-  BACKGROUND_POSITIONS_Y,
-  BACKGROUND_SIZES,
-  createBackgroundImage,
-  encodeCssUrl,
-  resolveBackgroundImage,
-} from "./background-image";
+export { createBackgroundImage } from "./background-image";
 
 // Hero mode (a one-column section rendered as mj-hero)
-export type {
-  AppliedHero,
-  HeroCandidate,
-  HeroNotAppliedReason,
-  HeroVerticalAlign,
-  ResolvedHero,
-  SectionHero,
-} from "./hero";
-export { HERO_VERTICAL_ALIGNS, imageAspectRatio, resolveHero } from "./hero";
-export type {
-  MobileOverrideIgnoredReason,
-  ResolvedMobileOverrides,
-} from "./mobile";
-export {
-  applyMobileOverrides,
-  mobileDesktopField,
-  resolveMobileOverrides,
-} from "./mobile";
+export type { HeroVerticalAlign, SectionHero } from "./hero";
 
 // Social icon glyphs (shared by the editor's inline SVG + the renderer's PNG rasterizer)
-export type { SocialIconGlyph } from "./social";
-export {
-  SOCIAL_ICON_TONES,
-  SOCIAL_ICON_GLYPHS,
-  SOCIAL_ICON_STYLES,
-  SOCIAL_ICON_TONE_COLORS,
-  socialIconAssetDir,
-  socialIconColors,
-  socialIconGlyphScale,
-  socialIconHalo,
-} from "./social";
 
 // Saved blocks (reusable user-authored block groups + the storage contract)
 export type {
@@ -166,6 +115,8 @@ export type {
   MediaOptions,
   MediaProvider,
   MediaRequestContext,
+  MediaRequestOptions,
+  OnRequestMedia,
   MediaStorageInfo,
   MediaUsageInfo,
 } from "./media";
@@ -223,13 +174,12 @@ export type {
   RemoveLocaleOperation,
   SetContentOperation,
   SetDefaultLocaleOperation,
-  UpdateBlockOperation,
   UpdateBlockLocaleOperation,
-  UpdateSettingsOperation,
+  UpdateBlockOperation,
   UpdateSettingsLocaleOperation,
+  UpdateSettingsOperation,
 } from "./operations";
 export {
-  blockIdsOf,
   applyOperations,
   createSetDefaultLocaleOperation,
   applyOperationsInPlace,
@@ -237,10 +187,11 @@ export {
   OperationError,
 } from "./operations";
 export { invertOperations } from "./invert-operations";
-export { deepEqual } from "./deep-equal";
 
 // Collaboration (the bring-your-own realtime contract)
 export type {
+  ActorType,
+  BatchOrigin,
   BlockLock,
   BlockLockHolder,
   CollaborationActor,
@@ -248,6 +199,7 @@ export type {
   CollaborationConnectionState,
   CollaborationHandlers,
   CollaborationJoin,
+  CollaborationJoinSession,
   CollaborationMember,
   CollaborationProvider,
   CollaborationRemoteChange,
@@ -261,14 +213,14 @@ export { CollaborationConflict } from "./collaboration";
 export {
   isButton,
   isCountdown,
-  isCustomBlock,
+  isCustom,
   isDivider,
   isHtml,
   isImage,
   isMenu,
   isSection,
   isSlot,
-  isSocialIcons,
+  isSocial,
   isSpacer,
   isTable,
   isTitle,
@@ -284,8 +236,8 @@ export type { TemplateContent, TemplateSettings } from "./template";
 export type {
   LocalizedText,
   BlockLocaleLayer,
-  SettingsLocaleLayer,
   LocaleCoverage,
+  SettingsLocaleLayer,
 } from "./localization";
 export {
   TRANSLATABLE_FIELDS,
@@ -295,7 +247,6 @@ export {
   readPath,
   writePath,
   translatableFields,
-  isTranslatablePath,
   isStructuralLocalePath,
   sourceHash,
   localizeBlock,
@@ -310,12 +261,26 @@ export {
   defaultLocaleGaps,
 } from "./localization";
 export { createDefaultTemplateContent } from "./template";
-export type { ContentDirection } from "./direction";
+
+// Import reports (one contract for every @templatical/import-* package)
+export type {
+  ConversionStatus,
+  ImportReport,
+  ImportReportEntry,
+  ImportResult,
+} from "./import-report";
+
 export {
-  RTL_LANGUAGE_PRIMARY_SUBTAGS,
-  isRtlLanguageTag,
-  resolveContentDirection,
-} from "./direction";
+  CURRENT_SCHEMA_VERSION,
+  TemplateSchemaVersionError,
+  migrateTemplate,
+} from "./schema-version";
+export type {
+  TemplateMigration,
+  TemplateSchemaVersionErrorCode,
+} from "./schema-version";
+export type { ContentDirection } from "./direction";
+export { resolveContentDirection } from "./direction";
 
 // Translation
 export type {
@@ -336,9 +301,12 @@ export {
 } from "./locale-strings";
 
 // Defaults
-export type { BlockDefaults, TemplateDefaults } from "./defaults";
+export type {
+  BlockDefaults,
+  BlockDefaultsFor,
+  TemplateDefaults,
+} from "./defaults";
 export {
-  deepMergeDefaults,
   DEFAULT_BLOCK_DEFAULTS,
   DEFAULT_TEMPLATE_DEFAULTS,
   TITLE_BLOCK_DEFAULTS,
@@ -348,7 +316,7 @@ export {
   DIVIDER_BLOCK_DEFAULTS,
   SECTION_BLOCK_DEFAULTS,
   VIDEO_BLOCK_DEFAULTS,
-  SOCIAL_ICONS_BLOCK_DEFAULTS,
+  SOCIAL_BLOCK_DEFAULTS,
   SPACER_BLOCK_DEFAULTS,
   HTML_BLOCK_DEFAULTS,
   MENU_BLOCK_DEFAULTS,
@@ -363,7 +331,6 @@ export type {
   CustomBlockDefinition,
   CustomBlockField,
   CustomBlockFieldBase,
-  CustomBlockFieldType,
   CustomBlockImageField,
   CustomBlockNumberField,
   CustomBlockRepeatableField,
@@ -394,7 +361,7 @@ export {
   createMenuBlock,
   createSectionBlock,
   createSlotBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   createTableBlock,
   createTitleBlock,
@@ -405,13 +372,7 @@ export {
 } from "./factory";
 
 // Layout overlay (pure splice of authored content into a slot)
-export {
-  applyLayout,
-  assertNoSlotInContent,
-  assertNoWrapperInContent,
-  layoutWrapsSlot,
-  validateLayout,
-} from "./layout";
+export { applyLayout, layoutWrapsSlot, validateLayout } from "./layout";
 
 // Event emitter
 export { EventEmitter } from "./events";
@@ -429,52 +390,26 @@ export {
   isSafeHtmlUrl,
   isSafeUrlAttribute,
 } from "./url-policy";
-export {
-  decodeHtmlEntities,
-  findOpenTagEnd,
-  getTagAttrValue,
-} from "./html-scan";
-export { fillEmptyParagraphs, isBlankRichText } from "./rich-text";
-export type { FontFamily } from "./fonts";
-export {
-  BUILT_IN_FONT_STACKS,
-  canonicalFontStack,
-  firstFontFamily,
-  formatFontFamilies,
-  isGenericFontFamily,
-  normalizeFontStack,
-  parseFontFamilies,
-  quoteFontFamily,
-  resolveFontStack,
-} from "./fonts";
+
+export { isBlankRichText } from "./rich-text";
+
+export { tableColumnCount, MAX_TABLE_COL_SPAN, changeTableSpan } from "./table";
+export type { TableSpanChange } from "./table";
+
+export { canonicalFontStack } from "./fonts";
 
 // Merge tags
+export { convertMergeTagsToValues } from "./merge-tag-html";
+export type { SyntaxPreset, SyntaxPresetName } from "./merge-tags";
 export {
-  convertMergeTagsToValues,
-  replaceMergeTagSpans,
-  scanMergeTagSpans,
-} from "./merge-tag-html";
-export type { SyntaxMatch, SyntaxPreset, SyntaxPresetName } from "./merge-tags";
-export {
-  builtInPresetOf,
   containsMergeTag,
   getLogicMergeTagKeyword,
   getMergeTagLabel,
-  getMergeTagSample,
-  hasMergeTagSamples,
   getSyntaxClosingChar,
   getSyntaxTriggerChar,
   isLogicMergeTagValue,
   isMergeTagValue,
-  resolveHtmlLogicMergeTagLabels,
-  resolveHtmlMergeTagLabels,
-  resolveSyntax,
-  scanCombinedSyntaxMatches,
-  scanSyntaxMatches,
-  substituteHtmlMergeTagSamples,
-  substituteTextMergeTagSamples,
   SYNTAX_PRESETS,
-  unwrapHtmlResolvedMergeTags,
 } from "./merge-tags";
 
 // Preview resolution
@@ -493,7 +428,6 @@ export type {
   DisplayCondition,
   DisplayConditionRequestContext,
   DisplayConditionsConfig,
-  ExportResult,
   FontsConfig,
   LogicTagsConfig,
   LogicPair,
@@ -509,21 +443,23 @@ export type {
 } from "./config";
 export { SdkError } from "./config";
 export { ThrottledError } from "./config";
-export type { SdkErrorCode } from "./config";
+export type { SdkErrorCode, SdkErrorOptions } from "./config";
 
 // AI (the bring-your-own AI contract)
 export type {
+  AiAltTextRequest,
   AiAppliedBatch,
+  AiChatAttachment,
   AiChatMessage,
   AiChatRequest,
-  AiAltTextRequest,
+  AiConversationListParams,
+  AiConversationListResult,
   AiConversationProvider,
-  AiChatAttachment,
   AiErrorCode,
   AiFeatureName,
+  AiLimitDetails,
   AiFixFinding,
   AiFixRequest,
-  AiLimitDetails,
   AiMergeTag,
   AiMergeTags,
   AiMergeTagSyntax,

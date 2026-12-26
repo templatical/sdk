@@ -1,23 +1,91 @@
-import type { Operation, OperationErrorCode } from "@templatical/types";
+import {
+  applyOperations,
+  OperationError,
+  TemplateSchemaVersionError,
+  type Operation,
+  type OperationErrorCode,
+  type TemplateContent,
+} from "@templatical/types";
+
+export type BatchOrigin = "edit" | "undo" | "redo" | "ai" | "migration";
 
 export interface OperationBatch {
   /** A UUID the editor generates; resubmitting the same id applies it once. */
   batchId: string;
   /** The last revision the editor had confirmed when it sent the batch. */
   baseRevision: number;
+  /** Template schema version in which the operation payloads were written. */
+  schemaVersion: number;
   /** 1–100 operations, applied in order and all or nothing. */
   ops: Operation[];
-  /**
-   * `"ai"` when an AI turn produced the batch: the editor applied the
-   * operations an `AiProvider` handed it. A backend may broadcast the batch
-   * with `actor.type: "ai"` (the same user and session), and the other
-   * editors then name it "AI (for Ada)". Absent on every other batch.
-   */
-  origin?: "ai";
+  /** Why the batch was written. */
+  origin: BatchOrigin;
 }
 
+/** A backend checks these wire fields before applying or echoing a batch. */
+export function submittedBatchFieldRefusal(batch: OperationBatch): {
+  code: "schema_version_unsupported" | "invalid_operation";
+  message: string;
+} | null {
+  if (!Number.isInteger(batch.schemaVersion))
+    return {
+      code: "schema_version_unsupported",
+      message: "Batch schemaVersion must be an integer.",
+    };
+  if (!["edit", "undo", "redo", "ai", "migration"].includes(batch.origin))
+    return { code: "invalid_operation", message: "Batch origin is invalid." };
+  return null;
+}
+
+/** Apply a submitted batch; a newer stored document is a non-retryable refusal. */
+export function applySubmittedOperations(
+  content: TemplateContent,
+  batch: OperationBatch,
+):
+  | { content: TemplateContent }
+  | {
+      refusal: {
+        status: 409 | 422;
+        code: "schema_version_unsupported" | "invalid_operation";
+        message: string;
+      };
+    } {
+  const fieldRefusal = submittedBatchFieldRefusal(batch);
+  if (fieldRefusal)
+    return {
+      refusal: {
+        status: fieldRefusal.code === "schema_version_unsupported" ? 409 : 422,
+        ...fieldRefusal,
+      },
+    };
+  try {
+    return {
+      content: applyOperations(content, batch.ops, {
+        schemaVersion: batch.schemaVersion,
+      }),
+    };
+  } catch (error) {
+    // A newer stored document throws TemplateSchemaVersionError; a newer
+    // batch throws an OperationError with the same code.
+    const unsupported =
+      error instanceof TemplateSchemaVersionError ||
+      (error instanceof OperationError &&
+        error.code === "schema_version_unsupported");
+    if (!unsupported) throw error;
+    return {
+      refusal: {
+        status: 409,
+        code: "schema_version_unsupported",
+        message: error.message,
+      },
+    };
+  }
+}
+
+export type ActorType = "user" | "guest" | "mcp" | "api" | "ai";
+
 export interface CollaborationActor {
-  type: "user" | "guest" | "mcp" | "api" | "ai";
+  type: ActorType;
   /**
    * The user id, `guest:{sessionId}` for a guest, `null` for `api`. For `mcp`,
    * the id of the user the agent acts for; for `ai`, of the user who asked.
@@ -42,6 +110,8 @@ export interface CollaborationActor {
 export interface RevisionedBatch {
   revision: number;
   batchId: string;
+  schemaVersion: number;
+  origin: BatchOrigin;
   actor: CollaborationActor;
   ops: Operation[];
   createdAt?: string;
@@ -50,9 +120,9 @@ export interface RevisionedBatch {
 export interface CollaborationMember {
   sessionId: string;
   /** `null` for a guest. */
-  userId: string | null;
+  id: string | null;
   name: string;
-  type: "user" | "guest";
+  type: Extract<ActorType, "user" | "guest">;
   avatarUrl?: string;
   /** A CSS colour the backend picks, so it is the same on every screen. */
   color: string;
@@ -60,7 +130,7 @@ export interface CollaborationMember {
 
 export interface BlockLockHolder {
   sessionId: string;
-  type: "user" | "guest" | "mcp";
+  type: Extract<ActorType, "user" | "guest" | "mcp">;
   /** The user id, or `guest:{sessionId}`. */
   id: string;
   name: string;
@@ -94,9 +164,9 @@ export interface CollaborationHandlers {
    * agent's re-sync (`type: "mcp"`) in a notice ("Claude for Ada updated the
    * template").
    */
-  onResync(revision: number, actor?: CollaborationActor): void;
+  onResync(event: { revision: number; actor?: CollaborationActor }): void;
   onLock(lock: BlockLock): void;
-  onUnlock(blockId: string, sessionId: string, locale?: string | null): void;
+  onUnlock(event: { blockId: string; sessionId: string; locale?: string | null; }): void;
   /** Everyone with the template open, this session included. */
   onMembers(members: CollaborationMember[]): void;
   onConnectionChange(state: CollaborationConnectionState): void;
@@ -113,6 +183,25 @@ export interface CollaborationJoin {
   leave(): void;
 }
 
+export interface CollaborationJoinSession {
+  /** This editor's session id, a UUID the editor makes. */
+  sessionId: string;
+  /**
+   * Aborted when the editor no longer wants this `join`'s result: it closed
+   * the template (another template is loaded, or the editor is destroyed),
+   * or it called `join` again for the same template (a reconnect) first.
+   * Stop subscribing, skip any remaining request and reject; the editor
+   * ignores the rejection. An abort can still arrive just after `join`
+   * resolves. Once the template is closed, the editor calls a late
+   * result's `leave()` as well, each `leave` at most once, so an abort and
+   * `leave()` must be safe together. While the template is open, a result
+   * the newer `join` replaced is discarded without `leave()`, since the
+   * newer call replaces its subscription. Once the editor has taken a
+   * result, `leave()` alone ends the subscription.
+   */
+  signal: AbortSignal;
+}
+
 export type OperationsAfterResult =
   | { revision: number; batches: RevisionedBatch[] }
   | { revision: number; resync: true };
@@ -120,7 +209,7 @@ export type OperationsAfterResult =
 export interface CollaborationProvider {
   join(
     templateId: string,
-    session: { sessionId: string },
+    session: CollaborationJoinSession,
     handlers: CollaborationHandlers,
   ): Promise<CollaborationJoin>;
   submit(
@@ -135,29 +224,23 @@ export interface CollaborationProvider {
    * Acquire the block's lock in `locale`; absent or `null` means the default
    * language and structure. A provider that ignores `locale` serializes per block.
    */
-  acquireLock?(
-    templateId: string,
-    blockId: string,
-    locale?: string | null,
-  ): Promise<BlockLock>;
+  acquireLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<BlockLock>;
   /**
    * Renew the block's lock in `locale`; absent or `null` means the default
    * language and structure. A provider that ignores `locale` serializes per block.
    */
-  renewLock?(
-    templateId: string,
-    blockId: string,
-    locale?: string | null,
-  ): Promise<BlockLock>;
+  renewLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<BlockLock>;
   /**
    * Release the block's lock in `locale`; absent or `null` means the default
    * language and structure. A provider that ignores `locale` serializes per block.
    */
-  releaseLock?(
-    templateId: string,
-    blockId: string,
-    locale?: string | null,
-  ): Promise<void>;
+  releaseLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<void>;
+  /**
+   * A batch of edits from another session landed on the canvas: who made it
+   * and the operations. Not called for this editor's own edits, and not for
+   * a re-sync that reloads the whole template.
+   */
+  onRemoteChange?: (change: CollaborationRemoteChange) => void;
 }
 
 export interface CollaborationRemoteChange {

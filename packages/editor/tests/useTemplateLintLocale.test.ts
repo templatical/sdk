@@ -57,7 +57,7 @@ describe("live locale lint", () => {
     ];
     const options = computed(() =>
       resolveLintOptions({
-        locale: "en",
+        uiLocale: "en",
         content: content.value,
         contentLocale: activeLocale.value ?? undefined,
       }),
@@ -104,11 +104,11 @@ describe("live locale lint", () => {
   it("keeps loading lint when localization is the only enabled category", () => {
     expect(
       isLintFullyDisabled({
-        accessibility: false,
+        a11y: false,
         structure: false,
-        links: false,
+        link: false,
         deliverability: false,
-        compatibility: false,
+        compat: false,
       }),
     ).toBe(false);
   });

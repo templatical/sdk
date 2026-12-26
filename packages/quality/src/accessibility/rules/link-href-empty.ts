@@ -1,5 +1,4 @@
-import { isParagraph, isTitle } from "@templatical/types";
-import type { Block } from "@templatical/types";
+import { richTextFragments } from "../../rich-text-html";
 import type { Rule, RuleMeta } from "../../types";
 import { extractAnchors } from "../../html-utils";
 
@@ -10,17 +9,12 @@ export const meta: RuleMeta = {
   severity: "error",
 };
 
-function getHtml(block: Block): string | null {
-  if (isParagraph(block) || isTitle(block)) return block.content;
-  return null;
-}
-
 export const linkHrefEmpty: Rule = {
   meta,
   block(block) {
-    const html = getHtml(block);
-    if (html === null) return null;
-    const anchors = extractAnchors(html);
+    const fragments = richTextFragments(block);
+    if (fragments === null) return null;
+    const anchors = fragments.flatMap((html) => extractAnchors(html));
     const offender = anchors.find((a) => {
       const href = a.href.trim();
       return href === "" || href === "#";

@@ -21,8 +21,9 @@ import type { FakeCollaborationServer } from "./fake-collaboration-server";
  * `FakeCollaborationServer`, with what it reports collected for assertions.
  */
 
-/** A title, a two-column section and a divider. */
+/** A title, a two-column section and a divider, at the current schemaVersion. */
 export const BASE = {
+  schemaVersion: 1,
   blocks: [
     { id: "t1", type: "title", content: "Hi" },
     {
@@ -85,6 +86,8 @@ export interface ClientOptions extends Partial<
   load?: boolean;
   /** Passed to `useEditor`. */
   onLocaleChange?: (locale: string) => void;
+  /** Passed to both `useCollaboration` and `useEditor`, as the editor does. */
+  normalizeMigrated?: (content: TemplateContent) => TemplateContent;
 }
 
 /**
@@ -110,8 +113,10 @@ export async function openClient(
       onNotice: (notice) => notices.push(notice),
       onRemoteChange: extra.onRemoteChange ?? ((change) => remote.push(change)),
       onError: (error) => errors.push(error),
+      normalizeMigrated: extra.normalizeMigrated,
     });
     const editor = useEditor({
+      normalizeMigrated: extra.normalizeMigrated,
       content: safeClone(BASE),
       templates: extra.templates ?? server.templatesProvider(),
       lockedBlocks: collaboration.locks,

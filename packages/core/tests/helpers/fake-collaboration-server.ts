@@ -14,6 +14,7 @@ import type {
 import {
   applyOperations,
   CollaborationConflict,
+  CURRENT_SCHEMA_VERSION,
   OperationError,
   safeClone,
 } from "@templatical/types";
@@ -44,8 +45,16 @@ export class FakeCollaborationServer {
   /** Every batch `submit` received, in order, as sent. */
   submitted: OperationBatch[] = [];
 
+  /**
+   * A backend built for 1.0 stores `schemaVersion`, so content given without
+   * one is stamped with the current version. A test of a store from before
+   * 1.0 assigns `content` itself after construction.
+   */
   constructor(content: TemplateContent, templateId = "tpl-1") {
-    this.content = safeClone(content);
+    this.content = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      ...safeClone(content),
+    };
     this.templateId = templateId;
   }
 
@@ -68,7 +77,7 @@ export class FakeCollaborationServer {
   members(): CollaborationMember[] {
     return [...this.clients.entries()].map(([sessionId, client]) => ({
       sessionId,
-      userId: client.name.toLowerCase(),
+      id: client.name.toLowerCase(),
       name: client.name,
       type: "user",
       color: "#3b82f6",
@@ -99,6 +108,8 @@ export class FakeCollaborationServer {
     const entry: RevisionedBatch = {
       revision: this.revision,
       batchId: `pushed-${this.revision}`,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      origin: "edit",
       actor,
       ops,
     };
@@ -117,12 +128,14 @@ export class FakeCollaborationServer {
     const entry: RevisionedBatch = {
       revision: this.revision,
       batchId: `resynced-${this.revision}`,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      origin: "edit",
       actor,
       ops,
     };
     this.log.push(entry);
     const revision = this.revision;
-    this.broadcast(null, (h) => h.onResync(revision, safeClone(actor)));
+    this.broadcast(null, (h) => h.onResync({ revision: revision, actor: safeClone(actor) }));
     return entry;
   }
 
@@ -169,6 +182,21 @@ export class FakeCollaborationServer {
         }
         const known = this.batchIds.get(batch.batchId);
         if (known !== undefined) return { revision: known };
+        if (!Number.isInteger(batch.schemaVersion)) {
+          throw new CollaborationConflict(
+            "Batch schemaVersion must be an integer.",
+            {
+              code: "schema_version_unsupported",
+            },
+          );
+        }
+        if (
+          !["edit", "undo", "redo", "ai", "migration"].includes(batch.origin)
+        ) {
+          throw new CollaborationConflict("Batch origin is invalid.", {
+            code: "invalid_operation",
+          });
+        }
         if (
           !Array.isArray(batch.ops) ||
           batch.ops.length === 0 ||
@@ -195,6 +223,7 @@ export class FakeCollaborationServer {
         }
         try {
           this.content = applyOperations(this.content, batch.ops, {
+            schemaVersion: batch.schemaVersion,
             locks: [...this.locks.values()].map((lock) => ({
               blockId: lock.blockId,
               sessionId: lock.holder.sessionId,
@@ -219,6 +248,8 @@ export class FakeCollaborationServer {
         const entry: RevisionedBatch = {
           revision: this.revision,
           batchId: batch.batchId,
+          schemaVersion: batch.schemaVersion,
+          origin: batch.origin,
           // A backend honouring `origin` (BY9) names an AI turn's batch so.
           actor: {
             type: batch.origin === "ai" ? "ai" : "user",
@@ -237,7 +268,7 @@ export class FakeCollaborationServer {
         revision: this.revision,
         batches: safeClone(this.log.filter((batch) => batch.revision > after)),
       }),
-      acquireLock: async (_templateId, blockId, locale = null) => {
+      acquireLock: async ({ blockId, locale = null }) => {
         const key = locale === null ? blockId : `${blockId}\u0000${locale}`;
         const existing = [...this.locks.values()].find(
           (lock) =>
@@ -255,7 +286,7 @@ export class FakeCollaborationServer {
           if (lock.holder.sessionId === sessionId && id !== key) {
             this.locks.delete(id);
             this.broadcast(sessionId, (h) =>
-              h.onUnlock(lock.blockId, sessionId!, lock.locale),
+              h.onUnlock({ blockId: lock.blockId, sessionId: sessionId!, locale: lock.locale }),
             );
           }
         }
@@ -269,7 +300,7 @@ export class FakeCollaborationServer {
         this.broadcast(sessionId, (h) => h.onLock(lock));
         return lock;
       },
-      renewLock: async (_templateId, blockId, locale = null) => {
+      renewLock: async ({ blockId, locale = null }) => {
         const existing = this.locks.get(
           locale === null ? blockId : `${blockId}\u0000${locale}`,
         );
@@ -278,13 +309,13 @@ export class FakeCollaborationServer {
         }
         return existing;
       },
-      releaseLock: async (_templateId, blockId, locale = null) => {
+      releaseLock: async ({ blockId, locale = null }) => {
         const key = locale === null ? blockId : `${blockId}\u0000${locale}`;
         const existing = this.locks.get(key);
         if (existing?.holder.sessionId !== sessionId) return;
         this.locks.delete(key);
         this.broadcast(sessionId, (h) =>
-          h.onUnlock(blockId, sessionId!, locale),
+          h.onUnlock({ blockId: blockId, sessionId: sessionId!, locale: locale }),
         );
       },
     };

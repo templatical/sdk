@@ -180,7 +180,7 @@ Ein eigenes Icon (`platform: 'custom'`) zeigt Ihr eigenes Bild in der Reihe, fü
 - Es steht in derselben Reihe wie die eingebauten Icons, an seiner Stelle in `icons`, und verlinkt auf `url`.
 - Es wird so breit wie die `iconSize` des Blocks gezeichnet (24, 32 oder 48px), seine Höhe folgt den Proportionen des Bildes. Ein quadratisches Bild steht deshalb bündig neben den eingebauten Icons.
 - `iconStyle` und `iconTone` gelten dafür nicht: Das Bild wird so gezeigt, wie es ist, ohne Fläche, Einfärbung oder abgerundete Ecken.
-- Im Editor wählen Sie in der Plattformliste eines Icons **Benutzerdefiniertes Symbol**. Das Bildfeld hat dieselbe Schaltfläche zum Durchsuchen der Medien und denselben Upload per Drag-and-drop wie der Bildblock, über Ihren `onRequestMedia`-Handler.
+- Im Editor wählen Sie in der Plattformliste eines Icons **Benutzerdefiniertes Symbol**. Das Bildfeld hat dieselbe Schaltfläche zum Durchsuchen der Medien und denselben Upload per Drag-and-drop wie der Bildblock, über Ihren `media.onRequest`-Handler.
 - Der Linter meldet ein eigenes Icon ohne Bild (`structure.social-icon-missing-image`, ein Fehler) und eines ohne Alternativtext (`a11y.social-icon-missing-alt`, eine Warnung).
 - In einer [lokalisierten Vorlage](./localized-templates.md) wird `alt` pro Sprache übersetzt, wie der Alternativtext eines Bildes.
 
@@ -190,7 +190,7 @@ Ein horizontales Navigationsmenü mit Textlinks.
 
 | Eigenschaft | Typ | Beschreibung |
 |----------|------|-------------|
-| `items` | `MenuItemData[]` | Menüeinträge |
+| `items` | `MenuItem[]` | Menüeinträge |
 | `fontSize` | `number` | Schriftgröße in px |
 | `fontFamily` | `string` | Überschreibung der Schriftfamilie |
 | `color` | `string` | Textfarbe |
@@ -200,10 +200,10 @@ Ein horizontales Navigationsmenü mit Textlinks.
 | `separatorColor` | `string` | Farbe des Trennzeichens |
 | `spacing` | `number` | Abstand um das Trennzeichen |
 
-Jedes `MenuItemData` hat:
+Jedes `MenuItem` hat:
 
 ```ts
-interface MenuItemData {
+interface MenuItem {
   id: string;
   text: string;
   url: string;
@@ -222,7 +222,7 @@ Eine Datentabelle mit optionaler Formatierung der Kopfzeile.
 
 | Eigenschaft | Typ | Beschreibung |
 |----------|------|-------------|
-| `rows` | `TableRowData[]` | Tabellenzeilen |
+| `rows` | `TableRow[]` | Tabellenzeilen |
 | `hasHeaderRow` | `boolean` | Erste Zeile als Kopfzeile formatieren |
 | `headerBackgroundColor` | `string` (optional) | Hintergrund der Kopfzeile |
 | `borderColor` | `string` | Rahmenfarbe |
@@ -232,6 +232,41 @@ Eine Datentabelle mit optionaler Formatierung der Kopfzeile.
 | `fontFamily` | `string` | Überschreibung der Schriftfamilie |
 | `color` | `string` | Textfarbe |
 | `textAlign` | `'left' \| 'center' \| 'right'` | Textausrichtung der Zelle |
+
+```ts
+interface TableRow {
+  id: string;
+  cells: TableCell[];
+}
+
+interface TableCell {
+  id: string;
+  content: string;
+  colSpan?: number; // Ganzzahl 2–1000; fehlt er, gilt 1
+}
+```
+
+Der `content` einer Zelle ist Inline-HTML: Text mit `<strong>`, `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, formatierten `<span>`s, Merge-Tag-Spans und `<br>` für einen Zeilenumbruch. Er enthält keine `<p>`, Listen oder Überschriften. Maskieren Sie `&`, `<` und `>` im Text: Eine Zelle mit `a & b` wird als `a &amp; b` gespeichert. Zellen, die vor 1.0 gespeichert wurden, enthielten reinen Text und werden beim Laden maskiert ([Template-Versionen](/de/api/template-versions#version-history)).
+
+Im Editor bearbeiten Sie eine Zelle per Klick mit den Inline-Steuerelementen der Absatz-Werkzeugleiste. Enter fügt einen Zeilenumbruch ein, Tab und Umschalt+Tab wechseln zur nächsten und vorherigen Zelle, Escape beendet die Bearbeitung.
+
+### Spaltenspannen {#column-spans}
+
+Eine Zelle mit `colSpan` erstreckt sich über so viele Spalten und wird als `colspan` an ihrem `<td>` oder `<th>` gerendert. Die überdeckten Zellen fehlen in der Zeile, wie in HTML. Die Spannen einer Zeile ergeben zusammen ihre Breite, und die breiteste Zeile ist die Spaltenanzahl der Tabelle, die `tableColumnCount(block)` aus `@templatical/types` zurückgibt. Eine schmalere Zeile wird wie gespeichert gerendert und endet vor dem rechten Rand der Tabelle; `structure.table-row-span-mismatch` meldet sie als Warnung. Ein ganzzahliger `colSpan` über 1000 gilt als 1000, jeder andere Wert, der keine Ganzzahl von mindestens 2 ist, als 1. Zellen erstrecken sich nur über Spalten, nicht über Zeilen.
+
+```json
+{
+  "id": "r3",
+  "cells": [
+    { "id": "c7", "content": "<strong>Total</strong>", "colSpan": 2 },
+    { "id": "c8", "content": "$18" }
+  ]
+}
+```
+
+Im Editor verbindet **Mit nächster Zelle verbinden** in der Zellen-Werkzeugleiste eine Zelle mit der folgenden in ihrer Zeile: Die Zelle erstreckt sich über beide, und die beiden Inhalte stehen in getrennten Zeilen. Verbinden ist nicht verfügbar, wenn sich die beiden Zellen zusammen über mehr als 1000 Spalten erstrecken würden (`MAX_TABLE_COL_SPAN`). **Zelle teilen** gibt die Spalten einer Zelle zurück: Eine Zelle mit `colSpan` N wird zu N Zellen, ihr Inhalt in der ersten, danach N − 1 leere Zellen. Entfernen Sie im Eigenschaftenbereich die letzte Spalte, wird eine Zelle, die in sie hineinreicht, schmaler. Alle Sprachen einer [lokalisierten Vorlage](/de/guide/localized-templates) teilen die Spannen: Verbinden und Teilen funktionieren in jeder Sprachansicht, die zum Bearbeiten aktiviert ist (eine als **Nicht aktiviert** markierte Version, die nicht die Standardsprache ist und in `localization.locales` fehlt, ist schreibgeschützt und lehnt beides ab), und beim Verbinden werden die Texte jeder Sprache zusammengeführt, sodass keine Übersetzung der folgenden Zelle verloren geht. Der verbundene Text ist veraltet, wenn der Text einer der beiden Zellen veraltet war. Andernfalls gilt, wenn eine der beiden Zellen noch ihren unübersetzten, nicht leeren Standardtext zeigte: Der verbundene Text ist veraltet, wenn er vom verbundenen Standardtext abweicht, und unübersetzt, wenn er ihm gleicht. Ohne Editor gibt `changeTableSpan(block, rowId, cellId, "merge", defaultLocale)` (oder `"split"`) aus `@templatical/types` den geänderten Block zurück und lässt `block` unverändert; es gibt `null` zurück, wenn die Änderung nicht möglich ist (keine folgende Zelle, eine Zelle ohne Spanne zum Teilen oder mehr als 1000 Spalten). Oder rufen Sie `editor.changeTableSpan(blockId, rowId, cellId, change)` an `useEditor` aus `@templatical/core` auf.
+
+Beim MJML-Import bleibt das `colspan` einer Zelle erhalten. Ein `rowspan` ungleich 1 geht verloren, und der Importbericht markiert die Tabelle als `approximated`.
 
 ## Video
 
@@ -271,7 +306,7 @@ Konfigurieren Sie `init({ countdown: { imageUrl } })`, damit der Block eingefüg
 | `digitColor` | `string` | Ziffernfarbe |
 | `labelFontSize` | `number` | Beschriftungsgröße in px |
 | `labelColor` | `string` | Beschriftungsfarbe |
-| `backgroundColor` | `string` | Hintergrund des Blocks |
+| `digitBackgroundColor` | `string` | Hintergrund hinter den Ziffern, vom Countdown-Bild gezeichnet (`styles.backgroundColor` ist die Zelle des Blocks) |
 | `fontFamily` | `string` (optional) | Überschreibung der Schriftfamilie |
 | `expiredMessage` | `string` | Wird angezeigt, sobald das Ziel verstrichen ist |
 | `expiredImageUrl` | `string` | Bild statt Timer nach Ablauf |
@@ -289,7 +324,7 @@ Ein Layout-Container, der eine oder mehrere Spalten enthält. Siehe [Sektionen u
 | `borderRadius` | `BorderRadiusValue` | Eckenradius in px oder einer pro Ecke (optional; weglassen oder `0` für keine Abrundung) |
 | `border` | `BorderValue` | `{ top, right, bottom, left }`, jeweils `{ width, style, color }`, um die Sektion gezeichnet (optional; weglassen für keinen Rahmen) |
 | `backgroundImage` | `BackgroundImage` | Optionales Bild hinter der Sektion — `{ url, size, position: { x, y }, repeat }` — gerendert als `background-url` mit Größe, Position und Wiederholung an der `mj-section`. `size` ist `"cover"`, `"contain"` oder `"auto"`; `x` ist `"left"`, `"center"` oder `"right"`; `y` ist `"top"`, `"center"` oder `"bottom"`. `styles.backgroundColor` dient als Fallback. `naturalWidth` / `naturalHeight` (optional) sind die eigene Größe der Bilddatei in px; ein Hero übernimmt damit deren Form. |
-| `hero` | `SectionHero` | Optional. Stellt eine einspaltige Sektion mit Hintergrundbild als `mj-hero` dar, bei dem das Bild die Box hinter dem Inhalt füllt: `{ height, verticalAlign }`. `height` ist `"image"` (die Box ist so hoch wie das über ihre Desktop-Breite gezeichnete Bild, aus `backgroundImage.naturalWidth` / `naturalHeight`) oder eine feste Höhe in px, Innenabstand eingeschlossen; `verticalAlign` ist `"top"`, `"middle"` oder `"bottom"`. Das Bild füllt die Box immer (`size` und `repeat` gelten nicht), und es wird kein `border` gezeichnet. Mit mehr als einer Spalte, ohne Bild oder bei `"image"` ohne Größe wird die Sektion als normale Sektion dargestellt, und die Warnung `structure.hero-not-applied` nennt den Grund. |
+| `hero` | `SectionHero` | Optional. Stellt eine einspaltige Sektion mit Hintergrundbild als `mj-hero` dar, bei dem das Bild die Box hinter dem Inhalt füllt: `{ height, verticalAlign }`. `height` ist `"image"` (die Box ist so hoch wie das über ihre Desktop-Breite gezeichnete Bild, aus `backgroundImage.naturalWidth` / `naturalHeight`) oder eine feste Höhe in px, Innenabstand eingeschlossen; `verticalAlign` ist `"top"`, `"center"` oder `"bottom"`. Das Bild füllt die Box immer (`size` und `repeat` gelten nicht), und es wird kein `border` gezeichnet. Mit mehr als einer Spalte, ohne Bild oder bei `"image"` ohne Größe wird die Sektion als normale Sektion dargestellt, und die Warnung `structure.hero-not-applied` nennt den Grund. |
 | `wrapper` | `SectionWrapper` | Optionaler äußerer Rahmen — `{ backgroundColor?, padding?, borderRadius?, backgroundImage?, fullWidth? }` — gerendert als `mj-wrapper`-Band um die Sektion. `fullWidth: true` reicht über das Fenster des Empfängers (`full-width` an `mj-wrapper`), während die Sektion bei `settings.width` bleibt; ein Eckenradius gilt nicht, solange es an ist. Weglassen oder `false` hält das Band auf der E-Mail-Breite. Eine vom Host vorgegebene Karte um die Autorensektionen ist ein [Layout](/de/guide/layout)-Overlay. |
 
 ### Spalten in Clients ohne Style-Unterstützung

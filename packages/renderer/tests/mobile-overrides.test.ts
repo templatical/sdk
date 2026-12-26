@@ -8,7 +8,7 @@ import {
   createMenuBlock,
   createParagraphBlock,
   createSectionBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   createTitleBlock,
 } from "@templatical/types";
@@ -160,7 +160,7 @@ describe("mobile overrides: rules", () => {
   );
 
   it("aligns social icons through the cell alone", () => {
-    const block = withMobile(createSocialIconsBlock(), { textAlign: "right" });
+    const block = withMobile(createSocialBlock(), { textAlign: "right" });
     expect(rules(block)).toEqual([
       `.${mobileClass(block)} { text-align: right !important; }`,
     ]);
@@ -183,7 +183,7 @@ describe("mobile overrides: rules", () => {
           naturalWidth: 1200,
           naturalHeight: 600,
         },
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
       } as Block,
       { padding: PAD },
     );

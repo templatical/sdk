@@ -45,7 +45,7 @@ function optionId(index: number): string | undefined {
       class="tpl:flex tpl:w-full tpl:flex-col tpl:items-start tpl:gap-0.5 tpl:px-3 tpl:py-1.5 tpl:text-left tpl:text-xs tpl:transition-colors"
       :class="
         index === selectedIndex
-          ? 'tpl:bg-[var(--tpl-primary-light)] tpl:text-[var(--tpl-primary)]'
+          ? 'tpl:bg-[var(--tpl-primary-subtle)] tpl:text-[var(--tpl-primary)]'
           : 'tpl:text-[var(--tpl-text)] tpl:hover:bg-[var(--tpl-bg-hover)]'
       "
       @mousedown.prevent.stop="$emit('select', item)"

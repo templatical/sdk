@@ -17,7 +17,7 @@ inside the header should portal to `document.body` or use absolute positioning;
 `position: fixed` is clipped at the editor edge in Safari. Check toggle opt-outs
 before investigating a missing Preview, dark-mode or viewport control.
 
-For a missing Mobile settings section, check `mobileOverrides` through [integrate.md](integrate.md)'s Host capability map and fetch `api/editor#mobile-overrides` through [docs.md](docs.md).
+For a missing Mobile settings section, check `chrome.mobileOverrides` through [integrate.md](integrate.md)'s Host capability map and fetch `api/editor#mobile-overrides` through [docs.md](docs.md).
 
 For template language versions, `localization`, disabled versions, locale locks or missing/stale translations, follow [localize.md](localize.md). It owns the compatibility rule (no template migration, one version for every `@templatical/*` package) and the `validate --locale` check.
 
@@ -43,7 +43,7 @@ throws or logs to make it obvious.
 
 No Issues tab means `@templatical/quality` is missing or was left out. Add it
 to the app's dependencies to restore the Issues panel and lint badges. If it
-is present, check `lint.disabled` and per-tool settings.
+is present, check `lint: false` and per-tool settings.
 
 For AI assistant file attachments or screenshot/PDF import, consult [providers.md](providers.md) and fetch `backend/ai`, `api/ai-kit` and `guide/bring-your-own-ai` through [docs.md](docs.md). Check `chat` is a function, `chatAttachments` is true and a template is loaded. Text-only backends set `features: { chatAttachments: false }`; use `runAiWireConformance` to check multipart generate and upload limits. The author sends after the import picker; no automatic turn starts.
 

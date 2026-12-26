@@ -1,0 +1,65 @@
+{
+  "name": "older wrapper language path through a field that isn't children passes the version check and is then validated as usual",
+  "content": {
+    "schemaVersion": 1,
+    "blocks": [
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "cd2",
+            "type": "countdown",
+            "targetDate": "2027-01-01T18:00",
+            "timezone": "UTC",
+            "digitColor": "#1a1a1a",
+            "digitBackgroundColor": "#ffffff",
+            "styles": {}
+          },
+          {
+            "id": "tb2",
+            "type": "table",
+            "rows": [
+              {
+                "id": "r1",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "A"
+                  }
+                ]
+              }
+            ],
+            "borderWidth": 1
+          }
+        ],
+        "styles": {}
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en",
+      "locales": [
+        "de"
+      ]
+    }
+  },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "updateBlockLocale",
+      "blockId": "w1",
+      "locale": "de",
+      "set": {
+        "nope.backgroundColor": "#000000"
+      }
+    }
+  ],
+  "result": {
+    "error": {
+      "code": "invalid_operation",
+      "opIndex": 0,
+      "message": "Override path \"nope.backgroundColor\" is immutable or doesn't resolve."
+    }
+  }
+}

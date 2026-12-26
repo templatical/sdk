@@ -5,8 +5,8 @@ description: Installieren Sie den Templatical-E-Mail-Editor mit standardmäßig 
 
 # Installation
 
-::: tip Aktive Entwicklung
-Templatical wird aktiv weiterentwickelt und veröffentlicht häufig neue Versionen. Die öffentliche API stabilisiert sich — wir folgen [SemVer](https://semver.org), nutzen [Changesets](https://github.com/changesets/changesets) für jedes Release und dokumentieren Breaking Changes im [Changelog](https://github.com/templatical/sdk/releases). Pinnen Sie in Produktion eine Version und beobachten Sie die [GitHub-Releases](https://github.com/templatical/sdk/releases), um aktuell zu bleiben.
+::: tip Versionierung
+Ab 1.0 folgt Templatical der [semantischen Versionierung](/de/guide/versioning): Nur ein Major-Release enthält inkompatible Änderungen an der öffentlichen API. Alle `@templatical/*`-Pakete teilen eine Versionsnummer; installieren Sie sie daher in derselben Version. Sie aktualisieren von 0.x? Lassen Sie das den [Agent Skill](/de/guide/agent-skill) erledigen, oder folgen Sie der [Migration von 0.x](/de/guide/migrating-to-1). Jedes Release steht im [Changelog](/de/changelog) und in den [GitHub-Releases](https://github.com/templatical/sdk/releases).
 
 Feature-Wunsch oder rauer Kante begegnet? [Diskussion eröffnen](https://github.com/templatical/sdk/discussions) — Feedback formt die Roadmap.
 :::
@@ -111,7 +111,7 @@ Wenn Sie `editor.toMjml()` aufrufen, ohne dass der Renderer installiert ist, wir
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `@templatical/editor`          | Visueller Drag-and-Drop-Editor und `init()`-Einstiegspunkt                                                              | Ja                                                                                                           |
 | `@templatical/types`           | Gemeinsame TypeScript-Typen, Block-Factory-Funktionen, Type Guards                                                      | Nur für Headless-Nutzung außerhalb des Editors; Quality installiert seine eigene Types-Abhängigkeit |
-| `@templatical/core`            | Framework-agnostische Editor-Logik (State, History)                                                                     | Nur für Headless-Nutzung außerhalb des Editors |
+| `@templatical/core`            | Framework-agnostische Editor-Logik (State, History)                                                                     | Nur für Headless-Nutzung außerhalb des Editors. Erwartet `@vue/reactivity` als Peer; siehe [Headless-Core](#headless-core). |
 | `@templatical/renderer`        | Rendert Templates zu MJML                                                                                               | Optional – installieren, wo Sie `editor.toMjml()` (Browser) oder `renderToMjml()` (Node.js, Server) aufrufen |
 | `@templatical/quality`         | Template-Linter (Barrierefreiheit, Struktur, Links, Zustellbarkeit, Kompatibilität) für das Panel „Probleme“ des Editors und Headless- / CI-Checks                | Optionale Abhängigkeit des Editors, standardmäßig mitinstalliert                 |
 | `@templatical/media-library`   | Eigenständiges Medien-SDK (`init()`, `useMediaLibrary`, `MediaLibraryModal` in einer Vue-App). Die Durchsuchen-Oberfläche des Editors ist in `@templatical/editor` gebündelt. | Optional – nur für eigenständige Nutzung, nicht für `init({ media })` |
@@ -129,6 +129,34 @@ Wenn Sie `editor.toMjml()` aufrufen, ohne dass der Renderer installiert ist, wir
 Der Editor bündelt Vue, TipTap, `@templatical/core` und `@templatical/types` in seinem JavaScript. Quality benötigt zusätzlich `@templatical/types` als eigene Laufzeitabhängigkeit.
 
 **Halten Sie alle `@templatical/*`-Pakete auf derselben Version.** Sie erscheinen gemeinsam unter einer Versionsnummer, und ein Template, das ein neuerer Editor gespeichert hat, kann Felder enthalten, die ein älterer Renderer oder Validator nicht kennt.
+
+## Headless-Core
+
+Überspringen Sie diesen Abschnitt, wenn Sie `@templatical/editor` nutzen — Core ist bereits gebündelt, und Editor-Nutzer installieren nichts extra.
+
+Installieren Sie `@templatical/core`, wenn Sie die Editor-Logik ohne den visuellen Editor wollen: eine eigene Oberfläche, eine CLI oder eine Headless-Pipeline.
+
+Core erwartet `@vue/reactivity` (`^3.5.0`) als erforderlichen Peer. npm 7+ und pnpm 8+ installieren einen erforderlichen Peer automatisch; mit Yarn 1 oder einem älteren pnpm fügen Sie `@vue/reactivity` selbst hinzu. Auch eine Vue-App fügt es hinzu, in der Version, die ihr `vue` verwendet, damit Vue und Core eine Reaktivitätsinstanz teilen: Die eigene Kopie von Vue erfüllt den Peer von Core nicht.
+
+::: code-group
+
+```bash [npm]
+npm install @templatical/core @vue/reactivity
+```
+
+```bash [pnpm]
+pnpm add @templatical/core @vue/reactivity
+```
+
+```bash [yarn]
+yarn add @templatical/core @vue/reactivity
+```
+
+```bash [bun]
+bun add @templatical/core @vue/reactivity
+```
+
+:::
 
 ## Optionale Peers
 
@@ -355,20 +383,18 @@ Lauffähige Beispiel-Apps, in CI bei jeder SDK-Änderung getestet: [React (Vite)
 
 ## TypeScript-Unterstützung
 
-Alle Pakete werden mit vollständigen TypeScript-Typdefinitionen ausgeliefert. Konfigurationsoptionen, Callback-Payloads, Blocktypen und Instanzmethoden sind vollständig typisiert:
+Alle Pakete werden mit vollständigen TypeScript-Typdefinitionen ausgeliefert. Konfigurationsoptionen, Callback-Payloads, Blocktypen und Instanzmethoden sind vollständig typisiert. `@templatical/editor` exportiert jeden Typ, den seine Konfiguration, seine Instanz und der Template-Inhalt verwenden. Für Typen brauchen Sie bei einer reinen Editor-Installation also kein `@templatical/types`:
 
 ```ts
-import { init, unmount } from "@templatical/editor";
+import { init } from "@templatical/editor";
 import type {
+  Block,
+  FontsConfig,
+  TemplateContent,
   TemplaticalEditor,
   TemplaticalEditorConfig,
-} from "@templatical/editor";
-import type {
-  TemplateContent,
-  Block,
   ThemeOverrides,
-  FontsConfig,
-} from "@templatical/types";
+} from "@templatical/editor";
 ```
 
 ## Release-Tarballs
@@ -398,7 +424,7 @@ overrides:
 
 npm und Yarn erledigen dasselbe über `overrides` bzw. `resolutions` in der `package.json`.
 
-**Fremdabhängigkeiten stammen weiterhin aus einer Registry.** `@templatical/types`, `@templatical/renderer`, `@templatical/import-beefree`, `@templatical/import-unlayer`, `@templatical/import-topol`, `@templatical/import-chamaileon` und `@templatical/import-easy-email-pro` kommen zur Laufzeit ohne weitere Pakete aus. Die übrigen ziehen Pakete nach, die nicht von uns stammen: `@templatical/core` benötigt `@vue/reactivity`, `@templatical/quality` benötigt `htmlparser2`, `@templatical/import-html`, `@templatical/import-mjml` und `@templatical/import-stripo` benötigen `cheerio` und `domhandler`, und `@templatical/media-library` benötigt `@lucide/vue`, `@vueuse/core` und `vue-advanced-cropper`. Um diese ohne Registry zu installieren, brauchen Sie auch dafür einen Mirror.
+**Fremdabhängigkeiten stammen weiterhin aus einer Registry.** `@templatical/types`, `@templatical/renderer`, `@templatical/import-beefree`, `@templatical/import-unlayer`, `@templatical/import-topol`, `@templatical/import-chamaileon` und `@templatical/import-easy-email-pro` kommen zur Laufzeit ohne weitere Pakete aus. Die übrigen ziehen Pakete nach, die nicht von uns stammen: `@templatical/core` erwartet `@vue/reactivity` als Peer, `@templatical/quality` benötigt `htmlparser2`, `@templatical/import-html`, `@templatical/import-mjml` und `@templatical/import-stripo` benötigen `cheerio` und `domhandler`, und `@templatical/media-library` benötigt `@lucide/vue`, `@vueuse/core` und `vue-advanced-cropper`. Um diese ohne Registry zu installieren, brauchen Sie auch dafür einen Mirror.
 
 **Die Quellcode-Archive auf derselben Seite sind kein Ersatz.** „Source code (zip)“ und „Source code (tar.gz)“ sind Momentaufnahmen des Repositories, ebenso wie eine `github:templatical/sdk`-Abhängigkeit. Keines von beiden enthält ein gebautes `dist/`, und beide verweisen auf Geschwisterpakete als `workspace:*`, was außerhalb dieses Repositories ins Leere läuft.
 

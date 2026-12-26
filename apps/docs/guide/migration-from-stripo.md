@@ -73,6 +73,8 @@ const editor = await init({
 - `content` — the converted `TemplateContent` ready for the editor
 - `report` — a conversion report with the status of each source element (`converted`, `approximated`, `html-fallback`, or `skipped`)
 
+`ImportReportEntry.sourceTag` is now `sourceType`, and `templaticalBlockType` is now `blockType`. `customFonts` is required and is `[]`, because this importer does not read web fonts from the source. `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` are defined in `@templatical/types` and re-exported by this package.
+
 Pass `options.css` with plugin storage (`getTemplateData().css`). Those rules apply to each cell the HTML importer converts. A compiled File → HTML export already inlines the same rules.
 
 Unrecognized HTML (no Stripo class attributes) is converted through `@templatical/import-html` and the report carries a warning naming that fallback.
@@ -109,7 +111,7 @@ console.log(report.summary);
 
 for (const entry of report.entries) {
   if (entry.status === 'approximated') {
-    console.warn(`<${entry.sourceTag}> approximated:`, entry.note);
+    console.warn(`<${entry.sourceType}> approximated:`, entry.note);
   }
 }
 ```
@@ -136,7 +138,7 @@ Plugin storage is a table tree labelled with `esd-*` classes. Each `esd-structur
 | `esd-block-text` | `title` / `paragraph` | Generic HTML mapping of the inner markup. |
 | `esd-block-image` | `image` | Generic HTML mapping of the inner `<img>`, including its [width rule](/guide/migration-from-html#image-width). |
 | `esd-block-button` | `button` | `href`, text, `target="_blank"` → `openInNewTab`. Inline `background` / `color` / `border-radius` when present. Inline `font-size` (the anchor's, else the wrapping `es-button-border`'s) becomes `fontSize` when it is a px length or a bare number, rounded to whole pixels; any other value, or one that rounds to 0 or below, imports at the factory 15px, `approximated`. Inline `line-height` (the anchor's, else the wrapping `es-button-border`'s, where a percentage or `em` is first resolved against that wrapper's `font-size`, and an anchor's `inherit` takes the wrapper's; when the anchor sets its own `font-size` and the wrapper's is missing or not px, 15px stands in for the wrapper's and the button is noted) becomes `lineHeight`, a multiple of the label size: `150%` is `1.5`, a number or `em` length is itself, and a px length is over the button's font size, so `font-size:18px; line-height:27px` is `1.5`. A percentage or `em` beside an anchor `font-size` it can't read keeps its ratio to that 15px label. An anchor's `120%`, `normal` and a missing value stay unset (1.2); a wrapper's `120%` is resolved like any other wrapper percentage, so it stays unset only when it comes to 1.2 of the label. A value it can't read imports at 1.2, `approximated`. |
-| `esd-block-menu` (2+ item cells) | `menu` | One `MenuItemData` per item cell. |
+| `esd-block-menu` (2+ item cells) | `menu` | One `MenuItem` per item cell. |
 | `esd-block-menu` (1 item cell) | `paragraph` (or the inner mapping) | A stacked step, not a nav — Password-reset rows stay copy. |
 | `esd-block-social` | `social` | Platform from `title` / `src` / `alt`. An unmatched icon with an image becomes a custom icon (its own image, link and alt) in the same social block. Without an image it becomes a website icon and the block is reported `approximated`. |
 | `esd-block-spacer` | `spacer` or `divider` | A visible `border-bottom` or `border-top` on the spacer or its inner cell becomes a divider (style, colour, thickness, and the width rule below). Otherwise a spacer: height from `style`, the `height` attribute, or vertical padding. |
@@ -187,7 +189,7 @@ An image behind several sections, such as a body image or a stripe image across 
 - **Block IDs** — every imported block gets a freshly generated ID.
 - **AMP / timers / modules** — no Templatical equivalent; inner markup lands as `html` or is skipped with a warning.
 - **Plugin CSS** — pass `options.css` with plugin storage. Rules that live only in that stylesheet are applied to the converted blocks. Compiled exports already inline them.
-- **Colours** — hex (with or without `#`) and `rgb()` import as 6-digit hex. An `rgb()` or `rgba()` with an alpha between 0 and 1 is kept as `rgba(r, g, b, a)`, with the alpha as a number (`50%` becomes `0.5`), so two spellings of one colour match. An alpha of 0 is unset, like `transparent`. A fill, border or button colour written as `hsl()`, `hsla()` or a colour name is not read.
+- **Colours** — hex (with or without `#`) and `rgb()` import as 6-digit hex. A partial alpha is rounded to three decimals; when the rounded value stays between 0 and 1, it is stored as `rgba(r, g, b, a)`. `50%` becomes `0.5`, so two spellings of one colour match. An alpha of 0 is unset, like `transparent`, except on a button fill: it is stored as `"transparent"` and overrides the block default. Recognised CSS colour names are stored as lowercase 6-digit hex (`#rrggbb`); `hsl()` is not read. `hsla()` is also not read.
 
 ## Things that don't map automatically
 

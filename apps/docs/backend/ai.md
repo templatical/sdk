@@ -89,7 +89,7 @@ The editor shows one button per `ruleId`/`blockId` pair, regardless of severity.
 
 For a domain mismatch, rewrite only the visible link text into descriptive words, never the `href`. For low text (`blockId: null`), add body copy from existing facts, without padding alt text or the preheader. `a11y.missing-preheader` sets `preheaderText` through `updateSettings`, using at most 100 characters from the opening content.
 
-**Fix with AI** and **Write alt text** appear only when `@templatical/quality` is installed and lint is on (`lint.disabled` is not `true`). They also need their provider member, a matching finding and a loaded template.
+**Fix with AI** and **Write alt text** appear only when `@templatical/quality` is installed and lint is on (`lint` is not `false`). They also need their provider member, a matching finding and a loaded template.
 
 `AiFixFinding` sends only `ruleId`, `message`, `suggestion`, `reference`, `blockId` and optional `excerpt`; `severity`, `clients` and the local `fix` function stay in the editor. `ruleId` is 1–200 UTF-16 units; `blockId` is `null` or at most 200 units. `message`, `suggestion` and `excerpt` are each at most 1,000 code points; `reference` is an `http:` or `https:` URL of at most 2,048 UTF-16 units. The server rejects invalid values with status 422 and never truncates.
 
@@ -131,7 +131,7 @@ Deterministic lint reports specific content, client and size findings. It does n
 
 After applying or refusing operations, the editor calls `settleReplay(templateId, messageId, { replayId, direction, applied, sessionId })`. Change `undone` only on `applied: true`; with `applied: false`, or no settlement, keep the message's state. Settle each `replayId` once; later settlements are no-ops. A server-applied `{ applied }` answer is never settled. A settlement failure reaches `onError`, and the local row keeps the direction actually applied to the template.
 
-`conversation.list` returns `AiChatMessage[]` oldest first. `createdAt` is ISO 8601; `batches` is empty for user messages. A server-applied batch has a numeric `revision`; an editor-applied batch has `revision: null`. `kind` is `"chat" | "fix"`; alt-text drafts create no history. Optional user-message `attachments` retain only names and kinds, never files.
+`conversation.list(templateId, params?)` resolves to `{ messages: AiChatMessage[]; nextCursor?: string }`, messages oldest first. `params` is `{ limit?: number; cursor?: string }`. Without `limit` the call is unpaged: resolve every message and no `nextCursor`. The editor always calls it that way, because it matches applied batches to stored message ids to recover Undo after an interrupted turn. Page only when the caller passes `limit`: return at most `limit` messages (fewer is fine) and a `nextCursor` when more remain, which the caller passes back as `cursor`. Over HTTP, `createHttpAiProvider` sends `limit` and `cursor` as query parameters, and rejects a `nextCursor` on an unpaged response as `ai_provider_error`. `readAiRequest` accepts cursors of at most 1,000 code points, so a backend that uses it issues no longer `nextCursor`. `createdAt` is ISO 8601; `batches` is empty for user messages. A server-applied batch has a numeric `revision`; an editor-applied batch has `revision: null`. `kind` is `"chat" | "fix"`; alt-text drafts create no history. Optional user-message `attachments` retain only names and kinds, never files.
 
 ## AI in language views
 
@@ -177,7 +177,7 @@ With a [collaboration provider](/backend/collaboration), the AI's operations tra
 
 ## Events
 
-Failures reach `init({ onError })`. Batches from another session, an AI's included, reach `init({ onRemoteChange })` as for any collaboration batch.
+Failures reach `init({ onError })`. Batches from another session, an AI's included, reach `collaboration.onRemoteChange` as for any collaboration batch.
 
 ## Headless use
 

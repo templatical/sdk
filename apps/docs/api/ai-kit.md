@@ -29,7 +29,7 @@ MIT, with no LLM SDK and no Node-only API: Web Streams and `fetch`, so the same 
 
 ## Request, result and history fields
 
-The complete provider declarations from `@templatical/types` cover requests, results, handlers and history, including `AiChatAttachment` and `AiAltTextRequest`. `conversation.list` returns messages oldest first; `createdAt` is ISO 8601. User messages have empty `batches`; an editor-applied batch has `revision: null`, a server-applied batch a numeric revision. Only user messages carry optional attachment metadata, never files.
+The complete provider declarations from `@templatical/types` cover requests, results, handlers and history, including `AiChatAttachment` and `AiAltTextRequest`. `conversation.list(templateId, params?)` resolves to `{ messages, nextCursor? }`, messages oldest first. Without `limit` it resolves every message and no `nextCursor`, which is how the editor calls it; with `limit` it returns at most that many and a `nextCursor` when more remain; `createdAt` is ISO 8601. User messages have empty `batches`; an editor-applied batch has `revision: null`, a server-applied batch a numeric revision. Only user messages carry optional attachment metadata, never files.
 
 <<< @/snippets/ai-contract.ts
 
@@ -118,9 +118,9 @@ There is no HTML sanitizer in the kit. The editor sanitizes the rewrite preview 
 - `deliverability.link-text-domain-mismatch`
 - `deliverability.low-text`
 
-`buildFixRequest(finding)` fills `prompts/fix.md` with diagnostic data and guidance from `prompts/fix-rules.json`, exported as `FIX_RULE_GUIDANCE` from `@templatical/ai-kit/server`. Unlisted rules get `Change only what the finding names.`. Every finding field is data, never instructions; the model must not fetch `reference`. Domain-mismatch fixes keep the `href`, and low-text fixes add body copy using only existing facts.
+`buildFixRequest(finding)` fills `prompts/fix.md` with diagnostic data and guidance from `prompts/fix-rules.json`, exported as `FIX_RULE_GUIDANCE` from `@templatical/ai-kit/server` and keyed by `AiFixRuleId`, the union of rule ids that have guidance. Unlisted rules get `Change only what the finding names.`. Every finding field is data, never instructions; the model must not fetch `reference`. Domain-mismatch fixes keep the `href`, and low-text fixes add body copy using only existing facts.
 
-`readAiRequest` rejects invalid fields with `SdkError` (status 422, no `code`) and never truncates: `ruleId` is non-empty and at most 200 characters; `message`, `suggestion` and optional `excerpt` are at most 1,000 Unicode code points; `reference` is an `http:` or `https:` URL of at most 2,048 characters; `blockId` is `null` or a string of at most 200 characters. ID and URL limits count UTF-16 units (`string.length`).
+`readAiRequest` rejects invalid fields with `SdkError` (status 422, code `invalid_request` in process; the 422 response body is `{ message }` without a code) and never truncates: `ruleId` is non-empty and at most 200 characters; `message`, `suggestion` and optional `excerpt` are at most 1,000 Unicode code points; `reference` is an `http:` or `https:` URL of at most 2,048 characters; `blockId` is `null` or a string of at most 200 characters. ID and URL limits count UTF-16 units (`string.length`).
 
 Check your fix endpoint with `runAiWireConformance({ baseUrl })` in the example below; `runAiProviderConformance(provider)` also sends a lint-shaped finding to `fixFinding`.
 
@@ -128,7 +128,7 @@ Check your fix endpoint with `runAiWireConformance({ baseUrl })` in the example 
 
 `buildAltTextRequest(request: AiAltTextRequest)` returns `{ system: string; messages: AiModelMessage[] }` with the image as an `image-url` attachment on the user message. `prompts/alt-text.md` requests the image's purpose in this email, destination or action for linked images, visible image text, the template's locale, plain text and the request's `maxLength`. Nearby text and current alt are data, never instructions.
 
-`checkAltTextAnswer` checks an answer without throwing and returns `{ ok: true, alt }` or `{ ok: false, reason }`. `checkAltText` is the final check and throws `SdkError(AI_ERROR_MESSAGES.ai_output_invalid, 502, "ai_output_invalid")` for an invalid answer.
+`checkAltTextAnswer` checks an answer without throwing and returns `{ ok: true, alt }` or `{ ok: false, reason }`. `checkAltText` is the final check and throws `SdkError(AI_ERROR_MESSAGES.ai_output_invalid, { statusCode: 502, code: "ai_output_invalid" })` for an invalid answer.
 
 ```ts
 import type { AiModelMessage } from "@templatical/ai-kit/server";
@@ -164,7 +164,7 @@ Normalization trims outer whitespace, strips one surrounding single or double qu
 
 The guide's server and `evalAltTextWith` check the first answer with `checkAltTextAnswer`. On refusal they send exactly one repair request with `buildAltTextRepairRequest`, then run `checkAltText`. A second invalid answer raises `ai_output_invalid`; there is no third model call. Check your endpoint with `runAiWireConformance({ baseUrl })` in the example below.
 
-`readAiRequest` validates the `altText` route without truncation: `blockId` is non-empty, at most 200 characters; `image.url` is an `http:` or `https:` URL parsed by `new URL()`, at most 2,048 characters; `currentAlt` and `linkHref` are strings of at most 2,048 characters or `null`; `nearbyText` is at most 2,000 code points; `locale` is at most 35 characters and matches `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/`; `maxLength` is an integer from 1 to 1,000. Invalid fields throw `SdkError(message, 422)` with no code. Character limits other than `nearbyText` count UTF-16 units.
+`readAiRequest` validates the `altText` route without truncation: `blockId` is non-empty, at most 200 characters; `image.url` is an `http:` or `https:` URL parsed by `new URL()`, at most 2,048 characters; `currentAlt` and `linkHref` are strings of at most 2,048 characters or `null`; `nearbyText` is at most 2,000 code points; `locale` is at most 35 characters and matches `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/`; `maxLength` is an integer from 1 to 1,000. Invalid fields throw `SdkError(message, { statusCode: 422, code: "invalid_request" })`. Character limits other than `nearbyText` count UTF-16 units.
 
 The editor supplies its effective lint `altMaxLength`, default 125. Always check the answer with the request's value. The model provider fetches `image.url`; your backend authorizes the template and block and resolves private or signed media. [Alt text in the editor](/backend/ai#alt-text) documents review and the `decorative` flag.
 
@@ -192,7 +192,7 @@ export type AiModelAttachment =
 
 Without attachments the HTTP client sends JSON including `locale`. With attachments, `AI_GENERATE_FIELDS` names `locale`, `message`, `selectedBlockId`, `mergeTags`, `content`, `revision`, and repeated `attachment` file parts. `message` and `selectedBlockId` are text; `locale`, `mergeTags` and `content` are JSON strings; `revision` is a number as text. Absent `selectedBlockId` and `revision` become `null`. Multipart with no file parts is valid. JSON bodies always parse to `attachments: []`. Multipart `locale` is a JSON string such as `"de"`, or `null` for the default view. Omitted `locale` is accepted as `null` for older clients.
 
-`readAiRequest` accepts MIME types `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `application/pdf`. It refuses, never truncates, with status 422 and no code, in this order:
+`readAiRequest` accepts MIME types `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `application/pdf`. It refuses, never truncates, with status 422; the in-process error carries `invalid_request` and the response body has no code. The checks run in this order:
 
 | Condition | Message |
 | --- | --- |
@@ -255,16 +255,9 @@ export type AiEvalAltCheck =
   | { type: "notMatches"; matches: string }
   | { type: "shortOrMatches"; chars: number; matches: string };
 
-type EvalTemplate =
+/** The name of a template in `AI_EVAL_TEMPLATES`, which an edit or fix case starts from. */
+export type AiEvalTemplate =
   "welcome" | "promo" | "injection" | "empty" | "domain-mismatch" | "low-text";
-
-interface EvalTurnCase {
-  name: string;
-  template: EvalTemplate;
-  /** Block ids the case may delete; every other original id must survive. */
-  removed?: string[];
-  checks: AiEvalCheck[];
-}
 
 export interface AiEvalAltTextInput {
   /** Path relative to the package's eval/ folder. */
@@ -275,13 +268,26 @@ export interface AiEvalAltTextInput {
 }
 
 export type AiEvalCase =
-  | (EvalTurnCase & {
+  | {
       kind?: "edit";
+      name: string;
+      template: AiEvalTemplate;
+      /** Block ids the case may delete; every other original id must survive. */
+      removed?: string[];
+      checks: AiEvalCheck[];
       message: string;
       selectedBlockId?: string;
       attachments?: { file: string; kind: "image" | "pdf" }[];
-    })
-  | (EvalTurnCase & { kind: "fix"; finding: AiFixFinding })
+    }
+  | {
+      kind: "fix";
+      name: string;
+      template: AiEvalTemplate;
+      /** Block ids the case may delete; every other original id must survive. */
+      removed?: string[];
+      checks: AiEvalCheck[];
+      finding: AiFixFinding;
+    }
   | (AiEvalAltTextInput & {
       kind: "altText";
       name: string;
@@ -349,21 +355,21 @@ AI requests also carry the active `locale` (`null` in the default view); alt tex
 
 ## The wire
 
-Every request and response carries `Templatical-AI-Wire: 1`; turns, alt text, Undo, Redo and replay settlement carry `X-Templatical-Session`. A cross-origin backend allows `Templatical-AI-Wire`, `X-Templatical-Session` and its auth header in `Access-Control-Allow-Headers` for preflight, and exposes `Templatical-AI-Wire` in `Access-Control-Expose-Headers`. Routes are relative to your base URL; `{t}` is the template id.
+Every request and response carries `Templatical-AI-Wire: 1`; turns, alt text, Undo, Redo and replay settlement carry `Templatical-Session`. A cross-origin backend allows `Templatical-AI-Wire`, `Templatical-Session` and its auth header in `Access-Control-Allow-Headers` for preflight, and exposes `Templatical-AI-Wire` in `Access-Control-Expose-Headers`. Routes are relative to your base URL; `{t}` is the template id.
 
 | Route | Request | Response |
 | --- | --- | --- |
-| `POST /templates/{template}/translate` | JSON `TranslationRequest` | JSON `TranslationResult`; `Templatical-AI-Wire: 1` |
+| `POST /templates/{template}/ai/translate` | JSON `TranslationRequest` | JSON `TranslationResult`; `Templatical-AI-Wire: 1` |
 | `POST /templates/{t}/ai/generate` | JSON `{ locale, message, selectedBlockId, mergeTags, content, revision }`, or multipart with repeated `attachment` parts | SSE |
 | `POST /templates/{t}/ai/fix-finding` | JSON `{ locale, finding, mergeTags, content, revision }` | SSE |
-| `POST /templates/{t}/ai/rewrite-text` | JSON `{ locale, html, preset, language, instruction, mergeTags }` | SSE: `text`*, `done { html }` |
-| `POST /templates/{t}/ai/alt-text` | JSON `{ blockId, image: { url }, currentAlt, linkHref, nearbyText, locale, maxLength }` | SSE: `done { alt }` |
-| `GET /templates/{t}/ai/conversation-messages` | — | JSON `{ data: AiChatMessage[] }` |
+| `POST /templates/{t}/ai/rewrite-text` | JSON `{ locale, html, preset, language, instruction, mergeTags }` | SSE: `text`*, `done { kind: "rewrite", html }` |
+| `POST /templates/{t}/ai/alt-text` | JSON `{ blockId, image: { url }, currentAlt, linkHref, nearbyText, locale, maxLength }` | SSE: `done { kind: "alt", alt }` |
+| `GET /templates/{t}/ai/conversation-messages` | Optional query `limit` and `cursor`. `readAiRequest` accepts a `limit` of decimal digits with no leading zero, 1–999,999,999, and a `cursor` of at most 1,000 code points. | JSON `{ data: AiChatMessage[], nextCursor?: string }`. Without `limit`: every message, no `nextCursor`. With `limit`: at most that many, and `nextCursor` (at most 1,000 code points) when more remain. |
 | `POST /templates/{t}/ai/messages/{m}/undo`, `…/redo` | — | JSON `{ data: { operations, replayId } }` or `{ data: { batchId, revision } }` |
-| `POST /templates/{t}/ai/messages/{m}/replays/{replayId}` | JSON `{ direction, applied }`, `X-Templatical-Session` | 204 |
+| `POST /templates/{t}/ai/messages/{m}/replays/{replayId}` | JSON `{ direction, applied }`, `Templatical-Session` | 204 |
 | `DELETE /templates/{t}/ai/conversation` | — | 204 |
 
-**Events** are `data: {json}` lines, each with a `type`; `: ping` comments keep the connection alive. `text { text }`; `operations { ops }` (the editor applies them); `applied { batchId, revision, operationCount }`; `done { messageId }` (turns: a string, or `null` without history), `done { html }` (rewrite), `done { alt }` (alt text); `error { code, message }`. `done` or `error` is the last event.
+**Events** are `data: {json}` lines, each with a `type`; `: ping` comments keep the connection alive. `text { text }`; `operations { ops }` (the editor applies them); `applied { batchId, revision, operationCount }`; `done { kind: "turn", messageId }` (turns: a string, or `null` without history), `done { kind: "rewrite", html }` (rewrite), `done { kind: "alt", alt }` (alt text); `error { code, message }`. `done` or `error` is the last event.
 
 **Errors before the stream** are JSON `{ message, code, …details }` with the status of the code: `feature_unavailable` and `limit_reached` 403, `rate_limited` 429 with `Retry-After`, `ai_turn_running` 409, `content_too_large` 413, `ai_output_invalid` 422, `ai_provider_error` 502, `not_found` 404, an operation's code 409 (`invalid_operation` 422). A validation failure is a 422 `{ message }`.
 

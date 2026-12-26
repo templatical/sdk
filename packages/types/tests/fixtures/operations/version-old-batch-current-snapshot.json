@@ -1,0 +1,30 @@
+{
+  "name": "old batch leaves an explicitly current setContent snapshot alone",
+  "content": { "schemaVersion": 1, "blocks": [], "settings": {} },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "setContent",
+      "content": {
+        "schemaVersion": 1,
+        "blocks": [
+          { "id": "tb1", "type": "table", "rows": [
+            { "id": "r1", "cells": [{ "id": "c1", "content": "A & B" }] }
+          ] }
+        ],
+        "settings": {}
+      }
+    }
+  ],
+  "result": {
+    "content": {
+      "schemaVersion": 1,
+      "blocks": [
+        { "id": "tb1", "type": "table", "rows": [
+          { "id": "r1", "cells": [{ "id": "c1", "content": "A & B" }] }
+        ] }
+      ],
+      "settings": {}
+    }
+  }
+}

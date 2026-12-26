@@ -5,6 +5,7 @@
     "outDir": "./dist",
     "jsx": "preserve",
     "paths": {
+      "@templatical/types/internal": ["../types/src/internal.ts"],
       "@templatical/types": ["../types/src/index.ts"],
       "@templatical/core": ["../core/src/index.ts"],
       "@templatical/media-library": ["./src/index.ts"]

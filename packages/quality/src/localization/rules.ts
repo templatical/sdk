@@ -1,10 +1,12 @@
 import {
   decodeHtmlEntities,
-  localeCoverage,
-  readPath,
   replaceMergeTagSpans,
   resolveSyntax,
   scanSyntaxMatches,
+} from "@templatical/types/internal";
+import {
+  localeCoverage,
+  readPath,
   SETTINGS_TRANSLATABLE_FIELDS,
   translatableFields,
   TRANSLATABLE_HTML_FIELDS,
@@ -150,7 +152,7 @@ const stale: Rule = {
 const mergeTagsDiffer: Rule = {
   meta: {
     id: "localization.merge-tags-differ",
-    severity: "warning",
+    severity: "error",
     reference:
       "https://docs.templatical.com/guide/localized-templates#merge-tags",
   },

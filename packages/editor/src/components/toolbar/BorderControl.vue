@@ -6,13 +6,13 @@ import NumberWithSuffix from "./NumberWithSuffix.vue";
 import LinkToggle from "./LinkToggle.vue";
 import { useI18n } from "../../composables/useI18n";
 import { labelClass } from "../../constants/styleConstants";
+import type { BorderSide } from "@templatical/types/internal";
 import type {
-  BorderSide,
   BorderSideValue,
   BorderStyle,
   BorderValue,
 } from "@templatical/types";
-import { BORDER_SIDES, uniformBorder } from "@templatical/types";
+import { BORDER_SIDES, uniformBorder } from "@templatical/types/internal";
 import { computed, ref, watch } from "vue";
 
 const props = defineProps<{

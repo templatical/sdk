@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { AiWireEvent } from "../src";
-import { buildChatRequest, editingInstructions, runEditingTurn } from "../src/server";
+import {
+  buildChatRequest,
+  editingInstructions,
+  runEditingTurn,
+} from "../src/server";
 import { scriptedModel } from "./helpers/scripted-model";
 
 const content = () =>
   ({
+    schemaVersion: 1,
     blocks: [{ id: "t1", type: "title", content: "<p>Hi</p>", level: 1 }],
     settings: { width: 600 },
   }) as never;
@@ -26,7 +31,12 @@ describe("runEditingTurn (D31)", () => {
     const model = scriptedModel([
       [
         { type: "text", text: "On it. " },
-        { type: "tool-call", id: "c1", name: "apply_operations", input: { ops: rename } },
+        {
+          type: "tool-call",
+          id: "c1",
+          name: "apply_operations",
+          input: { ops: rename },
+        },
         { type: "usage", inputTokens: 100, outputTokens: 20 },
       ],
       [
@@ -46,14 +56,22 @@ describe("runEditingTurn (D31)", () => {
       { type: "text", text: "On it. " },
       {
         type: "operations",
-        ops: [{ op: "updateBlock", blockId: "t1", set: { content: "<p>Hello</p>" } }],
+        ops: [
+          {
+            op: "updateBlock",
+            blockId: "t1",
+            set: { content: "<p>Hello</p>" },
+          },
+        ],
       },
       { type: "text", text: "I renamed the title." },
     ]);
     expect(result.text).toBe("On it. I renamed the title.");
     expect(result.usage).toEqual({ inputTokens: 230, outputTokens: 28 });
     expect(result.batches).toHaveLength(1);
-    expect((result.content.blocks[0] as { content: string }).content).toBe("<p>Hello</p>");
+    expect((result.content.blocks[0] as { content: string }).content).toBe(
+      "<p>Hello</p>",
+    );
     expect(model.calls).toHaveLength(2);
     expect(model.calls[0].system).toBe(editingInstructions);
     expect(model.calls[0].tools).toEqual(["apply_operations"]);
@@ -76,7 +94,9 @@ describe("runEditingTurn (D31)", () => {
           type: "tool-call",
           id: "c1",
           name: "apply_operations",
-          input: JSON.stringify({ ops: '[{"op":"deleteBlock","blockId":"nope"}]' }),
+          input: JSON.stringify({
+            ops: '[{"op":"deleteBlock","blockId":"nope"}]',
+          }),
         },
       ],
       [{ type: "text", text: "That block isn't there." }],
@@ -93,7 +113,8 @@ describe("runEditingTurn (D31)", () => {
     expect(result.batches).toEqual([]);
     expect(model.calls[1].messages.at(-1)).toMatchObject({
       role: "tool",
-      content: 'Refused: op 0 (deleteBlock nope) was refused: no block with id "nope"',
+      content:
+        'Refused: op 0 (deleteBlock nope) was refused: no block with id "nope"',
     });
   });
 
@@ -109,16 +130,33 @@ describe("runEditingTurn (D31)", () => {
   });
 
   it("stops after maxSteps model calls", async () => {
-    const call = { type: "tool-call" as const, id: "c", name: "apply_operations", input: { ops: "[]" } };
+    const call = {
+      type: "tool-call" as const,
+      id: "c",
+      name: "apply_operations",
+      input: { ops: "[]" },
+    };
     const model = scriptedModel([[call], [call], [call], [call]]);
-    await runEditingTurn({ request: request("Loop"), model, write: () => {}, maxSteps: 3 });
+    await runEditingTurn({
+      request: request("Loop"),
+      model,
+      write: () => {},
+      maxSteps: 3,
+    });
     expect(model.calls).toHaveLength(3);
   });
 
   it("rejects with an AbortError when stopped, keeping what applied", async () => {
     const abort = new AbortController();
     const model = scriptedModel([
-      [{ type: "tool-call", id: "c1", name: "apply_operations", input: { ops: rename } }],
+      [
+        {
+          type: "tool-call",
+          id: "c1",
+          name: "apply_operations",
+          input: { ops: rename },
+        },
+      ],
       [{ type: "text", text: "never" }],
     ]);
     const events: AiWireEvent[] = [];
@@ -166,41 +204,88 @@ describe("runEditingTurn (D31)", () => {
   );
 
   it("puts a step's state on its assistant message, so the next step replays it", async () => {
-    const state = { adapter: "anthropic", content: [{ type: "thinking", thinking: "", signature: "sig" }] };
+    const state = {
+      adapter: "anthropic",
+      content: [{ type: "thinking", thinking: "", signature: "sig" }],
+    };
     const model = scriptedModel([
       [
         { type: "text", text: "On it. " },
         { type: "state", state },
-        { type: "tool-call", id: "c1", name: "apply_operations", input: { ops: rename } },
+        {
+          type: "tool-call",
+          id: "c1",
+          name: "apply_operations",
+          input: { ops: rename },
+        },
         { type: "usage", inputTokens: 100, outputTokens: 20 },
       ],
       [{ type: "text", text: "Done." }],
     ]);
 
-    const result = await runEditingTurn({ request: request("Say hello"), model, write: () => {} });
+    const result = await runEditingTurn({
+      request: request("Say hello"),
+      model,
+      write: () => {},
+    });
 
     expect(model.calls[1].messages.at(-2)).toEqual({
       role: "assistant",
       content: "On it. ",
-      toolCalls: [{ id: "c1", name: "apply_operations", input: { ops: rename } }],
+      toolCalls: [
+        { id: "c1", name: "apply_operations", input: { ops: rename } },
+      ],
       state,
     });
-    expect(result.messages.at(-1)).toEqual({ role: "assistant", content: "Done." });
-    expect(JSON.parse(JSON.stringify(result.messages))).toEqual(result.messages);
+    expect(result.messages.at(-1)).toEqual({
+      role: "assistant",
+      content: "Done.",
+    });
+    expect(JSON.parse(JSON.stringify(result.messages))).toEqual(
+      result.messages,
+    );
   });
 
   it("totals cache usage only when a step reported it", async () => {
     const reported = scriptedModel([
       [
-        { type: "tool-call", id: "c1", name: "apply_operations", input: { ops: rename } },
-        { type: "usage", inputTokens: 10, outputTokens: 2, cacheReadInputTokens: 900, cacheWriteInputTokens: 40 },
+        {
+          type: "tool-call",
+          id: "c1",
+          name: "apply_operations",
+          input: { ops: rename },
+        },
+        {
+          type: "usage",
+          inputTokens: 10,
+          outputTokens: 2,
+          cacheReadInputTokens: 900,
+          cacheWriteInputTokens: 40,
+        },
       ],
-      [{ type: "usage", inputTokens: 5, outputTokens: 1, cacheReadInputTokens: 940 }],
+      [
+        {
+          type: "usage",
+          inputTokens: 5,
+          outputTokens: 1,
+          cacheReadInputTokens: 940,
+        },
+      ],
     ]);
-    const plain = scriptedModel([[{ type: "usage", inputTokens: 7, outputTokens: 3 }]]);
+    const plain = scriptedModel([
+      [{ type: "usage", inputTokens: 7, outputTokens: 3 }],
+    ]);
 
-    const withCache = await runEditingTurn({ request: request("Say hello"), model: reported, write: () => {} });
-    const withoutCache = await runEditingTurn({ request: request("Say hello"), model: plain, write: () => {} });
+    const withCache = await runEditingTurn({
+      request: request("Say hello"),
+      model: reported,
+      write: () => {},
+    });
+    const withoutCache = await runEditingTurn({
+      request: request("Say hello"),
+      model: plain,
+      write: () => {},
+    });
 
     expect(withCache.usage).toEqual({
       inputTokens: 15,

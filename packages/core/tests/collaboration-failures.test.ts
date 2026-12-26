@@ -51,6 +51,83 @@ describe("useCollaboration when things go wrong", () => {
     vi.useRealTimers();
   });
 
+  it("stamps a migrated document in the fake backend before applying a current batch", () => {
+    server.content = {
+      schemaVersion: 0,
+      blocks: [],
+      settings: {},
+    } as TemplateContent;
+    server.pushAs(AGENT, [
+      {
+        op: "addBlock",
+        block: {
+          id: "tb-current",
+          type: "table",
+          rows: [{ id: "r1", cells: [{ id: "c1", content: "A &amp; B" }] }],
+        } as Block,
+        parent: null,
+        after: null,
+      },
+    ]);
+
+    expect(server.content.schemaVersion).toBe(1);
+    expect(server.content.blocks[0]).toMatchObject({
+      rows: [{ cells: [{ content: "A &amp; B" }] }],
+    });
+  });
+
+  it("reloads on a newer remote batch without applying its operations", async () => {
+    const loadTemplate = vi.fn(async () => server.template());
+    const a = await openClient(server, "Ada", { loadTemplate });
+    const entry = server.pushAs(AGENT, [
+      { op: "updateBlock", blockId: "t1", set: { content: "from server" } },
+    ]);
+    entry.schemaVersion = 2;
+
+    server.deliverAll();
+    await settle();
+
+    expect(loadTemplate).toHaveBeenCalledTimes(1);
+    expect(a.collaboration.revision.value).toBe(1);
+    expect(text(a.editor.content.value)).toBe("from server");
+    expect(a.remote).toEqual([]);
+  });
+
+  it("applies an older remote block payload through the migration steps", async () => {
+    const loadTemplate = vi.fn(async () => server.template());
+    const a = await openClient(server, "Ada", { loadTemplate });
+    const grace = await openClient(server, "Grace");
+    await grace.provider.submit(server.templateId, {
+      batchId: "old-table",
+      baseRevision: 0,
+      schemaVersion: 0,
+      origin: "edit",
+      ops: [
+        {
+          op: "addBlock",
+          block: {
+            id: "old-table",
+            type: "table",
+            rows: [{ id: "r1", cells: [{ id: "c1", content: "A & B" }] }],
+          } as Block,
+          parent: null,
+          after: null,
+        },
+      ],
+    });
+
+    server.deliverAll();
+    await settle();
+
+    expect(loadTemplate).not.toHaveBeenCalled();
+    expect(a.collaboration.revision.value).toBe(1);
+    expect(
+      a.editor.content.value.blocks.find((block) => block.id === "old-table"),
+    ).toMatchObject({
+      rows: [{ cells: [{ content: "A &amp; B" }] }],
+    });
+  });
+
   describe("an AI batch that cannot be applied", () => {
     it("refuses a turn before a template is open without changing content or history", async () => {
       const a = await openClient(server, "Ada", { load: false });
@@ -118,7 +195,7 @@ describe("useCollaboration when things go wrong", () => {
       async (status) => {
         const a = await openClient(server, "Ada");
         const submit = vi.spyOn(a.provider, "submit");
-        const failure = new SdkError("Try again.", status);
+        const failure = new SdkError("Try again.", { statusCode: status });
         server.failNextSubmit = failure;
 
         a.editor.removeBlock("d1");
@@ -183,7 +260,7 @@ describe("useCollaboration when things go wrong", () => {
     it("drops a batch refused with a status that isn't worth retrying, reports it and re-syncs", async () => {
       const a = await openClient(server, "Ada");
       const operationsAfter = vi.spyOn(a.provider, "operationsAfter");
-      const forbidden = new SdkError("Read-only.", 403);
+      const forbidden = new SdkError("Read-only.", { statusCode: 403 });
       server.failNextSubmit = forbidden;
 
       a.editor.removeBlock("d1");
@@ -576,7 +653,7 @@ describe("useCollaboration when things go wrong", () => {
 
       a.editor.removeBlock("d1");
       await settle();
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await settle();
       expect(loadTemplate).toHaveBeenCalledTimes(1);
       expect(a.collaboration.revision.value).toBe(1);
@@ -652,12 +729,12 @@ describe("useCollaboration when things go wrong", () => {
       server.pushAs(AGENT, [{ op: "deleteBlock", blockId: "d1" }]);
       server.queueFor(a.collaboration.sessionId).splice(0);
 
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await settle();
       expect(a.errors).toEqual([timeout]);
       expect(a.collaboration.revision.value).toBe(0);
 
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await settle();
       expect(a.collaboration.revision.value).toBe(1);
       expect(ids(a.editor.content.value)).toEqual(["t1", "s1"]);
@@ -675,7 +752,7 @@ describe("useCollaboration when things go wrong", () => {
         resync: true,
       });
 
-      a.handlers().onResync(4);
+      a.handlers().onResync({ revision: 4 });
       await settle();
 
       expect(a.errors).toEqual([unavailable]);
@@ -687,7 +764,7 @@ describe("useCollaboration when things go wrong", () => {
       const a = await openClient(server, "Ada");
       vi.spyOn(a.provider, "operationsAfter").mockRejectedValueOnce("offline");
 
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await settle();
 
       expect(a.errors).toHaveLength(1);
@@ -714,7 +791,7 @@ describe("useCollaboration when things go wrong", () => {
         settings: { ...server.content.settings, width: 640 },
       };
 
-      a.handlers().onResync(2);
+      a.handlers().onResync({ revision: 2 });
       await settle();
 
       expect(a.collaboration.revision.value).toBe(1);
@@ -729,6 +806,8 @@ describe("useCollaboration when things go wrong", () => {
       a.handlers().onBatch({
         revision: 1,
         batchId: "broken",
+        schemaVersion: 1,
+        origin: "edit",
         actor: AGENT,
         ops: [{ op: "updateBlock", blockId: "x9", set: { content: "?" } }],
       });

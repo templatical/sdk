@@ -27,6 +27,7 @@ import type {
   UseBlockActionsReturn,
   UseConditionPreviewReturn,
   UseAutoSaveReturn,
+  UseEditorReturn,
 } from "@templatical/core";
 import type {
   Block,
@@ -47,22 +48,27 @@ import type {
   UiTheme,
   ResolvePreview,
   ViewportSize,
+  TableSpanChange,
 } from "@templatical/types";
 import {
   applyLayout,
   resolveLocale,
-  deepMergeDefaults,
   getSyntaxTriggerChar,
-  hasMergeTagSamples,
   resolveContentDirection,
-  resolveSyntax,
 } from "@templatical/types";
+import {
+  deepMergeDefaults,
+  hasMergeTagSamples,
+  resolveSyntax,
+} from "@templatical/types/internal";
 import {
   usePreviewResolution,
   type UsePreviewResolutionReturn,
 } from "./usePreviewResolution";
 import type { Translations } from "../i18n";
-import type { OnRequestMedia } from "../index";
+import type { OnRequestMedia } from "@templatical/types";
+import type { ChromeOptions } from "../index";
+import type { PaletteEntry } from "../utils/resolvePaletteBlocks";
 import type { EditorCapabilities } from "../types/editor-capabilities";
 import {
   TRANSLATIONS_KEY,
@@ -143,10 +149,7 @@ import {
 } from "./useBlockRegistry";
 import { useCustomBlockStylesheets } from "./useCustomBlockStylesheets";
 import { registerBuiltInBlocks } from "../utils/registerBuiltInBlocks";
-import {
-  resolveHtmlBlockPreview,
-  type HtmlBlockPreviewConfig,
-} from "../utils/resolveHtmlBlockPreview";
+import { resolveHtmlBlockPreview } from "../utils/resolveHtmlBlockPreview";
 import { resolveColorsConfig } from "../utils/resolveColorsConfig";
 import {
   ALL_TEMPLATE_SETTINGS_FIELDS,
@@ -173,7 +176,7 @@ import ImageBlock from "../components/blocks/ImageBlock.vue";
 import MenuBlock from "../components/blocks/MenuBlock.vue";
 import ParagraphBlock from "../components/blocks/ParagraphBlock.vue";
 import SectionBlock from "../components/blocks/SectionBlock.vue";
-import SocialIconsBlock from "../components/blocks/SocialIconsBlock.vue";
+import SocialBlock from "../components/blocks/SocialBlock.vue";
 import SpacerBlock from "../components/blocks/SpacerBlock.vue";
 import TableBlock from "../components/blocks/TableBlock.vue";
 import TitleBlock from "../components/blocks/TitleBlock.vue";
@@ -187,7 +190,7 @@ const BLOCK_COMPONENT_MAP: Record<string, Component> = {
   button: ButtonBlock,
   divider: DividerBlock,
   video: VideoBlock,
-  social: SocialIconsBlock,
+  social: SocialBlock,
   menu: MenuBlock,
   table: TableBlock,
   spacer: SpacerBlock,
@@ -227,8 +230,14 @@ export interface BaseEditorReturn {
   setBlockHidden?: (blockId: string, hidden: boolean) => void;
   resetLocaleFields?: (blockId: string, paths?: string[]) => void;
   keepTranslations?: (blockId: string, paths: string[]) => void;
+  changeTableSpan?: (
+    blockId: string,
+    rowId: string,
+    cellId: string,
+    change: TableSpanChange,
+  ) => void;
   selectedBlock: Ref<Block | null>;
-  setContent: (content: TemplateContent, markDirty?: boolean) => void;
+  setContent: UseEditorReturn["setContent"];
   selectBlock: (blockId: string | null) => void;
   setViewport: (viewport: ViewportSize) => void;
   setDarkMode: (darkMode: boolean) => void;
@@ -236,26 +245,12 @@ export interface BaseEditorReturn {
   setUiTheme: (theme: UiTheme) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   updateSettings: (updates: Partial<TemplateSettings>) => void;
-  addBlock: (
-    block: Block,
-    targetSectionId?: string,
-    columnIndex?: number,
-    index?: number,
-  ) => void;
+  addBlock: UseEditorReturn["addBlock"];
   removeBlock: (blockId: string) => void;
-  moveBlock: (
-    blockId: string,
-    newIndex: number,
-    targetSectionId?: string,
-    columnIndex?: number,
-  ) => void;
+  moveBlock: UseEditorReturn["moveBlock"];
   isBlockLocked: (blockId: string, structure?: boolean) => boolean;
   markDirty: () => void;
-  findBlockLocation: (blockId: string) => {
-    targetSectionId?: string;
-    columnIndex?: number;
-    index: number;
-  } | null;
+  findBlockLocation: UseEditorReturn["findBlockLocation"];
 }
 
 export interface UseEditorCoreOptions {
@@ -263,28 +258,28 @@ export interface UseEditorCoreOptions {
 
   config: {
     uiTheme?: UiTheme;
-    theme?: ThemeOverrides;
+    themeOverrides?: ThemeOverrides;
     blockDefaults?: BlockDefaults;
     templateDefaults?: TemplateDefaults;
     customBlocks?: CustomBlockDefinition[];
-    paletteBlocks?: string[];
+    paletteBlocks?: readonly PaletteEntry[];
     countdown?: CountdownProvider;
-    htmlBlockPreview?: HtmlBlockPreviewConfig;
+    htmlBlockPreview?: boolean;
     layout?: TemplateContent;
     sectionWrapper?: boolean;
     colors?: ColorsConfig;
     templateSettings?: TemplateSettingsConfig;
-    mobileOverrides?: boolean;
+    chrome?: ChromeOptions;
     mergeTags?: MergeTagsConfig;
     logicTags?: LogicTagsConfig;
     displayConditions?: DisplayConditionsConfig;
-    onRequestMedia?: OnRequestMedia | null;
+    onRequest?: OnRequestMedia | null;
     canDropMedia?: ComputedRef<boolean> | null;
     prefetchMedia?: (() => void) | null;
     resolvePreview?: ResolvePreview;
     resolveImageUrl?: ResolveImageUrl | null;
-    lint?: LintOptions;
-    locale?: string;
+    lint?: false | LintOptions;
+    uiLocale?: string;
   };
 
   translations: Translations;
@@ -446,7 +441,7 @@ export function useEditorCore(
   const { resolvedTheme } = useUiTheme(uiThemeRef);
 
   // --- Theme styles ---
-  const themeOverrides = ref<ThemeOverrides>(config.theme ?? {});
+  const themeOverrides = ref<ThemeOverrides>(config.themeOverrides ?? {});
   const { themeStyles } = useThemeStyles({
     themeOverrides,
     resolvedTheme,
@@ -465,8 +460,10 @@ export function useEditorCore(
     options.history ??
     useHistory({
       content: editor.content,
-      setContent: (content: TemplateContent, markDirty?: boolean) =>
-        editor.setContent(content, markDirty),
+      setContent: (
+        content: TemplateContent,
+        options?: { markDirty?: boolean },
+      ) => editor.setContent(content, options),
       markDirty: () => editor.markDirty(),
     });
   if (options.history) {
@@ -694,7 +691,7 @@ export function useEditorCore(
   provide(THEME_STYLES_KEY, themeStyles);
   provide(UI_THEME_KEY, resolvedTheme);
   provide(BLOCK_DEFAULTS_KEY, resolvedBlockDefaults);
-  provide(UI_LOCALE_KEY, config.locale);
+  provide(UI_LOCALE_KEY, config.uiLocale);
   provide(BLOCK_REGISTRY_KEY, registry);
   provide(CUSTOM_BLOCK_DEFINITIONS_KEY, config.customBlocks ?? []);
   provide(PALETTE_BLOCKS_KEY, config.paletteBlocks);
@@ -712,7 +709,7 @@ export function useEditorCore(
   // above). Read by `TemplateSettings.vue` for its cards and by
   // `RightSidebar.vue` for the tab that opens them.
   provide(TEMPLATE_SETTINGS_FIELDS_KEY, resolvedSettingsFields.fields);
-  provide(MOBILE_OVERRIDES_KEY, config.mobileOverrides !== false);
+  provide(MOBILE_OVERRIDES_KEY, config.chrome?.mobileOverrides !== false);
   // Reactive deduped list of custom-block stylesheets currently in use. The
   // `<CustomBlockStylesheets>` component reads this and renders `<style>` tags
   // into the editor root so authored CSS previews live in the canvas. The
@@ -874,7 +871,7 @@ export function useEditorCore(
   provide(ON_REQUEST_LOGIC_TAG_KEY, config.logicTags?.onRequest ?? null);
   provide(LOGIC_TAG_PICKER_KEY, useLogicTagPicker());
 
-  provide(ON_REQUEST_MEDIA_KEY, config.onRequestMedia ?? null);
+  provide(ON_REQUEST_MEDIA_KEY, config.onRequest ?? null);
   provide(CAN_DROP_MEDIA_KEY, config.canDropMedia ?? null);
   provide(PREFETCH_MEDIA_KEY, config.prefetchMedia ?? null);
 

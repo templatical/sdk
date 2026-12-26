@@ -127,8 +127,8 @@ const sizeAvailable = computed(
     !!sizeCheck &&
     sizeCheck.canRenderHtml() &&
     sizeCheck.options.disabled !== true &&
-    sizeCheck.options.compatibility !== false &&
-    sizeCheck.options.compatibility?.rules?.["compat.gmail-clipping"] !== "off",
+    sizeCheck.options.compat !== false &&
+    sizeCheck.options.rules?.["compat.gmail-clipping"] !== "off",
 );
 const checkingSize = ref(false);
 const sizeBytes = ref<number | null>(null);
@@ -165,7 +165,7 @@ async function checkSize(): Promise<void> {
     sizeIssue.value =
       quality.lintCompiledHtml(html, {
         ...sizeCheck.options,
-        locale: sizeCheck.options.locale ?? locale,
+        messageLocale: sizeCheck.options.messageLocale ?? locale,
       })[0] ?? null;
     sizeStale.value = revision !== contentRevision;
   } catch (error) {
@@ -261,7 +261,7 @@ const firstAltRows = computed(() => {
     [...errors.value, ...warnings.value, ...infos.value].filter((issue) => {
       if (
         !issue.blockId ||
-        !(AI_ALT_TEXT_RULES as readonly string[]).includes(issue.ruleId) ||
+        !AI_ALT_TEXT_RULES.includes(issue.ruleId) ||
         seen.has(issue.blockId)
       )
         return false;
@@ -275,9 +275,7 @@ const altTextTargets = computed(() => {
   if (!editor) return [];
   const ids = new Set(
     visibleIssues.value
-      .filter((issue) =>
-        (AI_ALT_TEXT_RULES as readonly string[]).includes(issue.ruleId),
-      )
+      .filter((issue) => AI_ALT_TEXT_RULES.includes(issue.ruleId))
       .map((issue) => issue.blockId)
       .filter((id): id is string => id !== null),
   );
@@ -289,10 +287,12 @@ const altTextTargets = computed(() => {
       return [
         {
           id,
-          root: location.targetSectionId
-            ? blocks.findIndex((block) => block.id === location.targetSectionId)
+          root: location.parent
+            ? blocks.findIndex(
+                (block) => block.id === location.parent!.sectionId,
+              )
             : location.index,
-          column: location.columnIndex ?? -1,
+          column: location.parent?.column ?? -1,
           index: location.index,
         },
       ];
@@ -326,7 +326,7 @@ function canFixWithAi(issue: LintIssue): boolean {
     ai.isAvailable.value &&
     ai.has("fixFinding") &&
     !issue.fix &&
-    (AI_FIXABLE_RULES as readonly string[]).includes(issue.ruleId) &&
+    AI_FIXABLE_RULES.includes(issue.ruleId) &&
     firstRows.value.has(issue)
   );
 }

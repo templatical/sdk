@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   createBackgroundImage,
   createSectionBlock,
+} from "../src";
+import {
   imageAspectRatio,
   resolveHero,
-} from "../src";
+} from "../src/internal";
 import type { BackgroundImage, SectionHero } from "../src";
 
 const URL = "https://cdn.test/hero.jpg";
@@ -13,7 +15,7 @@ const MEASURED: BackgroundImage = {
   naturalWidth: 1200,
   naturalHeight: 800,
 };
-const MATCH: SectionHero = { height: "image", verticalAlign: "middle" };
+const MATCH: SectionHero = { height: "image", verticalAlign: "center" };
 
 describe("resolveHero", () => {
   it("is null for a section without hero", () => {
@@ -40,7 +42,7 @@ describe("resolveHero", () => {
         repeat: "no-repeat",
       },
       height: "image",
-      verticalAlign: "middle",
+      verticalAlign: "center",
       aspectRatio: 800 / 1200,
     });
   });
@@ -129,14 +131,27 @@ describe("resolveHero", () => {
     },
   );
 
-  it("falls back to middle for an unknown verticalAlign", () => {
+  it.each(["sideways", "middle"])(
+    "falls back to center for an unknown verticalAlign (%s)",
+    (verticalAlign) => {
+      const hero = resolveHero(
+        createSectionBlock({
+          backgroundImage: MEASURED,
+          hero: { height: "image", verticalAlign } as unknown as SectionHero,
+        }),
+      );
+      expect(hero).toMatchObject({ applied: true, verticalAlign: "center" });
+    },
+  );
+
+  it.each(["top", "bottom"] as const)("keeps %s", (verticalAlign) => {
     const hero = resolveHero(
       createSectionBlock({
         backgroundImage: MEASURED,
-        hero: { height: "image", verticalAlign: "sideways" } as unknown as SectionHero,
+        hero: { height: "image", verticalAlign },
       }),
     );
-    expect(hero).toMatchObject({ applied: true, verticalAlign: "middle" });
+    expect(hero).toMatchObject({ applied: true, verticalAlign });
   });
 });
 

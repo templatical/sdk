@@ -464,7 +464,7 @@ describe('BlockPreviewCanvas hero box', () => {
         naturalWidth: 1200,
         naturalHeight: 800,
       },
-      hero: { height: 'image', verticalAlign: 'middle' },
+      hero: { height: 'image', verticalAlign: 'center' },
       wrapper: { padding: { top: 0, right: 20, bottom: 0, left: 20 } },
     });
     const wrapper = mountEditor(BlockPreviewCanvas, {

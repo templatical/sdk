@@ -1,6 +1,19 @@
 import type { PluralString } from "@templatical/types";
 
 const en = {
+  "structure.color-invalid": {
+    message: "Colour field {field} cannot be read.",
+    suggestion: "Use a hex, RGB, or CSS named colour, or remove the field.",
+  },
+  "structure.color-non-canonical": {
+    message: "Colour field {field} is not in canonical form.",
+    suggestion: "Apply the fix to store the canonical colour.",
+  },
+  "structure.color-alpha": {
+    message:
+      "Colour field {field} has partial alpha. It renders consistently only where the email client supports alpha.",
+    suggestion: "Choose a solid hex colour for consistent rendering.",
+  },
   "structure.duplicate-block-id": {
     message: {
       one: "Block id appears {count} time in the tree.",
@@ -81,6 +94,12 @@ const en = {
   "structure.social-icon-missing-image": {
     message: "Icon {iconIndex} is a custom icon with no image.",
     suggestion: "Add an image URL, or choose a platform or remove the icon.",
+  },
+  "structure.table-row-span-mismatch": {
+    message:
+      "Row {row} ends before the table's edge: its cells span {filled}, the table {columns}.",
+    suggestion:
+      "Add a cell or widen a cell's span so the row fills every column.",
   },
 };
 

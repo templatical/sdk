@@ -7,12 +7,15 @@ import type {
 } from "@templatical/types";
 import {
   defaultLocaleOf,
+  SdkError,
   resolveLocale,
   applyLayout,
-  assertNoSlotInContent,
-  assertNoWrapperInContent,
   safeClone,
 } from "@templatical/types";
+import {
+  assertNoSlotInContent,
+  assertNoWrapperInContent,
+} from "@templatical/types/internal";
 import { preRenderCustomBlocks } from "./preRenderCustomBlocks";
 
 /** The fonts half of a {@link RenderPayload}, as the editor resolves it. */
@@ -182,11 +185,12 @@ export function createRenderMethods(
       return compileMjml(await toMjml(options));
     }
 
-    throw new Error(
+    throw new SdkError(
       "[Templatical] toHtml() requires a `render` provider implementing either " +
         "`toHtml` or `compileMjml`. The SDK does not bundle an MJML compiler, so " +
         "there is no local HTML path — point `compileMjml` at any mjml2html " +
         "endpoint (a hosted service, a container, or a CLI shell-out).",
+      { code: "render_unavailable" },
     );
   }
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   RTL_LANGUAGE_PRIMARY_SUBTAGS,
   isRtlLanguageTag,
+} from "../src/direction";
+import {
   resolveContentDirection,
 } from "../src";
 

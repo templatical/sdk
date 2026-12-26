@@ -1,6 +1,7 @@
 {
   "name": "addBlock adds a section with its children at the top level",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "t1",
@@ -61,6 +62,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "t1",

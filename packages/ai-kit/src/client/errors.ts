@@ -4,10 +4,15 @@ import {
   SdkError,
   ThrottledError,
 } from "@templatical/types";
-import { AI_ERROR_MESSAGES, AI_ERROR_STATUS, type AiErrorEvent } from "../wire";
+import {
+  AI_ERROR_MESSAGES,
+  AI_ERROR_STATUS,
+  type AiWireErrorCode,
+  type AiErrorEvent,
+} from "../wire";
 
 /** Shown when the editor refused an `operations` event (§4). */
-export const AI_TEMPLATE_CHANGED_MESSAGE =
+export const AI_TEMPLATE_CHANGED_MESSAGE: string =
   "The template changed while the AI was working.";
 
 const CONFLICT_CODES: ReadonlySet<string> = new Set([
@@ -21,6 +26,10 @@ const CONFLICT_CODES: ReadonlySet<string> = new Set([
 ]);
 
 const DEFAULT_RETRY_AFTER_MS = 1000;
+
+function isAiWireErrorCode(code: string): code is AiWireErrorCode {
+  return Object.hasOwn(AI_ERROR_STATUS, code);
+}
 
 /** `Retry-After` (seconds or an HTTP date) in milliseconds; a second when unreadable. */
 export function parseRetryAfter(
@@ -64,12 +73,11 @@ function build(
         : AI_ERROR_MESSAGES.ai_provider_error;
   const code = typeof rawCode === "string" ? rawCode : undefined;
   if (status === 429 || code === "rate_limited") {
-    return new ThrottledError(
-      message,
-      retryAfterMs,
-      code ?? "rate_limited",
-      details,
-    );
+    return new ThrottledError(message, {
+      retryAfterMs: retryAfterMs,
+      code: code ?? "rate_limited",
+      details: details,
+    });
   }
   if (code !== undefined && CONFLICT_CODES.has(code)) {
     return new CollaborationConflict(message, {
@@ -80,7 +88,11 @@ function build(
       ...(Array.isArray(holders) ? { holders: holders as never } : {}),
     });
   }
-  return new SdkError(message, status, code, details);
+  return new SdkError(message, {
+    statusCode: status,
+    code: code,
+    details: details,
+  });
 }
 
 /** A refusal before the stream: `{ message, code, …details }` with its status. */
@@ -97,14 +109,17 @@ export async function errorFromResponse(response: Response): Promise<SdkError> {
 
 /** A stream's `error` event, with the status its code has before a stream (S7 D2). */
 export function errorFromEvent(event: AiErrorEvent): SdkError {
-  return build(AI_ERROR_STATUS[event.code], event, DEFAULT_RETRY_AFTER_MS);
+  return build(
+    isAiWireErrorCode(event.code) ? AI_ERROR_STATUS[event.code] : undefined,
+    event,
+    DEFAULT_RETRY_AFTER_MS,
+  );
 }
 
 /** The provider's failure: a cut stream, a network error, a malformed answer. */
 export function providerFailure(): SdkError {
-  return new SdkError(
-    AI_ERROR_MESSAGES.ai_provider_error,
-    502,
-    "ai_provider_error",
-  );
+  return new SdkError(AI_ERROR_MESSAGES.ai_provider_error, {
+    statusCode: 502,
+    code: "ai_provider_error",
+  });
 }

@@ -14,8 +14,7 @@ import { errorFromResponse } from "./errors";
 function failed(): SdkError {
   return new SdkError(
     "The translation couldn't produce a valid result. Try again.",
-    502,
-    "translation_failed",
+    { statusCode: 502, code: "translation_failed" },
   );
 }
 

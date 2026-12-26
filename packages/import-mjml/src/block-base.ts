@@ -1,18 +1,19 @@
 import type { Cheerio, CheerioAPI } from "cheerio";
 import type { AnyNode, Element } from "domhandler";
-import { BORDER_SIDES, createHtmlBlock } from "@templatical/types";
+import { BORDER_SIDES } from "@templatical/types/internal";
+import { createHtmlBlock } from "@templatical/types";
 import type {
   Block,
   BlockStyles,
   BlockVisibility,
   BorderRadiusValue,
-  BorderSide,
   BorderSideValue,
   BorderValue,
   ContentDirection,
   DividerBlock,
   SpacingValue,
 } from "@templatical/types";
+import type { BorderSide } from "@templatical/types/internal";
 import {
   isTransparentColor,
   parseBorderDeclaration,
@@ -56,6 +57,33 @@ import type { ImportReportEntry } from "./types";
  * start edge is where a paragraph sits when its markup states no alignment,
  * so an `mj-text` aligned to that edge needs none.
  */
+/** The report note for a table whose cells lost markup a cell can't hold. */
+export const TABLE_ROW_SPAN_NOTE =
+  "Row spans were dropped: a Templatical cell spans one row, so the cells below a taller cell move left.";
+
+export const TABLE_CELL_FLATTENED_NOTE =
+  "Markup a table cell can't hold was flattened in one or more cells: paragraphs and list items became line breaks, and images and other elements were dropped.";
+
+/**
+ * Whether a cell's `rowspan` spans more than its own row. `0` counts: HTML
+ * extends such a cell to the end of its row group.
+ */
+export function spansRows(value: string | undefined): boolean {
+  const match = /^[\t\n\f\r ]*\+?(\d+)/.exec(value ?? "");
+  return match !== null && Number(match[1]) !== 1;
+}
+
+/** The notes for what a table's cells lost: flattened markup, row spans. */
+export function tableCellNotes(
+  flattened: boolean,
+  rowSpanDropped: boolean,
+): string[] {
+  const notes: string[] = [];
+  if (flattened) notes.push(TABLE_CELL_FLATTENED_NOTE);
+  if (rowSpanDropped) notes.push(TABLE_ROW_SPAN_NOTE);
+  return notes;
+}
+
 export interface ConvertContext {
   $: CheerioAPI;
   cascade: AttributeCascade;

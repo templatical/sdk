@@ -76,6 +76,8 @@ describe("SharedCollaborationServer", () => {
     const result = server.submit("tpl", ADA, {
       batchId: "b-1",
       baseRevision: 0,
+      schemaVersion: 1,
+      origin: "edit",
       ops: [{ op: "updateBlock", blockId: "t1", set: { content: "Hello" } }],
     });
 
@@ -91,6 +93,8 @@ describe("SharedCollaborationServer", () => {
           batch: {
             revision: 1,
             batchId: "b-1",
+            schemaVersion: 1,
+            origin: "edit",
             actor: { type: "user", id: "u-1", name: "Ada", sessionId: "s-ada" },
             ops: [
               { op: "updateBlock", blockId: "t1", set: { content: "Hello" } },
@@ -102,16 +106,108 @@ describe("SharedCollaborationServer", () => {
     ]);
   });
 
+  it("refuses malformed schema stamps and origins before applying operations", () => {
+    for (const [schemaVersion, origin, code] of [
+      [null, "edit", "schema_version_unsupported"],
+      [1.5, "edit", "schema_version_unsupported"],
+      [1, "typo", "invalid_operation"],
+    ] as const) {
+      expect(
+        refusalOf(() =>
+          server.submit("tpl", ADA, {
+            batchId: `bad-${String(schemaVersion)}-${origin}`,
+            baseRevision: 0,
+            schemaVersion: schemaVersion as number,
+            origin: origin as "edit",
+            ops: [
+              { op: "updateBlock", blockId: "t1", set: { content: "Changed" } },
+            ],
+          }),
+        ).code,
+      ).toBe(code);
+      expect(server.load("tpl", SEED).content.blocks[0]).toMatchObject({
+        content: "Hi",
+      });
+      expect(server.load("tpl", SEED).revision).toBe(0);
+      expect(events).toEqual([]);
+    }
+  });
+
+  it("stamps an older document when accepting an older table batch", () => {
+    const old = new SharedCollaborationServer(() => {});
+    old.load("old", {
+      schemaVersion: 0,
+      blocks: [],
+      settings: {},
+    } as unknown as TemplateContent);
+    old.join("old", ADA);
+    expect(
+      old.submit("old", ADA, {
+        batchId: "old-table",
+        baseRevision: 0,
+        schemaVersion: 0,
+        origin: "edit",
+        ops: [
+          {
+            op: "addBlock",
+            block: {
+              id: "tb1",
+              type: "table",
+              rows: [{ id: "r1", cells: [{ id: "c1", content: "A & B" }] }],
+            } as never,
+            parent: null,
+            after: null,
+          },
+        ],
+      }),
+    ).toEqual({ revision: 1 });
+
+    const stored = old.load("old", SEED).content;
+    expect(stored.schemaVersion).toBe(1);
+    expect(stored.blocks[0]).toMatchObject({
+      rows: [{ cells: [{ content: "A &amp; B" }] }],
+    });
+  });
+
+  it("refuses a newer stored document with a non-retryable 409", () => {
+    const newer = new SharedCollaborationServer(() => {});
+    newer.load("newer", {
+      schemaVersion: 2,
+      blocks: [],
+      settings: {},
+    } as unknown as TemplateContent);
+    newer.join("newer", ADA);
+    expect(
+      refusalOf(() =>
+        newer.submit("newer", ADA, {
+          batchId: "newer-doc",
+          baseRevision: 0,
+          schemaVersion: 1,
+          origin: "edit",
+          ops: [
+            {
+              op: "setContent",
+              content: { blocks: [], settings: {} } as unknown as TemplateContent,
+            },
+          ],
+        }),
+      ),
+    ).toMatchObject({ status: 409, code: "schema_version_unsupported" });
+    expect(newer.load("newer", SEED).revision).toBe(0);
+  });
+
   it("names a batch an AI turn made, and its re-sync, with the ai actor (BY9)", () => {
     server.submit("tpl", ADA, {
       batchId: "b-ai",
       baseRevision: 0,
+      schemaVersion: 1,
       ops: [{ op: "updateBlock", blockId: "t1", set: { content: "Hello" } }],
       origin: "ai",
     });
     server.submit("tpl", ADA, {
       batchId: "b-ai-2",
       baseRevision: 1,
+      schemaVersion: 1,
       ops: [
         {
           op: "setContent",
@@ -138,6 +234,8 @@ describe("SharedCollaborationServer", () => {
     const batch = {
       batchId: "b-1",
       baseRevision: 0,
+      schemaVersion: 1,
+      origin: "edit" as const,
       ops: [{ op: "deleteBlock" as const, blockId: "t1" }],
     };
 
@@ -154,6 +252,8 @@ describe("SharedCollaborationServer", () => {
       server.submit("tpl", ADA, {
         batchId: "b-1",
         baseRevision: 0,
+        schemaVersion: 1,
+        origin: "edit",
         ops: [{ op: "updateBlock", blockId: "p1", set: { content: "Mine" } }],
       }),
     );
@@ -178,6 +278,8 @@ describe("SharedCollaborationServer", () => {
         server.submit("tpl", borrowed, {
           batchId: "b-1",
           baseRevision: 0,
+          schemaVersion: 1,
+          origin: "edit",
           ops: [{ op: "deleteBlock", blockId: "p1" }],
         }),
       ).code,
@@ -194,6 +296,8 @@ describe("SharedCollaborationServer", () => {
       server.submit("tpl", ADA, {
         batchId: "b-1",
         baseRevision: 0,
+        schemaVersion: 1,
+        origin: "edit",
         ops: [
           {
             op: "setContent",
@@ -211,6 +315,8 @@ describe("SharedCollaborationServer", () => {
     server.submit("tpl", GRACE, {
       batchId: "b-1",
       baseRevision: 0,
+      schemaVersion: 1,
+      origin: "edit",
       ops: [{ op: "updateBlock", blockId: "t1", set: { content: "Grace" } }],
     });
     const replace = {
@@ -222,6 +328,8 @@ describe("SharedCollaborationServer", () => {
       server.submit("tpl", ADA, {
         batchId: "b-2",
         baseRevision: 0,
+        schemaVersion: 1,
+        origin: "edit",
         ops: [{ op: "updateSettings", set: { width: 640 } }, replace],
       }),
     );
@@ -235,6 +343,8 @@ describe("SharedCollaborationServer", () => {
       server.submit("tpl", GRACE, {
         batchId: "b-3",
         baseRevision: 0,
+        schemaVersion: 1,
+        origin: "edit",
         ops: [{ op: "updateSettings", set: { width: 640 } }],
       }),
     ).toEqual({ revision: 2 });
@@ -242,6 +352,8 @@ describe("SharedCollaborationServer", () => {
       server.submit("tpl", ADA, {
         batchId: "b-4",
         baseRevision: 2,
+        schemaVersion: 1,
+        origin: "edit",
         ops: [replace],
       }),
     ).toEqual({ revision: 3 });
@@ -251,6 +363,8 @@ describe("SharedCollaborationServer", () => {
     server.submit("tpl", ADA, {
       batchId: "b-1",
       baseRevision: 0,
+      schemaVersion: 1,
+      origin: "edit",
       ops: [
         {
           op: "setContent",
@@ -261,6 +375,8 @@ describe("SharedCollaborationServer", () => {
     server.submit("tpl", ADA, {
       batchId: "b-2",
       baseRevision: 1,
+      schemaVersion: 1,
+      origin: "edit",
       ops: [
         {
           op: "updateSettings",
@@ -288,6 +404,8 @@ describe("SharedCollaborationServer", () => {
       server.submit("tpl", ADA, {
         batchId: `b-${index}`,
         baseRevision: index - 1,
+        schemaVersion: 1,
+        origin: "edit",
         ops: [{ op: "updateSettings", set: { width: 600 + index } }],
       });
     }
@@ -401,6 +519,8 @@ describe("SharedCollaborationServer", () => {
     server.submit("tpl", ADA, {
       batchId: "locales",
       baseRevision: 0,
+      schemaVersion: 1,
+      origin: "edit",
       ops: [
         { op: "addLocale", locale: "de" },
         { op: "addLocale", locale: "fr" },
@@ -411,6 +531,8 @@ describe("SharedCollaborationServer", () => {
       server.submit("tpl", ADA, {
         batchId: "de",
         baseRevision: 1,
+        schemaVersion: 1,
+        origin: "edit",
         ops: [
           {
             op: "updateBlockLocale",
@@ -426,6 +548,8 @@ describe("SharedCollaborationServer", () => {
         server.submit("tpl", ADA, {
           batchId: "structure",
           baseRevision: 2,
+          schemaVersion: 1,
+          origin: "edit",
           ops: [{ op: "deleteBlock", blockId: "t1" }],
         }),
       ).code,
@@ -465,6 +589,8 @@ describe("SharedCollaborationServer", () => {
     server.submit("tpl", ADA, {
       batchId: "locales",
       baseRevision: 0,
+      schemaVersion: 1,
+      origin: "edit",
       ops: [
         { op: "addLocale", locale: "de" },
         { op: "addLocale", locale: "fr" },
@@ -476,6 +602,8 @@ describe("SharedCollaborationServer", () => {
       server.submit("tpl", GUEST, {
         batchId: "refused-fr",
         baseRevision: 1,
+        schemaVersion: 1,
+        origin: "edit",
         ops: [
           {
             op: "updateBlockLocale",

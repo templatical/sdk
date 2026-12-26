@@ -461,7 +461,10 @@ describe("translation runs", () => {
       translate: async (request) => {
         sizes.push(request.fields.length);
         if (request.fields.length > 10)
-          throw new SdkError("Smaller calls", 413, "content_too_large");
+          throw new SdkError("Smaller calls", {
+            statusCode: 413,
+            code: "content_too_large",
+          });
         return answer(request);
       },
     });
@@ -492,7 +495,10 @@ describe("translation runs", () => {
     const single = open(
       {
         translate: async () => {
-          throw new SdkError("Too big", 413, "content_too_large");
+          throw new SdkError("Too big", {
+            statusCode: 413,
+            code: "content_too_large",
+          });
         },
       },
       content(1),
@@ -542,7 +548,10 @@ describe("translation runs", () => {
           signal = abort;
           if (requests.length === 1) return answer(request);
           if (ending === "error")
-            throw new SdkError("Try later", 429, "rate_limited");
+            throw new SdkError("Try later", {
+              statusCode: 429,
+              code: "rate_limited",
+            });
           return gate.promise; // Deliberately ignores abort.
         },
       });

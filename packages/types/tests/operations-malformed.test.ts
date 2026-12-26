@@ -158,18 +158,16 @@ describe("updateSettings on content without a settings object", () => {
 describe("applyOperations on content that isn't well formed", () => {
   const paragraph = (id: string) => ({ id, type: "paragraph", content: id });
 
-  it("reads a block list that isn't a list as empty, and adds into a fresh one", () => {
+  it("refuses an older document without a block list before applying a batch", () => {
     const content = {
       blocks: null,
       settings: {},
     } as unknown as TemplateContent;
 
-    expect(refusal(content, [{ op: "deleteBlock", blockId: "t1" }])).toEqual({
-      code: "block_missing",
-      opIndex: 0,
-      message: 'No block with id "t1".',
-    });
-    expect(
+    expect(() =>
+      refusal(content, [{ op: "deleteBlock", blockId: "t1" }]),
+    ).toThrowError(expect.objectContaining({ code: "invalid_template" }));
+    expect(() =>
       applyOperations(content, [
         {
           op: "addBlock",
@@ -177,8 +175,9 @@ describe("applyOperations on content that isn't well formed", () => {
           parent: null,
           after: null,
         },
-      ]).blocks,
-    ).toEqual([paragraph("a")]);
+      ]),
+    ).toThrowError(expect.objectContaining({ code: "invalid_template" }));
+    expect(content.blocks).toBeNull();
   });
 
   it("looks past entries that aren't blocks, sections without an id, and children that aren't lists", () => {
@@ -375,7 +374,10 @@ describe.each([
       { set: { width: 640, [setPath]: undefined } },
     ],
     ["an undefined text entry", { text: { [textPath]: undefined } }],
-    ["a text entry with the old hash member", { text: { [textPath]: { value: "Hallo", source: "67eb44ba" } } }],
+    [
+      "a text entry with the old hash member",
+      { text: { [textPath]: { value: "Hallo", source: "67eb44ba" } } },
+    ],
     [
       "a text entry missing value",
       { text: { [textPath]: { sourceHash: "67eb44ba" } } },

@@ -1,0 +1,72 @@
+{
+  "name": "older wrapper language unset of a countdown child's backgroundColor is refused",
+  "content": {
+    "schemaVersion": 1,
+    "blocks": [
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "cd2",
+            "type": "countdown",
+            "targetDate": "2027-01-01T18:00",
+            "timezone": "UTC",
+            "digitColor": "#1a1a1a",
+            "digitBackgroundColor": "#ffffff",
+            "styles": {}
+          },
+          {
+            "id": "tb2",
+            "type": "table",
+            "rows": [
+              {
+                "id": "r1",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "A"
+                  }
+                ]
+              }
+            ],
+            "borderWidth": 1
+          }
+        ],
+        "styles": {},
+        "l10n": {
+          "de": {
+            "set": {
+              "children.cd2.digitColor": "#ff0000"
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en",
+      "locales": [
+        "de"
+      ]
+    }
+  },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "updateBlockLocale",
+      "blockId": "w1",
+      "locale": "de",
+      "unset": [
+        "children.cd2.backgroundColor"
+      ]
+    }
+  ],
+  "result": {
+    "error": {
+      "code": "schema_version_unsupported",
+      "opIndex": 0,
+      "blockId": "w1"
+    }
+  }
+}

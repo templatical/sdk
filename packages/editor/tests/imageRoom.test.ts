@@ -7,8 +7,10 @@ import {
   createSectionBlock,
   createSlotBlock,
   createWrapperBlock,
-  uniformBorder,
 } from "@templatical/types";
+import {
+  uniformBorder,
+} from "@templatical/types/internal";
 import type {
   Block,
   ColumnLayout,
@@ -137,7 +139,7 @@ const cases: Array<
           border: uniformBorder({ width: 3, style: "solid", color: "#000" }),
           wrapper: { padding: { top: 0, right: 20, bottom: 0, left: 20 } },
           backgroundImage: createBackgroundImage("https://cdn.test/hero.jpg"),
-          hero: { height: 300, verticalAlign: "middle" },
+          hero: { height: 300, verticalAlign: "center" },
         }),
       ]),
   ],
@@ -151,7 +153,7 @@ const cases: Array<
           styles: { padding: { top: 48, right: 24, bottom: 48, left: 24 } },
           border: uniformBorder({ width: 3, style: "solid", color: "#000" }),
           wrapper: { padding: { top: 0, right: 20, bottom: 0, left: 20 } },
-          hero: { height: 300, verticalAlign: "middle" },
+          hero: { height: 300, verticalAlign: "center" },
         }),
       ]),
   ],
@@ -326,7 +328,7 @@ describe("sectionBandWidth", () => {
         id: "hero",
         children: [[]],
         backgroundImage: createBackgroundImage("https://cdn.test/hero.jpg"),
-        hero: { height: 300, verticalAlign: "middle" },
+        hero: { height: 300, verticalAlign: "center" },
         ...partial,
       }),
     ]);
@@ -383,7 +385,7 @@ describe("matchImageBoxWidth", () => {
       id: "hero",
       children: [[]],
       backgroundImage: MEASURED,
-      hero: { height: "image", verticalAlign: "middle" },
+      hero: { height: "image", verticalAlign: "center" },
       ...partial,
     });
 

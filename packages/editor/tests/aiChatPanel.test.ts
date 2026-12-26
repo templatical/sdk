@@ -5,9 +5,9 @@ import { flushPromises } from "@vue/test-utils";
 import { useEditor, useHistory } from "@templatical/core";
 import type {
   AiProvider,
-  AiTurnHandlers,
   Template,
   TemplateContent,
+  AiTurnHandlers,
 } from "@templatical/types";
 import { safeClone, SdkError } from "@templatical/types";
 import AiChatPanel from "../src/components/ai/AiChatPanel.vue";
@@ -38,10 +38,12 @@ async function setup(
     const editor = useEditor({
       content: safeClone(content),
       templates: {
-        load: load ?? (async (id: string): Promise<Template> => ({
-          id,
-          content: safeClone(content),
-        })),
+        load:
+          load ??
+          (async (id: string): Promise<Template> => ({
+            id,
+            content: safeClone(content),
+          })),
         create: false,
         save: false,
       },
@@ -119,7 +121,10 @@ describe("AiChatPanel", () => {
             set: { content: "<p>Hello</p>" },
           },
         ]);
-        throw new SdkError("Private provider detail", 409, "ai_turn_running");
+        throw new SdkError("Private provider detail", {
+          statusCode: 409,
+          code: "ai_turn_running",
+        });
       },
     });
     await wrapper
@@ -336,7 +341,7 @@ describe("AiChatPanel", () => {
   it("shows a failed turn's message and puts the prompt back", async () => {
     const { wrapper } = await setup({
       chat: vi.fn(async () => {
-        throw new SdkError("x", 409, "ai_turn_running");
+        throw new SdkError("x", { statusCode: 409, code: "ai_turn_running" });
       }),
     });
 
@@ -358,7 +363,7 @@ describe("AiChatPanel", () => {
   it("keeps a failed turn's alert above the composer outside the starters' containing block", async () => {
     const { wrapper, feature } = await setup({
       chat: vi.fn(async () => {
-        throw new SdkError("x", 409, "ai_turn_running");
+        throw new SdkError("x", { statusCode: 409, code: "ai_turn_running" });
       }),
     });
 
@@ -620,7 +625,10 @@ describe("chat attachment controls", () => {
   it("restores files together with the failed prompt", async () => {
     const { wrapper } = await setup({
       chat: async () => {
-        throw new SdkError("offline", 502, "ai_provider_error");
+        throw new SdkError("offline", {
+          statusCode: 502,
+          code: "ai_provider_error",
+        });
       },
       chatAttachments: true,
     });
@@ -668,21 +676,36 @@ describe("chat attachment controls", () => {
   });
 });
 
-it.each(["tpl-2", "tpl-1"])("clears composer text, files and errors on committed load %s", async (id) => {
-  const { wrapper, feature, editor } = await setup({ chat: chattingForDraft(), chatAttachments: true });
-  await wrapper.get('[data-testid="ai-chat-input"]').setValue("A draft");
-  await pick(wrapper, [attachment("a.png"), attachment("bad.txt", 1, "text/plain")]);
-  feature.close();
-  feature.open("chat");
-  await nextTick();
-  expect((wrapper.get("textarea").element as HTMLTextAreaElement).value).toBe("A draft");
-  expect(wrapper.text()).toContain("a.png");
-  await editor.load(id);
-  await flushPromises();
-  expect((wrapper.get("textarea").element as HTMLTextAreaElement).value).toBe("");
-  expect(wrapper.findAll('[data-testid="ai-chat-attachment"]')).toHaveLength(0);
-  expect(wrapper.text()).not.toContain("bad.txt");
-});
+it.each(["tpl-2", "tpl-1"])(
+  "clears composer text, files and errors on committed load %s",
+  async (id) => {
+    const { wrapper, feature, editor } = await setup({
+      chat: chattingForDraft(),
+      chatAttachments: true,
+    });
+    await wrapper.get('[data-testid="ai-chat-input"]').setValue("A draft");
+    await pick(wrapper, [
+      attachment("a.png"),
+      attachment("bad.txt", 1, "text/plain"),
+    ]);
+    feature.close();
+    feature.open("chat");
+    await nextTick();
+    expect((wrapper.get("textarea").element as HTMLTextAreaElement).value).toBe(
+      "A draft",
+    );
+    expect(wrapper.text()).toContain("a.png");
+    await editor.load(id);
+    await flushPromises();
+    expect((wrapper.get("textarea").element as HTMLTextAreaElement).value).toBe(
+      "",
+    );
+    expect(wrapper.findAll('[data-testid="ai-chat-attachment"]')).toHaveLength(
+      0,
+    );
+    expect(wrapper.text()).not.toContain("bad.txt");
+  },
+);
 function chattingForDraft(): AiProvider["chat"] {
   return async () => ({ messageId: null, text: "Done" });
 }
@@ -690,7 +713,11 @@ function chattingForDraft(): AiProvider["chat"] {
 it("never restores A's failed prompt or attachments into B", async () => {
   let reject!: (error: Error) => void;
   const { wrapper, editor } = await setup({
-    chat: () => new Promise((_, fail) => { reject = fail; }), chatAttachments: true,
+    chat: () =>
+      new Promise((_, fail) => {
+        reject = fail;
+      }),
+    chatAttachments: true,
   });
   await wrapper.get("textarea").setValue("A prompt");
   await pick(wrapper, [attachment("a.png")]);
@@ -701,41 +728,64 @@ it("never restores A's failed prompt or attachments into B", async () => {
   await wrapper.get("textarea").setValue("B draft");
   reject(new Error("A failed late"));
   await flushPromises();
-  expect((wrapper.get("textarea").element as HTMLTextAreaElement).value).toBe("B draft");
+  expect((wrapper.get("textarea").element as HTMLTextAreaElement).value).toBe(
+    "B draft",
+  );
   expect(wrapper.findAll('[data-testid="ai-chat-attachment"]')).toHaveLength(0);
 });
 
-it.each([true, false])("guards deferred server reload against author edits: %s", async (edit) => {
-  let finish!: (template: Template) => void;
-  let loads = 0;
-  const server = safeClone(CONTENT);
-  (server.blocks[0] as { content: string }).content = "<p>Server</p>";
-  const { wrapper, feature, editor } = await setup({
-    chat: async (_r, on) => {
-      on.onApplied({ batchId: "server", revision: 2, operationCount: 1 });
-      return { messageId: null, text: "Done" };
-    },
-  }, CONTENT, "en", async (id) => {
-    loads++;
-    if (loads === 2) return new Promise((resolve) => { finish = resolve; });
-    return { id, content: loads > 1 ? server : CONTENT };
-  });
-  const turn = feature.send("Server turn");
-  await flushPromises();
-  expect(loads).toBe(2);
-  if (edit) editor.updateBlock("t1", { content: "<p>Author</p>" });
-  finish({ id: "tpl-1", content: server });
-  await turn;
-  await flushPromises();
-  expect(editor.content.value.blocks[0]).toMatchObject({ content: edit ? "<p>Author</p>" : "<p>Server</p>" });
-  expect(wrapper.text().includes("You edited while the AI was working")).toBe(edit);
-  if (edit) {
-    expect(editor.state.isDirty).toBe(true);
-    const reload = wrapper.findAll("button").find((button) => button.text() === "Reload")!;
-    await reload.trigger("click");
+it.each([true, false])(
+  "guards deferred server reload against author edits: %s",
+  async (edit) => {
+    let finish!: (template: Template) => void;
+    let loads = 0;
+    const server = safeClone(CONTENT);
+    (server.blocks[0] as { content: string }).content = "<p>Server</p>";
+    const { wrapper, feature, editor } = await setup(
+      {
+        chat: async (_r, on) => {
+          on.onApplied({ batchId: "server", revision: 2, operationCount: 1 });
+          return { messageId: null, text: "Done" };
+        },
+      },
+      CONTENT,
+      "en",
+      async (id) => {
+        loads++;
+        if (loads === 2)
+          return new Promise((resolve) => {
+            finish = resolve;
+          });
+        return { id, content: loads > 1 ? server : CONTENT };
+      },
+    );
+    const turn = feature.send("Server turn");
     await flushPromises();
-    expect(loads).toBe(3);
-    expect(editor.content.value.blocks[0]).toMatchObject({ content: "<p>Server</p>" });
-    expect(wrapper.text()).not.toContain("You edited while the AI was working");
-  }
-});
+    expect(loads).toBe(2);
+    if (edit) editor.updateBlock("t1", { content: "<p>Author</p>" });
+    finish({ id: "tpl-1", content: server });
+    await turn;
+    await flushPromises();
+    expect(editor.content.value.blocks[0]).toMatchObject({
+      content: edit ? "<p>Author</p>" : "<p>Server</p>",
+    });
+    expect(wrapper.text().includes("You edited while the AI was working")).toBe(
+      edit,
+    );
+    if (edit) {
+      expect(editor.state.isDirty).toBe(true);
+      const reload = wrapper
+        .findAll("button")
+        .find((button) => button.text() === "Reload")!;
+      await reload.trigger("click");
+      await flushPromises();
+      expect(loads).toBe(3);
+      expect(editor.content.value.blocks[0]).toMatchObject({
+        content: "<p>Server</p>",
+      });
+      expect(wrapper.text()).not.toContain(
+        "You edited while the AI was working",
+      );
+    }
+  },
+);

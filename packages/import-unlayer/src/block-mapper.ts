@@ -9,13 +9,13 @@ import {
   createDividerBlock,
   createSpacerBlock,
   createHtmlBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createMenuBlock,
   createVideoBlock,
-  findOpenTagEnd,
   generateId,
   roundHundredths,
 } from "@templatical/types";
+import { findOpenTagEnd } from "@templatical/types/internal";
 import type {
   Block,
   ButtonBlock,
@@ -24,7 +24,7 @@ import type {
   ImageBlock,
   BuiltInSocialPlatform,
   SocialIcon,
-  MenuItemData,
+  MenuItem,
 } from "@templatical/types";
 import type {
   UnlayerContent,
@@ -600,8 +600,8 @@ function headingEntry(
     "the default title colour",
   );
   return {
-    unlayerContentType: type,
-    templaticalBlockType: "title",
+    sourceType: type,
+    blockType: "title",
     status: hidden ? "approximated" : "converted",
     ...(hidden ? { note: hidden } : {}),
   };
@@ -621,22 +621,16 @@ function convertButton(values: UnlayerContentValues): {
   const width = buttonWidth(values.size, notes);
   const fontSize = parsePxValue(values.fontSize) || 16;
   const lineHeight = readButtonLineHeight(values.lineHeight, fontSize, notes);
-  for (const note of [
-    hiddenColorNote(colors.color, "label colour", "white text"),
-    hiddenColorNote(
-      colors.backgroundColor,
-      "button fill",
-      "the default fill #4f46e5",
-    ),
-  ]) {
-    if (note) notes.push(note);
-  }
+  const labelNote = hiddenColorNote(colors.color, "label colour", "white text");
+  if (labelNote) notes.push(labelNote);
 
   const block = createButtonBlock({
     text: label,
     url: linkValues?.href || "#",
     openInNewTab: linkValues?.target === "_blank" || undefined,
-    backgroundColor: parseColor(colors.backgroundColor) || "#4f46e5",
+    backgroundColor: isTransparentColor(colors.backgroundColor)
+      ? "transparent"
+      : parseColor(colors.backgroundColor) || "#4f46e5",
     textColor: parseColor(colors.color) || "#ffffff",
     borderRadius: parsePxValue(values.borderRadius),
     fontSize,
@@ -676,7 +670,7 @@ function resolveDividerWidth(
     if (percent !== parsed.value) {
       notes.push(`Divider width ${raw} was clamped to ${percent}%.`);
     }
-    // Two decimals keep the value inside `DividerPercentWidth`'s pattern,
+    // Two decimals keep the value inside `PercentWidth`'s pattern,
     // which a float printed in exponent form would leave.
     const share = Math.round(percent * 100) / 100;
     return share === 100 ? "full" : `${share}%`;
@@ -798,7 +792,7 @@ function convertSocial(
     });
   }
 
-  return createSocialIconsBlock({
+  return createSocialBlock({
     icons,
     align: toAlign(values.textAlign, "center"),
     styles: makeStyles(values),
@@ -818,7 +812,7 @@ function convertVideo(values: UnlayerContentValues): Block {
 
 function convertMenu(values: UnlayerContentValues): Block {
   const menu = values.menu;
-  const items: MenuItemData[] = (menu?.items ?? []).map((item) => ({
+  const items: MenuItem[] = (menu?.items ?? []).map((item) => ({
     id: generateId(),
     text: item.text || "",
     url: item.link?.values?.href || "#",
@@ -895,8 +889,8 @@ function convertContentBase(
         "the template's text colour",
       );
       const entry: ImportReportEntry = {
-        unlayerContentType: type,
-        templaticalBlockType: "paragraph",
+        sourceType: type,
+        blockType: "paragraph",
         status: hidden ? "approximated" : "converted",
         ...(hidden ? { note: hidden } : {}),
       };
@@ -920,8 +914,8 @@ function convertContentBase(
       return {
         block: withVisibility(block, values, context.schemaVersion),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "image",
+          sourceType: type,
+          blockType: "image",
           status: notes.length > 0 ? "approximated" : "converted",
           ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
         },
@@ -932,8 +926,8 @@ function convertContentBase(
       return {
         block: withVisibility(block, values, context.schemaVersion),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "button",
+          sourceType: type,
+          blockType: "button",
           status: notes.length > 0 ? "approximated" : "converted",
           ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
         },
@@ -949,8 +943,8 @@ function convertContentBase(
             context.schemaVersion,
           ),
           entry: {
-            unlayerContentType: type,
-            templaticalBlockType: "spacer",
+            sourceType: type,
+            blockType: "spacer",
             status: "converted",
             note: `The divider draws no line; imported as a ${height}px spacer.`,
           },
@@ -960,8 +954,8 @@ function convertContentBase(
       return {
         block: withVisibility(block, values, context.schemaVersion),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "divider",
+          sourceType: type,
+          blockType: "divider",
           status: notes.length > 0 ? "approximated" : "converted",
           ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
         },
@@ -975,8 +969,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "spacer",
+          sourceType: type,
+          blockType: "spacer",
           status: "converted",
         },
       };
@@ -988,8 +982,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "html",
+          sourceType: type,
+          blockType: "html",
           status: "converted",
         },
       };
@@ -1001,8 +995,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "menu",
+          sourceType: type,
+          blockType: "menu",
           status: "approximated",
           note: "Menu styles map approximately; review spacing and separator color.",
         },
@@ -1015,8 +1009,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "social",
+          sourceType: type,
+          blockType: "social",
           status: "converted",
         },
       };
@@ -1028,8 +1022,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "video",
+          sourceType: type,
+          blockType: "video",
           status: "converted",
         },
       };
@@ -1044,8 +1038,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "html",
+          sourceType: type,
+          blockType: "html",
           status: "html-fallback",
           note: "Timer modules have no direct Templatical equivalent; placeholder HTML inserted.",
         },
@@ -1061,8 +1055,8 @@ function convertContentBase(
           context.schemaVersion,
         ),
         entry: {
-          unlayerContentType: type,
-          templaticalBlockType: "html",
+          sourceType: type,
+          blockType: "html",
           status: "html-fallback",
           note: `Unknown content type "${type}" converted to HTML block.`,
         },
@@ -1082,8 +1076,8 @@ export function skippedContentEntry(
   if (content.type !== "divider") return undefined;
   if (undrawnDividerHeight(content.values ?? {}) !== 0) return undefined;
   return {
-    unlayerContentType: content.type,
-    templaticalBlockType: null,
+    sourceType: content.type,
+    blockType: null,
     status: "skipped",
     note: "The divider draws no line and takes no space.",
   };
@@ -1159,8 +1153,8 @@ export function convertContent(
   if (content.type === "form") {
     return {
       entry: {
-        unlayerContentType: content.type,
-        templaticalBlockType: null,
+        sourceType: content.type,
+        blockType: null,
         status: "skipped",
         note: "Unlayer forms have no Templatical equivalent and are skipped. Most email clients block form submission anyway.",
       },

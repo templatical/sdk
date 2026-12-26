@@ -26,7 +26,7 @@ describe("mj-hero import", () => {
     const section = blocks[0] as SectionBlock;
     expect(section).toMatchObject({
       columns: "1",
-      hero: { height: "image", verticalAlign: "middle" },
+      hero: { height: "image", verticalAlign: "center" },
       backgroundImage: {
         url: URL,
         size: "cover",
@@ -43,8 +43,8 @@ describe("mj-hero import", () => {
     expect(section.children).toHaveLength(1);
     expect(section.children[0][0].type).toBe("paragraph");
     expect(entries[0]).toEqual({
-      sourceTag: "mj-hero",
-      templaticalBlockType: "section",
+      sourceType: "mj-hero",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -67,7 +67,7 @@ describe("mj-hero import", () => {
       );
       expect(section.hero).toEqual({
         height: "image",
-        verticalAlign: "middle",
+        verticalAlign: "center",
       });
       expect(section.backgroundImage).toMatchObject({
         naturalWidth: 600,
@@ -294,8 +294,8 @@ describe("mj-hero import", () => {
       `<mj-section><mj-column><mj-hero><mj-text>x</mj-text></mj-hero></mj-column></mj-section>`,
     );
     expect(entries).toContainEqual({
-      sourceTag: "mj-hero",
-      templaticalBlockType: "html",
+      sourceType: "mj-hero",
+      blockType: "html",
       status: "html-fallback",
       note: "MJML forbids <mj-hero> inside <mj-column>; the nested hero is an html block, with <mj-hero>, <mj-text> flattened into HTML.",
     });

@@ -3,7 +3,7 @@
 // `DEFAULT_SOCIAL_ICONS_BASE_URL`). Runs as part of `pnpm build`.
 //
 // PNGs are derived artifacts — not committed to git. The SVG path + brand
-// color data comes from `SOCIAL_ICON_GLYPHS` in `@templatical/types` — the
+// color data comes from `SOCIAL_ICON_GLYPHS` in `@templatical/types/internal` — the
 // single source of truth shared with the editor's inline-SVG renderer.
 //
 // Outputs `assets/social/{dir}/{platform}.png` at 144×144 (3× the largest
@@ -30,7 +30,7 @@ import {
   socialIconColors,
   socialIconGlyphScale,
   socialIconHalo,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = resolve(__dirname, "../assets/social");

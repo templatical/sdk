@@ -8,8 +8,7 @@ description: "Konfigurieren Sie `init({ countdown: { imageUrl } })`, damit der E
 Konfigurieren Sie `init({ countdown: { imageUrl } })`, damit der Editor ein Countdown-Bild anzeigt und als MJML exportiert.
 
 ```ts
-import { init } from "@templatical/editor";
-import type { CountdownBlock } from "@templatical/types";
+import { init, type CountdownBlock } from "@templatical/editor";
 import "@templatical/editor/style.css";
 
 const imageUrl = (block: CountdownBlock): string => {
@@ -87,6 +86,8 @@ Das [eigenständige Node-Beispiel](https://github.com/templatical/sdk/tree/main/
 
 <<< @/../../examples/countdown-image/src/server.ts
 
+Der Query-Schlüssel für den Hintergrund hinter den Ziffern ist `digitBackgroundColor`, der Name des Feldes ab 1.0. Vor 1.0 hießen Feld und Query-Schlüssel `backgroundColor`, und bereits versendete E-Mails behalten die Bild-URLs, mit denen sie versendet wurden. Deshalb liest `readFields` `backgroundColor`, wenn `digitBackgroundColor` fehlt. Ein eigener Endpunkt akzeptiert den alten Schlüssel weiter, solange diese E-Mails geöffnet werden können.
+
 `server.ts` importiert die Aufteilung in Einheiten aus `segments.ts`: Jede sichtbare Einheit erhält, was nach den größeren sichtbaren Einheiten übrig bleibt.
 
 <<< @/../../examples/countdown-image/src/segments.ts
@@ -143,7 +144,7 @@ Die Bild-URL steht im HTML jeder versendeten E-Mail, und E-Mail-Clients rufen si
 Geben Sie eine URL zurück, die die gespeicherte Vorlage und den Block benennt, statt den Einstellungen in der URL zu vertrauen. Dafür braucht der Endpunkt eine gespeicherte Kopie der Vorlage, die er abrufen kann, aus einem `templates`-Provider oder aus Ihrer eigenen Speicherung von `getContent()`; wie Sie speichern und den Abruf prüfen, entscheidet Ihre Anwendung.
 
 ```ts
-import type { CountdownBlock } from "@templatical/types";
+import type { CountdownBlock } from "@templatical/editor";
 
 // Die ID der Vorlage, die der Editor geöffnet hat. Aktualisieren Sie sie, wenn Ihre App eine Vorlage lädt oder anlegt.
 let currentTemplateId = "tpl_123";
@@ -151,7 +152,7 @@ let currentTemplateId = "tpl_123";
 const PREVIEW_FIELDS = [
   "targetDate", "timezone", "showDays", "showHours", "showMinutes", "showSeconds",
   "separator", "digitFontSize", "digitColor", "labelColor", "labelFontSize",
-  "backgroundColor", "fontFamily", "labelDays", "labelHours", "labelMinutes",
+  "digitBackgroundColor", "fontFamily", "labelDays", "labelHours", "labelMinutes",
   "labelSeconds", "expiredMessage", "expiredImageUrl", "hideOnExpiry",
 ] as const satisfies readonly (keyof CountdownBlock)[];
 
@@ -173,7 +174,7 @@ export const imageUrl = (block: CountdownBlock): string => {
 
 Der Endpunkt entscheidet dann, was er rendert:
 
-- **Ohne Editor-Sitzung (ein Empfänger oder ein Bild-Proxy):** Ignorieren Sie den Query-String, laden Sie die gespeicherte Vorlage, finden Sie den Block anhand seiner ID und rendern Sie aus seinen gespeicherten Feldern. Antworten Sie mit 404, wenn Vorlage oder Block nicht existieren. Wer die Vorlage löscht, verhindert, dass spätere Anfragen aufgelöst werden; eine Kopie, die der Client eines Empfängers oder ein Cache schon geladen hat, bleibt bestehen.
+- **Ohne Editor-Sitzung (ein Empfänger oder ein Bild-Proxy):** Ignorieren Sie den Query-String, laden Sie die gespeicherte Vorlage, finden Sie den Block anhand seiner ID und rendern Sie aus seinen gespeicherten Feldern. Ein vor 1.0 gespeicherter Block nennt den Hintergrund hinter den Ziffern `backgroundColor`, bis 1.0-Code die Vorlage speichert oder sie migriert wird; gespeicherte Blöcke kommen also in beiden Formen an: Lesen Sie `digitBackgroundColor ?? backgroundColor`, oder führen Sie die Vorlage zuerst durch `migrateTemplate(json).content` aus `@templatical/types`. Antworten Sie mit 404, wenn Vorlage oder Block nicht existieren. Wer die Vorlage löscht, verhindert, dass spätere Anfragen aufgelöst werden; eine Kopie, die der Client eines Empfängers oder ein Cache schon geladen hat, bleibt bestehen.
 - **Mit authentifizierter Editor-Sitzung:** Rendern Sie aus dem Query-String, damit ungespeicherte Änderungen auf der Arbeitsfläche erscheinen. Die Arbeitsfläche sendet Ihre Cookies nur, wenn der Endpunkt auf der Site Ihrer App liegt.
 - **Versendete E-Mails bleiben unverändert** nur, wenn die URL eine Vorlagenversion statt der aktuellen Vorlage benennt; sonst ändert eine spätere Bearbeitung des Countdowns bereits zugestellte E-Mails.
 

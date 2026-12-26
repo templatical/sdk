@@ -23,7 +23,11 @@ it("validates trimmed do-not-translate terms and accepts the maximum list", asyn
           localization: { locales: ["de"], doNotTranslate } as never,
         }),
       )
-      .rejects.toMatchObject({ name: "SdkError", message });
+      .rejects.toMatchObject({
+        name: "SdkError",
+        code: "invalid_config",
+        message,
+      });
   }
   const editor = await init({
     container,
@@ -55,7 +59,11 @@ it("validates the language label map and accepts blank labels", async () => {
           localization: { locales: ["en-GB"], languageNames } as never,
         }),
       )
-      .rejects.toMatchObject({ name: "SdkError", message });
+      .rejects.toMatchObject({
+        name: "SdkError",
+        code: "invalid_config",
+        message,
+      });
   }
   const editor = await init({
     container,

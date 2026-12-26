@@ -1,6 +1,20 @@
 import type en from "./en";
 
 const tr: typeof en = {
+  "structure.color-invalid": {
+    message: "Renk alanı {field} okunamıyor.",
+    suggestion:
+      "Onaltılık, RGB veya adlandırılmış CSS rengi kullanın ya da alanı kaldırın.",
+  },
+  "structure.color-non-canonical": {
+    message: "Renk alanı {field} kanonik biçimde değil.",
+    suggestion: "Kanonik rengi saklamak için düzeltmeyi uygulayın.",
+  },
+  "structure.color-alpha": {
+    message:
+      "Renk alanı {field} kısmi alfa içeriyor. Yalnızca e-posta istemcisi alfayı desteklediğinde tutarlı görüntülenir.",
+    suggestion: "Tutarlı görünüm için düz onaltılık renk seçin.",
+  },
   "structure.duplicate-block-id": {
     message: {
       one: "Blok kimliği ağaçta {count} kez görünüyor.",
@@ -84,6 +98,12 @@ const tr: typeof en = {
     message: "{iconIndex}. simge özel bir simge ancak görseli yok.",
     suggestion:
       "Görsel URL'si ekleyin, bir platform seçin veya simgeyi kaldırın.",
+  },
+  "structure.table-row-span-mismatch": {
+    message:
+      "{row}. satır tablonun kenarından önce bitiyor: hücreleri {filled}, tablo {columns} sütuna yayılıyor.",
+    suggestion:
+      "Satırın tüm sütunları doldurması için bir hücre ekleyin veya bir hücrenin yayılımını genişletin.",
   },
 };
 

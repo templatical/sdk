@@ -499,7 +499,7 @@ function handleConditionToggle(): void {
         v-if="blockCommentCount > 0 && !isHiddenOnViewport"
         ref="commentElement"
         type="button"
-        class="tpl-comment-indicator tpl:flex tpl:min-h-6 tpl:min-w-6 tpl:shrink-0 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:gap-0.5 tpl:rounded-full tpl:border-none tpl:px-2 tpl:py-0.5 tpl:text-[10px] tpl:font-semibold tpl:transition-colors tpl:bg-[var(--tpl-chrome-primary-light)] tpl:text-[var(--tpl-primary)]"
+        class="tpl-comment-indicator tpl:flex tpl:min-h-6 tpl:min-w-6 tpl:shrink-0 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:gap-0.5 tpl:rounded-full tpl:border-none tpl:px-2 tpl:py-0.5 tpl:text-[10px] tpl:font-semibold tpl:transition-colors tpl:bg-[var(--tpl-chrome-primary-subtle)] tpl:text-[var(--tpl-primary)]"
         :class="
           commentInBadges
             ? undefined
@@ -750,7 +750,7 @@ function handleConditionToggle(): void {
 }
 
 .tpl-block-delete-btn:hover {
-  background-color: var(--tpl-danger-light);
+  background-color: var(--tpl-danger-subtle);
   color: var(--tpl-danger);
 }
 

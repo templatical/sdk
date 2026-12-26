@@ -4,7 +4,7 @@ import {
   resolveHtmlMergeTagLabels,
   substituteHtmlMergeTagSamples,
   unwrapHtmlResolvedMergeTags,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 import { useElementBounding, useEventListener } from "@vueuse/core";
 import { computed, inject, ref, watch, type ComputedRef, type Ref } from "vue";
 import {

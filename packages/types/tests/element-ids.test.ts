@@ -4,7 +4,7 @@ import {
   createDefaultTemplateContent,
   createMenuBlock,
   createSectionBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createTableBlock,
   createWrapperBlock,
   elementIdIssues,
@@ -26,7 +26,7 @@ function elements() {
         },
       ],
     }),
-    createSocialIconsBlock({
+    createSocialBlock({
       icons: [{ id: "a/b", platform: "facebook", url: "https://example.com" }],
     }),
     createTableBlock({
@@ -75,7 +75,7 @@ describe("elementIdIssues", () => {
     const content = createDefaultTemplateContent();
     const menu = elements()[0] as ReturnType<typeof createMenuBlock>;
     menu.items[0].id = "nav-shop";
-    content.blocks = [menu, createSocialIconsBlock(), createTableBlock()];
+    content.blocks = [menu, createSocialBlock(), createTableBlock()];
     expect(elementIdIssues(content)).toEqual([]);
   });
 

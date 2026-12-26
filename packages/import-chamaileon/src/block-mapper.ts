@@ -7,6 +7,7 @@ import {
   createHtmlBlock,
   createImageBlock,
   createParagraphBlock,
+  createSpacerBlock,
   createTitleBlock,
   createVideoBlock,
   roundHundredths,
@@ -22,6 +23,7 @@ import {
   fontStack,
   parseAlignment,
   parseColor,
+  isTransparentColor,
   parseLineStyle,
   parsePadding,
   parsePx,
@@ -81,8 +83,8 @@ export function skippedLoopEntry(
   expression: string | undefined,
 ): ImportReportEntry {
   return {
-    sourceTag: type,
-    templaticalBlockType: null,
+    sourceType: type,
+    blockType: null,
     status: "skipped",
     note: expression ? `${type} ${noteValue(expression)}` : type,
   };
@@ -119,11 +121,12 @@ export function convertLeaf(node: ChamaileonNode, ctx: MapContext): Converted {
     case "button":
       return convertButton(node, ctx);
     case "image":
-      return convertImage(node, ctx, "converted");
+      return convertImage(node, ctx, node.type, "converted");
     case "dynamic-image":
       return convertImage(
         node,
         ctx,
+        node.type,
         "approximated",
         "dynamic-image imported as an image block",
       );
@@ -268,7 +271,13 @@ function readButtonLineHeight(
 
 function convertButton(node: ChamaileonNode, ctx: MapContext): Converted {
   const { style, attrs } = readNode(node, ctx);
-  const fill = parseColor(styleValue(style, "backgroundColor"));
+  const rawFill =
+    styleValue(style, "backgroundColor") ??
+    node.style?.backgroundColor ??
+    node.style?.["background-color"];
+  const fill = isTransparentColor(rawFill)
+    ? "transparent"
+    : parseColor(rawFill);
   const textColor = parseColor(styleValue(style, "color"));
   const borderRadius = parsePx(styleValue(style, "borderRadius"));
   const fontSize = parsePx(styleValue(style, "fontSize"));
@@ -315,11 +324,11 @@ function convertButton(node: ChamaileonNode, ctx: MapContext): Converted {
 function convertImage(
   node: ChamaileonNode,
   ctx: MapContext,
+  sourceType: string,
   status: "converted" | "approximated",
   note?: string,
 ): Converted {
   const { style, attrs } = readNode(node, ctx);
-  const sourceTag = node.type ?? "image";
   const src = asString(attrs.src) ?? asString(styleValue(style, "src")) ?? "";
   const padding = paddingStyles(style);
   // MJML caps an image at its column less its own side padding, so a px width
@@ -344,7 +353,7 @@ function convertImage(
       ...paddingStyles(style),
     }),
     attrs,
-    report(sourceTag, "image", status, note),
+    report(sourceType, "image", status, note),
   );
 }
 
@@ -354,7 +363,34 @@ function convertDivider(node: ChamaileonNode, ctx: MapContext): Converted {
   // 4.x `style.width` is line thickness, not DividerBlock.width.
   const thickness = fromLine?.thickness ?? parsePx(styleValue(style, "width"));
   const lineStyle = fromLine?.lineStyle ?? asLineStyle(style.type);
-  const color = fromLine?.color ?? parseColor(styleValue(style, "color"));
+  const rawColor = styleValue(style, "color") ?? node.style?.color;
+  const color =
+    fromLine?.color ??
+    (isTransparentColor(rawColor) ? "transparent" : parseColor(rawColor));
+  const hidden = style.type === "none" || style.type === "hidden";
+  const zeroLegacyLine =
+    typeof attrs.lineStyle === "string" &&
+    /^0(?:\.0+)?(?:px)?\s+/.test(attrs.lineStyle.trim());
+  if (color === "transparent" || thickness === 0 || hidden || zeroLegacyLine) {
+    const padding = parsePadding(style);
+    const height =
+      Math.max(0, padding.top) +
+      Math.max(0, padding.bottom) +
+      (color === "transparent" && !hidden && !zeroLegacyLine
+        ? Math.max(0, thickness ?? 1)
+        : 0);
+    const entry = report(
+      "divider",
+      height > 0 ? "spacer" : null,
+      height > 0 ? "converted" : "skipped",
+      height > 0
+        ? `Undrawn divider imported as a ${height}px spacer.`
+        : undefined,
+    );
+    return height > 0
+      ? finish(createSpacerBlock({ height }), attrs, entry)
+      : { block: null, entry };
+  }
 
   return finish(
     createDividerBlock({
@@ -423,7 +459,7 @@ function convertCode(node: ChamaileonNode, ctx: MapContext): Converted {
 
 function convertUnknown(node: ChamaileonNode, ctx: MapContext): Converted {
   const { style, attrs } = readNode(node, ctx);
-  const sourceTag = String(node.type ?? "unknown");
+  const sourceType = String(node.type ?? "unknown");
   return finish(
     createHtmlBlock({
       content: JSON.stringify(node),
@@ -431,10 +467,10 @@ function convertUnknown(node: ChamaileonNode, ctx: MapContext): Converted {
     }),
     attrs,
     report(
-      sourceTag,
+      sourceType,
       "html",
       "html-fallback",
-      `${noteValue(sourceTag)} has no Templatical block equivalent; the original node is preserved as JSON.`,
+      `${noteValue(sourceType)} has no Templatical block equivalent; the original node is preserved as JSON.`,
     ),
   );
 }
@@ -475,14 +511,14 @@ function readVisibility(
 }
 
 function report(
-  sourceTag: string,
-  templaticalBlockType: string,
+  sourceType: string,
+  blockType: string | null,
   status: ConversionStatus,
   note?: string,
 ): ImportReportEntry {
   return {
-    sourceTag,
-    templaticalBlockType,
+    sourceType,
+    blockType,
     status,
     ...(note ? { note } : {}),
   };

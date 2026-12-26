@@ -81,7 +81,7 @@ Host-Seiten-CSS kann CSS-Variablen auf dem Container setzen, und die Werte werde
 #editor {
   --tpl-user-primary: oklch(65% 0.2 280);
   --tpl-user-primary-hover: oklch(58% 0.2 280);
-  --tpl-user-primary-light: oklch(94% 0.05 280);
+  --tpl-user-primary-subtle: oklch(94% 0.05 280);
 
   /* Dark-Mode-Äquivalente liegen im Namensraum --tpl-user-dark-* */
   --tpl-user-dark-primary: oklch(75% 0.16 280);

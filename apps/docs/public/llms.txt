@@ -47,6 +47,7 @@ Documentation for SDK version 0.67.8. Every page below is also available as raw 
 - [Localized templates](https://docs.templatical.com/guide/localized-templates): Keep language versions of one email in settings.locales and l10n, fill them with Translate through your TranslationProvider, project them with resolveLocale and check or render them with --locale.
 - [Logic Tags](https://docs.templatical.com/guide/logic-tags): Insert and highlight control-flow logic tags in Templatical email templates.
 - [Merge Tags](https://docs.templatical.com/guide/merge-tags): Dynamic content via merge tags in Templatical email templates.
+- [Migrating from 0.x](https://docs.templatical.com/guide/migrating-to-1): To move from 0.x to 1.0, install every @templatical/* package at the same 1.x version, apply the old-to-new renames for each surface, and upgrade editors before the backend writes 1.0 templates, because a 1.0 save rewrites table cells as HTML that 0.x misreads.
 - [Migration from Beefree](https://docs.templatical.com/guide/migration-from-beefree): Convert Beefree email templates to Templatical format using @templatical/import-beefree.
 - [Migrating from Chamaileon](https://docs.templatical.com/guide/migration-from-chamaileon): Convert Chamaileon email templates to Templatical format using @templatical/import-chamaileon.
 - [Migrating from Easy Email Pro](https://docs.templatical.com/guide/migration-from-easy-email-pro): Convert Easy Email Pro email templates to Templatical format using @templatical/import-easy-email-pro.
@@ -61,6 +62,7 @@ Documentation for SDK version 0.67.8. Every page below is also available as raw 
 - [Shadow DOM](https://docs.templatical.com/guide/shadow-dom): How Templatical isolates the editor from host page CSS using Shadow DOM, and when to opt out.
 - [Styling](https://docs.templatical.com/guide/styling): Block styles, spacing, visibility, mobile overrides, and template-level settings in Templatical.
 - [Theming](https://docs.templatical.com/guide/theming): Customize the editor's appearance with CSS variables, theme overrides, dark mode, and custom fonts.
+- [Versioning policy](https://docs.templatical.com/guide/versioning): From 1.0, Templatical follows semantic versioning. Only a major release breaks the public API, a minor adds to it, a patch fixes it, and every package shares one version number.
 
 ## API Reference
 
@@ -70,6 +72,7 @@ Documentation for SDK version 0.67.8. Every page below is also available as raw 
 - [Operations](https://docs.templatical.com/api/operations): The operation vocabulary the editor, the CLI and collaboration backends share.
 - [Renderer](https://docs.templatical.com/api/renderer-typescript): API reference for @templatical/renderer — convert template JSON to MJML.
 - [Template Tools](https://docs.templatical.com/api/template-tools): API reference for @templatical/template-tools — the CLI and library for validating, rendering, editing, importing, exchanging language strings and previewing Templatical templates and custom blocks outside the editor.
+- [Template versions](https://docs.templatical.com/api/template-versions): Every template carries a schemaVersion. Templatical migrates older stored JSON on the way in, so templates saved before 1.0 keep loading unchanged.
 - [Types Reference](https://docs.templatical.com/api/types): Complete reference for @templatical/types — shared TypeScript types, block factories, and utilities.
 
 ## Connect your backend
@@ -84,7 +87,7 @@ Documentation for SDK version 0.67.8. Every page below is also available as raw 
 - [Saved Blocks](https://docs.templatical.com/backend/saved-blocks): Let users save reusable groups of blocks and insert them into other templates, backed by your own storage.
 - [Saving & Loading Templates](https://docs.templatical.com/backend/templates): Wire the editor's save/load lifecycle to your own storage — name, save button, autosave and unsaved-changes guard included.
 - [Test Emails](https://docs.templatical.com/backend/test-email): Let users mail themselves the template they're editing, sent through your own infrastructure.
-- [Translation](https://docs.templatical.com/backend/translation): Connect init({ translation }) to a TranslationProvider for masked field translation, or serve POST /templates/{template}/translate with the AI kit and check it with runTranslationConformance.
+- [Translation](https://docs.templatical.com/backend/translation): Connect init({ translation }) to a TranslationProvider for masked field translation, or serve POST /templates/{template}/ai/translate with the AI kit and check it with runTranslationConformance.
 - [Version History](https://docs.templatical.com/backend/version-history): Browse, preview and restore a template's past versions, stored by a provider you implement.
 
 ## Quality
@@ -100,7 +103,7 @@ Documentation for SDK version 0.67.8. Every page below is also available as raw 
 - [Quality](https://docs.templatical.com/quality/): MIT-licensed linter for Templatical templates — accessibility, structure, links, deliverability, compatibility, and localization rules via lintTemplate() in the editor or CI.
 - [Links linter](https://docs.templatical.com/quality/links/): lintLinks flags broken and dangerous template URLs; @templatical/types exports the editor's shared URL-scheme policy for HTML attributes and links.
 - [Link rule catalog](https://docs.templatical.com/quality/links/rule-catalog): All 6 lintLinks rules — javascript-protocol hrefs, unsupported protocols, malformed mailto/tel URIs, localhost-or-staging hosts, and relative URLs — with default severities.
-- [Options](https://docs.templatical.com/quality/options): Reference for LintOptions — disabled, locale, contentLocale, accessibility, structure, links, deliverability, compatibility, and localization fields accepted by lintTemplate and editor lint config.
+- [Options](https://docs.templatical.com/quality/options): LintOptions uses the rule-prefix categories (a11y, structure, link, deliverability, compat, localization), one full-ID rules map, and messageLocale for diagnostic language; the editor accepts false or EditorLintOptions.
 - [Severity & fixes](https://docs.templatical.com/quality/severity-and-fixes): The four-level severity model (error, warning, info, off) shared by every linter, and how auto-fix LintPatch objects apply as undoable edits.
 - [Structure linter](https://docs.templatical.com/quality/structure/): lintStructure catches template JSON that can't safely render — duplicate block IDs, section-column mismatches, nested sections, empty sections or columns, heroes that render as regular sections, ignored column widths, background images Outlook can't layer, and custom social icons without an image.
-- [Structure rule catalog](https://docs.templatical.com/quality/structure/rule-catalog): lintStructure rules — duplicate block IDs, nested sections, section-column mismatches, empty sections or columns, heroes that render as regular sections, ignored column widths, mobile overrides phones never see, background images Outlook can't layer, and custom social icons without an image — with severities and fixes.
+- [Structure rule catalog](https://docs.templatical.com/quality/structure/rule-catalog): lintStructure rules — duplicate block IDs, nested sections, section-column mismatches, empty sections or columns, heroes that render as regular sections, ignored column widths, mobile overrides phones never see, background images Outlook can't layer, custom social icons without an image, and table rows that end short of the table's columns — with severities and fixes.

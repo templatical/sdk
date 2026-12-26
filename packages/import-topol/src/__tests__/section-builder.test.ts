@@ -190,7 +190,7 @@ describe("buildSection", () => {
     });
     expect(s.children[0]).toHaveLength(1);
     expect((s.children[0][0] as SpacerBlock).height).toBe(8);
-    expect(entries.map((e) => e.sourceTag)).toEqual([
+    expect(entries.map((e) => e.sourceType)).toEqual([
       "mj-section",
       "mj-spacer",
     ]);
@@ -266,14 +266,14 @@ describe("buildSection", () => {
 
   it("emits no entry for a column itself", () => {
     const { entries } = build(section({}, column("50%"), column("50%")));
-    expect(entries.filter((e) => e.sourceTag === "mj-column")).toEqual([]);
+    expect(entries.filter((e) => e.sourceType === "mj-column")).toEqual([]);
   });
 
   it("puts the section's own entry before its children's, in document order", () => {
     const { entries } = build(
       section({}, column("50%", spacer(1)), column("50%", spacer(2))),
     );
-    expect(entries.map((e) => e.sourceTag)).toEqual([
+    expect(entries.map((e) => e.sourceType)).toEqual([
       "mj-section",
       "mj-spacer",
       "mj-spacer",
@@ -296,7 +296,7 @@ describe("buildSection", () => {
     expect(
       s.children.map((column) => (column[0] as SpacerBlock).height),
     ).toEqual([1, 2, 3, 4]);
-    const entry = entries.find((e) => e.sourceTag === "mj-section")!;
+    const entry = entries.find((e) => e.sourceType === "mj-section")!;
     expect(entry.status).toBe("converted");
     expect(entry.note).toBeUndefined();
   });
@@ -316,7 +316,7 @@ describe("buildSection", () => {
     expect(s.columns).toBe("4");
     expect(s.children).toHaveLength(4);
     expect(s.children[3]).toHaveLength(2);
-    const entry = entries.find((e) => e.sourceTag === "mj-section")!;
+    const entry = entries.find((e) => e.sourceType === "mj-section")!;
     expect(entry.status).toBe("approximated");
     expect(entry.note).toBe(
       'Column widths 20%, 20%, 20%, 20%, 20% have no exact Templatical layout; resolved to "4". Templatical supports up to four columns.',
@@ -341,7 +341,7 @@ describe("buildSection", () => {
       "full",
       449,
     ]);
-    const entry = entries.find((e) => e.sourceTag === "mj-section")!;
+    const entry = entries.find((e) => e.sourceType === "mj-section")!;
     expect(entry.status).toBe("converted");
     expect(entry.note).toBeUndefined();
   });
@@ -374,9 +374,9 @@ describe("buildSection", () => {
     expect(s.columns).toBe("3");
     expect(s.columnWidths).toEqual([20, 60, 20]);
     expect(s.children).toHaveLength(3);
-    expect(entries.find((e) => e.sourceTag === "mj-section")).toEqual({
-      sourceTag: "mj-section",
-      templaticalBlockType: "section",
+    expect(entries.find((e) => e.sourceType === "mj-section")).toEqual({
+      sourceType: "mj-section",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -389,8 +389,8 @@ describe("buildSection", () => {
     expect(s.columns).toBe("2");
     expect(s.columnWidths).toBeUndefined();
     expect(entries[0]).toEqual({
-      sourceTag: "mj-section",
-      templaticalBlockType: "section",
+      sourceType: "mj-section",
+      blockType: "section",
       status: "approximated",
       note: 'Column widths 48%, 48% have no exact Templatical layout; resolved to "2".',
     });
@@ -403,9 +403,9 @@ describe("buildSection", () => {
     const s = blocks[0] as SectionBlock;
     expect(s.columns).toBe("2");
     expect(s.columnWidths).toEqual([42.86, 57.14]);
-    expect(entries.find((e) => e.sourceTag === "mj-section")).toEqual({
-      sourceTag: "mj-section",
-      templaticalBlockType: "section",
+    expect(entries.find((e) => e.sourceType === "mj-section")).toEqual({
+      sourceType: "mj-section",
+      blockType: "section",
       status: "approximated",
       note: 'Column widths 30%, 40% have no exact Templatical layout; resolved to "2".',
     });
@@ -424,8 +424,8 @@ describe("buildSection", () => {
     expect(s.columns).toBe("2");
     expect(s.columnWidths).toEqual([40, 60]);
     expect(entries[0]).toEqual({
-      sourceTag: "mj-section",
-      templaticalBlockType: "section",
+      sourceType: "mj-section",
+      blockType: "section",
       status: "approximated",
       note: 'Column widths 200px, 300px have no exact Templatical layout; resolved to "2".',
     });
@@ -448,8 +448,8 @@ describe("buildSection", () => {
     expect((blocks[0] as SectionBlock).columns).toBe("2");
     expect((blocks[0] as SectionBlock).columnWidths).toBeUndefined();
     expect(entries[0]).toEqual({
-      sourceTag: "mj-section",
-      templaticalBlockType: "section",
+      sourceType: "mj-section",
+      blockType: "section",
       status: "approximated",
       note: 'Column widths 100px, 500px have no exact Templatical layout; resolved to "2".',
     });
@@ -546,8 +546,8 @@ describe("buildSection background image", () => {
       repeat: false,
     });
     expect(entries[0]).toEqual({
-      sourceTag: "mj-section",
-      templaticalBlockType: "section",
+      sourceType: "mj-section",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -571,8 +571,8 @@ describe("buildSection background image", () => {
       ),
     );
     expect(entries[0]).toEqual({
-      sourceTag: "mj-section",
-      templaticalBlockType: "section",
+      sourceType: "mj-section",
+      blockType: "section",
       status: "approximated",
       note:
         'Column widths 30%, 40% have no exact Templatical layout; resolved to "2". ' +

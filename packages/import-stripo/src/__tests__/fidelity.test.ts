@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { ImportReportEntry } from "@templatical/import-html";
+import type { ImportReportEntry } from "@templatical/types";
 import type {
   Block,
   DividerBlock,
@@ -54,6 +54,105 @@ function line(width: string, border = "1px solid #cccccc", align = ""): string {
 <tr><td style="border-bottom:${border}"></td></tr>
 </table>`;
 }
+
+it("keeps alpha rounded to zero transparent on a button and divider", () => {
+  const fill = "rgba(255,0,0,0.0004)";
+  const html = compiled(
+    contentBody(
+      `<tr><td><a class="es-button" href="https://example.test" style="background-color:${fill}">Go</a>${line("100%", `1px solid ${fill}`)}</td></tr>`,
+    ),
+  );
+  const { content } = convertStripoTemplate(html);
+  const button = flat(content.blocks).find((block) => block.type === "button");
+  expect(button?.type).toBe("button");
+  if (button?.type === "button")
+    expect(button.backgroundColor).toBe("transparent");
+  expect(dividers(content.blocks)).toHaveLength(0);
+});
+
+it("keeps transparent border width as spacer height", () => {
+  const { content, report } = convertStripoTemplate(
+    compiled(
+      contentBody(`<tr><td>${line("100%", "3px solid transparent")}</td></tr>`),
+    ),
+  );
+  const spacer = flat(content.blocks).find((block) => block.type === "spacer");
+  expect(spacer?.type).toBe("spacer");
+  if (spacer?.type === "spacer") expect(spacer.height).toBe(3);
+  expect(
+    report.entries.find((entry) => entry.blockType === "spacer")?.status,
+  ).toBe("converted");
+});
+
+it("keeps a spacer cell's padding with an undrawn border", () => {
+  const { content } = convertStripoTemplate(
+    compiled(
+      contentBody(
+        `<tr><td><table><tr><td style="padding:2px 0 4px">${line("100%", "3px solid transparent")}</td></tr></table></td></tr>`,
+      ),
+    ),
+  );
+  const spacer = flat(content.blocks).find((block) => block.type === "spacer");
+  expect(spacer?.type).toBe("spacer");
+  if (spacer?.type === "spacer") expect(spacer.height).toBe(9);
+});
+
+it("shows a painted parent through a transparent anchor fill", () => {
+  for (const [outer, expected] of [
+    ["background-color:#ff0000", "#ff0000"],
+    ["", "transparent"],
+  ]) {
+    const { content } = convertStripoTemplate(
+      compiled(
+        contentBody(
+          `<tr><td><span style="${outer}"><a class="es-button" style="background-color:transparent">Go</a></span></td></tr>`,
+        ),
+      ),
+    );
+    const button = flat(content.blocks).find(
+      (block) => block.type === "button",
+    );
+    expect(button?.type).toBe("button");
+    if (button?.type === "button")
+      expect(button.backgroundColor).toBe(expected);
+  }
+  const { content } = convertStripoTemplate(
+    compiled(
+      contentBody(
+        '<tr><td><span style="background-color:#0000ff"><a class="es-button" style="background-color:#ff0000">Go</a></span></td></tr>',
+      ),
+    ),
+  );
+  const button = flat(content.blocks).find((block) => block.type === "button");
+  expect(button?.type).toBe("button");
+  if (button?.type === "button") expect(button.backgroundColor).toBe("#ff0000");
+});
+
+it("keeps a transparent button fill from shorthand or the parent cell", () => {
+  for (const fill of ["rgba(255,0,0,0.0004)", "rgba(0,0,0,0)"]) {
+    for (const [anchorStyle, cellStyle] of [
+      [`background:${fill}`, ""],
+      ["", `background-color:${fill}`],
+      ["", `background:${fill}`],
+    ]) {
+      const { content, report } = convertStripoTemplate(
+        compiled(
+          contentBody(
+            `<tr><td style="${cellStyle}"><a class="es-button" href="https://example.test" style="${anchorStyle}">Go</a></td></tr>`,
+          ),
+        ),
+      );
+      const button = flat(content.blocks).find(
+        (block) => block.type === "button",
+      );
+      if (button?.type !== "button") throw new Error("expected button");
+      expect(button.backgroundColor).toBe("transparent");
+      expect(
+        report.entries.find((entry) => entry.blockType === "button")?.note,
+      ).toBeUndefined();
+    }
+  }
+});
 
 const ZERO: SpacingValue = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -618,8 +717,7 @@ describe("compiled paint and padding", () => {
     expect(content.settings.backgroundColor).toBe("#f3f4f6");
     expect(
       report.entries.some(
-        (e) =>
-          e.templaticalBlockType === "section" && e.status === "approximated",
+        (e) => e.blockType === "section" && e.status === "approximated",
       ),
     ).toBe(false);
   });
@@ -674,12 +772,10 @@ describe("compiled paint and padding", () => {
       },
       fullWidth: true,
     });
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -746,11 +842,10 @@ describe("compiled report", () => {
         contentBody(`<tr><td style="padding:0"><p>Only copy</p></td></tr>`),
       ),
     );
-    expect(report.entries.some((e) => e.sourceTag === "tr")).toBe(false);
+    expect(report.entries.some((e) => e.sourceType === "tr")).toBe(false);
     expect(
       report.entries.some(
-        (e) =>
-          e.sourceTag === "es-content" && e.templaticalBlockType === "section",
+        (e) => e.sourceType === "es-content" && e.blockType === "section",
       ),
     ).toBe(true);
   });
@@ -758,7 +853,7 @@ describe("compiled report", () => {
 
 describe("compiled background images", () => {
   const sectionEntries = (entries: ImportReportEntry[]) =>
-    entries.filter((e) => e.templaticalBlockType === "section");
+    entries.filter((e) => e.blockType === "section");
 
   it("maps the content body's image onto the section", () => {
     const html = compiled(
@@ -777,8 +872,8 @@ describe("compiled background images", () => {
     expect(section.styles.backgroundColor).toBe("#ffffff");
     expect(sectionEntries(report.entries)).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -886,8 +981,8 @@ describe("compiled background images", () => {
     );
     expect(sectionEntries(report.entries)).toEqual([
       {
-        sourceTag: "es-content",
-        templaticalBlockType: "section",
+        sourceType: "es-content",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -1032,12 +1127,10 @@ ${structure}
       fullWidth: true,
     });
     expect(content.settings.backgroundColor).toBe("#ffffff");
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -1059,13 +1152,11 @@ ${structure}
     expect(section.wrapper).toBeUndefined();
     expect(JSON.stringify(section)).toContain("Stripe copy");
     expect(
-      report.entries.filter(
-        (entry) => entry.templaticalBlockType === "section",
-      ),
+      report.entries.filter((entry) => entry.blockType === "section"),
     ).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -1083,7 +1174,9 @@ ${structure}
     expect(section.styles.backgroundColor).toBe("#112233");
     expect(section.wrapper).toBeUndefined();
     expect(JSON.stringify(section)).toContain("Stripe Copy");
-    expect(report.entries.some((e) => e.sourceTag === "esd-stripe")).toBe(true);
+    expect(report.entries.some((e) => e.sourceType === "esd-stripe")).toBe(
+      true,
+    );
   });
 
   it("paints a stripe with no body and no structure with the stripe's image", () => {
@@ -1105,9 +1198,9 @@ ${structure}
       },
       fullWidth: true,
     });
-    expect(report.entries.find((e) => e.sourceTag === "esd-stripe")).toEqual({
-      sourceTag: "esd-stripe",
-      templaticalBlockType: "section",
+    expect(report.entries.find((e) => e.sourceType === "esd-stripe")).toEqual({
+      sourceType: "esd-stripe",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -1129,6 +1222,41 @@ ${structure}
       width: "full",
       styles: { padding: { top: 10, right: 0, bottom: 10, left: 0 } },
     });
+  });
+
+  it("adds wrapper padding to an undrawn spacer border without counting inner padding", () => {
+    const html = editorDoc(
+      `<td class="esd-structure"><table><tr><td class="esd-container-frame"><table><tr>
+<td class="esd-block-spacer" style="padding:2px 0 4px">
+<table class="es-spacer" width="100%"><tr><td style="border-bottom:3px solid transparent"></td></tr></table>
+</td>
+</tr></table></td></tr></table></td>`,
+    );
+    const { content, report } = convertStripoTemplate(html);
+    const spacer = flat(content.blocks).find(
+      (block) => block.type === "spacer",
+    );
+    expect(spacer?.type).toBe("spacer");
+    if (spacer?.type === "spacer") expect(spacer.height).toBe(9);
+    expect(
+      report.entries.find((entry) => entry.blockType === "spacer")?.status,
+    ).toBe("converted");
+  });
+
+  it("counts inner spacer padding once when the wrapper has none", () => {
+    const html = editorDoc(
+      `<td class="esd-structure"><table><tr><td class="esd-container-frame"><table><tr>
+<td class="esd-block-spacer">
+<table class="es-spacer" width="100%" style="padding:2px 0 4px"><tr><td style="border-bottom:3px solid transparent"></td></tr></table>
+</td>
+</tr></table></td></tr></table></td>`,
+    );
+    const { content } = convertStripoTemplate(html);
+    const spacer = flat(content.blocks).find(
+      (block) => block.type === "spacer",
+    );
+    expect(spacer?.type).toBe("spacer");
+    if (spacer?.type === "spacer") expect(spacer.height).toBe(9);
   });
 
   it("reads padding and centre placement from a nested spacer table", () => {
@@ -1176,12 +1304,10 @@ ${structure}
       position: { x: "center", y: "center" },
       repeat: false,
     });
-    expect(
-      report.entries.filter((e) => e.templaticalBlockType === "section"),
-    ).toEqual([
+    expect(report.entries.filter((e) => e.blockType === "section")).toEqual([
       {
-        sourceTag: "esd-structure",
-        templaticalBlockType: "section",
+        sourceType: "esd-structure",
+        blockType: "section",
         status: "converted",
       },
     ]);
@@ -1210,11 +1336,9 @@ ${structure}
     );
     expect(sections(content.blocks)[0].wrapper?.fullWidth).toBe(true);
     expect(sections(content.blocks)[0].styles.backgroundColor).toBe("#ffffff");
-    expect(
-      report.entries.find((e) => e.templaticalBlockType === "section"),
-    ).toEqual({
-      sourceTag: "esd-structure",
-      templaticalBlockType: "section",
+    expect(report.entries.find((e) => e.blockType === "section")).toEqual({
+      sourceType: "esd-structure",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -1234,7 +1358,7 @@ describe("Launchpad sample", () => {
     expect(content.settings.backgroundColor).toBe("#f3f4f6");
     expect(report.summary.htmlFallback).toBe(0);
     expect(report.summary.skipped).toBe(0);
-    expect(report.entries.some((e) => e.sourceTag === "tr")).toBe(false);
+    expect(report.entries.some((e) => e.sourceType === "tr")).toBe(false);
     expect(
       content.blocks.filter(
         (block) => block.type === "section" && block.children.length === 2,
@@ -1291,9 +1415,9 @@ describe("partly transparent colours", () => {
       "rgba(255, 255, 255, 0.8)",
     );
     for (const type of ["paragraph", "divider", "button"]) {
-      expect(
-        report.entries.find((e) => e.templaticalBlockType === type)?.status,
-      ).toBe("converted");
+      expect(report.entries.find((e) => e.blockType === type)?.status).toBe(
+        "converted",
+      );
     }
   });
 

@@ -5,8 +5,9 @@ import type {
   SavedBlocksListParams,
   SavedBlocksProvider,
 } from "@templatical/types";
-import { SdkError } from "@templatical/types";
-import { computed, ref, type ComputedRef, type Ref } from "vue";
+import { CURRENT_SCHEMA_VERSION, SdkError } from "@templatical/types";
+import { migrateBlocks } from "@templatical/types/internal";
+import { computed, ref, type ComputedRef, type Ref } from "@vue/reactivity";
 import { notifyHandler } from "./error-reporting";
 
 export interface UseSavedBlocksOptions {
@@ -138,6 +139,7 @@ export function useSavedBlocks(
   function refuse(action: string, reason: string): never {
     throw new SdkError(
       `[Templatical] Saved blocks: ${action} is ${reason}. Check the capability before calling — the editor's own UI hides the action.`,
+      { code: "provider_disabled" },
     );
   }
 
@@ -151,10 +153,31 @@ export function useSavedBlocks(
     notifyHandler(options.onError, run);
   }
 
+  /** An entry stored at an older `schemaVersion`, brought to the current one. */
+  function readCurrent(entry: SavedBlock): SavedBlock {
+    const content = migrateBlocks(entry.content, entry.schemaVersion);
+    if (content === entry.content) return entry;
+    return { ...entry, content, schemaVersion: CURRENT_SCHEMA_VERSION };
+  }
+
   async function load(params?: SavedBlocksListParams): Promise<void> {
     isLoading.value = true;
     try {
-      savedBlocks.value = await provider.list(params);
+      const listed = await provider.list(params);
+      savedBlocks.value = listed.flatMap((entry) => {
+        try {
+          return [readCurrent(entry)];
+        } catch (error) {
+          // One entry a newer SDK wrote must not hide the rest of the library,
+          // nor must a handler that throws while hearing about it.
+          try {
+            options.onError?.(error as Error);
+          } catch {
+            // The entry is left out either way.
+          }
+          return [];
+        }
+      });
     } catch (error) {
       options.onError?.(error as Error);
       throw error;
@@ -217,7 +240,9 @@ export function useSavedBlocks(
       // a provider serialising the input to JSON would otherwise be handed an
       // explicit null-ish field it never asked for.
       const created = await providerCreate(
-        category ? { name, content, category } : { name, content },
+        category
+          ? { name, content, schemaVersion: CURRENT_SCHEMA_VERSION, category }
+          : { name, content, schemaVersion: CURRENT_SCHEMA_VERSION },
       );
       savedBlocks.value = [created, ...savedBlocks.value];
       notify(() => provider.onCreated?.(created));
@@ -244,7 +269,18 @@ export function useSavedBlocks(
       refuse("update", `not permitted for entry "${id}"`);
     }
     try {
-      const updated = await providerUpdate(id, patch);
+      // Content is always written at the current version, so a patch that
+      // changes it says so.
+      // A rename returns the row as stored, which may predate the version
+      // the list already migrated it to.
+      const updated = readCurrent(
+        await providerUpdate(
+          id,
+          patch.content === undefined
+            ? patch
+            : { ...patch, schemaVersion: CURRENT_SCHEMA_VERSION },
+        ),
+      );
       savedBlocks.value = savedBlocks.value.map((b) =>
         b.id === id ? updated : b,
       );

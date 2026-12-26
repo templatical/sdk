@@ -22,6 +22,11 @@ function lint(text: string, bg: string, fontSize?: number) {
 }
 
 describe("a11y.button-low-contrast", () => {
+  it("reads legacy hashless hex for contrast", () => {
+    const issues = lint("aaaaaa", "aaaaaa");
+    expect(issues).toHaveLength(1);
+    expect(issues[0].ruleId).toBe("a11y.button-low-contrast");
+  });
   it("fires when contrast is below 4.5:1", () => {
     const issues = lint("#aaaaaa", "#cccccc");
     expect(issues).toHaveLength(1);

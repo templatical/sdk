@@ -7,7 +7,7 @@ import {
   createTitleBlock,
   createSectionBlock,
   createImageBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSlotBlock,
   createWrapperBlock,
   RICH_TEXT_SPACING,
@@ -437,7 +437,7 @@ describe("renderToMjml", () => {
   it("uses default jsDelivr URL for social icons", async () => {
     const content = createDefaultTemplateContent();
     content.blocks = [
-      createSocialIconsBlock({
+      createSocialBlock({
         icons: [{ platform: "facebook", url: "https://facebook.com" }],
         iconStyle: "circle",
       }),
@@ -451,7 +451,7 @@ describe("renderToMjml", () => {
   it("honors socialIconsBaseUrl option", async () => {
     const content = createDefaultTemplateContent();
     content.blocks = [
-      createSocialIconsBlock({
+      createSocialBlock({
         icons: [{ platform: "twitter", url: "https://twitter.com" }],
         iconStyle: "solid",
       }),
@@ -467,7 +467,7 @@ describe("renderToMjml", () => {
   it("strips trailing slash from socialIconsBaseUrl", async () => {
     const content = createDefaultTemplateContent();
     content.blocks = [
-      createSocialIconsBlock({
+      createSocialBlock({
         icons: [{ platform: "github", url: "https://github.com" }],
         iconStyle: "square",
       }),
@@ -725,6 +725,22 @@ describe("renderToMjml layout option", () => {
       '<mj-body width="600px" background-color="#f3f4f6">',
     );
     expect(JSON.stringify(content)).toBe(before);
+  });
+
+  it("writes a layout wrapper's per-corner radius on mj-wrapper", async () => {
+    const content = withBlocks([createParagraphBlock({ content: "<p>x</p>" })]);
+    const layout = cardLayout();
+    const band = layout.blocks[1] as Extract<Block, { type: "wrapper" }>;
+    band.borderRadius = {
+      topLeft: 12,
+      topRight: 12,
+      bottomRight: 0,
+      bottomLeft: 0,
+    };
+
+    const mjml = await renderToMjml(content, { layout });
+
+    expect(mjml).toMatch(/<mj-wrapper[^>]*border-radius="12px 12px 0px 0px"/);
   });
 
   it("rejects a card layout when content emits mj-wrapper via section.wrapper", async () => {

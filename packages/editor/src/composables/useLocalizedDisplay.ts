@@ -1,6 +1,6 @@
 import { computed, type Ref } from "vue";
+import { applyMobileOverrides } from "@templatical/types/internal";
 import {
-  applyMobileOverrides,
   defaultLocaleOf,
   localeCoverage,
   localizeBlock,
@@ -33,7 +33,14 @@ export function useLocalizedDisplay(
     const base = editor.content.value;
     const locale = editor.activeLocale?.value;
     return locale
-      ? resolveLocale({ blocks: [], settings: base.settings }, locale).settings
+      ? resolveLocale(
+          {
+            schemaVersion: base.schemaVersion,
+            blocks: [],
+            settings: base.settings,
+          },
+          locale,
+        ).settings
       : base.settings;
   });
   function displayBlock(block: Block): Block {

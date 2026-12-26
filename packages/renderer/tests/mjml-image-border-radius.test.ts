@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import mjml2html from "mjml";
 import { createImageBlock } from "@templatical/types";
-import { renderBlock, RenderContext } from "../src";
+import { renderBlock } from "../src";
+import { RenderContext } from "../src/render-context";
 
 /**
  * `border-radius` on `mj-image` compiles into the `<img>`'s inline style, which

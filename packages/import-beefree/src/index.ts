@@ -1,9 +1,9 @@
 export type { ConvertBeeFreeOptions } from "./converter";
 export { convertBeeFreeTemplate } from "./converter";
+export type { BeeFreeTemplate } from "./types";
 export type {
-  BeeFreeTemplate,
   ImportResult,
   ImportReport,
   ImportReportEntry,
   ConversionStatus,
-} from "./types";
+} from "@templatical/types";

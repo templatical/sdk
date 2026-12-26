@@ -11,8 +11,8 @@
 // Unlike the other entry tests this one mounts through real Vue, so every
 // assertion reads the DOM a consumer would see. Only `Editor.vue` is a stub: a
 // component that renders a labelled root and exposes a `getContent()` whose
-// answer differs from the `config.content` the entry falls back to once the
-// editor is gone, so "still mounted" is observable two independent ways.
+// answer (`live:<label>`) differs from the seed, so "still mounted" is
+// observable two independent ways. A handle that is gone throws `unmounted`.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -99,7 +99,6 @@ function deferred<T>() {
 }
 
 let init: typeof import("../src/index").init;
-let unmount: typeof import("../src/index").unmount;
 
 // Everything a test mounts, so a failing test cannot leak an editor (and its
 // dev style mirror's observer on `document.head`) into the next one.
@@ -144,7 +143,6 @@ beforeEach(async () => {
 
   const mod = await import("../src/index");
   init = mod.init;
-  unmount = mod.unmount;
 });
 
 afterEach(() => {
@@ -363,8 +361,12 @@ describe.each([
     mounted.push(a);
 
     expect(editorLabels(container)).toEqual(["b"]);
-    // `a` never mounted, so it answers from its seed rather than a live editor.
-    expect(firstBlockId(a.getContent())).toBe("a");
+    // `a` will never mount, so it refuses like an unmounted instance rather
+    // than answering `not_ready` for an editor that cannot arrive.
+    expect(() => a.getContent()).toThrow(
+      expect.objectContaining({ code: "unmounted" }),
+    );
+    await expect(a.save()).rejects.toMatchObject({ code: "unmounted" });
 
     a.unmount();
 
@@ -390,7 +392,9 @@ describe.each([
     mounted.push(a);
 
     expect(editorLabels(container)).toEqual(["current"]);
-    expect(firstBlockId(a.getContent())).toBe("a");
+    expect(() => a.getContent()).toThrow(
+      expect.objectContaining({ code: "unmounted" }),
+    );
 
     second.resolve({});
     mounted.push(await pendingB);
@@ -517,24 +521,29 @@ describe("instance.unmount() — dev style mirror", () => {
   });
 });
 
-describe("the top-level unmount() export", () => {
-  it("tears down the most recently mounted editor and leaves other containers alone", async () => {
+describe("instance.unmount() replaces the removed top-level unmount()", () => {
+  it("tears down that editor and leaves other containers alone", async () => {
     const older = newContainer();
     const newer = newContainer();
-    mounted.push(
-      await init({ container: older, content: contentFor("older") }),
-      await init({ container: newer, content: contentFor("newer") }),
-    );
+    const olderEditor = await init({
+      container: older,
+      content: contentFor("older"),
+    });
+    const newerEditor = await init({
+      container: newer,
+      content: contentFor("newer"),
+    });
+    mounted.push(olderEditor, newerEditor);
     expect(editorLabels(older)).toEqual(["older"]);
     expect(editorLabels(newer)).toEqual(["newer"]);
 
-    unmount();
+    newerEditor.unmount();
 
     expect(editorLabels(newer)).toEqual([]);
     expect(editorLabels(older)).toEqual(["older"]);
   });
 
-  it("still tears down the replacement after a superseded handle's own unmount did nothing", async () => {
+  it("tears down the replacement from its own handle after a superseded handle's unmount did nothing", async () => {
     const container = newContainer();
     const a = await init({ container, content: contentFor("a") });
     const b = await init({ container, content: contentFor("b") });
@@ -543,7 +552,7 @@ describe("the top-level unmount() export", () => {
     a.unmount();
     expect(editorLabels(container)).toEqual(["b"]);
 
-    unmount();
+    b.unmount();
 
     expect(editorLabels(container)).toEqual([]);
   });

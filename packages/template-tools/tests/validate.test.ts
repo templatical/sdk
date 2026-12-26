@@ -14,7 +14,7 @@ import {
   createParagraphBlock,
   createSectionBlock,
   createSlotBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   createTableBlock,
   createTitleBlock,
@@ -55,7 +55,11 @@ function title(id: string, content: string, extra: object = {}) {
 describe("validateTemplate — happy path", () => {
   it("accepts fullWidth on a section wrapper and a layout wrapper", () => {
     const section = createSectionBlock({
-      wrapper: { fullWidth: true, backgroundColor: "#112233", borderRadius: 12 },
+      wrapper: {
+        fullWidth: true,
+        backgroundColor: "#112233",
+        borderRadius: 12,
+      },
     });
     const band = createWrapperBlock({
       fullWidth: true,
@@ -64,14 +68,14 @@ describe("validateTemplate — happy path", () => {
       children: [createSlotBlock()],
     });
     const doc = { ...createDefaultTemplateContent(), blocks: [section, band] };
-    const { valid, errors } = validateTemplate(doc);
-    expect(errors).toEqual([]);
+    const { valid, issues } = validateTemplate(doc);
+    expect(issues).toEqual([]);
     expect(valid).toBe(true);
   });
 
   it("accepts a minimal valid template", () => {
     const result = validateTemplate(template([title("title_1", "Hi")]));
-    expect(result).toEqual({ valid: true, errors: [] });
+    expect(result).toEqual({ valid: true, issues: [] });
   });
 
   it("accepts a section with matching column count", () => {
@@ -131,15 +135,21 @@ describe("validateTemplate — image fluid on mobile", () => {
     );
 
   it("accepts true, false and an omitted field", () => {
-    expect(image(true).errors).toEqual([]);
-    expect(image(false).errors).toEqual([]);
-    expect(validateTemplate(template([createImageBlock()])).errors).toEqual([]);
+    expect(image(true).issues.map((issue) => issue.message)).toEqual([]);
+    expect(image(false).issues.map((issue) => issue.message)).toEqual([]);
+    expect(
+      validateTemplate(template([createImageBlock()])).issues.map(
+        (issue) => issue.message,
+      ),
+    ).toEqual([]);
   });
 
   it("rejects a string", () => {
     const result = image("true");
     expect(result.valid).toBe(false);
-    expect(result.errors.join("\n")).toContain("fluidOnMobile");
+    expect(result.issues.map((issue) => issue.message).join("\n")).toContain(
+      "fluidOnMobile",
+    );
   });
 });
 
@@ -147,15 +157,18 @@ describe("validateTemplate — button width", () => {
   const button = (width: unknown) =>
     validateTemplate(template([{ ...createButtonBlock(), width }]));
 
-  it('accepts a percentage share of the column', () => {
-    expect(button("40%")).toEqual({ valid: true, errors: [] });
+  it("accepts a percentage share of the column", () => {
+    expect(button("40%")).toEqual({ valid: true, issues: [] });
   });
 
   it("rejects a percentage above 100 and a bare number string", () => {
     for (const width of ["150%", "40"]) {
       const result = button(width);
       expect(result.valid, String(width)).toBe(false);
-      expect(result.errors.join("\n"), String(width)).toContain("width");
+      expect(
+        result.issues.map((issue) => issue.message).join("\n"),
+        String(width),
+      ).toContain("width");
     }
   });
 });
@@ -165,43 +178,72 @@ describe("validateTemplate — button font weight", () => {
     validateTemplate(template([{ ...createButtonBlock(), fontWeight }]));
 
   it("accepts regular, medium and bold", () => {
-    expect(button("regular").errors).toEqual([]);
-    expect(button("medium").errors).toEqual([]);
-    expect(button("bold").errors).toEqual([]);
+    expect(button("regular").issues.map((issue) => issue.message)).toEqual([]);
+    expect(button("medium").issues.map((issue) => issue.message)).toEqual([]);
+    expect(button("bold").issues.map((issue) => issue.message)).toEqual([]);
   });
 
   it("rejects a number or any other word", () => {
     for (const weight of [400, "normal", "semibold", ""]) {
       const result = button(weight);
       expect(result.valid, JSON.stringify(weight)).toBe(false);
-      expect(result.errors.join("\n"), JSON.stringify(weight)).toContain(
-        "fontWeight",
-      );
+      expect(
+        result.issues.map((issue) => issue.message).join("\n"),
+        JSON.stringify(weight),
+      ).toContain("fontWeight");
     }
   });
 
   it("accepts a button that omits the weight", () => {
-    expect(validateTemplate(template([createButtonBlock()])).errors).toEqual(
-      [],
-    );
+    expect(
+      validateTemplate(template([createButtonBlock()])).issues.map(
+        (issue) => issue.message,
+      ),
+    ).toEqual([]);
   });
 });
 
 describe("validateTemplate — unhappy path", () => {
   it("rejects a non-object root", () => {
-    expect(validateTemplate(null)).toEqual({
-      valid: false,
-      errors: ["(root) must be an object"],
-    });
-    expect(validateTemplate([]).errors).toEqual(["(root) must be an object"]);
+    expect(validateTemplate(null).valid).toBe(false);
+    expect(validateTemplate(null).issues.map((issue) => issue.message)).toEqual(
+      ["(root) must be an object"],
+    );
+    expect(validateTemplate([]).issues.map((issue) => issue.message)).toEqual([
+      "(root) must be an object",
+    ]);
     expect(validateTemplate("nope").valid).toBe(false);
+  });
+
+  it("reports a null block at its pointer and does not invent a block id", () => {
+    const result = validateTemplate({
+      blocks: [null],
+      settings: createDefaultTemplateContent().settings,
+    });
+    expect(result.valid).toBe(false);
+    const issue = result.issues.find(
+      (item) => item.ruleId === "schema.unknown-block-type",
+    );
+    expect(issue).toMatchObject({
+      ruleId: "schema.unknown-block-type",
+      severity: "error",
+      path: "/blocks/0/type",
+    });
+    expect(issue).not.toHaveProperty("blockId");
+    expect(issue?.message).toBe(
+      "blocks[0] has unknown or missing block type undefined (expected one of: section, title, paragraph, image, button, divider, video, social, spacer, html, menu, table, countdown, custom, slot, wrapper)",
+    );
   });
 
   it("reports a missing blocks array and a missing settings object", () => {
     const result = validateTemplate({});
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain("blocks must be an array");
-    expect(result.errors).toContain("settings must be an object");
+    expect(result.issues.map((issue) => issue.message)).toContain(
+      "blocks must be an array",
+    );
+    expect(result.issues.map((issue) => issue.message)).toContain(
+      "settings must be an object",
+    );
   });
 
   it("reports invalid settings when present but missing a required field", () => {
@@ -214,9 +256,9 @@ describe("validateTemplate — unhappy path", () => {
     });
     expect(result.valid).toBe(false);
     expect(
-      result.errors.some(
-        (e) => e.startsWith("settings") && e.includes("width"),
-      ),
+      result.issues
+        .map((issue) => issue.message)
+        .some((e) => e.startsWith("settings") && e.includes("width")),
     ).toBe(true);
   });
 
@@ -226,11 +268,13 @@ describe("validateTemplate — unhappy path", () => {
     );
     expect(result.valid).toBe(false);
     expect(
-      result.errors.some(
-        (e) =>
-          e.startsWith("blocks[0] (button)") &&
-          e.includes("must have required property"),
-      ),
+      result.issues
+        .map((issue) => issue.message)
+        .some(
+          (e) =>
+            e.startsWith("blocks[0] (button)") &&
+            e.includes("must have required property"),
+        ),
     ).toBe(true);
   });
 
@@ -239,10 +283,10 @@ describe("validateTemplate — unhappy path", () => {
       template([{ id: "x", type: "carousel", styles: { padding } }]),
     );
     expect(result.valid).toBe(false);
-    expect(result.errors[0]).toContain(
+    expect(result.issues.map((issue) => issue.message)[0]).toContain(
       'blocks[0] has unknown or missing block type "carousel"',
     );
-    expect(result.errors[0]).toContain("button");
+    expect(result.issues.map((issue) => issue.message)[0]).toContain("button");
   });
 
   it("rejects a block type inherited from Object.prototype", () => {
@@ -250,7 +294,7 @@ describe("validateTemplate — unhappy path", () => {
       template([{ id: "x", type: "toString", styles: { padding } }]),
     );
     expect(result.valid).toBe(false);
-    expect(result.errors[0]).toContain(
+    expect(result.issues.map((issue) => issue.message)[0]).toContain(
       'blocks[0] has unknown or missing block type "toString"',
     );
   });
@@ -260,15 +304,17 @@ describe("validateTemplate — unhappy path", () => {
       template([{ id: "x", styles: { padding } }]),
     );
     expect(result.valid).toBe(false);
-    expect(result.errors[0]).toContain("unknown or missing block type");
+    expect(result.issues.map((issue) => issue.message)[0]).toContain(
+      "unknown or missing block type",
+    );
   });
 
   it("rejects unknown properties", () => {
     const result = validateTemplate(template([title("t", "Hi", { bogus: 1 })]));
     expect(result.valid).toBe(false);
     // Otherwise-valid block: the only complaint must be the unknown property.
-    expect(result.errors).toHaveLength(1);
-    expect(result.errors[0]).toContain("(bogus)");
+    expect(result.issues.map((issue) => issue.message)).toHaveLength(1);
+    expect(result.issues.map((issue) => issue.message)[0]).toContain("(bogus)");
   });
 });
 
@@ -286,7 +332,7 @@ describe("validateTemplate — nested blocks", () => {
       ]),
     );
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain(
+    expect(result.issues.map((issue) => issue.message)).toContain(
       "blocks[0] (section)/children/0 must be array",
     );
   });
@@ -305,9 +351,9 @@ describe("validateTemplate — nested blocks", () => {
     );
     expect(result.valid).toBe(false);
     expect(
-      result.errors.some((e) =>
-        e.startsWith("blocks[0].children[0][0] (button)"),
-      ),
+      result.issues
+        .map((issue) => issue.message)
+        .some((e) => e.startsWith("blocks[0].children[0][0] (button)")),
     ).toBe(true);
   });
 
@@ -318,9 +364,11 @@ describe("validateTemplate — nested blocks", () => {
       ]),
     );
     expect(result.valid).toBe(false);
-    expect(result.errors.some((e) => e.startsWith("blocks[0] (section)"))).toBe(
-      true,
-    );
+    expect(
+      result.issues
+        .map((issue) => issue.message)
+        .some((e) => e.startsWith("blocks[0] (section)")),
+    ).toBe(true);
   });
 });
 
@@ -380,8 +428,8 @@ describe("validateTemplate — bundled few-shot examples", () => {
     const content = JSON.parse(
       readFileSync(resolve(EXAMPLES_DIR, file), "utf8"),
     );
-    const { valid, errors } = validateTemplate(content);
-    expect(errors).toEqual([]);
+    const { valid, issues } = validateTemplate(content);
+    expect(issues).toEqual([]);
     expect(valid).toBe(true);
   });
 });
@@ -405,7 +453,7 @@ const BLOCK_FACTORIES: Record<BlockType, () => Block> = {
   button: () => createButtonBlock(),
   divider: () => createDividerBlock(),
   video: () => createVideoBlock(),
-  social: () => createSocialIconsBlock(),
+  social: () => createSocialBlock(),
   spacer: () => createSpacerBlock(),
   html: () => createHtmlBlock(),
   menu: () => createMenuBlock(),
@@ -445,9 +493,9 @@ describe("validateTemplate — schema ↔ types drift guard", () => {
   it("accepts a canonical instance of every block type @templatical/types defines", () => {
     const blocks = Object.values(BLOCK_FACTORIES).map((factory) => factory());
     const doc = { ...createDefaultTemplateContent(), blocks };
-    const { valid, errors } = validateTemplate(doc);
+    const { valid, issues } = validateTemplate(doc);
     // If this fails after a types change, re-run `generate-schema`.
-    expect(errors).toEqual([]);
+    expect(issues).toEqual([]);
     expect(valid).toBe(true);
   });
 });

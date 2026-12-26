@@ -1,10 +1,14 @@
 import { flagValue, type ParsedArgs } from "../args";
-import { emit, note } from "../output";
+import { emitError, emitResult, note } from "../output";
 import { EXIT, readTemplateFile, UsageError } from "../io";
 import { runQualityLint, validateTemplate } from "../../index";
 import { renderToMjml } from "@templatical/renderer";
 import { lintCompiledHtml } from "@templatical/quality";
-import type { TemplateContent } from "@templatical/types";
+import {
+  CURRENT_SCHEMA_VERSION,
+  type TemplateContent,
+} from "@templatical/types";
+import { readAtCurrentVersion } from "../../current-version";
 import { requireMjml } from "../mjml";
 import { customBlockRenderOptions, readDefinitions } from "../definitions";
 
@@ -22,27 +26,43 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
       ? await requireMjml(cwd, "Validating HTML size")
       : null;
 
-  const data = readTemplateFile(file, cwd);
-  const { valid, errors } = validateTemplate(data, definitions);
+  const { data, migratedFrom } = readAtCurrentVersion(
+    readTemplateFile(file, cwd),
+  );
+  const migration = migratedFrom !== undefined ? { migratedFrom } : {};
+  // Stored before 1.0 (or by an older SDK): advice, not a failure.
+  if (migratedFrom !== undefined) {
+    note(
+      `${file} is stored at schemaVersion ${migratedFrom}; it was read as ${CURRENT_SCHEMA_VERSION}. Run \`templatical migrate ${file} --write\` to store it.`,
+    );
+  }
+  const structural = validateTemplate(data, { definitions });
 
-  if (!valid) {
-    emit({ valid: false, errors, issues: [] }, () =>
-      [
-        `✗ Structural validation failed (${errors.length}):`,
-        ...errors.map((e) => `  - ${e}`),
-      ].join("\n"),
+  if (!structural.valid) {
+    emitResult(
+      { valid: false, issues: structural.issues, ...migration },
+      () =>
+        [
+          `✗ Structural validation failed (${structural.issues.length}):`,
+          ...structural.issues.map((e) => `  - ${e.message}`),
+        ].join("\n"),
+      false,
     );
     return EXIT.invalid;
   }
 
   // The linter assumes a structurally-valid template, so it runs only here.
   const quality = runQualityLint(data, {
+    // --locale selects the template language; diagnostics keep the default
+    // messageLocale unless the library caller explicitly sets it.
     contentLocale: locale,
     customBlocks: definitions,
   });
   if (quality.error !== undefined) {
-    note(`Quality lint could not run: ${quality.error}`);
-    return EXIT.usage;
+    return emitError(
+      "internal",
+      `Quality lint could not run: ${quality.error}`,
+    );
   }
 
   const issues = [...quality.issues];
@@ -57,12 +77,13 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
     issues.push(...lintCompiledHtml(html));
   }
   const blocking = issues.filter((i) => i.severity === "error");
+  const valid = blocking.length === 0;
 
-  emit(
+  emitResult(
     {
-      valid: true,
-      errors: [],
+      valid,
       issues,
+      ...migration,
       ...(htmlBytes !== undefined ? { htmlBytes } : {}),
     },
     () => {
@@ -76,13 +97,10 @@ export async function runValidate(args: ParsedArgs): Promise<number> {
         ...lines,
       ].join("\n");
     },
+    valid,
   );
 
-  // A severity-"error" issue is a real defect, not advice, so it fails the
-  // command — matching the script this replaces. Merge-tag mismatches also
-  // fail validation; other warnings and info remain advisory.
-  if (issues.some((i) => i.ruleId === "localization.merge-tags-differ")) {
-    return EXIT.invalid;
-  }
+  // Exit 1 follows from error-severity issues only. Warnings and info,
+  // including missing and stale translations, stay advisory.
   return blocking.length > 0 ? EXIT.invalid : EXIT.ok;
 }

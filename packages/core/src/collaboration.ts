@@ -4,25 +4,28 @@ import type {
   BlockLockHolder,
   CollaborationActor,
   CollaborationConflictCode,
-  CollaborationConnectionState,
   CollaborationHandlers,
   CollaborationMember,
   CollaborationProvider,
   CollaborationRemoteChange,
   Operation,
-  OperationContext,
   RevisionedBatch,
+  BatchOrigin,
   Template,
   TemplateContent,
+  CollaborationConnectionState,
+  OperationContext,
 } from "@templatical/types";
 import {
   applyOperations,
   applyOperationsInPlace,
-  deepEqual,
+  CURRENT_SCHEMA_VERSION,
   invertOperations,
   OperationError,
+  migrateTemplate,
   safeClone,
 } from "@templatical/types";
+import { deepEqual } from "@templatical/types/internal";
 import {
   computed,
   getCurrentScope,
@@ -62,6 +65,7 @@ const REFUSAL_CODES: ReadonlySet<string> = new Set<CollaborationConflictCode>([
   "invalid_operation",
   "lock_lost",
   "content_too_large",
+  "schema_version_unsupported",
 ]);
 
 /** The template fields the controller reads, as the editor's readonly state holds them. */
@@ -79,12 +83,17 @@ export interface CollaborationEditor {
   /** The live content the user edits. */
   content: Ref<TemplateContent>;
   selectBlock: (blockId: string | null) => void;
-  setContent: (content: TemplateContent, markDirty?: boolean) => void;
+  setContent: (
+    content: TemplateContent,
+    options?: { markDirty?: boolean },
+  ) => void;
   markDirty: () => void;
   /** Distinguishes a committed create/load from a save or a name change. */
   loadVersion?: Readonly<Ref<number>>;
   /** Distinguishes a replacement from create() persisting the current content. */
   contentReplaced?: Readonly<Ref<number>>;
+  /** `useEditor`'s: whether its last load of the template migrated it. */
+  takeMigratedTemplate?: (templateId: string) => boolean;
 }
 
 /** Something to tell the person at this editor. */
@@ -154,9 +163,18 @@ export interface UseCollaborationOptions {
   normalizeRemoteOperations?: (
     ops: readonly Operation[],
     content: TemplateContent,
+    schemaVersion: number,
   ) => Operation[];
   onNotice?: (notice: CollaborationNotice) => void;
   onError?: (error: Error) => void;
+  /**
+   * Rewrite loaded content that was just migrated to the current
+   * `schemaVersion`, after the migration. Not called for content that was
+   * already current. The editor normalizes merge tags here in fields whose
+   * meaning a migration changed, such as table cells before 1.0, which can't
+   * be read as markup until they are migrated.
+   */
+  normalizeMigrated?: (content: TemplateContent) => TemplateContent;
 }
 
 export interface UseCollaborationReturn {
@@ -194,8 +212,8 @@ export interface UseCollaborationReturn {
   hasConfirmedBlock: (blockId: string) => boolean;
   /**
    * Apply an explicit batch as this session's edit, checking its locks first.
-   * Own edits have a separate undo step and no wire origin. AI batches carry
-   * their origin and share an undo step within a defined turn. A local refusal
+   * Own edits have a separate undo step and wire origin `edit`. AI batches carry
+   * origin `ai` and share an undo step within a defined turn. A local refusal
    * changes nothing and sends nothing.
    */
   applyOperations: (
@@ -227,7 +245,8 @@ function guarded(entry: HistoryEntry, view: TemplateContent): HistoryEntry {
 interface PendingBatch {
   batchId: string;
   ops: Operation[];
-  origin: "edit" | "undo" | "redo" | "ai";
+  /** `migration`: the one `setContent` that stores a migrated document. */
+  origin: BatchOrigin;
   /** The stack entry this batch pushed, taken back if the backend refuses it. */
   entry: HistoryEntry | null;
   /** Chunks from the same enqueue call share refusal cleanup. */
@@ -249,6 +268,9 @@ interface PendingBatch {
   base?: TemplateContent;
 }
 
+/** The abort reason of a join a newer join for the same session replaced. */
+const SUPERSEDED = new Error("[Templatical] A newer join replaced this one.");
+
 interface Session {
   templateId: string;
   confirmed: TemplateContent;
@@ -263,12 +285,25 @@ interface Session {
   gapTimer: ReturnType<typeof setTimeout> | null;
   catchingUp: Promise<void> | null;
   leave: (() => void) | null;
+  /** Every `leave` already called, so none runs twice. */
+  left: Set<() => void>;
+  /**
+   * One per `join` call still unanswered. Retiring the session aborts them,
+   * and a newer join aborts the older ones with `SUPERSEDED`.
+   */
+  joins: Set<AbortController>;
   retired: boolean;
   /** True while a reload runs: a drift found then is reported, not retried. */
   recovering: boolean;
   undo: HistoryEntry[];
   redo: HistoryEntry[];
   waiters: { resolve: () => void; reject: (error: Error) => void }[];
+  /**
+   * The backend refused this session's migration for a reason a retry won't
+   * change (a lock). Later re-syncs leave it to the next session instead of
+   * sending the same snapshot again.
+   */
+  migrationStopped?: boolean;
 }
 
 function refusalCode(error: unknown): CollaborationConflictCode | null {
@@ -469,11 +504,11 @@ export function useCollaboration(
         try {
           applyOperationsInPlace(live, ops);
         } catch {
-          editor.setContent(safeClone(view), false);
+          editor.setContent(safeClone(view), { markDirty: false });
         }
       }
       if (!deepEqual(editor.content.value, view)) {
-        editor.setContent(safeClone(view), false);
+        editor.setContent(safeClone(view), { markDirty: false });
       }
     } finally {
       writing = false;
@@ -651,8 +686,9 @@ export function useCollaboration(
       .submit(session.templateId, {
         batchId: batch.batchId,
         baseRevision: (batch.baseRevision ??= session.revision),
+        schemaVersion: CURRENT_SCHEMA_VERSION,
         ops: batch.ops,
-        ...(batch.origin === "ai" ? { origin: "ai" as const } : {}),
+        origin: batch.origin,
       })
       .then(
         ({ revision: confirmedAt }) => {
@@ -727,7 +763,9 @@ export function useCollaboration(
 
   function refuse(session: Session, batch: PendingBatch, error: unknown): void {
     dropPending(session, batch);
-    if (dropRefusedGroup(session, batch)) {
+    // A refused migration needs no notice: `retryMigration` re-syncs, and the
+    // re-sync sends it again if the backend still stores the old shape.
+    if (dropRefusedGroup(session, batch) && batch.origin !== "migration") {
       const code = refusalCode(error) ?? "invalid_operation";
       if (batch.origin === "edit" || batch.origin === "ai") {
         const holder = refusalHolder(error);
@@ -740,6 +778,16 @@ export function useCollaboration(
       }
     }
     rebuild(session);
+    // Only a stale base is worth another try: a lock or a malformed refusal
+    // would refuse the same snapshot again, so the migration waits for the
+    // next session to open the template.
+    if (batch.origin === "migration") {
+      if (refusalCode(error) === "precondition_failed") {
+        retryMigration(session);
+        return;
+      }
+      session.migrationStopped = true;
+    }
     if (session === active) void catchUp();
   }
 
@@ -757,6 +805,10 @@ export function useCollaboration(
 
   function receive(session: Session, batch: RevisionedBatch): void {
     if (batch.revision <= session.revision) return;
+    if (batch.schemaVersion > CURRENT_SCHEMA_VERSION) {
+      void reload(session);
+      return;
+    }
     const mine = session.pending.find(
       (pending) => pending.batchId === batch.batchId,
     );
@@ -777,7 +829,11 @@ export function useCollaboration(
     let ops: readonly Operation[] = batch.ops;
     if (options.normalizeRemoteOperations) {
       try {
-        ops = options.normalizeRemoteOperations(batch.ops, session.confirmed);
+        ops = options.normalizeRemoteOperations(
+          batch.ops,
+          session.confirmed,
+          batch.schemaVersion,
+        );
       } catch (error) {
         reportError(error);
       }
@@ -798,6 +854,7 @@ export function useCollaboration(
         session.confirmed = applyOperations(
           session.confirmed,
           remote ? arriving(session, remote) : own!.ops,
+          remote ? { schemaVersion: remote.schemaVersion } : {},
         );
       } catch {
         if (session.recovering) {
@@ -887,7 +944,10 @@ export function useCollaboration(
         // The backend decides this one; it will almost certainly refuse it.
         continue;
       }
-      if (dropRefusedGroup(session, batch)) {
+      if (batch.origin === "migration") {
+        dropRefusedGroup(session, batch);
+        retryMigration(session);
+      } else if (dropRefusedGroup(session, batch)) {
         notify(
           batch.origin === "edit" || batch.origin === "ai"
             ? { type: "editRefused", code }
@@ -934,7 +994,14 @@ export function useCollaboration(
           await reload(session);
           return;
         }
-        for (const batch of result.batches) receive(session, batch);
+        for (const batch of result.batches) {
+          if (batch.revision <= session.revision) continue;
+          if (batch.schemaVersion > CURRENT_SCHEMA_VERSION) {
+            await reload(session);
+            break;
+          }
+          receive(session, batch);
+        }
       } catch (error) {
         reportError(error);
       } finally {
@@ -949,6 +1016,16 @@ export function useCollaboration(
     try {
       const template = await options.loadTemplate(session.templateId);
       if (session.retired) return;
+      if (
+        template.revision !== undefined &&
+        template.revision < session.revision
+      ) {
+        // Batches arrived while the request was out; adopting this copy would
+        // take them back. A store still at the old shape is migrated from the
+        // view the session holds now.
+        storeMigration(session, migrateTemplate(template.content).migrated);
+        return;
+      }
       adoptConfirmed(session, template);
     } catch (error) {
       reportError(error);
@@ -966,7 +1043,14 @@ export function useCollaboration(
     },
   ): void {
     const at = template.revision ?? session.revision;
-    session.confirmed = safeClone(template.content) as TemplateContent;
+    // A re-sync's template comes straight from the store, and may predate
+    // the current schemaVersion.
+    const { content, migrated } = migrateTemplate(template.content);
+    session.confirmed = safeClone(
+      migrated && options.normalizeMigrated
+        ? options.normalizeMigrated(content)
+        : content,
+    );
     session.revision = at;
     session.remote = new Map(
       [...session.remote].filter(([remoteAt]) => remoteAt > at),
@@ -980,6 +1064,38 @@ export function useCollaboration(
     if (session === active) revision.value = at;
     rebuild(session);
     drain(session);
+    storeMigration(session, migrated);
+  }
+
+  /**
+   * Send the content the session started from back to the backend when it was
+   * migrated on load. The batch carries no history entry, so undo never
+   * brings the old shape back, and it is built on the view like any snapshot:
+   * if another batch lands first, the backend refuses it and the re-sync that
+   * follows decides again.
+   */
+  /**
+   * A migration batch that didn't land leaves the store at the old shape, and
+   * a catch-up of plain batches never asks again. A re-sync reads the store:
+   * `adoptConfirmed` sends the migration once more if it is still needed.
+   */
+  function retryMigration(session: Session): void {
+    queueMicrotask(() => {
+      if (session === active && !session.retired) void reload(session);
+    });
+  }
+
+  function storeMigration(session: Session, migrated: boolean): void {
+    // Both are asked, so the editor's flag is spent either way.
+    const loaded = editor?.takeMigratedTemplate?.(session.templateId) ?? false;
+    if ((!migrated && !loaded) || session.migrationStopped) return;
+    enqueue(
+      session,
+      [{ op: "setContent", content: safeClone(session.view) }],
+      "migration",
+      null,
+      session.view,
+    );
   }
 
   // --- Sessions --------------------------------------------------------------
@@ -990,7 +1106,7 @@ export function useCollaboration(
       onBatch: (batch) => {
         if (live()) receive(session, batch);
       },
-      onResync: (at, actor) => {
+      onResync: ({ revision: at, actor }) => {
         if (!live() || at <= session.revision) return;
         if (actor) {
           try {
@@ -1004,8 +1120,8 @@ export function useCollaboration(
       onLock: (lock) => {
         if (live()) setLock(lock);
       },
-      onUnlock: (blockId, holderSession, locale) => {
-        if (live()) removeLock(blockId, holderSession, locale);
+      onUnlock: ({ blockId, sessionId, locale }) => {
+        if (live()) removeLock(blockId, sessionId, locale);
       },
       onMembers: (next) => {
         if (live()) setMembers(next);
@@ -1018,28 +1134,58 @@ export function useCollaboration(
 
   function join(session: Session, refresh: boolean): void {
     const locksAtJoin = liveLockVersion;
-    provider.join(session.templateId, { sessionId }, handlersFor(session)).then(
-      (joined) => {
-        if (session.retired || session !== active) {
-          if (!refresh) joined.leave();
-          return;
-        }
-        session.leave = joined.leave;
-        replaceLocks(joined.locks, !refresh, locksAtJoin);
-        setMembers(joined.members);
-        if (joined.members.length > 0) connection.value = "connected";
-        if (joined.revision > session.revision) void catchUp();
-        if (refresh) reconcileLock();
-      },
-      (error: unknown) => reportError(error),
-    );
+    // A newer join supersedes any still unanswered: its result is the one
+    // the session keeps, so the older ones are aborted and discarded.
+    for (const older of session.joins) older.abort(SUPERSEDED);
+    session.joins.clear();
+    const abort = new AbortController();
+    session.joins.add(abort);
+    const superseded = () => abort.signal.reason === SUPERSEDED;
+    provider
+      .join(
+        session.templateId,
+        { sessionId, signal: abort.signal },
+        handlersFor(session),
+      )
+      .then(
+        (joined) => {
+          session.joins.delete(abort);
+          // The template is closed: a late result, replaced or not, may
+          // hold a subscription of its own, so leave it unless that `leave`
+          // already ran.
+          if (session.retired || session !== active) {
+            leaveOnce(session, joined.leave);
+            return;
+          }
+          // While the template is open, the newer join's subscription
+          // replaces this one: a re-join may share it, so this result's
+          // `leave` must not run.
+          if (superseded()) return;
+          session.leave = joined.leave;
+          replaceLocks(joined.locks, !refresh, locksAtJoin);
+          setMembers(joined.members);
+          if (joined.members.length > 0) connection.value = "connected";
+          if (joined.revision > session.revision) void catchUp();
+          if (refresh) reconcileLock();
+        },
+        (error: unknown) => {
+          session.joins.delete(abort);
+          // A join the editor aborted (the template closed, or a newer join
+          // replaced it) is no error.
+          if (session.retired || superseded()) return;
+          // Without a joined session there are no live events.
+          if (session === active) connection.value = "offline";
+          reportError(error);
+        },
+      );
   }
 
   function start(
     template: CollaborationTemplate,
     history?: Pick<Session, "undo" | "redo">,
   ): void {
-    const content = safeClone(template.content) as TemplateContent;
+    const { content: current, migrated } = migrateTemplate(template.content);
+    const content = safeClone(current);
     const session: Session = {
       templateId: template.id,
       confirmed: content,
@@ -1052,6 +1198,8 @@ export function useCollaboration(
       gapTimer: null,
       catchingUp: null,
       leave: null,
+      left: new Set(),
+      joins: new Set(),
       retired: false,
       recovering: false,
       undo: history?.undo ?? [],
@@ -1062,6 +1210,9 @@ export function useCollaboration(
     revision.value = session.revision;
     bumpHistory();
     join(session, false);
+    // A canvas the host handed over at the old shape takes the migrated copy.
+    if (migrated && session === active) renderView(session.view);
+    storeMigration(session, migrated);
     if (editor?.state.selectedBlockId)
       onSelection(editor.state.selectedBlockId);
     scheduleCapture();
@@ -1070,8 +1221,9 @@ export function useCollaboration(
   function retire(session: Session): void {
     session.retired = true;
     clearGapTimer(session);
-    session.leave?.();
-    session.leave = null;
+    leaveSession(session);
+    for (const join of session.joins) join.abort();
+    session.joins.clear();
     rejectWaiters(session, new Error("[Templatical] The template was closed."));
   }
 
@@ -1249,11 +1401,7 @@ export function useCollaboration(
         const releasing = held;
         held = null;
         stopRenewing();
-        await provider.releaseLock!(
-          releasing.templateId,
-          releasing.blockId,
-          releasing.locale,
-        );
+        await provider.releaseLock!({ ...releasing });
       }
       const target = wanted;
       if (
@@ -1265,11 +1413,9 @@ export function useCollaboration(
         return;
       }
       try {
-        const granted = await provider.acquireLock!(
-          target.templateId,
-          target.blockId,
-          target.locale,
-        );
+        // Each call gets its own copy: the provider owns its argument, and a
+        // rewrite there must not change the target this session releases.
+        const granted = await provider.acquireLock!({ ...target });
         held = target;
         startRenewing();
         forgetLock(granted.blockId, granted.locale ?? null);
@@ -1279,11 +1425,7 @@ export function useCollaboration(
           const releasing = held;
           held = null;
           stopRenewing();
-          await provider.releaseLock!(
-            releasing.templateId,
-            releasing.blockId,
-            releasing.locale,
-          ).catch(() => {});
+          await provider.releaseLock!({ ...releasing }).catch(() => {});
         }
         if (wanted !== target) return;
         refuseSelection(target.blockId, error);
@@ -1327,11 +1469,7 @@ export function useCollaboration(
         const current = held;
         if (!current) return;
         try {
-          await provider.renewLock!(
-            current.templateId,
-            current.blockId,
-            current.locale,
-          );
+          await provider.renewLock!({ ...current });
         } catch (error) {
           if (refusalCode(error) === "lock_lost") {
             held = null;
@@ -1365,16 +1503,25 @@ export function useCollaboration(
   function onPageHide(): void {
     flush();
     if (held && locking) {
-      void provider.releaseLock!(
-        held.templateId,
-        held.blockId,
-        held.locale,
-      ).catch(() => {});
+      void provider.releaseLock!({ ...held }).catch(() => {});
       held = null;
       stopRenewing();
     }
-    active?.leave?.();
-    if (active) active.leave = null;
+    if (active) leaveSession(active);
+  }
+
+  /** Call the session's `leave`, at most once. */
+  function leaveSession(session: Session): void {
+    const leave = session.leave;
+    session.leave = null;
+    if (leave) leaveOnce(session, leave);
+  }
+
+  /** Call a `leave` unless it already ran for this session. */
+  function leaveOnce(session: Session, leave: () => void): void {
+    if (session.left.has(leave)) return;
+    session.left.add(leave);
+    leave();
   }
 
   // --- History ---------------------------------------------------------------
@@ -1516,12 +1663,7 @@ export function useCollaboration(
         if (!capturing || deepEqual(session.view, target.content.value)) return;
         const location = structural.findBlockLocation!(args[0]);
         if (!location) return;
-        const parent = location.targetSectionId
-          ? {
-              sectionId: location.targetSectionId,
-              column: location.columnIndex ?? 0,
-            }
-          : null;
+        const parent = location.parent;
         const section = parent
           ? target.content.value.blocks.find(
               (block) => block.id === parent.sectionId,

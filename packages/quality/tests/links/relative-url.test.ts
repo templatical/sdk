@@ -88,12 +88,12 @@ describe("link.relative-url", () => {
     content.blocks = [createButtonBlock({ url: "/contact" })];
 
     const promoted = lintLinks(content, {
-      links: { rules: { "link.relative-url": "error" } },
+      rules: { "link.relative-url": "error" },
     }).find((i) => i.ruleId === "link.relative-url");
     expect(promoted?.severity).toBe("error");
 
     const off = lintLinks(content, {
-      links: { rules: { "link.relative-url": "off" } },
+      rules: { "link.relative-url": "off" },
     }).filter((i) => i.ruleId === "link.relative-url");
     expect(off).toEqual([]);
   });

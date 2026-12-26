@@ -20,7 +20,7 @@ Nachrichtendatensätze können unterschiedliche Locales abdecken; eine nicht geb
 packages/quality/src/accessibility/messages/
   en.ts       ← Source of Truth (implizit typisiert)
   de.ts       ← annotiert mit `typeof en`
-  index.ts    ← exportiert formatMessage(), getMessages()
+  index.ts    ← Katalog hinter formatIssueMessage() und getMessages()
 
 packages/quality/src/accessibility/dictionaries/
   en.ts
@@ -30,12 +30,12 @@ packages/quality/src/accessibility/dictionaries/
 packages/quality/src/structure/messages/
   en.ts       ← Source of Truth
   de.ts       ← annotiert mit `typeof en`
-  index.ts    ← exportiert formatStructureMessage(), getStructureMessages()
+  index.ts    ← Strukturkatalog hinter formatIssueMessage() und getMessages()
 
 packages/quality/src/links/messages/
   en.ts       ← Source of Truth
   de.ts       ← annotiert mit `typeof en`
-  index.ts    ← exportiert formatLinkMessage(), getLinkMessages()
+  index.ts    ← Linkkatalog hinter formatIssueMessage() und getMessages()
 
 packages/quality/src/compatibility/messages/
   en.ts
@@ -45,12 +45,12 @@ packages/quality/src/compatibility/messages/
 packages/quality/src/deliverability/messages/
   en.ts       ← Source of Truth
   de.ts       ← annotiert mit `typeof en`
-  index.ts    ← exportiert formatDeliverabilityMessage(), getDeliverabilityMessages()
+  index.ts    ← Zustellbarkeitskatalog hinter formatIssueMessage() und getMessages()
 
 packages/quality/src/localization/messages/
   en.ts       ← Source of Truth
   de.ts       ← annotiert mit `typeof en`
-  index.ts    ← exportiert formatLocalizationMessage(), getLocalizationMessages()
+  index.ts    ← Lokalisierungskatalog hinter formatIssueMessage() und getMessages()
 ```
 
 Jedes aufgeführte Nachrichtenverzeichnis und das Vague-Text-Dictionary enthalten außerdem `pl.ts`, `ro.ts`, `ru.ts` und `tr.ts` für Polnisch, Rumänisch, Russisch und Türkisch.
@@ -164,14 +164,14 @@ Das war's — `SUPPORTED_MESSAGE_LOCALES`, `SUPPORTED_DICTIONARY_LOCALES`, `SUPP
 - **Match, nicht Regex.** Die Vague-Text-Regeln normalisieren den Anchor- / Button-Text — kleinschreiben, Whitespace zusammenfassen, führende/abschließende nicht-alphanumerische Zeichen (Interpunktion, Pfeile, dekorative Anführungszeichen) entfernen — und testen dann `phrases.includes(text)`. „Click here!", „→ click here" und „»click here«" kollabieren also alle zu `click here` und matchen denselben Dictionary-Eintrag. Fügen Sie keine Interpunktionsvarianten hinzu — sie sind redundant. Jeder Eintrag ist trotzdem ein exakter Phrasen-Match; versuchen Sie nicht, Regex-Muster zu codieren.
 - **Nur Kleinbuchstaben.** Der Vergleich ist auf der Input-Seite case-insensitive.
 - **Häufig, nicht erschöpfend.** Ziel ist, die häufigsten vagen Phrasen zu erwischen, die Autoren der Sprache schreiben. Eine 50-Einträge-Liste richtet mehr Schaden an als Nutzen (False Positives).
-- **Englische Phrasen nicht übersetzen.** Das Dictionary ist eine sprachübergreifende Vereinigung — die Phrasen jeder registrierten Locale matchen unabhängig von der aktiven `locale`-Option. Ihre `pt.ts` braucht also nur portugiesische Phrasen; das englische `click here` ist über die Vereinigung bereits abgedeckt.
+- **Englische Phrasen nicht übersetzen.** Das Dictionary ist eine sprachübergreifende Vereinigung — die Phrasen jeder registrierten Locale matchen unabhängig von der aktiven `messageLocale`-Option. Ihre `pt.ts` braucht also nur portugiesische Phrasen; das englische `click here` ist über die Vereinigung bereits abgedeckt.
 - **Keine Regions-Duplikate.** `de-AT` löst sich auf dieselbe Vereinigung auf; ein Eintrag pro Sprache.
 - **`linkedImageActionHints` ist pro Token, nicht pro Phrase.** `a11y.img-linked-no-context` tokenisiert den Alt-Text an Nicht-Buchstaben/Ziffer-Grenzen und prüft jeden Token gegen die Hint-Liste. Tragen Sie **einzelne Action-Verben** in der Form ein, in der Autoren sie schreiben („buy", „kaufen", „compre") — nicht Mehrwort-Phrasen. „jetzt kaufen" wird nie matchen, weil Tokens einzeln geprüft werden.
 
 ## Match-Reihenfolge
 
 - **Vague-Text-Dictionary** — `getDictionary(locale)` liefert eine Vereinigung der Phrasen (und Action-Hints) aller registrierten Locales. Das `locale`-Argument wird der API-Symmetrie wegen akzeptiert, ändert aber aktuell nichts an der zurückgegebenen Menge — eine vage Phrase ist universell vage, und ein Action-Verb in einer beliebigen registrierten Sprache zählt als Link-Ziel-Kontext. Die Erkennung ist by design sprachübergreifend.
-- **Regelnachrichten** — `formatMessage(locale, ruleId, params?)` (Barrierefreiheit), `formatStructureMessage(locale, ruleId, params?)` (Struktur), `formatLinkMessage(locale, ruleId, params?)` (Links), `formatDeliverabilityMessage(locale, ruleId, params?)` (Zustellbarkeit), `formatCompatibilityMessage(locale, ruleId, params?)` (Kompatibilität) und `formatLocalizationMessage(locale, ruleId, params?)` (Lokalisierung) lösen das lokalisierte Template über die jeweilige `messages/{locale}.ts`-Datei auf und interpolieren `{name}`-Platzhalter. Alle Nachrichtenformatierer fallen auf Englisch zurück, wenn die Locale nicht gebündelt ist.
+- **Regelnachrichten** — `formatIssueMessage(ruleId, params?, locale?)` liefert `{ message, suggestion }`. Das Präfix der Regel-ID (`a11y.`, `structure.`, `link.`, `deliverability.`, `compat.`, `localization.`) wählt den Katalog. `locale` ist standardmäßig `en`. `getMessages(locale?)` liefert die zusammengeführte Map aller Kategorien. Beide fallen auf Englisch zurück, wenn die Locale nicht gebündelt ist.
 
 ### 6. Kompatibilitäts-Regelnachrichten
 
@@ -182,6 +182,6 @@ Das war's — `SUPPORTED_MESSAGE_LOCALES`, `SUPPORTED_DICTIONARY_LOCALES`, `SUPP
 
 Erstellen Sie `localization/messages/<lang>.ts` aus `localization/messages/en.ts`. Verwenden Sie einen Basissprachen-Dateinamen wie `pt.ts`: Die Suche verwendet die kleingeschriebene Basissprache der angeforderten Locale und fällt auf Englisch zurück, wenn deren Map fehlt. Importieren Sie die englische Map als Typ mit `import type en from "./en"`, annotieren Sie die Locale-Map mit `typeof en` und exportieren Sie sie als Default, nach dem Muster von `de.ts`.
 
-Übersetzen Sie `message` und `suggestion` für `localization.untranslated`, `localization.stale` und `localization.merge-tags-differ`. Erhalten Sie jeden `{field}`-Platzhalter in beiden Feldern. `import.meta.glob` lädt die Datei automatisch; es ist kein Registry-Eintrag nötig. `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` enthält die gebündelten Locale-Schlüssel; `getLocalizationMessages` und `formatLocalizationMessage` verwenden die neue Map.
+Übersetzen Sie `message` und `suggestion` für `localization.untranslated`, `localization.stale` und `localization.merge-tags-differ`. Erhalten Sie jeden `{field}`-Platzhalter in beiden Feldern. `import.meta.glob` lädt die Datei automatisch; es ist kein Registry-Eintrag nötig. `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES` enthält die gebündelten Locale-Schlüssel. `formatIssueMessage` und `getMessages` verwenden die neue Map.
 
-Aktualisieren Sie `tests/localization/messages.test.ts`: Ergänzen Sie die neue Locale in der erwarteten `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES`-Liste und erweitern Sie die Regel-Schlüssel- und Platzhalterparitätstests auf die neue Map; vergleichen Sie `message` und `suggestion` mit Englisch. Die Tests erfassen jede Locale-Datei und vergleichen `en` und `de` zusätzlich ausdrücklich. Führen Sie danach `pnpm --filter @templatical/quality run typecheck` und `pnpm --filter @templatical/quality run test` aus. Rufen Sie `formatLocalizationMessage` für die neue Locale auf und bestätigen Sie, dass beide Rückgabefelder übersetzt und der `{field}`-Parameter eingesetzt sind.
+Aktualisieren Sie `tests/localization/messages.test.ts`: Ergänzen Sie die neue Locale in der erwarteten `SUPPORTED_LOCALIZATION_MESSAGE_LOCALES`-Liste und erweitern Sie die Regel-Schlüssel- und Platzhalterparitätstests auf die neue Map; vergleichen Sie `message` und `suggestion` mit Englisch. Die Tests erfassen jede Locale-Datei und vergleichen `en` und `de` zusätzlich ausdrücklich. Führen Sie danach `pnpm --filter @templatical/quality run typecheck` und `pnpm --filter @templatical/quality run test` aus. Rufen Sie `formatIssueMessage("localization.untranslated", { field: "Title" }, "<lang>")` für die neue Locale auf und bestätigen Sie, dass beide Rückgabefelder übersetzt und der `{field}`-Parameter eingesetzt sind.

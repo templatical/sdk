@@ -124,7 +124,7 @@ export default {
     i18n: {
       title: "Internationalisierung",
       seeIt:
-        "Wählen Sie über `locale` eine Sprache: Die Oberfläche des Editors und hineingezogene Blöcke folgen ihr.",
+        "Wählen Sie über `uiLocale` eine Sprache: Die Oberfläche des Editors und hineingezogene Blöcke folgen ihr.",
       note: "Sprache wählen",
     },
     languages: {

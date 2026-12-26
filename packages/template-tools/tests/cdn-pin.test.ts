@@ -14,7 +14,7 @@ function pkgVersion(relative: string): string {
 // matching DECLARATION_RE, built from parts so this file's own source never
 // self-matches when the walk includes the tests/ directory.
 const DECLARATION_RE = new RegExp(
-  ["export const EDITOR_VERSION", "\\s*="].join(""),
+  ["export const EDITOR_VERSION", "(?::\\s*string)?\\s*="].join(""),
 );
 
 function findEditorVersionDeclarations(dir: string): string[] {
@@ -106,10 +106,7 @@ describe("live harness CDN hosts", () => {
     // number, is what makes an MJML major bump there fail here until the
     // harness follows.
     const rendererPkg = JSON.parse(
-      readFileSync(
-        resolve(repoRoot, "packages/renderer/package.json"),
-        "utf8",
-      ),
+      readFileSync(resolve(repoRoot, "packages/renderer/package.json"), "utf8"),
     );
     const declared = rendererPkg.devDependencies?.mjml;
     expect(declared).toMatch(/^\D*\d+\./);

@@ -7,7 +7,7 @@ import {
   createMenuBlock,
   createParagraphBlock,
   createSectionBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createTitleBlock,
   createVideoBlock,
 } from "@templatical/types";
@@ -63,7 +63,7 @@ describe("walkUrls", () => {
         },
       ],
     });
-    const social = createSocialIconsBlock({
+    const social = createSocialBlock({
       icons: [{ id: "i1", platform: "facebook", url: "https://fb.com" }],
     });
     content.blocks = [button, image, video, menu, social];

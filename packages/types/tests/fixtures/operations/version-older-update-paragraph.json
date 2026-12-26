@@ -1,0 +1,67 @@
+{
+  "name": "older paragraph patch applies",
+  "content": {
+    "schemaVersion": 1,
+    "blocks": [
+      {
+        "id": "tb1",
+        "type": "table",
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "A & B"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "p1",
+        "type": "paragraph",
+        "content": "before"
+      }
+    ],
+    "settings": {}
+  },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "updateBlock",
+      "blockId": "p1",
+      "set": {
+        "content": "after"
+      }
+    }
+  ],
+  "result": {
+    "content": {
+      "schemaVersion": 1,
+      "blocks": [
+        {
+          "id": "tb1",
+          "type": "table",
+          "rows": [
+            {
+              "id": "r1",
+              "cells": [
+                {
+                  "id": "c1",
+                  "content": "A & B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "content": "after"
+        }
+      ],
+      "settings": {}
+    }
+  }
+}

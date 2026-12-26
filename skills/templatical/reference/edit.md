@@ -62,8 +62,9 @@ translate them into German first, with Translate or `strings export` /
 blocks aren't sent by Translate or `strings export`:
 translate HTML blocks by hand in the German view.
 Without code, the CLI checks the same: the refusal names the number of
-hidden blocks and the first hidden block (`Block: "<id>".` on stderr; exit 2,
-nothing written). To show them all at once,
+hidden blocks and the first hidden block (`Block: "<id>".`; exit 2, `usage`,
+nothing written). Human mode writes that message on stderr and leaves stdout
+empty. With `--json`, `ok` is false and the message is `error.message`. To show them all at once,
 list every hidden block with
 `jq '[.. | objects | select(.l10n?.de?.hidden == true) | .id]' .templatical/<name>.json`
 and show each with `{"op":"updateBlockLocale","blockId":"<id>","locale":"de","hidden":false}`.

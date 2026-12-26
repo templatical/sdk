@@ -12,7 +12,7 @@ import type { ScenePage } from "../pages/scene.page";
  *
  *  - **A blank canvas.** The showcase templates ship their own copy, so a block
  *    inserted into one proves nothing about what the *factory* produced.
- *  - **`/scenes/i18n`**, which opens in German. `?locale=en`, the value its
+ *  - **`/scenes/i18n`**, which opens in German. `?uiLocale=en`, the value its
  *    locale chip sets, mounts the same scene in English.
  *
  * One insert per test: a second consecutive palette click does not land once a
@@ -25,7 +25,7 @@ test.describe("localized block defaults", () => {
     editorPage: EditorPage,
     locale: string,
   ): Promise<void> {
-    await scenePage.goto("i18n", locale === "en" ? { locale: "en" } : {});
+    await scenePage.goto("i18n", locale === "en" ? { uiLocale: "en" } : {});
     await editorPage.waitForReady();
     await editorPage.dismissOverlays();
     await editorPage.closeCodeDrawer();

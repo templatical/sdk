@@ -526,6 +526,8 @@ const da: typeof en = {
     color: "Tekstfarve",
     textAlign: "Justering",
     cellPlaceholder: "Skriv tekst...",
+    mergeNext: "Flet med næste celle",
+    splitCell: "Opdel celle",
     empty: "Tilføj en tabel",
   },
 

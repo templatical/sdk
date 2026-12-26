@@ -120,7 +120,10 @@ describe("AiAltTextPopover in IssuesPanel", () => {
       const apply = vi
         .spyOn(ai, "applyAltTexts")
         .mockRejectedValueOnce(
-          new SdkError("The image cannot be changed.", 409, code),
+          new SdkError("The image cannot be changed.", {
+            statusCode: 409,
+            code: code,
+          }),
         );
       await button(wrapper, "Accept").trigger("click");
       await flushPromises();
@@ -139,11 +142,10 @@ describe("AiAltTextPopover in IssuesPanel", () => {
     await open(wrapper);
     const before = safeClone(editor.content.value);
     vi.spyOn(ai, "applyAltTexts").mockRejectedValueOnce(
-      new SdkError(
-        "The review service is unavailable.",
-        503,
-        "review_unavailable",
-      ),
+      new SdkError("The review service is unavailable.", {
+        statusCode: 503,
+        code: "review_unavailable",
+      }),
     );
     await button(wrapper, "Accept").trigger("click");
     await flushPromises();
@@ -346,7 +348,10 @@ describe("AiAltTextPopover in IssuesPanel", () => {
   });
   it("leaves a failed draft editable and shows the localized failure", async () => {
     const { wrapper, editor } = await setup(async () => {
-      throw new SdkError("Unavailable", 502, "ai_provider_error");
+      throw new SdkError("Unavailable", {
+        statusCode: 502,
+        code: "ai_provider_error",
+      });
     });
     await open(wrapper);
     expect(wrapper.text()).toContain(
@@ -374,18 +379,28 @@ describe("AiAltTextPopover in IssuesPanel", () => {
   });
 });
 
-it.each(["src", "alt", "decorative"] as const)("refuses a single draft after captured image %s changes", async (field) => {
-  const { wrapper, editor } = await setup();
-  await open(wrapper);
-  const change = field === "src" ? { src: "https://example.com/replaced.png" } : field === "alt" ? { alt: "Author alt" } : { decorative: true };
-  editor.updateBlock("i", change);
-  const before = JSON.stringify(editor.content.value);
-  await nextTick();
-  await button(wrapper, "Accept").trigger("click");
-  await flushPromises();
-  expect(JSON.stringify(editor.content.value)).toBe(before);
-  expect(wrapper.text()).toContain("The image changed. Write the alt text again.");
-});
+it.each(["src", "alt", "decorative"] as const)(
+  "refuses a single draft after captured image %s changes",
+  async (field) => {
+    const { wrapper, editor } = await setup();
+    await open(wrapper);
+    const change =
+      field === "src"
+        ? { src: "https://example.com/replaced.png" }
+        : field === "alt"
+          ? { alt: "Author alt" }
+          : { decorative: true };
+    editor.updateBlock("i", change);
+    const before = JSON.stringify(editor.content.value);
+    await nextTick();
+    await button(wrapper, "Accept").trigger("click");
+    await flushPromises();
+    expect(JSON.stringify(editor.content.value)).toBe(before);
+    expect(wrapper.text()).toContain(
+      "The image changed. Write the alt text again.",
+    );
+  },
+);
 
 it("closes the single popover on a same-id committed reload", async () => {
   const { wrapper, editor } = await setup();

@@ -46,20 +46,18 @@ export async function blobBase64(blob: Blob): Promise<string> {
 
 /** The model refused or a content filter stopped it. */
 export function refused(): SdkError {
-  return new SdkError(
-    AI_ERROR_MESSAGES.ai_provider_error,
-    502,
-    "ai_provider_error",
-  );
+  return new SdkError(AI_ERROR_MESSAGES.ai_provider_error, {
+    statusCode: 502,
+    code: "ai_provider_error",
+  });
 }
 
 /** The output hit the token limit while a tool call was being written. */
 export function cutOff(): SdkError {
-  return new SdkError(
-    AI_ERROR_MESSAGES.ai_output_invalid,
-    422,
-    "ai_output_invalid",
-  );
+  return new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, {
+    statusCode: 422,
+    code: "ai_output_invalid",
+  });
 }
 
 function retryAfterHeader(headers: unknown): string | null {
@@ -88,10 +86,9 @@ export function providerError(error: unknown): unknown {
     responseHeaders?: unknown;
   };
   if ((failure.status ?? failure.statusCode) !== 429) return error;
-  return new ThrottledError(
-    AI_ERROR_MESSAGES.rate_limited,
-    parseRetryAfter(
+  return new ThrottledError(AI_ERROR_MESSAGES.rate_limited, {
+    retryAfterMs: parseRetryAfter(
       retryAfterHeader(failure.headers ?? failure.responseHeaders),
     ),
-  );
+  });
 }

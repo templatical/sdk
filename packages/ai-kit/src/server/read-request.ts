@@ -1,10 +1,11 @@
 import type {
+  AiConversationListParams,
   AiFixFinding,
   AiChatAttachment,
   AiMergeTags,
-  AiRewritePreset,
   TemplateContent,
   TranslationRequest,
+  AiRewritePreset,
 } from "@templatical/types";
 import { isLocaleTag, SdkError } from "@templatical/types";
 import {
@@ -18,29 +19,28 @@ import {
   type AiGenerateBody,
   type AiRewriteBody,
 } from "../wire";
+import { requestRefusals } from "./request-refusals";
 
-interface Base {
+export type AiWireRequest = {
   template: string;
-  /** `X-Templatical-Session`, when sent. */
+  /** `Templatical-Session`, when sent. */
   sessionId: string | null;
-}
-
-export type AiWireRequest = Base &
-  (
-    | { route: "translate"; body: TranslationRequest }
-    | { route: "generate"; body: AiGenerateBody }
-    | { route: "fixFinding"; body: AiFixFindingBody }
-    | { route: "rewriteText"; body: AiRewriteBody }
-    | { route: "altText"; body: AiAltTextBody }
-    | { route: "conversationMessages" | "clearConversation" }
-    | { route: "undoMessage" | "redoMessage"; message: string }
-    | {
-        route: "settleReplay";
-        message: string;
-        replayId: string;
-        body: { direction: "undo" | "redo"; applied: boolean };
-      }
-  );
+} & (
+  | { route: "translate"; body: TranslationRequest }
+  | { route: "generate"; body: AiGenerateBody }
+  | { route: "fixFinding"; body: AiFixFindingBody }
+  | { route: "rewriteText"; body: AiRewriteBody }
+  | { route: "altText"; body: AiAltTextBody }
+  | { route: "conversationMessages"; params: AiConversationListParams }
+  | { route: "clearConversation" }
+  | { route: "undoMessage" | "redoMessage"; message: string }
+  | {
+      route: "settleReplay";
+      message: string;
+      replayId: string;
+      body: { direction: "undo" | "redo"; applied: boolean };
+    }
+);
 
 const PRESETS: readonly AiRewritePreset[] = [
   "shorten",
@@ -60,7 +60,12 @@ const MERGE_TAG_SYNTAXES = [
 ];
 
 function invalid(message: string): never {
-  throw new SdkError(message, 422);
+  const error = new SdkError(message, {
+    statusCode: 422,
+    code: "invalid_request",
+  });
+  requestRefusals.add(error);
+  throw error;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -81,11 +86,10 @@ function content(value: unknown): TemplateContent {
     new TextEncoder().encode(JSON.stringify(value)).length >
     AI_LIMITS.contentMaxBytes
   )
-    throw new SdkError(
-      AI_ERROR_MESSAGES.content_too_large,
-      413,
-      "content_too_large",
-    );
+    throw new SdkError(AI_ERROR_MESSAGES.content_too_large, {
+      statusCode: 413,
+      code: "content_too_large",
+    });
   return value as unknown as TemplateContent;
 }
 
@@ -177,17 +181,39 @@ function finding(value: unknown): AiFixFinding {
   return value as unknown as AiFixFinding;
 }
 
+/** `?limit=` (a positive integer) and `?cursor=` (opaque, at most 1,000 code points). */
+function conversationListParams(
+  search: URLSearchParams,
+): AiConversationListParams {
+  const params: AiConversationListParams = {};
+  const limit = search.get("limit");
+  if (limit !== null) {
+    if (!/^[1-9]\d{0,8}$/.test(limit))
+      invalid("limit must be a positive integer.");
+    params.limit = Number(limit);
+  }
+  const cursor = search.get("cursor");
+  if (cursor !== null) {
+    if (!isBoundedText(cursor, 1000))
+      invalid("cursor must be at most 1,000 code points.");
+    params.cursor = cursor;
+  }
+  return params;
+}
+
 /**
  * The wire's request, parsed and checked against `AI_LIMITS`; `null` when the
- * request is no route of the wire. Field validation throws `SdkError(message, 422)`;
+ * request is no route of the wire. Field validation throws
+ * `SdkError(message, { statusCode: 422, code: "invalid_request" })`;
  * oversized content throws `content_too_large` (413).
  */
 export async function readAiRequest(
   request: Request,
 ): Promise<AiWireRequest | null> {
-  const match = matchAiRoute(request.method, new URL(request.url).pathname);
+  const url = new URL(request.url);
+  const match = matchAiRoute(request.method, url.pathname);
   if (!match) return null;
-  const base: Base = {
+  const base: Pick<AiWireRequest, "template" | "sessionId"> = {
     template: match.template,
     sessionId: request.headers.get(AI_SESSION_HEADER),
   };
@@ -203,6 +229,11 @@ export async function readAiRequest(
         body: await readTranslationRequest(request),
       };
     case "conversationMessages":
+      return {
+        ...base,
+        route: "conversationMessages",
+        params: conversationListParams(url.searchParams),
+      };
     case "clearConversation":
       return { ...base, route: match.route };
     case "undoMessage":
@@ -455,11 +486,10 @@ export function checkTranslationRequest(value: unknown): TranslationRequest {
   if (!Array.isArray(value.fields) || value.fields.length === 0)
     invalid("fields must be a non-empty array.");
   if (value.fields.length > AI_LIMITS.translationMaxFields)
-    throw new SdkError(
-      AI_ERROR_MESSAGES.content_too_large,
-      413,
-      "content_too_large",
-    );
+    throw new SdkError(AI_ERROR_MESSAGES.content_too_large, {
+      statusCode: 413,
+      code: "content_too_large",
+    });
   const ids = new Set<string>();
   let chars = 0;
   for (const field of value.fields) {
@@ -478,11 +508,10 @@ export function checkTranslationRequest(value: unknown): TranslationRequest {
     chars += field.text.length;
   }
   if (chars > AI_LIMITS.translationMaxChars)
-    throw new SdkError(
-      AI_ERROR_MESSAGES.content_too_large,
-      413,
-      "content_too_large",
-    );
+    throw new SdkError(AI_ERROR_MESSAGES.content_too_large, {
+      statusCode: 413,
+      code: "content_too_large",
+    });
   return value as unknown as TranslationRequest;
 }
 

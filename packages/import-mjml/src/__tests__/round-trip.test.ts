@@ -1,24 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { renderToMjml } from "@templatical/renderer";
 import {
+  CURRENT_SCHEMA_VERSION,
   createButtonBlock,
   createDividerBlock,
   createImageBlock,
   createMenuBlock,
   createParagraphBlock,
   createSectionBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   createTableBlock,
   createTitleBlock,
   generateId,
-  uniformBorder,
 } from "@templatical/types";
+import { uniformBorder } from "@templatical/types/internal";
 import type {
   Block,
   MenuBlock,
   ParagraphBlock,
   SectionBlock,
+  TableBlock,
   TemplateContent,
   TemplateSettings,
   TitleBlock,
@@ -45,6 +47,7 @@ function buildFixtureTemplate(): TemplateContent {
   const col = (blocks: Block[]) => blocks;
 
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     blocks: [
       createSectionBlock({
         columns: "1",
@@ -159,7 +162,7 @@ function buildFixtureTemplate(): TemplateContent {
             createDividerBlock({ width: 150 }),
           ]),
           col([
-            createSocialIconsBlock({
+            createSocialBlock({
               icons: [
                 {
                   id: generateId(),
@@ -223,7 +226,7 @@ function buildFixtureTemplate(): TemplateContent {
           naturalWidth: 600,
           naturalHeight: 400,
         },
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
         styles: {
           padding: { top: 48, right: 24, bottom: 48, left: 24 },
           backgroundColor: "#0f172a",
@@ -277,6 +280,10 @@ function buildFixtureTemplate(): TemplateContent {
                     { id: generateId(), content: "Mug" },
                     { id: generateId(), content: "2" },
                   ],
+                },
+                {
+                  id: generateId(),
+                  cells: [{ id: generateId(), content: "Total", colSpan: 2 }],
                 },
               ],
               hasHeaderRow: true,
@@ -383,6 +390,7 @@ function normalize(value: unknown): unknown {
 describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
   it("imports stacking two- and three-column sections without treating width classes as foreign", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: { ...buildFixtureTemplate().settings, width: 600 },
       blocks: [
         createSectionBlock({
@@ -446,6 +454,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("imports a menu rendered without an Outlook value as a menu", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: buildFixtureTemplate().settings,
       blocks: [
         createSectionBlock({
@@ -480,7 +489,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
       ["Home", "/"],
     ]);
     expect(
-      report.entries.find(({ sourceTag }) => sourceTag === "mj-text")?.status,
+      report.entries.find(({ sourceType }) => sourceType === "mj-text")?.status,
     ).toBe("converted");
   });
 
@@ -494,6 +503,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
       underline: false,
     });
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: buildFixtureTemplate().settings,
       blocks: [
         createSectionBlock({
@@ -531,7 +541,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
       ["contact", "/contact"],
     ]);
     expect(
-      report.entries.find(({ sourceTag }) => sourceTag === "mj-text")?.status,
+      report.entries.find(({ sourceType }) => sourceType === "mj-text")?.status,
     ).toBe("converted");
   });
 
@@ -542,6 +552,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
     "imports a menu with %s and a bold item back as it was",
     async (_label, separator, spacing) => {
       const original: TemplateContent = {
+        schemaVersion: CURRENT_SCHEMA_VERSION,
         settings: buildFixtureTemplate().settings,
         blocks: [
           createSectionBlock({
@@ -667,6 +678,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
     });
     paragraph.paragraphSpacing = 4.5;
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       blocks: [paragraph],
       settings: { ...buildFixtureTemplate().settings, width: 600 },
     };
@@ -688,6 +700,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("reads a 40% button back as 40% without a foreign tpl-button-full class", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       blocks: [
         createSectionBlock({
           columns: "1",
@@ -715,7 +728,9 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
       )
       .find((block) => block.type === "button");
     expect(button).toMatchObject({ type: "button", width: "40%" });
-    const entry = report.entries.find((item) => item.sourceTag === "mj-button");
+    const entry = report.entries.find(
+      (item) => item.sourceType === "mj-button",
+    );
     expect(entry).toMatchObject({ status: "converted" });
     expect(entry?.note).toBeUndefined();
     expect(JSON.stringify(report)).not.toContain("tpl-button-full");
@@ -725,6 +740,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
     const settings = { ...buildFixtureTemplate().settings, width: 600 };
     const wrapped = (button: ReturnType<typeof createButtonBlock>) =>
       ({
+        schemaVersion: CURRENT_SCHEMA_VERSION,
         blocks: [
           createSectionBlock({
             columns: "1",
@@ -778,6 +794,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
     "imports the rendered button label as plain text: %s",
     async (text) => {
       const original: TemplateContent = {
+        schemaVersion: CURRENT_SCHEMA_VERSION,
         blocks: [
           createSectionBlock({
             columns: "1",
@@ -793,7 +810,8 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
       expect(button.type).toBe("button");
       expect((button as ReturnType<typeof createButtonBlock>).text).toBe(text);
       expect(
-        report.entries.find((entry) => entry.sourceTag === "mj-button")?.status,
+        report.entries.find((entry) => entry.sourceType === "mj-button")
+          ?.status,
       ).toBe("converted");
     },
   );
@@ -810,6 +828,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
     for (const stackOnMobile of [undefined, false] as const) {
       const original: TemplateContent = {
+        schemaVersion: CURRENT_SCHEMA_VERSION,
         blocks: [section(stackOnMobile)],
         settings,
       };
@@ -827,7 +846,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
         ...(stackOnMobile === false ? { stackOnMobile: false } : {}),
       });
       const entry = report.entries.find(
-        (item) => item.sourceTag === "mj-section",
+        (item) => item.sourceType === "mj-section",
       );
       expect(entry).toMatchObject({ status: "converted" });
       expect(entry?.note).toBeUndefined();
@@ -844,7 +863,9 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
         (block): block is SectionBlock => block.type === "section",
       );
     const sectionEntries = (result: ReturnType<typeof convertMjmlTemplate>) =>
-      result.report.entries.filter((entry) => entry.sourceTag === "mj-section");
+      result.report.entries.filter(
+        (entry) => entry.sourceType === "mj-section",
+      );
 
     const imported = convertMjmlTemplate(mjml);
     const sections = sectionsOf(imported.content);
@@ -928,6 +949,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("reads a full-width image in a wrapper-framed hero back as full", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       blocks: [
         createSectionBlock({
           columns: "1",
@@ -982,6 +1004,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("imports renderer-derived heading and link styles as inheritance (#1608)", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: {
         width: 600,
         backgroundColor: "#ffffff",
@@ -1057,6 +1080,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("converts a title whose first paragraph has a uniform span size", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: {
         width: 600,
         backgroundColor: "#ffffff",
@@ -1090,6 +1114,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("keeps a title colour that equals the document text colour (#1608)", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: {
         width: 600,
         backgroundColor: "#ffffff",
@@ -1126,6 +1151,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("keeps a title font that equals the document font (#1608)", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: {
         width: 600,
         backgroundColor: "#ffffff",
@@ -1162,6 +1188,7 @@ describe("round trip: renderToMjml -> convertMjmlTemplate", () => {
 
   it("drops a link colour copied from an ancestor colour marked important (#1608)", async () => {
     const original: TemplateContent = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: {
         width: 600,
         backgroundColor: "#ffffff",
@@ -1208,6 +1235,7 @@ function buildRtlTemplate(
   direction: Pick<TemplateSettings, "locale" | "direction">,
 ): TemplateContent {
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     blocks: [
       createSectionBlock({
         columns: "2",
@@ -1300,6 +1328,7 @@ describe("round trip: an explicit link colour inside <font color> (#1608)", () =
     "keeps the anchor's #202224 after re-export in $kind content",
     async ({ block }) => {
       const original: TemplateContent = {
+        schemaVersion: CURRENT_SCHEMA_VERSION,
         settings: {
           width: 600,
           backgroundColor: "#ffffff",
@@ -1322,4 +1351,123 @@ describe("round trip: an explicit link colour inside <font color> (#1608)", () =
       expect(anchorStyles(secondMjml)).toEqual(anchorStyles(firstMjml));
     },
   );
+});
+
+/**
+ * A table cell's anchor takes the same cascade the renderer inlines
+ * (`renderers/table.ts`): the anchor, then `settings.linkColor`, then the
+ * nearest inline colour, then the table's colour, then `settings.textColor`.
+ * Colour and underline the renderer copied on must not stay in the cell, or
+ * a later document link colour cannot reach the link (#1608).
+ */
+function tableCellTemplate(
+  cell: string,
+  options: { linkColor?: string; tableColor?: string } = {},
+): TemplateContent {
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    settings: {
+      width: 600,
+      backgroundColor: "#ffffff",
+      textColor: "#202224",
+      linkUnderline: true,
+      fontFamily: "Arial",
+      locale: "en",
+      ...(options.linkColor !== undefined
+        ? { linkColor: options.linkColor }
+        : {}),
+    },
+    blocks: [
+      createTableBlock({
+        hasHeaderRow: false,
+        ...(options.tableColor !== undefined
+          ? { color: options.tableColor }
+          : {}),
+        rows: [
+          {
+            id: generateId(),
+            cells: [{ id: generateId(), content: cell }],
+          },
+        ],
+      }),
+    ],
+  };
+}
+
+function importedTableCell(content: TemplateContent): string {
+  const section = content.blocks[0] as SectionBlock;
+  const table = section.children[0][0];
+  if (table.type !== "table") {
+    throw new Error(`expected a table, received ${table.type}`);
+  }
+  return table.rows[0].cells[0].content;
+}
+
+describe("round trip: table-cell links inherit colour (#1608)", () => {
+  it("drops the colour and underline the renderer wrote, so a new linkColor reaches the cell", async () => {
+    const original = tableCellTemplate('<a href="/x">X</a>', {
+      linkColor: "#ff6600",
+    });
+
+    const mjml = await renderToMjml(original);
+    expect(mjml).toContain(
+      '<a href="/x" style="color:#ff6600;text-decoration:underline">X</a>',
+    );
+
+    const { content } = convertMjmlTemplate(mjml);
+    expect(importedTableCell(content)).toBe('<a href="/x">X</a>');
+
+    content.settings.linkColor = "#0000ff";
+    const again = await renderToMjml(content);
+    expect(again).toContain(
+      '<a href="/x" style="color:#0000ff;text-decoration:underline">X</a>',
+    );
+  });
+
+  it("keeps a cell anchor colour the source set, and drops only the inherited underline", async () => {
+    const original = tableCellTemplate(
+      '<a href="/x" style="color:#112233">X</a>',
+      { linkColor: "#ff6600" },
+    );
+
+    const mjml = await renderToMjml(original);
+    expect(mjml).toContain(
+      '<a href="/x" style="text-decoration:underline;color:#112233">X</a>',
+    );
+
+    const { content } = convertMjmlTemplate(mjml);
+    expect(importedTableCell(content)).toBe(
+      '<a href="/x" style="color:#112233">X</a>',
+    );
+
+    content.settings.linkColor = "#0000ff";
+    const again = await renderToMjml(content);
+    expect(again).toContain(
+      '<a href="/x" style="text-decoration:underline;color:#112233">X</a>',
+    );
+    expect(again).not.toContain("color:#0000ff");
+  });
+
+  it("drops a colour inherited from the table block, so a later linkColor reaches the cell", async () => {
+    const original = tableCellTemplate('<a href="/x">X</a>', {
+      tableColor: "#123456",
+    });
+
+    const mjml = await renderToMjml(original);
+    expect(mjml).toContain(
+      '<a href="/x" style="color:#123456;text-decoration:underline">X</a>',
+    );
+
+    const { content } = convertMjmlTemplate(mjml);
+    const table = (content.blocks[0] as SectionBlock)
+      .children[0][0] as TableBlock;
+    expect(table.color).toBe("#123456");
+    expect(importedTableCell(content)).toBe('<a href="/x">X</a>');
+
+    content.settings.linkColor = "#0000ff";
+    const again = await renderToMjml(content);
+    expect(again).toContain(
+      '<a href="/x" style="color:#0000ff;text-decoration:underline">X</a>',
+    );
+  });
 });

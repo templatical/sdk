@@ -4,10 +4,10 @@
   "version": "0.67.8",
   "bugs": "https://github.com/templatical/sdk/issues",
   "dependencies": {
-    "@templatical/types": "workspace:*",
-    "@vue/reactivity": "^3.5.48"
+    "@templatical/types": "workspace:*"
   },
   "devDependencies": {
+    "@vue/reactivity": "^3.5.48",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "vue": "^3.5.48"
@@ -35,6 +35,9 @@
   ],
   "license": "MIT",
   "module": "./dist/index.js",
+  "peerDependencies": {
+    "@vue/reactivity": "^3.5.0"
+  },
   "publishConfig": {
     "access": "public"
   },

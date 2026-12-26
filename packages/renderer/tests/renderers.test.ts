@@ -7,18 +7,21 @@ import {
   createDividerBlock,
   createSpacerBlock,
   createHtmlBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createMenuBlock,
   createTableBlock,
   createSectionBlock,
   createCountdownBlock,
   createVideoBlock,
+} from '@templatical/types';
+import {
   HEADING_LEVEL_FONT_SIZE,
   TITLE_FONT_WEIGHT,
   TITLE_LINE_HEIGHT,
-} from '@templatical/types';
+} from "@templatical/types/internal";
 import type { Block, CustomBlock } from '@templatical/types';
-import { renderBlock, RenderContext } from '../src';
+import { renderBlock } from '../src';
+import { RenderContext } from '../src/render-context';
 
 const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
 
@@ -301,7 +304,7 @@ describe('renderBlock', () => {
   });
 
   it('renders social icons block', () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         { id: '1', platform: 'facebook', url: 'https://facebook.com' },
         { id: '2', platform: 'twitter', url: 'https://twitter.com' },

@@ -49,7 +49,7 @@ describe("opaque localization tokens", () => {
         '<a href="{{unsubscribe_url}}">Unsubscribe</a>',
         '<a href="https://example.com/unsubscribe">Abmelden</a>',
       ),
-    ).toMatchObject([{ blockId: "copy", severity: "warning" }]);
+    ).toMatchObject([{ blockId: "copy", severity: "error" }]);
   });
 
   it("detects a missing span token whose decoded value contains HTML-shaped text", () => {

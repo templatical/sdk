@@ -4,7 +4,12 @@ import {
   type VueWrapper,
 } from '@vue/test-utils';
 import { shallowRef, ref, computed, type Component } from 'vue';
-import { SYNTAX_PRESETS, resolveFontStack } from '@templatical/types';
+import {
+  SYNTAX_PRESETS,
+} from '@templatical/types';
+import {
+  resolveFontStack,
+} from "@templatical/types/internal";
 import {
   TRANSLATIONS_KEY,
   FONTS_MANAGER_KEY,

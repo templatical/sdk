@@ -12,12 +12,12 @@ import type {
   ParagraphBlock,
   SectionBlock,
   SlotBlock,
-  SocialIconsBlock,
+  SocialBlock,
   SpacerBlock,
   SpacingValue,
   TableBlock,
-  TableCellData,
-  TableRowData,
+  TableCell,
+  TableRow,
   TitleBlock,
   VideoBlock,
   WrapperBlock,
@@ -36,7 +36,7 @@ import {
   MENU_BLOCK_DEFAULTS,
   PARAGRAPH_BLOCK_DEFAULTS,
   SECTION_BLOCK_DEFAULTS,
-  SOCIAL_ICONS_BLOCK_DEFAULTS,
+  SOCIAL_BLOCK_DEFAULTS,
   SPACER_BLOCK_DEFAULTS,
   TABLE_BLOCK_DEFAULTS,
   TITLE_BLOCK_DEFAULTS,
@@ -194,16 +194,16 @@ export function createVideoBlock(
   return applyDefaults(base, partial);
 }
 
-export function createSocialIconsBlock(
-  partial: Partial<SocialIconsBlock> = {},
-): SocialIconsBlock {
-  const base: SocialIconsBlock = {
+export function createSocialBlock(
+  partial: Partial<SocialBlock> = {},
+): SocialBlock {
+  const base: SocialBlock = {
     id: generateId(),
     type: "social",
     icons: [],
-    ...SOCIAL_ICONS_BLOCK_DEFAULTS,
+    ...SOCIAL_BLOCK_DEFAULTS,
     styles: createDefaultStyles(),
-  } as SocialIconsBlock;
+  } as SocialBlock;
   return applyDefaults(base, partial);
 }
 
@@ -240,10 +240,10 @@ export function createMenuBlock(partial: Partial<MenuBlock> = {}): MenuBlock {
   return applyDefaults(base, partial);
 }
 
-function createDefaultTableRows(columns: number, rows: number): TableRowData[] {
+function createDefaultTableRows(columns: number, rows: number): TableRow[] {
   return Array.from({ length: rows }, () => ({
     id: generateId(),
-    cells: Array.from({ length: columns }, (): TableCellData => ({
+    cells: Array.from({ length: columns }, (): TableCell => ({
       id: generateId(),
       content: "",
     })),
@@ -357,7 +357,7 @@ export function createBlock(
     case "video":
       return createVideoBlock(copyDefaults(blockDefaults?.video));
     case "social":
-      return createSocialIconsBlock(copyDefaults(blockDefaults?.social));
+      return createSocialBlock(copyDefaults(blockDefaults?.social));
     case "spacer":
       return createSpacerBlock(copyDefaults(blockDefaults?.spacer));
     case "html":

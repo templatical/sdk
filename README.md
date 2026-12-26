@@ -39,6 +39,8 @@
 
 Templatical is open source: every package is MIT-licensed. **Templatical** is a production-ready drag-and-drop email editor you can drop into any web app with a single function call. Templates are portable JSON, output is MJML (which compiles to the table-based HTML email clients expect), and the editor itself is framework-agnostic — Vue under the hood, but you embed it in React, Svelte, Angular, or vanilla JS the same way. Comments, saved blocks, version history, test email, media, real-time collaboration and AI are providers you pass to `init()`. [Bring your own AI backend](https://docs.templatical.com/backend/ai) for chat, rewrite and chat attachments. Live collaboration runs over your own backend with `init({ collaboration })`.
 
+From 1.0, Templatical follows [semantic versioning](https://docs.templatical.com/guide/versioning): only a major release makes a breaking change to the public API, and every `@templatical/*` package shares one version number. Upgrading from 0.x? Ask the [Agent Skill](https://docs.templatical.com/guide/agent-skill) (`npx skills add templatical/sdk`) to do it, or follow [Migrating from 0.x](https://docs.templatical.com/guide/migrating-to-1).
+
 For content checks, use [deliverability lint](https://docs.templatical.com/quality/deliverability/) and [compatibility lint](https://docs.templatical.com/quality/compatibility/); deterministic lint does not predict inbox placement.
 
 ## Design a complete email from a prompt
@@ -81,7 +83,7 @@ Things that are usually paid features in commercial editors — free in Templati
 
 ### And more
 
-- **Drop-in mount** — one `init()` call, one `unmount()`. No framework lock-in.
+- **Drop-in mount** — one `init()` call; the editor it returns tears itself down with `editor.unmount()`. No framework lock-in.
 - **Style-isolated, both directions** — Shadow DOM by default keeps host CSS out of the editor; `tpl:` Tailwind prefix and no preflight reset keep editor styles out of your app. Drops into any page, any framework, any CMS — no resets, no conflicts. [Learn more →](https://docs.templatical.com/guide/shadow-dom)
 - **Built-in blocks** — Title, Paragraph, Image, Button, Section, Divider, Spacer, Social Icons, Menu, Table, HTML, Video, Countdown, Custom.
 - **JSON templates** — portable, versionable, store anywhere, render anywhere.
@@ -159,6 +161,8 @@ const mjml = await editor.toMjml();
 - [Migrating from Easy Email Pro](https://docs.templatical.com/guide/migration-from-easy-email-pro)
 - [Migrating from MJML](https://docs.templatical.com/guide/migration-from-mjml)
 - [Migrating from HTML](https://docs.templatical.com/guide/migration-from-html)
+- [Versioning policy](https://docs.templatical.com/guide/versioning) — what semver covers from 1.0
+- [Migrating from 0.x](https://docs.templatical.com/guide/migrating-to-1) — every breaking change in 1.0, old to new
 - [Changelog](https://docs.templatical.com/changelog) — every release, all packages, one page
 
 Full docs: **[docs.templatical.com](https://docs.templatical.com)** (English + Deutsch).

@@ -55,7 +55,7 @@ function withFeature(
       setup() {
         feature = useMediaFeature({
           provider: options.provider,
-          onRequestMedia: options.onRequestMedia,
+          onRequest: options.onRequestMedia,
           getTemplateId: options.getTemplateId,
           onError: options.onError,
         });

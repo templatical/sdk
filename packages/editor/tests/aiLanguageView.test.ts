@@ -14,10 +14,10 @@ import {
   sourceHash,
   type AiChatMessage,
   type AiProvider,
-  type AiOperationsResult,
   type CollaborationProvider,
   type Operation,
 } from "@templatical/types";
+import type { AiOperationsResult } from "@templatical/types";
 import { useAiFeature } from "../src/composables/useAiFeature";
 import { useCollaborationFeature } from "../src/composables/useCollaborationFeature";
 import { useTemplateLint } from "../src/composables/useTemplateLint";
@@ -394,7 +394,7 @@ describe("language-aware AI", () => {
     };
     const { ai, editor } = await setup({
       conversation: {
-        list: async () => [message],
+        list: async () => ({ messages: [message] }),
         clear: false,
         undo: async () => ({
           replayId: "undo",
@@ -496,13 +496,13 @@ describe("language-aware AI", () => {
     const { editor, ai, scope } = state;
     const options = computed(() =>
       resolveLintOptions({
-        locale: "en",
+        uiLocale: "en",
         content: editor.content.value,
         contentLocale: editor.activeLocale.value ?? undefined,
         structure: false,
-        links: false,
+        link: false,
         deliverability: false,
-        compatibility: false,
+        compat: false,
       }),
     );
     const lint = scope.run(() =>
@@ -687,7 +687,7 @@ describe("language-aware AI", () => {
     const state = await setup({
       chat: async () => ({ messageId: null, text: "Fertig" }),
       conversation: {
-        list: async () => [
+        list: async () => ({ messages: [
           {
             id: "stored-de",
             role: "assistant",
@@ -717,7 +717,7 @@ describe("language-aware AI", () => {
             undone: false,
             createdAt: "2026-10-26T00:00:00Z",
           },
-        ],
+        ] }),
         clear: false,
         undo: false,
         redo: false,
@@ -850,7 +850,10 @@ describe("language-aware AI", () => {
     await feature.send("Karte");
     expect(editor.content.value.blocks[2].l10n?.de).toEqual({
       text: {
-        "fieldValues.headline": { value: "Hallo", sourceHash: sourceHash("Hello") },
+        "fieldValues.headline": {
+          value: "Hallo",
+          sourceHash: sourceHash("Hello"),
+        },
         "fieldValues.body": {
           value: "Deutscher Text",
           sourceHash: sourceHash("English body"),
@@ -939,7 +942,7 @@ describe("language-aware AI", () => {
         rewrite: false,
         chatAttachments: false,
         conversation: {
-          list: async () => [
+          list: async () => ({ messages: [
             {
               id: "disabled-replay",
               role: "assistant",
@@ -950,7 +953,7 @@ describe("language-aware AI", () => {
               undone: false,
               createdAt: "2026-10-26T00:00:00Z",
             },
-          ],
+          ] }),
           clear: false,
           undo: async () => ({ replayId: "disabled", operations: changes }),
           redo: false,

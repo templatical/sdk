@@ -1,0 +1,108 @@
+{
+  "name": "0 → 1 keeps merge-tag and logic-tag spans, which the 0.x renderer read as markup, and escapes any other markup",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "tb1",
+        "type": "table",
+        "hasHeaderRow": true,
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "Hi <span data-merge-tag=\"{{ first_name }}\" data-label=\"First name\">First name</span> & co"
+              },
+              {
+                "id": "c2",
+                "content": "<span data-logic-merge-tag='{% if vip %}'>IF</span><b>VIP</b>"
+              },
+              {
+                "id": "c3",
+                "content": "<span class=\"x\">plain</span>"
+              },
+              {
+                "id": "c4",
+                "content": "<span data-label=\"x\">no tag</span>"
+              },
+              {
+                "id": "c5",
+                "content": "<spanner data-merge-tag=\"x\">y</spanner>"
+              },
+              {
+                "id": "c6",
+                "content": "<span data-merge-tag=\"x\">unclosed"
+              },
+              {
+                "id": "c7",
+                "content": "<span title=\"a>b\" data-merge-tag=\"{{ x }}\">X</span>"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "backgroundColor": "#ffffff",
+      "textColor": "#1a1a1a",
+      "linkUnderline": true,
+      "fontFamily": "Arial",
+      "locale": "en"
+    }
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "tb1",
+        "type": "table",
+        "hasHeaderRow": true,
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "Hi <span data-merge-tag=\"{{ first_name }}\" data-label=\"First name\">First name</span> &amp; co"
+              },
+              {
+                "id": "c2",
+                "content": "<span data-logic-merge-tag='{% if vip %}'>IF</span>&lt;b&gt;VIP&lt;/b&gt;"
+              },
+              {
+                "id": "c3",
+                "content": "&lt;span class=\"x\"&gt;plain&lt;/span&gt;"
+              },
+              {
+                "id": "c4",
+                "content": "&lt;span data-label=\"x\"&gt;no tag&lt;/span&gt;"
+              },
+              {
+                "id": "c5",
+                "content": "&lt;spanner data-merge-tag=\"x\"&gt;y&lt;/spanner&gt;"
+              },
+              {
+                "id": "c6",
+                "content": "&lt;span data-merge-tag=\"x\"&gt;unclosed"
+              },
+              {
+                "id": "c7",
+                "content": "<span title=\"a>b\" data-merge-tag=\"{{ x }}\">X</span>"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "backgroundColor": "#ffffff",
+      "textColor": "#1a1a1a",
+      "linkUnderline": true,
+      "fontFamily": "Arial",
+      "locale": "en"
+    }
+  }
+}

@@ -219,40 +219,12 @@ export interface UnlayerContentValues {
 }
 
 /**
- * Conversion status for each content node in the import report.
+ * The report types are the shared contract in `@templatical/types`,
+ * re-exported here for callers and for this package's own imports.
  */
-export type ConversionStatus =
-  "converted" | "approximated" | "html-fallback" | "skipped";
-
-/**
- * A single entry in the import report.
- */
-export interface ImportReportEntry {
-  unlayerContentType: string;
-  templaticalBlockType: string | null;
-  status: ConversionStatus;
-  note?: string;
-}
-
-/**
- * The full import report returned alongside the converted template.
- */
-export interface ImportReport {
-  entries: ImportReportEntry[];
-  warnings: string[];
-  summary: {
-    total: number;
-    converted: number;
-    approximated: number;
-    htmlFallback: number;
-    skipped: number;
-  };
-}
-
-/**
- * The result of an Unlayer import operation.
- */
-export interface ImportResult {
-  content: import("@templatical/types").TemplateContent;
-  report: ImportReport;
-}
+export type {
+  ConversionStatus,
+  ImportReport,
+  ImportReportEntry,
+  ImportResult,
+} from "@templatical/types";

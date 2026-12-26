@@ -56,6 +56,7 @@ reviews:
     - "!skills/templatical/reference/custom-block-schema.json"
     - "!packages/ai-kit/schema/template-content.schema.json"
     - "!packages/types/tests/fixtures/operations/MANIFEST.sha256"
+    - "!packages/types/tests/fixtures/migrations/MANIFEST.sha256"
     - "!packages/ai-kit/eval/MANIFEST.sha256"
     - "!packages/quality/src/compatibility/data/caniemail.generated.ts"
 
@@ -67,7 +68,7 @@ reviews:
           - `apps/playground/public/llms.txt`, `apps/playground/public/scenes/*.md`: `pnpm --filter @templatical/playground run build:agent-surface`.
           - `apps/docs/changelog.md`, `apps/docs/public/changelog.json`: `pnpm --filter @templatical/docs run build:changelog`.
           - the schema JSON copies in `packages/template-tools/`, `skills/templatical/reference/` and `packages/ai-kit/schema/`, and the regions between `<!-- BEGIN/END GENERATED FIELDS -->` markers in `skills/templatical/reference/block-guide.md`: `pnpm --filter @templatical/template-tools run generate-schema`.
-          - `packages/types/tests/fixtures/operations/MANIFEST.sha256`: `pnpm --filter @templatical/types run fixtures:manifest`.
+          - `packages/types/tests/fixtures/operations/MANIFEST.sha256` and `packages/types/tests/fixtures/migrations/MANIFEST.sha256`: `pnpm --filter @templatical/types run fixtures:manifest`.
           - `packages/ai-kit/eval/MANIFEST.sha256`: `pnpm --filter @templatical/ai-kit run eval:manifest`.
           - `packages/quality/src/compatibility/data/caniemail.generated.ts`: `pnpm --filter @templatical/quality run sync:caniemail`.
           - `apps/playground/public/examples/proofs/*.webp`, `apps/playground/src/host/proof-manifest.json`: `pnpm --filter @templatical/playground run capture:proofs`.
@@ -110,6 +111,7 @@ reviews:
       instructions: |
         - `@templatical/types` has no runtime dependencies and must not gain one, including another workspace package.
         - `src/operations.ts` defines the operations contract, and `tests/fixtures/operations/**` are its test cases (one case per file, run by `tests/operations.test.ts`). The SDK owns this contract and may change cases. Do flag a change to the check order, an error code or the accepted wire shapes that the changeset doesn't list as a breaking change, and a fixture change without a regenerated `MANIFEST.sha256`.
+        - `src/migrations/NNN-*.ts` are the stored-data migration steps, run in order by `migrateTemplate` (`src/schema-version.ts`), with before/after cases in `tests/fixtures/migrations/`. A step imports nothing but `./step`, so a later change to a shared helper can't change what it does. Flag a step that imports anything else, an edit to a step or its fixtures after the release that shipped it (a fix is a new step), and a change to what a stored field means that adds no step.
         - The operations engine writes by assigning and deleting keys, so a Vue proxy's traps see each change. `Object.defineProperty` is used only for a key named `__proto__`.
 
     - path: "packages/import-*/src/**"
@@ -142,9 +144,20 @@ reviews:
         - Block drags use the page object's `dragBlockByGrip` and palette helpers. Playwright's `dragTo` cannot drive the fallback-mode Sortables.
         - A page-object method that changes state waits for the resulting state before it returns.
 
+    - path: "packages/*/etc/*.api.md"
+      instructions: |
+        - These are API Extractor reports of each package's public types, regenerated with `pnpm run api:update`; never review them as hand-written code.
+        - Read the diff as the PR's public API change. An added line is a new API. A removed line, or a changed line that breaks existing callers (a renamed export, a narrowed parameter type, a newly required field or parameter, a member removed from a union), is breaking. Widening a union callers pass in, or adding a member to a union the SDK returns, is a `minor` addition (`apps/docs/guide/versioning.md`). A breaking change needs a changeset that starts `Breaking changes:` and names the replacement, bumping `major`.
+        - A report change with no source change in the PR, or a source change to a public type with no report change, means the reports were not regenerated.
+
+    - path: "packages/*/etc/*.surface.json"
+      instructions: |
+        - Snapshots of public surfaces the API reports can't see, regenerated with `pnpm run api:update`: the `--tpl-user-*` theme tokens (editor, media-library), every quality rule id with its default severity, and each CLI command's `--json` shape and exit code (template-tools).
+        - An added entry is an addition. A removed or renamed token, rule id or JSON field, a changed exit code, or a rule's default severity raised to `error` is breaking and needs a changeset that starts `Breaking changes:`, bumping `major`. A new rule ships at `warning` or `info`; one at `error` in a minor breaks integrators' CI.
+
     - path: ".changeset/*.md"
       instructions: |
-        - Bump levels are honest: `patch` for fixes, `minor` for features and for any breaking change before 1.0. A PR into the `v1` branch is part of the 1.0 release: its breaking changes bump `major`.
+        - Bump levels are honest: `patch` for fixes, `minor` for additions (new exports, options, optional fields, `warning`/`info` lint rules, deprecations), `major` for any breaking change. The policy is `apps/docs/guide/versioning.md`.
         - A breaking change starts its body with `Breaking changes:` and names the exact replacement for each removed, renamed or changed public item, so the Agent Skill's upgrade route can apply it from the changelog alone.
         - The frontmatter lists every package whose behaviour changes: the changelog attributes the entry to exactly those packages.
 
@@ -209,7 +222,7 @@ reviews:
           For every breaking change, all three must hold:
           1. The entry body contains a line `Breaking changes:` followed by one bullet per breaking change.
           2. Each bullet names the exact replacement (the new export, option, value or command), or says there is none and what callers do instead.
-          3. The frontmatter bumps the affected packages at `minor` or `major`, never `patch`. Before 1.0, `minor` is the breaking channel on `main`; a PR into the `v1` branch bumps a breaking change `major`.
+          3. The frontmatter bumps the affected packages at `major`, never `minor` or `patch`.
           Pass when no changeset describes a breaking change, or when every breaking change meets all three rules. Otherwise fail and quote the entry.
 
   finishing_touches:

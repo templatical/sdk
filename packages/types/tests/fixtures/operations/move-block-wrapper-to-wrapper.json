@@ -1,6 +1,7 @@
 {
   "name": "move block wrapper to wrapper",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "A",
@@ -48,6 +49,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "A",

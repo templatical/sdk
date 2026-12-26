@@ -8,8 +8,10 @@ import {
   AI_ERROR_STATUS,
   AI_WIRE_HEADER,
   AI_WIRE_VERSION,
+  type AiWireErrorCode,
   type AiErrorEvent,
 } from "../wire";
+import { requestRefusals } from "./request-refusals";
 
 const PROVIDER_ERROR = {
   code: "ai_provider_error",
@@ -18,6 +20,10 @@ const PROVIDER_ERROR = {
 
 function known(error: unknown): error is SdkError & { code: string } {
   return error instanceof SdkError && typeof error.code === "string";
+}
+
+function isAiWireErrorCode(code: string): code is AiWireErrorCode {
+  return Object.hasOwn(AI_ERROR_STATUS, code);
 }
 
 function conflictDetails(error: unknown): Record<string, unknown> {
@@ -56,11 +62,16 @@ export function aiJsonResponse(body: unknown, status = 200): Response {
 export function aiErrorResponse(error: unknown): Response {
   if (!(error instanceof SdkError))
     return aiJsonResponse({ ...PROVIDER_ERROR }, 502);
-  // A validation failure (`readAiRequest`'s 422) has no code, as Laravel's has none.
-  const code = typeof error.code === "string" ? error.code : undefined;
+  // Only this kit's request refusals omit their in-process code from the wire body.
+  const code =
+    typeof error.code === "string" && !requestRefusals.has(error)
+      ? error.code
+      : undefined;
   const status =
     error.statusCode ??
-    (code !== undefined ? AI_ERROR_STATUS[code] : undefined) ??
+    (code !== undefined && isAiWireErrorCode(code)
+      ? AI_ERROR_STATUS[code]
+      : undefined) ??
     400;
   const response = aiJsonResponse(
     {

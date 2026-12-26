@@ -10,7 +10,7 @@ import {
   DIVIDER_BLOCK_DEFAULTS,
   SECTION_BLOCK_DEFAULTS,
   VIDEO_BLOCK_DEFAULTS,
-  SOCIAL_ICONS_BLOCK_DEFAULTS,
+  SOCIAL_BLOCK_DEFAULTS,
   SPACER_BLOCK_DEFAULTS,
   HTML_BLOCK_DEFAULTS,
   MENU_BLOCK_DEFAULTS,
@@ -25,7 +25,7 @@ import {
   createDividerBlock,
   createSectionBlock,
   createVideoBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   createHtmlBlock,
   createMenuBlock,
@@ -168,7 +168,7 @@ describe("DEFAULT_BLOCK_DEFAULTS", () => {
     expect(DEFAULT_BLOCK_DEFAULTS.divider).toBe(DIVIDER_BLOCK_DEFAULTS);
     expect(DEFAULT_BLOCK_DEFAULTS.section).toBe(SECTION_BLOCK_DEFAULTS);
     expect(DEFAULT_BLOCK_DEFAULTS.video).toBe(VIDEO_BLOCK_DEFAULTS);
-    expect(DEFAULT_BLOCK_DEFAULTS.social).toBe(SOCIAL_ICONS_BLOCK_DEFAULTS);
+    expect(DEFAULT_BLOCK_DEFAULTS.social).toBe(SOCIAL_BLOCK_DEFAULTS);
     expect(DEFAULT_BLOCK_DEFAULTS.spacer).toBe(SPACER_BLOCK_DEFAULTS);
     expect(DEFAULT_BLOCK_DEFAULTS.html).toBe(HTML_BLOCK_DEFAULTS);
     expect(DEFAULT_BLOCK_DEFAULTS.menu).toBe(MENU_BLOCK_DEFAULTS);
@@ -238,10 +238,10 @@ describe("per-block constants match factory output", () => {
     expect(stripMeta(block)).toEqual(VIDEO_BLOCK_DEFAULTS);
   });
 
-  it("SOCIAL_ICONS_BLOCK_DEFAULTS matches createSocialIconsBlock", () => {
-    const block = createSocialIconsBlock();
+  it("SOCIAL_BLOCK_DEFAULTS matches createSocialBlock", () => {
+    const block = createSocialBlock();
     const { id, type, styles, icons, ...rest } = block;
-    expect(rest).toEqual(SOCIAL_ICONS_BLOCK_DEFAULTS);
+    expect(rest).toEqual(SOCIAL_BLOCK_DEFAULTS);
   });
 
   it("SPACER_BLOCK_DEFAULTS matches createSpacerBlock", () => {

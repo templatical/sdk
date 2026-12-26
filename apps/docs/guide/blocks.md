@@ -180,7 +180,7 @@ A custom icon (`platform: 'custom'`) draws your own image in the row, for a netw
 - It sits in the same row as the built-in icons, in its place in `icons`, and links to `url`.
 - It is drawn as wide as the block's `iconSize` (24, 32 or 48px), and its height follows the image's proportions, so a square image lines up with the built-in icons.
 - `iconStyle` and `iconTone` don't apply to it: the image is shown as it is, with no badge, tint or rounded corners.
-- In the editor, choose **Custom icon** in an icon's platform list. The image field has the same Browse button and drag-and-drop upload as the image block, through your `onRequestMedia` handler.
+- In the editor, choose **Custom icon** in an icon's platform list. The image field has the same Browse button and drag-and-drop upload as the image block, through your `media.onRequest` handler.
 - The linter reports a custom icon with no image (`structure.social-icon-missing-image`, an error) and one with no alt text (`a11y.social-icon-missing-alt`, a warning).
 - In a [localized template](./localized-templates.md), `alt` is translated per language like an image's alt text.
 
@@ -190,7 +190,7 @@ A horizontal navigation menu with text links.
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `items` | `MenuItemData[]` | Menu items |
+| `items` | `MenuItem[]` | Menu items |
 | `fontSize` | `number` | Font size in px |
 | `fontFamily` | `string` | Font family override |
 | `color` | `string` | Text color |
@@ -200,10 +200,10 @@ A horizontal navigation menu with text links.
 | `separatorColor` | `string` | Separator color |
 | `spacing` | `number` | Space around separator |
 
-Each `MenuItemData` has:
+Each `MenuItem` has:
 
 ```ts
-interface MenuItemData {
+interface MenuItem {
   id: string;
   text: string;
   url: string;
@@ -222,7 +222,7 @@ A data table with optional header row styling.
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `rows` | `TableRowData[]` | Table rows |
+| `rows` | `TableRow[]` | Table rows |
 | `hasHeaderRow` | `boolean` | Style first row as header |
 | `headerBackgroundColor` | `string` (optional) | Header row background |
 | `borderColor` | `string` | Border color |
@@ -232,6 +232,41 @@ A data table with optional header row styling.
 | `fontFamily` | `string` | Font family override |
 | `color` | `string` | Text color |
 | `textAlign` | `'left' \| 'center' \| 'right'` | Cell text alignment |
+
+```ts
+interface TableRow {
+  id: string;
+  cells: TableCell[];
+}
+
+interface TableCell {
+  id: string;
+  content: string;
+  colSpan?: number; // integer 2–1000; absent means 1
+}
+```
+
+A cell's `content` is inline HTML: text with `<strong>`, `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, styled `<span>`s, merge-tag spans, and `<br>` for a line break. It holds no `<p>`, lists or headings. Escape `&`, `<` and `>` in text: a cell reading `a & b` is stored as `a &amp; b`. Cells stored before 1.0 held plain text and are escaped when they load ([Template versions](/api/template-versions#version-history)).
+
+In the editor, click a cell to edit it with the paragraph toolbar's inline controls. Enter adds a line break, Tab and Shift+Tab move to the next and previous cell, and Escape finishes.
+
+### Column spans
+
+A cell with `colSpan` spans that many columns and renders as `colspan` on its `<td>` or `<th>`. The cells it covers are left out of the row, as in HTML. A row's spans add up to its width, and the widest row is the table's column count, which `tableColumnCount(block)` from `@templatical/types` returns. A narrower row renders as written and ends before the table's right edge; `structure.table-row-span-mismatch` reports it as a warning. An integer `colSpan` above 1000 is read as 1000, and any other value that isn't an integer of at least 2 is read as 1. Cells span columns only: there is no row span.
+
+```json
+{
+  "id": "r3",
+  "cells": [
+    { "id": "c7", "content": "<strong>Total</strong>", "colSpan": 2 },
+    { "id": "c8", "content": "$18" }
+  ]
+}
+```
+
+In the editor, the cell toolbar's **Merge with next cell** joins a cell with the one after it in its row: the cell spans both, and the two contents go on separate lines. Merge is unavailable when the two cells together would span more than 1000 columns (`MAX_TABLE_COL_SPAN`). **Split cell** gives back the columns a cell spans: a cell with `colSpan` N becomes N cells, its content in the first and N − 1 empty cells after it. Removing the last column from the properties panel narrows a cell that spans into it. Spans are shared by every language of a [localized template](/guide/localized-templates): Merge and Split work from any language view that is enabled for authoring (a non-default version marked **Not enabled**, absent from `localization.locales`, is read-only and refuses them), and merging joins each language's own text, so no translation of the next cell is lost. The merged text is out of date when either cell's was out of date. Otherwise, when either cell still showed its untranslated, non-blank default, the merged text is out of date if it differs from the merged default and untranslated if it equals it. Headless, `changeTableSpan(block, rowId, cellId, "merge", defaultLocale)` (or `"split"`) from `@templatical/types` returns the changed block and leaves `block` as it was; it returns `null` when the change can't apply (no next cell, a cell with no span to split, or past 1000 columns). Or call `editor.changeTableSpan(blockId, rowId, cellId, change)` on `@templatical/core`'s `useEditor`.
+
+Importing MJML keeps a cell's `colspan`. A `rowspan` other than 1 is dropped and the import report marks the table `approximated`.
 
 ## Video
 
@@ -271,7 +306,7 @@ Configure `init({ countdown: { imageUrl } })` to make the block insertable and r
 | `digitColor` | `string` | Digit colour |
 | `labelFontSize` | `number` | Caption size in px |
 | `labelColor` | `string` | Caption colour |
-| `backgroundColor` | `string` | Block background |
+| `digitBackgroundColor` | `string` | Background behind the digits, drawn by the countdown image (`styles.backgroundColor` is the block's cell) |
 | `fontFamily` | `string` (optional) | Font family override |
 | `expiredMessage` | `string` | Shown once the target has passed |
 | `expiredImageUrl` | `string` | Image shown instead of the timer once expired |
@@ -289,7 +324,7 @@ A layout container that holds one or more columns. See [Sections and Columns](/g
 | `borderRadius` | `BorderRadiusValue` | Corner radius in px, or one per corner (optional; omit or `0` for square corners) |
 | `border` | `BorderValue` | `{ top, right, bottom, left }`, each `{ width, style, color }`, drawn around the section box (optional; omit for no border) |
 | `backgroundImage` | `BackgroundImage` | Optional image behind the section — `{ url, size, position: { x, y }, repeat }` — rendered as `background-url` plus size, position and repeat on the `mj-section`. `size` is `"cover"`, `"contain"` or `"auto"`; `x` is `"left"`, `"center"` or `"right"`; `y` is `"top"`, `"center"` or `"bottom"`. `styles.backgroundColor` is its fallback. `naturalWidth` / `naturalHeight` (optional) are the image file's own size in px; a hero uses them to match its shape. |
-| `hero` | `SectionHero` | Optional. Renders a one-column section with a background image as an `mj-hero`, the image filling the box behind the content: `{ height, verticalAlign }`. `height` is `"image"` (the box is as tall as the image drawn across its desktop width, from `backgroundImage.naturalWidth` / `naturalHeight`) or a fixed height in px, padding included; `verticalAlign` is `"top"`, `"middle"` or `"bottom"`. The image always fills the box (`size` and `repeat` don't apply) and no `border` is drawn. With more than one column, no image, or `"image"` without the size, the section renders as a regular one, and the `structure.hero-not-applied` warning says why. |
+| `hero` | `SectionHero` | Optional. Renders a one-column section with a background image as an `mj-hero`, the image filling the box behind the content: `{ height, verticalAlign }`. `height` is `"image"` (the box is as tall as the image drawn across its desktop width, from `backgroundImage.naturalWidth` / `naturalHeight`) or a fixed height in px, padding included; `verticalAlign` is `"top"`, `"center"` or `"bottom"`. The image always fills the box (`size` and `repeat` don't apply) and no `border` is drawn. With more than one column, no image, or `"image"` without the size, the section renders as a regular one, and the `structure.hero-not-applied` warning says why. |
 | `wrapper` | `SectionWrapper` | Optional outer frame — `{ backgroundColor?, padding?, borderRadius?, backgroundImage?, fullWidth? }` — rendered as an `mj-wrapper` band around the section. `fullWidth: true` spans the recipient's window (`full-width` on `mj-wrapper`) while the section stays at `settings.width`; a corner radius is ignored while it is on. Absent or false keeps the band at the email width. An embedder-owned card around the authored sections is a [layout](/guide/layout) overlay. |
 
 ### Columns in clients without style support

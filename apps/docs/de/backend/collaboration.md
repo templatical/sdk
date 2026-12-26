@@ -11,7 +11,7 @@ Die Pfade, Ereignisnamen und der Header `X-Session-Id` in diesem Beispiel sind s
 
 <<< @/snippets/collaboration-client.ts
 
-Dieses vollständige TypeScript-Beispiel benötigt `@templatical/editor` sowie ein Backend mit den Routen, die es aufruft. Server-Sent Events übertragen die Änderungen der anderen Sitzungen: `join` abonniert zuerst und wartet, bis der Stream offen ist, dann fragt es das Backend nach Revision, nicht abgelaufenen Sperren und Mitgliedern. Gibt der Browser den Stream auf, bevor `/join` antwortet, schlägt der Beitritt fehl. Beginnt ein Beitritt, während ein früherer noch auf seinen Stream wartet, weil der Editor das Template gewechselt hat, schließt er diesen Stream und bricht dessen Beitritt ab, ohne das Backend zu fragen. Wird der Editor zerstört, während der Stream noch verbindet, versucht dieser es weiter, bis er sich öffnet oder die Seite geschlossen wird, denn der Editor ruft `leave()` nur für einen Beitritt auf, der geantwortet hat. Der Editor ruft `join` nach einer Wiederverbindung erneut auf, ein zweiter Aufruf ersetzt also das Abonnement. `releaseLock` nutzt `fetch` mit `keepalive`, damit die Anfrage das Schließen der Seite übersteht.
+Dieses vollständige TypeScript-Beispiel benötigt `@templatical/editor` sowie ein Backend mit den Routen, die es aufruft. Server-Sent Events übertragen die Änderungen der anderen Sitzungen: `join` abonniert zuerst und wartet, bis der Stream offen ist, dann fragt es das Backend nach Revision, nicht abgelaufenen Sperren und Mitgliedern. Gibt der Browser den Stream auf, bevor `/join` antwortet, schlägt der Beitritt fehl, ein fehlgeschlagener Beitritt schließt seinen Stream, und ein abgebrochenes `signal` schließt den Stream und bricht die Anfrage ab. Der Editor ruft `join` nach einer Wiederverbindung erneut auf, ein zweiter Aufruf ersetzt also das Abonnement. `releaseLock` nutzt `fetch` mit `keepalive`, damit die Anfrage das Schließen der Seite übersteht.
 
 `api` ist der Fetch-Helfer des Beispiels: Eine abgelehnte Anfrage schlägt mit dem HTTP-Status als `statusCode` sowie `code`, `holder` und `holders` der Antwort fehl (siehe [Ablehnungen](#ablehnungen)), weil ein fehlender Status als Netzwerkfehler zählt und die Anfrage erneut versucht wird.
 
@@ -34,13 +34,27 @@ Das Backend kombiniert `X-Session-Id` mit dem authentifizierten Nutzer, um den B
 
 <<< @/snippets/collaboration-contract.ts
 
-Die Deklarationen geben alle Felder, optionale Werte und Nullbarkeit an. `OperationBatch.ops` enthält 1–100 Operationen in Anwendungsreihenfolge; `batchId` ist eine vom Editor erzeugte UUID. `RevisionedBatch.createdAt` ist optional; wenn Ihr Backend einen Zeitstempel liefert, verwenden Sie ISO 8601. `BlockLock.expiresAt` ist ISO 8601. Da Verlängerungen nicht gesendet werden, entfernt eine andere Sitzung eine Sperre erst bei Freigabe oder beim Verlassen der Sitzung, nicht anhand dieses Zeitstempels. `CollaborationActor.id` ist für `api` `null`, `sessionId` für `api` und `mcp` `null`; `CollaborationMember.userId` ist bei Gästen `null`.
+Die Deklarationen geben alle Felder, optionale Werte und Nullbarkeit an. `OperationBatch.ops` enthält 1–100 Operationen in Anwendungsreihenfolge; `batchId` ist eine vom Editor erzeugte UUID. `RevisionedBatch.createdAt` ist optional; wenn Ihr Backend einen Zeitstempel liefert, verwenden Sie ISO 8601. `BlockLock.expiresAt` ist ISO 8601. Da Verlängerungen nicht gesendet werden, entfernt eine andere Sitzung eine Sperre erst bei Freigabe oder beim Verlassen der Sitzung, nicht anhand dieses Zeitstempels. `CollaborationActor.id` ist für `api` `null`, `sessionId` für `api` und `mcp` `null`; `CollaborationMember.id` ist bei Gästen `null`.
+
+`OperationBatch` und `RevisionedBatch` verlangen `schemaVersion: number` und `origin: BatchOrigin`. Der Editor schreibt `CURRENT_SCHEMA_VERSION`; das Backend übernimmt beide Werte unverändert in Broadcasts und `operationsAfter`. Ein API-Backend oder Agent schreibt `CURRENT_SCHEMA_VERSION` für seine eigenen Operationen und setzt `origin: "edit"`, sofern kein anderer Ursprung zutrifft. `actor.type: "mcp"` kennzeichnet einen Agenten unabhängig von `origin`.
+
+`BatchOrigin` hat diese Werte:
+
+- `edit`: normale Bearbeitung, auch durch einen Agenten oder eine API.
+- `undo`: Rückgängig einer Bearbeitung.
+- `redo`: Wiederholung einer Bearbeitung.
+- `ai`: Bearbeitung durch den KI-Provider; der Broadcast darf `actor.type: "ai"` haben.
+- `migration`: der Editor speichert migrierten Template-Inhalt.
+
+Übergeben Sie `batch.schemaVersion` an `applyOperations(content, ops, { schemaVersion })`. Die Engine migriert zuerst ein älteres Dokument; eine fehlende Dokumentversion gilt als 0. Jedes erfolgreiche Ergebnis trägt `CURRENT_SCHEMA_VERSION`. Ein neuerer Batch wird vollständig mit `schema_version_unsupported` abgelehnt. Bei einem älteren Batch migriert die Engine ganze Blöcke in `addBlock`; partielle Änderungen, die ein Migrationsschritt mehrdeutig macht, werden abgelehnt. Bei Schritt 1: an einer Tabelle ein `updateBlock` mit `set` (eines nur mit `unset` oder `expect` besteht die Versionsprüfung und wird danach wie üblich geprüft), jedes `updateBlockLocale` und ein `removeLocale`-Guard, der die Tabelle nennt; an `hero` einer Sektion oder `backgroundColor` eines Countdowns ein `updateBlock` oder `updateBlockLocale`, dessen `set`, `unset` oder `expect` dieses Feld nennt, und ein `removeLocale`-Guard, dessen Ebene es nennt. Ein Sprachpfad eines Wrappers durch `children` (ein Schlüssel in `text`, `set`, `unset` oder `expect` eines `updateBlockLocale` oder in der Ebene eines `removeLocale`-Guards, der `children` lautet oder mit `children.` beginnt) wird abgelehnt, egal welches Kind oder Feld er nennt; ein Feld wie `fieldValues.children…` ist kein solcher Pfad. Einstellungsänderungen werden nur abgelehnt, wenn ein Schritt Einstellungen ändert. Jede andere Änderung besteht die Versionsprüfung und wird danach wie üblich geprüft; dort kann sie weiterhin scheitern. Ein neuerer oder abgelehnter Remote-Batch veranlasst den Editor zum erneuten Laden. Bei `setContent` bestimmt eine explizite `content.schemaVersion` den Beginn der Snapshot-Migration, auch in einem aktuellen Batch. Ohne Inhaltsversion bestimmt die Batch-Version die Migration der Nutzdaten. Ein explizit aktueller Snapshot wird nicht migriert.
 
 ### `join`
 
-Wird aufgerufen, wenn ein Template geladen ist, mit der Sitzungs-ID dieses Editors (einer UUID, die der Editor erzeugt). Abonnieren Sie die Events des Templates und antworten Sie dann mit seiner aktuellen Revision, den nicht abgelaufenen Sperren und allen, die es geöffnet haben, diese Sitzung eingeschlossen. Rufen Sie für alles, was danach passiert, die Handler auf; `leave()` beendet das.
+Wird aufgerufen, wenn ein Template geladen ist, mit der Sitzungs-ID dieses Editors (einer UUID, die der Editor erzeugt) und einem `signal: AbortSignal`. Abonnieren Sie die Events des Templates und antworten Sie dann mit seiner aktuellen Revision, den nicht abgelaufenen Sperren und allen, die es geöffnet haben, diese Sitzung eingeschlossen. Rufen Sie für alles, was danach passiert, die Handler auf; `leave()` beendet das.
 
-Ein abgelehntes `join` erreicht `onError`, und der Editor wiederholt es nicht.
+Der Editor bricht `signal` ab, wenn er das Ergebnis von `join` nicht mehr braucht: Er hat das Template geschlossen (er lädt ein anderes oder wird zerstört), oder er hat `join` nach einem Reconnect für dasselbe Template erneut aufgerufen. Beenden Sie das Abonnieren, überspringen Sie verbleibende Anfragen und lehnen Sie ab; der Editor ignoriert diese Ablehnung. Ein Abbruch kann noch kurz nach dem Auflösen von `join` eintreffen. Ist das Template geschlossen, ruft der Editor für ein spätes Ergebnis zusätzlich `leave()` auf, jedes `leave` höchstens einmal; Abbruch und `leave()` müssen also zusammen sicher sein. Solange das Template offen ist, verwirft er ein Ergebnis, das ein neueres `join` ersetzt hat, ohne `leave()`, denn der neuere Aufruf ersetzt dessen Abonnement. Hat er ein Ergebnis übernommen, ruft er nur noch `leave()` auf.
+
+Jede andere Ablehnung setzt die Verbindung auf `offline` und erreicht `onError`; der Editor wiederholt sie nicht.
 
 Nach einem Reconnect wird `join` für dasselbe Template erneut aufgerufen: Antworten Sie mit frischem Zustand, ohne doppelt zu abonnieren. Rufen Sie `onConnectionChange` auf, wenn Ihre Echtzeitverbindung abbricht und zurückkommt; bei `connected` tritt der Editor erneut bei und holt auf.
 
@@ -50,13 +64,13 @@ Wenden Sie die Operationen des Batches auf das Template an, der Reihe nach und a
 
 ### `operationsAfter`
 
-Antworten Sie mit jedem Batch nach `revision`, der Reihe nach. Haben Sie nicht mehr alle, antworten Sie `{ revision, resync: true }`, und der Editor lädt das Template über `templates.load` neu. Rufen Sie `onResync(revision, actor)` für eine Änderung auf, die Batches nicht beschreiben können, etwa ein `setContent`, eine wiederhergestellte Version oder einen Broadcast, der für Ihren Transport zu groß ist. `actor` ist, wer die Änderung gemacht hat, in der Form eines Batch-Actors; der Editor nutzt ihn nur für den Hinweis zu einem Agenten oder zur KI, und ohne ihn ändert sich sonst nichts.
+Antworten Sie mit jedem Batch nach `revision`, der Reihe nach. Haben Sie nicht mehr alle, antworten Sie `{ revision, resync: true }`, und der Editor lädt das Template über `templates.load` neu. Rufen Sie `onResync({ revision, actor })` für eine Änderung auf, die Batches nicht beschreiben können, etwa ein `setContent`, eine wiederhergestellte Version oder einen Broadcast, der für Ihren Transport zu groß ist. `actor` ist, wer die Änderung gemacht hat, in der Form eines Batch-Actors; der Editor nutzt ihn nur für den Hinweis zu einem Agenten oder zur KI, und ohne ihn ändert sich sonst nichts.
 
 ### Sperren
 
 `acquireLock` gewährt die Sperre oder lehnt mit `lock_held` und der haltenden Person ab; `renewLock` verlängert sie oder lehnt mit `lock_lost` ab; `releaseLock` gibt sie frei und scheitert nie. Schicken Sie `onLock` und `onUnlock` an die anderen Sitzungen. Die drei Methoden sind nur gemeinsam optional: Ohne sie nimmt der Editor keine Sperren.
 
-`BlockLock.locale?: string | null` unterscheidet Sprachsperren; fehlend bedeutet `null`, Standardsprache und Struktur. Die Signaturen sind `acquireLock?(templateId: string, blockId: string, locale?: string | null): Promise<BlockLock>`, `renewLock?(templateId: string, blockId: string, locale?: string | null): Promise<BlockLock>` und `releaseLock?(templateId: string, blockId: string, locale?: string | null): Promise<void>`. Leiten Sie die Locale an das Backend und über `onLock` / `onUnlock(blockId, sessionId, locale?)` weiter.
+`BlockLock.locale?: string | null` unterscheidet Sprachsperren; fehlend bedeutet `null`, Standardsprache und Struktur. Die Signaturen sind `acquireLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>`, `renewLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>` und `releaseLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<void>`. Leiten Sie die Locale an das Backend und über `onLock` / `onUnlock({ blockId, sessionId, locale })` weiter.
 
 `updateBlockLocale` an (X, de) kollidiert mit (X, de) oder (X, null) einer anderen Sitzung; (X, fr) kann parallel bestehen. `updateBlock`, `moveBlock` und `deleteBlock` auf X kollidieren mit jeder Sperre einer anderen Sitzung auf X, Verschieben und Löschen auch mit Sperren auf den Blöcken in X; `addBlock` prüft keine Sperren. Übergeben Sie `locale` in `OperationLock` an `applyOperations`; ein Backend ohne Locale-Auswertung serialisiert pro Block. Aktualisieren Sie das Backend vor dem Aktivieren von [Sprachversionen](/de/guide/localized-templates#compatibility). Lehnen Sie `acquireLock` auf (X, `locale`) mit `lock_held` und der haltenden Person ab, wenn ein anderer Besitzer eine Sperre auf X hält und die Locale einer der beiden Sperren `null` ist oder beide gleich sind; andernfalls gewähren Sie sie, speichern ihre `locale` und erneuern und lösen sie nach Block und Locale.
 
@@ -83,16 +97,25 @@ Mit einem Collaboration-Provider muss `templates.load` neben dem Inhalt die `rev
 
 Trägt ein Batch `origin: 'ai'`, senden Sie ihn mit `actor.type: 'ai'` und derselben `id`, demselben `name` und derselben `sessionId` weiter; die Editoren kennzeichnen ihn als Änderung der KI. Der Host des Playgrounds macht das so.
 
+Während einer gestaffelten Bereitstellung senden Editoren vor 1.0 keine `schemaVersion` und `origin` nur als `"ai"`. Bis alle Editoren 1.0 verwenden, darf ein Backend eine fehlende `schemaVersion` als `0` und einen fehlenden `origin` als `"edit"` lesen, damit ältere Editoren weiter speichern. Jeder vor 1.0 veröffentlichte Editor schreibt Inhalt der Version 0; deshalb ist es korrekt, den fehlenden Stempel als `0` zu lesen. Ihre partiellen Patches an einer Tabelle werden weiterhin abgelehnt (`schema_version_unsupported`), und der Editor verwirft diese Änderung; aktualisieren Sie daher zuerst die Editoren aller, die an Tabellen arbeiten. Danach lehnt es Batches ohne eines der Felder ab. Editoren ab 1.0 senden immer beide.
+
 ```ts
-import { applyOperations, OperationError } from '@templatical/types';
+import { applyOperations, OperationError, TemplateSchemaVersionError } from '@templatical/types';
 
 app.post('/api/templates/:id/operations', async (req, res) => {
-  const { batchId, baseRevision, ops } = req.body;
+  const { batchId, baseRevision, schemaVersion, origin, ops } = req.body;
   const sessionId = req.get('X-Session-Id') ?? null; // however you identify it
   const template = await db.templates.lockForUpdate(req.params.id);
 
   const known = await db.batches.find(template.id, batchId);
   if (known) return res.json({ revision: known.revision });
+
+  if (!Number.isInteger(schemaVersion)) {
+    return res.status(409).json({ message: 'Batch schemaVersion must be an integer.', code: 'schema_version_unsupported' });
+  }
+  if (!['edit', 'undo', 'redo', 'ai', 'migration'].includes(origin)) {
+    return res.status(422).json({ message: 'Batch origin is invalid.', code: 'invalid_operation' });
+  }
 
   if (ops.some((op) => op.op === 'setContent') && baseRevision !== template.revision) {
     return res.status(409).json({ message: 'The template changed since this replacement was made.', code: 'precondition_failed' });
@@ -102,10 +125,14 @@ app.post('/api/templates/:id/operations', async (req, res) => {
   let content;
   try {
     content = applyOperations(template.content, ops, {
+      schemaVersion,
       locks: locks.map((lock) => ({ blockId: lock.blockId, sessionId: lock.owner, locale: lock.locale ?? null })),
       session: sessionId ? ownerOf(req.user, sessionId) : null,
     });
   } catch (error) {
+    if (error instanceof TemplateSchemaVersionError) {
+      return res.status(409).json({ message: error.message, code: 'schema_version_unsupported' });
+    }
     if (!(error instanceof OperationError)) throw error;
     return res.status(error.code === 'invalid_operation' ? 422 : 409).json({
       message: error.message,
@@ -116,7 +143,7 @@ app.post('/api/templates/:id/operations', async (req, res) => {
 
   const revision = template.revision + 1;
   await db.templates.update(template.id, { content, revision });
-  const batch = { revision, batchId, actor: actorOf(req.user, sessionId), ops };
+  const batch = { revision, batchId, schemaVersion, origin, actor: actorOf(req.user, sessionId, origin), ops };
   await db.batches.insert(template.id, batch);
   realtime.toOthers(template.id, sessionId, 'batch', batch);
   res.json({ revision });
@@ -143,7 +170,7 @@ Ein Backend ohne Echtzeitkanal kann trotzdem geordnet zusammenarbeiten: `join` a
 
 ## Events
 
-`init({ onRemoteChange })` wird mit `{ actor, ops, locale }` aufgerufen, nachdem der Batch einer anderen Sitzung auf dem Canvas angewendet wurde. Für die eigenen Änderungen dieses Editors wird es nicht aufgerufen, ebenso wenig für einen Resync, der das Template neu lädt.
+`collaboration.onRemoteChange` wird mit `{ actor, ops, locale }` aufgerufen, nachdem der Batch einer anderen Sitzung auf dem Canvas angewendet wurde. Für die eigenen Änderungen dieses Editors wird es nicht aufgerufen, ebenso wenig für einen Resync, der das Template neu lädt.
 
 `locale: string | null` meldet die Sprache der ersten Locale-Operation eines fremden Batches, ausgenommen `setDefaultLocale`, sonst `null`. Ein `setDefaultLocale`-Batch meldet `null`, da er die Standardsprache des Templates ändert.
 

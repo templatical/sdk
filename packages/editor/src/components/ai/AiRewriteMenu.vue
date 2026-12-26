@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import type { Editor } from "@tiptap/core";
-import {
-  SdkError,
-  SYNTAX_PRESETS,
-  type AiRewritePreset,
-} from "@templatical/types";
+import { SdkError, SYNTAX_PRESETS } from "@templatical/types";
+import type { AiRewritePreset } from "@templatical/types";
 import { Languages, Sparkles, Square, WandSparkles, X } from "@lucide/vue";
 import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import ToolbarSelect from "../toolbar/ToolbarSelect.vue";
@@ -63,6 +60,7 @@ const isRewriting = ref(false);
 const streamed = ref("");
 const raw = ref<string | null>(null);
 const failure = ref<unknown>(null);
+const localTooLarge = ref(false);
 let controller: AbortController | null = null;
 let generation = 0;
 let sourceHtml: string | null = null;
@@ -81,7 +79,9 @@ const previewResult = computed(() =>
 const streamingPreview = computed(() => htmlToPlainText(streamed.value));
 const errorText = computed(() =>
   failure.value
-    ? aiErrorMessage(failure.value, t.ai.errors, format, uiLocale)
+    ? localTooLarge.value
+      ? t.ai.rewrite.tooLarge
+      : aiErrorMessage(failure.value, t.ai.errors, format, uiLocale)
     : "",
 );
 
@@ -99,6 +99,7 @@ function reset(): void {
   streamed.value = "";
   raw.value = null;
   failure.value = null;
+  localTooLarge.value = false;
 }
 
 function close(): void {
@@ -122,7 +123,11 @@ async function run(preset: AiRewritePreset | null): Promise<void> {
   reset();
   const html = props.editor.getHTML();
   if (Array.from(html).length > 20_000) {
-    failure.value = new SdkError(t.ai.rewrite.tooLarge, 413);
+    localTooLarge.value = true;
+    failure.value = new SdkError(t.ai.rewrite.tooLarge, {
+      statusCode: 413,
+      code: "content_too_large",
+    });
     return;
   }
   const requestController = new AbortController();
@@ -228,7 +233,7 @@ onBeforeUnmount(stop);
       <template v-if="result !== null">
         <span
           data-testid="ai-rewrite-label"
-          class="tpl:self-start tpl:rounded tpl:px-1.5 tpl:py-px tpl:text-[10px] tpl:font-medium tpl:bg-[var(--tpl-secondary-light)] tpl:text-[var(--tpl-text)]"
+          class="tpl:self-start tpl:rounded tpl:px-1.5 tpl:py-px tpl:text-[10px] tpl:font-medium tpl:bg-[var(--tpl-secondary-subtle)] tpl:text-[var(--tpl-text)]"
         >
           {{ t.ai.rewrite.suggestionLabel }}
         </span>
@@ -261,7 +266,7 @@ onBeforeUnmount(stop);
       <template v-else-if="isRewriting">
         <span
           data-testid="ai-rewrite-label"
-          class="tpl:self-start tpl:rounded tpl:px-1.5 tpl:py-px tpl:text-[10px] tpl:font-medium tpl:bg-[var(--tpl-secondary-light)] tpl:text-[var(--tpl-text)]"
+          class="tpl:self-start tpl:rounded tpl:px-1.5 tpl:py-px tpl:text-[10px] tpl:font-medium tpl:bg-[var(--tpl-secondary-subtle)] tpl:text-[var(--tpl-text)]"
         >
           {{ t.ai.rewrite.suggestionLabel }}
         </span>

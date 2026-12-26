@@ -36,24 +36,48 @@ fires from the editor after at least one top-level block lands on the canvas;
 `meta.blockIds` contains the fresh IDs in content order. Headless
 `useSavedBlocks` has no insert action, and undo fires nothing. Fetch
 `backend/saved-blocks` through [docs.md](docs.md) for the contract and example.
+`SavedBlock.schemaVersion` is stored data, not a display field: persist it from
+`create` and from an `update` patch that carries it, and return it unchanged
+from `list` and `update`. An entry stored before 1.0 is returned with
+`schemaVersion: 0`, which type-checks against the required field and migrates
+on load like a missing key. Never `null`: that is `schema_version_invalid`,
+and the entry is reported through `onError` and left out. Never the current
+version for content that wasn't migrated. A store that drops the version
+re-runs schema step 1 on every load and escapes table cells again
+(`Fish &amp;amp; Chips`). A patch with `content` and no `schemaVersion` comes
+from an editor before 1.0: store that content as version 0. The same holds for a templates store: persist
+`TemplateContent.schemaVersion` with the content.
 
 `collaboration` is a session, not storage: `join`, `submit` and
 `operationsAfter`, plus `acquireLock` / `renewLock` / `releaseLock`, which are
-optional together (no lock methods, no locks). It needs `templates`, whose
+optional together (no lock methods, no locks). `join(templateId, { sessionId, signal }, handlers)`:
+the editor aborts `signal` when it closes the template, or calls `join` again
+for it (a reconnect), before it has taken `join`'s result, so stop
+subscribing and reject; the editor ignores that rejection. An abort can
+arrive just after `join` resolves: once the template is closed, the editor
+also calls a late result's `leave()` (each `leave` at most once), so both
+must be safe together; while it is open, a replaced result is discarded
+without `leave()`. Any other rejected `join` sets the connection `offline`
+and reaches `onError`. It needs `templates`, whose
 `load` must return the template's `revision`; with it every edit reaches the
 backend as an operation through `submit`, so `templates.save` receives only
 renames, and undo sends inverse operations the backend may refuse. The
 backend applies operations with `applyOperations` from `@templatical/types`
-and owns a lock by session id and user identity together. `onRemoteChange`
-reports another session's edits, including `locale: string | null` (the first locale operation's language, otherwise null). `BlockLock.locale?: string | null` and `OperationLock.locale?: string | null` default to null for structure and the default language. `acquireLock`, `renewLock` and `releaseLock` accept `locale?: string | null` after `templateId, blockId`; forward it to the backend. Different language locks on one block may coexist; a null lock conflicts with all languages. Only `updateBlockLocale` uses a language lock; `updateBlock`, `moveBlock` and `deleteBlock` conflict with every other session's lock on that block; `addBlock` checks no locks. The backend refuses a batch with a `setContent` whose `baseRevision` isn't the current revision with `409` and `precondition_failed`, checked after a repeated `batchId` (a resend keeps its first `baseRevision`), so a snapshot undo can't overwrite a batch the editor hasn't received yet.
+and owns a lock by session id and user identity together. `collaboration.onRemoteChange`
+reports another session's edits, including `locale: string | null` (the first locale operation's language, otherwise null). `BlockLock.locale?: string | null` and `OperationLock.locale?: string | null` default to null for structure and the default language. `acquireLock`, `renewLock` and `releaseLock` each take `{ templateId: string; blockId: string; locale?: string | null }`; forward the locale to the backend. Different language locks on one block may coexist; a null lock conflicts with all languages. Only `updateBlockLocale` uses a language lock; `updateBlock`, `moveBlock` and `deleteBlock` conflict with every other session's lock on that block; `addBlock` checks no locks. The backend refuses a batch with a `setContent` whose `baseRevision` isn't the current revision with `409` and `precondition_failed`, checked after a repeated `batchId` (a resend keeps its first `baseRevision`), so a snapshot undo can't overwrite a batch the editor hasn't received yet.
 
-Agents over MCP are not a provider: an MCP server on the host's backend exposes the template store as tools and applies each change with `applyOperations` (`examples/mcp-server`, `backend/mcp`). With `collaboration`, it stores the change as a batch at the next revision with the actor `{ type: "mcp", id: <user id>, name: <user name>, sessionId: null, client: <agent name> }`, sends that actor on broadcast and `operationsAfter` alike, and passes the unexpired locks with `session: null`: a change to a block someone holds is refused with `lock_held`, a `setContent` or `setDefaultLocale` while any lock is held with `locked_by_others`. The editors show "Claude for Ada changed 3 blocks" and outline the blocks.
+Every `OperationBatch` and `RevisionedBatch` has `schemaVersion: number` and `origin: BatchOrigin` (`edit`, `undo`, `redo`, `ai`, `migration`). The editor stamps its current schema version; a backend passes the batch's version to `applyOperations(content, ops, { schemaVersion })` and echoes both fields in broadcasts and `operationsAfter`. Newer batches are refused. Older whole-block and whole-content payloads migrate; partial patches to types or settings touched by a migration are refused. An agent or API backend producing its own batch stamps `CURRENT_SCHEMA_VERSION` and normally uses `origin: "edit"`.
+
+Agents over MCP are not a provider: an MCP server on the host's backend exposes the template store as tools and applies each change with `applyOperations` (`examples/mcp-server`, `backend/mcp`). With `collaboration`, it stores the change as a batch at the next revision with `schemaVersion: CURRENT_SCHEMA_VERSION`, `origin: "edit"`, and the actor `{ type: "mcp", id: <user id>, name: <user name>, sessionId: null, client: <agent name> }`, sends those fields on broadcast and `operationsAfter` alike, and passes the unexpired locks with `session: null`: a change to a block someone holds is refused with `lock_held`, a `setContent` or `setDefaultLocale` while any lock is held with `locked_by_others`. The editors show "Claude for Ada changed 3 blocks" and outline the blocks.
 
 `ai` brings your own AI backend: one `false | fn` member per feature
 (`chat`, `fixFinding`, `rewrite`, `altText`), plus
 `chatAttachments: false | true` (true means chat accepts image/PDF files; no effect with chat false), and an optional `conversation` (`list`, `clear`, `undo`, `redo`,
 `settleReplay`) for stored history, whose Undo and Redo are settled in two
-phases. `createHttpAiProvider({ baseUrl })` from `@templatical/ai-kit/client`
+phases. `conversation.list(templateId, params?: { limit?, cursor? })` resolves
+to `{ messages, nextCursor? }` (messages oldest first), never a bare array.
+Without `limit` (the editor's only call) return every message and no
+`nextCursor`; page only when the caller passes `limit`. `createHttpAiProvider({ baseUrl })` from `@templatical/ai-kit/client`
 speaks the documented wire, and `@templatical/ai-kit/server` builds that
 backend on any Fetch-API runtime with your model and keys. Import the model from `@templatical/ai-kit/adapters/anthropic`, `/openai` or `/vercel` instead of writing an `AiModelAdapter`. Check model quality with `runAiEvalSet` from `@templatical/ai-kit/testing`, given `evalTurnWith(model)` and `evalAltTextWith(model)`; check the backend's wire separately with `runAiWireConformance`. AI needs a
 loaded template (`templates` or `collaboration`); with `collaboration`, its
@@ -68,7 +92,7 @@ mounted**. They are not how you attach a provider to an editor that is
 already up.
 
 `localization: { locales: string[]; doNotTranslate?: string[]; languageNames?: Record<string, string> }` enables template language versions in `init()`. Existing templates need no migration and configuration writes nothing; authors add versions in Languages, and stored versions outside this list stay read-only (Not enabled). See [localize.md](localize.md).
-`localization.doNotTranslate?: string[]` protects brand names during Translate. At most 500 terms, each 1–100 characters after trimming; invalid lists reject in `init()` with `SdkError`: `localization.doNotTranslate must be an array of at most 500 terms, each 1–100 characters.` Matching is case-sensitive, longest first, whole words (Unicode letters, numbers and `_` are word characters), without overlap, in text and HTML attribute values. Tags and chips take precedence. Each term gets a placeholder in the field's shared id sequence; the exact check restores its bytes or keeps the old field with `tags_changed`. No `TranslationRequest` change. Headless callers pass the same `doNotTranslate?: readonly string[]` to `localeStrings` and `applyLocaleStrings`, or to `maskTags`' optional fourth argument. Fetch `backend/translation` through [docs.md](docs.md) for the full masking contract. Check a field containing the configured term: the provider receives its placeholder and the saved translation keeps the original term.
+`localization.doNotTranslate?: string[]` protects brand names during Translate. At most 500 terms, each 1–100 characters after trimming; invalid lists reject in `init()` with `SdkError` code `invalid_config`: `localization.doNotTranslate must be an array of at most 500 terms, each 1–100 characters.` Matching is case-sensitive, longest first, whole words (Unicode letters, numbers and `_` are word characters), without overlap, in text and HTML attribute values. Tags and chips take precedence. Each term gets a placeholder in the field's shared id sequence; the exact check restores its bytes or keeps the old field with `tags_changed`. No `TranslationRequest` change. Headless callers pass the same `doNotTranslate?: readonly string[]` to `localeStrings` and `applyLocaleStrings`, or to `maskTags`' optional fourth argument. Fetch `backend/translation` through [docs.md](docs.md) for the full masking contract. Check a field containing the configured term: the provider receives its placeholder and the saved translation keeps the original term.
 
 `getLocale(): string` returns the active template language, initially the template default.
 `setLocale(locale: string): void` selects the default or an existing version; an unknown version throws `SdkError` with code `unknown_locale`.
@@ -102,6 +126,6 @@ fetch `expiredImageUrl` on the server, and clamp every field the endpoint reads.
 
 Chat attachments accept PNG, JPEG, WebP, GIF and PDF: at most 4 files, each at most 5 MB, at most 10 MB together. Import from screenshot or PDF opens chat after the file pick and waits for the author to send. History retains only `{ name, kind }`. The three first-party adapters accept these files; an adapter of your own that doesn't sets `features: { chatAttachments: false }`. Fetch `backend/ai` and `api/ai-kit` through [docs.md](docs.md), then check with `runAiWireConformance`.
 
-Fix with AI and Write alt text require `@templatical/quality` installed and lint on. With quality missing or lint off (`lint.disabled: true`), neither action appears. They also need a loaded template, their callable provider member and a matching finding. The AI assistant itself needs `chat` and a loaded template, independent of quality.
+Fix with AI and Write alt text require `@templatical/quality` installed and lint on. With quality missing or lint off (`lint: false`), neither action appears. They also need a loaded template, their callable provider member and a matching finding. The AI assistant itself needs `chat` and a loaded template, independent of quality.
 
-`translation: TranslationProvider` is independent of `ai`: its required `translate(request, signal): Promise<TranslationResult>` translates masked fields. Translate needs `localization` and an enabled non-default language view; no loaded template is required (`templateId: null` without one). Without the key there is no Translate UI, and a value without a `translate` function rejects `init()` with `SdkError` (`translation must be an object with a translate function.`). `createHttpTranslationProvider({ url, headers?, fetch? })` uses `/templates/{template}/translate`, with `_` for no template. Follow [localize.md](localize.md), fetch `backend/translation` through [docs.md](docs.md), preserve mask placeholders and check the backend with `runTranslationConformance`. Provider errors use string codes `rate_limited`, `limit_reached`, `content_too_large` or `translation_failed`; `AbortError` means cancellation. Keep model or translation-service keys on the backend.
+`translation: TranslationProvider` is independent of `ai`: its required `translate(request, signal): Promise<TranslationResult>` translates masked fields. Translate needs `localization` and an enabled non-default language view; no loaded template is required (`templateId: null` without one). Without the key there is no Translate UI, and a value without a `translate` function rejects `init()` with `SdkError` code `invalid_config` (`translation must be an object with a translate function.`). `createHttpTranslationProvider({ url, headers?, fetch? })` uses `/templates/{template}/ai/translate`, with `_` for no template. Follow [localize.md](localize.md), fetch `backend/translation` through [docs.md](docs.md), preserve mask placeholders and check the backend with `runTranslationConformance`. Provider errors use string codes `rate_limited`, `limit_reached`, `content_too_large` or `translation_failed`; `AbortError` means cancellation. Keep model or translation-service keys on the backend.

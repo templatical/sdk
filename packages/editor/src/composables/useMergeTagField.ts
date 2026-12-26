@@ -1,8 +1,8 @@
 import {
   getLogicMergeTagKeyword,
   isLogicMergeTagValue,
-  scanCombinedSyntaxMatches,
 } from "@templatical/types";
+import { scanCombinedSyntaxMatches } from "@templatical/types/internal";
 import {
   computed,
   getCurrentScope,

@@ -1,9 +1,10 @@
+import { SdkError } from "@templatical/types";
 import { elementIdIssues } from "@templatical/types";
 import { describe, expect, it } from "vitest";
 import type {
   ParagraphBlock,
   SectionBlock,
-  SocialIconsBlock,
+  SocialBlock,
 } from "@templatical/types";
 import { convertTopolTemplate } from "../converter";
 import { NEWSLETTER } from "./fixtures/newsletter";
@@ -235,7 +236,7 @@ describe("convertTopolTemplate end to end", () => {
     ]);
     expect(
       report.entries
-        .filter((entry) => entry.sourceTag === "mj-button")
+        .filter((entry) => entry.sourceType === "mj-button")
         .map(({ status, note }) => ({ status, note })),
     ).toEqual([
       { status: "converted", note: undefined },
@@ -285,7 +286,7 @@ describe("convertTopolTemplate end to end", () => {
     ]);
     expect(
       report.entries
-        .filter((entry) => entry.sourceTag === "mj-section")
+        .filter((entry) => entry.sourceType === "mj-section")
         .map(({ status, note }) => ({ status, note })),
     ).toEqual([
       { status: "converted", note: undefined },
@@ -394,7 +395,7 @@ describe("convertTopolTemplate end to end", () => {
     expect(
       report.entries.some(
         (entry) =>
-          entry.status === "approximated" && entry.sourceTag === "mj-section",
+          entry.status === "approximated" && entry.sourceType === "mj-section",
       ),
     ).toBe(false);
   });
@@ -405,7 +406,7 @@ describe("convertTopolTemplate end to end", () => {
     expect(elementIdIssues(content)).toEqual([]);
     const social = third.children[3].find(
       (b) => b.type === "social",
-    ) as SocialIconsBlock;
+    ) as SocialBlock;
     expect(social.icons.map((i) => i.platform)).toEqual([
       "facebook",
       "twitter",
@@ -414,14 +415,14 @@ describe("convertTopolTemplate end to end", () => {
 
   it("summarises the report with no entry for containers or columns", () => {
     const { report } = convertTopolTemplate(NEWSLETTER);
-    expect(report.entries.filter((e) => e.sourceTag === "mj-column")).toEqual(
+    expect(report.entries.filter((e) => e.sourceType === "mj-column")).toEqual(
       [],
     );
     expect(
-      report.entries.filter((e) => e.sourceTag === "mj-container"),
+      report.entries.filter((e) => e.sourceType === "mj-container"),
     ).toEqual([]);
     expect(
-      report.entries.filter((e) => e.sourceTag === "mj-global-style"),
+      report.entries.filter((e) => e.sourceType === "mj-global-style"),
     ).toEqual([]);
     // Three sections + 3 + 3 + 2 leaves. Counted by hand from the fixture —
     // never assert `summary.total === entries.length`, which is how `total` is
@@ -442,4 +443,15 @@ describe("convertTopolTemplate end to end", () => {
       "Dropped the document line-height (1.6) — Templatical has no document-level line-height setting.",
     ]);
   });
+});
+
+it("codes invalid import-topol source input", () => {
+  let refusal: unknown;
+  try {
+    convertTopolTemplate({} as never);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(SdkError);
+  expect(refusal).toMatchObject({ code: "invalid_source" });
 });

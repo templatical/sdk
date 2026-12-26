@@ -1,0 +1,166 @@
+{
+  "name": "0 → 1 converts a language's overrides of table fields below its children",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "tb1",
+            "type": "table",
+            "rows": [
+              {
+                "id": "r1",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "base"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "l10n": {
+          "de": {
+            "set": {
+              "children.tb1.rows.r1.cells.c1.content": "<b>Sale</b>",
+              "children.tb1.rows.r1.cells.c2": {
+                "id": "c2",
+                "content": "1 < 2"
+              },
+              "children.tb1.rows.r1.cells": [
+                {
+                  "id": "c1",
+                  "content": "a & b"
+                }
+              ],
+              "children.tb1.rows.r1": {
+                "id": "r1",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "<i>"
+                  }
+                ]
+              },
+              "children.tb1.rows": [
+                {
+                  "id": "r1",
+                  "cells": [
+                    {
+                      "id": "c1",
+                      "content": ">"
+                    }
+                  ]
+                }
+              ],
+              "children.tb1.borderWidth": 2,
+              "children.tb1": {
+                "id": "tb1",
+                "type": "table",
+                "rows": [
+                  {
+                    "id": "r1",
+                    "cells": [
+                      {
+                        "id": "c1",
+                        "content": "x & y"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "tb1",
+            "type": "table",
+            "rows": [
+              {
+                "id": "r1",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "base"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "l10n": {
+          "de": {
+            "set": {
+              "children.tb1.rows.r1.cells.c1.content": "&lt;b&gt;Sale&lt;/b&gt;",
+              "children.tb1.rows.r1.cells.c2": {
+                "id": "c2",
+                "content": "1 &lt; 2"
+              },
+              "children.tb1.rows.r1.cells": [
+                {
+                  "id": "c1",
+                  "content": "a &amp; b"
+                }
+              ],
+              "children.tb1.rows.r1": {
+                "id": "r1",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "&lt;i&gt;"
+                  }
+                ]
+              },
+              "children.tb1.rows": [
+                {
+                  "id": "r1",
+                  "cells": [
+                    {
+                      "id": "c1",
+                      "content": "&gt;"
+                    }
+                  ]
+                }
+              ],
+              "children.tb1.borderWidth": 2,
+              "children.tb1": {
+                "id": "tb1",
+                "type": "table",
+                "rows": [
+                  {
+                    "id": "r1",
+                    "cells": [
+                      {
+                        "id": "c1",
+                        "content": "x &amp; y"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  }
+}

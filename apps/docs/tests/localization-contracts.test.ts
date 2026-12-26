@@ -22,8 +22,8 @@ describe("localized template documentation contracts", () => {
       const source = plain(file);
       expect(source).toMatch(
         german
-          ? /unbekannte Locales? (?:ergibt|ergeben) Exit 1[^.]*unknown_locale[^.]*stderr[^.]*(?:ohne|kein) Ergebnisdokument/i
-          : /unknown locales? exits? 1[^.]*unknown_locale[^.]*stderr[^.]*(?:without a|no) result document/i,
+          ? /unbekannte Locales? (?:ergibt|ergeben) Exit 1[\s\S]{0,180}?invalid_input[\s\S]{0,120}?unknown_locale[\s\S]{0,160}?stderr[\s\S]{0,80}?(?:kein|ohne) data/i
+          : /unknown locales? exits? 1[\s\S]{0,180}?invalid_input[\s\S]{0,120}?unknown_locale[\s\S]{0,160}?stderr[\s\S]{0,80}?(?:with no|without) data/i,
       );
       expect(source).toMatch(
         german
@@ -64,15 +64,12 @@ describe("localized template documentation contracts", () => {
     ["apps/docs/de/api/template-tools.md", true],
     ["skills/templatical/reference/validate.md", false],
   ] as const)("%s documents lint tool failures", (file, german) => {
-    const source = plain(file);
+    const source = readFileSync(join(ROOT, file), "utf8");
     expect(source).toMatch(
       german ? /Ausnahme im Qualitäts-Linter/ : /exception inside quality lint/,
     );
-    expect(source).toMatch(
-      german
-        ? /Tool-Fehler \(2, 3\)[^.]*ohne Ergebnisdokument/
-        : /tool errors \(2, 3\)[^.]*without a result document/i,
-    );
+    expect(source).toMatch(german ? /ohne `data`/ : /no `data`/);
+    expect(source).toContain("`internal`");
   });
 
   it.each(["", "de/"])(

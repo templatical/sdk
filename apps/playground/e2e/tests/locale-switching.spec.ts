@@ -32,12 +32,12 @@ test.describe("Locale switching", () => {
     );
   });
 
-  test("?locale=en overrides the live editor to English", async ({
+  test("?uiLocale=en overrides the live editor to English", async ({
     scenePage,
     editorPage,
     page,
   }) => {
-    await scenePage.goto("i18n", { locale: "en" });
+    await scenePage.goto("i18n", { uiLocale: "en" });
     await editorPage.waitForReady();
     await expect(page.locator(SELECTORS.previewToggle)).toHaveAttribute(
       "aria-label",
@@ -57,7 +57,7 @@ test.describe("Locale switching", () => {
       "Vorschaumodus",
     );
 
-    await scenePage.goto("i18n", { locale: "en" });
+    await scenePage.goto("i18n", { uiLocale: "en" });
     await editorPage.waitForReady();
     await expect(page.locator(SELECTORS.previewToggle)).toHaveAttribute(
       "aria-label",
@@ -80,7 +80,7 @@ test.describe("Locale switching", () => {
     await expect(picker.locator('option[value="fr"]')).toHaveText(
       "fr · Français",
     );
-    await expect(picker).toHaveAccessibleName("Choose locale");
+    await expect(picker).toHaveAccessibleName("Choose uiLocale");
   });
 
   test("picking a locale remounts the editor in it, and the snippet follows", async ({
@@ -91,28 +91,28 @@ test.describe("Locale switching", () => {
     await scenePage.goto("i18n");
     await editorPage.waitForReady();
     const chip = page.getByTestId("scene-init-key").locator("code");
-    await expect(chip).toHaveText('locale: "de"');
+    await expect(chip).toHaveText('uiLocale: "de"');
 
     await page.getByTestId("scene-value-picker").selectOption("fr");
-    await expect(page).toHaveURL(/[?&]locale=fr(&|$)/);
-    await expect(chip).toHaveText('locale: "fr"');
+    await expect(page).toHaveURL(/[?&]uiLocale=fr(&|$)/);
+    await expect(chip).toHaveText('uiLocale: "fr"');
     await expect(page.locator(SELECTORS.previewToggle)).toHaveAttribute(
       "aria-label",
       "Mode aperçu",
     );
     await page.locator(SELECTORS.toolbarCode).click();
     await expect(page.locator(SELECTORS.codeDrawer)).toContainText(
-      'locale: "fr"',
+      'uiLocale: "fr"',
     );
 
     await page.goBack();
-    await expect(chip).toHaveText('locale: "de"');
+    await expect(chip).toHaveText('uiLocale: "de"');
     await expect(page.locator(SELECTORS.previewToggle)).toHaveAttribute(
       "aria-label",
       "Vorschaumodus",
     );
     await expect(page.locator(SELECTORS.codeDrawer)).toContainText(
-      'locale: "de"',
+      'uiLocale: "de"',
     );
   });
 
@@ -120,11 +120,11 @@ test.describe("Locale switching", () => {
     scenePage,
     page,
   }) => {
-    await scenePage.goto("i18n", { locale: "fr" });
+    await scenePage.goto("i18n", { uiLocale: "fr" });
     await page.getByTestId("scene-value-picker").selectOption("de");
     await expect(page.getByTestId("scene-init-key").locator("code")).toHaveText(
-      'locale: "de"',
+      'uiLocale: "de"',
     );
-    expect(new URL(page.url()).searchParams.has("locale")).toBe(false);
+    expect(new URL(page.url()).searchParams.has("uiLocale")).toBe(false);
   });
 });

@@ -30,8 +30,8 @@ const { t, format } = useI18n();
 // Theming — same pattern as every other OSS panel (ParagraphToolbar,
 // RichTextLinkDialog). The panel carries the `tpl` token class, so it must
 // re-establish the theme locally: `data-tpl-theme` selects the dark token
-// block, and the inline `themeStyles` apply the consumer's `theme` config
-// overrides. Without these the base `.tpl` rule shadows both with light
+// block, and the inline `themeStyles` apply the consumer's `themeOverrides`.
+// Without these the base `.tpl` rule shadows both with light
 // defaults and the picker ignores dark mode + custom theme colors.
 const themeStyles = inject(THEME_STYLES_KEY, null);
 const tplUiTheme = inject(UI_THEME_KEY, null);
@@ -522,7 +522,7 @@ const showPillRow = computed(
               class="tpl:flex tpl:w-full tpl:cursor-pointer tpl:flex-col tpl:items-start tpl:gap-0.5 tpl:border-none tpl:px-3 tpl:py-1.5 tpl:text-left tpl:transition-colors"
               :class="
                 row.index === highlightedIndex
-                  ? 'tpl:bg-[var(--tpl-primary-light)] tpl:text-[var(--tpl-primary)]'
+                  ? 'tpl:bg-[var(--tpl-primary-subtle)] tpl:text-[var(--tpl-primary)]'
                   : 'tpl:bg-transparent tpl:text-[var(--tpl-text)] tpl:hover:bg-[var(--tpl-bg-hover)]'
               "
               data-testid="merge-tag-picker-item"

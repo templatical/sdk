@@ -5,7 +5,7 @@ import { useI18n } from "../../composables/useI18n";
 import type {
   CustomSocialIcon,
   SocialIcon,
-  SocialIconsBlock as SocialIconsBlockType,
+  SocialBlock as SocialBlockType,
   ViewportSize,
 } from "@templatical/types";
 import { Share2 } from "@lucide/vue";
@@ -14,7 +14,7 @@ import { usePreviewSurface } from "../../composables/usePreviewSurface";
 import { isEmittedSocialIcon } from "../../utils/emptyInEmail";
 
 const props = defineProps<{
-  block: SocialIconsBlockType;
+  block: SocialBlockType;
   viewport: ViewportSize;
 }>();
 

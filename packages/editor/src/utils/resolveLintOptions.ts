@@ -1,35 +1,33 @@
 import type { LintOptions } from "@templatical/quality";
+import type { EditorLintOptions } from "../index";
 import type { TemplateContent } from "@templatical/types";
 
 /**
  * Build the `LintOptions` object the editor passes to the lint composable.
  *
- * In editor mode the linter locale is forced to match the
- * editor UI locale — `lint.locale` set by the consumer is ignored.
+ * In editor mode messageLocale matches the editor UI locale, and
+ * contentLocale matches the active template language.
  * Headless callers (`lintAccessibility(...)` / `lintStructure(...)` directly)
  * keep full control.
  */
 export function resolveLintOptions(config: {
-  locale?: string;
-  lint?: LintOptions;
+  uiLocale?: string;
+  lint?: false | EditorLintOptions;
   contentLocale?: string;
   content?: Pick<TemplateContent, "settings">;
-  mobileOverrides?: boolean;
+  chrome?: { mobileOverrides?: boolean };
 }): LintOptions {
   const contentLocale = config.contentLocale ?? config.content?.settings.locale;
-  const structure = config.lint?.structure;
+  const lint = config.lint || undefined;
   return {
-    ...config.lint,
-    locale: config.locale,
+    ...lint,
+    messageLocale: config.uiLocale,
     ...(contentLocale !== undefined ? { contentLocale } : {}),
-    ...(config.mobileOverrides === false && structure !== false
+    ...(config.chrome?.mobileOverrides === false
       ? {
-          structure: {
-            ...structure,
-            rules: {
-              ...structure?.rules,
-              "structure.mobile-override-ignored": "off" as const,
-            },
+          rules: {
+            ...lint?.rules,
+            "structure.mobile-override-ignored": "off" as const,
           },
         }
       : {}),

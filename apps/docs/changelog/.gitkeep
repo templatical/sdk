@@ -1,0 +1,1 @@
+Archive pages for earlier majors (v<N>.md) are generated here by apps/docs/scripts/build-changelog.mjs. context7.json excludes this folder, so it is kept even while empty.

@@ -252,7 +252,8 @@ describe("runAiProviderConformance (the suite tests itself)", () => {
         ...disabled,
         conversation: {
           settleReplay: async () => {},
-          list: async () => (cleared ? [] : messages) as never,
+          list: async () =>
+            (cleared ? { messages: [] } : { messages }) as never,
           undo: false,
           redo: false,
           clear: async () => {
@@ -279,6 +280,64 @@ describe("runAiProviderConformance (the suite tests itself)", () => {
     },
   );
 
+  it.each([
+    { label: "a bare array (the pre-1.0 shape)", page: [assistant] },
+    { label: "a non-string nextCursor", page: { messages: [], nextCursor: 3 } },
+  ])("reports $label as malformed history", async ({ page }) => {
+    const report = await runAiProviderConformance({
+      ...disabled,
+      conversation: {
+        settleReplay: async () => {},
+        list: async () => page as never,
+        undo: false,
+        redo: false,
+        clear: false,
+      },
+    });
+    expect(
+      report.checks.find(
+        (check) => check.name === "conversation: lists messages in the Y7 shape",
+      ),
+    ).toEqual({
+      name: "conversation: lists messages in the Y7 shape",
+      ok: false,
+      detail: "not a { messages, nextCursor? } envelope",
+    });
+  });
+
+  it("fails a provider that pages an unpaged list", async () => {
+    const report = await runAiProviderConformance({
+      ...disabled,
+      conversation: {
+        settleReplay: async () => {},
+        list: async (_templateId, params) =>
+          params?.limit === undefined
+            ? { messages: [assistant], nextCursor: "page-2" }
+            : { messages: [] },
+        undo: false,
+        redo: false,
+        clear: async () => {},
+      },
+    });
+    expect(report.ok).toBe(false);
+    expect(
+      report.checks.find(
+        (check) =>
+          check.name === "conversation: an unpaged list returns every message",
+      ),
+    ).toEqual({
+      name: "conversation: an unpaged list returns every message",
+      ok: false,
+      detail:
+        "list(templateId) returned nextCursor; without limit it must resolve every message and no nextCursor",
+    });
+    expect(
+      report.checks.find(
+        (check) => check.name === "conversation: clear empties it",
+      )?.ok,
+    ).toBe(false);
+  });
+
   it.each([42, { operations: null }])(
     "reports malformed replay %# and still checks clear",
     async (replay) => {
@@ -287,7 +346,8 @@ describe("runAiProviderConformance (the suite tests itself)", () => {
         ...disabled,
         conversation: {
           settleReplay: async () => {},
-          list: async () => (cleared ? [] : [assistant]) as never,
+          list: async () =>
+            ({ messages: cleared ? [] : [assistant] }) as never,
           undo: async () => replay as never,
           redo: async () => replay as never,
           clear: async () => {
@@ -350,7 +410,7 @@ describe("runAiProviderConformance (the suite tests itself)", () => {
                 type: "operations",
                 ops: [{ op: "deleteBlock", blockId: "nope" }],
               },
-              { type: "done", messageId: null },
+              { type: "done", kind: "turn", messageId: null },
             ],
           },
         ],
@@ -426,10 +486,10 @@ it.each(["early", "never", "repeat", "refused"] as const)(
     provider.conversation = {
       ...real,
       list: async (id) => {
-        const messages = await real.list(id);
-        if (fault === "early" && messages.at(-1))
-          messages.at(-1)!.undone = true;
-        return messages;
+        const page = await real.list(id);
+        if (fault === "early" && page.messages.at(-1))
+          page.messages.at(-1)!.undone = true;
+        return page;
       },
       settleReplay: async (t, m, outcome) => {
         if (fault === "never") return;
@@ -540,7 +600,7 @@ describe("runAiProviderConformance: precise diagnostics", () => {
           {
             events: [
               ...batches.map((batch) => ({ type: "applied", ...batch })),
-              { type: "done", messageId: null },
+              { type: "done", kind: "turn", messageId: null },
             ] as never,
           },
         ],
@@ -558,7 +618,7 @@ describe("runAiProviderConformance: precise diagnostics", () => {
   it("skips replay when a conversation has no assistant changes", async () => {
     const report = await runAiProviderConformance(
       createMockAiProvider({
-        rewrite: [{ type: "done", html: "<p>Rewritten.</p>" }],
+        rewrite: [{ type: "done", kind: "rewrite", html: "<p>Rewritten.</p>" }],
         conversation: true,
       }),
     );
@@ -667,10 +727,10 @@ describe("runAiProviderConformance: precise diagnostics", () => {
     },
   ])("checks a $label server-applied replay", async ({ applied, ok }) => {
     const provider = createMockAiProvider({
-      rewrite: [{ type: "done", html: "<p>Rewritten.</p>" }],
+      rewrite: [{ type: "done", kind: "rewrite", html: "<p>Rewritten.</p>" }],
     });
     provider.conversation = {
-      list: async () => [assistant] as never,
+      list: async () => ({ messages: [assistant] }) as never,
       undo: async () => ({ applied }) as never,
       redo: async () => ({ applied }) as never,
       settleReplay: async () => {},
@@ -731,7 +791,7 @@ describe("altText conformance", () => {
   it("passes a valid recorded alt draft and records disabled members as off", async () => {
     const report = await runAiProviderConformance(
       createMockAiProvider({
-        altText: [{ type: "done", alt: "Shop arrivals" }],
+        altText: [{ type: "done", kind: "alt", alt: "Shop arrivals" }],
       }),
     );
     expect(report.ok).toBe(true);
@@ -740,7 +800,7 @@ describe("altText conformance", () => {
     ).toMatchObject({ ok: true });
     const off = await runAiProviderConformance(
       createMockAiProvider({
-        rewrite: [{ type: "done", html: "<p>Hi</p>" }],
+        rewrite: [{ type: "done", kind: "rewrite", html: "<p>Hi</p>" }],
         altText: false,
       }),
     );
@@ -798,7 +858,7 @@ it.each(["chat", "fixFinding", "rewrite", "altText"] as const)("fails live cance
 
 it.each([undefined, "https://example.com/override.png"])("uses the versioned alt-text probe or override %s in provider conformance", async (altTextImageUrl) => {
   const expectedDefault = `https://raw.githubusercontent.com/templatical/sdk/v${version}/packages/ai-kit/eval/images/probe.png`;
-  const provider = createMockAiProvider({ altText: [{ type: "done", alt: "A teal mug" }] });
+  const provider = createMockAiProvider({ altText: [{ type: "done", kind: "alt", alt: "A teal mug" }] });
   if (!provider.altText) throw new Error("Expected alt text");
   const altText = vi.fn(provider.altText);
   const report = await runAiProviderConformance({ ...provider, altText }, { altTextImageUrl });

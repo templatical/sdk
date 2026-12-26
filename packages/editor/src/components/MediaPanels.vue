@@ -9,7 +9,7 @@
  * locale's strings, before which it renders nothing. `Editor.vue` in turn
  * lazy-loads *this* wrapper and renders it only when a `MediaProvider` is
  * configured, so a consumer without one downloads none of it. A callback-only
- * `onRequestMedia` never mounts this.
+ * `media.onRequest` alone never mounts this.
  *
  * Never static-import `MediaLibraryModal` into `Editor.vue`: that collapses
  * the modal into the main entry for every consumer. Guarded by

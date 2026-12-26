@@ -1,9 +1,5 @@
-import {
-  maskTags,
-  replaceMergeTagSpans,
-  SYNTAX_PRESETS,
-  SdkError,
-} from "@templatical/types";
+import { maskTags, SYNTAX_PRESETS, SdkError } from "@templatical/types";
+import { replaceMergeTagSpans } from "@templatical/types/internal";
 import { AI_ERROR_MESSAGES } from "../wire";
 import type { AiMergeTags } from "@templatical/types";
 import type { AiModelMessage } from "./model";
@@ -143,10 +139,9 @@ export function checkAltText(
 ): string {
   const check = checkAltTextAnswer(answer, { maxLength });
   if (!check.ok)
-    throw new SdkError(
-      AI_ERROR_MESSAGES.ai_output_invalid,
-      502,
-      "ai_output_invalid",
-    );
+    throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, {
+      statusCode: 502,
+      code: "ai_output_invalid",
+    });
   return check.alt;
 }

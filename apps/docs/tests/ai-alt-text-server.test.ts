@@ -63,7 +63,7 @@ describe("the guide's alt-text server", () => {
     ]);
     const response = await guideHandler(model)(request());
     expect(await response.text()).toBe(
-      'data: {"type":"done","alt":"Shop mugs"}\n\n',
+      'data: {"type":"done","kind":"alt","alt":"Shop mugs"}\n\n',
     );
     expect(model.calls).toHaveLength(2);
     expect(model.calls[1]).toEqual({

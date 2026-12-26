@@ -34,9 +34,10 @@ import { computed, inject, onScopeDispose, ref, watch } from "vue";
 import {
   applyLayout,
   resolveLocale,
-  hasMergeTagSamples,
   type ViewportSize,
+  CURRENT_SCHEMA_VERSION,
 } from "@templatical/types";
+import { hasMergeTagSamples } from "@templatical/types/internal";
 import {
   EDITOR_KEY,
   LAYOUT_KEY,
@@ -103,7 +104,11 @@ const previewResolution = usePreviewResolution({
   resolvePreview: resolvePreviewHook ?? undefined,
   surface: "test-email",
   getContent: () => {
-    const raw = editor?.content.value ?? { blocks: [], settings: {} as never };
+    const raw = editor?.content.value ?? {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      blocks: [],
+      settings: {} as never,
+    };
     if (!props.visible) return raw;
     const locale = editor?.activeLocale?.value ?? raw.settings.locale ?? "en";
     const localized = resolveLocale(raw, locale);

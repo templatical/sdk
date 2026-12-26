@@ -4,6 +4,10 @@ import {
   createParagraphBlock,
   createMenuBlock,
   createTitleBlock,
+  createTableBlock,
+  createSectionBlock,
+  createWrapperBlock,
+  createSlotBlock,
   createDefaultTemplateContent,
   generateId,
 } from "@templatical/types";
@@ -792,6 +796,360 @@ describe("cleared colours fall back — round-trip through MJML compiler", () =>
   });
 });
 
+const CELL_LINK = '<a href="https://example.com">CellLink</a>';
+const CELL_LINK_STYLE =
+  '<a href="https://example.com" style="color:#1a1a1a;text-decoration:underline">CellLink</a>';
+
+function tableWithCell(
+  content: string,
+  overrides: Partial<Parameters<typeof createTableBlock>[0]> = {},
+) {
+  return createTableBlock({
+    hasHeaderRow: false,
+    ...overrides,
+    rows: [
+      {
+        id: generateId(),
+        cells: [{ id: generateId(), content }],
+      },
+    ],
+  });
+}
+
+/**
+ * Table cells, wrappers and mobile overrides are v1-only paths. They read
+ * colours the same way `firstSetColor` does: `""` and whitespace are unset,
+ * and a cell link carries the resolved colour inline.
+ */
+describe("v1 colour paths — table cells, wrappers, mobile overrides", () => {
+  const TEXT = "#202224";
+
+  it("inlines the document text colour and underline on a table-cell link", async () => {
+    const mjml = await renderToMjml(makeContent([tableWithCell(CELL_LINK)]));
+
+    expect(mjml).toContain(CELL_LINK_STYLE);
+  });
+
+  it("inlines the document link colour on a table-cell link", async () => {
+    const content = makeContent([tableWithCell(CELL_LINK)]);
+    content.settings.linkColor = LINK;
+    content.settings.linkUnderline = false;
+    const mjml = await renderToMjml(content);
+
+    expect(mjml).toContain(
+      `<a href="https://example.com" style="color:${LINK};text-decoration:none">CellLink</a>`,
+    );
+  });
+
+  it("keeps a table-cell anchor's own colour and still writes the underline", async () => {
+    const mjml = await renderToMjml(
+      makeContent([
+        tableWithCell(
+          '<a href="https://example.com" style="color:#e11d48">CellOwn</a>',
+        ),
+      ]),
+    );
+
+    expect(mjml).toContain(
+      '<a href="https://example.com" style="text-decoration:underline;color:#e11d48">CellOwn</a>',
+    );
+  });
+
+  it("uses the nearest cell colour unless the document link colour is set", async () => {
+    const content = makeContent([
+      tableWithCell(
+        '<span style="color:#00aa00"><a href="https://example.com">CellGreen</a></span>',
+      ),
+    ]);
+
+    expect(await renderToMjml(content)).toContain(
+      '<a href="https://example.com" style="color:#00aa00;text-decoration:underline">CellGreen</a>',
+    );
+    content.settings.linkColor = LINK;
+    expect(await renderToMjml(content)).toContain(
+      `<a href="https://example.com" style="color:${LINK};text-decoration:underline">CellGreen</a>`,
+    );
+  });
+
+  // A cell's enclosing colour follows the cascade as a paragraph's does: a
+  // later `color:inherit` or `color:unset` takes the cell's colour, which is
+  // the table colour, else the document text colour.
+  it.each([
+    ["inherit", "#123456", "#123456"],
+    ["unset", "#123456", "#123456"],
+    ["inherit", "", TEXT],
+    ["unset", "", TEXT],
+  ])(
+    "gives a table-cell link the cell colour when a later color:%s wins (table colour %j)",
+    async (keyword, tableColor, expected) => {
+      const content = makeContent([
+        tableWithCell(
+          `<span style="color:#ff0000;color:${keyword}"><a href="https://example.com">CellInherit</a></span>`,
+          { color: tableColor },
+        ),
+      ]);
+      content.settings.textColor = TEXT;
+      const html = await compile(await renderToMjml(content));
+
+      expect(anchorStyle(html, "CellInherit")).toBe(
+        `color:${expected};text-decoration:underline`,
+      );
+    },
+  );
+
+  it("inlines the same colour on a header-cell link", async () => {
+    const mjml = await renderToMjml(
+      makeContent([
+        createTableBlock({
+          hasHeaderRow: true,
+          rows: [
+            {
+              id: generateId(),
+              cells: [{ id: generateId(), content: CELL_LINK }],
+            },
+          ],
+        }),
+      ]),
+    );
+
+    expect(mjml).toContain("<th");
+    expect(mjml).toContain(CELL_LINK_STYLE);
+  });
+
+  it.each(["", "   "])(
+    "reads a table colour of %j as unset and inlines the document text colour",
+    async (cleared) => {
+      const content = makeContent([
+        tableWithCell(CELL_LINK, { color: cleared }),
+      ]);
+      content.settings.textColor = TEXT;
+      content.settings.linkColor = "";
+      const mjml = await renderToMjml(content);
+      const tableText = /<mj-text\b[^>]*>\s*<table/.exec(mjml)?.[0];
+
+      expect(tableText).toBeDefined();
+      expect(tableText).not.toMatch(/\bcolor="/);
+      expect(mjml).toContain(
+        `<a href="https://example.com" style="color:${TEXT};text-decoration:underline">CellLink</a>`,
+      );
+    },
+  );
+
+  it("trims a table colour and uses it when the link colours are cleared", async () => {
+    const content = makeContent([
+      tableWithCell(CELL_LINK, { color: " #123456 " }),
+    ]);
+    content.settings.linkColor = "   ";
+    const mjml = await renderToMjml(content);
+
+    expect(mjml).toContain('color="#123456"');
+    expect(mjml).not.toContain('color=" #123456 "');
+    expect(mjml).toContain(
+      '<a href="https://example.com" style="color:#123456;text-decoration:underline">CellLink</a>',
+    );
+    expect(mjml).toContain("a { color: inherit; text-decoration: underline; }");
+  });
+
+  it.each(["", "   "])(
+    "reads a header background of %j as unset",
+    async (cleared) => {
+      const mjml = await renderToMjml(
+        makeContent([
+          createTableBlock({
+            hasHeaderRow: true,
+            headerBackgroundColor: cleared,
+            rows: [
+              {
+                id: generateId(),
+                cells: [{ id: generateId(), content: "H" }],
+              },
+              {
+                id: generateId(),
+                cells: [{ id: generateId(), content: "D" }],
+              },
+            ],
+          }),
+        ]),
+      );
+
+      expect(mjml).toContain("<th");
+      expect(mjml).not.toContain("background-color:");
+    },
+  );
+
+  it.each(["", "   "])(
+    "reads a document text colour of %j as unset on the heading, the link and the mj-text default",
+    async (cleared) => {
+      const content = makeContent([
+        createTitleBlock({
+          content: '<p><a href="https://example.com">TitleLink</a></p>',
+          level: 2,
+          color: "",
+        }),
+      ]);
+      content.settings.textColor = cleared;
+      content.settings.linkColor = "";
+      const mjml = await renderToMjml(content);
+
+      expect(mjml).toContain('<mj-text font-size="14px" />');
+      expect(mjml).not.toContain('color="   "');
+      expect(mjml).toContain(
+        '<h2 style="margin:0;font-size:28px;line-height:1.3;font-weight:700;mso-line-height-alt:36.4px;font-family: Arial, sans-serif">',
+      );
+      expect(mjml).toContain(
+        '<a href="https://example.com" style="text-decoration:underline">TitleLink</a>',
+      );
+    },
+  );
+
+  it.each(["", "   "])(
+    "reads a document link colour of %j as unset and falls back to the text colour",
+    async (cleared) => {
+      const content = makeContent(paragraphWithLink());
+      content.settings.textColor = TEXT;
+      content.settings.linkColor = cleared;
+      const mjml = await renderToMjml(content);
+
+      expect(mjml).toContain(
+        "a { color: inherit; text-decoration: underline; }",
+      );
+      expect(mjml).toContain(
+        `<a href="https://example.com" style="color:${TEXT};text-decoration:underline">Link</a>`,
+      );
+    },
+  );
+
+  it.each(["", "   "])(
+    "keeps a cleared title colour's document fallback inside a layout wrapper (%j)",
+    async (cleared) => {
+      const layout = makeContent([
+        createWrapperBlock({
+          styles: {
+            backgroundColor: "#ffffff",
+            padding: { top: 0, right: 0, bottom: 0, left: 0 },
+          },
+          children: [createSlotBlock()],
+        }),
+      ]);
+      const content = makeContent([
+        createTitleBlock({
+          content: '<p><a href="https://example.com">TitleLink</a></p>',
+          level: 2,
+          color: cleared,
+        }),
+      ]);
+      content.settings.textColor = TEXT;
+      const mjml = await renderToMjml(content, { layout });
+
+      expect(mjml).toContain("<mj-wrapper");
+      expect(mjml).toContain(
+        `<h2 style="margin:0;font-size:28px;color:${TEXT};line-height:1.3;font-weight:700;mso-line-height-alt:36.4px;font-family: Arial, sans-serif">`,
+      );
+      expect(mjml).toContain(
+        `<a href="https://example.com" style="color:${TEXT};text-decoration:underline">TitleLink</a>`,
+      );
+    },
+  );
+
+  it("inlines a table-cell link inside a section wrapper", async () => {
+    const content = makeContent([
+      createSectionBlock({
+        wrapper: {
+          backgroundColor: "#eeeeee",
+          padding: { top: 8, right: 8, bottom: 8, left: 8 },
+        },
+        children: [[tableWithCell(CELL_LINK)]],
+      }),
+    ]);
+    content.settings.linkColor = LINK;
+    const mjml = await renderToMjml(content);
+
+    expect(mjml).toContain('background-color="#eeeeee"');
+    expect(mjml).toContain(
+      `<a href="https://example.com" style="color:${LINK};text-decoration:underline">CellLink</a>`,
+    );
+  });
+
+  it.each(["", "   "])(
+    "reads a layout wrapper background of %j as unset",
+    async (cleared) => {
+      const layout = makeContent([
+        createWrapperBlock({
+          styles: {
+            backgroundColor: cleared,
+            padding: { top: 0, right: 0, bottom: 0, left: 0 },
+          },
+          children: [createSlotBlock()],
+        }),
+      ]);
+      const mjml = await renderToMjml(
+        makeContent([createParagraphBlock({ content: "<p>Inside</p>" })]),
+        { layout },
+      );
+      const wrapper = /<mj-wrapper\b[^>]*>/.exec(mjml)?.[0];
+
+      expect(wrapper).toBeDefined();
+      expect(wrapper).not.toContain("background-color");
+    },
+  );
+
+  it.each(["", "   "])(
+    "reads a section wrapper background of %j as unset",
+    async (cleared) => {
+      const mjml = await renderToMjml(
+        makeContent([
+          createSectionBlock({
+            wrapper: {
+              backgroundColor: cleared,
+              padding: { top: 0, right: 0, bottom: 0, left: 0 },
+            },
+            children: [[createParagraphBlock({ content: "<p>Inside</p>" })]],
+          }),
+        ]),
+      );
+      const wrapper = /<mj-wrapper\b[^>]*>/.exec(mjml)?.[0];
+
+      expect(wrapper).toBeDefined();
+      expect(wrapper).not.toContain("background-color");
+    },
+  );
+
+  it.each(["", "   "])(
+    "keeps the document text colour when a mobile font size is set and the title colour is %j",
+    async (cleared) => {
+      const title = createTitleBlock({
+        content: '<p><a href="https://example.com">TitleLink</a></p>',
+        level: 2,
+        color: cleared,
+        mobile: { fontSize: 22 },
+      });
+      const content = makeContent([title]);
+      content.settings.textColor = TEXT;
+      const mjml = await renderToMjml(content);
+
+      expect(mjml).toContain(
+        `<h2 style="margin:0;font-size:28px;color:${TEXT};line-height:1.3;font-weight:700;mso-line-height-alt:36.4px;font-family: Arial, sans-serif">`,
+      );
+      expect(mjml).toContain(
+        `<a href="https://example.com" style="color:${TEXT};text-decoration:underline">TitleLink</a>`,
+      );
+      expect(mjml).toContain(
+        `.tpl-m-${title.id} * { font-size: 22px !important; }`,
+      );
+    },
+  );
+
+  it("inlines a table-cell link when a mobile font size is set", async () => {
+    const table = tableWithCell(CELL_LINK, { mobile: { fontSize: 18 } });
+    const mjml = await renderToMjml(makeContent([table]));
+
+    expect(mjml).toContain(CELL_LINK_STYLE);
+    expect(mjml).toContain(
+      `.tpl-m-${table.id} * { font-size: 18px !important; }`,
+    );
+  });
+});
+
 describe("firstSetColor", () => {
   it("skips empty and whitespace-only colours", () => {
     expect(firstSetColor("", "  ", "#abc")).toBe("#abc");
@@ -823,14 +1181,19 @@ describe("enclosing colour follows the cascade — round-trip through MJML compi
     ["unset", "createParagraphBlock"],
     ["inherit", "createTitleBlock"],
     ["unset", "createTitleBlock"],
+    ["inherit", "tableCell"],
+    ["unset", "tableCell"],
   ] as const)(
     "gives a link the parent colour when a later color:%s wins (%s)",
     async (keyword, factory) => {
-      const markup = `<p><span style="color:${GREEN}"><span style="color:#ff0000;color:${keyword}"><a href="/">Go</a></span></span></p>`;
+      const inner = `<span style="color:${GREEN}"><span style="color:#ff0000;color:${keyword}"><a href="/">Go</a></span></span>`;
+      const markup = `<p>${inner}</p>`;
       const block =
         factory === "createTitleBlock"
           ? createTitleBlock({ content: markup, level: 2 })
-          : createParagraphBlock({ content: markup });
+          : factory === "tableCell"
+            ? tableWithCell(inner)
+            : createParagraphBlock({ content: markup });
       const html = await compile(await renderToMjml(makeContent([block])));
 
       expect(anchorStyle(html, "Go")).toBe(

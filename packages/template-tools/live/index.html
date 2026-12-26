@@ -1068,10 +1068,11 @@
         );
         if (input) input.checked = true;
         if (editor) {
-          try {
+          // setUiTheme from 1.0; setTheme on a 0.x pin.
+          if (typeof editor.setUiTheme === "function") {
+            editor.setUiTheme(stored);
+          } else if (typeof editor.setTheme === "function") {
             editor.setTheme(stored);
-          } catch {
-            /* older editor build without setTheme */
           }
         }
       }
@@ -1365,6 +1366,8 @@
           }
           editor = await init({
             container: "#editor",
+            // uiLocale from 1.0; locale on a 0.x pin. Each ignores the other.
+            uiLocale: readLocale(),
             locale: readLocale(),
             content, // undefined → editor starts from its default empty template
             uiTheme: readTheme(),

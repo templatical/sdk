@@ -12,7 +12,14 @@ hero:
     - theme: alt
       text: Playground ausprobieren
       link: https://play.templatical.com
+    - theme: alt
+      text: Von 0.x migrieren
+      link: /de/guide/migrating-to-1
 features:
+  - title: Stabile API nach Semver
+    details: Ab 1.0 enthält nur ein Major-Release inkompatible Änderungen an der öffentlichen API — Paket-Exporte, init()-Optionen, gespeichertes Template-JSON, die Operations- und KI-Schnittstellen, die JSON-Ausgabe der CLI, Theme-Tokens und Lint-Regel-IDs. Alle Pakete teilen eine Versionsnummer.
+    link: /de/guide/versioning
+    linkText: Versionierungsrichtlinie lesen
   - title: Ein Agent Skill für die ganze Aufgabe
     details: Ein offener Skill für Claude Code, Cursor oder jeden KI-Agenten — gestalten Sie eine E-Mail per Prompt, importieren Sie eine aus einem anderen Editor, sehen Sie sie im echten Editor an, exportieren Sie MJML/HTML, und binden Sie den Editor in Ihre eigene App ein oder beheben Sie dessen Fehler.
     link: /de/guide/agent-skill

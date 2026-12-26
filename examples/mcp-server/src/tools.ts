@@ -11,7 +11,13 @@ import {
   schema,
   validateTemplate,
 } from "@templatical/template-tools";
-import type { Operation, TemplateContent } from "@templatical/types";
+import {
+  migrateTemplate,
+  TemplateSchemaVersionError,
+  type Operation,
+  type Template,
+  type TemplateContent,
+} from "@templatical/types";
 import * as z from "zod";
 import { getTemplate, listTemplates, updateTemplate } from "./store.ts";
 
@@ -46,13 +52,40 @@ function serialized<T>(key: string, task: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/**
+ * A stored template with its content at the schema version this SDK reads. A
+ * template stored by an older SDK is migrated in memory and saved at the
+ * current version by the next apply_operations; one stored by a newer SDK is
+ * refused with its error code (`schema_version_unsupported`).
+ */
+async function readTemplate(
+  templateId: string,
+): Promise<{ template: Template } | { refused: ToolResult }> {
+  const template = await getTemplate(templateId);
+  if (!template) return { refused: refuse({ code: "template_missing", templateId }) };
+  try {
+    return { template: { ...template, content: migrateTemplate(template.content).content } };
+  } catch (error) {
+    if (!(error instanceof TemplateSchemaVersionError)) throw error;
+    return {
+      refused: refuse({
+        code: error.code,
+        templateId,
+        ...(error.schemaVersion !== undefined && { schemaVersion: error.schemaVersion }),
+        message: error.message,
+      }),
+    };
+  }
+}
+
 async function applyBatch(
   templateId: string,
   operations: Operation[],
   baseUpdatedAt: string | undefined,
 ): Promise<ToolResult> {
-  const template = await getTemplate(templateId);
-  if (!template) return refuse({ code: "template_missing", templateId });
+  const read = await readTemplate(templateId);
+  if ("refused" in read) return read.refused;
+  const { template } = read;
   if (baseUpdatedAt !== undefined && baseUpdatedAt !== template.updatedAt) {
     return refuse({ code: "stale", updatedAt: template.updatedAt });
   }
@@ -73,10 +106,14 @@ async function applyBatch(
   // A valid template must stay valid. One stored before a schema change may
   // already fail validation; a batch may then fix it step by step, but never
   // leave more errors than it found.
-  const before = validateTemplate(template.content).errors.length;
-  const after = validateTemplate(next).errors;
+  const before = validateTemplate(template.content).issues.filter(
+    (issue) => issue.severity === "error",
+  ).length;
+  const after = validateTemplate(next).issues.filter(
+    (issue) => issue.severity === "error",
+  );
   if (after.length > before) {
-    return refuse({ code: "invalid_template", errors: after });
+    return refuse({ code: "invalid_template", issues: after });
   }
   const saved = await updateTemplate(templateId, { content: next });
   if (!saved) return refuse({ code: "template_missing", templateId });
@@ -144,8 +181,8 @@ export function createTemplaticalMcpServer(): McpServer {
       annotations: { readOnlyHint: true },
     },
     async ({ templateId }) => {
-      const template = await getTemplate(templateId);
-      return template ? ok(template) : refuse({ code: "template_missing", templateId });
+      const read = await readTemplate(templateId);
+      return "refused" in read ? read.refused : ok(read.template);
     },
   );
 
@@ -178,15 +215,23 @@ export function createTemplaticalMcpServer(): McpServer {
     {
       title: "Check an email template",
       description:
-        "Structural errors (valid is false when there are any) and quality issues: accessibility, links, deliverability, client compatibility.",
+        "Returns valid and issues. Structural issues come first, then quality lint. Each issue is { ruleId, severity, message, path?, blockId? }; lint issues add their own fields. valid is false when any issue has severity error, structural or lint.",
       inputSchema: z.object({ content }),
       annotations: { readOnlyHint: true },
     },
     async ({ content }) => {
-      const { valid, errors } = validateTemplate(content);
+      const structural = validateTemplate(content);
       // The linter assumes a structurally valid template.
-      const lint = valid ? runQualityLint(content) : { issues: [] };
-      return ok({ valid, errors, issues: lint.issues });
+      const lint = structural.valid ? runQualityLint(content) : { issues: [] };
+      // A lint pass that threw checked nothing, so it can't report valid.
+      if ("error" in lint && lint.error !== undefined) {
+        return refuse({ code: "lint_failed", message: lint.error });
+      }
+      const issues = [...structural.issues, ...lint.issues];
+      return ok({
+        valid: issues.every((issue) => issue.severity !== "error"),
+        issues,
+      });
     },
   );
 
@@ -200,9 +245,9 @@ export function createTemplaticalMcpServer(): McpServer {
       annotations: { readOnlyHint: true },
     },
     async ({ templateId }) => {
-      const template = await getTemplate(templateId);
-      if (!template) return refuse({ code: "template_missing", templateId });
-      return ok({ mjml: await renderToMjml(template.content) });
+      const read = await readTemplate(templateId);
+      if ("refused" in read) return read.refused;
+      return ok({ mjml: await renderToMjml(read.template.content) });
     },
   );
 

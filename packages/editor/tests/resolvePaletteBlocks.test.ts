@@ -22,9 +22,9 @@ describe('resolvePaletteBlocks', () => {
     expect(result.unknown).toEqual([]);
   });
 
-  it('treats an empty array as "not configured" and returns the full palette', () => {
+  it('treats an empty array as no palette entries', () => {
     const result = resolvePaletteBlocks(CANDIDATES, []);
-    expect(result.items).toBe(CANDIDATES);
+    expect(result.items).toEqual([]);
     expect(result.unknown).toEqual([]);
   });
 

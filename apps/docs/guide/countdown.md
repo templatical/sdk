@@ -8,8 +8,7 @@ description: "Configure `init({ countdown: { imageUrl } })` to show a countdown 
 Configure `init({ countdown: { imageUrl } })` to show a countdown image in the editor and export it as MJML.
 
 ```ts
-import { init } from "@templatical/editor";
-import type { CountdownBlock } from "@templatical/types";
+import { init, type CountdownBlock } from "@templatical/editor";
 import "@templatical/editor/style.css";
 
 const imageUrl = (block: CountdownBlock): string => {
@@ -87,6 +86,8 @@ The [standalone Node example](https://github.com/templatical/sdk/tree/main/examp
 
 <<< @/../../examples/countdown-image/src/server.ts
 
+The query key for the background behind the digits is `digitBackgroundColor`, the field's 1.0 name. Before 1.0 the field and its query key were `backgroundColor`, and emails already sent keep the image URLs they were sent with, so `readFields` reads `backgroundColor` when `digitBackgroundColor` is absent. An endpoint of your own keeps accepting the old key for as long as those emails can be opened.
+
 `server.ts` imports the unit breakdown from `segments.ts`: each visible unit takes what is left after the larger visible units.
 
 <<< @/../../examples/countdown-image/src/segments.ts
@@ -143,7 +144,7 @@ The image URL is in the HTML of every sent email, and mail clients fetch it with
 Return a URL that names the stored template and block instead of trusting the settings in the URL. This needs a stored copy of the template the endpoint can look up, from a `templates` provider or from your own save of `getContent()`; how you store it and check the lookup is your application's choice.
 
 ```ts
-import type { CountdownBlock } from "@templatical/types";
+import type { CountdownBlock } from "@templatical/editor";
 
 // The id of the template the editor has open. Update it when your app loads or creates a template.
 let currentTemplateId = "tpl_123";
@@ -151,7 +152,7 @@ let currentTemplateId = "tpl_123";
 const PREVIEW_FIELDS = [
   "targetDate", "timezone", "showDays", "showHours", "showMinutes", "showSeconds",
   "separator", "digitFontSize", "digitColor", "labelColor", "labelFontSize",
-  "backgroundColor", "fontFamily", "labelDays", "labelHours", "labelMinutes",
+  "digitBackgroundColor", "fontFamily", "labelDays", "labelHours", "labelMinutes",
   "labelSeconds", "expiredMessage", "expiredImageUrl", "hideOnExpiry",
 ] as const satisfies readonly (keyof CountdownBlock)[];
 
@@ -173,7 +174,7 @@ export const imageUrl = (block: CountdownBlock): string => {
 
 The endpoint then decides what to render:
 
-- **No editor session (a recipient or an image proxy):** ignore the query string, load the stored template, find the block by id and render from its stored fields. Answer 404 when the template or block doesn't exist. Deleting the template stops later requests from resolving; a copy a recipient's client or a cache already fetched stays as it is.
+- **No editor session (a recipient or an image proxy):** ignore the query string, load the stored template, find the block by id and render from its stored fields. A block stored before 1.0 names the background behind the digits `backgroundColor` until 1.0 code saves the template or it is migrated, so stored blocks arrive in both shapes: read `digitBackgroundColor ?? backgroundColor`, or pass the template through `migrateTemplate(json).content` from `@templatical/types` first. Answer 404 when the template or block doesn't exist. Deleting the template stops later requests from resolving; a copy a recipient's client or a cache already fetched stays as it is.
 - **An authenticated editor session:** render from the query string, so unsaved changes show on the canvas. The canvas sends your cookies only when the endpoint is on your app's site.
 - **Sent emails stay as sent** only if the URL names a template version rather than the live template; otherwise editing the countdown later changes emails already delivered.
 

@@ -79,6 +79,9 @@ describe("parseDefinitePx", () => {
 });
 
 describe("parseColor", () => {
+  it("treats alpha rounded to zero as transparent", () => {
+    expect(isTransparentColor("rgba(255,0,0,0.0004)")).toBe(true);
+  });
   it("passes through 6-digit hex, lowercased", () => {
     expect(parseColor("#AABBCC")).toBe("#aabbcc");
   });
@@ -91,8 +94,8 @@ describe("parseColor", () => {
     expect(parseColor("rgb(255, 0, 128)")).toBe("#ff0080");
   });
 
-  it("drops the alpha channel of rgba()", () => {
-    expect(parseColor("rgba(255, 0, 128, 0.5)")).toBe("#ff0080");
+  it("retains the alpha channel of rgba()", () => {
+    expect(parseColor("rgba(255, 0, 128, 0.5)")).toBe("rgba(255, 0, 128, 0.5)");
   });
 
   it("maps a named colour", () => {

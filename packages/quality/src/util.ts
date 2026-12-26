@@ -12,11 +12,11 @@ export function isLintFullyDisabled(options: LintOptions | undefined): boolean {
   if (!options) return false;
   if (options.disabled === true) return true;
   return (
-    options.accessibility === false &&
+    options.a11y === false &&
     options.structure === false &&
-    options.links === false &&
+    options.link === false &&
     options.deliverability === false &&
-    options.compatibility === false &&
+    options.compat === false &&
     options.localization === false
   );
 }

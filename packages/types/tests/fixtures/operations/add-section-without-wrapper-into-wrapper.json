@@ -1,6 +1,7 @@
 {
   "name": "add section without wrapper into wrapper",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "A",
@@ -31,6 +32,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "A",

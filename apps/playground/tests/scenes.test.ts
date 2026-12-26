@@ -270,8 +270,8 @@ describe("registry", () => {
     ]);
   });
 
-  it('i18n snippet contains locale: "de"', () => {
-    expect(getScene("i18n")?.snippet).toMatch(/locale:\s*"de"/);
+  it('i18n snippet contains uiLocale: "de"', () => {
+    expect(getScene("i18n")?.snippet).toContain('uiLocale: "de"');
   });
 
   it("shadow-dom-off snippet contains shadowDom: false", () => {
@@ -760,7 +760,7 @@ describe("value pickers", () => {
   it("the i18n scene picks its locale", () => {
     expect(pickerScenes.map((scene) => scene.id)).toEqual(["i18n"]);
     expect(getScene("i18n")!.valuePicker).toEqual({
-      param: "locale",
+      param: "uiLocale",
       fallback: "de",
       values: "editor-locales",
     });
@@ -921,9 +921,12 @@ describe("AI scene", () => {
     );
     expect(editor.applied).toHaveLength(1);
     expect(editor.applied[0]).toHaveLength(1);
+    // The snapshot names no schemaVersion, so the canvas keeps its own.
+    const { schemaVersion, ...snapshot } = editor.content;
+    expect(schemaVersion).toBe(1);
     expect(editor.applied[0][0]).toEqual({
       op: "setContent",
-      content: editor.content,
+      content: snapshot,
     });
     expect(editor.applied[0][0]).not.toHaveProperty("parent");
     expect(editor.applied[0][0]).not.toHaveProperty("after");

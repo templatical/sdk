@@ -1,0 +1,130 @@
+{
+  "name": "0 → 1 escapes malformed span markup, skips malformed blocks and converts a translated cell set by path",
+  "step": 1,
+  "before": {
+    "blocks": [
+      null,
+      "x",
+      {
+        "id": "s1",
+        "type": "section",
+        "children": [
+          "not a column",
+          [
+            {
+              "id": "tb1",
+              "type": "table",
+              "rows": [
+                {
+                  "id": "r1",
+                  "cells": [
+                    {
+                      "id": "c1",
+                      "content": "<span <span data-merge-tag=\"{{ a }}\">A</span> & b"
+                    },
+                    {
+                      "id": "c2",
+                      "content": "<span data-merge-tag=\"{{ b }}\" & c"
+                    },
+                    {
+                      "id": "c3",
+                      "content": "x <span class=\"y\">"
+                    },
+                    {
+                      "id": "c4",
+                      "content": "a & b<span data-merge-tag=\"{{ c }}\">no close"
+                    }
+                  ]
+                }
+              ],
+              "l10n": {
+                "de": {
+                  "set": {
+                    "rows.r1.cells.c1.content": "1 < 2",
+                    "rows.r1.cells.c2.content": 5,
+                    "rows": [
+                      null,
+                      {
+                        "id": "r1",
+                        "cells": [
+                          null,
+                          {
+                            "id": "c1",
+                            "content": 4
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "after": {
+    "blocks": [
+      null,
+      "x",
+      {
+        "id": "s1",
+        "type": "section",
+        "children": [
+          "not a column",
+          [
+            {
+              "id": "tb1",
+              "type": "table",
+              "rows": [
+                {
+                  "id": "r1",
+                  "cells": [
+                    {
+                      "id": "c1",
+                      "content": "&lt;span <span data-merge-tag=\"{{ a }}\">A</span> &amp; b"
+                    },
+                    {
+                      "id": "c2",
+                      "content": "&lt;span data-merge-tag=\"{{ b }}\" &amp; c"
+                    },
+                    {
+                      "id": "c3",
+                      "content": "x &lt;span class=\"y\"&gt;"
+                    },
+                    {
+                      "id": "c4",
+                      "content": "a &amp; b&lt;span data-merge-tag=\"{{ c }}\"&gt;no close"
+                    }
+                  ]
+                }
+              ],
+              "l10n": {
+                "de": {
+                  "set": {
+                    "rows.r1.cells.c1.content": "1 &lt; 2",
+                    "rows.r1.cells.c2.content": 5,
+                    "rows": [
+                      null,
+                      {
+                        "id": "r1",
+                        "cells": [
+                          null,
+                          {
+                            "id": "c1",
+                            "content": 4
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        ]
+      }
+    ]
+  }
+}

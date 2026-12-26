@@ -8,15 +8,15 @@ import {
   createImageBlock,
   createMenuBlock,
   createParagraphBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   createTableBlock,
   createTitleBlock,
   createVideoBlock,
-  findOpenTagEnd,
   generateId,
   roundHundredths,
 } from "@templatical/types";
+import { toTableCellHtml, findOpenTagEnd } from "@templatical/types/internal";
 import type {
   Block,
   BlockStyles,
@@ -25,11 +25,11 @@ import type {
   DividerBlock,
   ImageBlock,
   HeadingLevel,
-  MenuItemData,
+  MenuItem,
   SocialIcon,
   BuiltInSocialPlatform,
-  TableCellData,
-  TableRowData,
+  TableCell,
+  TableRow,
 } from "@templatical/types";
 import {
   parseColor,
@@ -470,6 +470,32 @@ function convertDivider(node: EasyEmailProNode, map: MapContext): Converted {
   const thickness = parsePx(readAttr(node, "border-width", map.resolve));
   const lineStyle = asLineStyle(readAttr(node, "border-style", map.resolve));
   const styles = leafStyles(node, map);
+  const rawStyle = readAttr(node, "border-style", map.resolve);
+  const undrawn =
+    color === "transparent" ||
+    thickness === 0 ||
+    rawStyle === "none" ||
+    rawStyle === "hidden";
+  if (undrawn) {
+    const { top, bottom } = styles.styles.padding;
+    const height =
+      Math.max(0, top) +
+      Math.max(0, bottom) +
+      (color === "transparent" && rawStyle !== "none" && rawStyle !== "hidden"
+        ? Math.max(0, thickness ?? 1)
+        : 0);
+    const entry = report(
+      "standard-divider",
+      height > 0 ? "spacer" : null,
+      height > 0 ? "converted" : "skipped",
+      height > 0
+        ? `Undrawn divider imported as a ${height}px spacer.`
+        : undefined,
+    );
+    return height > 0
+      ? finish(createSpacerBlock({ height }), node, entry)
+      : { blocks: [], entries: [entry] };
+  }
   const { left, right } = styles.styles.padding;
   const room =
     map.contentWidth === undefined
@@ -495,7 +521,7 @@ function convertDivider(node: EasyEmailProNode, map: MapContext): Converted {
 /**
  * A missing or `100%` width is `"full"`. Any other percentage stays a share of
  * the column, clamped to 0-100 and rounded to two decimals so it stays a
- * `DividerPercentWidth`. A px width stays px until it fills `room`, the space
+ * `PercentWidth`. A px width stays px until it fills `room`, the space
  * the column leaves the line once the divider's own padding is off, and then
  * it is `"full"`. An unreadable width falls back to `"full"`, MJML's default.
  */
@@ -545,7 +571,7 @@ function convertSpacer(node: EasyEmailProNode, map: MapContext): Converted {
 }
 
 function convertNavbar(node: EasyEmailProNode, map: MapContext): Converted {
-  const items: MenuItemData[] = [];
+  const items: MenuItem[] = [];
   for (const child of node.children ?? []) {
     if (!isElement(child) || child.type !== "standard-navbar-link") continue;
     const href = readAttr(child, "href", map.resolve);
@@ -623,7 +649,7 @@ function convertSocial(node: EasyEmailProNode, map: MapContext): Converted {
 
   const align = parseAlign(readAttr(node, "align", map.resolve));
   return finish(
-    createSocialIconsBlock({
+    createSocialBlock({
       icons,
       ...(align ? { align } : {}),
       ...leafStyles(node, map),
@@ -636,19 +662,20 @@ function convertSocial(node: EasyEmailProNode, map: MapContext): Converted {
 }
 
 function convertTable(node: EasyEmailProNode, map: MapContext): Converted {
-  const rows: TableRowData[] = [];
+  const rows: TableRow[] = [];
+  // A cell holds inline HTML; markup it can't hold is flattened.
+  let flattened = false;
   let hasHeaderRow = false;
   let first = true;
   for (const row of collectRows(node)) {
-    const cells: TableCellData[] = [];
+    const cells: TableCell[] = [];
     let rowHasTh = false;
     for (const cell of row.children ?? []) {
       if (!isElement(cell) || !TABLE_CELL_TYPES.has(cell.type ?? "")) continue;
       if (cell.type === "th") rowHasTh = true;
-      cells.push({
-        id: generateId(),
-        content: serialiseChildren(cell.children),
-      });
+      const html = toTableCellHtml(serialiseChildren(cell.children));
+      if (html.flattened) flattened = true;
+      cells.push({ id: generateId(), content: html.html });
     }
     if (cells.length === 0) continue;
     if (first) {
@@ -670,7 +697,14 @@ function convertTable(node: EasyEmailProNode, map: MapContext): Converted {
       ...leafStyles(node, map),
     }),
     node,
-    report("standard-table2", "table", "converted"),
+    flattened
+      ? report(
+          "standard-table2",
+          "table",
+          "approximated",
+          "Markup a table cell can't hold was flattened in one or more cells: paragraphs and list items became line breaks, and images and other elements were dropped.",
+        )
+      : report("standard-table2", "table", "converted"),
   );
 }
 
@@ -695,8 +729,8 @@ function convertCountdown(node: EasyEmailProNode, map: MapContext): Converted {
     }
     for (const entry of inner.entries) {
       entries.push({
-        sourceTag: "marketing-countdown",
-        templaticalBlockType: entry.templaticalBlockType,
+        sourceType: "marketing-countdown",
+        blockType: entry.blockType,
         status: "approximated",
         note: entry.note ? `${entry.note} marketing-countdown` : COUNTDOWN_NOTE,
       });
@@ -713,8 +747,8 @@ function convertCountdown(node: EasyEmailProNode, map: MapContext): Converted {
     if (visibility) image.visibility = visibility;
     blocks.push(image);
     entries.push({
-      sourceTag: "marketing-countdown",
-      templaticalBlockType: "image",
+      sourceType: "marketing-countdown",
+      blockType: "image",
       status: "approximated",
       note: COUNTDOWN_NOTE,
     });
@@ -724,8 +758,8 @@ function convertCountdown(node: EasyEmailProNode, map: MapContext): Converted {
   // gets an entry.
   if (entries.length === 0) {
     entries.push({
-      sourceTag: "marketing-countdown",
-      templaticalBlockType: null,
+      sourceType: "marketing-countdown",
+      blockType: null,
       status: "skipped",
       note: "marketing-countdown has no GIF src and no overlay text; nothing to import.",
     });
@@ -762,7 +796,7 @@ function convertRaw(node: EasyEmailProNode, map: MapContext): Converted {
 }
 
 function convertUnknown(node: EasyEmailProNode, map: MapContext): Converted {
-  const sourceTag = node.type ?? "unknown";
+  const sourceType = node.type ?? "unknown";
   return finish(
     createHtmlBlock({
       content: JSON.stringify(node),
@@ -770,10 +804,10 @@ function convertUnknown(node: EasyEmailProNode, map: MapContext): Converted {
     }),
     node,
     report(
-      sourceTag,
+      sourceType,
       "html",
       "html-fallback",
-      `Unknown Easy Email Pro type "${noteValue(sourceTag)}"; preserved as HTML.`,
+      `Unknown Easy Email Pro type "${noteValue(sourceType)}"; preserved as HTML.`,
     ),
   );
 }
@@ -923,14 +957,14 @@ function readVisibility(node: EasyEmailProNode): BlockVisibility | undefined {
 }
 
 function report(
-  sourceTag: string,
-  templaticalBlockType: string,
+  sourceType: string,
+  blockType: string | null,
   status: ConversionStatus,
   note?: string,
 ): ImportReportEntry {
   return {
-    sourceTag,
-    templaticalBlockType,
+    sourceType,
+    blockType,
     status,
     ...(note ? { note } : {}),
   };

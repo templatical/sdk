@@ -5,9 +5,9 @@ import {
   columnWidthsIssue,
   createSectionBlock,
   getColumnCount,
-  resolveHero,
   sectionColumnPercents,
 } from "@templatical/types";
+import { resolveHero } from "@templatical/types/internal";
 import type {
   Block,
   ColumnLayout,
@@ -252,8 +252,8 @@ function convertColumnChildren(
             ? "hero"
             : "wrapper";
       entries.push({
-        sourceTag: tag,
-        templaticalBlockType: "html",
+        sourceType: tag,
+        blockType: "html",
         status: "html-fallback",
         note: `MJML forbids <${tag}> inside <mj-column>; the nested ${noun} is an html block, with ${fallbackTagList(unit.$el)} flattened into HTML.`,
       });
@@ -391,8 +391,8 @@ export function buildSection(
   // `innerWidth` is the room the renderer will give the section's columns,
   // so an image can tell whether it fills its column on phones.
   entries.push({
-    sourceTag: "mj-section",
-    templaticalBlockType: "section",
+    sourceType: "mj-section",
+    blockType: "section",
     status: notes.length > 0 ? "approximated" : "converted",
     ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
   });
@@ -467,8 +467,8 @@ export function buildHero(
   // Pushed before the children convert, as in buildSection, so the hero's
   // entry lands ahead of its own content in the shared report.
   entries.push({
-    sourceTag: "mj-hero",
-    templaticalBlockType: "section",
+    sourceType: "mj-hero",
+    blockType: "section",
     status: notes.length > 0 ? "approximated" : "converted",
     ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
   });
@@ -604,8 +604,8 @@ export function buildWrapper(
 
   if (units.length === 0) {
     entries.push({
-      sourceTag: "mj-wrapper",
-      templaticalBlockType: null,
+      sourceType: "mj-wrapper",
+      blockType: null,
       status: "skipped",
       note: "An <mj-wrapper> with no <mj-section> or <mj-hero> children produces nothing.",
     });
@@ -622,8 +622,8 @@ export function buildWrapper(
   // something to report.
   if (notes.length > 0) {
     entries.push({
-      sourceTag: "mj-wrapper",
-      templaticalBlockType: "section",
+      sourceType: "mj-wrapper",
+      blockType: "section",
       status: "approximated",
       note: notes.join(" "),
     });

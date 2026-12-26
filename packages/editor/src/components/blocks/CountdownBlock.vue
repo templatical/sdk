@@ -60,7 +60,7 @@ const alt = computed(() =>
       data-testid="countdown-updating"
       role="status"
       aria-live="polite"
-      class="tpl:absolute tpl:top-2 tpl:start-2 tpl:rounded-full tpl:border tpl:border-[var(--tpl-chrome-border-light)] tpl:bg-[var(--tpl-chrome-bg-elevated)] tpl:px-2.5 tpl:py-1 tpl:text-xs tpl:text-[var(--tpl-chrome-text-muted)] tpl:shadow-[var(--tpl-shadow-sm)]"
+      class="tpl:absolute tpl:top-2 tpl:start-2 tpl:rounded-full tpl:border tpl:border-[var(--tpl-chrome-border-subtle)] tpl:bg-[var(--tpl-chrome-bg-elevated)] tpl:px-2.5 tpl:py-1 tpl:text-xs tpl:text-[var(--tpl-chrome-text-muted)] tpl:shadow-[var(--tpl-shadow-sm)]"
     >
       {{ t.countdown.updating }}
     </span>

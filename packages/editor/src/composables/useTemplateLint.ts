@@ -9,6 +9,12 @@ import type {
   TemplateContent,
   TemplateSettings,
 } from "@templatical/types";
+import {
+  defaultLocaleOf,
+  isSection,
+  isWrapper,
+  resolveLocale,
+} from "@templatical/types";
 // Type-only import — runtime is dynamically loaded.
 import type {
   LintIssue,
@@ -24,15 +30,18 @@ export type { LintIssue, LintOptions } from "@templatical/quality";
  * defeat the editor's lazy-load gate. All category keys must be false;
  * keep this check in sync with the quality package.
  */
-export function isLintFullyDisabled(options: LintOptions | undefined): boolean {
+export function isLintFullyDisabled(
+  options: false | LintOptions | undefined,
+): boolean {
+  if (options === false) return true;
   if (!options) return false;
   if (options.disabled === true) return true;
   return (
-    options.accessibility === false &&
+    options.a11y === false &&
     options.structure === false &&
-    options.links === false &&
+    options.link === false &&
     options.deliverability === false &&
-    options.compatibility === false &&
+    options.compat === false &&
     options.localization === false
   );
 }
@@ -73,9 +82,9 @@ let warnedUnavailable = false;
  * debounced 500ms. Lazy-imports the quality package on first call so the
  * OSS bundle pays nothing for the chunk until linting actually starts.
  *
- * When all linting is turned off — either `options.disabled === true` or
- * every per-tool key (`accessibility`, `structure`, `links`,
- * `deliverability`, `compatibility`, `localization`) is set to
+ * When all linting is turned off — `init({ lint: false })` or
+ * every category key (`a11y`, `structure`, `link`,
+ * `deliverability`, `compat`, `localization`) is set to
  * `false` — the dynamic import is skipped entirely and `issues` stays
  * empty. Saves the chunk download for consumers that turn the linter off.
  */
@@ -167,7 +176,39 @@ export function useTemplateLint(
 
   function applyFix(issue: LintIssue): void {
     if (!issue.fix) return;
-    issue.fix.apply({
+    // Relint the current content and apply the same rule's fix on the same block, if it
+    // still applies. Always: an edit made in the same task as this call has
+    // not reached the version counters yet.
+    if (loaded.value) {
+      runLint();
+      const fresh = issues.value.find(
+        (candidate) =>
+          candidate.ruleId === issue.ruleId &&
+          candidate.blockId === issue.blockId &&
+          candidate.fix?.fieldPath === issue.fix?.fieldPath &&
+          candidate.fix,
+      );
+      if (!fresh) return;
+      issue = fresh;
+    }
+    issue.fix!.apply({
+      // The block as the linted language shows it, so a whole-field fix
+      // carries that language's text rather than the default language's.
+      getBlock: (blockId) => {
+        const content = opts.content.value;
+        const view = resolveLocale(
+          content,
+          opts.options.contentLocale ?? defaultLocaleOf(content),
+        );
+        const pending = [...view.blocks];
+        while (pending.length > 0) {
+          const block = pending.pop()!;
+          if (block.id === blockId) return block;
+          if (isSection(block)) pending.push(...block.children.flat());
+          else if (isWrapper(block)) pending.push(...block.children);
+        }
+        return undefined;
+      },
       updateBlock: opts.updateBlock,
       updateSettings: opts.updateSettings,
       removeBlock: (blockId) => {

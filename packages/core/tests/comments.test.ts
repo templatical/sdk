@@ -3,9 +3,9 @@ import { effectScope, nextTick, ref } from "vue";
 import { useComments, useCommentListener } from "../src/comments";
 import type {
   Comment,
-  CommentAuthor,
   CommentChange,
   CommentsProvider,
+  CommentAuthor,
 } from "@templatical/types";
 
 /**
@@ -776,6 +776,385 @@ describe("useCommentListener", () => {
     expect(unsubscribe).toHaveBeenCalledTimes(1);
     expect(subscribe).toHaveBeenCalledTimes(2);
     expect(subscribe.mock.calls[1][0]).toBe("tpl-2");
+  });
+
+  it("reports a subscribe that throws on a template change without failing the change", async () => {
+    const onError = vi.fn();
+    const templateId = ref<string | null>("tpl-1");
+    const subscribe = vi.fn((id: string) => {
+      if (id === "tpl-2") throw new Error("transport down");
+      return () => {};
+    });
+    const provider: CommentsProvider = {
+      list: vi.fn(async () => []),
+      create: false,
+      update: false,
+      delete: false,
+      setResolved: false,
+      subscribe,
+    };
+    const comments = useComments({
+      provider,
+      getTemplateId: () => templateId.value,
+      getUser: () => USER,
+    });
+    effectScope().run(() => {
+      useCommentListener({
+        comments,
+        provider,
+        getTemplateId: () => templateId.value,
+        onError,
+      });
+    });
+
+    // Reaching the next line proves the template change didn't throw.
+    templateId.value = "tpl-2";
+    expect(subscribe).toHaveBeenCalledTimes(1);
+
+    await nextTick();
+    expect(subscribe).toHaveBeenCalledTimes(2);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0].message).toBe("transport down");
+  });
+
+  it("keeps only the latest subscription when subscribe changes the template itself", async () => {
+    const templateId = ref<string | null>("tpl-1");
+    const unsubscribed: string[] = [];
+    const emits = new Map<string, (c: CommentChange) => void>();
+    const subscribe = vi.fn(
+      (id: string, onChange: (c: CommentChange) => void) => {
+        emits.set(id, onChange);
+        if (id === "tpl-2") templateId.value = "tpl-3";
+        return () => unsubscribed.push(id);
+      },
+    );
+    const { comments, scope } = listen(subscribe, templateId);
+
+    templateId.value = "tpl-2";
+    await nextTick();
+    await nextTick();
+
+    expect(subscribe.mock.calls.map((call) => call[0])).toEqual([
+      "tpl-1",
+      "tpl-2",
+      "tpl-3",
+    ]);
+    expect(unsubscribed).toEqual(["tpl-1", "tpl-2"]);
+
+    emits.get("tpl-2")!({ type: "created", comment: comment("stale") });
+    expect(comments.comments.value).toEqual([]);
+
+    scope.stop();
+    expect(unsubscribed).toEqual(["tpl-1", "tpl-2", "tpl-3"]);
+  });
+
+  it("does not subscribe after disposal when the template changed just before", async () => {
+    const subscribe = vi.fn(() => () => {});
+    const templateId = ref<string | null>("tpl-1");
+    const { scope } = listen(subscribe, templateId);
+
+    templateId.value = "tpl-2";
+    scope.stop();
+    await nextTick();
+
+    expect(subscribe.mock.calls.map((call) => call[0])).toEqual(["tpl-1"]);
+  });
+
+  it("ignores an event from the old template once the id changed, before re-subscribing", async () => {
+    const emits = new Map<string, (c: CommentChange) => void>();
+    const templateId = ref<string | null>("tpl-1");
+    const { comments } = listen((id, onChange) => {
+      emits.set(id, onChange);
+      return () => {};
+    }, templateId);
+
+    templateId.value = "tpl-2";
+    emits.get("tpl-1")!({ type: "created", comment: comment("stale") });
+    expect(comments.comments.value).toEqual([]);
+
+    await nextTick();
+    emits.get("tpl-2")!({ type: "created", comment: comment("fresh") });
+    expect(comments.comments.value.map((c) => c.id)).toEqual(["fresh"]);
+  });
+
+  it("unsubscribes once when the scope is disposed inside the first subscribe", () => {
+    const unsubscribe = vi.fn();
+    let scope: ReturnType<typeof effectScope> | null = null;
+    const result = listen(() => {
+      scope?.stop();
+      return unsubscribe;
+    }, ref<string | null>(null));
+    scope = result.scope;
+
+    result.templateId.value = "tpl-1";
+    return nextTick().then(() => {
+      expect(unsubscribe).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("unsubscribes once when the scope is disposed inside a re-subscribe", async () => {
+    const unsubscribe = vi.fn();
+    const templateId = ref<string | null>("tpl-1");
+    let scope: ReturnType<typeof effectScope> | null = null;
+    const result = listen((id) => {
+      if (id === "tpl-2") {
+        scope?.stop();
+        return unsubscribe;
+      }
+      return () => {};
+    }, templateId);
+    scope = result.scope;
+
+    templateId.value = "tpl-2";
+    await nextTick();
+
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs a subscribe error when no onError is given", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const templateId = ref<string | null>("tpl-1");
+    listen((id) => {
+      if (id === "tpl-2") throw new Error("transport down");
+      return () => {};
+    }, templateId);
+
+    templateId.value = "tpl-2";
+    await nextTick();
+
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0][0]).toBe(
+      "[Templatical] Comments subscribe failed:",
+    );
+    expect((error.mock.calls[0][1] as Error).message).toBe("transport down");
+    error.mockRestore();
+  });
+
+  it("re-subscribes when the id changes and comes back before the microtask", async () => {
+    const emits = new Map<string, (c: CommentChange) => void>();
+    const subscribe = vi.fn(
+      (id: string, onChange: (c: CommentChange) => void) => {
+        emits.set(id, onChange);
+        return () => {};
+      },
+    );
+    const templateId = ref<string | null>("tpl-1");
+    const { comments } = listen(subscribe, templateId);
+
+    templateId.value = "tpl-2";
+    templateId.value = "tpl-1";
+    await nextTick();
+
+    expect(subscribe.mock.calls.map((call) => call[0])).toEqual([
+      "tpl-1",
+      "tpl-1",
+    ]);
+    emits.get("tpl-1")!({ type: "created", comment: comment("back") });
+    expect(comments.comments.value.map((c) => c.id)).toEqual(["back"]);
+  });
+
+  it("keeps the subscription when the template object changes but its id does not", async () => {
+    const emits: ((c: CommentChange) => void)[] = [];
+    const unsubscribe = vi.fn();
+    const subscribe = vi.fn(
+      (_id: string, onChange: (c: CommentChange) => void) => {
+        emits.push(onChange);
+        return unsubscribe;
+      },
+    );
+    const template = ref<{ id: string; name: string } | null>({
+      id: "tpl-1",
+      name: "Old",
+    });
+    const provider: CommentsProvider = {
+      list: vi.fn(async () => []),
+      create: false,
+      update: false,
+      delete: false,
+      setResolved: false,
+      subscribe,
+    };
+    const comments = useComments({
+      provider,
+      getTemplateId: () => template.value?.id ?? null,
+      getUser: () => USER,
+    });
+    effectScope().run(() => {
+      useCommentListener({
+        comments,
+        provider,
+        getTemplateId: () => template.value?.id ?? null,
+      });
+    });
+
+    template.value = { id: "tpl-1", name: "Renamed" };
+    emits[0]({ type: "created", comment: comment("during") });
+    await nextTick();
+
+    expect(subscribe).toHaveBeenCalledTimes(1);
+    expect(unsubscribe).not.toHaveBeenCalled();
+    expect(comments.comments.value.map((c) => c.id)).toEqual(["during"]);
+  });
+
+  it("subscribes to the new template even when the old unsubscribe throws", async () => {
+    const onError = vi.fn();
+    const templateId = ref<string | null>("tpl-1");
+    const subscribe = vi.fn((id: string) =>
+      id === "tpl-1"
+        ? () => {
+            throw new Error("close failed");
+          }
+        : () => {},
+    );
+    const provider: CommentsProvider = {
+      list: vi.fn(async () => []),
+      create: false,
+      update: false,
+      delete: false,
+      setResolved: false,
+      subscribe,
+    };
+    const comments = useComments({
+      provider,
+      getTemplateId: () => templateId.value,
+      getUser: () => USER,
+    });
+    const scope = effectScope();
+    scope.run(() => {
+      useCommentListener({
+        comments,
+        provider,
+        getTemplateId: () => templateId.value,
+        onError,
+      });
+    });
+
+    templateId.value = "tpl-2";
+    await nextTick();
+
+    expect(subscribe.mock.calls.map((call) => call[0])).toEqual([
+      "tpl-1",
+      "tpl-2",
+    ]);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0].message).toBe("close failed");
+    scope.stop();
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it("unsubscribes once when the scope is disposed inside the immediate first subscribe", () => {
+    const unsubscribe = vi.fn();
+    const provider: CommentsProvider = {
+      list: vi.fn(async () => []),
+      create: false,
+      update: false,
+      delete: false,
+      setResolved: false,
+      subscribe: () => {
+        scope.stop();
+        return unsubscribe;
+      },
+    };
+    const comments = useComments({
+      provider,
+      getTemplateId: () => "tpl-1",
+      getUser: () => USER,
+    });
+    const scope = effectScope();
+    scope.run(() => {
+      useCommentListener({ comments, provider, getTemplateId: () => "tpl-1" });
+    });
+
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a throwing handle returned after disposal inside the first subscribe", () => {
+    const onError = vi.fn();
+    const provider: CommentsProvider = {
+      list: vi.fn(async () => []),
+      create: false,
+      update: false,
+      delete: false,
+      setResolved: false,
+      subscribe: () => {
+        scope.stop();
+        return () => {
+          throw new Error("close failed");
+        };
+      },
+    };
+    const comments = useComments({
+      provider,
+      getTemplateId: () => "tpl-1",
+      getUser: () => USER,
+    });
+    const scope = effectScope();
+    scope.run(() => {
+      useCommentListener({
+        comments,
+        provider,
+        getTemplateId: () => "tpl-1",
+        onError,
+      });
+    });
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0].message).toBe("close failed");
+  });
+
+  it("opens no new subscription when the old unsubscribe disposes the scope", async () => {
+    const templateId = ref<string | null>("tpl-1");
+    let scope: ReturnType<typeof effectScope> | null = null;
+    const subscribe = vi.fn((id: string) =>
+      id === "tpl-1" ? () => scope?.stop() : () => {},
+    );
+    const result = listen(subscribe, templateId);
+    scope = result.scope;
+
+    templateId.value = "tpl-2";
+    await nextTick();
+
+    expect(subscribe.mock.calls.map((call) => call[0])).toEqual(["tpl-1"]);
+  });
+
+  it("opens no new subscription when onError disposes the scope after a throwing unsubscribe", async () => {
+    const templateId = ref<string | null>("tpl-1");
+    const subscribe = vi.fn((id: string) =>
+      id === "tpl-1"
+        ? () => {
+            throw new Error("close failed");
+          }
+        : () => {},
+    );
+    const provider: CommentsProvider = {
+      list: vi.fn(async () => []),
+      create: false,
+      update: false,
+      delete: false,
+      setResolved: false,
+      subscribe,
+    };
+    const comments = useComments({
+      provider,
+      getTemplateId: () => templateId.value,
+      getUser: () => USER,
+    });
+    const scope = effectScope();
+    const onError = vi.fn(() => scope.stop());
+    scope.run(() => {
+      useCommentListener({
+        comments,
+        provider,
+        getTemplateId: () => templateId.value,
+        onError,
+      });
+    });
+
+    templateId.value = "tpl-2";
+    await nextTick();
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(subscribe.mock.calls.map((call) => call[0])).toEqual(["tpl-1"]);
   });
 
   it("unsubscribes when the scope is disposed", () => {

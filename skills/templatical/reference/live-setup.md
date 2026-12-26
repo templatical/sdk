@@ -37,13 +37,13 @@ template first. A mid-session switch just points the bridge at that file.
    ```
    npx -y @templatical/template-tools@0.67.8 live --file .templatical/<name>.json --json
    ```
-   Read the URL and working-file path from the JSON line on stdout (`url`,
-   `workingFile`) rather than pattern-matching prose — the bridge also opens
+   Read `ok`, then the URL and working-file path from `data.url` and
+   `data.workingFile`, rather than pattern-matching prose — the bridge also opens
    the URL in the user's default browser itself. It prefers port 4747 but
-   falls back to a free OS-assigned port if that's taken (`fellBack: true`
+   falls back to a free OS-assigned port if that's taken (`data.fellBack: true`
    when it did — don't assume the fixed port). It's single-instance via a
    pidfile guard: a second start for the same file reports the one already
-   running (`alreadyRunning: true`), and a start for a different file or mode
+   running (`data.alreadyRunning: true`), and a start for a different file or mode
    is refused until you run `live stop`. Other flags: `--port <n>`,
    `--cwd <project>`, `--no-open` (skip the auto-open).
 3. Share the URL in your reply so the user has it (to reopen, or open on

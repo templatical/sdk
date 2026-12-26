@@ -5,7 +5,7 @@ description: Vollständige Referenz für @templatical/types — gemeinsame TypeS
 
 # Typen-Referenz
 
-`@templatical/types` stellt alle gemeinsamen TypeScript-Typen, Block-Factory-Funktionen und Hilfsfunktionen bereit.
+`@templatical/types` stellt alle gemeinsamen TypeScript-Typen, Block-Factory-Funktionen und Hilfsfunktionen bereit. `@templatical/types/internal` dient Templaticals eigenen Paketen und ist nicht durch Semver abgedeckt.
 
 ::: code-group
 
@@ -27,14 +27,21 @@ bun add @templatical/types
 
 :::
 
+## Farben
+
+Farbfelder verwenden `string`. Speichere deckende Farben als kleingeschriebenes sechsstelliges Hex (`#rrggbb`) und teilweise transparente Farben als `rgba(r, g, b, a)` mit ganzzahligen Kanälen und höchstens drei Nachkommastellen für Alpha. `"transparent"` überschreibt eine geerbte Farbe mit Transparenz. Eine nicht gesetzte optionale Farbe wird weggelassen; eine nicht gesetzte erforderliche Farbe wird als `""` gespeichert. Ein älterer gespeicherter Wert `""` wird ebenfalls als nicht gesetzt gelesen. Der Editor-Kern normalisiert bekannte Farbfelder bei `updateBlock` und `updateSettings`. Andere CSS-Farbschreibweisen wie `hsl()` und `currentColor` werden nicht normalisiert und können von Lint-Regeln nicht gelesen werden. Ein nicht lesbarer Wert wird unverändert gerendert.
+
+`@templatical/types/internal` exportiert `parseColor(input)` für SDK-interne Pakete. Das Ergebnis ist `{ kind: "color", value }`, `{ kind: "transparent" }`, `{ kind: "unset" }` oder `{ kind: "invalid", value }`. Der Parser liest Hex, CSS `rgb()`/`rgba()` und benannte Farben. Prüfe ein gespeichertes Template mit `npx -y @templatical/template-tools validate <file>` und finde nicht lesbare oder nicht kanonische Farbwerte mit `lintStructure`.
+
 ## Template-Struktur
 
 ### TemplateContent
 
-Der Root-Typ, der ein E-Mail-Template repräsentiert.
+Der Root-Typ, der ein E-Mail-Template repräsentiert. `schemaVersion` ist die Version der gespeicherten Form; siehe [Template-Versionen](/de/api/template-versions).
 
 ```ts
 interface TemplateContent {
+  schemaVersion: number;
   blocks: Block[];
   settings: TemplateSettings;
 }
@@ -74,7 +81,7 @@ type Block =
   | DividerBlock
   | VideoBlock
   | SpacerBlock
-  | SocialIconsBlock
+  | SocialBlock
   | MenuBlock
   | TableBlock
   | HtmlBlock
@@ -348,7 +355,7 @@ interface BackgroundImage {
 
 interface SectionHero {
   height: 'image' | number; // 'image': as tall as the image across the desktop box; a number: fixed px, padding included
-  verticalAlign: 'top' | 'middle' | 'bottom';
+  verticalAlign: 'top' | 'center' | 'bottom';
 }
 ```
 
@@ -357,9 +364,6 @@ interface SectionHero {
 ```ts
 /** "0%" bis "100%" */
 type PercentWidth = `${number}%`;
-
-/** Derselbe Typ wie PercentWidth. */
-type DividerPercentWidth = PercentWidth;
 
 /** Die Zahl, wenn `value` ein PercentWidth-String über 0 und höchstens 100 ist. Sonst null. */
 function parsePercentWidth(value: unknown): number | null;
@@ -385,7 +389,7 @@ interface DividerBlock extends BaseBlock {
   lineStyle: 'solid' | 'dashed' | 'dotted';
   color: string;
   thickness: number;
-  width: number | 'full' | DividerPercentWidth;
+  width: number | 'full' | PercentWidth;
 }
 ```
 
@@ -432,10 +436,10 @@ interface SpacerBlock extends BaseBlock {
 }
 ```
 
-### SocialIconsBlock
+### SocialBlock
 
 ```ts
-interface SocialIconsBlock extends BaseBlock {
+interface SocialBlock extends BaseBlock {
   type: 'social';
   icons: SocialIcon[];
   iconStyle: SocialIconStyle;
@@ -484,7 +488,7 @@ type SocialIconSize = 'small' | 'medium' | 'large';
 ```ts
 interface MenuBlock extends BaseBlock {
   type: 'menu';
-  items: MenuItemData[];
+  items: MenuItem[];
   fontSize: number;
   fontFamily?: string;
   color: string;
@@ -495,7 +499,7 @@ interface MenuBlock extends BaseBlock {
   spacing: number;
 }
 
-interface MenuItemData {
+interface MenuItem {
   id: string;
   text: string;
   url: string;
@@ -511,7 +515,7 @@ interface MenuItemData {
 ```ts
 interface TableBlock extends BaseBlock {
   type: 'table';
-  rows: TableRowData[];
+  rows: TableRow[];
   hasHeaderRow: boolean;
   headerBackgroundColor?: string;
   borderColor: string;
@@ -523,12 +527,12 @@ interface TableBlock extends BaseBlock {
   textAlign: 'left' | 'center' | 'right';
 }
 
-interface TableRowData {
+interface TableRow {
   id: string;
-  cells: TableCellData[];
+  cells: TableCell[];
 }
 
-interface TableCellData {
+interface TableCell {
   id: string;
   content: string;
 }
@@ -561,7 +565,7 @@ interface CountdownBlock extends BaseBlock {
   digitColor: string;
   labelColor: string;
   labelFontSize: number;
-  backgroundColor: string;
+  digitBackgroundColor: string; // hinter den Ziffern; styles.backgroundColor ist die Zelle des Blocks
   fontFamily?: string;
   labelDays: string;
   labelHours: string;
@@ -592,7 +596,7 @@ interface SlotBlock extends BaseBlock {
 interface WrapperBlock extends BaseBlock {
   type: 'wrapper';
   children: Block[];
-  borderRadius?: number; // gilt nicht, solange fullWidth an ist; der gespeicherte Wert bleibt
+  borderRadius?: BorderRadiusValue; // gilt nicht, solange fullWidth an ist; der gespeicherte Wert bleibt
   backgroundImage?: BackgroundImage;
   fullWidth?: boolean; // true: das Band reicht über das Fenster des Empfängers; die Kinder bleiben bei settings.width
 }
@@ -689,28 +693,43 @@ Details zu den Feldtypen finden Sie unter [Benutzerdefinierte Blöcke](/de/guide
 
 ```ts
 interface ThemeOverrides {
+  baseSize?: string;
   bg?: string;
   bgElevated?: string;
   bgHover?: string;
   bgActive?: string;
   border?: string;
-  borderLight?: string;
+  borderSubtle?: string;
   text?: string;
   textMuted?: string;
   textDim?: string;
   primary?: string;
   primaryHover?: string;
-  primaryLight?: string;
+  primarySubtle?: string;
+  onPrimary?: string;
   secondary?: string;
   secondaryHover?: string;
-  secondaryLight?: string;
+  secondarySubtle?: string;
   success?: string;
-  successLight?: string;
+  successSubtle?: string;
   warning?: string;
-  warningLight?: string;
+  warningSubtle?: string;
   danger?: string;
-  dangerLight?: string;
+  dangerSubtle?: string;
   canvasBg?: string;
+  radius?: string;
+  radiusSm?: string;
+  radiusLg?: string;
+  fontFamily?: string;
+  shadowSm?: string;
+  shadow?: string;
+  shadowMd?: string;
+  shadowLg?: string;
+  shadowXl?: string;
+  overlay?: string;
+  ring?: string;
+  transition?: string;
+  panelTransition?: string;
   dark?: Omit<ThemeOverrides, 'dark'>;
 }
 ```
@@ -767,7 +786,7 @@ import {
   createDividerBlock,
   createVideoBlock,
   createSpacerBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createMenuBlock,
   createTableBlock,
   createHtmlBlock,
@@ -813,8 +832,8 @@ const id = generateId();
 ```ts
 import {
   isTitle, isParagraph, isImage, isButton, isSection,
-  isDivider, isVideo, isSpacer, isSocialIcons,
-  isMenu, isTable, isHtml, isCountdown, isCustomBlock,
+  isDivider, isVideo, isSpacer, isSocial,
+  isMenu, isTable, isHtml, isCountdown, isCustom,
 } from '@templatical/types';
 
 if (isTitle(block)) {
@@ -860,10 +879,64 @@ unsubscribe(); // Listener entfernen
 
 ## Operationen und Zusammenarbeit
 
-`Operation`, einschließlich der Locale-Operationen, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` und `getColumnCount` beschreibt die [Operations-Referenz](/de/api/operations). Der Collaboration-Vertrag — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` und `CollaborationRemoteChange` — steht unter [Zusammenarbeit](/de/backend/collaboration). `Template` trägt `revision` und `locks` für einen Speicher, der zusammenarbeitet.
+`Operation`, einschließlich der Locale-Operationen, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` und `getColumnCount` beschreibt die [Operations-Referenz](/de/api/operations). Der Collaboration-Vertrag — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `BatchOrigin`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` und `CollaborationRemoteChange` — steht unter [Zusammenarbeit](/de/backend/collaboration). `Template` trägt `revision` und `locks` für einen Speicher, der zusammenarbeitet.
 
 ## KI
 
 `AiProvider`, `AiConversationProvider`, die KI-Anfragen, Handler, Ergebnisse, `AiChatMessage` und `AiMergeTags` bilden den MIT-Provider-Vertrag in `@templatical/types`. [KI](/de/backend/ai#der-vertrag) beschreibt den Vertrag; die [KI-API-Referenz](/de/api/ai-kit) beschreibt HTTP-Client, Server-Kit und Protokoll.
 
-`SdkError(message, statusCode?, code?, details?)` trägt KI-Fehlercodes und optionale `details`. `ThrottledError` erweitert ihn um `retryAfterMs`, Status 429 und den Code `rate_limited`. `invertOperations(content, ops)` liefert die abgesicherte Umkehrung eines Batches; es liegt in `@templatical/types` und wird von `@templatical/core` erneut exportiert.
+## Import-Berichte
+
+`ConversionStatus`, `ImportReportEntry`, `ImportReport` und `ImportResult` leben in `@templatical/types`. Jedes `@templatical/import-*`-Paket re-exportiert sie.
+
+| Typ | Form |
+| --- | --- |
+| `ConversionStatus` | `"converted" \| "approximated" \| "html-fallback" \| "skipped"` |
+| `ImportReportEntry` | `{ sourceType: string; blockType: string \| null; status: ConversionStatus; note?: string }` |
+| `ImportReport` | `{ entries: ImportReportEntry[]; warnings: string[]; summary: { total: number; converted: number; approximated: number; htmlFallback: number; skipped: number } }` |
+| `ImportResult` | `{ content: TemplateContent; report: ImportReport; customFonts: CustomFont[] }` |
+
+`sourceType` ist das Quellmodul, der Inhaltstyp oder das Tag. `blockType` ist der erzeugte Block, oder `null`, wenn der Eintrag übersprungen wurde. `customFonts` ist erforderlich. Es ist `[]`, wenn die Quelle keine Webfonts nennt. `convertBeeFreeTemplate` und `convertUnlayerTemplate` akzeptieren ein JSON-Objekt oder JSON-Text. Text, der kein JSON ist, wirft `SdkError` mit dem Code `invalid_source`.
+
+## SDK-Fehler
+
+`new SdkError(message: string, options?: SdkErrorOptions)` ist aus `@templatical/types` und als Wert aus `@templatical/editor` verfügbar. `SdkErrorOptions` ist `{ code?: SdkErrorCode; statusCode?: number; details?: Readonly<Record<string, unknown>>; cause?: unknown }`. `code`, `statusCode` und nicht leere `details` sind öffentliche Felder; `cause` steht in `error.cause`. Leere `details` entfallen. `SdkErrorCode` akzeptiert auch Provider-eigene Strings.
+
+`isNotFound`, `isUnauthorized` und `isServerError` wurden entfernt. Vergleichen Sie stattdessen `error.statusCode === 404`, `error.statusCode === 401` beziehungsweise `(error.statusCode ?? 0) >= 500`. `ThrottledError(message, { retryAfterMs, code?, details?, cause? })` hat Status 429 und verwendet standardmäßig `rate_limited`.
+
+| Code | Auslöser |
+|------|----------|
+| `limit_reached` | Ein Provider meldet ein ausgeschöpftes Kontingent. |
+| `feature_unavailable` | Eine angeforderte KI- oder Übersetzungsfunktion ist nicht verfügbar. |
+| `not_found` | Ein angefordertes Konversationselement oder eine Ressource fehlt. |
+| `content_too_large` | Eine KI- oder Übersetzungseingabe überschreitet eine Größenbegrenzung. |
+| `rate_limited` | Ein Provider fordert dazu auf, später erneut zu versuchen. |
+| `ai_turn_running` | Ein KI-Durchlauf läuft bereits. |
+| `ai_output_invalid` | Eine KI-Antwort besteht die Validierung nicht. |
+| `ai_provider_error` | Ein KI-Provider schlägt fehl oder liefert eine unbrauchbare Antwort. |
+| `unknown_locale` | Eine angeforderte Template-Sprachversion ist nicht verfügbar. |
+| `not_ready` | Ein Vorgang benötigt einen eingebundenen Editor oder ein geladenes Template. |
+| `unmounted` | Ein Vorgang wird nach dem Aushängen der Editor-Instanz aufgerufen. |
+| `container_not_found` | Der konfigurierte Einbindungsselektor findet kein Element. |
+| `render_unavailable` | Der benötigte Renderer oder HTML-Render-Provider fehlt. |
+| `provider_disabled` | Ein Provider hat die angeforderte Änderung deaktiviert. |
+| `invalid_config` | Eine init-Option oder eine erforderliche Host-Identität ist ungültig. |
+| `block_missing` | Der Zielblock für KI ist nicht mehr vorhanden. |
+| `invalid_operation` | Eine Änderung verletzt eine Vorgabe für Operationen. |
+| `translation_running` | Eine zweite Übersetzung beginnt während eines laufenden Durchlaufs. |
+| `invalid_source` | Ein Importer erhält unlesbare Eingaben oder Daten im falschen Format. |
+| `invalid_request` | ai-kits `readAiRequest` lehnt die Anfrage ab; der Code wird nicht über das Wire-Protokoll gesendet. |
+| `translation_failed` | Ein Übersetzungs-Provider liefert ein unbrauchbares Ergebnis. |
+| `schema_version_unsupported` | Inhalt wurde mit einem neueren SDK-Schema geschrieben. |
+| `schema_version_invalid` | Inhalt enthält eine ungültige Schemaversion. |
+| `invalid_template` | Template-Inhalt enthält kein lesbares Block-Array. |
+| `block_exists` | Eine Collaboration-Operation würde einen Block duplizieren. |
+| `anchor_missing` | Ein Einfügeanker für Collaboration fehlt. |
+| `precondition_failed` | Eine Collaboration-Operation passt nicht mehr zum aktuellen Inhalt. |
+| `lock_held` | Eine andere Sitzung hält die angeforderte Sperre. |
+| `locked_by_others` | Eine Operation betrifft einen von einer anderen Sitzung gesperrten Block. |
+| `lock_lost` | Eine Collaboration-Sitzung kann ihre Sperre nicht mehr verlängern. |
+
+`invertOperations(content, ops)` liefert die abgesicherte Umkehrung eines Batches; es liegt in `@templatical/types` und wird von `@templatical/core` erneut exportiert.
+
+`OperationBatch` und `RevisionedBatch` verlangen `schemaVersion: number` (Version der Operationsdaten) und `origin: BatchOrigin` (`"edit" | "undo" | "redo" | "ai" | "migration"`). Ein Backend übernimmt beide Werte in Broadcasts und Catch-up-Batches.

@@ -53,7 +53,7 @@ describe("collaboration explicit moves", () => {
   it("flushes preceding typing before the explicit move and undoes them separately", async () => {
     const { editor, collaboration, server, errors } = await open();
     editor.updateBlock("t1", { content: "Typed before dragging" });
-    editor.moveBlock("d1", 0);
+    editor.moveBlock("d1", { index: 0 });
     await collaboration.settle();
 
     expect(server.submitted.map((batch) => batch.ops)).toEqual([
@@ -82,7 +82,7 @@ describe("collaboration explicit moves", () => {
 
   it("captures section destinations and the exact preceding sibling", async () => {
     const { editor, collaboration, server, errors } = await open();
-    editor.moveBlock("d1", 1, "s1", 0);
+    editor.moveBlock("d1", { parent: { sectionId: "s1", column: 0 }, index: 1 });
     await collaboration.settle();
     expect(server.submitted[0].ops).toEqual([
       {
@@ -92,7 +92,7 @@ describe("collaboration explicit moves", () => {
         after: "p1",
       },
     ]);
-    editor.moveBlock("t1", 0, "s1", 1);
+    editor.moveBlock("t1", { parent: { sectionId: "s1", column: 1 }, index: 0 });
     await collaboration.settle();
     expect(server.submitted[1].ops).toEqual([
       {
@@ -115,8 +115,8 @@ describe("collaboration explicit moves", () => {
 
   it("does not submit unchanged or missing-block moves", async () => {
     const { editor, collaboration, server } = await open();
-    editor.moveBlock("t1", 0);
-    editor.moveBlock("missing", 0);
+    editor.moveBlock("t1", { index: 0 });
+    editor.moveBlock("missing", { index: 0 });
     await collaboration.settle();
     expect(server.submitted).toEqual([]);
     expect(editor.content.value).toEqual(BASE);
@@ -132,7 +132,7 @@ describe("collaboration explicit moves", () => {
     server.deliverAll();
     await settle();
     expect(collaboration.locksOf("d1")).toHaveLength(1);
-    editor.moveBlock("s1", 2);
+    editor.moveBlock("s1", { index: 2 });
     await collaboration.settle();
     expect(server.submitted.map((batch) => batch.ops)).toEqual([
       [{ op: "moveBlock", blockId: "s1", parent: null, after: "d1" }],
@@ -144,13 +144,13 @@ describe("collaboration explicit moves", () => {
 
   it("leaves pre-load moves local and captures later moves after joining", async () => {
     const { editor, collaboration, server } = await open({ load: false });
-    editor.moveBlock("d1", 0);
+    editor.moveBlock("d1", { index: 0 });
     await settle();
     expect(ids(editor.content.value)).toEqual(["d1", "t1", "s1"]);
     expect(server.submitted).toEqual([]);
     await editor.load(server.templateId);
     await settle();
-    editor.moveBlock("d1", 0);
+    editor.moveBlock("d1", { index: 0 });
     await collaboration.settle();
     expect(server.submitted).toHaveLength(1);
     expect(server.submitted[0].ops).toEqual([
@@ -161,7 +161,7 @@ describe("collaboration explicit moves", () => {
   it("does not capture preview moves while suspended and restores the confirmed view on resume", async () => {
     const { editor, collaboration, server } = await open();
     collaboration.suspend();
-    editor.moveBlock("d1", 0);
+    editor.moveBlock("d1", { index: 0 });
     await settle();
     expect(ids(editor.content.value)).toEqual(["d1", "t1", "s1"]);
     expect(server.submitted).toEqual([]);
@@ -178,7 +178,7 @@ describe("collaboration explicit moves", () => {
       });
       if (!snapshotOnly)
         vi.spyOn(editor, "findBlockLocation").mockReturnValue(null);
-      editor.moveBlock("d1", 0);
+      editor.moveBlock("d1", { index: 0 });
       await settle();
       await collaboration.settle();
       expect(ids(server.content)).toEqual(["d1", "t1", "s1"]);
@@ -201,7 +201,7 @@ describe("collaboration explicit moves", () => {
       if (replace) editor.moveBlock = replacement;
       collaboration.destroy();
       expect(editor.moveBlock).toBe(replace ? replacement : originalMove);
-      editor.moveBlock("d1", 0);
+      editor.moveBlock("d1", { index: 0 });
       await settle();
       expect(ids(editor.content.value)).toEqual(["d1", "t1", "s1"]);
       expect(server.submitted).toEqual([]);

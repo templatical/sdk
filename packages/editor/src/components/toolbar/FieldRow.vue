@@ -2,7 +2,8 @@
 import { chromePillClass } from "../../constants/styleConstants";
 import { computed, inject } from "vue";
 import { RotateCcw } from "@lucide/vue";
-import { deepEqual, generateId, readPath } from "@templatical/types";
+import { deepEqual } from "@templatical/types/internal";
+import { generateId, readPath } from "@templatical/types";
 import { ghostBtnClass } from "../../constants/styleConstants";
 import { EDITOR_KEY } from "../../keys";
 import { useI18n } from "../../composables/useI18n";

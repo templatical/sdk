@@ -24,6 +24,8 @@ console.log(report.warnings);
 
 See [Migration from HTML](https://docs.templatical.com/guide/migration-from-html) for the full element-mapping table.
 
+The result is `{ content, report, customFonts }`. `customFonts` is `[]`. `ImportResult`, `ImportReport`, `ImportReportEntry` and `ConversionStatus` are defined in `@templatical/types` and re-exported here. Each report entry is `{ sourceType, blockType, status, note? }`.
+
 ## License
 
 MIT

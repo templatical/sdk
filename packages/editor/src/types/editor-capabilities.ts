@@ -1,5 +1,5 @@
 import type { ComputedRef, Ref } from "vue";
-import type { AiFeatureName, BlockLock } from "@templatical/types";
+import type { BlockLock, AiFeatureName } from "@templatical/types";
 
 export interface EditorCapabilities {
   /**

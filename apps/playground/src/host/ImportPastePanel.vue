@@ -39,12 +39,7 @@ const reportGroups = computed(() =>
 );
 
 function sourceName(entry: ImportReportEntry): string {
-  return (
-    entry.sourceTag ??
-    entry.unlayerContentType ??
-    entry.beeFreeModuleType ??
-    "?"
-  );
+  return entry.sourceType || "?";
 }
 
 function statusCount(status: Status): number {
@@ -309,9 +304,7 @@ onImportFileChange(async (files) => {
             <span class="font-medium text-gray-900 dark:text-gray-100">{{
               sourceName(entry)
             }}</span>
-            <span v-if="entry.templaticalBlockType">
-              → {{ entry.templaticalBlockType }}</span
-            >
+            <span v-if="entry.blockType"> → {{ entry.blockType }}</span>
             <p v-if="entry.note" class="m-0 mt-1">{{ entry.note }}</p>
           </li>
         </ul>

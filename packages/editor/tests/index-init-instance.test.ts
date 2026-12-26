@@ -24,7 +24,6 @@ const fakeApps: Array<{
 }> = [];
 
 let initFn: typeof import("../src/index").init;
-let unmountFn: typeof import("../src/index").unmount;
 
 // Builds template content shaped like the #203 repro: a paragraph nested in
 // a section column whose data carries a Sortable expando cycle — a fake DOM
@@ -95,7 +94,6 @@ beforeEach(async () => {
 
   const mod = await import("../src/index");
   initFn = mod.init;
-  unmountFn = mod.unmount;
 });
 
 afterEach(() => {
@@ -103,10 +101,28 @@ afterEach(() => {
 });
 
 describe("OSS init — instance methods", () => {
+  it("exports SdkError and codes lifecycle and container refusals", async () => {
+    const { SdkError } = await import("../src/index");
+    const { instance } = await mountOss(null);
+    await expect(instance.save()).rejects.toMatchObject({
+      code: "not_ready",
+      message: "[Templatical] Editor not ready",
+    });
+    instance.unmount();
+    await expect(instance.save()).rejects.toMatchObject({ code: "unmounted" });
+    expect(
+      await instance.save().catch((error: unknown) => error),
+    ).toBeInstanceOf(SdkError);
+    await expect(
+      initFn({ container: "#missing-a1-container" }),
+    ).rejects.toMatchObject({
+      code: "container_not_found",
+    });
+  });
   async function mountOss(refValue: Record<string, unknown> | null) {
     const container = document.createElement("div");
     document.body.appendChild(container);
-    const content = { blocks: [{ id: "seed" }] };
+    const content = { schemaVersion: 1, blocks: [{ id: "seed" }] };
     const instance = await initFn({
       container,
       shadowDom: false,
@@ -126,12 +142,12 @@ describe("OSS init — instance methods", () => {
     expect(got).not.toBe(content); // deep-cloned
 
     // setContent before ready stores onto config (no editor ref yet).
-    const next = { blocks: [{ id: "later" }] } as never;
+    const next = { schemaVersion: 1, blocks: [{ id: "later" }] } as never;
     instance.setContent(next);
     expect(instance.getContent()).toEqual(next);
 
     // setTheme is a silent no-op pre-ready (no throw, nothing to assert but state).
-    instance.setTheme("dark" as never);
+    instance.setUiTheme("dark" as never);
 
     expect(instance.getCustomBlockStylesheet("custom-x")).toBeUndefined();
     await expect(instance.renderCustomBlock({} as never)).rejects.toThrow(
@@ -169,7 +185,7 @@ describe("OSS init — instance methods", () => {
     const fakeEditor = {
       getContent: vi.fn(() => ({ blocks: [{ id: "live" }] })),
       setContent: vi.fn(),
-      setTheme: vi.fn(),
+      setUiTheme: vi.fn(),
       renderCustomBlock: vi.fn(() => Promise.resolve("<div>cb</div>")),
       getCustomBlockStylesheet: vi.fn(() => ".cb{color:red}"),
     };
@@ -177,11 +193,14 @@ describe("OSS init — instance methods", () => {
 
     expect(instance.getContent()).toEqual({ blocks: [{ id: "live" }] });
 
-    instance.setContent({ blocks: [] } as never);
-    expect(fakeEditor.setContent).toHaveBeenCalledWith({ blocks: [] });
+    instance.setContent({ schemaVersion: 1, blocks: [] } as never);
+    expect(fakeEditor.setContent).toHaveBeenCalledWith({
+      schemaVersion: 1,
+      blocks: [],
+    });
 
-    instance.setTheme("light" as never);
-    expect(fakeEditor.setTheme).toHaveBeenCalledWith("light");
+    instance.setUiTheme("light" as never);
+    expect(fakeEditor.setUiTheme).toHaveBeenCalledWith("light");
 
     const html = await instance.renderCustomBlock({ id: "cb1" } as never);
     expect(html).toBe("<div>cb</div>");
@@ -199,7 +218,7 @@ describe("OSS init — instance methods", () => {
     const fakeEditor = {
       getContent: vi.fn(() => live),
       setContent: vi.fn(),
-      setTheme: vi.fn(),
+      setUiTheme: vi.fn(),
       renderCustomBlock: vi.fn(),
       getCustomBlockStylesheet: vi.fn(),
     };
@@ -228,7 +247,7 @@ describe("OSS init — instance methods", () => {
       container,
       shadowDom: false,
       content: { blocks: [] },
-      socialIconsBaseUrl: "https://cdn.example.com/social",
+      render: { socialIconsBaseUrl: "https://cdn.example.com/social" },
     } as unknown as Parameters<typeof initFn>[0]);
     (captured.props!.ref as Ref<unknown>).value = {
       getContent: vi.fn(() => ({ blocks: [] })),
@@ -301,7 +320,7 @@ describe("OSS init — instance methods", () => {
       (captured.props!.ref as Ref<unknown>).value = {
         getContent: vi.fn(() => ({ blocks: [] })),
         setContent: vi.fn(),
-        setTheme: vi.fn(),
+        setUiTheme: vi.fn(),
         renderCustomBlock: vi.fn(),
         getCustomBlockStylesheet: vi.fn(),
       };
@@ -382,7 +401,7 @@ describe("OSS init — instance methods", () => {
       return {
         getContent: vi.fn(() => ({})),
         setContent: vi.fn(),
-        setTheme: vi.fn(),
+        setUiTheme: vi.fn(),
         renderCustomBlock: vi.fn(),
         getCustomBlockStylesheet: vi.fn(),
         ...extra,
@@ -403,8 +422,12 @@ describe("OSS init — instance methods", () => {
     it("init() leaves the caller's config untouched", async () => {
       const container = document.createElement("div");
       document.body.appendChild(container);
-      const content = { blocks: [{ id: "seed" }] };
-      const layout = { blocks: [createSlotBlock()], settings: {} };
+      const content = { schemaVersion: 1, blocks: [{ id: "seed" }] };
+      const layout = {
+        schemaVersion: 1,
+        blocks: [createSlotBlock()],
+        settings: {},
+      };
       const config = { container, shadowDom: false, content, layout };
 
       await initFn(config as unknown as Parameters<typeof initFn>[0]);
@@ -419,8 +442,12 @@ describe("OSS init — instance methods", () => {
     it("init() mounts with a frozen config", async () => {
       const container = document.createElement("div");
       document.body.appendChild(container);
-      const content = { blocks: [{ id: "seed" }] };
-      const layout = { blocks: [createSlotBlock()], settings: {} };
+      const content = { schemaVersion: 1, blocks: [{ id: "seed" }] };
+      const layout = {
+        schemaVersion: 1,
+        blocks: [createSlotBlock()],
+        settings: {},
+      };
 
       await initFn(
         Object.freeze({
@@ -440,7 +467,7 @@ describe("OSS init — instance methods", () => {
     it("setContent() hands the mounted editor a copy", async () => {
       const fakeEditor = fakeEditorWith();
       const { instance } = await mountOss(fakeEditor);
-      const next = { blocks: [{ id: "next" }] } as never;
+      const next = { schemaVersion: 1, blocks: [{ id: "next" }] } as never;
 
       instance.setContent(next);
 
@@ -454,7 +481,7 @@ describe("OSS init — instance methods", () => {
         create: vi.fn(() => Promise.resolve({ id: "t1", content: {} })),
       });
       const { instance } = await mountOss(fakeEditor);
-      const content = { blocks: [{ id: "fresh" }] } as never;
+      const content = { schemaVersion: 1, blocks: [{ id: "fresh" }] } as never;
 
       await instance.create({ name: "Fresh", content });
 
@@ -471,7 +498,7 @@ describe("OSS init — instance methods", () => {
       const fakeEditor = {
         getContent: vi.fn(() => ({})),
         setContent: vi.fn(),
-        setTheme: vi.fn(),
+        setUiTheme: vi.fn(),
         renderCustomBlock: vi.fn(),
         getCustomBlockStylesheet: vi.fn(),
         create: vi.fn(() => Promise.resolve({ id: "t1", content: {} })),
@@ -518,23 +545,175 @@ describe("OSS init — instance methods", () => {
   });
 });
 
-describe("top-level unmount()", () => {
-  it("tears down the most-recently-created OSS editor and is idempotent", async () => {
+describe("instance.unmount()", () => {
+  it("tears down that OSS editor and is idempotent", async () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
-    await initFn({
+    const instance = await initFn({
       container,
       shadowDom: false,
     });
 
     expect(fakeApps[0].unmount).not.toHaveBeenCalled();
 
-    unmountFn();
+    instance.unmount();
     expect(fakeApps[0].unmount).toHaveBeenCalledTimes(1);
+    await expect(instance.save()).rejects.toMatchObject({ code: "unmounted" });
 
     // Second call: nothing tracked → no-op (must not throw or double-unmount).
-    unmountFn();
+    instance.unmount();
     expect(fakeApps[0].unmount).toHaveBeenCalledTimes(1);
+  });
+});
+
+// One rule after `unmount()`: every method but `unmount()` throws (sync) or
+// rejects (async) `SdkError` `unmounted`. Each case calls the method with
+// arguments that would succeed on a mounted editor, so the refusal is the
+// unmount and nothing else.
+type Instance = Awaited<ReturnType<typeof initFn>>;
+const SYNC_CALLS: Record<string, (instance: Instance) => unknown> = {
+  getContent: (i) => i.getContent(),
+  getLocale: (i) => i.getLocale(),
+  setLocale: (i) => i.setLocale("en"),
+  setContent: (i) =>
+    i.setContent({ schemaVersion: 1, blocks: [], settings: {} } as never),
+  refreshPreview: (i) => i.refreshPreview(),
+  insertBlock: (i) => i.insertBlock(createParagraphBlock()),
+  setUiTheme: (i) => i.setUiTheme("dark"),
+  setMergeTags: (i) => i.setMergeTags([]),
+  isDirty: (i) => i.isDirty(),
+  getCustomBlockStylesheet: (i) => i.getCustomBlockStylesheet("custom-x"),
+};
+const ASYNC_CALLS: Record<string, (instance: Instance) => Promise<unknown>> = {
+  toMjml: (i) => i.toMjml(),
+  toHtml: (i) => i.toHtml(),
+  create: (i) => i.create({ name: "x" }),
+  load: (i) => i.load("tpl_1"),
+  save: (i) => i.save(),
+  renderCustomBlock: (i) => i.renderCustomBlock({ id: "cb" } as never),
+};
+
+function liveEditor() {
+  return {
+    getContent: vi.fn(() => createDefaultTemplateContent()),
+    getLocale: vi.fn(() => "en"),
+    setLocale: vi.fn(),
+    setContent: vi.fn(),
+    refreshPreview: vi.fn(),
+    insertBlock: vi.fn(() => "inserted"),
+    setUiTheme: vi.fn(),
+    setMergeTags: vi.fn(),
+    isDirty: vi.fn(() => false),
+    getCustomBlockStylesheet: vi.fn(() => undefined),
+    create: vi.fn(() => Promise.resolve({ id: "tpl_1" })),
+    load: vi.fn(() => Promise.resolve({ id: "tpl_1" })),
+    save: vi.fn(() => Promise.resolve({ id: "tpl_1" })),
+    renderCustomBlock: vi.fn(() => Promise.resolve("<div/>")),
+  };
+}
+
+async function mountLive() {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const instance = await initFn({ container, shadowDom: false });
+  const editor = liveEditor();
+  (captured.props!.ref as Ref<unknown>).value = editor;
+  return { instance, editor };
+}
+
+describe("after unmount()", () => {
+  it("covers every instance method", async () => {
+    const { instance } = await mountLive();
+    expect(Object.keys(instance).sort()).toEqual(
+      [
+        ...Object.keys(SYNC_CALLS),
+        ...Object.keys(ASYNC_CALLS),
+        "unmount",
+      ].sort(),
+    );
+  });
+
+  it.each(Object.keys(SYNC_CALLS))(
+    "%s throws SdkError unmounted",
+    async (name) => {
+      const { SdkError } = await import("../src/index");
+      const { instance, editor } = await mountLive();
+      instance.unmount();
+
+      let thrown: unknown;
+      try {
+        SYNC_CALLS[name](instance);
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBeInstanceOf(SdkError);
+      expect(thrown).toMatchObject({
+        code: "unmounted",
+        message: "[Templatical] Editor was unmounted",
+      });
+      expect(editor[name as keyof typeof editor]).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(Object.keys(ASYNC_CALLS))(
+    "%s rejects with SdkError unmounted",
+    async (name) => {
+      const { SdkError } = await import("../src/index");
+      const { instance } = await mountLive();
+      instance.unmount();
+
+      const error = await ASYNC_CALLS[name](instance).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(SdkError);
+      expect(error).toMatchObject({ code: "unmounted" });
+    },
+  );
+
+  it("refuses the same way when a later init() replaced the instance on its container", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const first = await initFn({ container, shadowDom: false });
+    await initFn({ container, shadowDom: false });
+
+    expect(() => first.getContent()).toThrow(
+      expect.objectContaining({ code: "unmounted" }),
+    );
+    await expect(first.save()).rejects.toMatchObject({ code: "unmounted" });
+  });
+
+  it("lets unmount() run again without throwing or tearing down twice", async () => {
+    const { instance } = await mountLive();
+    instance.unmount();
+    instance.unmount();
+    expect(fakeApps[0].unmount).toHaveBeenCalledTimes(1);
+    expect(() => instance.isDirty()).toThrow(
+      expect.objectContaining({ code: "unmounted" }),
+    );
+  });
+
+  it("keeps the not-ready answers of an instance whose editor never became ready", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const content = {
+      schemaVersion: 1,
+      blocks: [],
+      settings: { locale: "de" },
+    } as never;
+    const instance = await initFn({ container, shadowDom: false, content });
+
+    expect(instance.getContent()).toEqual(content);
+    expect(instance.getLocale()).toBe("de");
+    expect(instance.isDirty()).toBe(false);
+    expect(instance.getCustomBlockStylesheet("x")).toBeUndefined();
+    expect(instance.insertBlock(createParagraphBlock())).toBeNull();
+    expect(instance.refreshPreview()).toBeUndefined();
+    expect(instance.setUiTheme("dark")).toBeUndefined();
+    expect(instance.setMergeTags([])).toBeUndefined();
+    for (const name of ["create", "load", "save", "renderCustomBlock"]) {
+      await expect(ASYNC_CALLS[name](instance)).rejects.toMatchObject({
+        code: "not_ready",
+        message: "[Templatical] Editor not ready",
+      });
+    }
   });
 });
 

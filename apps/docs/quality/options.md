@@ -1,311 +1,116 @@
 ---
-description: Reference for LintOptions — disabled, locale, contentLocale, accessibility, structure, links, deliverability, compatibility, and localization fields accepted by lintTemplate and editor lint config.
+description: LintOptions uses the rule-prefix categories (a11y, structure, link, deliverability, compat, localization), one full-ID rules map, and messageLocale for diagnostic language; the editor accepts false or EditorLintOptions.
 ---
 
 # Options
 
-`lintTemplate`, `lintAccessibility`, `lintStructure`, `lintLinks`, `lintDeliverability`, `lintCompatibility`, and `lintLocalization` all accept the same `LintOptions` shape. Every field is optional.
+`lintTemplate(content, options?)` and every per-category `lint*` function accept the same `LintOptions`. Rule overrides belong in one top-level `rules` map, keyed by complete rule ID.
 
 ```ts
 interface LintOptions {
   disabled?: boolean;
-  locale?: string;
+  messageLocale?: string;
   contentLocale?: string;
   customBlocks?: CustomBlockDefinition[];
   mergeTagSyntax?: SyntaxPresetName | SyntaxPreset;
-  accessibility?: false | AccessibilityLintOptions;
+  rules?: Partial<Record<RuleId, Severity>>;
+  a11y?: false | A11yLintOptions;
   structure?: false | StructureLintOptions;
-  links?: false | LinksLintOptions;
+  link?: false | LinkLintOptions;
   deliverability?: false | DeliverabilityLintOptions;
-  compatibility?: false | CompatibilityLintOptions;
+  compat?: false | CompatLintOptions;
   localization?: false | LocalizationLintOptions;
 }
 
-interface LocalizationLintOptions {
-  rules?: RuleOverrides;
-}
-
-interface AccessibilityLintOptions {
-  rules?: Record<string, Severity>;
-  thresholds?: Partial<LintThresholds>;
-}
-
-interface StructureLintOptions {
-  rules?: Record<string, Severity>;
-}
-
-interface LinksLintOptions {
-  rules?: Record<string, Severity>;
-  nonProductionHosts?: string[];
-}
-
-interface CompatibilityLintOptions {
-  rules?: RuleOverrides;
-  thresholds?: Partial<CompatibilityThresholds>;
-}
-
-interface CompatibilityThresholds {
-  maxHtmlBytes: number;
-}
-
-interface DeliverabilityThresholds {
-  minTextLength: number;
-}
-
-interface DeliverabilityLintOptions {
-  rules?: RuleOverrides;
-  thresholds?: Partial<DeliverabilityThresholds>;
-  shortenerHosts?: string[];
-}
-
 type Severity = "error" | "warning" | "info" | "off";
-type RuleOverrides = Record<string, Severity>;
+type LintCategory =
+  "a11y" | "structure" | "link" | "deliverability" | "compat" | "localization";
 ```
 
-The same object also gates the editor's `init({ lint })` config — every option here applies to every linter via the shared `useTemplateLint` composable.
+`RuleId` is the exported union of all shipped rule IDs. `LintIssue.category` is required and equals the prefix of `LintIssue.ruleId`. A runtime override for an unknown ID is ignored and logs one warning per unknown ID per process.
 
-Severity overrides and tool-specific knobs (`thresholds`, `nonProductionHosts`, `shortenerHosts`) are namespaced under their owning linter, so each linter only sees the config that's relevant to it.
+## `rules`
 
-## `disabled`
-
-| Default | `false` |
-|---|---|
-
-When `true`:
-
-- The editor **does not lazy-import** `@templatical/quality` — its chunk never downloads.
-- The Issues sidebar tab is **not registered**.
-- The inline canvas badges produce **no DOM**.
-
-Use this when a tenant has explicitly opted out, or to keep the default editor bundle minimal. There's no soft-disable — `disabled: true` is a complete, irreversible-per-instance shut-off.
-
-::: tip Disabling every linter individually has the same effect
-The editor treats `{ accessibility: false, structure: false, links: false, deliverability: false, compatibility: false, localization: false }` as equivalent to `{ disabled: true }`: no chunk download, no sidebar tab, no canvas badges. So you don't need the global flag if every linter is already off.
-:::
-
-## `locale`
-
-| Default (headless) | `'en'` |
-|---|---|
-| Editor | always matches `init({ locale })` |
-
-Drives the message templates the linter returns (one file per locale per linter) and is accepted by the locale-aware accessibility rules (`a11y.link-vague-text`, `a11y.button-vague-label`, `a11y.img-linked-no-context`). Falls back to `en` when the locale (or its base language) isn't bundled.
+The map applies to `lintTemplate` and each per-category function. Set a severity to `"off"` to suppress that rule. A category set to `false` disables all its rules.
 
 ```ts
-// Headless — set explicitly
-lintAccessibility(content, { locale: "de" });
-lintStructure(content, { locale: "de" });
-lintLinks(content, { locale: "de" });
-lintDeliverability(content, { locale: "de" });
-lintCompatibility(content, { locale: "de" });
-lintLocalization(content, { contentLocale: "de", locale: "de" });
+import { lintTemplate } from "@templatical/quality";
+import { createDefaultTemplateContent } from "@templatical/types";
 
-// Editor — linter automatically follows the editor locale
-init({ locale: "de" });
+const content = createDefaultTemplateContent();
+const issues = lintTemplate(content, {
+  rules: {
+    "a11y.img-missing-alt": "warning",
+    "structure.empty-column": "info",
+    "link.localhost-or-staging": "error",
+    "deliverability.low-text": "off",
+    "compat.css-display-flex": "off",
+    "localization.untranslated": "warning",
+  },
+});
 ```
 
-::: warning Editor mode ignores `lint.locale`
-In editor mode the linter locale is **forced** to the editor's `locale` from `init({ locale })`. Setting `lint.locale` has no effect — it's overwritten on the way through.
+The rule catalogs list default severities. [Severity and fixes](./severity-and-fixes) explains the issue and fix contract.
 
-Headless callers (`lintTemplate(...)` or `lintAccessibility(...)` / `lintStructure(...)` / `lintLinks(...)` / `lintDeliverability(...)` / `lintCompatibility(...)` / `lintLocalization(...)` directly) keep full control.
-:::
+## `messageLocale` and `contentLocale`
 
-::: tip Vague-text dictionaries are cross-locale
-The dictionary is a union of every registered locale, so a German-locale email with an English `Click here` button still flags `a11y.link-vague-text` / `a11y.button-vague-label`, and a German `Jetzt kaufen` alt on an English-locale linked image still satisfies `a11y.img-linked-no-context`'s action-hint check. The `locale` option doesn't gate matching — it only drives message text.
-:::
+`messageLocale` selects diagnostic language and defaults to `"en"`; unbundled languages fall back to English. `contentLocale` selects the content language projected by `lintTemplate` and defaults to `content.settings.locale`. The editor sets both itself: its UI `uiLocale` supplies `messageLocale`, and the active template language supplies `contentLocale`. Host applications cannot pass these fields through `init({ lint })`.
 
-## `contentLocale`
+```ts
+import { lintTemplate } from "@templatical/quality";
+import { createDefaultTemplateContent } from "@templatical/types";
 
-Selects the template language version linted by `lintTemplate`, defaulting to `content.settings.locale`. `locale` still selects message language. In the editor, `contentLocale` follows the active template language and `locale` follows the UI. Vague-text dictionaries remain a union across languages; `contentLocale` does not change them. An unknown content locale throws `SdkError` with code `unknown_locale`.
+const content = createDefaultTemplateContent();
+content.settings.locales = ["de"];
+lintTemplate(content, { messageLocale: "en", contentLocale: "de" });
+```
 
-`customBlocks?: CustomBlockDefinition[]` identifies custom `text` and `textarea` fields for localization checks (omitted: no custom text discovery). `mergeTagSyntax?: SyntaxPresetName | SyntaxPreset` selects merge-tag syntax for those checks; it defaults to Liquid.
+Vague-text dictionaries contain phrases from every registered language; `messageLocale` does not limit matching. An unknown content language throws `SdkError` with code `unknown_locale`. `customBlocks` supplies definitions for localization text discovery, and `mergeTagSyntax` selects the syntax for merge-tag comparisons (default: Liquid). The editor supplies both.
+
+## Categories and thresholds
+
+| Key              | Options type                | Extra fields                                                                  | Default                           |
+| ---------------- | --------------------------- | ----------------------------------------------------------------------------- | --------------------------------- |
+| `a11y`           | `A11yLintOptions`           | `thresholds?: Partial<LintThresholds>`                                        | enabled                           |
+| `structure`      | `StructureLintOptions`      | none                                                                          | enabled                           |
+| `link`           | `LinkLintOptions`           | `nonProductionHosts?: string[]`                                               | enabled                           |
+| `deliverability` | `DeliverabilityLintOptions` | `thresholds?: Partial<DeliverabilityThresholds>`; `shortenerHosts?: string[]` | enabled                           |
+| `compat`         | `CompatLintOptions`         | `thresholds?: Partial<CompatibilityThresholds>`                               | enabled                           |
+| `localization`   | `LocalizationLintOptions`   | none                                                                          | enabled for non-default languages |
+
+Every category accepts `false` to disable it. `a11y.thresholds` defaults are `altMaxLength: 125`, `minFontSize: 14`, `allCapsMinLength: 20`, and `minTouchTargetPx: 44`. `deliverability.thresholds.minTextLength` defaults to `200`. `compat.thresholds.maxHtmlBytes` defaults to `92_160` bytes for `lintCompiledHtml`. Partial thresholds preserve the other defaults.
+
+`link.nonProductionHosts` replaces the default host patterns. `*` matches any run of characters, including dots; patterns are anchored and case-insensitive. `deliverability.shortenerHosts` replaces `DEFAULT_SHORTENER_HOSTS`; spread that constant to extend it.
+
+```ts
+import { lintTemplate } from "@templatical/quality";
+import { createDefaultTemplateContent } from "@templatical/types";
+
+const content = createDefaultTemplateContent();
+lintTemplate(content, {
+  a11y: { thresholds: { minFontSize: 16 } },
+  link: { nonProductionHosts: ["*.preview.*"] },
+  deliverability: { thresholds: { minTextLength: 250 } },
+  compat: { thresholds: { maxHtmlBytes: 92_160 } },
+});
+```
 
 ## `localization`
 
-Enabled by default for non-default versions. Set `localization: false` to suppress these checks, or use `localization.rules` with full rule ids to override severity (`"error"`, `"warning"`, `"info"`, `"off"`). `lintLocalization(content, options?)` and `LOCALIZATION_RULES` are exported for targeted checks; prefer `lintTemplate` to lint the projection and all categories.
+Enabled by default for non-default language versions. Set `localization: false` to suppress these checks, or override a rule's severity in the top-level `rules` map. `lintLocalization(content, options?)` is exported for targeted checks; prefer `lintTemplate`, which lints the projection and every category.
 
 | Rule | Default | Meaning |
 | --- | --- | --- |
 | `localization.untranslated` | `warning` | A nonempty default text field has no translation |
 | `localization.stale` | `warning` | A translated field's `sourceHash` no longer matches the default |
-| `localization.merge-tags-differ` | `warning` | The translated text's merge-tag multiset differs from the default |
+| `localization.merge-tags-differ` | `error` | The translated text's merge-tag multiset differs from the default |
 
-Hidden blocks and their descendants are excluded. The default language produces no localization findings. See [Missing values](/guide/localized-templates#missing-values), [Out-of-date values](/guide/localized-templates#out-of-date-values) and [Merge tags](/guide/localized-templates#merge-tags). The CLI's `validate --locale` treats a merge-tag mismatch as blocking even at warning severity.
+Hidden blocks and their descendants are excluded. The default language produces no localization findings. See [Missing values](/guide/localized-templates#missing-values), [Out-of-date values](/guide/localized-templates#out-of-date-values) and [Merge tags](/guide/localized-templates#merge-tags). `validate --locale` exits 1 on this rule because its severity is `error`. Missing and stale translations stay warnings.
 
-## `accessibility`
+## Disabling lint
 
-| Default | `{}` (linter enabled, defaults for every knob) |
-|---|---|
+Headless callers can set `disabled: true` for a fast empty result. In the editor, pass `init({ container, lint: false })`: the quality package is not imported, and the Issues tab and inline badges do not render. `EditorLintOptions` omits `disabled`, `messageLocale`, `contentLocale`, `customBlocks`, and `mergeTagSyntax`. Setting every category to `false` also skips the quality import.
 
-Configuration for `lintAccessibility`. Set to `false` to disable the entire accessibility linter without enumerating its rules.
+## Check it
 
-```ts
-// Turn off the whole accessibility linter
-lintAccessibility(content, { accessibility: false });
-```
-
-### `accessibility.rules`
-
-| Default | `{}` |
-|---|---|
-
-Per-rule severity override for accessibility rules. Set a rule to `'off'` to disable it entirely. Set to a different severity to bend the default classification:
-
-```ts
-lintAccessibility(content, {
-  accessibility: {
-    rules: {
-      "a11y.img-missing-alt": "warning",   // soften
-      "a11y.text-all-caps": "off",         // disable
-      "a11y.missing-preheader": "warning", // promote info → warning
-    },
-  },
-});
-```
-
-Override keys use the full prefixed rule ID (`a11y.*`) — the same ID that appears on `LintIssue.ruleId`, so a value copied from an emitted issue pastes straight in. See the [accessibility rule catalog](./accessibility/rule-catalog) for default severities.
-
-### `accessibility.thresholds`
-
-| Default | See below |
-|---|---|
-
-Numeric knobs that some accessibility rules consult.
-
-| Threshold | Default | Used by |
-|---|---|---|
-| `altMaxLength` | `125` | `a11y.img-alt-too-long` |
-| `minFontSize` | `14` | `a11y.text-too-small` |
-| `allCapsMinLength` | `20` | `a11y.text-all-caps` |
-| `minTouchTargetPx` | `44` | `a11y.button-touch-target` |
-
-Override one without losing the others — partial merging is built in:
-
-```ts
-lintAccessibility(content, {
-  accessibility: { thresholds: { minFontSize: 16 } },
-});
-```
-
-The `DEFAULT_A11Y_THRESHOLDS` constant is also exported if you need to reference the baseline programmatically.
-
-## `structure`
-
-| Default | `{}` |
-|---|---|
-
-Configuration for `lintStructure`. Set to `false` to disable the entire structure linter.
-
-```ts
-lintStructure(content, { structure: false });
-```
-
-### `structure.rules`
-
-Per-rule severity override for structure rules:
-
-```ts
-lintStructure(content, {
-  structure: {
-    rules: {
-      "structure.empty-column": "info",    // demote warning → info
-    },
-  },
-});
-```
-
-Keys use the `structure.*` prefix. See the [structure rule catalog](./structure/rule-catalog) for default severities.
-
-## `links`
-
-| Default | `{}` |
-|---|---|
-
-Configuration for `lintLinks`. Set to `false` to disable the entire links linter.
-
-```ts
-lintLinks(content, { links: false });
-```
-
-### `links.rules`
-
-Per-rule severity override for link rules:
-
-```ts
-lintLinks(content, {
-  links: {
-    rules: {
-      "link.localhost-or-staging": "error", // promote to error before send
-    },
-  },
-});
-```
-
-Keys use the `link.*` prefix. See the [links rule catalog](./links/rule-catalog) for default severities.
-
-### `links.nonProductionHosts`
-
-| Default | `['localhost', '127.0.0.1', '0.0.0.0', '*.local', '*.staging.*', '*.dev.*']` |
-|---|---|
-
-Glob-style patterns matched against the URL host. `*` matches any run of characters (including `.`) — so `*.staging.*` matches `app.staging.example.com` and `*.local` matches `acme.local` or `a.b.c.local`. Patterns are anchored, so `*.local` does NOT match `acme.local-tools`. Case-insensitive.
-
-```ts
-lintLinks(content, {
-  links: { nonProductionHosts: ["*.preview.*"] },
-});
-
-// Or silence the rule without disabling it:
-lintLinks(content, { links: { nonProductionHosts: [] } });
-```
-
-`DEFAULT_NON_PRODUCTION_HOSTS` is exported as the baseline. See the [links overview](./links/) for more.
-
-## `deliverability`
-
-| Default | `{}` |
-|---|---|
-
-Configuration for `lintDeliverability`. Set `deliverability: false` to disable this category.
-
-```ts
-lintDeliverability(content, { deliverability: false, compatibility: false });
-```
-
-### `deliverability.rules`
-
-Keys are full `deliverability.*` rule IDs. `"off"` disables one rule; other severities override its default. See the [deliverability rule catalog](./deliverability/rule-catalog).
-
-```ts
-lintDeliverability(content, {
-  deliverability: { rules: { "deliverability.low-text": "off" } },
-});
-```
-
-### `deliverability.thresholds.minTextLength`
-
-Default `200` visible characters. `deliverability.low-text` fires below this threshold when an image-producing block exists. A partial override preserves other defaults:
-
-```ts
-lintDeliverability(content, {
-  deliverability: { thresholds: { minTextLength: 250 } },
-});
-```
-
-`DEFAULT_DELIVERABILITY_THRESHOLDS` exports the baseline.
-
-### `deliverability.shortenerHosts`
-
-Replaces `DEFAULT_SHORTENER_HOSTS`. Spread the default to extend it:
-
-```ts
-import { DEFAULT_SHORTENER_HOSTS, lintDeliverability } from "@templatical/quality";
-
-const issues = lintDeliverability(content, {
-  deliverability: { shortenerHosts: [...DEFAULT_SHORTENER_HOSTS, "go.example.com"] },
-});
-```
-
-## `compatibility`
-
-Enabled by default. Set `compatibility: false` to disable client compatibility checks. Full `compat.*` rule IDs in `compatibility.rules` accept severity overrides, including `"off"`. `compatibility.thresholds.maxHtmlBytes` defaults to `92_160` bytes (90 KiB) for `lintCompiledHtml`; it does not affect pass-through scanning. See the [compatibility catalog](./compatibility/rule-catalog).
+Run `pnpm --filter @templatical/quality run test` to check rule overrides and category assignments. In an editor instance with `lint: false`, verify that the Issues tab and inline badges are absent.

@@ -30,7 +30,7 @@ export interface UseSmallScreenNoticeReturn {
 /**
  * Reactive gate for the small-screen notice.
  *
- * @param enabled - The consumer's `smallScreenNotice` config flag. Defaults to
+ * @param enabled - The consumer's `chrome.smallScreenNotice` flag. Defaults to
  *   `true` when `undefined`, so the notice is opt-out, not opt-in. Pass `false`
  *   (or a getter returning `false`) to let the editor render its chrome at any
  *   width — for consumers handling small screens themselves.

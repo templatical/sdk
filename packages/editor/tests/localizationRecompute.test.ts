@@ -12,9 +12,9 @@ import {
   sourceHash,
   type AiProvider,
   type Block,
-  type LocaleCoverage,
   type TemplateContent,
 } from "@templatical/types";
+import type { LocaleCoverage } from "@templatical/types";
 import type { UseEditorReturn } from "@templatical/core";
 import type { VueWrapper } from "@vue/test-utils";
 import { languageContent, openLanguages } from "./helpers/localization";
@@ -198,7 +198,7 @@ async function openGerman(
     localization: { locales: TAGS.slice(0, languages) },
     translation: { translate: async () => ({ fields: [] }) },
     // The Issues panel lints on its own schedule; this measures the language UI.
-    lint: { disabled: true },
+    lint: false,
   });
   editor.setActiveLocale("de");
   await nextTick();
@@ -405,7 +405,7 @@ describe("localization recompute", () => {
           naturalWidth: 1200,
           naturalHeight: 800,
         },
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
         children: [[createParagraphBlock({ content: `<p>${id}</p>` })]],
       });
     content.blocks.push(hero("hero-1"), hero("hero-2"), hero("hero-3"));

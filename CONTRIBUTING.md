@@ -132,16 +132,25 @@ Commit the generated `.changeset/*.md` file alongside your code changes.
 
 PRs that touch only docs, tests, or internal tooling don't need a changeset.
 
-## The `v1` branch
+## Public API reports
 
-Templatical is preparing its 1.0 release on the `v1` branch. Open a PR against `v1`, not `main`, when it:
+Every typed entry point in a published package's `exports` has an [API Extractor](https://api-extractor.com/) report committed at `packages/<package>/etc/<name>.api.md`. CI builds the packages and runs `pnpm run api:check`, which fails with a diff when a package's public types differ from its report.
 
-- makes a breaking change to a public API, type, stored data or the operations wire format, including a changed default or documented behaviour that existing callers rely on;
-- is a large change meant to ship with 1.0.
+When you change a public type, export or signature on purpose, build and regenerate the reports, then commit them with your change:
 
-Its changeset bumps a breaking change `major`. Everything else (fixes, features that break nothing, docs, tests) targets `main` as before. `main` is merged into `v1` regularly.
+```bash
+pnpm run build
+```
 
-`v1` also carries one `major` changeset for the release itself, so 1.0.0 comes out even if every other change on the branch is non-breaking (the packages are one fixed group, so a single `major` moves them all). Shipping takes two PRs: the PR from `v1` into `main`, then the Version Packages PR that changesets opens after it, which publishes 1.0.0.
+```bash
+pnpm run api:update
+```
+
+Read the report diff before you commit it. Classify each change by its effect on existing callers, not by whether the report line was added or removed. A change existing callers keep working with is a `minor`: a new export, a new optional field, widening a union you pass in, or adding a member to a union the SDK returns (callers write a `default` branch). A change that can break an existing caller needs a `major` changeset: a removed or renamed export, a narrowed parameter type, a newly required field, or a member removed from a union. A report diff that changes only doc comments, with no type, export or signature change, is a `patch`. The full policy is [Versioning](https://docs.templatical.com/guide/versioning). A new subpath export gets its report automatically: the entries come from each `package.json`.
+
+## Breaking changes
+
+From 1.0, a breaking change to a public API, type, stored data or the operations wire format, including a changed default or documented behaviour that existing callers rely on, needs a `major` changeset. The [Versioning](https://docs.templatical.com/guide/versioning) page lists what the public API covers. Open an issue or a discussion before you start one, so the change can be planned into a major release. Breaking changes collect on a `v2` branch, opened when the first one is approved. Opening it adds `v2` to the branch filters in `.github/workflows/ci.yml` and to `base_branches` in `.coderabbit.yaml`, as `v1` has, and updates `packages/editor/tests/ci-v1-branch.test.ts`, which pins both lists, so PRs into it get CI and review; from then on, open breaking PRs with `--base v2`.
 
 ## Pull request checklist
 
@@ -152,6 +161,7 @@ Before opening a PR:
 - [ ] E2E still passes (`pnpm run test:e2e`) — if your change touches the editor UI
 - [ ] Docs updated (en + de if user-facing)
 - [ ] Changeset added (`pnpm exec changeset`)
+- [ ] API reports regenerated (`pnpm run api:update`) if you changed a public type or export
 - [ ] PR description explains the *why*, not just the *what*
 
 Keep PRs small and focused. One concern per PR — reviewers move faster, and you avoid having an unrelated test failure block your fix.

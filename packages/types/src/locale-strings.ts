@@ -290,7 +290,7 @@ function maskedText(text: string, ranges: Range[], ids: number[]): string {
 export function maskTags(
   text: string,
   syntax: SyntaxPreset,
-  format: Format,
+  format: "html" | "text",
   options?: { doNotTranslate?: readonly string[] },
 ): { text: string; tokens: string[] } {
   const ranges = maskingRanges(text, syntax, format, options);

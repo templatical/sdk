@@ -1,8 +1,5 @@
-import {
-  resolveMobileOverrides,
-  type Block,
-  type ViewportSize,
-} from "@templatical/types";
+import { resolveMobileOverrides } from "@templatical/types/internal";
+import { type Block, type ViewportSize } from "@templatical/types";
 
 /** Blocks the renderer sizes and aligns through every descendant of the block. */
 const TEXT_BLOCKS: ReadonlySet<string> = new Set([

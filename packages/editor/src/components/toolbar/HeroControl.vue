@@ -6,11 +6,11 @@ import { useMeasureNaturalSize } from "../../composables/useNaturalImageSize";
 import { labelClass } from "../../constants/styleConstants";
 import {
   containsMergeTag,
-  imageAspectRatio,
   SYNTAX_PRESETS,
   type HeroVerticalAlign,
   type SectionBlock,
 } from "@templatical/types";
+import { imageAspectRatio } from "@templatical/types/internal";
 import { computed, inject } from "vue";
 import { useAliveFlag } from "../../composables/useAliveFlag";
 import { EDITOR_KEY, LAYOUT_KEY, MERGE_TAG_SYNTAX_KEY } from "../../keys";
@@ -81,7 +81,7 @@ const heightOptions = computed(() => [
 
 const alignOptions = computed(() => [
   { value: "top", label: t.blockSettings.heroAlignTop },
-  { value: "middle", label: t.blockSettings.heroAlignMiddle },
+  { value: "center", label: t.blockSettings.heroAlignMiddle },
   { value: "bottom", label: t.blockSettings.heroAlignBottom },
 ]);
 
@@ -111,7 +111,7 @@ function boxWidth(): number {
 
 function setHeightMode(mode: string): void {
   const verticalAlign: HeroVerticalAlign =
-    hero.value?.verticalAlign ?? "middle";
+    hero.value?.verticalAlign ?? "center";
   if (mode === "image") {
     // Choosing Match image again keeps the hero but retries a size that was
     // never stored, so a dropped measurement has a way back.

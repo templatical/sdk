@@ -5,7 +5,7 @@ import {
   createImageBlock,
   createMenuBlock,
   createParagraphBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createVideoBlock,
 } from "@templatical/types";
 import { lintLinks } from "../../src";
@@ -95,7 +95,7 @@ describe("link.javascript-protocol", () => {
 
   it("fires on social.icons[i].url", () => {
     const content = createDefaultTemplateContent();
-    const social = createSocialIconsBlock({
+    const social = createSocialBlock({
       icons: [{ id: "i1", platform: "facebook", url: "javascript:alert(1)" }],
     });
     content.blocks = [social];
@@ -201,16 +201,16 @@ describe("link.javascript-protocol", () => {
     content.blocks = [button];
 
     const warned = lintLinks(content, {
-      links: { rules: { "link.javascript-protocol": "warning" } },
+      rules: { "link.javascript-protocol": "warning" },
     }).find((i) => i.ruleId === "link.javascript-protocol");
     expect(warned?.severity).toBe("warning");
 
     const off = lintLinks(content, {
-      links: { rules: { "link.javascript-protocol": "off" } },
+      rules: { "link.javascript-protocol": "off" },
     }).filter((i) => i.ruleId === "link.javascript-protocol");
     expect(off).toEqual([]);
 
     expect(lintLinks(content, { disabled: true })).toEqual([]);
-    expect(lintLinks(content, { links: false })).toEqual([]);
+    expect(lintLinks(content, { link: false })).toEqual([]);
   });
 });

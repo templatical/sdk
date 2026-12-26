@@ -5,12 +5,12 @@ import {
     createMenuBlock,
     createParagraphBlock,
     createSectionBlock,
-    createSocialIconsBlock,
+    createSocialBlock,
     createTableBlock,
     createTitleBlock,
     type BlockDefaults,
     type MenuBlock,
-    type SocialIconsBlock,
+    type SocialBlock,
     type TableBlock,
 } from '@templatical/types';
 import { useBlockActions, useEditor } from '../src';
@@ -31,7 +31,7 @@ describe('useBlockActions', () => {
 
         const block = actions.createAndAddBlock('paragraph');
         expect(block.type).toBe('paragraph');
-        expect(opts.addBlock).toHaveBeenCalledWith(block, undefined, undefined);
+        expect(opts.addBlock).toHaveBeenCalledWith(block, undefined);
         expect(opts.selectBlock).toHaveBeenCalledWith(block.id);
     });
 
@@ -42,8 +42,7 @@ describe('useBlockActions', () => {
         actions.createAndAddBlock('image', 'section-1', 1);
         expect(opts.addBlock).toHaveBeenCalledWith(
             expect.objectContaining({ type: 'image' }),
-            'section-1',
-            1,
+            { parent: { sectionId: 'section-1', column: 1 } },
         );
     });
 
@@ -56,7 +55,7 @@ describe('useBlockActions', () => {
         expect(cloned.id).not.toBe(original.id);
         expect(cloned.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
         expect(cloned.type).toBe('paragraph');
-        expect(opts.addBlock).toHaveBeenCalledWith(cloned, undefined, undefined);
+        expect(opts.addBlock).toHaveBeenCalledWith(cloned);
         expect(opts.selectBlock).toHaveBeenCalledWith(cloned.id);
     });
 
@@ -103,7 +102,7 @@ describe('useBlockActions', () => {
             expect(cloned.children[0]).toEqual([]);
             expect(cloned.children[1]).toEqual([]);
         }
-        expect(opts.addBlock).toHaveBeenCalledWith(cloned, undefined, undefined);
+        expect(opts.addBlock).toHaveBeenCalledWith(cloned);
         expect(opts.selectBlock).toHaveBeenCalledWith(cloned.id);
     });
 
@@ -153,7 +152,7 @@ describe('useBlockActions', () => {
         if (cloned.type === 'paragraph' && original.type === 'paragraph') {
             expect(cloned.content).toBe(original.content);
         }
-        expect(opts.addBlock).toHaveBeenCalledWith(cloned, undefined, undefined);
+        expect(opts.addBlock).toHaveBeenCalledWith(cloned);
         expect(opts.selectBlock).toHaveBeenCalledWith(cloned.id);
     });
 
@@ -196,14 +195,14 @@ describe('useBlockActions', () => {
     it('duplicates social icons block with unique icon IDs', () => {
         const opts = createMockOptions();
         const actions = useBlockActions(opts);
-        const original = createSocialIconsBlock({
+        const original = createSocialBlock({
             icons: [
                 { id: 'icon-1', platform: 'twitter', url: 'https://twitter.com/x' },
                 { id: 'icon-2', platform: 'facebook', url: 'https://facebook.com/x' },
             ],
         });
 
-        const cloned = actions.duplicateBlock(original) as SocialIconsBlock;
+        const cloned = actions.duplicateBlock(original) as SocialBlock;
         expect(cloned.type).toBe('social');
         expect(cloned.icons).toHaveLength(2);
 
@@ -238,13 +237,35 @@ describe('useBlockActions', () => {
 });
 
 describe('useBlockActions duplicate inserts after source', () => {
+    it('uses the first column for an explicit section target without a column argument', () => {
+        const content = createDefaultTemplateContent();
+        const original = createParagraphBlock({ id: 'source' });
+        const section = createSectionBlock({ id: 'target', children: [[]] });
+        content.blocks = [original, section];
+        const editor = useEditor({ content });
+        const actions = useBlockActions({
+            addBlock: editor.addBlock,
+            removeBlock: editor.removeBlock,
+            updateBlock: editor.updateBlock,
+            selectBlock: editor.selectBlock,
+            findBlockLocation: editor.findBlockLocation,
+        });
+
+        const created = actions.createAndAddBlock('image', section.id);
+        const nestedCopy = actions.duplicateBlock(original, section.id);
+        const rootCopy = actions.duplicateBlock(original, undefined, 1);
+
+        expect(editor.findBlockLocation(created.id)).toEqual({ parent: { sectionId: section.id, column: 0 }, index: 0 });
+        expect(editor.findBlockLocation(nestedCopy.id)).toEqual({ parent: { sectionId: section.id, column: 0 }, index: 1 });
+        expect(editor.findBlockLocation(rootCopy.id)).toEqual({ parent: null, index: 2 });
+    });
+
     it('inserts clone at sourceIndex + 1 in the canvas root', () => {
         const original = createParagraphBlock({ content: '<p>Mid</p>' });
         const opts = {
             ...createMockOptions(),
             findBlockLocation: vi.fn(() => ({
-                targetSectionId: undefined,
-                columnIndex: undefined,
+                parent: null,
                 index: 2,
             })),
         };
@@ -252,7 +273,7 @@ describe('useBlockActions duplicate inserts after source', () => {
 
         const cloned = actions.duplicateBlock(original);
         expect(opts.findBlockLocation).toHaveBeenCalledWith(original.id);
-        expect(opts.addBlock).toHaveBeenCalledWith(cloned, undefined, undefined, 3);
+        expect(opts.addBlock).toHaveBeenCalledWith(cloned, { parent: undefined, index: 3 });
     });
 
     it('inserts clone at sourceIndex + 1 inside the source section column', () => {
@@ -260,15 +281,14 @@ describe('useBlockActions duplicate inserts after source', () => {
         const opts = {
             ...createMockOptions(),
             findBlockLocation: vi.fn(() => ({
-                targetSectionId: 'section-42',
-                columnIndex: 1,
+                parent: { sectionId: 'section-42', column: 1 },
                 index: 0,
             })),
         };
         const actions = useBlockActions(opts);
 
         const cloned = actions.duplicateBlock(child);
-        expect(opts.addBlock).toHaveBeenCalledWith(cloned, 'section-42', 1, 1);
+        expect(opts.addBlock).toHaveBeenCalledWith(cloned, { parent: { sectionId: 'section-42', column: 1 }, index: 1 });
     });
 
     it('explicit targetSectionId/columnIndex override the source-location lookup', () => {
@@ -276,8 +296,7 @@ describe('useBlockActions duplicate inserts after source', () => {
         const opts = {
             ...createMockOptions(),
             findBlockLocation: vi.fn(() => ({
-                targetSectionId: 'section-A',
-                columnIndex: 0,
+                parent: { sectionId: 'section-A', column: 0 },
                 index: 5,
             })),
         };
@@ -285,7 +304,7 @@ describe('useBlockActions duplicate inserts after source', () => {
 
         const cloned = actions.duplicateBlock(original, 'section-B', 2);
         expect(opts.findBlockLocation).not.toHaveBeenCalled();
-        expect(opts.addBlock).toHaveBeenCalledWith(cloned, 'section-B', 2);
+        expect(opts.addBlock).toHaveBeenCalledWith(cloned, { parent: { sectionId: 'section-B', column: 2 } });
     });
 
     it('falls back to appending at end when source location is null', () => {
@@ -298,7 +317,7 @@ describe('useBlockActions duplicate inserts after source', () => {
 
         const cloned = actions.duplicateBlock(original);
         expect(opts.findBlockLocation).toHaveBeenCalledWith(original.id);
-        expect(opts.addBlock).toHaveBeenCalledWith(cloned, undefined, undefined);
+        expect(opts.addBlock).toHaveBeenCalledWith(cloned);
     });
 
     it('falls back to appending when findBlockLocation option is not provided', () => {
@@ -307,7 +326,7 @@ describe('useBlockActions duplicate inserts after source', () => {
         const actions = useBlockActions(opts);
 
         const cloned = actions.duplicateBlock(original);
-        expect(opts.addBlock).toHaveBeenCalledWith(cloned, undefined, undefined);
+        expect(opts.addBlock).toHaveBeenCalledWith(cloned);
     });
 
     it('end-to-end with real editor: clone of a section child lands inside same column', () => {

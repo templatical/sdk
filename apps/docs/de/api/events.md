@@ -56,7 +56,7 @@ const editor = await init({
 
 ## Anfrage-Ereignisse
 
-### `onRequestMedia`
+### `media.onRequest`
 
 UI-Überschreibung für die Medienauswahl. Wird aufgerufen, wenn der Benutzer auf Durchsuchen klickt (z. B. in den Einstellungen des Bild-Blocks), **oder eine Bilddatei auf einen Bildblock bzw. ein Bildfeld zieht**. Geben Sie ein `MediaResult`-Objekt zurück oder `null`, wenn der Benutzer abbricht. Wenn `alt` angegeben ist, füllt der Editor den Alt-Text des Bildes automatisch aus.
 
@@ -69,15 +69,17 @@ import type { MediaResult } from '@templatical/types';
 
 const editor = await init({
   container: '#editor',
-  async onRequestMedia(context?): Promise<MediaResult | null> {
-    const image = await openMediaPicker();
-    if (!image) return null;
-    return { url: image.url, alt: image.alt };
+  media: {
+    async onRequest(context?): Promise<MediaResult | null> {
+      const image = await openMediaPicker();
+      if (!image) return null;
+      return { url: image.url, alt: image.alt };
+    },
   },
 });
 ```
 
-Wenn Sie weder `onRequestMedia` noch `media` bereitstellen, zeigt der Editor ein Texteingabefeld an, in dem Benutzer Bild-URLs direkt eingeben oder einfügen können.
+Wenn Sie weder `media.onRequest` noch `media` bereitstellen, zeigt der Editor ein Texteingabefeld an, in dem Benutzer Bild-URLs direkt eingeben oder einfügen können.
 
 ### `mergeTags.onRequest`
 

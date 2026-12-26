@@ -8,7 +8,7 @@ import {
   HEADING_LEVEL_FONT_SIZE,
   TITLE_FONT_WEIGHT,
   TITLE_LINE_HEIGHT,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 import { computed } from "vue";
 import { unwrapParagraph } from "../../utils/unwrapParagraph";
 import { sanitizeHtml } from "../../utils/sanitizeHtml";

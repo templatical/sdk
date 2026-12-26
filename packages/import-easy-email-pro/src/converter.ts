@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import {
   canonicalFontStack,
   createDefaultTemplateContent,
@@ -127,12 +128,12 @@ export function convertEasyEmailProTemplate(
   const root: unknown = typeof doc === "string" ? safeParse(doc) : doc;
 
   if (typeof root !== "object" || root === null || Array.isArray(root)) {
-    throw new Error(INVALID_MESSAGE);
+    throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
   }
 
   const unwrapped = unwrapDocument(root);
   if (unwrapped.page.type !== "page") {
-    throw new Error(INVALID_MESSAGE);
+    throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
   }
   const page = unwrapped.page as EasyEmailProPage;
   const subject = unwrapped.subject;
@@ -208,7 +209,7 @@ export function convertEasyEmailProTemplate(
     skipped: entries.filter((e) => e.status === "skipped").length,
   };
 
-  return { content, report: { entries, warnings, summary } };
+  return { content, report: { entries, warnings, summary }, customFonts: [] };
 }
 
 function readSettings(
@@ -254,7 +255,7 @@ function readSettings(
 }
 
 function walkNode(
-  node: EasyEmailProNode,
+  node: EasyEmailProNode & { type: string },
   map: MapContext,
   entries: ImportReportEntry[],
   blocks: Block[],
@@ -268,8 +269,8 @@ function walkNode(
     !(isPageBand(node) ? bandContent(node).length > 0 : hasNodeContent(node))
   ) {
     entries.push({
-      sourceTag: node.type ?? "logic",
-      templaticalBlockType: null,
+      sourceType: node.type,
+      blockType: null,
       status: "skipped",
       note: `Skipped empty logic (${noteValue(logicExpression(logic))})`,
     });
@@ -293,7 +294,7 @@ function walkNode(
       from,
       `${noteValue(node.type)} flattened; $var resolved from data.input`,
       {
-        sourceTag: node.type,
+        sourceType: node.type,
       },
     );
     if (logicOn) {
@@ -311,7 +312,10 @@ function walkNode(
     const converted = buildTopLevel(node, map);
     for (const block of converted.blocks) blocks.push(block);
     for (const entry of converted.entries) entries.push(entry);
-  } else if (isPageBand(node)) {
+  } else if (PAGE_BAND_TYPES.has(node.type)) {
+    // `PAGE_BAND_TYPES.has` rather than `isPageBand`: the parameter is already
+    // `EasyEmailProNode & { type: string }`, and that predicate's false branch
+    // would erase `node` to `never`.
     walkBand(node, map, entries, blocks);
   } else {
     const converted = convertLeaf(node, map);
@@ -353,8 +357,8 @@ function walkBand(
   }
   if (bandBlocks.length === 0 && bandEntries.length === 0) {
     entries.push({
-      sourceTag: node.type,
-      templaticalBlockType: null,
+      sourceType: node.type,
+      blockType: null,
       status: "skipped",
       note: `An empty ${noteValue(node.type)} produces nothing.`,
     });
@@ -371,11 +375,13 @@ function isPageBand(node: EasyEmailProNode): node is PageBand {
   return typeof node.type === "string" && PAGE_BAND_TYPES.has(node.type);
 }
 
-function bandContent(node: EasyEmailProNode): EasyEmailProNode[] {
+function bandContent(
+  node: EasyEmailProNode,
+): Array<EasyEmailProNode & { type: string }> {
   const content = isPlainObject(node.data) ? node.data.content : undefined;
   if (!Array.isArray(content)) return [];
   return content.filter(
-    (child): child is EasyEmailProNode =>
+    (child): child is EasyEmailProNode & { type: string } =>
       isPlainObject(child) && isElement(child as EasyEmailProNode),
   );
 }
@@ -391,11 +397,11 @@ function markApproximated(
   entries: ImportReportEntry[],
   from: number,
   extra: string,
-  rewrite?: { sourceTag: string },
+  rewrite?: { sourceType: string },
 ): void {
   for (let i = from; i < entries.length; i++) {
     const entry = entries[i];
-    if (rewrite) entry.sourceTag = rewrite.sourceTag;
+    if (rewrite) entry.sourceType = rewrite.sourceType;
     if (entry.status === "converted") entry.status = "approximated";
     entry.note = entry.note ? `${entry.note} ${extra}` : extra;
   }
@@ -418,13 +424,15 @@ function hasMobileAttributes(node: unknown): boolean {
 /** Validate children and page-band content before traversal can lose or dereference entries. */
 function assertChildLists(node: EasyEmailProNode): void {
   if (node.children !== undefined) {
-    if (!Array.isArray(node.children)) throw new Error(INVALID_MESSAGE);
+    if (!Array.isArray(node.children))
+      throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
     for (const child of node.children) {
-      if (!isPlainObject(child)) throw new Error(INVALID_MESSAGE);
+      if (!isPlainObject(child))
+        throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
       if (isElement(child)) {
         assertChildLists(child);
       } else if (typeof child.text !== "string") {
-        throw new Error(INVALID_MESSAGE);
+        throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
       }
     }
   }
@@ -433,7 +441,7 @@ function assertChildLists(node: EasyEmailProNode): void {
     if (Array.isArray(content)) {
       for (const child of content) {
         if (!isPlainObject(child) || !isElement(child as EasyEmailProNode)) {
-          throw new Error(INVALID_MESSAGE);
+          throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
         }
         assertChildLists(child as EasyEmailProNode);
       }
@@ -448,7 +456,7 @@ function assertNotOss(page: EasyEmailProPage): void {
     const type = (child as EasyEmailProNode).type;
     if (typeof type !== "string") continue;
     if (OSS_CHILD_TYPES.has(type)) {
-      throw new Error(OSS_MESSAGE);
+      throw new SdkError(OSS_MESSAGE, { code: "invalid_source" });
     }
     break;
   }
@@ -473,6 +481,6 @@ function safeParse(raw: string): unknown {
   try {
     return JSON.parse(raw) as unknown;
   } catch {
-    throw new Error(INVALID_MESSAGE);
+    throw new SdkError(INVALID_MESSAGE, { code: "invalid_source" });
   }
 }

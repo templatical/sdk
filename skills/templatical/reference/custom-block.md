@@ -127,7 +127,7 @@ opening the preview (`--values` must be a JSON object):
 
     npx -y @templatical/template-tools@0.67.8 custom-block fetch .templatical/custom-blocks/<type>.json --values '{"productId":"123"}' --json
 
-`unmapped` lists `map` entries the response didn't contain — fix the paths
+Read `ok` and `data`. `data.unmapped` lists `map` entries the response didn't contain — fix the paths
 before going on. If the variable isn't set, ask the user to export it in the
 shell that will run the preview.
 
@@ -139,7 +139,7 @@ their picker.
 
     npx -y @templatical/template-tools@0.67.8 custom-block validate .templatical/custom-blocks/<type>.json --json
 
-Fix every `error`. Treat `warning`s as defects unless there's a reason —
+Read `ok` and `data.issues`. Fix every `error`. Treat `warning`s as defects unless there's a reason —
 say the reason. Never start or reload the preview on an invalid definition. A
 field only the recipe reads (the id it fetches by) counts as used. Repeatable
 `minItems` and `maxItems` each have a ceiling of 100. Liquid renders have a
@@ -168,10 +168,10 @@ With a recipe, add `--fetch --values '{"productId":"123"}'` (the values that
 worked with `custom-block fetch`) to put a state filled from the real
 endpoint at the top. It calls their API on start and on every `live reload`;
 ask first if a call costs money or changes anything on their side. The
-`fetch` entry in each reload's output says whether it worked. The editor's
-data-source button in the preview calls the recipe too, with or without
-`--fetch`, and sends its `${env:…}` header values: say so before the user
-clicks it against a paid or writing endpoint.
+`fetch` entry in each reload's `data` says whether it worked. Read `ok`. The
+editor's data-source button in the preview calls the recipe too, with or
+without `--fetch`, and sends its `${env:…}` header values: say so before the
+user clicks it against a paid or writing endpoint.
 
 The loop for every change: edit the working file → `custom-block validate` →
 `live reload`. Notes the user leaves (Alt-click) arrive on `GET /content`, as

@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -62,7 +63,7 @@ describe("convertMjmlTemplate end to end", () => {
       { type: "paragraph", content: "<p>Visible</p>" },
     ]);
     expect(report.entries).toMatchObject([
-      { sourceTag: "mj-text", status: "converted" },
+      { sourceType: "mj-text", status: "converted" },
     ]);
   });
 
@@ -133,13 +134,13 @@ describe("convertMjmlTemplate end to end", () => {
       { type: "paragraph", content: "<p>After</p>" },
     ]);
     expect(report.entries).toMatchObject([
-      { sourceTag: "mj-text", status: "converted" },
+      { sourceType: "mj-text", status: "converted" },
       {
-        sourceTag: "mj-include",
+        sourceType: "mj-include",
         status: "skipped",
-        templaticalBlockType: null,
+        blockType: null,
       },
-      { sourceTag: "mj-text", status: "converted" },
+      { sourceType: "mj-text", status: "converted" },
     ]);
   });
 
@@ -169,7 +170,7 @@ describe("convertMjmlTemplate end to end", () => {
     ]);
     expect(
       report.entries
-        .filter((entry) => entry.sourceTag === "mj-text")
+        .filter((entry) => entry.sourceType === "mj-text")
         .map((entry) => entry.status),
     ).toEqual(["converted", "converted"]);
   });
@@ -232,8 +233,8 @@ describe("convertMjmlTemplate end to end", () => {
     expect(report.summary.converted).toBe(12);
     expect(report.summary.htmlFallback).toBe(0);
     expect(report.summary.skipped).toBe(0);
-    expect(report.entries.filter((e) => e.sourceTag === "mj-raw")).toEqual([]);
-    expect(report.entries.filter((e) => e.sourceTag === "mj-column")).toEqual(
+    expect(report.entries.filter((e) => e.sourceType === "mj-raw")).toEqual([]);
+    expect(report.entries.filter((e) => e.sourceType === "mj-column")).toEqual(
       [],
     );
     expect(report.warnings).toEqual([]);
@@ -294,4 +295,15 @@ describe("convertMjmlTemplate end to end", () => {
       "No convertible content was found in the MJML. Check that the document has an <mj-body> with at least one <mj-section>.",
     );
   });
+});
+
+it("codes invalid import-mjml source input", () => {
+  let refusal: unknown;
+  try {
+    convertMjmlTemplate(42 as never);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(SdkError);
+  expect(refusal).toMatchObject({ code: "invalid_source" });
 });

@@ -61,10 +61,6 @@ export declare function localeCoverage(
 export declare function defaultLocaleOf(content: TemplateContent): string;
 export declare function isLocaleTag(value: unknown): value is string;
 export declare function isSafePath(path: string): boolean;
-export declare function isTranslatablePath(
-  blockType: string,
-  path: string,
-): boolean;
 export declare function writePath(
   target: Record<string, unknown>,
   path: string,

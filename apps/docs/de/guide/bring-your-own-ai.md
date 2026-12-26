@@ -78,7 +78,7 @@ export async function handle(request: Request): Promise<Response> {
           write: stream.send,
           signal: stream.signal,
         });
-        stream.send({ type: 'done', messageId: null });
+        stream.send({ type: 'done', kind: 'turn', messageId: null });
       });
     }
     case 'altText': {
@@ -99,7 +99,7 @@ export async function handle(request: Request): Promise<Response> {
             if (part.type === 'text') answer += part.text;
           }
         }
-        stream.send({ type: 'done', alt: checkAltText(answer, { maxLength: body.maxLength }) });
+        stream.send({ type: 'done', kind: 'alt', alt: checkAltText(answer, { maxLength: body.maxLength }) });
       });
     }
     case 'rewriteText': {
@@ -110,8 +110,8 @@ export async function handle(request: Request): Promise<Response> {
         if (!check.ok) {
           check = checkRewrite(await complete(rewriteInstructions, buildRewriteRepairPrompt(prompt, check.reason), stream.signal), body.html, body.mergeTags);
         }
-        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, 422, 'ai_output_invalid');
-        stream.send({ type: 'done', html: check.html });
+        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, { statusCode: 422, code: 'ai_output_invalid' });
+        stream.send({ type: 'done', kind: 'rewrite', html: check.html });
       });
     }
     default:

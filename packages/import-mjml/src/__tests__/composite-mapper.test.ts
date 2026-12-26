@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { TABLE_CELL_FLATTENED_NOTE, TABLE_ROW_SPAN_NOTE } from "../block-base";
 import {
   elementIdIssues,
   createDefaultTemplateContent,
@@ -7,11 +8,7 @@ import { load } from "cheerio";
 import type { Cheerio, CheerioAPI } from "cheerio";
 import type { Element } from "domhandler";
 import { describe, expect, it } from "vitest";
-import type {
-  MenuBlock,
-  SocialIconsBlock,
-  TableBlock,
-} from "@templatical/types";
+import type { MenuBlock, SocialBlock, TableBlock } from "@templatical/types";
 import {
   buildAttributeCascade,
   resolveAttributes,
@@ -80,7 +77,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
     expect(
       elementIdIssues({ ...createDefaultTemplateContent(), blocks: [block] }),
     ).toEqual([]);
@@ -103,7 +100,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
 
     expect(block.icons.map((i) => i.platform)).toEqual([
       "instagram",
@@ -121,7 +118,7 @@ describe("mj-social", () => {
            <mj-social-element src="https://cdn.test/icons/${dir}/github.png" href="https://gh.test/x" border-radius="50%" />
          </mj-social>`,
         "mj-social",
-      ).result.block as SocialIconsBlock;
+      ).result.block as SocialBlock;
       return [block.iconStyle, block.iconTone];
     };
 
@@ -141,9 +138,10 @@ describe("mj-social", () => {
       "mj-social",
     );
 
-    expect(
-      (result.block as SocialIconsBlock).icons.map((i) => i.platform),
-    ).toEqual(["twitter", "facebook"]);
+    expect((result.block as SocialBlock).icons.map((i) => i.platform)).toEqual([
+      "twitter",
+      "facebook",
+    ]);
   });
 
   it("strips pack suffixes from a src filename (facebook-round-outlined.png)", () => {
@@ -157,7 +155,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
 
     expect(block.icons.map((i) => [i.platform, i.url])).toEqual([
       ["facebook", "https://fb.test/autumn"],
@@ -174,7 +172,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const { id, ...icon } = (result.block as SocialIconsBlock).icons[0];
+    const { id, ...icon } = (result.block as SocialBlock).icons[0];
 
     expect(id).toEqual(expect.any(String));
     expect(icon).toEqual({
@@ -193,7 +191,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
 
     expect(block.icons[0]).toEqual({
       id: expect.any(String),
@@ -213,7 +211,7 @@ describe("mj-social", () => {
       "mj-social",
     );
     expect(
-      (result.block as SocialIconsBlock).icons.map((icon) => [
+      (result.block as SocialBlock).icons.map((icon) => [
         icon.platform,
         icon.url,
       ]),
@@ -232,7 +230,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
     const { id, ...icon } = block.icons[0];
 
     expect(id).toEqual(expect.any(String));
@@ -253,7 +251,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const { id, ...icon } = (result.block as SocialIconsBlock).icons[0];
+    const { id, ...icon } = (result.block as SocialBlock).icons[0];
 
     expect(id).toEqual(expect.any(String));
     expect(icon).toEqual({
@@ -274,7 +272,7 @@ describe("mj-social", () => {
       "mj-social",
     );
 
-    expect((result.block as SocialIconsBlock).icons[0]).toEqual({
+    expect((result.block as SocialBlock).icons[0]).toEqual({
       id: expect.any(String),
       platform: "facebook",
       url: "https://fb.test/a",
@@ -289,7 +287,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
 
     expect(block.icons.map((icon) => icon.platform)).toEqual([
       "facebook",
@@ -311,7 +309,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const icon = (result.block as SocialIconsBlock).icons[0];
+    const icon = (result.block as SocialBlock).icons[0];
 
     expect(icon).toMatchObject({
       platform: "custom",
@@ -329,7 +327,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const { id, ...icon } = (result.block as SocialIconsBlock).icons[0];
+    const { id, ...icon } = (result.block as SocialBlock).icons[0];
 
     expect(id).toEqual(expect.any(String));
     expect(icon).toEqual({
@@ -345,7 +343,7 @@ describe("mj-social", () => {
       '<mj-social><mj-social-element alt="Mastodon" href="https://m.test/a" /></mj-social>',
       "mj-social",
     );
-    const icon = (result.block as SocialIconsBlock).icons[0];
+    const icon = (result.block as SocialBlock).icons[0];
 
     expect(icon).toEqual({
       id: expect.any(String),
@@ -362,7 +360,7 @@ describe("mj-social", () => {
       '<mj-social><mj-social-element href="https://m.test/a" /></mj-social>',
       "mj-social",
     );
-    const icon = (result.block as SocialIconsBlock).icons[0];
+    const icon = (result.block as SocialBlock).icons[0];
 
     expect(icon).toEqual({
       id: expect.any(String),
@@ -377,7 +375,7 @@ describe("mj-social", () => {
       '<mj-social><mj-social-element name="mastodon" href="https://m.test/a" /></mj-social>',
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
 
     expect(block.icons[0].platform).toBe("website");
     expect(block.icons[0].url).toBe("https://m.test/a");
@@ -393,7 +391,7 @@ describe("mj-social", () => {
       "mj-social",
     );
 
-    expect((result.block as SocialIconsBlock).iconStyle).toBe("solid");
+    expect((result.block as SocialBlock).iconStyle).toBe("solid");
     expect(result.entry.status).toBe("approximated");
     expect(result.entry.note).toBe(
       'Icon border-radius 4px maps to both "solid" and "outlined"; resolved to "solid".',
@@ -407,7 +405,7 @@ describe("mj-social", () => {
        </mj-social>`,
       "mj-social",
     );
-    const block = result.block as SocialIconsBlock;
+    const block = result.block as SocialBlock;
 
     expect(block.iconSize).toBe("medium");
     expect(result.entry.status).toBe("approximated");
@@ -457,8 +455,8 @@ describe("mj-navbar", () => {
     ]);
     expect(block.items[0].color).toBe("#112233");
     expect(result.entry).toEqual({
-      sourceTag: "mj-navbar",
-      templaticalBlockType: "menu",
+      sourceType: "mj-navbar",
+      blockType: "menu",
       status: "converted",
     });
   });
@@ -592,13 +590,13 @@ describe("mj-table", () => {
       ["Mug", "2"],
     ]);
     expect(result.entry).toEqual({
-      sourceTag: "mj-table",
-      templaticalBlockType: "table",
+      sourceType: "mj-table",
+      blockType: "table",
       status: "converted",
     });
   });
 
-  it("keeps only the outer table's own rows when a table is nested inside a cell", () => {
+  it("keeps only the outer table's own rows, flattening a table nested inside a cell", () => {
     const { result } = convert(
       `<mj-table>
          <tr><td><table><tr><td>inner</td></tr></table></td></tr>
@@ -613,103 +611,55 @@ describe("mj-table", () => {
     expect(block.rows[0].cells[0].content).toBe("inner");
     expect(block.rows[1].cells.map((c) => c.content)).toEqual(["outer"]);
     expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(TABLE_CELL_FLATTENED_NOTE);
   });
 
-  it("imports cell markup as its text, since table cells are plain text", () => {
+  it("keeps a cell's column span and reports nothing lost", () => {
     const { result } = convert(
       `<mj-table>
-         <tr><td><b>Total</b>:</td><td><a href="https://x.test">$10</a></td></tr>
-         <tr><td>Line one<br>line two</td><td><p>First</p><p>Second</p></td></tr>
+         <tr><th colspan=" +2">Plan</th><th colspan="1">Price</th></tr>
+         <tr><td>Basic</td><td>Monthly</td><td colspan="0">9</td></tr>
        </mj-table>`,
       "mj-table",
     );
     const block = result.block as TableBlock;
 
-    expect(block.rows.map((r) => r.cells.map((c) => c.content))).toEqual([
-      ["Total:", "$10"],
-      ["Line one line two", "First Second"],
+    expect(block.rows.map((r) => r.cells.map((c) => c.colSpan))).toEqual([
+      [2, undefined],
+      [undefined, undefined, undefined],
     ]);
-    expect(result.entry).toEqual({
-      sourceTag: "mj-table",
-      templaticalBlockType: "table",
-      status: "approximated",
-      note: "Table cells hold plain text; formatting, links, images and line breaks inside cells were dropped.",
-    });
-  });
-
-  it("separates words at a rule or other block boundary and joins inline markup", () => {
-    const { result } = convert(
-      `<mj-table>
-         <tr><td>First<hr>Second</td><td><b>Total</b>:</td></tr>
-         <tr><td><pre>Code</pre>after</td><td><dl><dt>Term</dt><dd>Meaning</dd></dl></td></tr>
-         <tr><td>First<center>Second</center>Third</td><td>a<custom-tag>b</custom-tag></td></tr>
-         <tr><td>One<i>Two</i><span>Three</span><code>Four</code></td><td>x</td></tr>
-         <tr><td>H<big>2</big>O</td><td>a<nobr>b</nobr><acronym>c</acronym></td></tr>
-         <tr><td><output>Total</output>:</td><td>long<wbr>word <ruby>漢<rp>(</rp><rt>kan</rt><rp>)</rp></ruby></td></tr>
-         <tr><td><ruby><rb>漢</rb><rtc><rt>kan</rt></rtc></ruby>字</td><td><button>Buy</button>:</td></tr>
-       </mj-table>`,
-      "mj-table",
-    );
-    const block = result.block as TableBlock;
-
-    expect(block.rows.map((r) => r.cells.map((c) => c.content))).toEqual([
-      ["First Second", "Total:"],
-      ["Code after", "Term Meaning"],
-      ["First Second Third", "a b"],
-      ["OneTwoThreeFour", "x"],
-      ["H2O", "abc"],
-      ["Total:", "longword 漢(kan)"],
-      ["漢kan字", "Buy:"],
-    ]);
-  });
-
-  it("keeps merge tags and boundary non-breaking spaces, and names dropped images", () => {
-    const { result } = convert(
-      `<mj-table>
-         <tr><td>Hi <span data-merge-tag="{{first_name}}">First Name</span></td><td>&nbsp;Price&nbsp;</td></tr>
-       </mj-table>`,
-      "mj-table",
-    );
-    const block = result.block as TableBlock;
-    expect(block.rows[0].cells.map((c) => c.content)).toEqual([
-      "Hi {{first_name}}",
-      "\u00a0Price\u00a0",
-    ]);
+    expect(block.rows[0].cells[1]).not.toHaveProperty("colSpan");
     expect(result.entry.status).toBe("converted");
+  });
 
-    const images = convert(
-      '<mj-table><tr><td><img src="https://x.test/a.png" alt="A"></td></tr></mj-table>',
+  it("drops a row span with a note, and lists it after flattened markup", () => {
+    const { result } = convert(
+      `<mj-table>
+         <tr><td rowspan="2">Tall</td><td><p>a</p><p>b</p></td></tr>
+         <tr><td>B</td></tr>
+       </mj-table>`,
       "mj-table",
-    ).result;
-    expect(images.entry).toMatchObject({
+    );
+
+    expect(result.entry.status).toBe("approximated");
+    expect(result.entry.note).toBe(
+      `${TABLE_CELL_FLATTENED_NOTE} ${TABLE_ROW_SPAN_NOTE}`,
+    );
+  });
+
+  it("reports a zero row span, which spans the rest of the rows", () => {
+    const { result } = convert(
+      `<mj-table>
+         <tr><td rowspan="0">Tall</td><td rowspan="1">A</td></tr>
+         <tr><td>B</td></tr>
+       </mj-table>`,
+      "mj-table",
+    );
+
+    expect(result.entry).toMatchObject({
       status: "approximated",
-      note: "Table cells hold plain text; formatting, links, images and line breaks inside cells were dropped.",
+      note: TABLE_ROW_SPAN_NOTE,
     });
-  });
-
-  it("keeps a merge tag's own whitespace while collapsing the text around it", () => {
-    const { result } = convert(
-      `<mj-table><tr><td>Hi   <span data-merge-tag="{{ name | default: 'A  B' }}">Name</span></td></tr></mj-table>`,
-      "mj-table",
-    );
-    const block = result.block as TableBlock;
-    expect(block.rows[0].cells[0].content).toBe(
-      "Hi {{ name | default: 'A  B' }}",
-    );
-  });
-
-  it("decodes character references once, so the renderer's escape is the only one", () => {
-    const { result } = convert(
-      "<mj-table><tr><td>a &lt; b &amp; c</td><td>{{ price }}</td></tr></mj-table>",
-      "mj-table",
-    );
-    const block = result.block as TableBlock;
-
-    expect(block.rows[0].cells.map((c) => c.content)).toEqual([
-      "a < b & c",
-      "{{ price }}",
-    ]);
-    expect(result.entry.status).toBe("converted");
   });
 
   it("converts an ordinary flat two-row table with no nesting", () => {

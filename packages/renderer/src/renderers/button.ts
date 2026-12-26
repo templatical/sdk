@@ -7,8 +7,8 @@ import {
   buttonLineHeight,
   parsePercentWidth,
   roundHundredths,
-  toBorderRadiusCss,
 } from "@templatical/types";
+import { toBorderRadiusCss } from "@templatical/types/internal";
 import { bgAttr, borderAttr } from "../utils";
 import { isHiddenOnAll, getCssClassAttr } from "../visibility";
 import { outlookLineHeightPx } from "../outlook-line-height";

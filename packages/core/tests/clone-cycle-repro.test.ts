@@ -92,7 +92,7 @@ describe("clone after moving within a section keeps state JSON-serializable", ()
     // is introduced by Vue reactivity rewrap when a column array is
     // mutated in-place vs replaced wholesale, this path stresses the
     // in-place variant.
-    editor.moveBlock(cloned.id, 0, section.id, 0);
+    editor.moveBlock(cloned.id, { parent: { sectionId: section.id, column: 0 }, index: 0 });
     expect(() => JSON.stringify(editor.state.content)).not.toThrow();
 
     const secondClone = actions.duplicateBlock(childA);
@@ -110,7 +110,7 @@ describe("clone after moving within a section keeps state JSON-serializable", ()
     for (let i = 0; i < 5; i++) {
       const clone = actions.duplicateBlock(lastTarget);
       expect(() => JSON.stringify(editor.state.content)).not.toThrow();
-      editor.moveBlock(clone.id, 0, section.id, 0);
+      editor.moveBlock(clone.id, { parent: { sectionId: section.id, column: 0 }, index: 0 });
       expect(() => JSON.stringify(editor.state.content)).not.toThrow();
       lastTarget = clone;
     }

@@ -80,19 +80,22 @@ A backend passes the locks it holds and the acting session: `applyOperations(con
 
 A refused batch throws an `OperationError` with `code` and `opIndex`, the 0-based index of the refused operation.
 
-| Code                  | When                                                                               |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| `block_exists`        | A new block's id, or an id inside it, is already in the template                   |
-| `block_missing`       | The block, parent section, or parent wrapper isn't there                           |
-| `anchor_missing`      | The `after` block isn't in the target container                                    |
-| `precondition_failed` | `expect` doesn't hold                                                              |
-| `lock_held`           | Another session holds the block                                                    |
-| `locked_by_others`    | Another session holds a lock, for `setContent` or a change of the default language |
-| `invalid_operation`   | The operation is malformed or can never apply                                      |
+| Code                         | When                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `block_exists`               | A new block's id, or an id inside it, is already in the template                                 |
+| `block_missing`              | The block, parent section, or parent wrapper isn't there                                         |
+| `anchor_missing`             | The `after` block isn't in the target container                                                  |
+| `precondition_failed`        | `expect` doesn't hold                                                                            |
+| `lock_held`                  | Another session holds the block                                                                  |
+| `locked_by_others`           | Another session holds a lock, for `setContent` or a change of the default language               |
+| `invalid_operation`          | The operation is malformed or can never apply                                                    |
+| `schema_version_unsupported` | The batch version is newer than this SDK, or an older batch patches a field changed by migration |
 
 ### Which error wins
 
 When one operation breaks several rules, the first failing check decides:
+
+Before operation checks, `applyOperations` checks the batch's `schemaVersion`; a newer version is refused with `schema_version_unsupported` before it examines the document. It then prepares the stored document, refusing an unsupported document version. For an older batch, step 1 refuses an `updateBlock` on a table that carries `set` (one with only `unset` or `expect` passes the version check and is then validated as usual), and an `updateBlock` whose `set`, `unset` or `expect` names a section's `hero` or a countdown's `backgroundColor` (a patch to their other fields passes the version check and is then validated as usual). A settings patch, when a migration changed settings, is refused too. Each is refused with `schema_version_unsupported` before the operation's shape is validated. The checks below follow that refusal.
 
 1. Its shape (`invalid_operation`): a malformed operation, a missing required key, a new section with a parent, `id`/`type`/`children` in `set` or `unset`, a section's `columns` in `unset`.
 2. The blocks it names (`block_missing`, `block_exists`).

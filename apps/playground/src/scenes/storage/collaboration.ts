@@ -76,18 +76,18 @@ const editor = await init({
       api(\`/api/templates/\${templateId}/operations?after=\${revision}\`, {
         headers: { "X-Session-Id": sessionId },
       }),
-    acquireLock: (templateId, blockId) =>
+    acquireLock: ({ templateId, blockId }) =>
       api(\`/api/templates/\${templateId}/locks\`, {
         method: "POST",
         headers: { "X-Session-Id": sessionId },
         body: JSON.stringify({ blockId }),
       }),
-    renewLock: (templateId, blockId) =>
+    renewLock: ({ templateId, blockId }) =>
       api(\`/api/templates/\${templateId}/locks/\${blockId}\`, {
         method: "PUT",
         headers: { "X-Session-Id": sessionId },
       }),
-    releaseLock: async (templateId, blockId) => {
+    releaseLock: async ({ templateId, blockId }) => {
       await fetch(\`/api/templates/\${templateId}/locks/\${blockId}\`, {
         method: "DELETE",
         headers: { "X-Session-Id": sessionId },

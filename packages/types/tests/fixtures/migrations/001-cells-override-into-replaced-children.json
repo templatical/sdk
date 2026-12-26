@@ -1,0 +1,88 @@
+{
+  "name": "0 → 1 converts an override into a table that a language's replaced children introduce",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "p1",
+            "type": "paragraph",
+            "content": "<p>x</p>"
+          }
+        ],
+        "l10n": {
+          "de": {
+            "set": {
+              "children": [
+                {
+                  "id": "new",
+                  "type": "table",
+                  "rows": [
+                    {
+                      "id": "r1",
+                      "cells": [
+                        {
+                          "id": "c1",
+                          "content": "a & b"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "children.new.rows.r1.cells.c1.content": "<b>Neu</b>"
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "p1",
+            "type": "paragraph",
+            "content": "<p>x</p>"
+          }
+        ],
+        "l10n": {
+          "de": {
+            "set": {
+              "children": [
+                {
+                  "id": "new",
+                  "type": "table",
+                  "rows": [
+                    {
+                      "id": "r1",
+                      "cells": [
+                        {
+                          "id": "c1",
+                          "content": "a &amp; b"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "children.new.rows.r1.cells.c1.content": "&lt;b&gt;Neu&lt;/b&gt;"
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  }
+}

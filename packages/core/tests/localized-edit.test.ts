@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createTitleBlock,
   createMenuBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createImageBlock,
   createSectionBlock,
   sourceHash,
@@ -59,7 +59,7 @@ describe("deriveLayer", () => {
   });
 
   it("addresses a custom social icon alt by element id and keeps image URLs as overrides", () => {
-    const social = createSocialIconsBlock({
+    const social = createSocialBlock({
       icons: [
         { id: "fb", platform: "facebook", url: "https://facebook.com/en" },
         {
@@ -105,7 +105,7 @@ describe("deriveLayer", () => {
   });
 
   it("stores no alt translation for a built-in icon", () => {
-    const social = createSocialIconsBlock({
+    const social = createSocialBlock({
       icons: [{ id: "fb", platform: "facebook", url: "https://facebook.com/en" }],
     });
     expect(

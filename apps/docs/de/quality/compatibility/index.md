@@ -24,11 +24,11 @@ const content = JSON.parse(await readFile("template.json", "utf8"));
 const issues = lintCompatibility(content);
 const fragmentIssues = lintHtmlFragment('<div style="display:flex">Hi</div>', {
   stylesheet: ".card { position: absolute }",
-  locale: "de",
+  messageLocale: "de",
 });
 ```
 
-`lintTemplate` führt die Kompatibilitätsregeln nach Barrierefreiheit, Struktur, Links und Zustellbarkeit aus, gefolgt von Lokalisierung. Mit `compatibility: false` deaktivieren Sie die Kategorie, mit `"off"` in `compatibility.rules` eine einzelne Regel. `compatibility.thresholds.maxHtmlBytes` ist standardmäßig `92_160` Byte (90 KiB). Nur wenn alle Kategorien einschließlich `localization` auf `false` stehen, lädt der Editor den optionalen Quality-Chunk nicht; ergänzen Sie `localization: false` zu den übrigen Kategorie-Flags.
+`lintTemplate` führt die Kompatibilitätsregeln nach Barrierefreiheit, Struktur, Links und Zustellbarkeit aus, gefolgt von Lokalisierung. Mit `compat: false` deaktivieren Sie die Kategorie, mit `"off"` in `rules` eine einzelne Regel. `compat.thresholds.maxHtmlBytes` ist standardmäßig `92_160` Byte (90 KiB). Der Editor lädt den optionalen Quality-Chunk nicht mit `lint: false` oder wenn alle Kategorien einschließlich `localization` auf `false` stehen.
 
 `lintCompiledHtml(html, options?)` misst UTF-8-Bytes und meldet `compat.gmail-clipping` erst oberhalb dieser Grenze. Google veröffentlicht keinen Grenzwert für das Kürzen; Community-Tests in [email-bugs#41](https://github.com/hteumeuleu/email-bugs/issues/41) zeigen, dass Gmail bei **etwa 102 KB** kürzt, manchmal schon früher, wenn ein Versanddienst eigenes Markup ergänzt. Der Abstand berücksichtigt Tracking-Links von Versanddiensten. Quality rendert und kompiliert selbst kein HTML:
 
@@ -51,7 +51,26 @@ Installieren Sie `mjml` für dieses Beispiel separat. Im Issues-Panel des Editor
 Speichern Sie dieses Template als `template.json`:
 
 ```json
-{"blocks":[{"id":"html_1","type":"html","content":"<svg width=\"40\" height=\"40\"><circle cx=\"20\" cy=\"20\" r=\"18\"/></svg>","styles":{"padding":{"top":10,"right":10,"bottom":10,"left":10}}}],"settings":{"width":600,"backgroundColor":"#ffffff","textColor":"#1a1a1a","linkUnderline":true,"fontFamily":"Arial","locale":"en"}}
+{
+  "blocks": [
+    {
+      "id": "html_1",
+      "type": "html",
+      "content": "<svg width=\"40\" height=\"40\"><circle cx=\"20\" cy=\"20\" r=\"18\"/></svg>",
+      "styles": {
+        "padding": { "top": 10, "right": 10, "bottom": 10, "left": 10 }
+      }
+    }
+  ],
+  "settings": {
+    "width": 600,
+    "backgroundColor": "#ffffff",
+    "textColor": "#1a1a1a",
+    "linkUnderline": true,
+    "fontFamily": "Arial",
+    "locale": "en"
+  }
+}
 ```
 
 ```bash
@@ -61,7 +80,15 @@ npx @templatical/template-tools validate template.json --html --json
 Mit installiertem optionalem `mjml` liefert die gebaute CLI Exit-Code `0` und `htmlBytes: 4181`. Die Ausgabe enthält dieses Issue (ausgewählte Felder aus dem tatsächlichen Ergebnis):
 
 ```json
-{"blockId":"html_1","ruleId":"compat.html-svg","severity":"warning","suggestion":"Use a PNG or JPEG image instead.","reference":"https://www.caniemail.com/features/html-svg/","excerpt":"<svg>"}
+{
+  "blockId": "html_1",
+  "ruleId": "compat.html-svg",
+  "category": "compat",
+  "severity": "warning",
+  "suggestion": "Use a PNG or JPEG image instead.",
+  "reference": "https://www.caniemail.com/features/html-svg/",
+  "excerpt": "<svg>"
+}
 ```
 
 `--html` kompiliert einmal. Ohne `mjml` liefert es Exit-Code `3` mit Installationshinweis, bevor es etwas ausgibt. Kompatibilitätswarnungen und Hinweise führen bei einem strukturell gültigen Template nicht zu Exit-Code `1`.

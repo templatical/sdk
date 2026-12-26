@@ -5,13 +5,15 @@ import {
   createDefaultTemplateContent,
   createParagraphBlock,
   createWrapperBlock,
-  decodeHtmlEntities,
   localeStrings,
   maskTags,
   sourceHash,
   SYNTAX_PRESETS,
   unmaskTags,
 } from "../src";
+import {
+  decodeHtmlEntities,
+} from "../src/internal";
 
 const syntax = SYNTAX_PRESETS.liquid;
 const options = { syntax, only: "all" as const, doNotTranslate: ["Sable"] };

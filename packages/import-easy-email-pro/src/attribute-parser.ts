@@ -1,8 +1,10 @@
+import { parseColor as parseSharedColor } from "@templatical/types/internal";
 import type {
   BackgroundImage,
   BackgroundPositionX,
   BackgroundPositionY,
   BackgroundSize,
+  HeroVerticalAlign,
   SectionHero,
 } from "@templatical/types";
 import { isUnset } from "./normalize";
@@ -30,11 +32,17 @@ export function parsePercent(value: unknown): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
-/** Return the colour string as-is when set. No named-colour expansion. */
+/** Return canonical colours, preserving a stated zero-alpha colour as transparent. */
 export function parseColor(value: unknown): string | undefined {
-  if (isUnset(value)) return undefined;
-  if (typeof value !== "string") return undefined;
-  return value;
+  if (isUnset(value) || typeof value !== "string") return undefined;
+  const parsed = parseSharedColor(value);
+  return parsed.kind === "color"
+    ? parsed.value
+    : parsed.kind === "transparent"
+      ? "transparent"
+      : parsed.kind === "invalid"
+        ? value
+        : undefined;
 }
 
 /** Read CSS padding shorthand and side overrides via a callback (typically wrapping `readAttr`). */
@@ -278,7 +286,12 @@ export interface ReadHero {
   notes: string[];
 }
 
-const HERO_ALIGNS = ["top", "middle", "bottom"] as const;
+/** mj-hero's `vertical-align` values; it names the centre `middle`. */
+const HERO_ALIGNS: Readonly<Record<string, HeroVerticalAlign>> = {
+  top: "top",
+  middle: "center",
+  bottom: "bottom",
+};
 
 const HERO_DROPPED_ATTRIBUTES = [
   "inner-padding",
@@ -343,9 +356,12 @@ export function readMjmlHero(
     : null;
 
   const rawAlign = value("vertical-align");
-  const verticalAlign =
-    HERO_ALIGNS.find((align) => align === rawAlign?.toLowerCase()) ?? "top";
-  if (rawAlign && verticalAlign !== rawAlign.toLowerCase()) {
+  const alignKey = rawAlign?.toLowerCase();
+  const known = alignKey !== undefined && Object.hasOwn(HERO_ALIGNS, alignKey);
+  const verticalAlign: HeroVerticalAlign = known
+    ? HERO_ALIGNS[alignKey]
+    : "top";
+  if (rawAlign && !known) {
     notes.push(
       `${label} vertical-align "${noteValue(rawAlign)}" has no Templatical equivalent; imported as "top".`,
     );

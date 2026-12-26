@@ -35,13 +35,13 @@ import type {
   MenuBlock,
   ParagraphBlock,
   SectionBlock,
-  SocialIconsBlock,
+  SocialBlock,
   SpacerBlock,
   TableBlock,
   TitleBlock,
   VideoBlock,
 } from "@templatical/types";
-import { isCustomBlock } from "@templatical/types";
+import { isCustom } from "@templatical/types";
 import { Code, Copy, Trash2 } from "@lucide/vue";
 import { computed, inject } from "vue";
 import { blockTypeIcons } from "../utils/blockTypeIcons";
@@ -73,10 +73,10 @@ const mobileOverrides = inject(MOBILE_OVERRIDES_KEY, true);
 
 const blockType = computed(() => props.block.type);
 
-const isCustom = computed(() => isCustomBlock(props.block));
+const customBlock = computed(() => isCustom(props.block));
 
 const customBlockDefinition = computed(() => {
-  if (!isCustom.value) {
+  if (!customBlock.value) {
     return undefined;
   }
   return customBlockDefinitions.find(
@@ -85,7 +85,7 @@ const customBlockDefinition = computed(() => {
 });
 
 const blockTypeLabel = computed(() => {
-  if (isCustom.value) {
+  if (customBlock.value) {
     return (
       customBlockDefinition.value?.name ??
       (props.block as CustomBlock).customType
@@ -128,7 +128,7 @@ function handleUpdate(updates: Partial<Block>): void {
             :size="16"
             :stroke-width="1.5"
           />
-          <Code v-else-if="isCustom" :size="16" :stroke-width="1.5" />
+          <Code v-else-if="customBlock" :size="16" :stroke-width="1.5" />
           <h3
             class="tpl:m-0 tpl:text-sm tpl:font-semibold tpl:text-[var(--tpl-text)]"
           >
@@ -146,7 +146,7 @@ function handleUpdate(updates: Partial<Block>): void {
           </button>
           <button
             type="button"
-            class="tpl:flex tpl:size-7 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-md tpl:border tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg-hover)] tpl:text-[var(--tpl-text-muted)] tpl:transition-all tpl:hover:border-[var(--tpl-danger)] tpl:hover:bg-[var(--tpl-danger-light)] tpl:hover:text-[var(--tpl-danger)]"
+            class="tpl:flex tpl:size-7 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-md tpl:border tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg-hover)] tpl:text-[var(--tpl-text-muted)] tpl:transition-all tpl:hover:border-[var(--tpl-danger)] tpl:hover:bg-[var(--tpl-danger-subtle)] tpl:hover:text-[var(--tpl-danger)]"
             :title="t.toolbar.delete"
             @click="emit('delete')"
           >
@@ -156,7 +156,7 @@ function handleUpdate(updates: Partial<Block>): void {
       </div>
 
       <div class="tpl:flex-1 tpl:overflow-y-auto tpl:p-4">
-        <template v-if="isCustom">
+        <template v-if="customBlock">
           <CustomBlockToolbar
             :block="block as CustomBlock"
             @update-field-values="emit('update', { fieldValues: $event })"
@@ -214,7 +214,7 @@ function handleUpdate(updates: Partial<Block>): void {
 
         <SocialToolbar
           v-else-if="blockType === 'social'"
-          :block="block as SocialIconsBlock"
+          :block="block as SocialBlock"
           @update="handleUpdate"
         />
 

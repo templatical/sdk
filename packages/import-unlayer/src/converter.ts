@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import {
   defaultLocaleOption,
   localeTag,
@@ -60,16 +61,15 @@ function isNode(value: unknown): value is Record<string, unknown> {
 
 /**
  * A present list must be an array of node objects. An absent (or null) list
- * reads as empty unless `required`.
+ * reads as empty; a missing `body.rows` is refused before this runs.
  */
-function assertObjectList(value: unknown, required = false): void {
-  if (value === undefined || value === null) {
-    if (required) throw new Error(MALFORMED_NODE_MESSAGE);
-    return;
-  }
-  if (!Array.isArray(value)) throw new Error(MALFORMED_NODE_MESSAGE);
+function assertObjectList(value: unknown): void {
+  if (value === undefined || value === null) return;
+  if (!Array.isArray(value))
+    throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
   for (const item of value) {
-    if (!isNode(item)) throw new Error(MALFORMED_NODE_MESSAGE);
+    if (!isNode(item))
+      throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
   }
 }
 
@@ -91,7 +91,6 @@ function assertContentLists(values: unknown): void {
 
 /** Validate node lists before settings, warnings and conversions walk them. */
 function assertRowLists(body: UnlayerTemplate["body"]): void {
-  assertObjectList(body.rows, true);
   for (const rows of [body.headers, body.rows, body.footers]) {
     assertObjectList(rows);
     if (!Array.isArray(rows)) continue;
@@ -500,10 +499,28 @@ function extractSettings(
   };
 }
 
+function parseUnlayerTemplate(
+  input: UnlayerTemplate | string,
+): UnlayerTemplate {
+  const parsed: unknown = typeof input === "string" ? safeParse(input) : input;
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new SdkError(INVALID_TEMPLATE_MESSAGE, { code: "invalid_source" });
+  }
+  return parsed as UnlayerTemplate;
+}
+
+function safeParse(source: string): unknown {
+  try {
+    return JSON.parse(source);
+  } catch {
+    throw new SdkError(INVALID_TEMPLATE_MESSAGE, { code: "invalid_source" });
+  }
+}
+
 /**
  * Converts an Unlayer design JSON to Templatical TemplateContent.
  *
- * @param template - The parsed Unlayer JSON object (the result of `editor.saveDesign(...)`)
+ * @param template - An Unlayer design, as an object or as JSON text (the result of `editor.saveDesign(...)`)
  * @returns An ImportResult with the converted content and a detailed report
  *
  * @example
@@ -520,11 +537,18 @@ function extractSettings(
  * ```
  */
 export function convertUnlayerTemplate(
-  template: UnlayerTemplate,
+  template: UnlayerTemplate | string,
   options: ConvertUnlayerOptions = {},
 ): ImportResult {
+  return convertParsedUnlayerTemplate(parseUnlayerTemplate(template), options);
+}
+
+function convertParsedUnlayerTemplate(
+  template: UnlayerTemplate,
+  options: ConvertUnlayerOptions,
+): ImportResult {
   if (!template?.body?.rows) {
-    throw new Error(INVALID_TEMPLATE_MESSAGE);
+    throw new SdkError(INVALID_TEMPLATE_MESSAGE, { code: "invalid_source" });
   }
   assertRowLists(template.body);
 
@@ -648,5 +672,5 @@ export function convertUnlayerTemplate(
 
   const report: ImportReport = { entries, warnings, summary };
 
-  return { content, report };
+  return { content, report, customFonts: [] };
 }

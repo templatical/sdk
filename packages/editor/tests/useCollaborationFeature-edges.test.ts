@@ -27,6 +27,7 @@ import {
  */
 
 const CONTENT = {
+  schemaVersion: 1,
   blocks: [
     { id: "t1", type: "title", content: "Hi" },
     { id: "p1", type: "paragraph", content: "Body" },
@@ -184,6 +185,8 @@ describe("useCollaborationFeature — refused changes", () => {
     handlers.onBatch({
       revision: 2,
       batchId: "grace-1",
+      schemaVersion: 1,
+      origin: "edit",
       actor: GRACE_ACTOR,
       ops: [{ op: "deleteBlock", blockId: "t1" }],
     });
@@ -216,7 +219,7 @@ describe("useCollaborationFeature — people and notices", () => {
   ): CollaborationMember {
     return {
       sessionId,
-      userId,
+      id: userId,
       name,
       type: userId === null ? "guest" : "user",
       color: "#3b82f6",
@@ -293,6 +296,8 @@ describe("useCollaborationFeature — people and notices", () => {
     handlers.onBatch({
       revision: 1,
       batchId: "agent-1",
+      schemaVersion: 1,
+      origin: "edit",
       actor: { ...CLAUDE, id: null, name: "Automation" },
       ops: [{ op: "deleteBlock", blockId: "p1" }],
     });
@@ -326,6 +331,8 @@ describe("useCollaborationFeature — teardown", () => {
     handlers.onBatch({
       revision: 1,
       batchId: "agent-1",
+      schemaVersion: 1,
+      origin: "edit",
       actor: CLAUDE,
       ops: [{ op: "updateBlock", blockId: "t1", set: { content: "New" } }],
     });

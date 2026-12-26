@@ -6,7 +6,6 @@ import type {
   Block,
   BlockDefaults,
   CollaborationProvider,
-  CollaborationRemoteChange,
   ColorsConfig,
   CountdownProvider,
   CommentsProvider,
@@ -17,8 +16,7 @@ import type {
   FontsConfig,
   LogicTagsConfig,
   MediaProvider,
-  MediaRequestContext,
-  MediaResult,
+  MediaRequestOptions,
   MergeTag,
   MergeTagsConfig,
   RenderProvider,
@@ -39,12 +37,14 @@ import {
   defaultLocaleOf,
   isLocaleTag,
   SdkError,
-  assertNoSlotInContent,
-  assertNoWrapperInContent,
   createDefaultTemplateContent,
   safeClone,
   validateLayout,
 } from "@templatical/types";
+import {
+  assertNoSlotInContent,
+  assertNoWrapperInContent,
+} from "@templatical/types/internal";
 import { resolveTemplateDefaults } from "./utils/resolveTemplateDefaults";
 
 import Editor from "./Editor.vue";
@@ -68,7 +68,7 @@ import {
   resolveRenderFonts,
   type RenderMethods,
 } from "./utils/renderProvider";
-import type { HtmlBlockPreviewConfig } from "./utils/resolveHtmlBlockPreview";
+import type { PaletteEntry } from "./utils/resolvePaletteBlocks";
 // Compiled-CSS-as-string for shadow root adoption. The `virtual:editor-css`
 // module is owned by `scripts/inline-style-css-plugin.ts` — at build time it
 // captures every emitted CSS asset (Tailwind utilities + every `.vue` SFC
@@ -332,12 +332,14 @@ export interface TemplaticalEditorConfig {
    * init({ container, media: createLocalStorageMediaProvider() });
    * ```
    *
-   * **Omitted by default.** Image fields stay URL-only. `onRequestMedia` is
-   * the UI override (a host widget) and wins when both are set.
+   * **Omitted by default.** Image fields stay URL-only.
+   *
+   * `media` is either a {@link MediaProvider} (`list` is a function — the
+   * library, uploads, folders) or `{ onRequest }` (a host widget). The editor
+   * tells them apart by `typeof media.list === "function"`. `onRequest` wins
+   * over the provider whenever it is set.
    */
-  media?: MediaProvider;
-
-  onRequestMedia?: OnRequestMedia;
+  media?: MediaProvider | MediaRequestOptions;
 
   /**
    * Resolves the template for preview surfaces — typically evaluating logic
@@ -404,9 +406,10 @@ export interface TemplaticalEditorConfig {
   /**
    * Allowlist + order for the block palette. When non-empty, only the listed
    * block types appear in the sidebar palette, in exactly this order —
-   * unlisted built-ins (e.g. `video`, `table`) are hidden. When omitted or
-   * empty (`[]`), the full default palette is shown: an empty allowlist means
-   * "not configured", not "hide every block".
+   * unlisted built-ins (e.g. `video`, `table`) are hidden. When omitted, the
+   * full default palette is shown. An empty array (`[]`) shows no palette
+   * entries at all, the same way `templateSettings.fields: []` exposes no
+   * settings.
    *
    * Reference built-in blocks by their bare type (`'section'`, `'image'`, …)
    * and custom blocks by their `custom:`-prefixed type (`'custom:qrcode'`),
@@ -425,7 +428,7 @@ export interface TemplaticalEditorConfig {
    * the palette never affects rendering: existing content using a hidden
    * block type still renders correctly.
    */
-  paletteBlocks?: string[];
+  paletteBlocks?: PaletteEntry[];
 
   /**
    * Image URL provider for countdown blocks. Makes countdown insertable in the
@@ -439,8 +442,7 @@ export interface TemplaticalEditorConfig {
    * canvas instead of the static placeholder card. **Off by default.**
    *
    * ```ts
-   * htmlBlockPreview: true                 // shorthand for { enabled: true }
-   * htmlBlockPreview: { enabled: true }
+   * htmlBlockPreview: true
    * ```
    *
    * Visible markup is rendered inside a sandboxed `<iframe>`
@@ -459,23 +461,9 @@ export interface TemplaticalEditorConfig {
    *
    * @default false
    */
-  htmlBlockPreview?: HtmlBlockPreviewConfig;
+  htmlBlockPreview?: boolean;
 
   fonts?: FontsConfig;
-
-  /**
-   * Base URL for the social-icon PNGs the renderer references in exported MJML
-   * (the `<mj-image>` src for each Social block icon). Forwarded to
-   * `@templatical/renderer`’s `socialIconsBaseUrl`; when omitted the renderer
-   * uses its version-pinned jsDelivr default. Set it to self-host the icons
-   * from your own origin. Trailing slash optional.
-   *
-   * Applies to the local `toMjml()` / `toHtml()` (via `compileMjml`) path only.
-   * A `render.toMjml` provider wins over the bundled renderer and never sees
-   * this — pass the URL to your own `renderToMjml` there. The editing canvas is
-   * unaffected either way (it draws icons as inline SVG).
-   */
-  socialIconsBaseUrl?: string;
 
   /**
    * Editor-wide color-picker palette. `presets` appear as a clickable grid in
@@ -527,14 +515,6 @@ export interface TemplaticalEditorConfig {
    * for free-form colors, and `templates.nameField` for the header's name.
    */
   templateSettings?: TemplateSettingsConfig;
-
-  /**
-   * Whether the properties panel shows the Mobile section for block overrides.
-   * Defaults to `true`. Set `false` for hosts without a phone viewport.
-   * This also turns off `structure.mobile-override-ignored` in editor linting.
-   * Stored `block.mobile` values remain in content and still render.
-   */
-  mobileOverrides?: boolean;
 
   /**
    * Storage backend for **saved blocks** — reusable groups of blocks a user
@@ -661,9 +641,9 @@ export interface TemplaticalEditorConfig {
    *     submit: (templateId, batch) => post(`/api/templates/${templateId}/operations`, batch),
    *     operationsAfter: (templateId, revision) =>
    *       get(`/api/templates/${templateId}/operations?after=${revision}`),
-   *     acquireLock: (templateId, blockId) => post(`/api/templates/${templateId}/locks`, { blockId }),
-   *     renewLock: (templateId, blockId) => put(`/api/templates/${templateId}/locks/${blockId}`),
-   *     releaseLock: (templateId, blockId) => del(`/api/templates/${templateId}/locks/${blockId}`),
+   *     acquireLock: ({ templateId, blockId }) => post(`/api/templates/${templateId}/locks`, { blockId }),
+   *     renewLock: ({ templateId, blockId }) => put(`/api/templates/${templateId}/locks/${blockId}`),
+   *     releaseLock: ({ templateId, blockId }) => del(`/api/templates/${templateId}/locks/${blockId}`),
    *   },
    * });
    * await editor.load("tpl_123");
@@ -678,15 +658,12 @@ export interface TemplaticalEditorConfig {
    * `applyOperations` from `@templatical/types`.
    *
    * **Omitted by default.** See the Collaboration page under Connect your backend.
-   */
-  collaboration?: CollaborationProvider;
-
-  /**
-   * A batch of edits from another session landed on the canvas: who made it
+   *
+   * `collaboration.onRemoteChange` reports a batch another session made: who
    * (`actor`) and the operations. Not called for this editor's own edits, and
    * not for a re-sync that reloads the whole template.
    */
-  onRemoteChange?: (change: CollaborationRemoteChange) => void;
+  collaboration?: CollaborationProvider;
 
   /**
    * Your AI backend: a chat that edits the template with Undo, rewrite in the
@@ -733,15 +710,25 @@ export interface TemplaticalEditorConfig {
   blockDefaults?: BlockDefaults;
   templateDefaults?: TemplateDefaults;
 
-  theme?: ThemeOverrides;
+  /**
+   * Inline `--tpl-*` overrides. `dark` applies only while the UI theme is
+   * dark. Prefer `--tpl-user-*` on the container when the values are static.
+   */
+  themeOverrides?: ThemeOverrides;
   uiTheme?: UiTheme;
-  locale?: string;
+  /**
+   * Language of the editor chrome (translations and Intl dates). Pairs with
+   * {@link uiTheme}. Also seeds a blank template's content language when
+   * `templateDefaults.locale` is omitted. `getLocale` / `setLocale` stay the
+   * template's content language.
+   */
+  uiLocale?: string;
 
   /**
-   * Show the "Powered by Templatical" footer. Defaults to `true`.
-   * Set to `false` to hide the footer (no attribution required by the license).
+   * Footer, the small-screen notice, and the Mobile overrides section.
+   * Each flag defaults to `true` when omitted. `header` stays its own object.
    */
-  branding?: boolean;
+  chrome?: ChromeOptions;
 
   /**
    * Header controls and view-toggle visibility. The editor moves your
@@ -756,6 +743,54 @@ export interface TemplaticalEditorConfig {
    */
   header?: HeaderOptions;
 
+  /**
+   * Template linter (`@templatical/quality`) configuration. Runs every
+   * linter exported by the package.
+   *
+   * - When unset, linting starts after editor mount.
+   * - When `lint: false`, the optional peer is never imported (saves the
+   *   chunk download) and the sidebar tab + inline badges are suppressed.
+   * - Top-level `rules` overrides full rule IDs; category objects hold thresholds
+   *   and host lists.
+   */
+  lint?: false | EditorLintOptions;
+}
+
+/** Lint configuration supplied by the host; editor-owned fields are set by init. */
+export type EditorLintOptions = Omit<
+  import("@templatical/quality").LintOptions,
+  | "messageLocale"
+  | "contentLocale"
+  | "customBlocks"
+  | "mergeTagSyntax"
+  | "disabled"
+>;
+export type {
+  RuleId,
+  LintOptions,
+  A11yLintOptions,
+  StructureLintOptions,
+  LinkLintOptions,
+  DeliverabilityLintOptions,
+  CompatLintOptions,
+  LocalizationLintOptions,
+  LintThresholds,
+  DeliverabilityThresholds,
+  CompatibilityThresholds,
+  RuleOverrides,
+  Severity,
+} from "@templatical/quality";
+
+/**
+ * Footer, the small-screen notice, and the Mobile overrides section.
+ * Each flag defaults to `true` when `chrome` or that flag is omitted.
+ */
+export interface ChromeOptions {
+  /**
+   * Show the "Powered by Templatical" footer. Defaults to `true`.
+   * Set to `false` to hide the footer (no attribution required by the license).
+   */
+  branding?: boolean;
   /**
    * Show a "use a larger screen" notice instead of the editor chrome on
    * viewports narrower than ~768px. Defaults to `true`.
@@ -772,17 +807,13 @@ export interface TemplaticalEditorConfig {
    * @default true
    */
   smallScreenNotice?: boolean;
-
   /**
-   * Template linter (`@templatical/quality`) configuration. Runs every
-   * linter exported by the package (accessibility + structure).
-   *
-   * - When unset, the linter loads on demand once the user opens the panel.
-   * - When `disabled: true`, the optional peer is never imported (saves the
-   *   chunk download) and the sidebar tab + inline badges are suppressed.
-   * - `rules`/`thresholds` follow the shape exported by `@templatical/quality`.
+   * Whether the properties panel shows the Mobile section for block overrides.
+   * Defaults to `true`. Set `false` for hosts without a phone viewport.
+   * This also turns off `structure.mobile-override-ignored` in editor linting.
+   * Stored `block.mobile` values remain in content and still render.
    */
-  lint?: import("@templatical/quality").LintOptions;
+  mobileOverrides?: boolean;
 }
 
 export interface HeaderOptions {
@@ -803,12 +834,16 @@ export interface HeaderOptions {
   viewportToggle?: boolean;
 }
 
-/** Function type for media browser requests. */
-export type OnRequestMedia = (
-  context?: MediaRequestContext,
-) => Promise<MediaResult | null>;
-
-interface TemplaticalEditorBase {
+/**
+ * The instance `init()` resolves with.
+ *
+ * After `unmount()` every other method throws (synchronous methods) or
+ * rejects (methods that return a promise) an `SdkError` with `code`
+ * `"unmounted"`. The same holds for a handle a later `init()` on the same
+ * container replaced, or overtook before it mounted. `unmount()` itself can be
+ * called any number of times.
+ */
+export interface TemplaticalEditor {
   getContent(): TemplateContent;
   getLocale(): string;
   setLocale(locale: string): void;
@@ -817,7 +852,7 @@ interface TemplaticalEditorBase {
    * Re-run `resolvePreview` for the preview that is showing, immediately and with
    * `trigger: "refresh"`. Targets the test-email dialog's preview while that dialog
    * is open, otherwise the editor's preview mode. Does nothing when no preview is
-   * open, when `resolvePreview` isn't configured, or once the instance is unmounted.
+   * open or when `resolvePreview` isn't configured.
    */
   refreshPreview(): void;
   /**
@@ -834,13 +869,12 @@ interface TemplaticalEditorBase {
    *
    * Inserts a copy with fresh ids, so the same block can be inserted twice.
    * Bare merge tags are converted the same way `setContent` converts them.
-   * Returns the inserted copy's id, or `null` once the instance is unmounted
-   * or replaced by a later `init()` on its container, in preview mode (with a
-   * warning), or when the block could not be placed. A slot or wrapper block
-   * throws, as it does in `setContent`.
+   * Returns the inserted copy's id, or `null` before the editor is ready, in
+   * preview mode (with a warning), or when the block could not be placed. A
+   * slot or wrapper block throws, as it does in `setContent`.
    */
   insertBlock(block: Block): string | null;
-  setTheme(theme: UiTheme): void;
+  setUiTheme(uiTheme: UiTheme): void;
   /**
    * Replace the configured merge tags after `init()`.
    *
@@ -860,7 +894,8 @@ interface TemplaticalEditorBase {
    * `init()` on the same container has replaced it, or kept it from mounting,
    * calling `unmount()` here does nothing, so a stale handle never removes the
    * editor that replaced it. Calling it again after the teardown is also a
-   * no-op.
+   * no-op. Every other method of an unmounted instance throws or rejects
+   * `SdkError` `unmounted`.
    */
   unmount(): void;
   /**
@@ -882,9 +917,7 @@ interface TemplaticalEditorBase {
    * which method to add.
    */
   toHtml(options?: { locale?: string }): Promise<string>;
-}
 
-export interface TemplaticalEditor extends TemplaticalEditorBase {
   /**
    * Persist the current content as a new template through the configured
    * `templates` provider, and make the result the editor's template.
@@ -1100,8 +1133,9 @@ function resolveMountTarget(
   }
 
   if (container.shadowRoot && !ownsShadowRoot(container.shadowRoot)) {
-    throw new Error(
+    throw new SdkError(
       "[Templatical] Container shadow root is not owned by the editor.",
+      { code: "invalid_operation" },
     );
   }
   const shadowRoot =
@@ -1148,12 +1182,7 @@ interface OssEntry {
 // produce independent editor instances (multi-instance support). Re-init
 // on the same container still auto-unmounts the previous instance.
 const ossEntries = new Map<Element, OssEntry>();
-
-// "Last init'd" container preserves the legacy single-instance behavior
-// of the top-level `unmount()` export — the playground (and other one-
-// editor consumers) calls bare `unmount()` and expects it to tear down
-// whatever was most recently mounted.
-let lastOssContainer: Element | null = null;
+const unmountedEditorRefs = new WeakSet<OssEntry["editorRef"]>();
 
 // Which call may take a container over. Every `init()` whose
 // `layout` and `content` pass `prepareLayoutAndContent` claims its container
@@ -1180,7 +1209,9 @@ function claimContainer(target: string | HTMLElement): ContainerClaim {
     typeof target === "string" ? document.querySelector(target) : target;
 
   if (!container) {
-    throw new Error(`[Templatical] Container element not found: ${target}`);
+    throw new SdkError(`[Templatical] Container element not found: ${target}`, {
+      code: "container_not_found",
+    });
   }
 
   const token = ++lastClaimToken;
@@ -1192,19 +1223,17 @@ function claimContainer(target: string | HTMLElement): ContainerClaim {
 // an instance unmounts only itself. A StrictMode double-mount can call a
 // superseded instance's `unmount()` after its replacement mounted on the same
 // container, and a container-scoped teardown there removes the replacement and
-// leaves a blank editor. `mountEditor`'s auto-unmount and the top-level
-// `unmount()` export pass no `onlyApp`: they mean "whatever this container
-// holds now".
+// leaves a blank editor. `mountEditor`'s auto-unmount passes no `onlyApp`:
+// it means "whatever this container holds now".
 function unmountOssContainer(container: Element, onlyApp?: App): void {
   const entry = ossEntries.get(container);
   if (!entry) return;
   if (onlyApp && entry.app !== onlyApp) return;
   entry.cleanup();
   entry.app.unmount();
+  entry.editorRef.value = null;
+  unmountedEditorRefs.add(entry.editorRef);
   ossEntries.delete(container);
-  if (lastOssContainer === container) {
-    lastOssContainer = null;
-  }
 }
 
 /**
@@ -1261,10 +1290,13 @@ export async function init(
   )
     throw new SdkError(
       "translation must be an object with a translate function.",
+      { code: "invalid_config" },
     );
   for (const locale of prepared.localization?.locales ?? []) {
     if (!isLocaleTag(locale))
-      throw new SdkError(`Invalid localization locale "${locale}".`);
+      throw new SdkError(`Invalid localization locale "${locale}".`, {
+        code: "invalid_config",
+      });
   }
   const terms = prepared.localization?.doNotTranslate;
   if (
@@ -1280,6 +1312,7 @@ export async function init(
   )
     throw new SdkError(
       "localization.doNotTranslate must be an array of at most 500 terms, each 1–100 characters.",
+      { code: "invalid_config" },
     );
   const languageNames = prepared.localization?.languageNames;
   if (
@@ -1295,6 +1328,7 @@ export async function init(
   )
     throw new SdkError(
       "localization.languageNames must be an object that maps language tags to label strings.",
+      { code: "invalid_config" },
     );
   prepareLayoutAndContent(prepared);
   return mountEditor(prepared, claimContainer(prepared.container));
@@ -1308,21 +1342,21 @@ async function mountEditor(
   config: TemplaticalEditorConfig,
   { container, token }: ContainerClaim,
 ): Promise<TemplaticalEditor> {
-  // An unusable `locale` fell back to English in silence, so a typo — "gr" for
+  // An unusable `uiLocale` fell back to English in silence, so a typo — "gr" for
   // Greek (the country code, not the language code "el"), or "english" — was
   // indistinguishable from the option being ignored. Regions and stray
   // whitespace are NOT typos: they resolve to a base language by design.
   // `paletteBlocks` and `colors` both warn on input they cannot use; this makes
   // the third config option behave the same.
-  if (config.locale !== undefined && !isLocaleSupported(config.locale)) {
+  if (config.uiLocale !== undefined && !isLocaleSupported(config.uiLocale)) {
     logger.warn(
-      `config.locale: "${config.locale}" has no translations — falling back ` +
+      `config.uiLocale: "${config.uiLocale}" has no translations — falling back ` +
         `to English. Supported: ${getSupportedLocales().sort().join(", ")}.`,
     );
   }
 
   // Load translations before mounting so child components can use useI18n synchronously
-  const translations = await loadTranslations(config.locale ?? "en");
+  const translations = await loadTranslations(config.uiLocale ?? "en");
 
   // Create fonts manager to pass to Editor
   const fontsManager = useFonts(config.fonts);
@@ -1340,6 +1374,7 @@ async function mountEditor(
       editorRef: ref(null),
       fontsManager,
       unmount: () => {},
+      superseded: true,
     }).instance;
   }
 
@@ -1385,7 +1420,6 @@ async function mountEditor(
   app.mount(mount.target);
 
   ossEntries.set(container, { app, editorRef, cleanup: mount.cleanup });
-  lastOssContainer = container;
 
   return instance;
 }
@@ -1393,22 +1427,46 @@ async function mountEditor(
 /**
  * The object `init()` resolves with. It reaches the editor
  * through `editorRef`, which is `null` before the editor mounts and after it
- * unmounts, and for good on a call a later one superseded; every method
- * answers either way.
+ * unmounts.
+ *
+ * One rule once the instance is gone: every method but `unmount()` throws
+ * (sync) or rejects (async) `SdkError` `unmounted`. "Gone" covers this
+ * handle's own `unmount()`, a later `init()` that replaced it on its container,
+ * and a `superseded` handle: a call a later `init()` on the same container
+ * overtook before it mounted. That handle never mounts, so `not_ready` would
+ * tell its caller to wait for something that cannot happen.
  */
 function createEditorInstance({
   config,
   editorRef,
   fontsManager,
   unmount,
+  superseded = false,
 }: {
   config: TemplaticalEditorConfig;
   editorRef: Ref<InstanceType<typeof Editor> | null>;
   fontsManager: UseFontsReturn;
   unmount: () => void;
+  superseded?: boolean;
 }): { instance: TemplaticalEditor; render: RenderMethods } {
+  let didUnmount = false;
+  const isGone = () =>
+    superseded || didUnmount || unmountedEditorRefs.has(editorRef);
+  const unmountedError = () =>
+    new SdkError("[Templatical] Editor was unmounted", { code: "unmounted" });
+  const unavailable = () =>
+    isGone()
+      ? unmountedError()
+      : new SdkError("[Templatical] Editor not ready", { code: "not_ready" });
+  // Sync methods call this first; async ones reject through `rejectIfGone`.
+  const assertLive = () => {
+    if (isGone()) throw unmountedError();
+  };
+  const rejectIfGone = <T>(run: () => Promise<T>): Promise<T> =>
+    isGone() ? Promise.reject(unmountedError()) : run();
   const instance: TemplaticalEditor = {
     getContent() {
+      assertLive();
       // safeClone (not a naked JSON.stringify): a drag inside a section can
       // leave a Sortable expando cycle reachable from live content, which a
       // plain stringify chokes on (#203). The clone drops the back-ref.
@@ -1427,25 +1485,26 @@ function createEditorInstance({
       );
     },
     getLocale() {
+      assertLive();
       return (
         editorRef.value?.getLocale() ?? defaultLocaleOf(instance.getContent())
       );
     },
     setLocale(locale: string) {
+      assertLive();
       const content = instance.getContent();
       if (
         locale !== defaultLocaleOf(content) &&
         (!config.localization || !content.settings.locales?.includes(locale))
       ) {
-        throw new SdkError(
-          `This template has no "${locale}" version.`,
-          undefined,
-          "unknown_locale",
-        );
+        throw new SdkError(`This template has no "${locale}" version.`, {
+          code: "unknown_locale",
+        });
       }
       editorRef.value?.setLocale(locale);
     },
     setContent(content: TemplateContent) {
+      assertLive();
       // Normalized once and used for both writes: `getContent()` falls back to
       // `config.content` before mount, so a raw write-back here would hand back
       // different content than the mounted editor holds.
@@ -1456,9 +1515,11 @@ function createEditorInstance({
       config.content = normalized;
     },
     refreshPreview() {
+      assertLive();
       editorRef.value?.refreshPreview();
     },
     insertBlock(block: Block) {
+      assertLive();
       // Before the mount and preview checks, so the mistake surfaces on every
       // path, not only once core's `addBlock` is reached. The asserts read
       // only `blocks`.
@@ -1471,19 +1532,24 @@ function createEditorInstance({
         normalizeBlockForConfig(block, config.mergeTags),
       );
     },
-    setTheme(theme: UiTheme) {
+    setUiTheme(uiTheme: UiTheme) {
+      assertLive();
       if (editorRef.value) {
-        editorRef.value.setTheme(theme);
+        editorRef.value.setUiTheme(uiTheme);
       }
     },
     setMergeTags(tags: MergeTag[]) {
+      assertLive();
       config.mergeTags = { ...config.mergeTags, tags };
       editorRef.value?.setMergeTags(tags);
     },
-    unmount,
+    unmount() {
+      didUnmount = true;
+      unmount();
+    },
     create(input?: { name?: string; content?: TemplateContent }) {
       if (!editorRef.value) {
-        return Promise.reject(new Error("[Templatical] Editor not ready"));
+        return Promise.reject(unavailable());
       }
       // Supplied content becomes editor state before the provider is called,
       // so it is consumer content arriving in and gets the same treatment as
@@ -1503,28 +1569,30 @@ function createEditorInstance({
     },
     load(templateId: string) {
       if (!editorRef.value) {
-        return Promise.reject(new Error("[Templatical] Editor not ready"));
+        return Promise.reject(unavailable());
       }
       return editorRef.value.load(templateId);
     },
     save() {
       if (!editorRef.value) {
-        return Promise.reject(new Error("[Templatical] Editor not ready"));
+        return Promise.reject(unavailable());
       }
       return editorRef.value.save();
     },
     isDirty() {
+      assertLive();
       // Pre-mount there is nothing the editor could have changed, so the honest
       // answer is "no unsaved edits" rather than a throw.
       return editorRef.value?.isDirty() ?? false;
     },
     renderCustomBlock(block: CustomBlock) {
       if (!editorRef.value) {
-        return Promise.reject(new Error("[Templatical] Editor not ready"));
+        return Promise.reject(unavailable());
       }
       return editorRef.value.renderCustomBlock(block);
     },
     getCustomBlockStylesheet(customType: string) {
+      assertLive();
       // Pre-mount: registry is empty, so no definition has a stylesheet to
       // resolve. Returning undefined here matches the "unknown type" branch
       // and keeps the renderer's `getCustomBlockStylesheet` resolver total.
@@ -1533,8 +1601,8 @@ function createEditorInstance({
       }
       return editorRef.value.getCustomBlockStylesheet(customType);
     },
-    toMjml: (options) => render.toMjml(options),
-    toHtml: (options) => render.toHtml(options),
+    toMjml: (options) => rejectIfGone(() => render.toMjml(options)),
+    toHtml: (options) => rejectIfGone(() => render.toHtml(options)),
   };
 
   // Both methods resolve per call, so a provider added later in the config — or a
@@ -1565,7 +1633,7 @@ function createEditorInstance({
           getCustomBlockStylesheet: (customType: string) =>
             instance.getCustomBlockStylesheet(customType),
           getFonts: () => resolveRenderFonts(fontsManager),
-          socialIconsBaseUrl: config.socialIconsBaseUrl,
+          socialIconsBaseUrl: config.render?.socialIconsBaseUrl,
           countdown: config.countdown,
           getLayout: () => config.layout,
         },
@@ -1574,21 +1642,6 @@ function createEditorInstance({
   });
 
   return { instance, render };
-}
-
-// ---------------------------------------------------------------------------
-// Unmount helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Unmount the most-recently-created OSS editor. Single-instance legacy
- * API — callers managing multiple editors should use `instance.unmount()`
- * from each returned object, which tears down only that instance.
- */
-export function unmount(): void {
-  if (lastOssContainer) {
-    unmountOssContainer(lastOssContainer);
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1617,7 +1670,6 @@ export type {
   SavedBlock,
   SavedBlockInsertMeta,
   SavedBlocksListParams,
-  SavedBlocksOptions,
   SavedBlocksProvider,
   Template,
   TemplatePatch,
@@ -1625,29 +1677,28 @@ export type {
   TemplateSaveTrigger,
   TemplateSettingsConfig,
   TemplatesProvider,
-  TestEmailOptions,
   TestEmailPayload,
   TestEmailProvider,
-  VersionHistoryOptions,
-  CommentsOptions,
-  CommentEventMeta,
   MediaAsset,
   MediaOptions,
   MediaProvider,
   MediaRequestContext,
+  MediaRequestOptions,
+  OnRequestMedia,
   PreviewResolveContext,
   PreviewResolveTrigger,
   PreviewSurface,
   ResolvePreview,
   SdkErrorCode,
+  SdkErrorOptions,
   BlockLock,
+  BatchOrigin,
+  ActorType,
   BlockLockHolder,
   BlockParent,
   CollaborationActor,
   CollaborationConflictCode,
-  CollaborationConnectionState,
   CollaborationHandlers,
-  CollaborationJoin,
   CollaborationMember,
   CollaborationProvider,
   CollaborationRemoteChange,
@@ -1655,19 +1706,29 @@ export type {
   OperationBatch,
   OperationsAfterResult,
   RevisionedBatch,
-  AiAppliedBatch,
   AiChatMessage,
   AiChatRequest,
   AiAltTextRequest,
+  AiConversationListParams,
+  AiConversationListResult,
   AiConversationProvider,
   AiChatAttachment,
-  AiFeatureName,
   AiFixFinding,
-  AiFixRequest,
   AiMergeTags,
+  AiProvider,
+  SavedBlocksOptions,
+  TestEmailOptions,
+  VersionHistoryOptions,
+  CommentsOptions,
+  CommentEventMeta,
+  CollaborationConnectionState,
+  CollaborationJoin,
+  CollaborationJoinSession,
+  AiAppliedBatch,
+  AiFeatureName,
+  AiFixRequest,
   AiMessageBatch,
   AiOperationsResult,
-  AiProvider,
   AiReplay,
   AiReplayContext,
   AiReplayOutcome,
@@ -1675,6 +1736,127 @@ export type {
   AiRewriteRequest,
   AiTurnHandlers,
   AiTurnResult,
+  CommentsProvider,
+  Comment,
+  CommentAuthor,
+  CommentChange,
+  CommentInput,
+  CommentPatch,
+  CommentsListParams,
+  CountdownProvider,
+  EditorUser,
+  MergeTag,
+  MergeTagRequestContext,
+  SyntaxPreset,
+  SyntaxPresetName,
+  TranslationProvider,
+  TranslationRequest,
+  TranslationResult,
+  TranslationField,
+  VersionHistoryProvider,
+  VersionHistoryListParams,
+  VersionHistoryListResult,
+  TemplateVersion,
+  MediaAssetPatch,
+  MediaCategory,
+  MediaCreateInput,
+  MediaFolder,
+  MediaFolderInput,
+  MediaFoldersProvider,
+  MediaListPage,
+  MediaListParams,
+  MediaResult,
+  MediaStorageInfo,
+  MediaUsageInfo,
+  SavedBlockInput,
+  SavedBlockPatch,
+  DataSourceConfig,
+  DataSourceFetchContext,
+  CustomBlockField,
+  CustomBlockFieldBase,
+  CustomBlockBooleanField,
+  CustomBlockColorField,
+  CustomBlockImageField,
+  CustomBlockNumberField,
+  CustomBlockRepeatableField,
+  CustomBlockSelectField,
+  CustomBlockTextareaField,
+  CustomBlockTextField,
+  SelectOption,
+  AiMergeTag,
+  AiMergeTagSyntax,
+  AiMessageKind,
+  AiRewriteHandlers,
+  AiRewritePreset,
+  OperationErrorCode,
+  AddBlockOperation,
+  AddLocaleOperation,
+  DeleteBlockOperation,
+  MoveBlockOperation,
+  RemoveLocaleOperation,
+  SetContentOperation,
+  SetDefaultLocaleOperation,
+  UpdateBlockLocaleOperation,
+  UpdateBlockOperation,
+  UpdateSettingsLocaleOperation,
+  UpdateSettingsOperation,
+  LocaleLayerExpect,
+  Block,
+  BaseBlock,
+  ButtonBlock,
+  CountdownBlock,
+  CustomBlock,
+  DividerBlock,
+  HtmlBlock,
+  ImageBlock,
+  MenuBlock,
+  ParagraphBlock,
+  SectionBlock,
+  SlotBlock,
+  SocialBlock,
+  SpacerBlock,
+  TableBlock,
+  TitleBlock,
+  VideoBlock,
+  WrapperBlock,
+  TemplateSettings,
+  BackgroundImage,
+  BackgroundPositionX,
+  BackgroundPositionY,
+  BackgroundSize,
+  BlockLocaleLayer,
+  BlockStyles,
+  BlockVisibility,
+  BorderCorner,
+  BorderRadiusValue,
+  BorderSideValue,
+  BorderStyle,
+  BorderValue,
+  BuiltInSocialIcon,
+  BuiltInSocialPlatform,
+  ColumnLayout,
+  ContentDirection,
+  CornerRadius,
+  CustomSocialIcon,
+  DisplayCondition,
+  HeadingLevel,
+  HeroVerticalAlign,
+  LocalizedText,
+  MenuItem,
+  MobileOverrides,
+  PercentWidth,
+  SectionHero,
+  SectionWrapper,
+  SettingsLocaleLayer,
+  SocialIcon,
+  SocialIconSize,
+  SocialIconStyle,
+  SocialIconTone,
+  SocialPlatform,
+  SpacingValue,
+  TableCell,
+  TableRow,
+  BlockDefaultsFor,
 } from "@templatical/types";
 
 // Bundled browser-local saved-blocks / media providers. Re-exported here
@@ -1688,7 +1870,8 @@ export type { LocalStorageMediaProviderOptions } from "@templatical/core";
 
 export type { ResolveImageUrl } from "./composables/useImageUrlResolver";
 export type { FontOption } from "./composables/useFonts";
-export type { HtmlBlockPreviewConfig } from "./utils/resolveHtmlBlockPreview";
+export type { PaletteEntry } from "./utils/resolvePaletteBlocks";
+export { SdkError } from "@templatical/types";
 
 export {
   applyLayout,

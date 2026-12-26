@@ -1,0 +1,314 @@
+{
+  "schema": {
+    "exitCode": 0,
+    "shape": ["$: object", "data: object", "ok: boolean", "version: number"]
+  },
+  "usage": {
+    "exitCode": 2,
+    "shape": [
+      "$: object",
+      "error.code: string",
+      "error.message: string",
+      "error: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "validate": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.issues: array",
+      "data.valid: boolean",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "validate (invalid)": {
+    "exitCode": 1,
+    "shape": [
+      "$: object",
+      "data.issues: array",
+      "data.issues[].blockId: string",
+      "data.issues[].message: string",
+      "data.issues[].path: string",
+      "data.issues[].ruleId: string",
+      "data.issues[].severity: string",
+      "data.issues[]: object",
+      "data.valid: boolean",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "validate (lint issues)": {
+    "exitCode": 1,
+    "shape": [
+      "$: object",
+      "data.issues: array",
+      "data.issues[].blockId: string",
+      "data.issues[].category: string",
+      "data.issues[].message: string",
+      "data.issues[].reference: string",
+      "data.issues[].ruleId: string",
+      "data.issues[].severity: string",
+      "data.issues[].suggestion: string",
+      "data.issues[]: object",
+      "data.valid: boolean",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "validate --html": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.htmlBytes: number",
+      "data.issues: array",
+      "data.valid: boolean",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "render": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.format: string",
+      "data.output: string",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "render --format html": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.format: string",
+      "data.output: string",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "edit": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.applied: number",
+      "data.file: string",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "migrate": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.content: object",
+      "data.from: number",
+      "data.migrated: boolean",
+      "data.to: number",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "migrate --write": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.file: string",
+      "data.from: number",
+      "data.migrated: boolean",
+      "data.to: number",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "migrate --write (current)": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.from: number",
+      "data.migrated: boolean",
+      "data.to: number",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "import --list-formats": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.formats: array",
+      "data.formats[].available: boolean",
+      "data.formats[].format: string",
+      "data.formats[].package: string",
+      "data.formats[]: object",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "import": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.customFonts: array",
+      "data.file: string",
+      "data.format: string",
+      "data.report.entries: array",
+      "data.report.entries[].blockType: string",
+      "data.report.entries[].sourceType: string",
+      "data.report.entries[].status: string",
+      "data.report.entries[]: object",
+      "data.report.summary.approximated: number",
+      "data.report.summary.converted: number",
+      "data.report.summary.htmlFallback: number",
+      "data.report.summary.skipped: number",
+      "data.report.summary.total: number",
+      "data.report.summary: object",
+      "data.report.warnings: array",
+      "data.report: object",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "strings export": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.sourceLocale: string",
+      "data.strings: array",
+      "data.strings[].format: string",
+      "data.strings[].id: string",
+      "data.strings[].source: string",
+      "data.strings[].sourceHash: string",
+      "data.strings[]: object",
+      "data.targetLocale: string",
+      "data.templatical: string",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "strings export --out": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.count: number",
+      "data.file: string",
+      "data.sourceLocale: string",
+      "data.targetLocale: string",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "strings import (rejected)": {
+    "exitCode": 1,
+    "shape": [
+      "$: object",
+      "data.applied: number",
+      "data.file: string",
+      "data.rejected: array",
+      "data.rejected[].id: string",
+      "data.rejected[].reason: string",
+      "data.rejected[]: object",
+      "data.skipped: array",
+      "data.skipped[].id: string",
+      "data.skipped[].reason: string",
+      "data.skipped[]: object",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "strings import": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.applied: number",
+      "data.file: string",
+      "data.rejected: array",
+      "data.skipped: array",
+      "data.skipped[].id: string",
+      "data.skipped[].reason: string",
+      "data.skipped[]: object",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "custom-block validate": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.issues: array",
+      "data.valid: boolean",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "custom-block validate (issues)": {
+    "exitCode": 1,
+    "shape": [
+      "$: object",
+      "data.issues: array",
+      "data.issues[].clients: array",
+      "data.issues[].clients[].id: string",
+      "data.issues[].clients[].name: string",
+      "data.issues[].clients[].notes: array",
+      "data.issues[].clients[].notes[]: string",
+      "data.issues[].clients[].support: string",
+      "data.issues[].clients[].testedAt: string",
+      "data.issues[].clients[]: object",
+      "data.issues[].excerpt: string",
+      "data.issues[].message: string",
+      "data.issues[].path: string",
+      "data.issues[].reference: string",
+      "data.issues[].ruleId: string",
+      "data.issues[].severity: string",
+      "data.issues[].suggestion: string",
+      "data.issues[]: object",
+      "data.valid: boolean",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "custom-block render": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.format: string",
+      "data.output: string",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  },
+  "list": {
+    "exitCode": 0,
+    "shape": [
+      "$: object",
+      "data.templates: array",
+      "data.templates[].name: string",
+      "data.templates[].title: string",
+      "data.templates[]: object",
+      "data: object",
+      "ok: boolean",
+      "version: number"
+    ]
+  }
+}

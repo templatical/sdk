@@ -2,8 +2,8 @@ import type { ParagraphBlock } from "@templatical/types";
 import {
   PARAGRAPH_LINE_HEIGHT,
   fillEmptyParagraphs,
-  isBlankRichText,
-} from "@templatical/types";
+} from "@templatical/types/internal";
+import { isBlankRichText } from "@templatical/types";
 import type { RenderContext } from "../render-context";
 import { convertMergeTagsToValues } from "../escape";
 import { toPaddingString } from "../padding";

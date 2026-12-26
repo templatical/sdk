@@ -171,15 +171,6 @@ export function isGenericFontFamily(family: FontFamily): boolean {
   return !family.quoted && GENERIC_FAMILIES.has(family.name.toLowerCase());
 }
 
-/**
- * `value` re-serialised: single-quoted names, `", "` separators, no
- * `!important`. `""` when it sets no font. Never contains `"`, so it can sit
- * inside a double-quoted `style` attribute.
- */
-export function normalizeFontStack(value: unknown): string {
-  return formatFontFamilies(parseFontFamilies(value));
-}
-
 /** The first family's name, unquoted; `""` when `value` sets no font. */
 export function firstFontFamily(value: unknown): string {
   return parseFontFamilies(value)[0]?.name ?? "";

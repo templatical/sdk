@@ -18,10 +18,15 @@
  * stubs, and dedupe by commit hash and title. The set of packages that carried
  * an entry as real prose is its attribution — it does not have to be inferred.
  *
- * Outputs (both committed, so the docs build and the release step never have to
+ * Outputs (all committed, so the docs build and the release step never have to
  * run this):
- *   - `apps/docs/changelog.md`            the rendered docs page
- *   - `apps/docs/public/changelog.json`   machine-readable, served at
+ *   - `apps/docs/changelog.md`            the rendered docs page: the current
+ *                                         major's releases only
+ *   - `apps/docs/changelog/v<N>.md`       one archive page per earlier major,
+ *                                         English only and kept out of llms.txt;
+ *                                         none while every release shares a major
+ *   - `apps/docs/public/changelog.json`   machine-readable, every release of every
+ *                                         major, served at
  *                                         docs.templatical.com/changelog.json and
  *                                         read by templatical.com at SSG build time
  *
@@ -34,15 +39,19 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = join(HERE, "..", "..", "..");
 const DOCS_DIR = join(REPO_ROOT, "apps", "docs");
-const MARKDOWN_OUT = join(DOCS_DIR, "changelog.md");
-const JSON_OUT = join(DOCS_DIR, "public", "changelog.json");
+
+/** Docs-relative folder holding one generated archive page per earlier major. */
+export const ARCHIVE_DIR = "changelog";
+
+/** Matches a generated archive page's file name inside {@link ARCHIVE_DIR}. */
+export const ARCHIVE_FILE = /^v\d+\.md$/;
 
 const LEVEL_RANK = { patch: 0, minor: 1, major: 2 };
 
@@ -179,6 +188,53 @@ export function compareVersionsDesc(a, b) {
   return pb.pre.localeCompare(pa.pre);
 }
 
+/** The major number of a version string: `1` for `1.4.0` and `1.0.0-beta.1`. */
+export function majorOf(version) {
+  return Number.parseInt(String(version).split(".")[0], 10) || 0;
+}
+
+/**
+ * Splits a newest-first version list into the current major and its archives.
+ *
+ * The current major is the major of the newest version, never a constant, so the
+ * split moves by itself on the release that opens the next major. Every other
+ * major becomes one archive, newest major first. While all versions share one
+ * major there are no archives and the docs page carries the whole history.
+ *
+ * @template {{ version: string }} V
+ * @param {V[]} versions newest first, as {@link aggregate} returns them
+ * @returns {{ currentMajor: number | null, current: V[], archives: Array<{ major: number, versions: V[] }> }}
+ */
+export function splitByMajor(versions) {
+  if (versions.length === 0) return { currentMajor: null, current: [], archives: [] };
+  const currentMajor = majorOf(versions[0].version);
+  const current = [];
+  const byMajor = new Map();
+  for (const version of versions) {
+    const major = majorOf(version.version);
+    if (major === currentMajor) {
+      current.push(version);
+      continue;
+    }
+    if (!byMajor.has(major)) byMajor.set(major, []);
+    byMajor.get(major).push(version);
+  }
+  const archives = [...byMajor.entries()]
+    .sort(([a], [b]) => b - a)
+    .map(([major, list]) => ({ major, versions: list }));
+  return { currentMajor, current, archives };
+}
+
+/** Docs-relative path of an archive page, e.g. `changelog/v0.md`. */
+export function archivePath(major) {
+  return `${ARCHIVE_DIR}/v${major}.md`;
+}
+
+/** Site link of an archive page, e.g. `/changelog/v0`. */
+export function archiveLink(major) {
+  return `/${ARCHIVE_DIR}/v${major}`;
+}
+
 // ---------------------------------------------------------------------------
 // Release dates
 // ---------------------------------------------------------------------------
@@ -213,7 +269,9 @@ export function readTagDates(repoRoot = REPO_ROOT) {
 }
 
 /** Reads the dates already recorded in a previously committed changelog.json. */
-export function readRecordedDates(jsonPath = JSON_OUT) {
+export function readRecordedDates(
+  jsonPath = join(DOCS_DIR, "public", "changelog.json"),
+) {
   const dates = new Map();
   try {
     const prev = JSON.parse(readFileSync(jsonPath, "utf8"));
@@ -387,8 +445,58 @@ export function renderVersionBody(version) {
   return out.join("\n").replace(/\s+$/, "");
 }
 
-/** Renders the full docs page. */
-export function renderMarkdown(versions, dates) {
+/**
+ * Renders the version list both page kinds share.
+ *
+ * Entry prose quotes merge-tag syntax (`{{ tag }}`), which Vue would compile as
+ * an interpolation — including inside inline code, so escaping alone won't do.
+ * `v-pre` opts the whole list out of Vue compilation; links and code blocks are
+ * static HTML by this point and keep working.
+ */
+function renderVersionList(versions, dates) {
+  const out = ["::: v-pre", ""];
+  for (const version of versions) {
+    const date = dates.get(version.version);
+    out.push(`## ${version.version}`, "");
+    if (date) out.push(`<time datetime="${date}">${date}</time>`, "");
+    out.push(renderVersionBody(version), "");
+  }
+  out.push(":::");
+  return out;
+}
+
+/** Joins two or more archive links as prose: `A and B`, `A, B and C`. */
+function joinLinks(links) {
+  return `${links.slice(0, -1).join(", ")} and ${links.at(-1)}`;
+}
+
+/**
+ * The line on the docs page that points at the earlier majors' archives.
+ *
+ * @param {number} currentMajor
+ * @param {number[]} archiveMajors newest first
+ */
+export function renderArchiveLine(currentMajor, archiveMajors) {
+  if (archiveMajors.length === 1) {
+    const [major] = archiveMajors;
+    return `Releases before ${currentMajor}.0 are in the [${major}.x archive](${archiveLink(major)}).`;
+  }
+  const links = archiveMajors.map((major) => `[${major}.x](${archiveLink(major)})`);
+  return `Releases before ${currentMajor}.0 are in the ${joinLinks(links)} archives.`;
+}
+
+/**
+ * Renders the full docs page.
+ *
+ * `versions` is what the page lists; `archiveMajors` names the earlier majors
+ * that have their own archive page. With no archives the page is byte for
+ * byte what this renders without archive options.
+ *
+ * @param {Array<{version: string}>} versions
+ * @param {Map<string, string>} dates
+ * @param {{ currentMajor?: number | null, archiveMajors?: number[] }} [options]
+ */
+export function renderMarkdown(versions, dates, { currentMajor = null, archiveMajors = [] } = {}) {
   const out = [
     "---",
     "title: Changelog",
@@ -405,23 +513,46 @@ export function renderMarkdown(versions, dates) {
     "",
     "Installing or upgrading is covered in [Installation](/getting-started/installation).",
     "",
-    // Entry prose quotes merge-tag syntax (`{{ tag }}`), which Vue would compile as
-    // an interpolation — including inside inline code, so escaping alone won't do.
-    // `v-pre` opts the whole list out of Vue compilation; links and code blocks are
-    // static HTML by this point and keep working.
-    "::: v-pre",
-    "",
   ];
 
-  for (const version of versions) {
-    const date = dates.get(version.version);
-    out.push(`## ${version.version}`, "");
-    if (date) out.push(`<time datetime="${date}">${date}</time>`, "");
-    out.push(renderVersionBody(version), "");
+  if (archiveMajors.length > 0 && currentMajor !== null) {
+    out.push(renderArchiveLine(currentMajor, archiveMajors), "");
   }
 
-  out.push(":::");
+  out.push(...renderVersionList(versions, dates));
 
+  return `${out.join("\n").replace(/\s+$/, "")}\n`;
+}
+
+/**
+ * Renders one earlier major's archive page.
+ *
+ * English only, like the docs page, and `llms: false` so the agent surface
+ * leaves it out: release history is served by `changelog.json`, and old
+ * majors' notes describe APIs an agent must not write against.
+ *
+ * @param {number} major
+ * @param {Array<{version: string}>} versions that major's versions, newest first
+ * @param {Map<string, string>} dates
+ */
+export function renderArchiveMarkdown(major, versions, dates) {
+  const out = [
+    "---",
+    `title: Changelog ${major}.x`,
+    "editLink: false",
+    "outline: [2, 2]",
+    "llms: false",
+    "---",
+    "",
+    "<!-- Generated by apps/docs/scripts/build-changelog.mjs — do not edit by hand. -->",
+    "",
+    `# Changelog ${major}.x`,
+    "",
+    `The release history of the \`${major}.x\` line, kept for reference. Current releases`,
+    "are in the [Changelog](/changelog).",
+    "",
+    ...renderVersionList(versions, dates),
+  ];
   return `${out.join("\n").replace(/\s+$/, "")}\n`;
 }
 
@@ -442,7 +573,10 @@ export function renderReleaseNotes(versions, version, allPackages = []) {
     "",
     "Full changelog: https://docs.templatical.com/changelog",
     "",
-    "Templatical is open source (MIT). [Sponsor its development](https://github.com/sponsors/orkhanahmadov).",
+    "[Sponsor Templatical's development](https://github.com/sponsors/orkhanahmadov).",
+    "",
+    // AGENTS.md's licence wording: a summary ends with exactly this sentence.
+    "Open source, MIT-licensed.",
   ].join("\n");
   return `${renderVersionBody(match)}\n\n${footer}\n`;
 }
@@ -470,10 +604,20 @@ export function buildOutputs({ repoRoot = REPO_ROOT, today } = {}) {
     changes: v.changes,
   }));
 
+  // The docs page lists the current major only; the JSON below keeps every major.
+  const { currentMajor, current, archives } = splitByMajor(versions);
+  const archiveMajors = archives.map((a) => a.major);
+
   return {
     versions: withDates,
     packages: parsed.map((p) => p.pkgName),
-    markdown: renderMarkdown(versions, dates),
+    currentMajor,
+    markdown: renderMarkdown(current, dates, { currentMajor, archiveMajors }),
+    archives: archives.map(({ major, versions: list }) => ({
+      major,
+      path: archivePath(major),
+      markdown: renderArchiveMarkdown(major, list, dates),
+    })),
     json: `${JSON.stringify(
       {
         $comment: "Generated by apps/docs/scripts/build-changelog.mjs — do not edit by hand.",
@@ -487,7 +631,74 @@ export function buildOutputs({ repoRoot = REPO_ROOT, today } = {}) {
   };
 }
 
-function main(argv) {
+/** File names of the archive pages on disk; empty when the folder does not exist. */
+export function listArchiveFiles(docsDir = DOCS_DIR) {
+  try {
+    return readdirSync(join(docsDir, ARCHIVE_DIR)).filter((name) => ARCHIVE_FILE.test(name)).sort();
+  } catch (error) {
+    if (error?.code === "ENOENT") return [];
+    throw error;
+  }
+}
+
+/** Every file the generator owns under `docsDir`, with the content it must hold. */
+function outputFiles({ markdown, json, archives }, docsDir) {
+  return [
+    [join(docsDir, "changelog.md"), markdown],
+    ...archives.map((a) => [join(docsDir, a.path), a.markdown]),
+    [join(docsDir, "public", "changelog.json"), json],
+  ];
+}
+
+/**
+ * Archive pages on disk that the generator no longer produces. Only files named
+ * like an archive page count, so anything else in the folder is left alone.
+ */
+function obsoleteArchiveFiles({ archives }, docsDir) {
+  const expected = new Set(archives.map((a) => a.path));
+  return listArchiveFiles(docsDir)
+    .map((file) => `${ARCHIVE_DIR}/${file}`)
+    .filter((path) => !expected.has(path))
+    .map((path) => join(docsDir, path));
+}
+
+/** Paths whose content differs from `built`, is missing, or should not exist. */
+export function staleOutputs(built, docsDir = DOCS_DIR) {
+  const stale = [];
+  for (const [path, expected] of outputFiles(built, docsDir)) {
+    let actual = null;
+    try {
+      actual = readFileSync(path, "utf8");
+    } catch {
+      // Missing counts as stale.
+    }
+    if (actual !== expected) stale.push(path);
+  }
+  return [...stale, ...obsoleteArchiveFiles(built, docsDir)];
+}
+
+/**
+ * Writes every output and deletes archive pages the generator no longer
+ * produces, so a run always clears what `--check` reports.
+ *
+ * @returns {string[]} the paths written
+ */
+export function writeOutputs(built, docsDir = DOCS_DIR) {
+  const files = outputFiles(built, docsDir);
+  for (const [path, content] of files) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, content);
+  }
+  for (const path of obsoleteArchiveFiles(built, docsDir)) rmSync(path);
+  return files.map(([path]) => path);
+}
+
+/**
+ * The CLI: `--release-notes <version>`, `--check`, or (no flag) write the outputs.
+ * `repoRoot` is for tests, which run it against a throwaway repo.
+ */
+export function main(argv, { repoRoot = REPO_ROOT } = {}) {
+  const docsDir = join(repoRoot, "apps", "docs");
   const releaseNotesIndex = argv.indexOf("--release-notes");
   if (releaseNotesIndex !== -1) {
     const version = argv[releaseNotesIndex + 1];
@@ -499,7 +710,7 @@ function main(argv) {
     // A clean message rather than a stack trace: the caller is a release step whose
     // log a human reads when it falls back to a minimal release body.
     try {
-      const { versions, packages } = buildOutputs();
+      const { versions, packages } = buildOutputs({ repoRoot });
       process.stdout.write(renderReleaseNotes(versions, version, packages));
     } catch (error) {
       process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
@@ -509,22 +720,10 @@ function main(argv) {
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const { markdown, json } = buildOutputs({ today });
+  const built = buildOutputs({ repoRoot, today });
 
   if (argv.includes("--check")) {
-    const stale = [];
-    for (const [path, expected] of [
-      [MARKDOWN_OUT, markdown],
-      [JSON_OUT, json],
-    ]) {
-      let actual = null;
-      try {
-        actual = readFileSync(path, "utf8");
-      } catch {
-        // Missing counts as stale.
-      }
-      if (actual !== expected) stale.push(path);
-    }
+    const stale = staleOutputs(built, docsDir);
     if (stale.length) {
       process.stderr.write(
         `Changelog outputs are stale:\n${stale.map((p) => `  ${p}`).join("\n")}\n` +
@@ -537,13 +736,9 @@ function main(argv) {
     return;
   }
 
-  mkdirSync(dirname(JSON_OUT), { recursive: true });
-  writeFileSync(MARKDOWN_OUT, markdown);
-  writeFileSync(JSON_OUT, json);
-  const count = JSON.parse(json).versions.length;
-  process.stdout.write(
-    `Wrote ${MARKDOWN_OUT} and ${JSON_OUT} (${count} versions).\n`,
-  );
+  const written = writeOutputs(built, docsDir);
+  const count = JSON.parse(built.json).versions.length;
+  process.stdout.write(`Wrote ${written.join(", ")} (${count} versions).\n`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

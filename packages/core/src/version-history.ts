@@ -6,7 +6,7 @@ import type {
   VersionHistoryProvider,
 } from "@templatical/types";
 import { SdkError } from "@templatical/types";
-import { computed, ref, type ComputedRef, type Ref } from "vue";
+import { computed, ref, type ComputedRef, type Ref } from "@vue/reactivity";
 import { notifyHandler } from "./error-reporting";
 
 export interface UseVersionHistoryOptions {
@@ -107,6 +107,7 @@ export function useVersionHistory(
     if (!templateId) {
       throw new SdkError(
         `[Templatical] Version history: ${action} needs a template. Call create() or load() first.`,
+        { code: "not_ready" },
       );
     }
     return templateId;
@@ -115,6 +116,7 @@ export function useVersionHistory(
   function refuse(action: string): never {
     throw new SdkError(
       `[Templatical] Version history: ${action} is disabled by the provider. Check the capability before calling — the editor's own UI hides the action.`,
+      { code: "provider_disabled" },
     );
   }
 

@@ -94,6 +94,7 @@ function randomWrapper(gen: Generator): Block {
 
 export function randomContent(gen: Generator): TemplateContent {
   return {
+    schemaVersion: 1,
     blocks: Array.from({ length: gen.int(0, 6) }, () =>
       gen.chance(0.25)
         ? randomWrapper(gen)

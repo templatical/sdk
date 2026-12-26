@@ -89,7 +89,7 @@ Der Editor zeigt eine Schaltfläche pro `ruleId`/`blockId`-Paar, unabhängig vom
 
 Bei Domain-Abweichungen wird nur der sichtbare Linktext in beschreibende Wörter umgeschrieben, nie das `href`. Bei zu wenig Text (`blockId: null`) wird Text im E-Mail-Inhalt aus vorhandenen Fakten ergänzt, nicht im Alt-Text oder Preheader. `a11y.missing-preheader` setzt über `updateSettings` einen `preheaderText` mit höchstens 100 Zeichen aus dem einleitenden Inhalt.
 
-**Mit KI beheben** und **Alt-Text schreiben** erscheinen nur, wenn `@templatical/quality` installiert und Lint eingeschaltet ist (`lint.disabled` ist nicht `true`). Zusätzlich müssen der jeweilige Provider-Aufruf und ein passender Befund verfügbar sowie ein Template geladen sein.
+**Mit KI beheben** und **Alt-Text schreiben** erscheinen nur, wenn `@templatical/quality` installiert und Lint eingeschaltet ist (`lint` nicht `false` ist). Zusätzlich müssen der jeweilige Provider-Aufruf und ein passender Befund verfügbar sowie ein Template geladen sein.
 
 `AiFixFinding` sendet nur `ruleId`, `message`, `suggestion`, `reference`, `blockId` und optional `excerpt`; `severity`, `clients` und die lokale `fix`-Funktion bleiben im Editor. `ruleId` hat 1–200 UTF-16-Einheiten; `blockId` ist `null` oder höchstens 200 Einheiten lang. `message`, `suggestion` und `excerpt` sind auf je 1.000 Codepoints begrenzt; `reference` ist eine `http:`- oder `https:`-URL mit höchstens 2.048 UTF-16-Einheiten. Der Server verwirft ungültige Werte mit Status 422 und kürzt nichts.
 
@@ -131,7 +131,7 @@ Der deterministische Linter meldet konkrete Inhalts-, Client- und Größenbefund
 
 Nach Operationen bestätigt der Editor das Ergebnis mit `settleReplay(templateId, messageId, { replayId, direction, applied, sessionId })`. Ändern Sie `undone` erst bei `applied: true`; bei `applied: false` oder ohne Bestätigung bleibt der Zustand erhalten. Jede `replayId` wird nur einmal abgeschlossen; weitere Bestätigungen sind wirkungslos. Ein serverseitig angewendeter Batch (`{ applied }`) wird nicht bestätigt. Schlägt die Bestätigung fehl, erreicht der Fehler `onError`, und die lokale Zeile zeigt weiterhin, was am Template angewendet wurde.
 
-`conversation.list` liefert `AiChatMessage[]` vom ältesten zum neuesten Eintrag. `createdAt` ist ISO 8601; `batches` ist für Benutzernachrichten leer. Für serverseitig angewendete Batches ist `revision` eine Zahl, für im Editor angewendete Batches `null`. `kind` ist `"chat" | "fix"`; Alt-Text-Entwürfe erzeugen keinen Verlauf. Optionale `attachments` enthalten nur Namen und Art auf Benutzernachrichten, keine Dateien.
+`conversation.list(templateId, params?)` liefert `{ messages: AiChatMessage[]; nextCursor?: string }`, die Nachrichten vom ältesten zum neuesten Eintrag. `params` ist `{ limit?: number; cursor?: string }`. Ohne `limit` ist der Aufruf ungeteilt: Liefern Sie alle Nachrichten und kein `nextCursor`. Der Editor ruft `list` immer so auf, weil er angewendete Batches den gespeicherten Nachrichten-IDs zuordnet, um Rückgängig nach einem unterbrochenen Durchlauf wiederherzustellen. Teilen Sie nur in Seiten, wenn der Aufrufer `limit` übergibt: Liefern Sie höchstens `limit` Nachrichten (weniger ist erlaubt) und ein `nextCursor`, wenn weitere folgen; der Aufrufer gibt es als `cursor` zurück. Über HTTP sendet `createHttpAiProvider` `limit` und `cursor` als Query-Parameter und lehnt ein `nextCursor` in einer ungeteilten Antwort als `ai_provider_error` ab. `readAiRequest` akzeptiert Cursor mit höchstens 1.000 Codepunkten; ein Backend, das es verwendet, gibt kein längeres `nextCursor` aus. `createdAt` ist ISO 8601; `batches` ist für Benutzernachrichten leer. Für serverseitig angewendete Batches ist `revision` eine Zahl, für im Editor angewendete Batches `null`. `kind` ist `"chat" | "fix"`; Alt-Text-Entwürfe erzeugen keinen Verlauf. Optionale `attachments` enthalten nur Namen und Art auf Benutzernachrichten, keine Dateien.
 
 ## KI in Sprachansichten
 
@@ -177,7 +177,7 @@ Mit einem [Zusammenarbeits-Provider](/de/backend/collaboration) werden die Opera
 
 ## Events
 
-Fehler erreichen `init({ onError })`. Batches aus einer anderen Sitzung, auch die einer KI, erreichen `init({ onRemoteChange })` wie jeder Zusammenarbeits-Batch.
+Fehler erreichen `init({ onError })`. Batches aus einer anderen Sitzung, auch die einer KI, erreichen `collaboration.onRemoteChange` wie jeder Zusammenarbeits-Batch.
 
 ## Headless-Nutzung
 

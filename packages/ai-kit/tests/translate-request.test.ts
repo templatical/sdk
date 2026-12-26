@@ -12,7 +12,7 @@ const body: TranslationRequest = {
   ],
 };
 const post = (value: unknown, template = "_") =>
-  new Request(`https://x.test/templates/${template}/translate`, {
+  new Request(`https://x.test/templates/${template}/ai/translate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(value),
@@ -20,12 +20,12 @@ const post = (value: unknown, template = "_") =>
 
 it("routes translation without a template and URI-encodes template ids", () => {
   expect(aiRoutePath("translate", { template: "_" })).toBe(
-    "/templates/_/translate",
+    "/templates/_/ai/translate",
   );
   expect(aiRoutePath("translate", { template: "t/1" })).toBe(
-    "/templates/t%2F1/translate",
+    "/templates/t%2F1/ai/translate",
   );
-  expect(matchAiRoute("POST", "/api/templates/_/translate")).toEqual({
+  expect(matchAiRoute("POST", "/api/templates/_/ai/translate")).toEqual({
     route: "translate",
     template: "_",
     message: null,
@@ -39,7 +39,7 @@ describe.each(["readTranslationRequest", "readAiRequest"] as const)(
       (server as unknown as Record<string, (r: Request) => Promise<unknown>>)[
         reader
       ](request);
-    it("reads the body on /templates/_/translate", async () => {
+    it("reads the body on /templates/_/ai/translate", async () => {
       expect(await read(post(body))).toEqual(
         reader === "readAiRequest"
           ? { route: "translate", template: "_", sessionId: null, body }
@@ -80,7 +80,7 @@ describe.each(["readTranslationRequest", "readAiRequest"] as const)(
     it("rejects malformed JSON", async () => {
       await expect(
         read(
-          new Request("https://x.test/templates/_/translate", {
+          new Request("https://x.test/templates/_/ai/translate", {
             method: "POST",
             body: "{",
           }),

@@ -1,3 +1,12 @@
+import type { Block } from "@templatical/types";
+
+/**
+ * One palette allowlist entry: a built-in block type, the hero shortcut, or
+ * a `custom:<type>` id. Derived from {@link Block}'s `type` plus the forms
+ * the palette already accepts.
+ */
+export type PaletteEntry = Block["type"] | "hero" | `custom:${string}`;
+
 /**
  * Filters and reorders a candidate list of block-palette items against a
  * consumer-supplied `paletteBlocks` allowlist.
@@ -12,17 +21,19 @@
  * collected into `unknown` so the caller can warn and skip. A type listed more
  * than once is rendered once.
  *
- * When `paletteBlocks` is `undefined` or empty the candidates are returned
- * unchanged (the default full palette). An empty allowlist is treated as "not
- * configured" rather than "hide everything", since a zero-block palette is
- * almost always a mistake.
+ * When `paletteBlocks` is `undefined` the candidates are returned unchanged
+ * (the default full palette). An empty array hides every entry, the same way
+ * `templateSettings.fields: []` exposes no settings.
  */
 export function resolvePaletteBlocks<T extends { type: string }>(
   candidates: T[],
-  paletteBlocks: string[] | undefined,
+  paletteBlocks: readonly PaletteEntry[] | undefined,
 ): { items: T[]; unknown: string[] } {
-  if (!paletteBlocks || paletteBlocks.length === 0) {
+  if (paletteBlocks === undefined) {
     return { items: candidates, unknown: [] };
+  }
+  if (paletteBlocks.length === 0) {
+    return { items: [], unknown: [] };
   }
 
   const byType = new Map(candidates.map((c) => [c.type, c]));
