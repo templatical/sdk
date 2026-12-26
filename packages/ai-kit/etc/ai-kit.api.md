@@ -123,6 +123,7 @@ export { AiConversationProvider }
 export interface AiConversationResponse {
     // (undocumented)
     data: AiChatMessage[];
+    nextCursor?: string;
 }
 
 // @public

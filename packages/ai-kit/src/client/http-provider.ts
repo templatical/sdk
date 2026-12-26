@@ -3,6 +3,7 @@ import type {
   AiFeatureName,
   AiReplay,
   AiReplayOutcome,
+  AiConversationListParams,
   AiRequestBase,
   AiTurnHandlers,
   AiTurnResult,
@@ -86,6 +87,7 @@ export function createHttpAiProviderWithFetch(
       session?: string;
       stream?: boolean;
       signal?: AbortSignal;
+      query?: URLSearchParams;
     },
   ): Promise<Response> {
     init.signal?.throwIfAborted();
@@ -110,7 +112,9 @@ export function createHttpAiProviderWithFetch(
     let response: Response;
     try {
       init.signal?.throwIfAborted();
-      response = await fetchRequest(`${base}${aiRoutePath(route, params)}`, {
+      const query = init.query?.toString();
+      const url = `${base}${aiRoutePath(route, params)}${query ? `?${query}` : ""}`;
+      response = await fetchRequest(url, {
         method: AI_ROUTES[route].method,
         headers,
         body,
@@ -385,16 +389,45 @@ export function createHttpAiProviderWithFetch(
                 },
               );
             },
-            list: async (templateId: string) => {
+            list: async (
+              templateId: string,
+              params?: AiConversationListParams,
+            ) => {
+              // Read once: the paging decision must not change mid-request.
+              const limit = params?.limit;
+              const cursor = params?.cursor;
+              const query = new URLSearchParams();
+              // A cursor pages only together with limit; an unpaged read
+              // sends neither.
+              if (limit !== undefined) {
+                query.set("limit", String(limit));
+                if (cursor !== undefined) query.set("cursor", cursor);
+              }
               const response = await request(
                 "conversationMessages",
                 { template: templateId },
-                {},
+                { query },
               );
-              const body = await json<{ data?: unknown }>(response);
+              const body = await json<{ data?: unknown; nextCursor?: unknown }>(
+                response,
+              );
               if (!isRecord(body)) throw providerFailure();
               if (!Array.isArray(body.data)) throw providerFailure();
-              return body.data;
+              if (limit !== undefined && body.data.length > limit)
+                throw providerFailure();
+              // An unpaged read must be complete, so a cursor there is a
+              // contract breach, not a page to follow.
+              if (
+                body.nextCursor !== undefined &&
+                (typeof body.nextCursor !== "string" || limit === undefined)
+              )
+                throw providerFailure();
+              return {
+                messages: body.data,
+                ...(typeof body.nextCursor === "string"
+                  ? { nextCursor: body.nextCursor }
+                  : {}),
+              };
             },
             clear: async (templateId: string) => {
               await request("clearConversation", { template: templateId }, {});

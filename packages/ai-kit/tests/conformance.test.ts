@@ -252,7 +252,8 @@ describe("runAiProviderConformance (the suite tests itself)", () => {
         ...disabled,
         conversation: {
           settleReplay: async () => {},
-          list: async () => (cleared ? [] : messages) as never,
+          list: async () =>
+            (cleared ? { messages: [] } : { messages }) as never,
           undo: false,
           redo: false,
           clear: async () => {
@@ -279,6 +280,64 @@ describe("runAiProviderConformance (the suite tests itself)", () => {
     },
   );
 
+  it.each([
+    { label: "a bare array (the pre-1.0 shape)", page: [assistant] },
+    { label: "a non-string nextCursor", page: { messages: [], nextCursor: 3 } },
+  ])("reports $label as malformed history", async ({ page }) => {
+    const report = await runAiProviderConformance({
+      ...disabled,
+      conversation: {
+        settleReplay: async () => {},
+        list: async () => page as never,
+        undo: false,
+        redo: false,
+        clear: false,
+      },
+    });
+    expect(
+      report.checks.find(
+        (check) => check.name === "conversation: lists messages in the Y7 shape",
+      ),
+    ).toEqual({
+      name: "conversation: lists messages in the Y7 shape",
+      ok: false,
+      detail: "not a { messages, nextCursor? } envelope",
+    });
+  });
+
+  it("fails a provider that pages an unpaged list", async () => {
+    const report = await runAiProviderConformance({
+      ...disabled,
+      conversation: {
+        settleReplay: async () => {},
+        list: async (_templateId, params) =>
+          params?.limit === undefined
+            ? { messages: [assistant], nextCursor: "page-2" }
+            : { messages: [] },
+        undo: false,
+        redo: false,
+        clear: async () => {},
+      },
+    });
+    expect(report.ok).toBe(false);
+    expect(
+      report.checks.find(
+        (check) =>
+          check.name === "conversation: an unpaged list returns every message",
+      ),
+    ).toEqual({
+      name: "conversation: an unpaged list returns every message",
+      ok: false,
+      detail:
+        "list(templateId) returned nextCursor; without limit it must resolve every message and no nextCursor",
+    });
+    expect(
+      report.checks.find(
+        (check) => check.name === "conversation: clear empties it",
+      )?.ok,
+    ).toBe(false);
+  });
+
   it.each([42, { operations: null }])(
     "reports malformed replay %# and still checks clear",
     async (replay) => {
@@ -287,7 +346,8 @@ describe("runAiProviderConformance (the suite tests itself)", () => {
         ...disabled,
         conversation: {
           settleReplay: async () => {},
-          list: async () => (cleared ? [] : [assistant]) as never,
+          list: async () =>
+            ({ messages: cleared ? [] : [assistant] }) as never,
           undo: async () => replay as never,
           redo: async () => replay as never,
           clear: async () => {
@@ -426,10 +486,10 @@ it.each(["early", "never", "repeat", "refused"] as const)(
     provider.conversation = {
       ...real,
       list: async (id) => {
-        const messages = await real.list(id);
-        if (fault === "early" && messages.at(-1))
-          messages.at(-1)!.undone = true;
-        return messages;
+        const page = await real.list(id);
+        if (fault === "early" && page.messages.at(-1))
+          page.messages.at(-1)!.undone = true;
+        return page;
       },
       settleReplay: async (t, m, outcome) => {
         if (fault === "never") return;
@@ -670,7 +730,7 @@ describe("runAiProviderConformance: precise diagnostics", () => {
       rewrite: [{ type: "done", kind: "rewrite", html: "<p>Rewritten.</p>" }],
     });
     provider.conversation = {
-      list: async () => [assistant] as never,
+      list: async () => ({ messages: [assistant] }) as never,
       undo: async () => ({ applied }) as never,
       redo: async () => ({ applied }) as never,
       settleReplay: async () => {},

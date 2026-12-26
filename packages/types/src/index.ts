@@ -452,6 +452,8 @@ export type {
   AiChatAttachment,
   AiChatMessage,
   AiChatRequest,
+  AiConversationListParams,
+  AiConversationListResult,
   AiConversationProvider,
   AiErrorCode,
   AiFeatureName,

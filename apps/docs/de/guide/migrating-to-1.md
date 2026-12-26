@@ -89,6 +89,7 @@ Nehmen Sie jedes weitere `@templatical/*`-Paket aus Ihrer `package.json` mit `@1
 | `import { unmount } from "@templatical/editor"`; `unmount()` | `editor.unmount()` an der Instanz, die `init()` zurückgegeben hat |
 | `editor.setContent(content)` | Unverändert |
 | Ablehnungen beim Einbinden und im Lebenszyklus warfen ein einfaches `Error` | Sie werfen `SdkError` mit `code` `container_not_found`, `invalid_operation`, `not_ready` oder `unmounted`. Siehe [Fehler](#errors). |
+| Nach `unmount()` lieferte `getContent()` aus der Konfiguration gebaute Inhalte, `insertBlock()` gab `null` zurück, und `setUiTheme()`, `setMergeTags()` und `refreshPreview()` taten nichts | Jede Methode außer `unmount()` wirft `SdkError` `unmounted` oder lehnt damit ab, wenn sie ein Promise zurückgibt. Das gilt auch für eine Instanz, die ein späteres `init()` auf demselben Container ersetzt oder vor dem Einbinden überholt hat. Verwerfen Sie Ihre Referenz auf die Instanz beim Abbau; `unmount()` selbst bleibt beliebig oft aufrufbar. |
 
 ## Theme-Tokens {#theme-tokens}
 
@@ -236,6 +237,12 @@ Das Server-Kit bindet keine Routen ein, setzt keine CORS-Header und baut keine `
 | `{ type: "done", alt }` | `{ type: "done", kind: "alt", alt }` |
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Mit Schlüsseln aus `AiWireErrorCode`. Prüfen Sie einen einfachen String mit `Object.hasOwn(AI_ERROR_STATUS, code)` und behalten Sie einen Rückfall-Status für Ihre eigenen Codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
+
+Ein selbst geschriebener Provider, also nicht `createHttpAiProvider`, ändert eine Methode. Über HTTP braucht eine bestehende `{ data }`-Antwort für eine Anfrage ohne `limit`, die des Editors, keine Änderung: Sie liefert alle Nachrichten und kein `nextCursor`. Für eine Anfrage mit `limit` liefert das Backend höchstens `limit` Nachrichten und ein `nextCursor`, wenn weitere folgen; eine längere Seite meldet `createHttpAiProvider` als `ai_provider_error`.
+
+| 0.x | 1.0 |
+|---|---|
+| `conversation.list(templateId): Promise<AiChatMessage[]>` | `conversation.list(templateId, params?: { limit?: number; cursor?: string }): Promise<{ messages: AiChatMessage[]; nextCursor?: string }>`. Geben Sie `{ messages }` zurück. Ohne `limit`, dem Aufruf des Editors, liefern Sie alle Nachrichten und kein `nextCursor`; teilen Sie nur in Seiten, wenn der Aufrufer `limit` übergibt. Ein reines Array wird als `ai_provider_error` gemeldet. |
 
 Siehe [das Protokoll](/de/api/ai-kit#das-protokoll).
 

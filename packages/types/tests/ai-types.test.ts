@@ -40,7 +40,13 @@ describe("the AI provider contract (BYO contract)", () => {
   it("lets a backend withhold each part of history", () => {
     const body = interfaceBody(ai, "AiConversationProvider");
     expect(body).toMatch(
-      /\n  list\(templateId: string\): Promise<AiChatMessage\[\]>;/,
+      /\n  list\(\s*templateId: string,\s*params\?: AiConversationListParams,?\s*\): Promise<AiConversationListResult>;/,
+    );
+    expect(interfaceBody(ai, "AiConversationListResult")).toMatch(
+      /messages: AiChatMessage\[\];[\s\S]*nextCursor\?: string;/,
+    );
+    expect(interfaceBody(ai, "AiConversationListParams")).toMatch(
+      /limit\?: number;[\s\S]*cursor\?: string;/,
     );
     expect(body).toMatch(
       /\n  clear: false \| \(\(templateId: string\) => Promise<void>\);/,

@@ -108,9 +108,21 @@ export interface AiChatRequest extends AiRequestBase {
 }
 
 // @public
+export interface AiConversationListParams {
+    cursor?: string;
+    limit?: number;
+}
+
+// @public
+export interface AiConversationListResult {
+    messages: AiChatMessage[];
+    nextCursor?: string;
+}
+
+// @public
 export interface AiConversationProvider {
     clear: false | ((templateId: string) => Promise<void>);
-    list(templateId: string): Promise<AiChatMessage[]>;
+    list(templateId: string, params?: AiConversationListParams): Promise<AiConversationListResult>;
     // (undocumented)
     redo: false | ((templateId: string, messageId: string, context: AiReplayContext) => Promise<AiReplay>);
     settleReplay(templateId: string, messageId: string, outcome: AiReplayOutcome): Promise<void>;
@@ -1927,7 +1939,7 @@ export interface TemplateVersion {
     label?: string;
 }
 
-// @public (undocumented)
+// @public
 export interface TemplaticalEditor {
     create(input?: {
         name?: string;

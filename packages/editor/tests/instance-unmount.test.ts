@@ -11,8 +11,8 @@
 // Unlike the other entry tests this one mounts through real Vue, so every
 // assertion reads the DOM a consumer would see. Only `Editor.vue` is a stub: a
 // component that renders a labelled root and exposes a `getContent()` whose
-// answer differs from the `config.content` the entry falls back to once the
-// editor is gone, so "still mounted" is observable two independent ways.
+// answer (`live:<label>`) differs from the seed, so "still mounted" is
+// observable two independent ways. A handle that is gone throws `unmounted`.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -361,8 +361,12 @@ describe.each([
     mounted.push(a);
 
     expect(editorLabels(container)).toEqual(["b"]);
-    // `a` never mounted, so it answers from its seed rather than a live editor.
-    expect(firstBlockId(a.getContent())).toBe("a");
+    // `a` will never mount, so it refuses like an unmounted instance rather
+    // than answering `not_ready` for an editor that cannot arrive.
+    expect(() => a.getContent()).toThrow(
+      expect.objectContaining({ code: "unmounted" }),
+    );
+    await expect(a.save()).rejects.toMatchObject({ code: "unmounted" });
 
     a.unmount();
 
@@ -388,7 +392,9 @@ describe.each([
     mounted.push(a);
 
     expect(editorLabels(container)).toEqual(["current"]);
-    expect(firstBlockId(a.getContent())).toBe("a");
+    expect(() => a.getContent()).toThrow(
+      expect.objectContaining({ code: "unmounted" }),
+    );
 
     second.resolve({});
     mounted.push(await pendingB);

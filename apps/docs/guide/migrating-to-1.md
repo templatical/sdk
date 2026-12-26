@@ -89,6 +89,7 @@ Add every other `@templatical/*` package you list in `package.json` to the same 
 | `import { unmount } from "@templatical/editor"`; `unmount()` | `editor.unmount()` on the instance `init()` returned |
 | `editor.setContent(content)` | Unchanged |
 | Mount and lifecycle refusals threw a plain `Error` | They throw `SdkError` with `code` `container_not_found`, `invalid_operation`, `not_ready` or `unmounted`. See [Errors](#errors). |
+| After `unmount()`, `getContent()` returned content built from the config, `insertBlock()` returned `null`, and `setUiTheme()`, `setMergeTags()` and `refreshPreview()` did nothing | Every method but `unmount()` throws `SdkError` `unmounted`, or rejects with it when it returns a promise. This also applies to a handle a later `init()` on the same container replaced or overtook before it mounted. Drop your reference to the instance when you unmount it; `unmount()` itself stays safe to call again. |
 
 ## Theme tokens
 
@@ -236,6 +237,12 @@ The server kit mounts no routes, sets no CORS headers and builds no `done` event
 | `{ type: "done", alt }` | `{ type: "done", kind: "alt", alt }` |
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Keyed by `AiWireErrorCode`. Guard a plain string with `Object.hasOwn(AI_ERROR_STATUS, code)` and keep a fallback status for your own codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
+
+A provider you write yourself, rather than `createHttpAiProvider`, changes one method. Over HTTP an existing `{ data }` response needs no change for a request without `limit`, which is the editor's: it returns every message and no `nextCursor`. To serve a request that passes `limit`, the backend returns at most `limit` messages and a `nextCursor` when more remain; `createHttpAiProvider` rejects a longer page as `ai_provider_error`.
+
+| 0.x | 1.0 |
+|---|---|
+| `conversation.list(templateId): Promise<AiChatMessage[]>` | `conversation.list(templateId, params?: { limit?: number; cursor?: string }): Promise<{ messages: AiChatMessage[]; nextCursor?: string }>`. Return `{ messages }`. Without `limit`, the editor's call, return every message and no `nextCursor`; page only when the caller passes `limit`. A bare array is reported as `ai_provider_error`. |
 
 See [the wire](/api/ai-kit#the-wire).
 

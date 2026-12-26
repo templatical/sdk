@@ -211,6 +211,42 @@ export interface AiChatMessage {
 }
 
 /**
+ * What {@link AiConversationProvider.list} accepts. Without `limit` the call
+ * is unpaged and resolves the whole conversation; the editor always calls it
+ * that way, because it matches applied batches to stored message ids.
+ */
+export interface AiConversationListParams {
+  /**
+   * Maximum messages to return. When set, the provider returns at most this
+   * many (fewer is fine) and a `nextCursor` when more remain. When absent, it
+   * returns every message and no `nextCursor`.
+   */
+  limit?: number;
+  /**
+   * Opaque cursor taken from a previous result's
+   * {@link AiConversationListResult.nextCursor}. It applies only together
+   * with `limit`: a call without `limit` is unpaged and ignores it.
+   */
+  cursor?: string;
+}
+
+/**
+ * What {@link AiConversationProvider.list} resolves to: an envelope, so a
+ * cursor has a place to live.
+ */
+export interface AiConversationListResult {
+  /** Oldest first. Every message when the call passed no `limit`. */
+  messages: AiChatMessage[];
+  /**
+   * Present only when the call passed `limit` and more messages remain; pass
+   * it back as {@link AiConversationListParams.cursor}. Never set on an
+   * unpaged call. A backend behind `readAiRequest` issues cursors of at most
+   * 1,000 code points, the longest it accepts back.
+   */
+  nextCursor?: string;
+}
+
+/**
  * A stored conversation per template: the chat panel loads it, and Undo and
  * Redo work after a reload. Without it the chat lives in memory.
  */
@@ -221,8 +257,14 @@ export interface AiConversationProvider {
     messageId: string,
     outcome: AiReplayOutcome,
   ): Promise<void>;
-  /** Oldest first. */
-  list(templateId: string): Promise<AiChatMessage[]>;
+  /**
+   * Messages oldest first. With no `limit` (the editor's call) resolve every
+   * message and no `nextCursor`; page only when the caller passes `limit`.
+   */
+  list(
+    templateId: string,
+    params?: AiConversationListParams,
+  ): Promise<AiConversationListResult>;
   /** New chat; `false` hides the button. */
   clear: false | ((templateId: string) => Promise<void>);
   undo:

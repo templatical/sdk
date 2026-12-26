@@ -215,9 +215,16 @@ export const AI_GENERATE_FIELDS = {
   attachment: "attachment",
 } as const;
 
-/** `GET …/conversation-messages`. */
+/** `GET …/conversation-messages`, optionally with `?limit=` and `?cursor=`. */
 export interface AiConversationResponse {
   data: AiChatMessage[];
+  /**
+   * Only when the request sent `?limit=` and more messages follow; sent back
+   * as `?cursor=`. At most 1,000 code points, the longest `readAiRequest`
+   * accepts. An unpaged request (no `limit`) answers every message and no
+   * `nextCursor`.
+   */
+  nextCursor?: string;
 }
 
 /** `POST …/messages/{m}/undo` and `…/redo`. */

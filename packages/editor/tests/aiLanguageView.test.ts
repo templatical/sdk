@@ -394,7 +394,7 @@ describe("language-aware AI", () => {
     };
     const { ai, editor } = await setup({
       conversation: {
-        list: async () => [message],
+        list: async () => ({ messages: [message] }),
         clear: false,
         undo: async () => ({
           replayId: "undo",
@@ -687,7 +687,7 @@ describe("language-aware AI", () => {
     const state = await setup({
       chat: async () => ({ messageId: null, text: "Fertig" }),
       conversation: {
-        list: async () => [
+        list: async () => ({ messages: [
           {
             id: "stored-de",
             role: "assistant",
@@ -717,7 +717,7 @@ describe("language-aware AI", () => {
             undone: false,
             createdAt: "2026-10-26T00:00:00Z",
           },
-        ],
+        ] }),
         clear: false,
         undo: false,
         redo: false,
@@ -942,7 +942,7 @@ describe("language-aware AI", () => {
         rewrite: false,
         chatAttachments: false,
         conversation: {
-          list: async () => [
+          list: async () => ({ messages: [
             {
               id: "disabled-replay",
               role: "assistant",
@@ -953,7 +953,7 @@ describe("language-aware AI", () => {
               undone: false,
               createdAt: "2026-10-26T00:00:00Z",
             },
-          ],
+          ] }),
           clear: false,
           undo: async () => ({ replayId: "disabled", operations: changes }),
           redo: false,
