@@ -129,7 +129,7 @@ Language versions add optional `BaseBlock.l10n`, `TemplateSettings.locales` and 
 
 <<< @/snippets/translation-contract.ts
 
-`TRANSLATION_MAX_FIELDS = 50` and `TRANSLATION_MAX_CHARS = 20_000` cap each call. `TRANSLATABLE_HTML_FIELDS` is `{ title: ["content"], paragraph: ["content"] }`; every other eligible field is `text`. HTML blocks remain manually translatable and are excluded from `localeStrings`.
+`TRANSLATION_MAX_FIELDS = 50` and `TRANSLATION_MAX_CHARS = 20_000` cap each call. `TRANSLATABLE_HTML_FIELDS` is `{ title: ["content"], paragraph: ["content"], table: ["rows.*.cells.*.content"] }`, path patterns where `*` is an element id, so match a concrete path segment by segment rather than with `includes`; every other eligible field is `text`. HTML blocks remain manually translatable and are excluded from `localeStrings`.
 
 `maskTags(text, syntax, format, options?: { doNotTranslate?: readonly string[] })` masks chips whole only in HTML and raw value/logic tags in either format. Text tokens are `<x id="n"/>`; attribute tokens are `__xn__`, sharing source-order ids from 1 per field. `unmaskTags(text, tokens)` restores original bytes only for the exact id multiset, otherwise `null`.
 

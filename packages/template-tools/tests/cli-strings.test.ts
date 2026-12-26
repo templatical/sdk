@@ -9,6 +9,7 @@ import {
   createDefaultTemplateContent,
   createImageBlock,
   createParagraphBlock,
+  createTableBlock,
   sourceHash,
   type CustomBlockDefinition,
   type LocaleString,
@@ -372,6 +373,42 @@ describe("strings import", () => {
       file,
     });
     expect(read(file).blocks[3].l10n).toBeUndefined();
+  });
+  it("exports a table cell as html and imports it under the rich-text check", () => {
+    const chip =
+      '<span data-merge-tag="{{guest.first_name}}">First name</span>';
+    const html = `Fish &amp; Chips <strong>Bold</strong> ${chip}`;
+    const content = fixture();
+    content.blocks = [
+      createTableBlock({
+        id: "t",
+        rows: [{ id: "r", cells: [{ id: "c", content: html }] }],
+      }),
+    ];
+    write(file, content);
+    const data = exported();
+    expect(data.strings).toEqual([
+      {
+        id: "t/rows.r.cells.c.content",
+        format: "html",
+        source: 'Fish &amp; Chips <strong>Bold</strong> <x id="1"/>',
+        sourceHash: sourceHash(html),
+      },
+    ]);
+    data.strings[0].text = 'Fisch &amp; Pommes <em>Fett</em> <x id="1"/>';
+    const strings = join(dir, "strings.json");
+    write(strings, data);
+    const result = run("import", file, strings, "--json");
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout).data).toEqual({
+      applied: 1,
+      rejected: [],
+      skipped: [],
+      file,
+    });
+    expect(
+      read(file).blocks[0].l10n.de.text["rows.r.cells.c.content"].value,
+    ).toBe(`Fisch &amp; Pommes <em>Fett</em> ${chip}`);
   });
   it("checks custom-block text fields from definitions against their source", () => {
     const definition: CustomBlockDefinition = {
