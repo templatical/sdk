@@ -104,3 +104,14 @@ describe("countdown image URLs already in sent mail", () => {
     );
   });
 });
+
+describe("strings import over a template stored before 1.0", () => {
+  it("says import writes nothing when no field applies (EN + DE)", () => {
+    expect(read("api/template-tools.md")).toMatch(
+      /When no field applies, import writes nothing, and `data` is `\{ applied: 0, rejected, skipped, migratedFrom \}` with no `file`/,
+    );
+    expect(read("de/api/template-tools.md")).toMatch(
+      /Wird kein Feld übernommen, schreibt der Import nichts, und `data` ist `\{ applied: 0, rejected, skipped, migratedFrom \}` ohne `file`/,
+    );
+  });
+});

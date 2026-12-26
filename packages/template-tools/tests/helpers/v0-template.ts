@@ -1,4 +1,8 @@
-import { createCountdownBlock, createSectionBlock } from "@templatical/types";
+import {
+  createCountdownBlock,
+  createSectionBlock,
+  createTableBlock,
+} from "@templatical/types";
 
 // 0.x content that only the 0 → 1 step makes valid: a countdown with
 // `backgroundColor` and a hero aligned `"middle"`.
@@ -23,4 +27,13 @@ export function v0Blocks() {
     { ...countdown, backgroundColor: digitBackgroundColor },
     { ...section, hero: { height: 300, verticalAlign: "middle" } },
   ];
+}
+
+// A 0.x table whose cell id migration step 1 can't turn into a string:
+// `String()` throws on an object whose `toString` isn't a function.
+export function v0TableWithBadCellId() {
+  const table = createTableBlock({ id: "table_1" });
+  const cell = table.rows[0].cells[0] as unknown as Record<string, unknown>;
+  cell.id = { toString: 1 };
+  return table;
 }

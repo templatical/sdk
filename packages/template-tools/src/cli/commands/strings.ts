@@ -1,5 +1,6 @@
 import {
   applyLocaleStrings,
+  CURRENT_SCHEMA_VERSION,
   applyOperations,
   defaultLocaleOf,
   isLocaleTag,
@@ -131,7 +132,9 @@ export function runStrings(args: ParsedArgs): number {
   }
   const syntax = resolveSyntax(presetName);
   const out = valueFlag(args, "out") ?? valueFlag(args, "o");
-  const { data: content } = readAtCurrentVersion(readTemplateFile(file, cwd));
+  const { data: content, migratedFrom } = readAtCurrentVersion(
+    readTemplateFile(file, cwd),
+  );
   const assertValid = (data: unknown) => {
     const result = validateTemplate(data, { definitions });
     if (!result.valid)
@@ -302,21 +305,46 @@ export function runStrings(args: ParsedArgs): number {
     operations.push(...result.operations);
     applied++;
   }
+  const accepted = rejected.length === 0;
+  const report = () => [
+    ...rejected.flatMap((entry) => [
+      `  - ${entry.id}: ${entry.reason}`,
+      ...(lessThanHints.has(entry.id) ? [`    ${LESS_THAN_HINT}`] : []),
+    ]),
+    ...skipped.map((entry) => `  Skipped ${entry.id}: ${entry.reason}`),
+  ];
+  // Writing a file stored at an older schemaVersion stores it at the current
+  // one, which a stack before 1.0 can't read. With nothing to apply, the file
+  // stays as it is.
+  if (migratedFrom !== undefined && applied === 0) {
+    emitResult(
+      { applied, rejected, skipped, migratedFrom },
+      () =>
+        [
+          `Applied 0 strings; ${file} is stored at schemaVersion ${migratedFrom} and was not written`,
+          ...report(),
+        ].join("\n"),
+      accepted,
+    );
+    return accepted ? EXIT.ok : EXIT.invalid;
+  }
   const updated = applyOperations(template, operations);
   assertValid(updated);
   const path = writeTemplateFile(out ?? file, updated, cwd);
-  const accepted = rejected.length === 0;
+  if (migratedFrom !== undefined) {
+    note(
+      `${path} is now stored at schemaVersion ${CURRENT_SCHEMA_VERSION} (it was ${migratedFrom}).`,
+    );
+  }
   emitResult(
-    { applied, rejected, skipped, file: path },
-    () =>
-      [
-        `Applied ${applied} strings to ${path}`,
-        ...rejected.flatMap((entry) => [
-          `  - ${entry.id}: ${entry.reason}`,
-          ...(lessThanHints.has(entry.id) ? [`    ${LESS_THAN_HINT}`] : []),
-        ]),
-        ...skipped.map((entry) => `  Skipped ${entry.id}: ${entry.reason}`),
-      ].join("\n"),
+    {
+      applied,
+      rejected,
+      skipped,
+      file: path,
+      ...(migratedFrom !== undefined ? { migratedFrom } : {}),
+    },
+    () => [`Applied ${applied} strings to ${path}`, ...report()].join("\n"),
     accepted,
   );
   return accepted ? EXIT.ok : EXIT.invalid;
