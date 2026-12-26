@@ -104,7 +104,7 @@ const schemaVersion = req.body.schemaVersion ?? 0;
 const origin = req.body.origin ?? 'edit';
 ```
 
-Eine vorhandene `schemaVersion` geht unverändert an `applyOperations`, und die Engine lehnt eine, die keine ganze Zahl von 0 bis `CURRENT_SCHEMA_VERSION` ist, mit `schema_version_unsupported` ab; nur eine fehlende wird als `0` gelesen.
+Jede andere `schemaVersion` geht unverändert an `applyOperations`, und die Engine lehnt eine, die keine ganze Zahl von 0 bis `CURRENT_SCHEMA_VERSION` ist, mit `schema_version_unsupported` ab. Der `??`-Operator liest auch `null` als `0`; kein SDK-Editor sendet `null`. Vergleichen Sie mit `undefined`, wenn die Engine `null` ablehnen soll.
 
 Bei Version 0 lehnt die Engine weiterhin (`schema_version_unsupported`) den Patch eines älteren Editors an einer Tabelle, an `hero` einer Sektion oder an `backgroundColor` eines Countdowns sowie jeden Sprachpfad durch die `children` eines Wrappers ab, und der Editor verwirft diese Änderung. Deployen Sie die Editoren zusammen mit diesem Backend, wie es die [Reihenfolge des Updates](/de/guide/migrating-to-1#upgrade-order) beschreibt.
 

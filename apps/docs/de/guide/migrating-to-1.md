@@ -1,6 +1,6 @@
 ---
 title: Migration von 0.x
-description: Für den Wechsel von 0.x auf 1.0 installieren Sie jedes @templatical/*-Paket in derselben 1.x-Version, übernehmen die Umbenennungen alt → neu für jede Oberfläche und aktualisieren die Editoren vor dem Backend, denn ein Speichern mit 1.0 schreibt Tabellenzellen als HTML, das 0.x falsch liest.
+description: Für den Wechsel von 0.x auf 1.0 installieren Sie jedes @templatical/*-Paket in derselben 1.x-Version, übernehmen die Umbenennungen alt → neu für jede Oberfläche und deployen die Editoren, die Operations-Engine des Backends und den Speicher gemeinsam, während niemand in einem 0.x-Editor bearbeitet, denn ein Speichern mit 1.0 schreibt Tabellenzellen als HTML, das 0.x falsch liest.
 ---
 
 # Migration von 0.x
@@ -285,7 +285,7 @@ const schemaVersion = req.body.schemaVersion ?? 0;
 const origin = req.body.origin ?? 'edit';
 ```
 
-Eine vorhandene `schemaVersion` geht unverändert an `applyOperations`, und die Engine lehnt eine, die keine ganze Zahl von 0 bis `CURRENT_SCHEMA_VERSION` ist, mit `schema_version_unsupported` ab; nur eine fehlende wird als `0` gelesen.
+Jede andere `schemaVersion` geht unverändert an `applyOperations`, und die Engine lehnt eine, die keine ganze Zahl von 0 bis `CURRENT_SCHEMA_VERSION` ist, mit `schema_version_unsupported` ab. Der `??`-Operator liest auch `null` als `0`; kein SDK-Editor sendet `null`. Vergleichen Sie mit `undefined`, wenn die Engine `null` ablehnen soll.
 
 Sobald jeder Editor 1.0 nutzt, lehnen Sie Batches ab, denen eines davon fehlt, wie es das [Beispiel-Backend](/de/backend/collaboration#einen-batch-anwenden) tut. Siehe [Operationen](/de/api/operations).
 

@@ -1,6 +1,6 @@
 ---
 title: Migrating from 0.x
-description: To move from 0.x to 1.0, install every @templatical/* package at the same 1.x version, apply the old-to-new renames for each surface, and upgrade editors before the backend writes 1.0 templates, because a 1.0 save rewrites table cells as HTML that 0.x misreads.
+description: To move from 0.x to 1.0, install every @templatical/* package at the same 1.x version, apply the old-to-new renames for each surface, and deploy the editors, the backend's operations engine and storage together while no one edits in a 0.x editor, because a 1.0 save rewrites table cells as HTML that 0.x misreads.
 ---
 
 # Migrating from 0.x
@@ -285,7 +285,7 @@ const schemaVersion = req.body.schemaVersion ?? 0;
 const origin = req.body.origin ?? 'edit';
 ```
 
-A present `schemaVersion` goes to `applyOperations` as it arrives, and the engine refuses one that isn't an integer from 0 to `CURRENT_SCHEMA_VERSION` with `schema_version_unsupported`; only an absent one is read as `0`.
+Any other `schemaVersion` goes to `applyOperations` as it arrives, and the engine refuses one that isn't an integer from 0 to `CURRENT_SCHEMA_VERSION` with `schema_version_unsupported`. The `??` reads `null` as `0` too; no SDK editor sends `null`, so compare with `undefined` instead if you want the engine to refuse it.
 
 Once every editor runs 1.0, refuse batches that miss either, as the [sample backend](/backend/collaboration#applying-a-batch) does. See [Operations](/api/operations).
 
