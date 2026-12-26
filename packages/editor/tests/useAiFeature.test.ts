@@ -4,6 +4,7 @@ import { effectScope, nextTick, ref, watch } from "vue";
 import { useEditor, useHistory } from "@templatical/core";
 import type {
   AiChatMessage,
+  AiConversationListResult,
   AiProvider,
   CollaborationProvider,
   Operation,
@@ -155,9 +156,9 @@ describe("useAiFeature without collaboration", () => {
       const { ai, reload, editor, onError } = await openLocal(
         {
           conversation: {
-            list: async () => [
-              persistedMessage("persisted", direction === "redo"),
-            ],
+            list: async () => ({
+              messages: [persistedMessage("persisted", direction === "redo")],
+            }),
             clear: false,
             undo: replay,
             redo: replay,
@@ -198,9 +199,9 @@ describe("useAiFeature without collaboration", () => {
     async (direction) => {
       const { ai, onError, editor, reload } = await openLocal({
         conversation: {
-          list: async () => [
-            persistedMessage("persisted", direction === "redo"),
-          ],
+          list: async () => ({
+            messages: [persistedMessage("persisted", direction === "redo")],
+          }),
           clear: false,
           undo: async () => ({ applied: { batchId: "remote", revision: 8 } }),
           redo: async () => ({ applied: { batchId: "remote", revision: 8 } }),
@@ -294,14 +295,58 @@ describe("useAiFeature without collaboration", () => {
     expect(ai.messages.value).toEqual([]);
   });
 
+  it("shows the first page of history and ignores nextCursor", async () => {
+    const list = vi.fn(async () => ({
+      messages: [persistedMessage("page-one")],
+      nextCursor: "more",
+    }));
+    const { ai } = await openLocal({
+      conversation: {
+        list,
+        clear: false,
+        undo: false,
+        redo: false,
+        settleReplay: async () => {},
+      },
+    });
+    ai.open("chat");
+    await settle();
+    expect(list).toHaveBeenCalledExactlyOnceWith("tpl-1");
+    expect(ai.messages.value.map((item) => item.id)).toEqual(["page-one"]);
+    expect(ai.failure.value).toBeNull();
+  });
+
+  it("names the envelope when a provider still resolves a bare array", async () => {
+    const { ai, onError } = await openLocal({
+      conversation: {
+        list: async () => [persistedMessage()] as never,
+        clear: false,
+        undo: false,
+        redo: false,
+        settleReplay: async () => {},
+      },
+    });
+    ai.open("chat");
+    await settle();
+    expect(ai.failure.value?.context).toBe("history");
+    expect(ai.failure.value?.error).toMatchObject({
+      code: "ai_provider_error",
+      message: "conversation.list must resolve to { messages, nextCursor? }.",
+    });
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(ai.messages.value).toEqual([]);
+  });
+
   it("ignores a history rejection after its session is replaced", async () => {
     const stale = deferred<AiChatMessage[]>();
     const { ai, editor, onError } = await openLocal({
       conversation: {
         list: vi
           .fn()
-          .mockImplementationOnce(() => stale.promise)
-          .mockResolvedValue([persistedMessage("new-history")]),
+          .mockImplementationOnce(() =>
+            stale.promise.then((messages) => ({ messages })),
+          )
+          .mockResolvedValue({ messages: [persistedMessage("new-history")] }),
         clear: false,
         undo: false,
         redo: false,
@@ -767,7 +812,7 @@ describe("useAiFeature with a conversation (D14)", () => {
       chat: chatting(() => {}),
       conversation: {
         settleReplay: async () => {},
-        list: vi.fn(async () => stored),
+        list: vi.fn(async () => ({ messages: stored })),
         clear: false,
         undo,
         redo: false,
@@ -987,7 +1032,7 @@ describe("useAiFeature with collaboration", () => {
     const { ai, editor, collaboration } = await openCollaborative({
       conversation: {
         settleReplay: async () => {},
-        list: async () => [persistedMessage()],
+        list: async () => ({ messages: [persistedMessage()] }),
         clear: false,
         undo: () => response.promise,
         redo: false,
@@ -1120,7 +1165,9 @@ describe("useAiFeature fix round 1", () => {
       const { ai, editor } = await openLocal({
         conversation: {
           settleReplay: async () => {},
-          list: async () => [persistedMessage("same-id", direction === "redo")],
+          list: async () => ({
+            messages: [persistedMessage("same-id", direction === "redo")],
+          }),
           clear: false,
           undo: direction === "undo" ? replay : false,
           redo: direction === "redo" ? replay : false,
@@ -1150,7 +1197,7 @@ describe("useAiFeature fix round 1", () => {
     const { ai, editor } = await openLocal({
       conversation: {
         settleReplay: async () => {},
-        list: async () => [persistedMessage()],
+        list: async () => ({ messages: [persistedMessage()] }),
         clear: false,
         undo: false,
         redo: false,
@@ -1168,7 +1215,7 @@ describe("useAiFeature fix round 1", () => {
     const { ai, editor } = await openLocal({
       conversation: {
         settleReplay: async () => {},
-        list: async () => [persistedMessage()],
+        list: async () => ({ messages: [persistedMessage()] }),
         clear: false,
         undo: () => response.promise,
         redo: false,
@@ -1196,7 +1243,7 @@ describe("useAiFeature fix round 1", () => {
       {
         conversation: {
           settleReplay: async () => {},
-          list: async () => [persistedMessage()],
+          list: async () => ({ messages: [persistedMessage()] }),
           clear: false,
           undo: () => response.promise,
           redo: false,
@@ -1374,7 +1421,7 @@ describe("useAiFeature fix round 1", () => {
       ),
       conversation: {
         settleReplay: async () => {},
-        list: async () => [],
+        list: async () => ({ messages: [] }),
         clear: false,
         undo: false,
         redo: false,
@@ -1439,7 +1486,7 @@ describe("useAiFeature fix round 1", () => {
       chat,
       conversation: {
         settleReplay: async () => {},
-        list: () => history.promise,
+        list: () => history.promise.then((messages) => ({ messages })),
         clear: false,
         undo,
         redo: false,
@@ -1476,7 +1523,7 @@ describe("useAiFeature fix round 1", () => {
       chat,
       conversation: {
         settleReplay: async () => {},
-        list: () => history.promise,
+        list: () => history.promise.then((messages) => ({ messages })),
         clear: false,
         undo: false,
         redo: false,
@@ -1504,13 +1551,13 @@ describe("useAiFeature fix round 1", () => {
     "retries history %s when the chat reopens (R5)",
     async (failureKind) => {
       const list = vi
-        .fn<() => Promise<AiChatMessage[]>>()
+        .fn<() => Promise<AiConversationListResult>>()
         .mockImplementationOnce(() => {
           const error = new Error("History unavailable");
           if (failureKind === "throw") throw error;
           return Promise.reject(error);
         })
-        .mockResolvedValueOnce([persistedMessage()]);
+        .mockResolvedValueOnce({ messages: [persistedMessage()] });
       const { ai } = await openLocal({
         conversation: {
           settleReplay: async () => {},
@@ -1537,7 +1584,7 @@ describe("useAiFeature fix round 1", () => {
     const { ai } = await openLocal({
       conversation: {
         settleReplay: async () => {},
-        list: () => history.promise,
+        list: () => history.promise.then((messages) => ({ messages })),
         clear: async () => {},
         undo: false,
         redo: false,
@@ -1554,9 +1601,11 @@ describe("useAiFeature fix round 1", () => {
   it("invalidates pending history on a same-template reload (R5)", async () => {
     const stale = deferred<AiChatMessage[]>();
     const list = vi
-      .fn<() => Promise<AiChatMessage[]>>()
-      .mockImplementationOnce(() => stale.promise)
-      .mockResolvedValue([persistedMessage("new-history")]);
+      .fn<() => Promise<AiConversationListResult>>()
+      .mockImplementationOnce(() =>
+        stale.promise.then((messages) => ({ messages })),
+      )
+      .mockResolvedValue({ messages: [persistedMessage("new-history")] });
     const { ai, editor } = await openLocal({
       conversation: {
         settleReplay: async () => {},
@@ -1599,10 +1648,11 @@ describe("useAiFeature fix round 1", () => {
         },
         conversation: {
           settleReplay: async () => {},
-          list: async () =>
-            persisted
+          list: async () => ({
+            messages: persisted
               ? [messageWithBatch("failed-stored", "failed-batch")]
               : [],
+          }),
           clear: false,
           undo,
           redo: false,
@@ -1665,7 +1715,7 @@ describe("useAiFeature fix round 1", () => {
       },
       conversation: {
         settleReplay: async () => {},
-        list: async () => [...persisted],
+        list: async () => ({ messages: [...persisted] }),
         clear: false,
         undo: async () => ({ operations: [], replayId: "replay" }),
         redo: false,
@@ -1701,8 +1751,11 @@ describe("useAiFeature fix round 1", () => {
         },
         conversation: {
           settleReplay: async () => {},
-          list: async () =>
-            persisted ? [messageWithBatch("stopped-stored", "server")] : [],
+          list: async () => ({
+            messages: persisted
+              ? [messageWithBatch("stopped-stored", "server")]
+              : [],
+          }),
           clear: false,
           undo,
           redo: false,
@@ -1735,10 +1788,12 @@ describe("useAiFeature fix round 1", () => {
     const { ai } = await openLocal({
       conversation: {
         settleReplay: async () => {},
-        list: async () => [
-          persistedMessage("done"),
-          persistedMessage("undone", true),
-        ],
+        list: async () => ({
+          messages: [
+            persistedMessage("done"),
+            persistedMessage("undone", true),
+          ],
+        }),
         clear: false,
         undo: false,
         redo: async () => ({ operations: greet, replayId: "replay" }),
@@ -1762,7 +1817,7 @@ describe("useAiFeature fix round 1", () => {
     const { ai } = await openLocal({
       conversation: {
         settleReplay: async () => {},
-        list: async () => [persistedMessage()],
+        list: async () => ({ messages: [persistedMessage()] }),
         clear: false,
         undo: async () => ({ operations: greet, replayId: "replay" }),
         redo: async () => ({ operations: greet, replayId: "replay" }),
@@ -1795,7 +1850,7 @@ describe("useAiFeature fix round 1", () => {
       ),
       conversation: {
         settleReplay: async () => {},
-        list: async () => [],
+        list: async () => ({ messages: [] }),
         clear: false,
         undo: false,
         redo: false,
@@ -1870,7 +1925,7 @@ describe("useAiFeature fix round 2", () => {
     const { ai, editor } = await openLocal({
       conversation: {
         settleReplay: async () => {},
-        list: async () => [persistedMessage()],
+        list: async () => ({ messages: [persistedMessage()] }),
         clear: false,
         undo,
         redo: false,
@@ -1902,7 +1957,7 @@ describe("useAiFeature fix round 2", () => {
       chat,
       conversation: {
         settleReplay: async () => {},
-        list: async () => [],
+        list: async () => ({ messages: [] }),
         clear: () => cleared.promise,
         undo: false,
         redo: false,
@@ -1933,7 +1988,9 @@ describe("useAiFeature fix round 2", () => {
     const cleared = deferred<void>();
     const oldRead = deferred<AiChatMessage[]>();
     let serverCleared = false;
-    const list = vi.fn(async () => (serverCleared ? [] : oldRead.promise));
+    const list = vi.fn(async () => ({
+      messages: serverCleared ? [] : await oldRead.promise,
+    }));
     const { ai } = await openLocal({
       conversation: {
         settleReplay: async () => {},
@@ -2027,13 +2084,14 @@ describe("useAiFeature fix round 2", () => {
         },
         conversation: {
           settleReplay: async () => {},
-          list: async () =>
-            persisted
+          list: async () => ({
+            messages: persisted
               ? [
                   messageWithBatch("ours", "our-batch"),
                   messageWithBatch("theirs", "their-batch"),
                 ]
               : [],
+          }),
           clear: false,
           undo,
           redo: false,
@@ -2083,14 +2141,16 @@ describe("useAiFeature fix round 2", () => {
         conversation: {
           settleReplay: async () => {},
           list: async () => {
-            if (turnNumber === 0) return [];
+            if (turnNumber === 0) return { messages: [] };
             if (!rejected) {
               rejected = true;
               throw new Error("History unavailable");
             }
-            return Array.from({ length: turnNumber }, (_, index) =>
-              messageWithBatch(`stored-${index + 1}`, `batch-${index + 1}`),
-            );
+            return {
+              messages: Array.from({ length: turnNumber }, (_, index) =>
+                messageWithBatch(`stored-${index + 1}`, `batch-${index + 1}`),
+              ),
+            };
           },
           clear: false,
           undo: async () => ({ operations: greet, replayId: "replay" }),
@@ -2121,12 +2181,14 @@ describe("useAiFeature fix round 2", () => {
     let applied = false;
     let recoveryRejected = false;
     const list = vi.fn(async () => {
-      if (!applied) return [];
+      if (!applied) return { messages: [] };
       if (!recoveryRejected) {
         recoveryRejected = true;
         throw new Error("Recovery unavailable");
       }
-      return [messageWithBatch("recovered-on-reopen", "retry-batch")];
+      return {
+        messages: [messageWithBatch("recovered-on-reopen", "retry-batch")],
+      };
     });
     const error = new SdkError("Partial failure", {
       statusCode: 502,
@@ -2204,7 +2266,7 @@ describe("useAiFeature fix round 2", () => {
         chat,
         conversation: {
           settleReplay: async () => {},
-          list: async () => [persistedMessage()],
+          list: async () => ({ messages: [persistedMessage()] }),
           clear: false,
           undo: () => response.promise,
           redo: false,
@@ -2247,7 +2309,7 @@ describe("useAiFeature fix round 2", () => {
     const { ai, editor, onError } = await openLocal({
       conversation: {
         settleReplay: async () => {},
-        list: async () => [persistedMessage()],
+        list: async () => ({ messages: [persistedMessage()] }),
         clear: false,
         undo: () => response.promise,
         redo: false,
@@ -2281,8 +2343,11 @@ describe("useAiFeature fix round 2", () => {
       },
       conversation: {
         settleReplay: async () => {},
-        list: async () =>
-          persisted ? [messageWithBatch("other-session", "unknown-batch")] : [],
+        list: async () => ({
+          messages: persisted
+            ? [messageWithBatch("other-session", "unknown-batch")]
+            : [],
+        }),
         clear: false,
         undo,
         redo: false,
@@ -2323,9 +2388,9 @@ describe("useAiFeature fix round 3", () => {
         {
           conversation: {
             settleReplay: async () => {},
-            list: async () => [
-              persistedMessage("replayed", direction === "redo"),
-            ],
+            list: async () => ({
+              messages: [persistedMessage("replayed", direction === "redo")],
+            }),
             clear: false,
             undo:
               direction === "undo"
@@ -2380,13 +2445,14 @@ describe("useAiFeature fix round 3", () => {
   it("lets B load history and send before A's recovery list settles (F2)", async () => {
     const recoveredA = deferred<AiChatMessage[]>();
     let partial = false;
-    const list = vi.fn(async (id: string) =>
-      id === "tpl-1"
-        ? partial
-          ? recoveredA.promise
-          : []
-        : [persistedMessage("b-old")],
-    );
+    const list = vi.fn(async (id: string) => ({
+      messages:
+        id === "tpl-1"
+          ? partial
+            ? await recoveredA.promise
+            : []
+          : [persistedMessage("b-old")],
+    }));
     const chat = vi.fn(async (request, on: AiTurnHandlers) => {
       if (request.templateId === "tpl-1") {
         on.onApplied({ batchId: "a-batch", revision: 2, operationCount: 1 });
@@ -2455,9 +2521,9 @@ describe("useAiFeature fix round 3", () => {
       conversation: {
         settleReplay: async () => {},
         list: async (id) => {
-          if (id === "tpl-2") return [persistedMessage("b-row")];
+          if (id === "tpl-2") return { messages: [persistedMessage("b-row")] };
           if (partial && !aCleared) throw new Error("A recovery unavailable");
-          return [];
+          return { messages: [] };
         },
         clear: async () => {
           await cleared.promise;
@@ -2490,7 +2556,9 @@ describe("useAiFeature fix round 3", () => {
 
   it("prevents bootstraps, later loads and enqueues after destroy (F4)", async () => {
     const history = deferred<AiChatMessage[]>();
-    const list = vi.fn(() => history.promise);
+    const list = vi.fn(() =>
+      history.promise.then((messages) => ({ messages })),
+    );
     const chat = chatting(() => {});
     const { ai, editor } = await openLocal({
       chat,
@@ -2537,7 +2605,9 @@ describe("useAiFeature fix round 4", () => {
     }>();
     const fetched = deferred<Template>();
     const undo = vi.fn(() => response.promise);
-    const list = vi.fn(async () => [persistedMessage("closed-replay")]);
+    const list = vi.fn(async () => ({
+      messages: [persistedMessage("closed-replay")],
+    }));
     let loads = 0;
     const { ai, editor, onError } = await openAiSession(
       {
@@ -2601,7 +2671,9 @@ describe("useAiFeature fix round 4", () => {
   it("discards client Undo operations returned after closing chat and retains Undo on reopening", async () => {
     const response = deferred<{ operations: Operation[]; replayId: string }>();
     const undo = vi.fn(() => response.promise);
-    const list = vi.fn(async () => [persistedMessage("closed-replay")]);
+    const list = vi.fn(async () => ({
+      messages: [persistedMessage("closed-replay")],
+    }));
     const load = vi.fn(async (id: string) => ({
       id,
       content: safeClone(CONTENT),
@@ -2672,9 +2744,9 @@ describe("final fix: replay settlement", () => {
       const settleReplay = vi.fn(async () => {});
       const { ai, editor, history, onError } = await openLocal({
         conversation: {
-          list: async () => [
-            persistedMessage("persisted", direction === "redo"),
-          ],
+          list: async () => ({
+            messages: [persistedMessage("persisted", direction === "redo")],
+          }),
           clear: false,
           undo: replay,
           redo: replay,
@@ -2722,7 +2794,7 @@ describe("final fix: replay settlement", () => {
       const settleReplay = vi.fn(() => finished.promise);
       const { ai, editor, onError } = await openLocal({
         conversation: {
-          list: async () => [persistedMessage()],
+          list: async () => ({ messages: [persistedMessage()] }),
           clear: false,
           redo: false,
           settleReplay,
@@ -2765,7 +2837,7 @@ describe("final fix: replay settlement", () => {
     const error = new Error("Settlement failed");
     const { ai, editor, onError } = await openLocal({
       conversation: {
-        list: async () => [persistedMessage()],
+        list: async () => ({ messages: [persistedMessage()] }),
         clear: false,
         redo: false,
         undo: async () => ({ operations: greet, replayId: "r1" }),
@@ -2791,7 +2863,7 @@ describe("final fix: replay settlement", () => {
     const settleReplay = vi.fn(async () => {});
     const { ai, editor } = await openLocal({
       conversation: {
-        list: async () => [persistedMessage()],
+        list: async () => ({ messages: [persistedMessage()] }),
         clear: false,
         redo: false,
         settleReplay,
@@ -2813,7 +2885,7 @@ describe("final fix: replay settlement", () => {
     const { ai, reload } = await openLocal(
       {
         conversation: {
-          list: async () => [persistedMessage()],
+          list: async () => ({ messages: [persistedMessage()] }),
           clear: false,
           redo: false,
           settleReplay,
@@ -2869,9 +2941,9 @@ it("undoes a stored merge-tag paragraph turn over the HTTP wire with editor norm
       content: "<p>Body</p>",
     });
     expect(ai.messages.value.at(-1)?.undone).toBe(true);
-    expect((await provider.conversation!.list("tpl-1")).at(-1)?.undone).toBe(
-      true,
-    );
+    expect(
+      (await provider.conversation!.list("tpl-1")).messages.at(-1)?.undone,
+    ).toBe(true);
     expect(onError).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
@@ -2992,9 +3064,9 @@ it("replays a mock merge-tag turn with guarded Redo and refuses a later user edi
   expect(editor.content.value.blocks[1]).toMatchObject({
     content: "<p>User edit</p>",
   });
-  expect((await provider.conversation!.list("tpl-1")).at(-1)?.undone).toBe(
-    true,
-  );
+  expect(
+    (await provider.conversation!.list("tpl-1")).messages.at(-1)?.undone,
+  ).toBe(true);
 });
 
 it.each(["stop", "close"] as const)(
@@ -3054,7 +3126,7 @@ it("ignores settlement errors after the requesting session was abandoned", async
   const settled = deferred<void>();
   const { ai, editor, onError } = await openLocal({
     conversation: {
-      list: async () => [persistedMessage()],
+      list: async () => ({ messages: [persistedMessage()] }),
       clear: false,
       redo: false,
       undo: async () => ({ operations: greet, replayId: "r" }),
@@ -3365,27 +3437,29 @@ describe("chat attachments and import queue", () => {
     const { ai } = await openLocal({
       chat: chatting(() => {}),
       conversation: {
-        list: async () => [
-          {
-            id: "u",
-            role: "user",
-            kind: "chat",
-            text: "Reference",
-            attachments: [{ name: "shot.png", kind: "image" }],
-            batches: [],
-            undone: false,
-            createdAt: "2026-10-23T00:00:00Z",
-          },
-          {
-            id: "a",
-            role: "assistant",
-            kind: "chat",
-            text: "OK",
-            batches: [],
-            undone: false,
-            createdAt: "2026-10-23T00:00:00Z",
-          },
-        ],
+        list: async () => ({
+          messages: [
+            {
+              id: "u",
+              role: "user",
+              kind: "chat",
+              text: "Reference",
+              attachments: [{ name: "shot.png", kind: "image" }],
+              batches: [],
+              undone: false,
+              createdAt: "2026-10-23T00:00:00Z",
+            },
+            {
+              id: "a",
+              role: "assistant",
+              kind: "chat",
+              text: "OK",
+              batches: [],
+              undone: false,
+              createdAt: "2026-10-23T00:00:00Z",
+            },
+          ],
+        }),
         clear: false,
         undo: false,
         redo: false,
@@ -3447,8 +3521,10 @@ it("rejects obsolete recovery after A is reopened and has a newer turn", async (
         return { messageId: "a-new", text: "New session answer" };
       },
       conversation: {
-        list: async (id) =>
-          id === "tpl-1" && ++aReads === 2 ? oldRecovery.promise : [],
+        list: async (id) => ({
+          messages:
+            id === "tpl-1" && ++aReads === 2 ? await oldRecovery.promise : [],
+        }),
         clear: false,
         undo: false,
         redo: false,
@@ -3698,7 +3774,7 @@ it("keeps the returning A session's messages and replay records after an old New
       await on.onOperations(greet);
     }),
     conversation: {
-      list: async () => [],
+      list: async () => ({ messages: [] }),
       clear,
       undo: false,
       redo: false,

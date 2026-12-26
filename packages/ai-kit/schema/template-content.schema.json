@@ -523,7 +523,7 @@
       "type": "string",
       "enum": [
         "top",
-        "middle",
+        "center",
         "bottom"
       ],
       "description": "Where a hero's content sits in its box."
@@ -1637,9 +1637,9 @@
         "labelFontSize": {
           "type": "number"
         },
-        "backgroundColor": {
+        "digitBackgroundColor": {
           "type": "string",
-          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
+          "description": "Background behind the digits, drawn by the countdown image. `styles.backgroundColor` is the block's own cell around it. Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "fontFamily": {
           "type": "string"
@@ -1667,7 +1667,7 @@
         }
       },
       "required": [
-        "backgroundColor",
+        "digitBackgroundColor",
         "digitColor",
         "digitFontSize",
         "expiredImageUrl",
@@ -1826,8 +1826,8 @@
           }
         },
         "borderRadius": {
-          "type": "number",
-          "description": "Corner radius in px. Ignored while `fullWidth` is on: a viewport-wide band has no visible corners, so the renderer omits `border-radius`."
+          "$ref": "#/definitions/BorderRadiusValue",
+          "description": "Corner radius in px, one number or one per corner. Ignored while `fullWidth` is on: a viewport-wide band has no visible corners, so the renderer omits `border-radius`."
         },
         "backgroundImage": {
           "$ref": "#/definitions/BackgroundImage",

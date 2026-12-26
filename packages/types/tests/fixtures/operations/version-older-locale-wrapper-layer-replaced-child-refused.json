@@ -1,0 +1,61 @@
+{
+  "name": "older wrapper language path to a child the layer replaces under the same id is refused",
+  "content": {
+    "schemaVersion": 1,
+    "blocks": [
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "x",
+            "type": "paragraph",
+            "content": "<p>Hi</p>"
+          }
+        ],
+        "styles": {},
+        "l10n": {
+          "de": {
+            "set": {
+              "children": [
+                {
+                  "id": "x",
+                  "type": "countdown",
+                  "targetDate": "2027-01-01T18:00",
+                  "timezone": "UTC",
+                  "digitBackgroundColor": "#ffffff",
+                  "styles": {}
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en",
+      "locales": [
+        "de"
+      ]
+    }
+  },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "updateBlockLocale",
+      "blockId": "w1",
+      "locale": "de",
+      "set": {
+        "children.x.backgroundColor": "#000000"
+      }
+    }
+  ],
+  "result": {
+    "error": {
+      "code": "schema_version_unsupported",
+      "opIndex": 0,
+      "blockId": "w1"
+    }
+  }
+}

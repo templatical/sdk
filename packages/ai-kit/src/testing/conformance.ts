@@ -1,5 +1,6 @@
 import type {
   AiAltTextRequest,
+  AiChatMessage,
   AiMergeTags,
   AiProvider,
   TemplateContent,
@@ -350,22 +351,56 @@ export async function runAiProviderConformance(
   // History.
   const conversation = provider.conversation;
   if (conversation) {
-    const list = await call("conversation.list", () =>
+    // `list` resolves to `{ messages, nextCursor? }`; `null` for any other shape.
+    const envelopeOf = (
+      page: unknown,
+    ): { messages: AiChatMessage[]; nextCursor?: string } | null =>
+      typeof page === "object" &&
+      page !== null &&
+      Array.isArray((page as { messages?: unknown }).messages) &&
+      ((page as { nextCursor?: unknown }).nextCursor === undefined ||
+        typeof (page as { nextCursor?: unknown }).nextCursor === "string")
+        ? (page as { messages: AiChatMessage[]; nextCursor?: string })
+        : null;
+    // Every read here is unpaged, which the contract makes complete: an
+    // envelope that still carries `nextCursor` counts as no history at all.
+    const messagesOf = (page: unknown): AiChatMessage[] | null => {
+      const envelope = envelopeOf(page);
+      return envelope && envelope.nextCursor === undefined
+        ? envelope.messages
+        : null;
+    };
+    const page = await call("conversation.list", () =>
       conversation.list(templateId),
     );
-    if (list !== NO_RESULT) {
-      const validMessages = await add(
+    if (page !== NO_RESULT) {
+      const envelope = envelopeOf(page);
+      const list = envelope?.messages ?? [];
+      const wellFormed = await add(
         "conversation: lists messages in the Y7 shape",
         () => {
-          const problem = Array.isArray(list)
-            ? (list.map(messageProblem).find((p) => p !== null) ?? null)
-            : "not a list";
+          const problem =
+            envelope === null
+              ? "not a { messages, nextCursor? } envelope"
+              : (list.map(messageProblem).find((p) => p !== null) ?? null);
           return {
             ok: problem === null,
             detail: problem ?? `${list.length} message(s)`,
           };
         },
       );
+      const complete = await add(
+        "conversation: an unpaged list returns every message",
+        () =>
+          envelope?.nextCursor === undefined
+            ? { ok: true, detail: "no nextCursor without limit" }
+            : {
+                ok: false,
+                detail:
+                  "list(templateId) returned nextCursor; without limit it must resolve every message and no nextCursor",
+              },
+      );
+      const validMessages = wellFormed && complete;
       await add("conversation: undo and redo replay", async () => {
         if (!validMessages)
           return { ok: false, detail: "cannot replay malformed messages" };
@@ -399,12 +434,12 @@ export async function runAiProviderConformance(
           typeof value.replayId === "string" &&
           value.replayId !== "";
         const state = async () => {
-          const rows = await call("conversation.list", () =>
-            conversation.list(templateId),
+          const rows = messagesOf(
+            await call("conversation.list", () =>
+              conversation.list(templateId),
+            ),
           );
-          return Array.isArray(rows)
-            ? rows.find((row) => row.id === target)?.undone
-            : undefined;
+          return rows?.find((row) => row.id === target)?.undone;
         };
         for (const [direction, step] of [
           ["undo", undo],
@@ -509,12 +544,12 @@ export async function runAiProviderConformance(
     if (typeof conversation.clear === "function") {
       const clear = conversation.clear;
       await call("conversation.clear", () => clear(templateId));
-      const after = await call("conversation.list", () =>
-        conversation.list(templateId),
+      const after = messagesOf(
+        await call("conversation.list", () => conversation.list(templateId)),
       );
       await add("conversation: clear empties it", () => ({
-        ok: Array.isArray(after) && after.length === 0,
-        detail: `${Array.isArray(after) ? after.length : "?"} message(s) left`,
+        ok: after !== null && after.length === 0,
+        detail: `${after ? after.length : "?"} message(s) left`,
       }));
     }
   } else {

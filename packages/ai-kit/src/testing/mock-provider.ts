@@ -2,6 +2,7 @@ import type {
   AiAltTextRequest,
   TemplateContent,
   AiChatMessage,
+  AiConversationListParams,
   AiChatRequest,
   AiProvider,
   Operation,
@@ -319,12 +320,37 @@ export function createMockAiProvider(script: AiMockScript): AiProvider {
               if (outcome.applied)
                 replay.entry.message.undone = outcome.direction === "undo";
             },
-            list: async (templateId: string) =>
-              safeClone(
-                (conversations.get(templateId) ?? []).map(
-                  (item) => item.message,
-                ),
-              ),
+            // Pages oldest first; the cursor is the next message's index.
+            list: async (
+              templateId: string,
+              params?: AiConversationListParams,
+            ) => {
+              const limit = params?.limit;
+              if (
+                limit !== undefined &&
+                (!Number.isInteger(limit) || limit < 1)
+              )
+                throw new SdkError("limit must be a positive integer.", {
+                  statusCode: 422,
+                  code: "invalid_request",
+                });
+              const all = (conversations.get(templateId) ?? []).map(
+                (item) => item.message,
+              );
+              // A cursor pages only together with limit.
+              const start =
+                limit === undefined
+                  ? 0
+                  : Math.max(0, Number(params?.cursor ?? 0) || 0);
+              const end =
+                limit === undefined
+                  ? all.length
+                  : Math.min(all.length, start + limit);
+              return {
+                messages: safeClone(all.slice(start, end)),
+                ...(end < all.length ? { nextCursor: String(end) } : {}),
+              };
+            },
             clear: async (templateId: string) => {
               conversations.delete(templateId);
               for (const [id, replay] of pending)

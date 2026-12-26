@@ -108,9 +108,21 @@ export interface AiChatRequest extends AiRequestBase {
 }
 
 // @public
+export interface AiConversationListParams {
+    cursor?: string;
+    limit?: number;
+}
+
+// @public
+export interface AiConversationListResult {
+    messages: AiChatMessage[];
+    nextCursor?: string;
+}
+
+// @public
 export interface AiConversationProvider {
     clear: false | ((templateId: string) => Promise<void>);
-    list(templateId: string): Promise<AiChatMessage[]>;
+    list(templateId: string, params?: AiConversationListParams): Promise<AiConversationListResult>;
     // (undocumented)
     redo: false | ((templateId: string, messageId: string, context: AiReplayContext) => Promise<AiReplay>);
     settleReplay(templateId: string, messageId: string, outcome: AiReplayOutcome): Promise<void>;
@@ -702,7 +714,7 @@ export type CornerRadius = Record<BorderCorner, number>;
 
 // @public
 export interface CountdownBlock extends BaseBlock {
-    backgroundColor: string;
+    digitBackgroundColor: string;
     digitColor: string;
     // (undocumented)
     digitFontSize: number;
@@ -1045,7 +1057,7 @@ export interface HeaderOptions {
 export type HeadingLevel = 1 | 2 | 3 | 4;
 
 // @public
-export type HeroVerticalAlign = "top" | "middle" | "bottom";
+export type HeroVerticalAlign = "top" | "center" | "bottom";
 
 // @public (undocumented)
 export interface HtmlBlock extends BaseBlock {
@@ -1927,7 +1939,7 @@ export interface TemplateVersion {
     label?: string;
 }
 
-// @public (undocumented)
+// @public
 export interface TemplaticalEditor {
     create(input?: {
         name?: string;
@@ -2295,7 +2307,7 @@ export type ViewportSize = "desktop" | "mobile";
 // @public
 export interface WrapperBlock extends BaseBlock {
     backgroundImage?: BackgroundImage;
-    borderRadius?: number;
+    borderRadius?: BorderRadiusValue;
     // (undocumented)
     children: Block[];
     fullWidth?: boolean;

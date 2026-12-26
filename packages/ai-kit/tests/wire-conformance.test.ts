@@ -266,7 +266,7 @@ it("settles reference-server replay only once, after editor acceptance", async (
     { sessionId: "s" },
   );
   expect(undo.replayId).toEqual(expect.any(String));
-  expect((await conversation.list("settlement"))[1].undone).toBe(false);
+  expect((await conversation.list("settlement")).messages[1].undone).toBe(false);
   await conversation.settleReplay("settlement", turn.messageId, {
     replayId: undo.replayId,
     direction: "undo",
@@ -279,7 +279,7 @@ it("settles reference-server replay only once, after editor acceptance", async (
     applied: true,
     sessionId: "s",
   });
-  expect((await conversation.list("settlement"))[1].undone).toBe(false);
+  expect((await conversation.list("settlement")).messages[1].undone).toBe(false);
   const accepted = await (conversation.undo as Function)(
     "settlement",
     turn.messageId,
@@ -292,7 +292,7 @@ it("settles reference-server replay only once, after editor acceptance", async (
     applied: true,
     sessionId: "s",
   });
-  expect((await conversation.list("settlement"))[1].undone).toBe(true);
+  expect((await conversation.list("settlement")).messages[1].undone).toBe(true);
   const redo = await (conversation.redo as Function)(
     "settlement",
     turn.messageId,
@@ -311,7 +311,7 @@ it("settles reference-server replay only once, after editor acceptance", async (
     applied: true,
     sessionId: "s",
   });
-  expect((await conversation.list("settlement"))[1].undone).toBe(false);
+  expect((await conversation.list("settlement")).messages[1].undone).toBe(false);
 });
 
 it("passes a backend without history or attachments and reports disabled checks as skipped", async () => {

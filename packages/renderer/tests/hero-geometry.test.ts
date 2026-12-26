@@ -17,7 +17,7 @@ function hero(overrides: Partial<AppliedHero>): AppliedHero {
       repeat: "no-repeat",
     },
     height: "image",
-    verticalAlign: "middle",
+    verticalAlign: "center",
     aspectRatio: 800 / 1200,
     ...overrides,
   };

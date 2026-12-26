@@ -8,7 +8,7 @@ import {
   migrateTemplate,
   readSchemaVersion,
 } from "./schema-version";
-import { MIGRATION_STEPS } from "./migrations";
+import { MIGRATION_STEPS, type MigrationStep } from "./migrations";
 import { deepEqual } from "./deep-equal";
 import {
   defaultLocaleOf,
@@ -1005,6 +1005,52 @@ function assertElementIds(content: TemplateContent, index: number): void {
 
 // --- The operations ----------------------------------------------------------
 
+/**
+ * Whether a later migration step refuses an older batch's patch of `block`,
+ * judging each of `paths` (top-level keys or language paths) by its first
+ * segment. A step that names a type's changed fields (`blockFields`) refuses
+ * a path that starts at one of them; a step that names a type alone refuses
+ * the patch when `wholeType` holds. When `languagePaths` holds, a wrapper's
+ * path through `children` names a field of a child, which a language layer
+ * can replace, so it is refused whenever a step changes any type's stored
+ * fields. An ordinary `updateBlock` key `children` is the wrapper's own field
+ * and goes through the usual comparison.
+ */
+function olderPatchRefused(
+  steps: readonly MigrationStep[],
+  block: Json,
+  wholeType: boolean,
+  languagePaths: boolean,
+  paths: readonly string[],
+): boolean {
+  const type = String(block.type);
+  const fields = paths.map((path) => path.split(".")[0]);
+  const throughChildren =
+    languagePaths &&
+    type === "wrapper" &&
+    fields.some((field) => field === "children");
+  return steps.some((step) => {
+    if (throughChildren && step.blockTypes.length > 0) return true;
+    if (!step.blockTypes.includes(type)) return false;
+    const changed =
+      step.blockFields && Object.hasOwn(step.blockFields, type)
+        ? step.blockFields[type]
+        : null;
+    if (changed === null) return wholeType;
+    return fields.some((field) => changed.includes(field));
+  });
+}
+
+function keysOf(value: unknown): string[] {
+  return isRecord(value) ? Object.keys(value) : [];
+}
+
+function stringsOf(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
 function applyOne(
   content: TemplateContent,
   raw: Operation,
@@ -1021,16 +1067,26 @@ function applyOne(
   }
   const steps = MIGRATION_STEPS.slice(engine.schemaVersion);
   if (steps.length) {
-    if (
-      (op.op === "updateBlock" && op.set !== undefined) ||
-      op.op === "updateBlockLocale"
-    ) {
+    if (op.op === "updateBlock" || op.op === "updateBlockLocale") {
       const location =
         typeof op.blockId === "string" ? locate(content, op.blockId) : null;
       if (
         location &&
-        steps.some((step) =>
-          step.blockTypes.includes(String(location.block.type)),
+        olderPatchRefused(
+          steps,
+          location.block as unknown as Json,
+          op.op === "updateBlockLocale" || op.set !== undefined,
+          op.op === "updateBlockLocale",
+          op.op === "updateBlock"
+            ? [...keysOf(op.set), ...stringsOf(op.unset), ...keysOf(op.expect)]
+            : [
+                ...keysOf(op.text),
+                ...keysOf(op.set),
+                ...stringsOf(op.unset),
+                ...(isRecord(op.expect)
+                  ? [...keysOf(op.expect.text), ...keysOf(op.expect.set)]
+                  : []),
+              ],
         )
       ) {
         fail(
@@ -1048,10 +1104,17 @@ function applyOne(
     ) {
       for (const blockId of Object.keys(op.expect.blocks)) {
         const location = locate(content, blockId);
+        const layer = op.expect.blocks[blockId];
         if (
           location &&
-          steps.some((step) =>
-            step.blockTypes.includes(String(location.block.type)),
+          olderPatchRefused(
+            steps,
+            location.block as unknown as Json,
+            true,
+            true,
+            isRecord(layer)
+              ? [...keysOf(layer.text), ...keysOf(layer.set)]
+              : [],
           )
         ) {
           fail(

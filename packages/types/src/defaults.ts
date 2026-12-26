@@ -137,7 +137,7 @@ export const COUNTDOWN_BLOCK_DEFAULTS: BlockDefaultsFor<CountdownBlock> = {
   digitColor: "#1a1a1a",
   labelColor: "#6b7280",
   labelFontSize: 12,
-  backgroundColor: "#ffffff",
+  digitBackgroundColor: "#ffffff",
   labelDays: "Days",
   labelHours: "Hours",
   labelMinutes: "Minutes",

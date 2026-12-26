@@ -81,7 +81,7 @@ const heightOptions = computed(() => [
 
 const alignOptions = computed(() => [
   { value: "top", label: t.blockSettings.heroAlignTop },
-  { value: "middle", label: t.blockSettings.heroAlignMiddle },
+  { value: "center", label: t.blockSettings.heroAlignMiddle },
   { value: "bottom", label: t.blockSettings.heroAlignBottom },
 ]);
 
@@ -111,7 +111,7 @@ function boxWidth(): number {
 
 function setHeightMode(mode: string): void {
   const verticalAlign: HeroVerticalAlign =
-    hero.value?.verticalAlign ?? "middle";
+    hero.value?.verticalAlign ?? "center";
   if (mode === "image") {
     // Choosing Match image again keeps the hero but retries a size that was
     // never stored, so a dropped measurement has a way back.

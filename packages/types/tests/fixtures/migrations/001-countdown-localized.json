@@ -1,0 +1,134 @@
+{
+  "name": "0 → 1 renames a language's countdown backgroundColor override, below a wrapper's children and in replaced children",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "cd1",
+        "type": "countdown",
+        "targetDate": "2027-01-01T18:00",
+        "timezone": "Europe/Berlin",
+        "digitColor": "#1a1a1a",
+        "backgroundColor": "#ffffff",
+        "l10n": {
+          "de": {
+            "text": {
+              "labelDays": {
+                "value": "Tage",
+                "sourceHash": "00000000"
+              }
+            },
+            "set": {
+              "backgroundColor": "#000000",
+              "digitColor": "#ff0000"
+            }
+          }
+        }
+      },
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "cd2",
+            "type": "countdown",
+            "targetDate": "2027-01-01T18:00",
+            "timezone": "Europe/Berlin",
+            "digitColor": "#1a1a1a",
+            "backgroundColor": "#ffffff"
+          }
+        ],
+        "l10n": {
+          "de": {
+            "set": {
+              "children.cd2.backgroundColor": "#123456",
+              "children.cd2.styles.backgroundColor": "#abcdef"
+            }
+          },
+          "fr": {
+            "set": {
+              "children": [
+                {
+                  "id": "cd3",
+                  "type": "countdown",
+                  "targetDate": "2027-01-01T18:00",
+                  "timezone": "Europe/Berlin",
+                  "digitColor": "#1a1a1a",
+                  "backgroundColor": "#654321"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "cd1",
+        "type": "countdown",
+        "targetDate": "2027-01-01T18:00",
+        "timezone": "Europe/Berlin",
+        "digitColor": "#1a1a1a",
+        "digitBackgroundColor": "#ffffff",
+        "l10n": {
+          "de": {
+            "text": {
+              "labelDays": {
+                "value": "Tage",
+                "sourceHash": "00000000"
+              }
+            },
+            "set": {
+              "digitBackgroundColor": "#000000",
+              "digitColor": "#ff0000"
+            }
+          }
+        }
+      },
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "cd2",
+            "type": "countdown",
+            "targetDate": "2027-01-01T18:00",
+            "timezone": "Europe/Berlin",
+            "digitColor": "#1a1a1a",
+            "digitBackgroundColor": "#ffffff"
+          }
+        ],
+        "l10n": {
+          "de": {
+            "set": {
+              "children.cd2.digitBackgroundColor": "#123456",
+              "children.cd2.styles.backgroundColor": "#abcdef"
+            }
+          },
+          "fr": {
+            "set": {
+              "children": [
+                {
+                  "id": "cd3",
+                  "type": "countdown",
+                  "targetDate": "2027-01-01T18:00",
+                  "timezone": "Europe/Berlin",
+                  "digitColor": "#1a1a1a",
+                  "digitBackgroundColor": "#654321"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  }
+}

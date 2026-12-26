@@ -1,4 +1,5 @@
 import type {
+  AiConversationListParams,
   AiFixFinding,
   AiChatAttachment,
   AiMergeTags,
@@ -30,7 +31,8 @@ export type AiWireRequest = {
   | { route: "fixFinding"; body: AiFixFindingBody }
   | { route: "rewriteText"; body: AiRewriteBody }
   | { route: "altText"; body: AiAltTextBody }
-  | { route: "conversationMessages" | "clearConversation" }
+  | { route: "conversationMessages"; params: AiConversationListParams }
+  | { route: "clearConversation" }
   | { route: "undoMessage" | "redoMessage"; message: string }
   | {
       route: "settleReplay";
@@ -179,6 +181,26 @@ function finding(value: unknown): AiFixFinding {
   return value as unknown as AiFixFinding;
 }
 
+/** `?limit=` (a positive integer) and `?cursor=` (opaque, at most 1,000 code points). */
+function conversationListParams(
+  search: URLSearchParams,
+): AiConversationListParams {
+  const params: AiConversationListParams = {};
+  const limit = search.get("limit");
+  if (limit !== null) {
+    if (!/^[1-9]\d{0,8}$/.test(limit))
+      invalid("limit must be a positive integer.");
+    params.limit = Number(limit);
+  }
+  const cursor = search.get("cursor");
+  if (cursor !== null) {
+    if (!isBoundedText(cursor, 1000))
+      invalid("cursor must be at most 1,000 code points.");
+    params.cursor = cursor;
+  }
+  return params;
+}
+
 /**
  * The wire's request, parsed and checked against `AI_LIMITS`; `null` when the
  * request is no route of the wire. Field validation throws
@@ -188,7 +210,8 @@ function finding(value: unknown): AiFixFinding {
 export async function readAiRequest(
   request: Request,
 ): Promise<AiWireRequest | null> {
-  const match = matchAiRoute(request.method, new URL(request.url).pathname);
+  const url = new URL(request.url);
+  const match = matchAiRoute(request.method, url.pathname);
   if (!match) return null;
   const base: Pick<AiWireRequest, "template" | "sessionId"> = {
     template: match.template,
@@ -206,6 +229,11 @@ export async function readAiRequest(
         body: await readTranslationRequest(request),
       };
     case "conversationMessages":
+      return {
+        ...base,
+        route: "conversationMessages",
+        params: conversationListParams(url.searchParams),
+      };
     case "clearConversation":
       return { ...base, route: match.route };
     case "undoMessage":

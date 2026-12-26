@@ -183,7 +183,7 @@ describe("mobile overrides: rules", () => {
           naturalWidth: 1200,
           naturalHeight: 600,
         },
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
       } as Block,
       { padding: PAD },
     );

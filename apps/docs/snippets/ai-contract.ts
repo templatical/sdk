@@ -163,6 +163,20 @@ export interface AiChatMessage {
   createdAt: string;
 }
 
+export interface AiConversationListParams {
+  /** At most this many, plus `nextCursor` when more remain. Absent: every message. */
+  limit?: number;
+  /** Opaque cursor from a previous result's `nextCursor`. */
+  cursor?: string;
+}
+
+export interface AiConversationListResult {
+  /** Oldest first. Every message when the call passed no `limit`. */
+  messages: AiChatMessage[];
+  /** Only with `limit` and more remaining; at most 1,000 code points behind `readAiRequest`. */
+  nextCursor?: string;
+}
+
 export interface AiConversationProvider {
   /** Settle an editor-applied replay, idempotently, after applying or refusing it. */
   settleReplay(
@@ -170,8 +184,11 @@ export interface AiConversationProvider {
     messageId: string,
     outcome: AiReplayOutcome,
   ): Promise<void>;
-  /** Oldest first. */
-  list(templateId: string): Promise<AiChatMessage[]>;
+  /** Oldest first. No `limit` (the editor's call): every message, no `nextCursor`. */
+  list(
+    templateId: string,
+    params?: AiConversationListParams,
+  ): Promise<AiConversationListResult>;
   /** New chat; `false` hides the button. */
   clear: false | ((templateId: string) => Promise<void>);
   undo:

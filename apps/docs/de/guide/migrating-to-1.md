@@ -89,6 +89,7 @@ Nehmen Sie jedes weitere `@templatical/*`-Paket aus Ihrer `package.json` mit `@1
 | `import { unmount } from "@templatical/editor"`; `unmount()` | `editor.unmount()` an der Instanz, die `init()` zurückgegeben hat |
 | `editor.setContent(content)` | Unverändert |
 | Ablehnungen beim Einbinden und im Lebenszyklus warfen ein einfaches `Error` | Sie werfen `SdkError` mit `code` `container_not_found`, `invalid_operation`, `not_ready` oder `unmounted`. Siehe [Fehler](#errors). |
+| Nach `unmount()` lieferte `getContent()` aus der Konfiguration gebaute Inhalte, `insertBlock()` gab `null` zurück, und `setUiTheme()`, `setMergeTags()` und `refreshPreview()` taten nichts | Jede Methode außer `unmount()` wirft `SdkError` `unmounted` oder lehnt damit ab, wenn sie ein Promise zurückgibt. Das gilt auch für eine Instanz, die ein späteres `init()` auf demselben Container ersetzt oder vor dem Einbinden überholt hat. Verwerfen Sie Ihre Referenz auf die Instanz beim Abbau; `unmount()` selbst bleibt beliebig oft aufrufbar. |
 
 ## Theme-Tokens {#theme-tokens}
 
@@ -237,6 +238,12 @@ Das Server-Kit bindet keine Routen ein, setzt keine CORS-Header und baut keine `
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Mit Schlüsseln aus `AiWireErrorCode`. Prüfen Sie einen einfachen String mit `Object.hasOwn(AI_ERROR_STATUS, code)` und behalten Sie einen Rückfall-Status für Ihre eigenen Codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
 
+Ein selbst geschriebener Provider, also nicht `createHttpAiProvider`, ändert eine Methode. Über HTTP braucht eine bestehende `{ data }`-Antwort für eine Anfrage ohne `limit`, die des Editors, keine Änderung: Sie liefert alle Nachrichten und kein `nextCursor`. Für eine Anfrage mit `limit` liefert das Backend höchstens `limit` Nachrichten und ein `nextCursor`, wenn weitere folgen; eine längere Seite meldet `createHttpAiProvider` als `ai_provider_error`.
+
+| 0.x | 1.0 |
+|---|---|
+| `conversation.list(templateId): Promise<AiChatMessage[]>` | `conversation.list(templateId, params?: { limit?: number; cursor?: string }): Promise<{ messages: AiChatMessage[]; nextCursor?: string }>`. Geben Sie `{ messages }` zurück. Ohne `limit`, dem Aufruf des Editors, liefern Sie alle Nachrichten und kein `nextCursor`; teilen Sie nur in Seiten, wenn der Aufrufer `limit` übergibt. Ein reines Array wird als `ai_provider_error` gemeldet. |
+
 Siehe [das Protokoll](/de/api/ai-kit#das-protokoll).
 
 ## Collaboration und das Operations-Protokoll {#collaboration-and-the-operations-wire}
@@ -254,7 +261,15 @@ Siehe [das Protokoll](/de/api/ai-kit#das-protokoll).
 | `origin` nur als `"ai"` | Erforderliches `origin`: `edit`, `undo`, `redo`, `ai` oder `migration`. Setzen Sie es auf Ihren eigenen Batches und geben Sie das eingehende zurück. |
 | `applyOperations(content, ops)` | `applyOperations(content, ops, { schemaVersion })` mit der Version des eingehenden Batches, damit ältere Payloads migrieren und neuere abgelehnt werden |
 
-`applyOperations` und `invertOperations` migrieren ein älteres Dokument vor der Verwendung und geben Inhalt mit `CURRENT_SCHEMA_VERSION` zurück. Der Teil-Patch eines älteren Batches an einem Blocktyp, den eine Migration geändert hat (Tabellenblöcke bei Schritt 1), oder sein `removeLocale`-Guard über einem solchen Block wird mit `schema_version_unsupported` abgelehnt: Bauen Sie ihn aus dem aktuellen Inhalt neu und senden Sie ihn in der aktuellen Version erneut. Ein Dokument ohne Version, dessen `blocks` kein Array ist, wird mit `invalid_template` abgelehnt.
+`applyOperations` und `invertOperations` migrieren ein älteres Dokument vor der Verwendung und geben Inhalt mit `CURRENT_SCHEMA_VERSION` zurück. Ein Dokument ohne Version, dessen `blocks` kein Array ist, wird mit `invalid_template` abgelehnt.
+
+Bei einem älteren Batch lehnt Schritt 1 mit `schema_version_unsupported` ab:
+
+- **Eine Tabelle**, unabhängig davon, welches Feld der Patch nennt: ein `updateBlock` mit `set` (eines nur mit `unset` oder `expect` besteht die Versionsprüfung und wird danach wie üblich geprüft), jedes `updateBlockLocale` und einen `removeLocale`-Guard, der die Tabelle nennt.
+- **`hero` einer Sektion oder `backgroundColor` eines Countdowns**: ein `updateBlock` oder `updateBlockLocale`, dessen `set`, `unset` oder `expect` dieses Feld nennt, und einen `removeLocale`-Guard, dessen Ebene es nennt. Ein Patch an den übrigen Feldern dieser Blöcke besteht die Versionsprüfung und wird danach wie üblich geprüft.
+- **Ein Kind eines Wrappers**: jeden Sprachpfad durch die `children` des Wrappers (ein Schlüssel in `text`, `set`, `unset` oder `expect` eines `updateBlockLocale` oder in der Ebene eines `removeLocale`-Guards, der `children` lautet oder mit `children.` beginnt), egal welches Kind oder Feld er nennt. Ein Feld wie `fieldValues.children…` ist kein solcher Pfad.
+
+Bauen Sie einen abgelehnten Patch aus dem aktuellen Inhalt neu und senden Sie ihn in der aktuellen Version erneut.
 
 Während eines schrittweisen Deployments sendet ein 0.x-Editor kein `schemaVersion` und `origin` nur als `"ai"`. Lesen Sie ein fehlendes `schemaVersion` als `0` und ein fehlendes `origin` als `"edit"`, bis jeder Editor 1.0 nutzt, und lehnen Sie danach Batches ab, denen eines davon fehlt. Siehe [Collaboration](/de/backend/collaboration) und [Operationen](/de/api/operations).
 
@@ -273,6 +288,16 @@ Ein vor 1.0 gespeichertes Template hat kein `schemaVersion` und wird als Version
 ### Rich-Text-Tabellenzellen {#rich-table-cells}
 
 Der `content` einer Tabellenzelle ist Inline-HTML statt reinem Text, und `renderToMjml` maskiert ihn nicht mehr. Inhalt, den Sie von Hand schreiben, maskiert `&`, `<` und `>` im Zelltext (`a &amp; b`). Schema-Schritt 1 maskiert jede Zelle eines Templates oder Saved Blocks, das ohne `schemaVersion` gespeichert wurde, sodass es denselben Text wie zuvor rendert. Ein 0.x-Stack, der ein migriertes Template liest, zeigt diese Maskierung als Text an; deshalb beginnt die [Reihenfolge des Updates](#upgrade-order) mit einer Sicherung.
+
+### Umbenannte Blockfelder {#renamed-block-fields}
+
+| 0.x | 1.0 |
+|---|---|
+| `SectionHero.verticalAlign: "middle"` (`HeroVerticalAlign` war `"top" \| "middle" \| "bottom"`) | `"center"`, passend zu `BackgroundPositionY`. Der Renderer schreibt weiterhin `vertical-align="middle"` an `mj-hero`. |
+| `CountdownBlock.backgroundColor` | `CountdownBlock.digitBackgroundColor`, der Hintergrund, den das Countdown-Bild hinter die Ziffern zeichnet. `styles.backgroundColor` bleibt die eigene Zelle des Blocks. Ein Endpunkt für Countdown-Bilder, der die Felder des Blocks liest, liest den neuen Namen. |
+| `WrapperBlock.borderRadius: number` | `BorderRadiusValue`: eine Zahl für alle Ecken wie bisher oder ein Radius pro Ecke (`{ topLeft, topRight, bottomRight, bottomLeft }`), wie ihn `SectionWrapper.borderRadius` annimmt. Eine gespeicherte Zahl behält ihre Bedeutung. |
+
+Schema-Schritt 1 schreibt die ersten beiden in jedem Template und Saved Block um, das ohne `schemaVersion` gespeichert wurde, Sprachebenen eingeschlossen, und jeder SDK-Einstiegspunkt, der Inhalte lädt, führt ihn aus, sodass gespeicherte Templates dieselbe E-Mail rendern. Nur Code, der diese Felder selbst liest oder schreibt, ändert sich.
 
 ### Farbvertrag {#colour-contract}
 

@@ -89,6 +89,7 @@ Add every other `@templatical/*` package you list in `package.json` to the same 
 | `import { unmount } from "@templatical/editor"`; `unmount()` | `editor.unmount()` on the instance `init()` returned |
 | `editor.setContent(content)` | Unchanged |
 | Mount and lifecycle refusals threw a plain `Error` | They throw `SdkError` with `code` `container_not_found`, `invalid_operation`, `not_ready` or `unmounted`. See [Errors](#errors). |
+| After `unmount()`, `getContent()` returned content built from the config, `insertBlock()` returned `null`, and `setUiTheme()`, `setMergeTags()` and `refreshPreview()` did nothing | Every method but `unmount()` throws `SdkError` `unmounted`, or rejects with it when it returns a promise. This also applies to a handle a later `init()` on the same container replaced or overtook before it mounted. Drop your reference to the instance when you unmount it; `unmount()` itself stays safe to call again. |
 
 ## Theme tokens
 
@@ -237,6 +238,12 @@ The server kit mounts no routes, sets no CORS headers and builds no `done` event
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Keyed by `AiWireErrorCode`. Guard a plain string with `Object.hasOwn(AI_ERROR_STATUS, code)` and keep a fallback status for your own codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
 
+A provider you write yourself, rather than `createHttpAiProvider`, changes one method. Over HTTP an existing `{ data }` response needs no change for a request without `limit`, which is the editor's: it returns every message and no `nextCursor`. To serve a request that passes `limit`, the backend returns at most `limit` messages and a `nextCursor` when more remain; `createHttpAiProvider` rejects a longer page as `ai_provider_error`.
+
+| 0.x | 1.0 |
+|---|---|
+| `conversation.list(templateId): Promise<AiChatMessage[]>` | `conversation.list(templateId, params?: { limit?: number; cursor?: string }): Promise<{ messages: AiChatMessage[]; nextCursor?: string }>`. Return `{ messages }`. Without `limit`, the editor's call, return every message and no `nextCursor`; page only when the caller passes `limit`. A bare array is reported as `ai_provider_error`. |
+
 See [the wire](/api/ai-kit#the-wire).
 
 ## Collaboration and the operations wire
@@ -254,7 +261,15 @@ See [the wire](/api/ai-kit#the-wire).
 | `origin` only as `"ai"` | Required `origin`: `edit`, `undo`, `redo`, `ai` or `migration`. Set it on your own batches and echo the incoming one. |
 | `applyOperations(content, ops)` | `applyOperations(content, ops, { schemaVersion })` with the incoming batch's version, so older payloads migrate and newer ones are refused |
 
-`applyOperations` and `invertOperations` migrate an older document before use and return content stamped with `CURRENT_SCHEMA_VERSION`. An older batch's partial patch to a block type a migration changed (table blocks, for step 1), or its `removeLocale` guard over such a block, is refused with `schema_version_unsupported`: rebuild it from current content and resend it at the current version. An unversioned document whose `blocks` isn't an array is refused with `invalid_template`.
+`applyOperations` and `invertOperations` migrate an older document before use and return content stamped with `CURRENT_SCHEMA_VERSION`. An unversioned document whose `blocks` isn't an array is refused with `invalid_template`.
+
+For an older batch, step 1 refuses, with `schema_version_unsupported`:
+
+- **A table**, whichever field the patch names: an `updateBlock` that carries `set` (one with only `unset` or `expect` passes the version check and is then validated as usual), every `updateBlockLocale`, and a `removeLocale` guard that names the table.
+- **A section's `hero` or a countdown's `backgroundColor`**: an `updateBlock` or `updateBlockLocale` whose `set`, `unset` or `expect` names that field, and a `removeLocale` guard whose layer does. A patch to the blocks' other fields passes the version check and is then validated as usual.
+- **A wrapper's child**: any language path through the wrapper's `children` (an `updateBlockLocale` `text`, `set`, `unset` or `expect` key, or a `removeLocale` guard layer key that is `children` or starts with `children.`), whichever child or field it names. A field such as `fieldValues.children…` is not such a path.
+
+Rebuild a refused patch from current content and resend it at the current version.
 
 During a rolling deploy, a 0.x editor sends no `schemaVersion` and sends `origin` only as `"ai"`. Read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` until every editor runs 1.0, then refuse batches that miss either. See [Collaboration](/backend/collaboration) and [Operations](/api/operations).
 
@@ -273,6 +288,16 @@ A template stored before 1.0 has no `schemaVersion` and reads as version 0. Ever
 ### Rich table cells
 
 A table cell's `content` is inline HTML instead of plain text, and `renderToMjml` no longer escapes it. Content you write by hand escapes `&`, `<` and `>` in cell text (`a &amp; b`). Schema step 1 escapes every cell of a template or saved block stored without `schemaVersion`, so it renders the same text as before. A 0.x stack reading a migrated template shows that escaping as text, which is why the [upgrade order](#upgrade-order) starts with a backup.
+
+### Renamed block fields
+
+| 0.x | 1.0 |
+|---|---|
+| `SectionHero.verticalAlign: "middle"` (`HeroVerticalAlign` was `"top" \| "middle" \| "bottom"`) | `"center"`, matching `BackgroundPositionY`. The renderer still writes `vertical-align="middle"` on `mj-hero`. |
+| `CountdownBlock.backgroundColor` | `CountdownBlock.digitBackgroundColor`, the background the countdown image draws behind the digits. `styles.backgroundColor` stays the block's own cell. A countdown image endpoint that reads the block's fields reads the new name. |
+| `WrapperBlock.borderRadius: number` | `BorderRadiusValue`: a number for every corner, as before, or a radius per corner (`{ topLeft, topRight, bottomRight, bottomLeft }`), as `SectionWrapper.borderRadius` takes it. A stored number keeps its meaning. |
+
+Schema step 1 rewrites the first two in every template and saved block stored without `schemaVersion`, language layers included, and every SDK entry point that loads content runs it, so stored templates keep rendering the same email. Only code that reads or writes these fields itself changes.
 
 ### Colour contract
 

@@ -14,7 +14,7 @@ describe("createHeroSection", () => {
     expect(section).toMatchObject({
       type: "section",
       columns: "1",
-      hero: { height: "image", verticalAlign: "middle" },
+      hero: { height: "image", verticalAlign: "center" },
       styles: {
         padding: { top: 48, right: 24, bottom: 48, left: 24 },
         backgroundColor: "#1f2937",
