@@ -290,4 +290,18 @@ describe("headless history after document replacement", () => {
     expect(JSON.stringify(editor.content.value)).toBe(stored);
     expect(editor.state.isDirty).toBe(false);
   });
+
+  it("create with content that cannot be cloned leaves a running load alone", async () => {
+    const storage = provider();
+    const { editor, text } = open(storage);
+    const loading = editor.load("x");
+
+    const broken = { ...content("B1"), custom: 1n };
+    await expect(editor.create({ content: broken })).rejects.toThrow(TypeError);
+    expect(storage.create).not.toHaveBeenCalled();
+
+    await loading;
+    expect(editor.state.isLoading).toBe(false);
+    expect(text()).toBe("<p>X1</p>");
+  });
 });

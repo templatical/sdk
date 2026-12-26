@@ -876,13 +876,16 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       );
     }
 
-    let created: Template;
-    const request = ++loadingRequest;
     // Read once and cloned: the caller may change its object while the request
     // runs, and the editor has to end up with what the provider was given.
+    // Before the request number moves, so content that cannot be cloned leaves
+    // a load that is still running alone.
     const supplied =
       input?.content !== undefined ? safeClone(input.content) : undefined;
     const content = supplied ?? state.content;
+
+    let created: Template;
+    const request = ++loadingRequest;
     state.isLoading = true;
     try {
       // Omit `name` entirely when unset rather than sending `undefined` — a
