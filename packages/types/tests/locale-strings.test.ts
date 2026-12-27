@@ -545,6 +545,31 @@ describe("localeStrings", () => {
     ]);
   });
 
+  it("exports a table cell on the html path, like a paragraph", () => {
+    const html =
+      'Fish &amp; Chips <strong>Bold</strong> <span data-merge-tag="{{first_name}}">First name</span>';
+    const content = fixture();
+    content.blocks = [
+      createParagraphBlock({ id: "p", content: html }),
+      createTableBlock({
+        id: "t",
+        rows: [{ id: "r", cells: [{ id: "c", content: html }] }],
+      }),
+    ];
+    const extracted = extract(content);
+    const [paragraph, cell] = extracted.strings;
+    expect(cell).toEqual({
+      id: "t/rows.r.cells.c.content",
+      format: "html",
+      source: 'Fish &amp; Chips <strong>Bold</strong> <x id="1"/>',
+      sourceHash: sourceHash(html),
+    });
+    expect(cell.source).toBe(paragraph.source);
+    expect(extracted.tokens["t/rows.r.cells.c.content"]).toEqual([
+      '<span data-merge-tag="{{first_name}}">First name</span>',
+    ]);
+  });
+
   it("round-trips JSON with source token ids for reordered and repeated tags", () => {
     const content = fixture();
     const paragraph = createParagraphBlock({
@@ -678,6 +703,51 @@ describe("applyLocaleStrings", () => {
         locale: "de",
         text: { alt: { value: "Héros", sourceHash: sourceHash("Hero") } },
         expect: { text: { alt: null } },
+      },
+    ]);
+  });
+
+  it("writes a table cell translation back as once-escaped HTML with its merge tag chip", () => {
+    const html =
+      'Fish &amp; Chips <strong>Bold</strong> <span data-merge-tag="{{first_name}}">First name</span>';
+    const content = fixture();
+    content.blocks = [
+      createTableBlock({
+        id: "t",
+        rows: [{ id: "r", cells: [{ id: "c", content: html }] }],
+      }),
+    ];
+    const extracted = JSON.parse(
+      JSON.stringify(extract(content)),
+    ) as ReturnType<typeof localeStrings>;
+    const id = "t/rows.r.cells.c.content";
+    const field = extracted.strings.find((entry) => entry.id === id)!;
+    const applied = applyLocaleStrings(
+      content,
+      "de",
+      [
+        {
+          id,
+          text: 'Fisch &amp; Pommes <strong>Fett</strong> <x id="1"/>',
+          sourceHash: field.sourceHash,
+        },
+      ],
+      { syntax: liquid, tokens: extracted.tokens, targets: extracted.targets },
+    );
+    expect(applied.rejected).toEqual([]);
+    expect(applied.operations).toEqual([
+      {
+        op: "updateBlockLocale",
+        blockId: "t",
+        locale: "de",
+        text: {
+          "rows.r.cells.c.content": {
+            value:
+              'Fisch &amp; Pommes <strong>Fett</strong> <span data-merge-tag="{{first_name}}">First name</span>',
+            sourceHash: sourceHash(html),
+          },
+        },
+        expect: { text: { "rows.r.cells.c.content": null } },
       },
     ]);
   });

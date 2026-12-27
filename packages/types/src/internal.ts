@@ -60,6 +60,8 @@ export { deepEqual } from "./deep-equal";
 
 export { isTranslatablePath } from "./localization";
 
+export { isTranslatableHtmlPath } from "./locale-strings";
+
 export {
   migrateBlocks,
   readSchemaVersion,

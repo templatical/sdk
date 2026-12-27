@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import ts from "typescript";
+import * as types from "../../../packages/types/src";
 
 const DOCS = join(import.meta.dirname, "..");
 const ROOT = join(DOCS, "../..");
@@ -36,7 +38,15 @@ describe("saved-blocks schemaVersion contract", () => {
     expect(text).toMatch(
       /A patch with `content` and no `schemaVersion` comes from an editor before 1\.0/,
     );
-    expect(text).toMatch(/store that content as version 0, never under/);
+    // A 0.x save over a row a 1.0 editor already stored would mark escaped
+    // cells as version 0, and the next load would escape them again.
+    expect(text).toMatch(
+      /store that content as version 0 only while the stored entry is still at version 0/,
+    );
+    expect(text).toMatch(
+      /When the entry is already at version 1 \(a 1\.0 editor saved it\), refuse the patch/,
+    );
+    expect(text).toMatch(/Never store it under the entry's version 1/);
   });
 
   it("mirrors the section in German under the same anchor", () => {
@@ -47,7 +57,10 @@ describe("saved-blocks schemaVersion contract", () => {
     expect(text).toContain("`invalid_schema_version`");
     expect(text).toContain("`Fish &amp;amp; Chips`");
     expect(text).toMatch(/mit `schemaVersion: 0` zurückgegeben/);
-    expect(text).toMatch(/als Version 0, nie unter/);
+    expect(text).toMatch(
+      /nur dann als Version 0, wenn der gespeicherte Eintrag noch Version 0 hat/,
+    );
+    expect(text).toMatch(/bereits Version 1[\s\S]*lehnen Sie den Patch ab/);
     expect(text).not.toMatch(/fehlt der Schlüssel|ohne den Schlüssel/);
   });
 
@@ -75,6 +88,9 @@ describe("saved-blocks schemaVersion contract", () => {
     );
     expect(providers).toMatch(
       /`SavedBlock\.schemaVersion` is stored data[\s\S]*returned with\s+`schemaVersion: 0`[\s\S]*Never `null`/,
+    );
+    expect(providers).toMatch(
+      /store that content as version 0 only while the\s+stored entry is still at version 0\. When the entry is already at version 1,\s+refuse the patch/,
     );
   });
 });
@@ -113,5 +129,95 @@ describe("strings import over a template stored before 1.0", () => {
     expect(read("de/api/template-tools.md")).toMatch(
       /Wird kein Feld übernommen, schreibt der Import nichts, und `data` ist `\{ applied: 0, rejected, skipped, migratedFrom \}` ohne `file`/,
     );
+  });
+});
+
+// `applyOperations` reads an absent `schemaVersion` as current, so a backend
+// that passes a 0.x editor's missing field on applies its table patch
+// unchecked. Every page that describes the upgrade window shows one snippet.
+describe("the operations upgrade window", () => {
+  const SNIPPET = [
+    "const schemaVersion = req.body.schemaVersion ?? 0;",
+    "const origin = req.body.origin ?? 'edit';",
+  ].join("\n");
+  const pages = [
+    "guide/migrating-to-1.md",
+    "de/guide/migrating-to-1.md",
+    "backend/collaboration.md",
+    "de/backend/collaboration.md",
+  ];
+
+  it.each(pages)("%s shows the window snippet", (page) => {
+    expect(read(page)).toContain("```ts\n" + SNIPPET + "\n```");
+  });
+
+  it("labels the strict collaboration sample as the after-window version (EN + DE)", () => {
+    expect(read("backend/collaboration.md")).toMatch(
+      /The sample below is the version for after the window/,
+    );
+    expect(read("de/backend/collaboration.md")).toMatch(
+      /Das Beispiel unten ist die Fassung für die Zeit nach dem Fenster/,
+    );
+  });
+
+  it.each(pages)("%s says an absent schemaVersion reads as current", (page) => {
+    expect(read(page)).toMatch(
+      /`applyOperations` (reads|liest) (an absent or `undefined`|eine? fehlende?s? oder `undefined`) `schemaVersion`/,
+    );
+  });
+
+  it("names every patch a 1.0 backend refuses from a 0.x editor (EN + DE guide)", () => {
+    const en = read("guide/migrating-to-1.md");
+    const order = en.slice(en.indexOf("## Upgrade order"), en.indexOf("## Packages"));
+    for (const name of ["a table", "`hero`", "`backgroundColor`", "`children`"])
+      expect(order).toContain(name);
+    const de = read("de/guide/migrating-to-1.md");
+    const reihenfolge = de.slice(de.indexOf("## Reihenfolge"), de.indexOf("## Pakete"));
+    for (const name of ["Tabelle", "`hero`", "`backgroundColor`", "`children`"])
+      expect(reihenfolge).toContain(name);
+  });
+
+  it("refuses a 0.x table patch with the snippet and applies it without", () => {
+    const js = ts.transpileModule(SNIPPET, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const read = (body: Record<string, unknown>) =>
+      new Function("req", `${js}\nreturn { schemaVersion, origin };`)({
+        body,
+      }) as { schemaVersion: number; origin: string };
+
+    expect(read({})).toEqual({ schemaVersion: 0, origin: "edit" });
+    expect(read({ schemaVersion: 1, origin: "undo" })).toEqual({
+      schemaVersion: 1,
+      origin: "undo",
+    });
+
+    const table = {
+      id: "t1",
+      type: "table",
+      rows: [{ id: "r1", cells: [{ id: "c1", content: "a" }] }],
+    };
+    const content = {
+      schemaVersion: 1,
+      blocks: [table],
+      settings: {},
+    } as unknown as types.TemplateContent;
+    const ops = [
+      { op: "updateBlock", blockId: "t1", set: { hasHeaderRow: true } },
+    ] as unknown as types.Operation[];
+
+    expect(() =>
+      types.applyOperations(content, ops, read({})),
+    ).toThrowError(
+      expect.objectContaining({ code: "schema_version_unsupported" }),
+    );
+    // Passing the missing field on reads the 0.x patch as current.
+    const unchecked = types.applyOperations(content, ops, {
+      schemaVersion: undefined,
+    });
+    expect(
+      (unchecked.blocks[0] as unknown as { hasHeaderRow: boolean })
+        .hasHeaderRow,
+    ).toBe(true);
   });
 });

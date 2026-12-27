@@ -57,6 +57,7 @@ import { logger } from "./utils/logger";
 import {
   normalizeRemoteOperations,
   withNormalizedContentWrites,
+  blockNormalizerFor,
   normalizeContentForConfig,
   withNormalizedTemplateLoads,
 } from "./utils/normalizeMergeTagMarkup";
@@ -265,6 +266,7 @@ const savedBlocks = props.config.savedBlocks
       provider: props.config.savedBlocks,
       editor,
       onError: props.config.onError,
+      normalizeBlock: blockNormalizerFor(liveMergeTags),
     })
   : null;
 
