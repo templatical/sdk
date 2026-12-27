@@ -114,7 +114,16 @@ walkBlocks(content, (block, ctx) => {
 });
 ```
 
-`walkBlocks` löst den nächsten opaken Vorfahren-Hintergrund pro Block auf — Kontrast-Checks „funktionieren einfach", ohne dass Sie die Section/Column-Traversierung neu implementieren müssen.
+`walkBlocks` besucht jeden Block in Dokumentreihenfolge und löst pro Block den nächsten opaken Vorfahren-Hintergrund auf, sodass Kontrast-Checks funktionieren, ohne dass Sie die Section/Column-Traversierung neu implementieren müssen. Das zweite Argument enthält:
+
+| Feld | Typ | Wert |
+|---|---|---|
+| `parent` | `Block \| null` | Die umgebende Sektion oder der umgebende Wrapper; `null` auf oberster Ebene. |
+| `section` | `SectionBlock \| null` | Die umgebende Sektion; `null` auf oberster Ebene und für die Kinder eines Wrappers auf oberster Ebene. |
+| `column` | `number \| null` | Nullbasierter Index der Sektionsspalte, in der der Block liegt; `null` außerhalb einer Spalte, auch für ein direktes Kind eines Wrappers (eine Sektion in einem Wrapper gibt ihren eigenen Kindern weiterhin eine Spalte). |
+| `depth` | `number` | Verschachtelungstiefe; `0` auf oberster Ebene. |
+| `resolvedBackgroundColor` | `string` | Das eigene `styles.backgroundColor` des Blocks, sonst das des nächsten Vorfahren, sonst `settings.backgroundColor`, jeweils nur wenn opak, sonst `#ffffff`. `transparent` wird übersprungen, ebenso ein Alphawert, der auf drei Nachkommastellen gerundet unter 1 liegt (`0.9994` wird übersprungen, `0.9999` gilt als opak). Gelesen werden nur Hex (`#rgb`, `#rrggbb`, `#rrggbbaa`, mit oder ohne `#`), `rgb()`/`rgba()` und CSS-Farbnamen; jedes andere Format (zum Beispiel `hsl()`) wird wie ein transparenter Wert übersprungen. Der Farbwert wie geschrieben, in Kleinbuchstaben (`red` bleibt `red`), nicht in Hex umgewandelt. |
+| `resolvedTextColor` | `string` | `settings.textColor`, wenn opak (dieselbe Alpharegel), sonst `#1a1a1a`; der Farbwert wie geschrieben, in Kleinbuchstaben, für jeden Block gleich. |
 
 Für URL-bezogene Regeln nutzen Sie stattdessen `walkUrls` — es liefert pro URL-Feld im Template (Anker, Button, Image-Link, Video, Menüpunkt, Social-Icon) eine `UrlOccurrence`, ohne den Baum pro Regel neu zu durchlaufen:
 

@@ -166,8 +166,7 @@ export const STRUCTURE_RULES: Rule[];
 
 // @public (undocumented)
 export interface WalkContext {
-    // (undocumented)
-    columnIndex: number | null;
+    column: number | null;
     // (undocumented)
     depth: number;
     // (undocumented)

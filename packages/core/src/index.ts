@@ -1,7 +1,7 @@
 // Editor state
 export { useEditor } from "./editor";
 export type {
-  BlockParent,
+  ColumnParent,
   EditorState,
   UseEditorOptions,
   UseEditorReturn,
@@ -14,6 +14,7 @@ export type { UseHistoryOptions, UseHistoryReturn } from "./history";
 // Block actions
 export { useBlockActions } from "./block-actions";
 export type {
+  BlockPlacement,
   UseBlockActionsOptions,
   UseBlockActionsReturn,
 } from "./block-actions";

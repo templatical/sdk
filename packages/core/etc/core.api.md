@@ -8,6 +8,7 @@ import { Block } from '@templatical/types';
 import { BlockDefaults } from '@templatical/types';
 import { BlockLock } from '@templatical/types';
 import { BlockLockHolder } from '@templatical/types';
+import { BlockParent } from '@templatical/types';
 import { BlockType } from '@templatical/types';
 import { CollaborationActor } from '@templatical/types';
 import { CollaborationConflictCode } from '@templatical/types';
@@ -49,11 +50,11 @@ import { VersionHistoryProvider } from '@templatical/types';
 import { ViewportSize } from '@templatical/types';
 
 // @public
-export interface BlockParent {
+export interface BlockPlacement {
     // (undocumented)
-    column: number;
+    index?: number;
     // (undocumented)
-    sectionId: string;
+    parent?: ColumnParent;
 }
 
 // @public
@@ -124,6 +125,11 @@ export interface CollaborationRemoteResync {
 export type CollaborationTemplate = DeepReadonly<Pick<Template, "id" | "revision" | "content">>;
 
 // @public
+export type ColumnParent = Extract<BlockParent, {
+    sectionId: string;
+}>;
+
+// @public
 export interface ConditionPreviewEditor {
     // (undocumented)
     selectBlock: (blockId: string | null) => void;
@@ -173,9 +179,9 @@ export interface HistoryInterceptorEditor {
     activeLocale?: Ref<string | null>;
     // (undocumented)
     addBlock: (block: Block, options?: {
-        parent?: BlockParent;
+        parent?: ColumnParent;
         index?: number;
-    }) => void;
+    }) => boolean;
     // (undocumented)
     addLocale?: (locale: string) => void;
     // (undocumented)
@@ -190,7 +196,7 @@ export interface HistoryInterceptorEditor {
     keepTranslations?: (blockId: string, paths: string[]) => void;
     // (undocumented)
     moveBlock: (blockId: string, options: {
-        parent?: BlockParent;
+        parent?: ColumnParent;
         index: number;
     }) => void;
     // (undocumented)
@@ -256,16 +262,12 @@ export function useBlockActions(options: UseBlockActionsOptions): UseBlockAction
 
 // @public (undocumented)
 export interface UseBlockActionsOptions {
-    // (undocumented)
-    addBlock: (block: Block, options?: {
-        parent?: BlockParent;
-        index?: number;
-    }) => void;
+    addBlock: (block: Block, options?: BlockPlacement) => boolean;
     blockDefaults?: BlockDefaults | (() => BlockDefaults);
     // (undocumented)
     deleteBlock: (blockId: string) => void;
     findBlockLocation?: (blockId: string) => {
-        parent: BlockParent | null;
+        parent: ColumnParent | null;
         index: number;
     } | null;
     // (undocumented)
@@ -276,12 +278,10 @@ export interface UseBlockActionsOptions {
 
 // @public (undocumented)
 export interface UseBlockActionsReturn {
-    // (undocumented)
-    createAndAddBlock: (type: BlockType, targetSectionId?: string, columnIndex?: number) => Block;
+    createAndAddBlock: (type: BlockType, placement?: BlockPlacement) => Block;
     // (undocumented)
     deleteBlock: (blockId: string) => void;
-    // (undocumented)
-    duplicateBlock: (block: Block, targetSectionId?: string, columnIndex?: number) => Block;
+    duplicateBlock: (block: Block, placement?: BlockPlacement) => Block;
     // (undocumented)
     updateBlockProperty: <K extends keyof Block>(blockId: string, key: K, value: Block[K]) => void;
 }
@@ -457,11 +457,10 @@ export interface UseEditorOptions {
 export interface UseEditorReturn {
     // (undocumented)
     activeLocale: Ref<string | null>;
-    // (undocumented)
     addBlock: (block: Block, options?: {
-        parent?: BlockParent;
+        parent?: ColumnParent;
         index?: number;
-    }) => void;
+    }) => boolean;
     // (undocumented)
     addLocale: (locale: string) => void;
     changeTableSpan: (blockId: string, rowId: string, cellId: string, change: TableSpanChange) => void;
@@ -477,7 +476,7 @@ export interface UseEditorReturn {
     deleteBlock: (blockId: string) => void;
     // (undocumented)
     findBlockLocation: (blockId: string) => {
-        parent: BlockParent | null;
+        parent: ColumnParent | null;
         index: number;
     } | null;
     hasTemplate: () => boolean;
@@ -491,7 +490,7 @@ export interface UseEditorReturn {
     markDirty: () => void;
     // (undocumented)
     moveBlock: (blockId: string, options: {
-        parent?: BlockParent;
+        parent?: ColumnParent;
         index: number;
     }) => void;
     // (undocumented)

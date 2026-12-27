@@ -170,8 +170,13 @@ Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templati
 | 0.x | 1.0 |
 |---|---|
 | `addBlock(block, sectionId, column, index)` | `addBlock(block, { parent: { sectionId, column }, index })`. Lassen Sie `parent` für die oberste Ebene und `index` zum Anhängen weg. |
+| `useEditor().addBlock(…)` gab `void` zurück | Es gibt `boolean` zurück: `true`, wenn der Block eingefügt wurde, `false`, wenn das Einfügen abgelehnt wurde (eine gesperrte oder fehlende Sektion, eine Spalte außerhalb des Bereichs oder keine ganze Zahl); ein `slot`- oder `wrapper`-Block löst stattdessen einen Fehler aus. Aufrufer, die das Ergebnis ignorieren, müssen nichts ändern. |
+| `useBlockActions({ addBlock })` nahm einen Callback, der `void` zurückgab | Der Callback muss `boolean` zurückgeben (`true`, wenn der Block eingefügt wurde). Übergeben Sie `editor.addBlock` aus Core oder geben Sie dessen Ergebnis aus Ihrem Wrapper zurück: `createAndAddBlock` und `duplicateBlock` wählen den neuen Block nur bei `true` aus. |
 | `moveBlock(blockId, index, sectionId, column)` | `moveBlock(blockId, { parent: { sectionId, column }, index })`. Lassen Sie `parent` für die oberste Ebene weg. |
-| `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: BlockParent \| null, index }`, wobei `BlockParent` `{ sectionId: string; column: number }` ist |
+| `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: ColumnParent \| null, index }`, wobei `ColumnParent` `{ sectionId: string; column: number }` ist |
+| `BlockParent`, aus `@templatical/core` als `{ sectionId, column }` exportiert | `ColumnParent` aus `@templatical/core`, also `Extract<BlockParent, { sectionId: string }>`. `BlockParent` ist der Operationstyp aus `@templatical/types`: `null`, eine Sektionsspalte oder `{ wrapperId }`. |
+| `useBlockActions().createAndAddBlock(type, sectionId, column)` | `createAndAddBlock(type, { parent: { sectionId, column }, index })`. Lassen Sie `parent` für die oberste Ebene und `index` zum Anhängen weg. Das Objekt ist der exportierte Typ `BlockPlacement`. |
+| `useBlockActions().duplicateBlock(block, sectionId, column)` | `duplicateBlock(block, { parent: { sectionId, column }, index })`. Ohne Platzierung landet die Kopie weiterhin direkt hinter der Quelle; `{ index }` allein platziert sie auf der obersten Ebene. |
 | `setContent(content, markDirty?)` | `setContent(content, { markDirty })`. Ohne Angabe gilt der Editor weiterhin als geändert. |
 | `useEditor().removeBlock(blockId)` | `deleteBlock(blockId)`. Dieselbe Umbenennung gilt für die Option `removeBlock` von `useBlockActions` und für `HistoryInterceptorEditor`. |
 | `useComments().remove(commentId)`, `useSavedBlocks().remove(id)` | `delete(commentId)`, `delete(id)`. `delete` ist ein reserviertes Wort; destrukturieren Sie es daher unter einem anderen Namen: `const { delete: deleteComment } = useComments(options)`. |
@@ -221,6 +226,7 @@ Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templati
 | Optionen `compatibility`, `locale` von `lintHtmlFragment` | `compat`, `messageLocale` und Schweregrad-Überschreibungen in seiner `rules`-Map |
 | `LintIssue` ohne Kategorie | `LintIssue.category: LintCategory`, die Union der sechs Regelpräfixe |
 | `LintPatchContext.removeBlock` | `LintPatchContext.deleteBlock` |
+| Visitor-Kontext `columnIndex` von `walkBlocks` | `column`, derselbe Name wie `BlockParent.column`. Außerhalb einer Sektionsspalte ist er `null`. |
 | `LintPatchContext` ohne `getBlock` | `getBlock(blockId)` ist erforderlich. Geben Sie den Block aus Ihrem aktuellen Inhalt in der geprüften Sprache zurück: `resolveLocale(content, contentLocale)`, wenn `lintTemplate` mit einem `contentLocale` lief. |
 | `localization.merge-tags-differ` mit `warning` | `error`, daher endet `templatical validate` damit mit Exit `1` |
 | `formatMessage`, `formatStructureMessage`, `formatLinkMessage`, `formatLocalizationMessage`, `formatDeliverabilityMessage` | `formatIssueMessage(ruleId, params?, locale?)` |

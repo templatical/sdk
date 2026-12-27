@@ -6,7 +6,7 @@ import type {
   TableSpanChange,
 } from "@templatical/types";
 import type { UseHistoryReturn } from "./history";
-import type { BlockParent } from "./editor";
+import type { ColumnParent } from "./editor";
 
 /**
  * The mutable slice of an editor this wraps. It is structural so callers only
@@ -16,12 +16,12 @@ import type { BlockParent } from "./editor";
 export interface HistoryInterceptorEditor {
   addBlock: (
     block: Block,
-    options?: { parent?: BlockParent; index?: number },
-  ) => void;
+    options?: { parent?: ColumnParent; index?: number },
+  ) => boolean;
   deleteBlock: (blockId: string) => void;
   moveBlock: (
     blockId: string,
-    options: { parent?: BlockParent; index: number },
+    options: { parent?: ColumnParent; index: number },
   ) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   updateSettings: (updates: Partial<TemplateSettings>) => void;
@@ -92,9 +92,9 @@ export function useHistoryInterceptor(
   // block or section), otherwise the undo stack fills with snapshots that
   // are identical to current state and undo silently does nothing.
   editor.addBlock = (block, options) => {
-    if (!canMutate(editor, "addBlock", [block, options])) return;
+    if (!canMutate(editor, "addBlock", [block, options])) return false;
     history.record();
-    originalAddBlock(block, options);
+    return originalAddBlock(block, options);
   };
 
   editor.deleteBlock = (blockId) => {

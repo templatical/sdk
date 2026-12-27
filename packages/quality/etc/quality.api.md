@@ -624,7 +624,7 @@ export type UrlSource = "anchor" | "button" | "image-link" | "video" | "menu-ite
 export function walkBlocks(content: TemplateContent, visit: (block: Block, ctx: {
     parent: Block | null;
     section: SectionBlock | null;
-    columnIndex: number | null;
+    column: number | null;
     depth: number;
     resolvedBackgroundColor: string;
     resolvedTextColor: string;
