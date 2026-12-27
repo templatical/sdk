@@ -31,7 +31,7 @@ export interface UseBlockActionsOptions {
 }
 
 export interface UseBlockActionsReturn {
-  /** Create a block of `type`, insert it at `placement` (default: the end of the top level) and select it. */
+  /** Create a block of `type`, insert it at `placement` (default: the end of the top level) and select it if the insert succeeded. */
   createAndAddBlock: (type: BlockType, placement?: BlockPlacement) => Block;
   /**
    * Insert a deep clone of `block` with new ids and select it. With no
@@ -68,7 +68,10 @@ export function useBlockActions(
         : options.blockDefaults;
     const block = createBlock(type, defaults);
     addBlock(block, placement);
-    selectBlock(block.id);
+    // addBlock refuses silently (locked or missing section, column out of
+    // range); selecting a refused block would point at nothing in the content.
+    if (!findBlockLocation || findBlockLocation(block.id))
+      selectBlock(block.id);
     return block;
   }
 
@@ -78,8 +81,10 @@ export function useBlockActions(
       return cloned;
 
     // A supplied placement is honoured as given (`{}` appends at the top
-    // level, as in createAndAddBlock); only an omitted one means "right after
-    // the source", or the end when the source can't be located.
+    // level, as in createAndAddBlock); an omitted one means "right after the
+    // source". The editor's registered guard refuses a source it can't locate
+    // before this point; only a plain addBlock with no guard reaches the
+    // append below.
     if (placement !== undefined) {
       addBlock(cloned, placement);
     } else {

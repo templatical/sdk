@@ -514,7 +514,7 @@ actions.deleteBlock(blockId);
 actions.updateBlockProperty(blockId, "content", "<p>Updated</p>");
 ```
 
-`createAndAddBlock(type, placement?)` and `duplicateBlock(block, placement?)` take a `BlockPlacement`, `{ parent?: ColumnParent; index?: number }`: `parent` is a section column (`{ sectionId, column }`), absent for the top level, and a missing `index` appends. `createAndAddBlock` appends to the top level without a placement; `duplicateBlock` inserts the copy right after the source. Pass `findBlockLocation: editor.findBlockLocation` so it can find the source. Both select the new block.
+`createAndAddBlock(type, placement?)` and `duplicateBlock(block, placement?)` take a `BlockPlacement`, `{ parent?: ColumnParent; index?: number }`: `parent` is a section column (`{ sectionId, column }`), absent for the top level, and a missing `index` appends. `createAndAddBlock` appends to the top level without a placement; `duplicateBlock` inserts the copy right after the source. Pass `findBlockLocation: editor.findBlockLocation` so it can find the source. Both select the new block once it is inserted.
 
 ### `useAutoSave(options)`
 

@@ -263,6 +263,33 @@ describe('useBlockActions duplicate inserts after source', () => {
         expect(editor.content.value.blocks.map((b) => b.id)).toEqual([rootCopy.id, 'source', 'target']);
     });
 
+    it('does not select a created block that addBlock refused', () => {
+        const content = createDefaultTemplateContent();
+        const kept = createParagraphBlock({ id: 'kept' });
+        const locked = createSectionBlock({ id: 'locked', children: [[]] });
+        content.blocks = [kept, locked];
+        const editor = useEditor({ content, lockedBlocks: ref(new Map([['locked', 'peer']])) });
+        editor.selectBlock('kept');
+        const actions = useBlockActions({
+            addBlock: editor.addBlock,
+            deleteBlock: editor.deleteBlock,
+            updateBlock: editor.updateBlock,
+            selectBlock: editor.selectBlock,
+            findBlockLocation: editor.findBlockLocation,
+        });
+
+        const intoLocked = actions.createAndAddBlock('paragraph', { parent: { sectionId: 'locked', column: 0 } });
+        const intoMissing = actions.createAndAddBlock('paragraph', { parent: { sectionId: 'missing', column: 0 } });
+
+        expect(editor.findBlockLocation(intoLocked.id)).toBeNull();
+        expect(editor.findBlockLocation(intoMissing.id)).toBeNull();
+        expect(editor.state.selectedBlockId).toBe('kept');
+        expect(editor.content.value.blocks.map((b) => b.id)).toEqual(['kept', 'locked']);
+
+        const inserted = actions.createAndAddBlock('paragraph');
+        expect(editor.state.selectedBlockId).toBe(inserted.id);
+    });
+
     it('refuses a duplicate placed in a column that is out of range or locked', () => {
         const content = createDefaultTemplateContent();
         const original = createParagraphBlock({ id: 'source' });

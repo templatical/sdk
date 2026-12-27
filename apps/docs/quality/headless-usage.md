@@ -126,8 +126,8 @@ walkBlocks(content, (block, ctx) => {
 | `section` | `SectionBlock \| null` | The enclosing section; `null` at the top level and for a top-level wrapper's children. |
 | `column` | `number \| null` | Zero-based index of the section column the block sits in; `null` outside a column, including inside a wrapper. |
 | `depth` | `number` | Nesting depth; `0` at the top level. |
-| `resolvedBackgroundColor` | `string` | The block's own opaque `styles.backgroundColor`, else the nearest opaque ancestor's, else `settings.backgroundColor`, else `#ffffff`; lowercase hex. |
-| `resolvedTextColor` | `string` | `settings.textColor`, else `#1a1a1a`; lowercase hex, the same for every block. |
+| `resolvedBackgroundColor` | `string` | The block's own `styles.backgroundColor`, else the nearest ancestor's, else `settings.backgroundColor`, each only when opaque (`transparent` or a partial alpha falls through), else `#ffffff`. The colour string as written, lowercased (`red` stays `red`), not converted to hex. |
+| `resolvedTextColor` | `string` | `settings.textColor` when opaque, else `#1a1a1a`; the colour string as written, lowercased, the same for every block. |
 
 For URL-scoped rules, use `walkUrls` instead — it yields one `UrlOccurrence` per URL field across the template (anchors, button, image-link, video, menu-item, social-icon) without re-walking the tree per rule:
 

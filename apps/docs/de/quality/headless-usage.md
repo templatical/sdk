@@ -122,8 +122,8 @@ walkBlocks(content, (block, ctx) => {
 | `section` | `SectionBlock \| null` | Die umgebende Sektion; `null` auf oberster Ebene und für die Kinder eines Wrappers auf oberster Ebene. |
 | `column` | `number \| null` | Nullbasierter Index der Sektionsspalte, in der der Block liegt; `null` außerhalb einer Spalte, auch innerhalb eines Wrappers. |
 | `depth` | `number` | Verschachtelungstiefe; `0` auf oberster Ebene. |
-| `resolvedBackgroundColor` | `string` | Das eigene opake `styles.backgroundColor` des Blocks, sonst das des nächsten opaken Vorfahren, sonst `settings.backgroundColor`, sonst `#ffffff`; Hex in Kleinbuchstaben. |
-| `resolvedTextColor` | `string` | `settings.textColor`, sonst `#1a1a1a`; Hex in Kleinbuchstaben, für jeden Block gleich. |
+| `resolvedBackgroundColor` | `string` | Das eigene `styles.backgroundColor` des Blocks, sonst das des nächsten Vorfahren, sonst `settings.backgroundColor`, jeweils nur wenn opak (`transparent` oder ein teilweiser Alphawert wird übersprungen), sonst `#ffffff`. Der Farbwert wie geschrieben, in Kleinbuchstaben (`red` bleibt `red`), nicht in Hex umgewandelt. |
+| `resolvedTextColor` | `string` | `settings.textColor`, wenn opak, sonst `#1a1a1a`; der Farbwert wie geschrieben, in Kleinbuchstaben, für jeden Block gleich. |
 
 Für URL-bezogene Regeln nutzen Sie stattdessen `walkUrls` — es liefert pro URL-Feld im Template (Anker, Button, Image-Link, Video, Menüpunkt, Social-Icon) eine `UrlOccurrence`, ohne den Baum pro Regel neu zu durchlaufen:
 
