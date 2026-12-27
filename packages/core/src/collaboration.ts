@@ -255,6 +255,8 @@ interface PendingBatch {
   /** Chunks from the same enqueue call share refusal cleanup. */
   group: { dropped: boolean };
   sent: boolean;
+  /** Goes out although `join` hasn't settled (`sendEditsEarly`). */
+  early?: boolean;
   /** Set once the backend confirms it. */
   revision: number | null;
   /**
@@ -690,7 +692,7 @@ export function useCollaboration(
       settleWaiters(session);
       return;
     }
-    if (!session.sending) return;
+    if (!session.sending && !next.early) return;
     next.sent = true;
     session.inFlight = next;
     send(session, next, 0);
@@ -709,7 +711,7 @@ export function useCollaboration(
    * The template closes or the page goes away before `join` settled: an unsent
    * edit goes out now, or it could be lost. The migration doesn't; the backend
    * migrates the document it applies the edit to, and without one the next
-   * session sends it.
+   * session sends it. An edit made later, on a restored page, waits again.
    */
   function sendEditsEarly(session: Session): void {
     if (session.sending) return;
@@ -717,9 +719,9 @@ export function useCollaboration(
       (batch) => batch.origin !== "migration",
     );
     if (edits.length === 0) return;
+    for (const edit of edits) edit.early = true;
     session.pending = edits;
     session.migrationStopped = true;
-    session.sending = true;
     pump(session);
   }
 

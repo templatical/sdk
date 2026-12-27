@@ -60,9 +60,9 @@ Jede andere Ablehnung setzt die Verbindung auf `offline` und erreicht `onError`;
 
 Bis das erste `join` abgeschlossen ist, sendet der Editor für die Sitzung nichts: Batches und `locks.acquire` warten, sodass Sie die Sitzung in `join` registrieren können. In drei Fällen erreicht `submit` Ihr Backend ohne beigetretene Sitzung:
 
-- Dieses `join` ist fehlgeschlagen: Alles Wartende wird gesendet.
+- Dieses `join` ist fehlgeschlagen: Alles Wartende wird gesendet. Schließt Ihr `onError` den Editor, gilt stattdessen der nächste Fall.
 - Das Template wird geschlossen oder die Seite verlassen, bevor es abgeschlossen ist: Nur noch nicht gesendete Bearbeitungen werden gesendet.
-- Das Template wird geschlossen, während noch Batches warten: Zuerst läuft `leave()`, dann folgt der Rest der Warteschlange, ein Batch nach dem anderen. Ein Backend, das die Sitzung in `leave()` vergisst, muss sie trotzdem annehmen.
+- Das Template wird geschlossen, während noch Batches warten: Zuerst läuft `leave()`, dann folgt der Rest der Warteschlange, ein Batch nach dem anderen. Ein Backend, das die Sitzung in `leave()` vergisst, muss sie trotzdem annehmen. Sobald der Editor entfernt ist, wiederholt er ein fehlgeschlagenes `submit` nicht, und die Batches dahinter werden nicht gesendet.
 
 Bricht die Verbindung ab und kommt zurück, bevor das erste `join` abgeschlossen ist, wartet der Editor auf das `join`, das es ersetzt. Danach hält ein erneutes `join` nichts zurück.
 

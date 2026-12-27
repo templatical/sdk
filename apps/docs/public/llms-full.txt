@@ -4820,9 +4820,9 @@ Any other rejection sets the connection `offline` and reaches `onError`; the edi
 
 The editor sends nothing for the session until its first `join` settles: batches and `locks.acquire` wait, so you can register the session in `join`. Three cases reach `submit` without a joined session:
 
-- That `join` rejected: everything that waited is sent.
+- That `join` rejected: everything that waited is sent. If your `onError` closes the editor, the next case applies instead.
 - The template closes or the page goes away before it settles: only unsent edits are sent.
-- The template closes while batches are still queued: `leave()` runs first, and the rest of the queue follows one batch at a time. A backend that forgets the session in `leave()` still has to accept them.
+- The template closes while batches are still queued: `leave()` runs first, and the rest of the queue follows one batch at a time. A backend that forgets the session in `leave()` still has to accept them. Once the editor is destroyed, it doesn't retry a failed `submit`, and the batches behind it aren't sent.
 
 If the connection drops and comes back before the first `join` settles, the editor waits for the `join` that replaces it. After that, a re-join holds nothing back.
 

@@ -374,6 +374,36 @@ describe("collaboration: what waits for join", () => {
       client.scope.stop();
     });
 
+    it("holds an edit made on the restored page until join answered, or the page goes away again", async () => {
+      const server = new FakeCollaborationServer(BASE);
+      const late = lateProvider(server);
+      const client = await openClient(server, "ada", {
+        provider: late.provider,
+      });
+      client.editor.updateBlock("t1", { content: "One" });
+      listeners.get("pagehide")!();
+      await settle();
+      client.editor.deleteBlock("d1");
+      await settle();
+      expect(late.calls).toEqual(["submit edit before join"]);
+
+      listeners.get("pagehide")!();
+      await settle();
+      expect(late.calls).toEqual([
+        "submit edit before join",
+        "submit edit before join",
+      ]);
+      client.editor.deleteBlock("t1");
+      await settle();
+      expect(late.calls).toHaveLength(2);
+
+      late.answer();
+      await settle();
+      expect(late.calls.slice(2)).toEqual(["submit edit"]);
+      expect(server.content.blocks.some(({ id }) => id === "t1")).toBe(false);
+      client.scope.stop();
+    });
+
     it("keeps a migration on its own, and a save waiting for it, until join answered", async () => {
       const server = v0Server();
       const late = lateProvider(server);
