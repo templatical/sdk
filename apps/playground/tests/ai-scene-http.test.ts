@@ -87,6 +87,6 @@ it("authenticates the displayed AI request with the app session cookie without i
     attachments: [],
   };
   await config.ai.chat(request, { onText: () => {}, onApplied: () => {}, onOperations: async () => ({ applied: true, inverse: [] }) }, new AbortController().signal);
-  expect(fetchRequest).toHaveBeenCalledExactlyOnceWith("/api/ai/templates/tpl_123/ai/generate", expect.objectContaining({ credentials: "include" }));
+  expect(fetchRequest).toHaveBeenCalledExactlyOnceWith("/api/ai/templates/tpl_123/ai/chat", expect.objectContaining({ credentials: "include" }));
   expect(new Headers(fetchRequest.mock.calls[0][1]?.headers).has("Authorization")).toBe(false);
 });

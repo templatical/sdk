@@ -13,7 +13,7 @@ export const CURRENT_SCHEMA_VERSION: number = MIGRATION_STEPS.length;
 
 /** The `code` of a {@link TemplateSchemaVersionError}. */
 export type TemplateSchemaVersionErrorCode =
-  "schema_version_unsupported" | "schema_version_invalid" | "invalid_template";
+  "schema_version_unsupported" | "invalid_schema_version" | "invalid_template";
 
 /**
  * Thrown by {@link migrateTemplate} and {@link migrateBlocks} for content this
@@ -65,7 +65,7 @@ export function readSchemaVersion(value: unknown): number {
   if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
     throw new TemplateSchemaVersionError(
       `[Templatical] Invalid schemaVersion ${describe(value)}: expected a non-negative integer.`,
-      "schema_version_invalid",
+      "invalid_schema_version",
       value,
     );
   }

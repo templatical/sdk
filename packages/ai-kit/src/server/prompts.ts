@@ -114,7 +114,7 @@ export interface RewritePromptInput {
   locale?: string | null;
   html: string;
   preset: AiRewritePreset | null;
-  language: string | null;
+  targetLocale: string | null;
   instruction: string | null;
 }
 
@@ -128,7 +128,7 @@ export function buildRewritePrompt(input: RewritePromptInput): string {
   if (input.preset === "translate") {
     parts.push(
       fill(REWRITE_PRESET_INSTRUCTIONS.translate, {
-        language: input.language ?? "en",
+        targetLocale: input.targetLocale ?? "en",
       }),
     );
   } else if (input.preset !== null) {

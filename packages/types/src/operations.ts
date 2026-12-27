@@ -1,4 +1,5 @@
 import { elementIdIssues } from "./element-ids";
+import { SdkError } from "./config";
 import type { Block } from "./blocks";
 import type { CustomBlockDefinition } from "./custom-blocks";
 import { safeClone } from "./clone";
@@ -244,10 +245,11 @@ export type OperationErrorCode =
  * failed; nothing in the batch was applied. `blockId`, when set, is the block
  * the refusal is about: the locked block for `lock_held` and
  * `locked_by_others`, the clashing id for `block_exists`, the missing block or
- * section for `block_missing`, the missing anchor for `anchor_missing`.
+ * section for `block_missing`, the missing anchor for `anchor_missing`. It is
+ * an `SdkError`, so `instanceof SdkError` catches engine refusals too.
  */
-export class OperationError extends Error {
-  readonly code: OperationErrorCode;
+export class OperationError extends SdkError {
+  declare readonly code: OperationErrorCode;
   readonly opIndex: number;
   readonly blockId?: string;
 
@@ -257,9 +259,8 @@ export class OperationError extends Error {
     message: string,
     blockId?: string,
   ) {
-    super(message);
+    super(message, { code });
     this.name = "OperationError";
-    this.code = code;
     this.opIndex = opIndex;
     if (blockId !== undefined) this.blockId = blockId;
   }

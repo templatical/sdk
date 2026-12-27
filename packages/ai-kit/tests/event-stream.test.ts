@@ -248,7 +248,7 @@ describe("errors before the stream", () => {
 
   it("codes request validation in process without changing the 422 wire body", async () => {
     const request = new Request(
-      "https://api.example.com/ai/templates/t-1/ai/rewrite-text",
+      "https://api.example.com/ai/templates/t-1/ai/rewrite",
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },

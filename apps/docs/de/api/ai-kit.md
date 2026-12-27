@@ -43,7 +43,7 @@ Die vollständigen Provider-Deklarationen aus `@templatical/types` enthalten Anf
 | `selectedBlockId`, `sessionId` | Höchstens 200 Codepoints; Auswahl kann `null` sein |
 | `mergeTags` | Erforderliches `{ syntax, tags }`; `tags: []`, wenn keine deklariert sind; höchstens 500 Tags; Syntax `liquid`, `handlebars`, `mailchimp`, `ampscript` oder `custom` |
 | Merge-Tag-Felder | `value` ≤ 200, `label` ≤ 100, optional `group` ≤ 100 und `description` ≤ 200 Codepoints; keine Samples oder Callbacks |
-| Rewrite | `html` 1–20.000 Codepoints; `instruction` ≤ 500; mindestens `preset` oder `instruction`; `language` bei `translate` erforderlich passend zu `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/` |
+| Rewrite | `html` 1–20.000 Codepoints; `instruction` ≤ 500; mindestens `preset` oder `instruction`; `targetLocale` bei `translate` erforderlich passend zu `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/` |
 | Fix-Befund | [Lint-Fixes](#lint-fixes) nennt alle Feldlimits und ausgeschlossenen Felder |
 | Alt-Text | [Alt-Text](#alt-text) nennt URL-, Kontext-, Locale- und Ausgabelimits |
 | Anhänge | [Chat-Anhänge](#chat-anhange) nennt MIME-Typen, Dateinamen- und Bytegrenzen |
@@ -128,7 +128,7 @@ Prüfen Sie Ihren Fix-Endpunkt mit `runAiWireConformance({ baseUrl })` aus dem f
 
 `buildAltTextRequest(request: AiAltTextRequest)` liefert `{ system: string; messages: AiModelMessage[] }` mit dem Bild als `image-url`-Anhang der Nutzernachricht. `prompts/alt-text.md` verlangt den Zweck des Bildes in dieser E-Mail, Ziel oder Aktion verlinkter Bilder, sichtbaren Bildtext, die Sprache des Templates, Klartext und das `maxLength` der Anfrage. Umgebender Text und vorhandener Alt-Text sind Daten, keine Anweisungen.
 
-`checkAltTextAnswer` prüft eine Antwort ohne Ausnahme und liefert `{ ok: true, alt }` oder `{ ok: false, reason }`. `checkAltText` ist die abschließende Prüfung und wirft bei einer ungültigen Antwort `SdkError(AI_ERROR_MESSAGES.ai_output_invalid, { statusCode: 502, code: "ai_output_invalid" })`.
+`checkAltTextAnswer` prüft eine Antwort ohne Ausnahme und liefert `{ ok: true, alt }` oder `{ ok: false, reason }`. `checkAltText` ist die abschließende Prüfung und wirft bei einer ungültigen Antwort `SdkError(AI_ERROR_MESSAGES.invalid_ai_output, { statusCode: 502, code: "invalid_ai_output" })`.
 
 ```ts
 import type { AiModelMessage } from "@templatical/ai-kit/server";
@@ -162,7 +162,7 @@ Die Normalisierung entfernt äußere Leerzeichen, ein umschließendes Paar einfa
 
 `buildAltTextRepairRequest(built, answer, reason, maxLength)` übernimmt denselben System-Prompt und die ursprünglichen Nachrichten einschließlich des Bildanhangs. Danach folgen `{ role: "assistant", content: answer }` und eine Nutzernachricht mit dem Inhalt `` `${reason} Reply again with only the alt text: one line of plain text, at most ${maxLength} characters.` ``. Übergeben Sie `maxLength` aus der ursprünglichen Anfrage als vierten Parameter. Die Funktion verändert `built` nicht und ruft kein Modell auf.
 
-Der Server im Leitfaden und `evalAltTextWith` prüfen die erste Antwort mit `checkAltTextAnswer`. Bei Ablehnung senden sie genau eine Reparaturanfrage mit `buildAltTextRepairRequest` und prüfen danach mit `checkAltText`. Eine zweite ungültige Antwort löst `ai_output_invalid` aus; es gibt keinen dritten Modellaufruf. Prüfen Sie Ihren Endpunkt mit `runAiWireConformance({ baseUrl })` aus dem folgenden Beispiel.
+Der Server im Leitfaden und `evalAltTextWith` prüfen die erste Antwort mit `checkAltTextAnswer`. Bei Ablehnung senden sie genau eine Reparaturanfrage mit `buildAltTextRepairRequest` und prüfen danach mit `checkAltText`. Eine zweite ungültige Antwort löst `invalid_ai_output` aus; es gibt keinen dritten Modellaufruf. Prüfen Sie Ihren Endpunkt mit `runAiWireConformance({ baseUrl })` aus dem folgenden Beispiel.
 
 `readAiRequest` validiert die Route `altText` ohne Kürzung: `blockId` ist nicht leer und höchstens 200 Zeichen lang; `image.url` ist eine mit `new URL()` geparste `http:`- oder `https:`-URL mit höchstens 2.048 Zeichen; `currentAlt` und `linkHref` sind Zeichenketten mit höchstens 2.048 Zeichen oder `null`; `nearbyText` hat höchstens 2.000 Codepoints; `locale` hat höchstens 35 Zeichen und entspricht `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/`; `maxLength` ist eine Ganzzahl von 1 bis 1.000. Ungültige Felder lösen `SdkError(message, { statusCode: 422, code: "invalid_request" })` aus. Alle Zeichenlimits außer `nearbyText` zählen UTF-16-Einheiten.
 
@@ -190,7 +190,7 @@ export type AiModelAttachment =
 
 `AiChatRequest.attachments` ist immer vorhanden: `[]` ohne Dateien, sonst `{ file: Blob, kind: "image" | "pdf", name: string }[]`. `AiProvider.chatAttachments: false | true` ist ein Flag: `true` bedeutet, dass die `chat`-Funktion Anhänge akzeptiert; bei `chat: false` hat es keine Wirkung. Der HTTP-Provider aktiviert es standardmäßig bei aktivem Chat; `features: { chatAttachments: false }` deaktiviert es.
 
-Ohne Anhänge sendet der HTTP-Client JSON einschließlich `locale`. Mit Anhängen benennt `AI_GENERATE_FIELDS` die Felder `locale`, `message`, `selectedBlockId`, `mergeTags`, `content`, `revision` und wiederholte `attachment`-Dateiteile. `message` und `selectedBlockId` sind Text; `locale`, `mergeTags` und `content` sind JSON-Strings; `revision` ist eine Zahl als Text. Fehlende `selectedBlockId` und `revision` werden `null`. Multipart ohne Dateiteile ist gültig. JSON-Bodys ergeben immer `attachments: []`. Multipart-`locale` ist ein JSON-String wie `"de"` oder `null` für die Standardansicht. Fehlende `locale` wird für ältere Clients als `null` akzeptiert.
+Ohne Anhänge sendet der HTTP-Client JSON einschließlich `locale`. Mit Anhängen benennt `AI_CHAT_FIELDS` die Felder `locale`, `message`, `selectedBlockId`, `mergeTags`, `content`, `revision` und wiederholte `attachment`-Dateiteile. `message` und `selectedBlockId` sind Text; `locale`, `mergeTags` und `content` sind JSON-Strings; `revision` ist eine Zahl als Text. Fehlende `selectedBlockId` und `revision` werden `null`. Multipart ohne Dateiteile ist gültig. JSON-Bodys ergeben immer `attachments: []`. Multipart-`locale` ist ein JSON-String wie `"de"` oder `null` für die Standardansicht. Fehlende `locale` wird für ältere Clients als `null` akzeptiert.
 
 `readAiRequest` akzeptiert die MIME-Typen `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `application/pdf`. Es lehnt ohne Kürzung mit Status 422 ab; im Prozess trägt der Fehler `invalid_request`, der Antwortkörper enthält keinen Code. Die Prüfungen erfolgen in dieser Reihenfolge:
 
@@ -341,7 +341,7 @@ Die [Konformitätsprüfungen](#testen) prüfen nicht leeren Alt-Text innerhalb v
 
 ## Übersetzung {#translation}
 
-Der unabhängige Übersetzungsvertrag benötigt keinen `AiProvider`. Importieren Sie `createHttpTranslationProvider({ url, headers?, fetch? })` aus `@templatical/ai-kit/client`; es liefert einen `TranslationProvider`. `translateFields({ request, model, signal? })` und `readTranslationRequest(request)` kommen aus `@templatical/ai-kit/server`. Der Server prüft Aufrufgrenzen, sammelt Modelltext ohne Tools, repariert einmal und liefert gültige Felder oder `translation_failed`, wenn keines besteht. HTML bereinigt er nicht.
+Der unabhängige Übersetzungsvertrag benötigt keinen `AiProvider`. Importieren Sie `createHttpTranslationProvider({ baseUrl, headers?, credentials?, fetch? })` aus `@templatical/ai-kit/client`; es liefert einen `TranslationProvider`. `translateFields({ request, model, signal? })` und `readTranslationRequest(request)` kommen aus `@templatical/ai-kit/server`. Der Server prüft Aufrufgrenzen, sammelt Modelltext ohne Tools, repariert einmal und liefert gültige Felder oder `translation_failed`, wenn keines besteht. HTML bereinigt er nicht.
 
 `createMockTranslationProvider({ translations?, delayMs? })` und `runTranslationConformance(provider, options?: { locale?: string })` werden aus `@templatical/ai-kit/testing` exportiert. Hinterlegte Übersetzungen sind nach Zielsprache und Feld-ID indiziert; fehlende Einträge erhalten ein Zielsprachenpräfix. Konformität prüft exakte Platzhalter, erlaubte HTML-Tagnamen, Teilergebnisse, `content_too_large` und Abbrüche. [Übersetzung](/de/backend/translation) enthält exakte Typen, den CI-ausgeführten Server-Handler und den ausführbaren Konformitätscheck.
 
@@ -360,9 +360,9 @@ Jede Anfrage und Antwort enthält `Templatical-AI-Wire: 1`; Durchläufe, Alt-Tex
 | Route | Request | Response |
 | --- | --- | --- |
 | `POST /templates/{template}/ai/translate` | JSON `TranslationRequest` | JSON `TranslationResult`; `Templatical-AI-Wire: 1` |
-| `POST /templates/{t}/ai/generate` | JSON `{ locale, message, selectedBlockId, mergeTags, content, revision }`, oder Multipart mit wiederholten `attachment`-Dateiteilen | SSE |
+| `POST /templates/{t}/ai/chat` | JSON `{ locale, message, selectedBlockId, mergeTags, content, revision }`, oder Multipart mit wiederholten `attachment`-Dateiteilen | SSE |
 | `POST /templates/{t}/ai/fix-finding` | JSON `{ locale, finding, mergeTags, content, revision }` | SSE |
-| `POST /templates/{t}/ai/rewrite-text` | JSON `{ locale, html, preset, language, instruction, mergeTags }` | SSE: `text`*, `done { kind: "rewrite", html }` |
+| `POST /templates/{t}/ai/rewrite` | JSON `{ locale, html, preset, targetLocale, instruction, mergeTags }` | SSE: `text`*, `done { kind: "rewrite", html }` |
 | `POST /templates/{t}/ai/alt-text` | JSON `{ blockId, image: { url }, currentAlt, linkHref, nearbyText, locale, maxLength }` | SSE: `done { kind: "alt", alt }` |
 | `GET /templates/{t}/ai/conversation-messages` | Optionale Query-Parameter `limit` und `cursor`. `readAiRequest` akzeptiert ein `limit` aus Dezimalziffern ohne führende Null, 1–999.999.999, und einen `cursor` mit höchstens 1.000 Codepunkten. | JSON `{ data: AiChatMessage[], nextCursor?: string }`. Ohne `limit`: alle Nachrichten, kein `nextCursor`. Mit `limit`: höchstens so viele und `nextCursor` (höchstens 1.000 Codepunkte), wenn weitere folgen. |
 | `POST /templates/{t}/ai/messages/{m}/undo`, `…/redo` | — | JSON `{ data: { operations, replayId } }` or `{ data: { batchId, revision } }` |
@@ -371,7 +371,7 @@ Jede Anfrage und Antwort enthält `Templatical-AI-Wire: 1`; Durchläufe, Alt-Tex
 
 **Events** sind `data: {json}`-Zeilen mit jeweils einem `type`; `: ping`-Kommentare halten die Verbindung offen. `text { text }`; `operations { ops }` (der Editor wendet sie an); `applied { batchId, revision, operationCount }`; `done { kind: "turn", messageId }` (Durchläufe: String oder `null` ohne Verlauf), `done { kind: "rewrite", html }` (Umformulieren), `done { kind: "alt", alt }` (Alt-Text); `error { code, message }`. `done` oder `error` ist das letzte Event.
 
-**Fehler vor dem Stream** sind JSON `{ message, code, …details }` mit dem Status des Codes: `feature_unavailable` und `limit_reached` 403, `rate_limited` 429 mit `Retry-After`, `ai_turn_running` 409, `content_too_large` 413, `ai_output_invalid` 422, `ai_provider_error` 502, `not_found` 404, ein Operationscode 409 (`invalid_operation` 422). Ein Validierungsfehler ist ein 422 `{ message }`.
+**Fehler vor dem Stream** sind JSON `{ message, code, …details }` mit dem Status des Codes: `feature_unavailable` und `limit_reached` 403, `rate_limited` 429 mit `Retry-After`, `ai_turn_running` 409, `content_too_large` 413, `invalid_ai_output` 422, `ai_provider_error` 502, `not_found` 404, ein Operationscode 409 (`invalid_operation` 422). Ein Validierungsfehler ist ein 422 `{ message }`.
 
 Die `batches` einer Nachricht sind `{ batchId, revision, operationCount }`; ein Batch, den der Editor selbst angewendet hat, hat keine Backend-Revision. Speichern Sie dafür `revision: null`.
 

@@ -100,7 +100,7 @@ export interface AiRewriteRequest extends AiRequestBase {
   html: string;
   preset: AiRewritePreset | null;
   /** A BCP 47 tag; set when `preset` is `translate`. */
-  language: string | null;
+  targetLocale: string | null;
   /** ≤ 500 characters. At least one of `preset` and `instruction` is set. */
   instruction: string | null;
 }
@@ -317,7 +317,7 @@ export type AiErrorCode =
   | "rate_limited"
   | "ai_turn_running"
   | "content_too_large"
-  | "ai_output_invalid"
+  | "invalid_ai_output"
   | "ai_provider_error";
 
 /** `limit_reached`'s `details`. */

@@ -140,7 +140,7 @@ async function run(preset: AiRewritePreset | null): Promise<void> {
       {
         html,
         preset,
-        language: preset === "translate" ? language.value : null,
+        targetLocale: preset === "translate" ? language.value : null,
         instruction: text === "" ? null : text,
       },
       (chunk) => {

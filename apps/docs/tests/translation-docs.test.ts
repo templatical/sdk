@@ -357,7 +357,7 @@ describe("translation documentation", () => {
       },
     };
     const provider = client.createHttpTranslationProvider({
-      url: "https://example.test/api",
+      baseUrl: "https://example.test/api",
       fetch: async (url, init) => {
         expect(String(url)).toContain("/templates/_/ai/translate");
         const response = await handleTranslation(new Request(url, init), model);
