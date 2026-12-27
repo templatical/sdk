@@ -51,7 +51,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 // tests/cdn-pin.test.ts is the safety net that fails CI if it ever drifts.
 // Typed `string`, not the literal, so the public API report stays the same
 // across releases (sync-pins rewrites the value on every version bump).
-export const EDITOR_VERSION: string = "0.67.9";
+export const EDITOR_VERSION: string = "0.67.10";
 
 export const DEFAULT_PORT = 4747;
 
