@@ -246,7 +246,7 @@ CLI on it and writes the result back: the CLI takes files, not a database.
 When stored data does need rewriting, migrate without `--write` first and
 validate what it prints:
 ```
-npx -y @templatical/template-tools@0.67.8 migrate <file> --json
+npx -y @templatical/template-tools@0.67.9 migrate <file> --json
 ```
 Validate `data.content` saved to a scratch file. Write only after it passes
 and the user has authorized the write, and only once no 0.x stack (editor,
@@ -309,7 +309,7 @@ finding about the content, not the upgrade: report it with its `suggestion`, as
    `Fish &amp; Chips`. When the app localizes, run `strings export` on a
    template with a table:
    ```
-   npx -y @templatical/template-tools@0.67.8 strings export <file> --locale <tag> --json
+   npx -y @templatical/template-tools@0.67.9 strings export <file> --locale <tag> --json
    ```
    Run it at the target, like `migrate` and `validate` (step 2).
    Each table cell's entry has `format: "html"`, and its `source` shows merge
