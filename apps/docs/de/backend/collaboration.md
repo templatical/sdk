@@ -62,7 +62,7 @@ Bis das erste `join` abgeschlossen ist, sendet der Editor für die Sitzung nicht
 
 - Dieses `join` ist fehlgeschlagen: Alles Wartende wird gesendet. Schließt Ihr `onError` den Editor, gilt stattdessen der nächste Fall.
 - Das Template wird geschlossen oder die Seite verlassen, bevor es abgeschlossen ist: Nur noch nicht gesendete Bearbeitungen werden gesendet.
-- Das Template wird geschlossen, während noch Batches warten: Zuerst läuft `leave()`, dann folgt der Rest der Warteschlange, ein Batch nach dem anderen. Ein Backend, das die Sitzung in `leave()` vergisst, muss sie trotzdem annehmen. Sobald der Editor entfernt ist, wiederholt er ein `submit` nicht, das vorübergehend fehlgeschlagen ist, etwa wegen einer unterbrochenen Verbindung, und die Batches dahinter werden nicht gesendet. Ein abgelehnter Batch hält die folgenden nicht auf.
+- Das Template wird geschlossen, während noch Batches warten: Zuerst läuft `leave()`, dann folgt der Rest der Warteschlange, ein Batch nach dem anderen. Ein Backend, das die Sitzung in `leave()` vergisst, muss sie trotzdem annehmen. Sobald der Editor entfernt ist, wiederholt er ein `submit` nicht, das vorübergehend fehlgeschlagen ist, etwa wegen einer unterbrochenen Verbindung, und die Batches dahinter werden nicht gesendet. Nach einer Ablehnung geht es mit der Warteschlange weiter, ohne den noch nicht gesendeten Rest derselben Bearbeitung: Eine Bearbeitung mit mehr als 100 Operationen wird auf mehrere Batches aufgeteilt.
 
 Bricht die Verbindung ab und kommt zurück, bevor das erste `join` abgeschlossen ist, wartet der Editor auf das `join`, das es ersetzt. Danach hält ein erneutes `join` nichts zurück.
 

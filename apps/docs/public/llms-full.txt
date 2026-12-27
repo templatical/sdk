@@ -4822,7 +4822,7 @@ The editor sends nothing for the session until its first `join` settles: batches
 
 - That `join` rejected: everything that waited is sent. If your `onError` closes the editor, the next case applies instead.
 - The template closes or the page goes away before it settles: only unsent edits are sent.
-- The template closes while batches are still queued: `leave()` runs first, and the rest of the queue follows one batch at a time. A backend that forgets the session in `leave()` still has to accept them. Once the editor is destroyed, it doesn't retry a `submit` that failed for a temporary reason, such as a lost connection, and the batches behind it aren't sent. A refused batch doesn't hold up the ones behind it.
+- The template closes while batches are still queued: `leave()` runs first, and the rest of the queue follows one batch at a time. A backend that forgets the session in `leave()` still has to accept them. Once the editor is destroyed, it doesn't retry a `submit` that failed for a temporary reason, such as a lost connection, and the batches behind it aren't sent. After a refusal the queue goes on, without the unsent rest of the same edit: an edit of more than 100 operations is split into several batches.
 
 If the connection drops and comes back before the first `join` settles, the editor waits for the `join` that replaces it. After that, a re-join holds nothing back.
 
