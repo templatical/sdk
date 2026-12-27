@@ -296,14 +296,15 @@ interface Session {
    */
   joins: Set<AbortController>;
   /**
-   * False until the session's first `join` settles. A provider learns the
-   * session id from `join`, and a backend may register the session there, so
-   * no batch and no lock request goes out before.
+   * Whether batches may go out: from when the first `join` settles. A provider
+   * learns the session id from `join`, and a backend may register the session
+   * there, so no batch and no lock request goes out before. Closing early is
+   * the exception (`sendEditsEarly`), for edits alone.
    */
-  ready: boolean;
-  /** Resolves when `ready` turns true. */
-  whenReady: Promise<void>;
-  markReady: () => void;
+  sending: boolean;
+  /** Resolves when the first `join` settles, or the session is retired. */
+  joined: Promise<void>;
+  markJoined: () => void;
   retired: boolean;
   /** True while a reload runs: a drift found then is reported, not retried. */
   recovering: boolean;
@@ -689,32 +690,36 @@ export function useCollaboration(
       settleWaiters(session);
       return;
     }
-    if (!session.ready) return;
+    if (!session.sending) return;
     next.sent = true;
     session.inFlight = next;
     send(session, next, 0);
   }
 
-  /** Let the session send: its first `join` settled, or it is closing. */
+  /** The session's first `join` settled: batches and lock requests may go. */
   function release(session: Session): void {
-    if (session.ready) return;
-    session.ready = true;
-    session.markReady();
+    session.markJoined();
+    if (session.sending) return;
+    session.sending = true;
     pump(session);
   }
 
   /**
-   * Closing before `join` settled: an unsent edit still goes out, or it would
-   * be lost. The migration doesn't; the next session sends it. A lock that
-   * still waits is no longer wanted: nothing would release it.
+   * The template closes or the page goes away before `join` settled: an unsent
+   * edit goes out now, or it could be lost. The migration doesn't; the backend
+   * migrates the document it applies the edit to, and without one the next
+   * session sends it.
    */
-  function releaseClosing(session: Session): void {
-    if (session.ready) return;
-    wanted = null;
-    session.pending = session.pending.filter(
+  function sendEditsEarly(session: Session): void {
+    if (session.sending) return;
+    const edits = session.pending.filter(
       (batch) => batch.origin !== "migration",
     );
-    release(session);
+    if (edits.length === 0) return;
+    session.pending = edits;
+    session.migrationStopped = true;
+    session.sending = true;
+    pump(session);
   }
 
   function send(session: Session, batch: PendingBatch, attempt: number): void {
@@ -1212,8 +1217,11 @@ export function useCollaboration(
           if (session.retired || superseded()) return;
           // Without a joined session there are no live events.
           if (session === active) connection.value = "offline";
-          reportError(error);
-          release(session);
+          try {
+            reportError(error);
+          } finally {
+            release(session);
+          }
         },
       );
   }
@@ -1224,8 +1232,8 @@ export function useCollaboration(
   ): void {
     const { content: current, migrated } = migrateTemplate(template.content);
     const content = safeClone(current);
-    let markReady!: () => void;
-    const whenReady = new Promise<void>((resolve) => (markReady = resolve));
+    let markJoined!: () => void;
+    const joined = new Promise<void>((resolve) => (markJoined = resolve));
     const session: Session = {
       templateId: template.id,
       confirmed: content,
@@ -1240,9 +1248,9 @@ export function useCollaboration(
       leave: null,
       left: new Set(),
       joins: new Set(),
-      ready: false,
-      whenReady,
-      markReady,
+      sending: false,
+      joined,
+      markJoined,
       retired: false,
       recovering: false,
       undo: history?.undo ?? [],
@@ -1262,13 +1270,16 @@ export function useCollaboration(
   }
 
   function retire(session: Session): void {
-    releaseClosing(session);
     session.retired = true;
     clearGapTimer(session);
     leaveSession(session);
     for (const join of session.joins) join.abort();
     session.joins.clear();
     rejectWaiters(session, new Error("[Templatical] The template was closed."));
+    sendEditsEarly(session);
+    // A lock request that still waits ends: `wanted` no longer names its block.
+    wanted = null;
+    session.markJoined();
   }
 
   function changeConnection(
@@ -1456,13 +1467,10 @@ export function useCollaboration(
       ) {
         return;
       }
-      const session = active;
-      if (session && !session.ready) {
-        await session.whenReady;
-        // Another block, another template or none since: a later turn of the
-        // queue asks for that.
-        if (wanted !== target) return;
-      }
+      await active?.joined;
+      // Another block, another template or none since: a later turn of the
+      // queue asks for that.
+      if (wanted !== target) return;
       try {
         // Each call gets its own copy: the provider owns its argument, and a
         // rewrite there must not change the target this session releases.
@@ -1559,7 +1567,7 @@ export function useCollaboration(
       stopRenewing();
     }
     if (active) {
-      releaseClosing(active);
+      sendEditsEarly(active);
       leaveSession(active);
     }
   }

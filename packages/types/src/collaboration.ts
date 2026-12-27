@@ -237,8 +237,7 @@ export interface CollaborationLocks {
  * `submit` and `locks.acquire` wait for the session's first `join` to settle,
  * so a backend can register the session there. After a `join` that rejected,
  * what waited is sent without a joined session. When the template closes or
- * the page goes away first, only unsent edits are: a waiting lock request and
- * the migration of a stored template are dropped.
+ * the page goes away first, only unsent edits are.
  */
 export interface CollaborationProvider {
   join(

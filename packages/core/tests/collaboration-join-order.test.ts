@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { effectScope } from "@vue/reactivity";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   safeClone,
   type CollaborationProvider,
   type TemplateContent,
 } from "@templatical/types";
+import { useCollaboration } from "../src/collaboration";
+import { useEditor } from "../src/editor";
 import { FakeCollaborationServer } from "./helpers/fake-collaboration-server";
 import {
   BASE,
@@ -29,6 +32,7 @@ function lateProvider(server: FakeCollaborationServer) {
   const provider = server.provider("ada");
   const answer = gate();
   const calls: string[] = [];
+  const joins: Parameters<CollaborationProvider["join"]>[] = [];
   let registered = false;
   let failure: Error | null = null;
   const { join, submit } = provider;
@@ -40,6 +44,7 @@ function lateProvider(server: FakeCollaborationServer) {
   const record = (call: string) =>
     calls.push(registered ? call : `${call} before join`);
   provider.join = async (...args) => {
+    joins.push(args);
     await answer.wait;
     if (failure) throw failure;
     const joined = await join.apply(provider, args);
@@ -57,6 +62,7 @@ function lateProvider(server: FakeCollaborationServer) {
   return {
     provider,
     calls,
+    joins,
     answer: answer.open,
     fail: (error: Error) => {
       failure = error;
@@ -65,11 +71,12 @@ function lateProvider(server: FakeCollaborationServer) {
   };
 }
 
-describe("collaboration: what waits for join", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+/** The arguments of the provider's first `join`, before it answered. */
+function joinArgs(late: ReturnType<typeof lateProvider>) {
+  return late.joins[0];
+}
 
+describe("collaboration: what waits for join", () => {
   it("sends a stored template's migration only once join answered", async () => {
     const server = v0Server();
     const late = lateProvider(server);
@@ -237,28 +244,179 @@ describe("collaboration: what waits for join", () => {
     expect(late.calls).toEqual([]);
   });
 
-  it("sends an unsent edit but takes no lock when the page goes away before join answered", async () => {
+  it("locks blocks of the next template when the closed one's join never answers", async () => {
+    const server = new FakeCollaborationServer(BASE);
+    const provider = server.provider("ada");
+    vi.spyOn(provider, "join").mockImplementationOnce(
+      () => new Promise(() => {}),
+    );
+    const locks = provider.locks as Exclude<
+      CollaborationProvider["locks"],
+      false
+    >;
+    const acquire = vi.spyOn(locks, "acquire");
+    const client = await openClient(server, "ada", {
+      provider,
+      templates: {
+        ...server.templatesProvider(),
+        load: async (id: string) => ({ id, content: safeClone(BASE) }),
+      },
+    });
+    client.editor.selectBlock("t1");
+    await settle();
+    await client.editor.load("other");
+    client.editor.selectBlock("d1");
+    await settle();
+
+    expect(
+      acquire.mock.calls.map(([{ templateId, blockId }]) => [
+        templateId,
+        blockId,
+      ]),
+    ).toEqual([["other", "d1"]]);
+    client.scope.stop();
+  });
+
+  it("reports a failed join and still sends when onError throws", async () => {
     const server = new FakeCollaborationServer(BASE);
     const late = lateProvider(server);
-    const listeners = new Map<string, () => void>();
-    vi.stubGlobal("window", {
-      addEventListener: (type: string, run: () => void) =>
-        listeners.set(type, run),
-      removeEventListener: () => {},
-    });
+    const scope = effectScope();
+    const { editor, collaboration } = scope.run(() => {
+      const collaboration = useCollaboration({
+        provider: late.provider,
+        loadTemplate: async () => server.template(),
+        onError: () => {
+          throw new Error("host");
+        },
+      });
+      const editor = useEditor({
+        content: safeClone(BASE),
+        templates: server.templatesProvider(),
+      });
+      collaboration.attach(editor);
+      return { editor, collaboration };
+    })!;
+    await editor.load(server.templateId);
+    editor.deleteBlock("d1");
+    const settled = vi.fn();
+    void collaboration.settle().then(settled);
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
     try {
+      late.fail(new Error("offline"));
+      await new Promise((resolve) => setTimeout(resolve));
+    } finally {
+      process.off("unhandledRejection", unhandled);
+    }
+
+    expect(unhandled).toHaveBeenCalledOnce();
+    expect(late.calls).toEqual(["submit edit before join"]);
+    expect(settled).toHaveBeenCalledOnce();
+    scope.stop();
+  });
+
+  describe("when the page goes away before join answered", () => {
+    const listeners = new Map<string, () => void>();
+    beforeEach(() => {
+      vi.stubGlobal("window", {
+        addEventListener: (type: string, run: () => void) =>
+          listeners.set(type, run),
+        removeEventListener: () => {},
+      });
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("sends an unsent edit, and the lock request only once the restored page joined", async () => {
+      const server = v0Server();
+      const late = lateProvider(server);
       const client = await openClient(server, "ada", {
         provider: late.provider,
       });
-      client.editor.deleteBlock("d1");
-      client.editor.selectBlock("t1");
+      client.editor.updateBlock("t1", { content: "Bye" });
+      client.editor.selectBlock("d1");
       await settle();
       listeners.get("pagehide")!();
       await settle();
       expect(late.calls).toEqual(["submit edit before join"]);
+
+      late.answer();
+      await settle();
+      expect(late.calls).toEqual(["submit edit before join", "acquire d1"]);
+      expect(server.content.schemaVersion).toBe(1);
+      expect(text(server.content)).toBe("Bye");
       client.scope.stop();
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    });
+
+    it("keeps a migration on its own, and a save waiting for it, until join answered", async () => {
+      const server = v0Server();
+      const late = lateProvider(server);
+      const client = await openClient(server, "ada", {
+        provider: late.provider,
+      });
+      const settled = vi.fn();
+      void client.collaboration.settle().then(settled);
+      listeners.get("pagehide")!();
+      await settle();
+      expect(late.calls).toEqual([]);
+      expect(settled).not.toHaveBeenCalled();
+
+      late.answer();
+      await settle();
+      expect(late.calls).toEqual(["submit migration"]);
+      expect(settled).toHaveBeenCalledOnce();
+      client.scope.stop();
+    });
+
+    it("sends no migration a re-sync finds after an edit went out early", async () => {
+      const server = v0Server();
+      const late = lateProvider(server);
+      late.provider.operationsAfter = async () => ({
+        revision: 0,
+        resync: true,
+      });
+      const reload = gate();
+      const stored = server.template();
+      const client = await openClient(server, "ada", {
+        provider: late.provider,
+        loadTemplate: async () => {
+          await reload.wait;
+          return stored;
+        },
+      });
+      client.editor.updateBlock("t1", { content: "Bye" });
+      const submit = gate();
+      const { submit: send } = late.provider;
+      late.provider.submit = async (...args) => {
+        const answer = send.apply(late.provider, args);
+        await submit.wait;
+        return answer;
+      };
+      client.collaboration.settle().catch(() => {});
+      const [, , handlers] = joinArgs(late);
+      handlers.onResync({ revision: 1 });
+      listeners.get("pagehide")!();
+      reload.open();
+      await settle();
+      submit.open();
+      await settle();
+
+      expect(late.calls).toEqual(["submit edit before join"]);
+      client.scope.stop();
+    });
+  });
+
+  it("rejects a save that waits only for the migration when the template closes", async () => {
+    const server = v0Server();
+    const late = lateProvider(server);
+    const client = await openClient(server, "ada", { provider: late.provider });
+    const saved = client.collaboration.settle();
+    client.scope.stop();
+
+    await expect(saved).rejects.toThrow(
+      "[Templatical] The template was closed.",
+    );
+    expect(late.calls).toEqual([]);
   });
 });

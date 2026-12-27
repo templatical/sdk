@@ -56,8 +56,9 @@ storing its content as version 0 escapes them twice on the next load. The same h
 and `release`, or `false` for a backend without block locks (the editor then
 never acquires a lock itself; locks other sessions report through `join()` or `onLock` still block selection). A missing `locks`, or one missing a method, makes `init()` reject with `SdkError` `invalid_config`. The editor sends no
 batch and asks for no lock until the first `join` settles, so the backend can
-register the session there (only an edit left unsent when the template closes or
-the page goes away earlier reaches `submit` without a joined session); its first batch on a template stored before 1.0 is
+register the session there. Calls still arrive without a joined session when that
+`join` rejects (all that waited), or when the template closes or the page goes
+away first (unsent edits only). The editor's first batch on a template stored before 1.0 is
 a `migration` `setContent` without a user edit. `join(templateId, { sessionId, signal }, handlers)`:
 the editor aborts `signal` when it closes the template, or calls `join` again
 for it (a reconnect), before it has taken `join`'s result, so stop
