@@ -17,7 +17,7 @@ export interface HistoryInterceptorEditor {
   addBlock: (
     block: Block,
     options?: { parent?: ColumnParent; index?: number },
-  ) => void;
+  ) => boolean;
   deleteBlock: (blockId: string) => void;
   moveBlock: (
     blockId: string,
@@ -92,9 +92,9 @@ export function useHistoryInterceptor(
   // block or section), otherwise the undo stack fills with snapshots that
   // are identical to current state and undo silently does nothing.
   editor.addBlock = (block, options) => {
-    if (!canMutate(editor, "addBlock", [block, options])) return;
+    if (!canMutate(editor, "addBlock", [block, options])) return false;
     history.record();
-    originalAddBlock(block, options);
+    return originalAddBlock(block, options);
   };
 
   editor.deleteBlock = (blockId) => {

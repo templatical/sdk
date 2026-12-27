@@ -167,6 +167,21 @@ describe('useEditor', () => {
         expect(editor.state.content.blocks[0].id).toBe(block.id);
     });
 
+    it('reports whether addBlock inserted', () => {
+        const editor = createEditorWithContent();
+        const section = editor.state.content.blocks[1];
+        const before = editor.state.content.blocks.length;
+
+        expect(editor.addBlock(createParagraphBlock(), { parent: { sectionId: 'missing', column: 0 } })).toBe(false);
+        expect(editor.addBlock(createSectionBlock(), { parent: { sectionId: section.id, column: 0 } })).toBe(false);
+        expect(editor.state.content.blocks).toHaveLength(before);
+        expect(editor.state.isDirty).toBe(false);
+
+        expect(editor.addBlock(createParagraphBlock(), { parent: { sectionId: section.id, column: 0 } })).toBe(true);
+        expect(editor.addBlock(createParagraphBlock())).toBe(true);
+        expect(editor.state.content.blocks).toHaveLength(before + 1);
+    });
+
     it('adds block at specific index', () => {
         const editor = createEditorWithContent();
         const newBlock = createParagraphBlock({ content: '<p>Inserted</p>' });

@@ -124,10 +124,10 @@ walkBlocks(content, (block, ctx) => {
 |---|---|---|
 | `parent` | `Block \| null` | The enclosing section or wrapper; `null` at the top level. |
 | `section` | `SectionBlock \| null` | The enclosing section; `null` at the top level and for a top-level wrapper's children. |
-| `column` | `number \| null` | Zero-based index of the section column the block sits in; `null` outside a column, including inside a wrapper. |
+| `column` | `number \| null` | Zero-based index of the section column the block sits in; `null` outside a column, including for a direct child of a wrapper (a section inside a wrapper still gives its own children a column). |
 | `depth` | `number` | Nesting depth; `0` at the top level. |
-| `resolvedBackgroundColor` | `string` | The block's own `styles.backgroundColor`, else the nearest ancestor's, else `settings.backgroundColor`, each only when opaque (`transparent` or a partial alpha falls through), else `#ffffff`. The colour string as written, lowercased (`red` stays `red`), not converted to hex. |
-| `resolvedTextColor` | `string` | `settings.textColor` when opaque, else `#1a1a1a`; the colour string as written, lowercased, the same for every block. |
+| `resolvedBackgroundColor` | `string` | The block's own `styles.backgroundColor`, else the nearest ancestor's, else `settings.backgroundColor`, each only when opaque, else `#ffffff`. `transparent` falls through, and so does an alpha that rounds below 1 at three decimals (`0.9994` falls through, `0.9999` counts as opaque). The colour string as written, lowercased (`red` stays `red`), not converted to hex. |
+| `resolvedTextColor` | `string` | `settings.textColor` when opaque (the same alpha rule), else `#1a1a1a`; the colour string as written, lowercased, the same for every block. |
 
 For URL-scoped rules, use `walkUrls` instead — it yields one `UrlOccurrence` per URL field across the template (anchors, button, image-link, video, menu-item, social-icon) without re-walking the tree per rule:
 

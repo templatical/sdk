@@ -181,7 +181,7 @@ export interface HistoryInterceptorEditor {
     addBlock: (block: Block, options?: {
         parent?: ColumnParent;
         index?: number;
-    }) => void;
+    }) => boolean;
     // (undocumented)
     addLocale?: (locale: string) => void;
     // (undocumented)
@@ -262,8 +262,7 @@ export function useBlockActions(options: UseBlockActionsOptions): UseBlockAction
 
 // @public (undocumented)
 export interface UseBlockActionsOptions {
-    // (undocumented)
-    addBlock: (block: Block, options?: BlockPlacement) => void;
+    addBlock: (block: Block, options?: BlockPlacement) => boolean;
     blockDefaults?: BlockDefaults | (() => BlockDefaults);
     // (undocumented)
     deleteBlock: (blockId: string) => void;
@@ -458,11 +457,10 @@ export interface UseEditorOptions {
 export interface UseEditorReturn {
     // (undocumented)
     activeLocale: Ref<string | null>;
-    // (undocumented)
     addBlock: (block: Block, options?: {
         parent?: ColumnParent;
         index?: number;
-    }) => void;
+    }) => boolean;
     // (undocumented)
     addLocale: (locale: string) => void;
     changeTableSpan: (blockId: string, rowId: string, cellId: string, change: TableSpanChange) => void;

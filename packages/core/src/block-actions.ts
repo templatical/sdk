@@ -10,7 +10,8 @@ export interface BlockPlacement {
 }
 
 export interface UseBlockActionsOptions {
-  addBlock: (block: Block, options?: BlockPlacement) => void;
+  /** Insert a block; return `true` when it landed and `false` when refused, so only a landed block gets selected. */
+  addBlock: (block: Block, options?: BlockPlacement) => boolean;
   deleteBlock: (blockId: string) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   selectBlock: (blockId: string | null) => void;
@@ -31,12 +32,13 @@ export interface UseBlockActionsOptions {
 }
 
 export interface UseBlockActionsReturn {
-  /** Create a block of `type`, insert it at `placement` (default: the end of the top level) and select it if the insert succeeded. */
+  /** Create a block of `type`, insert it at `placement` (default: the end of the top level) and select it when `addBlock` reports it landed. */
   createAndAddBlock: (type: BlockType, placement?: BlockPlacement) => Block;
   /**
-   * Insert a deep clone of `block` with new ids and select it. With no
-   * `placement` the clone lands right after the source; with one, it lands
-   * there (`index` alone places it at the top level).
+   * Insert a deep clone of `block` with new ids and select it when `addBlock`
+   * reports it landed. With no `placement` the clone lands right after the
+   * source, or at the end of the top level when no source location is
+   * available; with one, it lands there (`{}` appends at the top level).
    */
   duplicateBlock: (block: Block, placement?: BlockPlacement) => Block;
   deleteBlock: (blockId: string) => void;
@@ -67,11 +69,9 @@ export function useBlockActions(
         ? options.blockDefaults()
         : options.blockDefaults;
     const block = createBlock(type, defaults);
-    addBlock(block, placement);
-    // addBlock refuses silently (locked or missing section, column out of
-    // range); selecting a refused block would point at nothing in the content.
-    if (!findBlockLocation || findBlockLocation(block.id))
-      selectBlock(block.id);
+    // A refused insert keeps the current selection: selecting it would point
+    // at a block that is not in the content.
+    if (addBlock(block, placement)) selectBlock(block.id);
     return block;
   }
 
@@ -82,23 +82,22 @@ export function useBlockActions(
 
     // A supplied placement is honoured as given (`{}` appends at the top
     // level, as in createAndAddBlock); an omitted one means "right after the
-    // source". The editor's registered guard refuses a source it can't locate
-    // before this point; only a plain addBlock with no guard reaches the
-    // append below.
+    // source". After the guard check above, the copy is appended whenever no
+    // source location is available (no findBlockLocation, or the source is
+    // not found).
+    let inserted: boolean;
     if (placement !== undefined) {
-      addBlock(cloned, placement);
+      inserted = addBlock(cloned, placement);
     } else {
       const sourceLocation = findBlockLocation?.(block.id) ?? null;
-      if (sourceLocation) {
-        addBlock(cloned, {
-          parent: sourceLocation.parent ?? undefined,
-          index: sourceLocation.index + 1,
-        });
-      } else {
-        addBlock(cloned);
-      }
+      inserted = sourceLocation
+        ? addBlock(cloned, {
+            parent: sourceLocation.parent ?? undefined,
+            index: sourceLocation.index + 1,
+          })
+        : addBlock(cloned);
     }
-    selectBlock(cloned.id);
+    if (inserted) selectBlock(cloned.id);
     return cloned;
   }
 

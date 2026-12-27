@@ -226,10 +226,11 @@ export interface UseEditorReturn {
   setUiTheme: (theme: UiTheme) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   updateSettings: (updates: Partial<TemplateSettings>) => void;
+  /** Insert `block`; `true` when it landed, `false` when the insert was refused (locked or missing section, column out of range, slot or wrapper content). */
   addBlock: (
     block: Block,
     options?: { parent?: ColumnParent; index?: number },
-  ) => void;
+  ) => boolean;
   deleteBlock: (blockId: string) => void;
   moveBlock: (
     blockId: string,
@@ -851,22 +852,21 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
   function addBlock(
     block: Block,
     placement: { parent?: ColumnParent; index?: number } = {},
-  ): void {
+  ): boolean {
     const { parent, index } = placement;
     const targetSectionId = parent?.sectionId;
     const columnIndex = parent?.column ?? 0;
     if (!canEditStructure(structuralContext, "addBlock", [block, placement]))
-      return;
+      return false;
     if (targetSectionId) {
       const section = findBlockById(state.content.blocks, targetSectionId);
-      if (section && section.type === "section") {
-        section.children[columnIndex] = section.children[columnIndex] || [];
-        const targetArray = section.children[columnIndex];
-        if (index !== undefined && index < targetArray.length) {
-          targetArray.splice(index, 0, block);
-        } else {
-          targetArray.push(block);
-        }
+      if (!section || section.type !== "section") return false;
+      section.children[columnIndex] = section.children[columnIndex] || [];
+      const targetArray = section.children[columnIndex];
+      if (index !== undefined && index < targetArray.length) {
+        targetArray.splice(index, 0, block);
+      } else {
+        targetArray.push(block);
       }
     } else {
       if (index !== undefined && index < state.content.blocks.length) {
@@ -877,6 +877,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     }
     if (activeLocale.value) options.onStructureChange?.();
     touch();
+    return true;
   }
 
   function deleteBlock(blockId: string): void {

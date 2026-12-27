@@ -514,7 +514,7 @@ actions.deleteBlock(blockId);
 actions.updateBlockProperty(blockId, "content", "<p>Updated</p>");
 ```
 
-`createAndAddBlock(type, placement?)` and `duplicateBlock(block, placement?)` take a `BlockPlacement`, `{ parent?: ColumnParent; index?: number }`: `parent` is a section column (`{ sectionId, column }`), absent for the top level, and a missing `index` appends. `createAndAddBlock` appends to the top level without a placement; `duplicateBlock` inserts the copy right after the source. Pass `findBlockLocation: editor.findBlockLocation` so it can find the source. Both select the new block once it is inserted.
+`createAndAddBlock(type, placement?)` and `duplicateBlock(block, placement?)` take a `BlockPlacement`, `{ parent?: ColumnParent; index?: number }`: `parent` is a section column (`{ sectionId, column }`), absent for the top level, and a missing `index` appends. `createAndAddBlock` appends to the top level without a placement; `duplicateBlock` inserts the copy right after the source when you pass `findBlockLocation: editor.findBlockLocation`; without it, or when the source isn't found, the copy is appended to the top level. `findBlockLocation` is only used to find the source. The `addBlock` option returns `boolean` (core's `addBlock` does): both functions select the new block only when it returns `true`, so a refused insert (a locked or missing section, a column out of range) keeps the current selection.
 
 ### `useAutoSave(options)`
 

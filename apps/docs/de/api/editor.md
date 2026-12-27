@@ -514,7 +514,7 @@ actions.deleteBlock(blockId);
 actions.updateBlockProperty(blockId, "content", "<p>Updated</p>");
 ```
 
-`createAndAddBlock(type, placement?)` und `duplicateBlock(block, placement?)` nehmen ein `BlockPlacement`, `{ parent?: ColumnParent; index?: number }`: `parent` ist eine Sektionsspalte (`{ sectionId, column }`), fehlt für die oberste Ebene, und ein fehlender `index` hängt an. Ohne Platzierung hängt `createAndAddBlock` an die oberste Ebene an; `duplicateBlock` fügt die Kopie direkt hinter der Quelle ein. Übergeben Sie `findBlockLocation: editor.findBlockLocation`, damit die Quelle gefunden wird. Beide wählen den neuen Block aus, sobald er eingefügt ist.
+`createAndAddBlock(type, placement?)` und `duplicateBlock(block, placement?)` nehmen ein `BlockPlacement`, `{ parent?: ColumnParent; index?: number }`: `parent` ist eine Sektionsspalte (`{ sectionId, column }`), fehlt für die oberste Ebene, und ein fehlender `index` hängt an. Ohne Platzierung hängt `createAndAddBlock` an die oberste Ebene an; `duplicateBlock` fügt die Kopie direkt hinter der Quelle ein, wenn Sie `findBlockLocation: editor.findBlockLocation` übergeben; ohne diese Option, oder wenn die Quelle nicht gefunden wird, wird die Kopie an die oberste Ebene angehängt. `findBlockLocation` dient nur dazu, die Quelle zu finden. Die Option `addBlock` gibt `boolean` zurück (wie `addBlock` aus Core): Beide Funktionen wählen den neuen Block nur aus, wenn sie `true` liefert, sodass ein abgelehntes Einfügen (eine gesperrte oder fehlende Sektion, eine Spalte außerhalb des Bereichs) die aktuelle Auswahl behält.
 
 ### `useAutoSave(options)`
 

@@ -38,10 +38,11 @@ function makeEditor(
   } = {},
 ) {
   const locations = { ...options.locations };
-  // Records where the block went: the sidebar selects a block only once
-  // `findBlockLocation` can see it landed.
+  // Records where the block went and reports it landed, as core's addBlock
+  // does: the sidebar selects a block only when addBlock returns true.
   const addBlock = vi.fn((block: { id: string }) => {
     locations[block.id] = { parent: null, index: 0 };
+    return true;
   });
   const selectBlock = vi.fn();
   const locked = new Set(options.lockedIds ?? []);

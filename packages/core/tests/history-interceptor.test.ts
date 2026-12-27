@@ -16,7 +16,7 @@ import type { UseHistoryReturn } from "../src/history";
 
 function createMockEditor(): UseEditorReturn {
   return {
-    addBlock: vi.fn(),
+    addBlock: vi.fn(() => true),
     deleteBlock: vi.fn(),
     moveBlock: vi.fn(),
     updateBlock: vi.fn(),
@@ -185,7 +185,11 @@ describe("useHistoryInterceptor", () => {
       const recordSpy = vi.spyOn(history, "record");
       useHistoryInterceptor(editor, history);
 
-      editor.addBlock(createParagraphBlock(), { parent: { sectionId: lockedSection.id, column: 0 } });
+      expect(editor.addBlock(createParagraphBlock(), { parent: { sectionId: lockedSection.id, column: 0 } })).toBe(false);
+      expect(editor.addBlock(createParagraphBlock())).toBe(true);
+      expect(recordSpy).toHaveBeenCalledTimes(1);
+      recordSpy.mockClear();
+      history.undo();
 
       expect(recordSpy).not.toHaveBeenCalled();
       expect(history.canUndo.value).toBe(false);

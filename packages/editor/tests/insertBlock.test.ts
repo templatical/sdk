@@ -231,6 +231,7 @@ describe("insertBlockAtSelection", () => {
       isBlockLocked: () => false,
       addBlock: vi.fn((block: Block) => {
         if (accepts) blocks.push(block);
+        return accepts;
       }),
       selectBlock: vi.fn(),
     };

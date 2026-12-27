@@ -170,6 +170,8 @@ Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templati
 | 0.x | 1.0 |
 |---|---|
 | `addBlock(block, sectionId, column, index)` | `addBlock(block, { parent: { sectionId, column }, index })`. Lassen Sie `parent` für die oberste Ebene und `index` zum Anhängen weg. |
+| `useEditor().addBlock(…)` gab `void` zurück | Es gibt `boolean` zurück: `true`, wenn der Block eingefügt wurde, `false`, wenn das Einfügen abgelehnt wurde (eine gesperrte oder fehlende Sektion, eine Spalte außerhalb des Bereichs). Aufrufer, die das Ergebnis ignorieren, müssen nichts ändern. |
+| `useBlockActions({ addBlock })` nahm einen Callback, der `void` zurückgab | Der Callback muss `boolean` zurückgeben (`true`, wenn der Block eingefügt wurde). Übergeben Sie `editor.addBlock` aus Core oder geben Sie dessen Ergebnis aus Ihrem Wrapper zurück: `createAndAddBlock` und `duplicateBlock` wählen den neuen Block nur bei `true` aus. |
 | `moveBlock(blockId, index, sectionId, column)` | `moveBlock(blockId, { parent: { sectionId, column }, index })`. Lassen Sie `parent` für die oberste Ebene weg. |
 | `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: ColumnParent \| null, index }`, wobei `ColumnParent` `{ sectionId: string; column: number }` ist |
 | `BlockParent`, aus `@templatical/core` als `{ sectionId, column }` exportiert | `ColumnParent` aus `@templatical/core`, also `Extract<BlockParent, { sectionId: string }>`. `BlockParent` ist der Operationstyp aus `@templatical/types`: `null`, eine Sektionsspalte oder `{ wrapperId }`. |

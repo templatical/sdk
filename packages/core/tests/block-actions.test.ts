@@ -18,7 +18,7 @@ import { useBlockActions, useEditor } from '../src';
 
 function createMockOptions() {
     return {
-        addBlock: vi.fn(),
+        addBlock: vi.fn(() => true),
         deleteBlock: vi.fn(),
         updateBlock: vi.fn(),
         selectBlock: vi.fn(),
@@ -288,6 +288,53 @@ describe('useBlockActions duplicate inserts after source', () => {
 
         const inserted = actions.createAndAddBlock('paragraph');
         expect(editor.state.selectedBlockId).toBe(inserted.id);
+    });
+
+    it('keeps the previous selection when addBlock refuses, without findBlockLocation', () => {
+        const content = createDefaultTemplateContent();
+        const kept = createParagraphBlock({ id: 'kept' });
+        const locked = createSectionBlock({ id: 'locked', children: [[]] });
+        content.blocks = [kept, locked];
+        const editor = useEditor({ content, lockedBlocks: ref(new Map([['locked', 'peer']])) });
+        editor.selectBlock('kept');
+        // The docs' minimal wiring: no findBlockLocation.
+        const actions = useBlockActions({
+            addBlock: editor.addBlock,
+            deleteBlock: editor.deleteBlock,
+            updateBlock: editor.updateBlock,
+            selectBlock: editor.selectBlock,
+        });
+
+        const refused = actions.createAndAddBlock('paragraph', { parent: { sectionId: 'locked', column: 0 } });
+        expect(editor.findBlockLocation(refused.id)).toBeNull();
+        expect(editor.state.selectedBlockId).toBe('kept');
+
+        const landed = actions.createAndAddBlock('paragraph');
+        expect(editor.state.selectedBlockId).toBe(landed.id);
+    });
+
+    it('does not select a duplicate a guard-less addBlock wrapper refused', () => {
+        const content = createDefaultTemplateContent();
+        const source = createParagraphBlock({ id: 'source' });
+        const locked = createSectionBlock({ id: 'locked', children: [[]] });
+        content.blocks = [source, locked];
+        const editor = useEditor({ content, lockedBlocks: ref(new Map([['locked', 'peer']])) });
+        editor.selectBlock('source');
+        // A wrapper carries no guard metadata, so the pre-check passes and only
+        // addBlock's own return value reports the refusal.
+        const actions = useBlockActions({
+            addBlock: (block, placement) => editor.addBlock(block, placement),
+            deleteBlock: editor.deleteBlock,
+            updateBlock: editor.updateBlock,
+            selectBlock: editor.selectBlock,
+        });
+
+        const refused = actions.duplicateBlock(source, { parent: { sectionId: 'locked', column: 0 } });
+        expect(editor.findBlockLocation(refused.id)).toBeNull();
+        expect(editor.state.selectedBlockId).toBe('source');
+
+        const landed = actions.duplicateBlock(source, {});
+        expect(editor.state.selectedBlockId).toBe(landed.id);
     });
 
     it('refuses a duplicate placed in a column that is out of range or locked', () => {

@@ -1442,7 +1442,7 @@ actions.deleteBlock(blockId);
 actions.updateBlockProperty(blockId, "content", "<p>Updated</p>");
 ```
 
-`createAndAddBlock(type, placement?)` and `duplicateBlock(block, placement?)` take a `BlockPlacement`, `{ parent?: ColumnParent; index?: number }`: `parent` is a section column (`{ sectionId, column }`), absent for the top level, and a missing `index` appends. `createAndAddBlock` appends to the top level without a placement; `duplicateBlock` inserts the copy right after the source. Pass `findBlockLocation: editor.findBlockLocation` so it can find the source. Both select the new block once it is inserted.
+`createAndAddBlock(type, placement?)` and `duplicateBlock(block, placement?)` take a `BlockPlacement`, `{ parent?: ColumnParent; index?: number }`: `parent` is a section column (`{ sectionId, column }`), absent for the top level, and a missing `index` appends. `createAndAddBlock` appends to the top level without a placement; `duplicateBlock` inserts the copy right after the source when you pass `findBlockLocation: editor.findBlockLocation`; without it, or when the source isn't found, the copy is appended to the top level. `findBlockLocation` is only used to find the source. The `addBlock` option returns `boolean` (core's `addBlock` does): both functions select the new block only when it returns `true`, so a refused insert (a locked or missing section, a column out of range) keeps the current selection.
 
 ### `useAutoSave(options)`
 
@@ -15337,6 +15337,8 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 | 0.x | 1.0 |
 |---|---|
 | `addBlock(block, sectionId, column, index)` | `addBlock(block, { parent: { sectionId, column }, index })`. Omit `parent` for the top level and `index` to append. |
+| `useEditor().addBlock(…)` returned `void` | It returns `boolean`: `true` when the block landed, `false` when the insert was refused (a locked or missing section, a column out of range). Callers that ignore the result need no change. |
+| `useBlockActions({ addBlock })` took a callback returning `void` | The callback must return `boolean` (`true` when the block landed). Pass core's `editor.addBlock`, or return its result from your wrapper: `createAndAddBlock` and `duplicateBlock` select the new block only on `true`. |
 | `moveBlock(blockId, index, sectionId, column)` | `moveBlock(blockId, { parent: { sectionId, column }, index })`. Omit `parent` for the top level. |
 | `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: ColumnParent \| null, index }`, where `ColumnParent` is `{ sectionId: string; column: number }` |
 | `BlockParent` exported from `@templatical/core` as `{ sectionId, column }` | `ColumnParent` from `@templatical/core`, which is `Extract<BlockParent, { sectionId: string }>`. `BlockParent` is the operations type from `@templatical/types`: `null`, a section column or `{ wrapperId }`. |
@@ -20154,10 +20156,10 @@ walkBlocks(content, (block, ctx) => {
 |---|---|---|
 | `parent` | `Block \| null` | The enclosing section or wrapper; `null` at the top level. |
 | `section` | `SectionBlock \| null` | The enclosing section; `null` at the top level and for a top-level wrapper's children. |
-| `column` | `number \| null` | Zero-based index of the section column the block sits in; `null` outside a column, including inside a wrapper. |
+| `column` | `number \| null` | Zero-based index of the section column the block sits in; `null` outside a column, including for a direct child of a wrapper (a section inside a wrapper still gives its own children a column). |
 | `depth` | `number` | Nesting depth; `0` at the top level. |
-| `resolvedBackgroundColor` | `string` | The block's own `styles.backgroundColor`, else the nearest ancestor's, else `settings.backgroundColor`, each only when opaque (`transparent` or a partial alpha falls through), else `#ffffff`. The colour string as written, lowercased (`red` stays `red`), not converted to hex. |
-| `resolvedTextColor` | `string` | `settings.textColor` when opaque, else `#1a1a1a`; the colour string as written, lowercased, the same for every block. |
+| `resolvedBackgroundColor` | `string` | The block's own `styles.backgroundColor`, else the nearest ancestor's, else `settings.backgroundColor`, each only when opaque, else `#ffffff`. `transparent` falls through, and so does an alpha that rounds below 1 at three decimals (`0.9994` falls through, `0.9999` counts as opaque). The colour string as written, lowercased (`red` stays `red`), not converted to hex. |
+| `resolvedTextColor` | `string` | `settings.textColor` when opaque (the same alpha rule), else `#1a1a1a`; the colour string as written, lowercased, the same for every block. |
 
 For URL-scoped rules, use `walkUrls` instead — it yields one `UrlOccurrence` per URL field across the template (anchors, button, image-link, video, menu-item, social-icon) without re-walking the tree per rule:
 
