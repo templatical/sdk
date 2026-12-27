@@ -187,9 +187,13 @@ export function useTemplatesFeature(
       // The state is still reset, because a failure must not outlive the success
       // that followed it: a create that fails and is then retried would
       // otherwise leave "Save failed" on screen for a template that saved fine.
-      stopSavedStatusClear();
-      status.value = "idle";
-      errorMessage.value = "";
+      // Only when the created template opened: one overtaken by a newer
+      // `load()` leaves that template open, and its status still describes it.
+      if (editor.state.template?.id === template.id) {
+        stopSavedStatusClear();
+        status.value = "idle";
+        errorMessage.value = "";
+      }
       return template;
     } catch (error) {
       reportFailure(error);

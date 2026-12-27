@@ -178,9 +178,10 @@ export interface UseEditorReturn {
    */
   setName: (name: string) => void;
   /**
-   * Persist the current content as a new template. `input.content`, when given,
-   * is stored instead and replaces the editor's content once the provider has
-   * created the template.
+   * Persist the current content as a new template and attach it, unless a
+   * newer `create()` / `load()` has landed first (see `load`). `input.content`,
+   * when given, is stored instead and replaces the editor's content once the
+   * provider has created the template.
    */
   create: (input?: {
     name?: string;
@@ -190,10 +191,12 @@ export interface UseEditorReturn {
    * Fetch a template; an optional guard can discard a stale response.
    *
    * `create()` and `load()` calls that overlap land in the order they were
-   * made: an answer that arrives after a newer call's answer still resolves
-   * and reaches `onCreated` / `onLoaded`, but leaves the editor on the newer
-   * template. A guarded load that is overtaken ends as one its guard refused:
-   * the guard is not called and `onLoaded` does not fire.
+   * made: an answer that arrives after a newer call's answer was applied still
+   * resolves and reaches `onCreated` / `onLoaded`, but leaves the editor on the
+   * newer template. A contentless `create()` is passed over the same way once
+   * a load or a create with content has replaced the content it stored. A
+   * guarded load that is overtaken ends as one its guard refused: the guard is
+   * not called and `onLoaded` does not fire.
    */
   load: (templateId: string, shouldApply?: () => boolean) => Promise<Template>;
   /**
@@ -915,10 +918,17 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       // provider serialising the input to JSON would otherwise receive a key it
       // never asked for.
       const revisionAtRequest = revision;
+      const replacementAtRequest = contentReplaced.value;
       created = await providerCreate(
         input?.name !== undefined ? { name: input.name, content } : { content },
       );
-      if (claim(request)) {
+      // A contentless create stored the content open when it started. If a
+      // load or another create has replaced that content since, attaching the
+      // new id would pair it with a document it never stored.
+      const storedWhatIsOpen =
+        supplied !== undefined ||
+        contentReplaced.value === replacementAtRequest;
+      if (storedWhatIsOpen && claim(request)) {
         state.template = created;
         if (supplied !== undefined) {
           // Only now, as in `load()`: until the provider answers, the previous

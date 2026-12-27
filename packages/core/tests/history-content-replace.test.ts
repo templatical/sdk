@@ -379,9 +379,40 @@ describe("overlapping create and load", () => {
     expect(editor.state.isLoading).toBe(false);
   });
 
-  it("a create with content that answers after a newer load leaves the loaded template", async () => {
-    const { editor, text, onCreated, answerLoad, answerCreate } =
+  it("a newer create without content stays unattached when an older load replaced its content first", async () => {
+    const { editor, storage, text, onCreated, answerLoad, answerCreate } =
       overlapping();
+    const loading = editor.load("y");
+    const creating = editor.create();
+    expect(storage.create).toHaveBeenCalledWith({ content: content("draft") });
+    answerLoad("y");
+    await loading;
+    const version = editor.loadVersion.value;
+    answerCreate();
+
+    expect((await creating).content).toEqual(content("draft"));
+    expect(onCreated).toHaveBeenCalledOnce();
+    expect(editor.state.template?.id).toBe("y");
+    expect(text()).toBe("<p>Y1</p>");
+    expect(editor.loadVersion.value).toBe(version);
+    expect(editor.state.isLoading).toBe(false);
+  });
+
+  it("a newer create without content still attaches after an older load it outran", async () => {
+    const { editor, text, answerLoad, answerCreate } = overlapping();
+    const loading = editor.load("y");
+    const creating = editor.create();
+    answerCreate();
+    await creating;
+    answerLoad("y");
+    await loading;
+
+    expect(editor.state.template?.id).toBe("new");
+    expect(text()).toBe("<p>draft</p>");
+  });
+
+  it("a create with content that answers after a newer load leaves the loaded template", async () => {
+    const { editor, text, onCreated, answerLoad, answerCreate } = overlapping();
     const creating = editor.create({ content: content("B1") });
     const loading = editor.load("y");
     answerLoad("y");
