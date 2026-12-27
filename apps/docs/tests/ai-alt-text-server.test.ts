@@ -81,7 +81,7 @@ describe("the guide's alt-text server", () => {
     });
   });
 
-  it("ends a second invalid draft with ai_output_invalid without a third call", async () => {
+  it("ends a second invalid draft with invalid_ai_output without a third call", async () => {
     const model = scriptedModel([
       [{ type: "text", text: "First draft\nCorrected draft" }],
       [{ type: "text", text: "<b>Shop mugs</b>" }],
@@ -89,7 +89,7 @@ describe("the guide's alt-text server", () => {
     ]);
     const response = await guideHandler(model)(request());
     expect(await response.text()).toBe(
-      'data: {"type":"error","code":"ai_output_invalid","message":"The AI couldn\'t produce a valid result. Try again."}\n\n',
+      'data: {"type":"error","code":"invalid_ai_output","message":"The AI couldn\'t produce a valid result. Try again."}\n\n',
     );
     expect(model.calls).toHaveLength(2);
   });

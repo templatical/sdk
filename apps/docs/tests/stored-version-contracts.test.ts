@@ -33,7 +33,7 @@ describe("saved-blocks schemaVersion contract", () => {
       /Never return the current version for content that wasn't migrated/,
     );
     expect(text).not.toMatch(/omit/);
-    expect(text).toContain("`schema_version_invalid`");
+    expect(text).toContain("`invalid_schema_version`");
     expect(text).toContain("`Fish &amp;amp; Chips`");
     expect(text).toMatch(
       /A patch with `content` and no `schemaVersion` comes from an editor before 1\.0/,
@@ -54,7 +54,7 @@ describe("saved-blocks schemaVersion contract", () => {
       "de/backend/saved-blocks.md",
       "### Gespeicherte Version {#schema-version}",
     );
-    expect(text).toContain("`schema_version_invalid`");
+    expect(text).toContain("`invalid_schema_version`");
     expect(text).toContain("`Fish &amp;amp; Chips`");
     expect(text).toMatch(/mit `schemaVersion: 0` zurückgegeben/);
     expect(text).toMatch(

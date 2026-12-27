@@ -95,7 +95,7 @@ export async function runAiWireConformance(
         response,
         streamed:
           response.ok &&
-          ["generate", "fixFinding", "rewriteText", "altText"].includes(route),
+          ["chat", "fixFinding", "rewrite", "altText"].includes(route),
       });
       if (!response.body) {
         release();
@@ -162,13 +162,10 @@ export async function runAiWireConformance(
   );
   if (!headersCheck.ok) checks.push(headersCheck);
 
-  async function probe(
-    route: "generate",
-    body: unknown,
-  ): Promise<Response | null> {
+  async function probe(route: "chat", body: unknown): Promise<Response | null> {
     try {
       const response = await observedFetch(
-        `${base}${aiRoutePath(route, { template: templateId })}`,
+        `${base}${aiRoutePath(route, { templateId })}`,
         {
           method: "POST",
           headers: {
@@ -198,7 +195,7 @@ export async function runAiWireConformance(
   const invalid =
     options.features?.chat === false
       ? null
-      : await probe("generate", {
+      : await probe("chat", {
           message: "",
           selectedBlockId: null,
           mergeTags: { syntax: "liquid", tags: [] },
@@ -211,10 +208,8 @@ export async function runAiWireConformance(
       if (options.features?.chat === false)
         return { ok: true, detail: "skipped: chat is disabled" };
       const invalidBody: unknown = invalid
-        ? await withConformanceDeadline(
-            "generate: JSON body read",
-            timeoutMs,
-            () => invalid.json(),
+        ? await withConformanceDeadline("chat: JSON body read", timeoutMs, () =>
+            invalid.json(),
           )
         : null;
       return {
@@ -239,14 +234,14 @@ export async function runAiWireConformance(
     form.set("content", JSON.stringify(AI_EVAL_TEMPLATES.welcome));
     for (let i = 0; i < 5; i++)
       form.append("attachment", tinyPng(), "reference.png");
-    const refused = await probe("generate", form);
+    const refused = await probe("chat", form);
     checks.push(
       await evaluateConformanceCheck(
         "refuses more than 4 attachments with 422",
         async () => {
           const body: unknown = refused
             ? await withConformanceDeadline(
-                "generate: attachment refusal JSON",
+                "chat: attachment refusal JSON",
                 timeoutMs,
                 () => refused.json(),
               )

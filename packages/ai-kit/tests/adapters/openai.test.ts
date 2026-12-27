@@ -365,7 +365,7 @@ describe("createOpenAiAdapter", () => {
     ).rejects.toMatchObject({ code: "ai_provider_error", statusCode: 502 });
   });
 
-  it("throws ai_output_invalid when the length limit cut a tool call off, and keeps cut-off text", async () => {
+  it("throws invalid_ai_output when the length limit cut a tool call off, and keeps cut-off text", async () => {
     const { client } = fakeOpenAi([
       {
         deltas: [
@@ -394,7 +394,7 @@ describe("createOpenAiAdapter", () => {
           tools: [applyOperationsTool],
         }),
       ),
-    ).rejects.toMatchObject({ code: "ai_output_invalid" });
+    ).rejects.toMatchObject({ code: "invalid_ai_output" });
     expect(
       (
         await collect(

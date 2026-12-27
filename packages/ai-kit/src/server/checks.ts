@@ -13,7 +13,7 @@ export function stripFences(text: string): string {
  * A rewrite's output, checked: code fences dropped, not empty, and the input's
  * exact merge-tag multiset (values, logic tags and chips). On `ok: false`, ask
  * once more with `buildRewriteRepairPrompt`; if that fails too, reject with
- * `ai_output_invalid`. No sanitizer: the editor sanitizes what it shows.
+ * `invalid_ai_output`. No sanitizer: the editor sanitizes what it shows.
  */
 export function checkRewrite(
   html: string,
@@ -139,9 +139,9 @@ export function checkAltText(
 ): string {
   const check = checkAltTextAnswer(answer, { maxLength });
   if (!check.ok)
-    throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, {
+    throw new SdkError(AI_ERROR_MESSAGES.invalid_ai_output, {
       statusCode: 502,
-      code: "ai_output_invalid",
+      code: "invalid_ai_output",
     });
   return check.alt;
 }

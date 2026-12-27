@@ -26,7 +26,7 @@ export const AI_ERROR_STATUS: {
     readonly rate_limited: 429;
     readonly ai_turn_running: 409;
     readonly content_too_large: 413;
-    readonly ai_output_invalid: 422;
+    readonly invalid_ai_output: 422;
     readonly ai_provider_error: 502;
     readonly translation_failed: 502;
     readonly not_found: 404;
@@ -46,6 +46,24 @@ type AiAltTextBody = Omit<AiAltTextRequest, "templateId" | "sessionId">;
 interface AiAppliedEvent extends AiAppliedBatch {
     // (undocumented)
     type: "applied";
+}
+
+// @public (undocumented)
+interface AiChatBody {
+    // (undocumented)
+    attachments: AiChatAttachment[];
+    // (undocumented)
+    content: TemplateContent;
+    // (undocumented)
+    locale?: string | null;
+    // (undocumented)
+    mergeTags: AiMergeTags;
+    // (undocumented)
+    message: string;
+    // (undocumented)
+    revision: number | null;
+    // (undocumented)
+    selectedBlockId: string | null;
 }
 
 // @public
@@ -114,24 +132,6 @@ interface AiFixFindingBody {
 
 // @public (undocumented)
 export type AiFixRuleId = "a11y.link-vague-text" | "a11y.button-vague-label" | "a11y.link-empty" | "a11y.text-all-caps" | "a11y.missing-preheader" | "deliverability.link-text-domain-mismatch" | "deliverability.low-text";
-
-// @public (undocumented)
-interface AiGenerateBody {
-    // (undocumented)
-    attachments: AiChatAttachment[];
-    // (undocumented)
-    content: TemplateContent;
-    // (undocumented)
-    locale?: string | null;
-    // (undocumented)
-    mergeTags: AiMergeTags;
-    // (undocumented)
-    message: string;
-    // (undocumented)
-    revision: number | null;
-    // (undocumented)
-    selectedBlockId: string | null;
-}
 
 // @public
 export function aiJsonResponse(body: unknown, status?: number): Response;
@@ -213,13 +213,12 @@ interface AiRewriteBody {
     // (undocumented)
     instruction: string | null;
     // (undocumented)
-    language: string | null;
-    // (undocumented)
     locale?: string | null;
     // (undocumented)
     mergeTags: AiMergeTags;
     // (undocumented)
     preset: AiRewritePreset | null;
+    targetLocale: string | null;
 }
 
 // @public
@@ -257,19 +256,19 @@ type AiWireEvent = AiTextEvent | AiOperationsEvent | AiAppliedEvent | AiDoneEven
 
 // @public (undocumented)
 export type AiWireRequest = {
-    template: string;
+    templateId: string;
     sessionId: string | null;
 } & ({
     route: "translate";
     body: TranslationRequest;
 } | {
-    route: "generate";
-    body: AiGenerateBody;
+    route: "chat";
+    body: AiChatBody;
 } | {
     route: "fixFinding";
     body: AiFixFindingBody;
 } | {
-    route: "rewriteText";
+    route: "rewrite";
     body: AiRewriteBody;
 } | {
     route: "altText";
@@ -281,10 +280,10 @@ export type AiWireRequest = {
     route: "clearConversation";
 } | {
     route: "undoMessage" | "redoMessage";
-    message: string;
+    messageId: string;
 } | {
     route: "settleReplay";
-    message: string;
+    messageId: string;
     replayId: string;
     body: {
         direction: "undo" | "redo";
@@ -351,6 +350,9 @@ export function checkRewrite(html: string, inputHtml: string, mergeTags: AiMerge
     ok: false;
     reason: string;
 };
+
+// @public
+export function collectBlockRecords(nodes: unknown): Record<string, unknown>[];
 
 // @public
 export function contentRuleRefusal(blocks: unknown, existing: ReadonlyMap<string, Record<string, unknown>>, forbidden: readonly string[]): string | null;
@@ -501,11 +503,11 @@ export interface RewritePromptInput {
     // (undocumented)
     instruction: string | null;
     // (undocumented)
-    language: string | null;
-    // (undocumented)
     locale?: string | null;
     // (undocumented)
     preset: AiRewritePreset | null;
+    // (undocumented)
+    targetLocale: string | null;
 }
 
 // @public
@@ -537,9 +539,6 @@ export function translateFields(options: {
 
 // @public
 export function unknownMergeTags(syntax: AiMergeTagSyntax, found: readonly string[], allowed: readonly string[]): string[];
-
-// @public
-export function walkBlocks(nodes: unknown): Record<string, unknown>[];
 
 // (No @packageDocumentation comment for this package)
 

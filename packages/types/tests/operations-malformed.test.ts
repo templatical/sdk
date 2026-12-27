@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyOperations,
   OperationError,
+  SdkError,
   type Operation,
   type TemplateContent,
 } from "../src";
@@ -450,4 +451,23 @@ describe("locale operations naming a prototype key", () => {
       expect(({} as Record<string, unknown>).set).toBeUndefined();
     },
   );
+});
+
+describe("OperationError is an SdkError", () => {
+  it("is caught by instanceof SdkError and keeps its engine fields", () => {
+    let thrown: unknown;
+    try {
+      applyOperations(CONTENT, [{ op: "deleteBlock", blockId: "missing" }]);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(SdkError);
+    expect(thrown).toBeInstanceOf(OperationError);
+    const error = thrown as OperationError;
+    expect(error.name).toBe("OperationError");
+    expect(error.code).toBe("block_missing");
+    expect(error.opIndex).toBe(0);
+    expect(error.blockId).toBe("missing");
+    expect(error.statusCode).toBe(undefined);
+  });
 });

@@ -879,7 +879,7 @@ unsubscribe(); // Remove listener
 
 ## Operations and collaboration
 
-`Operation`, including the locale operations, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` and `getColumnCount` are described in the [Operations reference](/api/operations). The collaboration contract — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `BatchOrigin`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` and `CollaborationRemoteChange` — is on [Collaboration](/backend/collaboration). `Template` carries `revision` and `locks` for a collaborating store.
+`Operation`, including the locale operations, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` and `getColumnCount` are described in the [Operations reference](/api/operations). `OperationError` extends `SdkError`, so `error instanceof SdkError` also catches engine refusals. The collaboration contract — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `BatchOrigin`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` and `CollaborationRemoteChange` — is on [Collaboration](/backend/collaboration). `Template` carries `revision` and `locks` for a collaborating store.
 
 ## AI
 
@@ -912,7 +912,7 @@ unsubscribe(); // Remove listener
 | `content_too_large` | AI or translation input exceeds a size limit. |
 | `rate_limited` | A provider asks the caller to retry later. |
 | `ai_turn_running` | An AI turn is already in progress. |
-| `ai_output_invalid` | An AI answer fails validation. |
+| `invalid_ai_output` | An AI answer fails validation. |
 | `ai_provider_error` | An AI provider fails or returns an unusable answer. |
 | `unknown_locale` | A requested template language version is unavailable. |
 | `not_ready` | An operation needs a mounted editor or loaded template. |
@@ -928,7 +928,7 @@ unsubscribe(); // Remove listener
 | `invalid_request` | ai-kit's `readAiRequest` refused the request; not sent over the wire. |
 | `translation_failed` | A translation provider returns an unusable result. |
 | `schema_version_unsupported` | Content was written by a newer SDK schema. |
-| `schema_version_invalid` | Content declares an invalid schema version. |
+| `invalid_schema_version` | Content declares an invalid schema version. |
 | `invalid_template` | Template content has no readable blocks array. |
 | `block_exists` | A collaboration operation would duplicate a block. |
 | `anchor_missing` | A collaboration insertion anchor is missing. |

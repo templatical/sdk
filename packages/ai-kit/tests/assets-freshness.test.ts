@@ -22,7 +22,7 @@ describe("the package's copied and generated assets", () => {
       formal: "Make the tone more formal and professional.",
       fixGrammar: "Fix spelling, grammar and punctuation; change nothing else.",
       translate:
-        'Translate it into the language with the BCP 47 tag "{language}".',
+        'Translate it into the language with the BCP 47 tag "{targetLocale}".',
     };
     expect(
       JSON.parse(read(resolve(PKG, "prompts/rewrite-presets.json"))),

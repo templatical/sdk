@@ -22,7 +22,7 @@ const finding = {
   blockId: null,
 };
 const bodies = {
-  generate: {
+  chat: {
     message: "Hi",
     selectedBlockId: null,
     attachments: [],
@@ -31,10 +31,10 @@ const bodies = {
     revision: null,
   },
   "fix-finding": { finding, mergeTags, content, revision: null },
-  "rewrite-text": {
+  "rewrite": {
     html: "<p>Hi</p>",
     preset: "shorten",
-    language: null,
+    targetLocale: null,
     instruction: null,
     mergeTags,
   },
@@ -77,7 +77,7 @@ it.each(["de", null])(
       const read = await readAiRequest(new Request(input, init));
       seen.push(read && "body" in read ? read.body : null);
       const done =
-        read?.route === "rewriteText"
+        read?.route === "rewrite"
           ? { kind: "rewrite" as const, html: "<p>Hallo</p>" }
           : read?.route === "altText"
             ? { kind: "alt" as const, alt: "Hallo" }
@@ -112,7 +112,7 @@ it.each(["de", null])(
       ],
     ])
       await (provider.chat as Function)(
-        { ...base, ...bodies.generate, attachments },
+        { ...base, ...bodies.chat, attachments },
         handlers,
         new AbortController().signal,
       );
@@ -122,7 +122,7 @@ it.each(["de", null])(
       new AbortController().signal,
     );
     await (provider.rewrite as Function)(
-      { ...base, ...bodies["rewrite-text"] },
+      { ...base, ...bodies["rewrite"] },
       handlers,
       new AbortController().signal,
     );
@@ -154,7 +154,7 @@ it("parses multipart locale and refuses malformed JSON or tag", async () => {
     form.set("mergeTags", JSON.stringify(mergeTags));
     form.set("locale", locale);
     const read = readAiRequest(
-      new Request("https://x.test/templates/t/ai/generate", {
+      new Request("https://x.test/templates/t/ai/chat", {
         method: "POST",
         body: form,
       }),
@@ -179,7 +179,7 @@ it("names the active language in editing, rewrite and alt-text prompts", () => {
     buildRewritePrompt({
       html: "Hi",
       preset: "shorten",
-      language: null,
+      targetLocale: null,
       instruction: null,
       locale: "de",
     } as never),
@@ -237,7 +237,7 @@ it.each(["pt-BR", null])(
         locale,
       } as never);
       expect(report.ok).toBe(true);
-      for (const route of ["generate", "fixFinding", "rewriteText", "altText"])
+      for (const route of ["chat", "fixFinding", "rewrite", "altText"])
         expect(seen).toContainEqual(
           expect.objectContaining({
             route,
@@ -245,7 +245,7 @@ it.each(["pt-BR", null])(
           }),
         );
       expect(seen).toContainEqual({
-        route: "generate",
+        route: "chat",
         locale,
         multipart: true,
       });
@@ -267,7 +267,7 @@ it("round-trips an older attachment request with locale omitted", async () => {
   await expect(
     (provider.chat as Function)(
       {
-        ...bodies.generate,
+        ...bodies.chat,
         templateId: "t",
         sessionId: "s",
         attachments: [
@@ -286,8 +286,8 @@ it("round-trips an older attachment request with locale omitted", async () => {
       new AbortController().signal,
     ),
   ).resolves.toEqual({ messageId: null, text: "" });
-  expect(received).toMatchObject({ route: "generate", body: { locale: null } });
-  if (received?.route !== "generate") throw new Error("Expected generate");
+  expect(received).toMatchObject({ route: "chat", body: { locale: null } });
+  if (received?.route !== "chat") throw new Error("Expected chat");
   expect(received.body.attachments[0]).toMatchObject({
     kind: "image",
     name: "x.png",
@@ -300,7 +300,7 @@ it("uses the Translate target as the output language while retaining the German 
     buildRewritePrompt({
       html: "<p>Hallo</p>",
       preset: "translate",
-      language: "fr",
+      targetLocale: "fr",
       instruction: null,
       locale: "de",
     }),

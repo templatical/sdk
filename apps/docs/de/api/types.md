@@ -879,7 +879,7 @@ unsubscribe(); // Listener entfernen
 
 ## Operationen und Zusammenarbeit
 
-`Operation`, einschließlich der Locale-Operationen, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` und `getColumnCount` beschreibt die [Operations-Referenz](/de/api/operations). Der Collaboration-Vertrag — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `BatchOrigin`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` und `CollaborationRemoteChange` — steht unter [Zusammenarbeit](/de/backend/collaboration). `Template` trägt `revision` und `locks` für einen Speicher, der zusammenarbeitet.
+`Operation`, einschließlich der Locale-Operationen, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` und `getColumnCount` beschreibt die [Operations-Referenz](/de/api/operations). `OperationError` erweitert `SdkError`, daher fängt `error instanceof SdkError` auch Ablehnungen der Engine. Der Collaboration-Vertrag — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `BatchOrigin`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` und `CollaborationRemoteChange` — steht unter [Zusammenarbeit](/de/backend/collaboration). `Template` trägt `revision` und `locks` für einen Speicher, der zusammenarbeitet.
 
 ## KI
 
@@ -912,7 +912,7 @@ unsubscribe(); // Listener entfernen
 | `content_too_large` | Eine KI- oder Übersetzungseingabe überschreitet eine Größenbegrenzung. |
 | `rate_limited` | Ein Provider fordert dazu auf, später erneut zu versuchen. |
 | `ai_turn_running` | Ein KI-Durchlauf läuft bereits. |
-| `ai_output_invalid` | Eine KI-Antwort besteht die Validierung nicht. |
+| `invalid_ai_output` | Eine KI-Antwort besteht die Validierung nicht. |
 | `ai_provider_error` | Ein KI-Provider schlägt fehl oder liefert eine unbrauchbare Antwort. |
 | `unknown_locale` | Eine angeforderte Template-Sprachversion ist nicht verfügbar. |
 | `not_ready` | Ein Vorgang benötigt einen eingebundenen Editor oder ein geladenes Template. |
@@ -928,7 +928,7 @@ unsubscribe(); // Listener entfernen
 | `invalid_request` | ai-kits `readAiRequest` lehnt die Anfrage ab; der Code wird nicht über das Wire-Protokoll gesendet. |
 | `translation_failed` | Ein Übersetzungs-Provider liefert ein unbrauchbares Ergebnis. |
 | `schema_version_unsupported` | Inhalt wurde mit einem neueren SDK-Schema geschrieben. |
-| `schema_version_invalid` | Inhalt enthält eine ungültige Schemaversion. |
+| `invalid_schema_version` | Inhalt enthält eine ungültige Schemaversion. |
 | `invalid_template` | Template-Inhalt enthält kein lesbares Block-Array. |
 | `block_exists` | Eine Collaboration-Operation würde einen Block duplizieren. |
 | `anchor_missing` | Ein Einfügeanker für Collaboration fehlt. |
