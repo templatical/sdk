@@ -242,9 +242,10 @@ export interface CollaborationProvider {
     revision: number,
   ): Promise<OperationsAfterResult>;
   /**
-   * Block locks, or `false` for none. With `false` the editor calls no lock
-   * method and every block stays selectable in this session: the backend
-   * still refuses edits to blocks other sessions hold, if it tracks any.
+   * Block locks, or `false` for none. With `false` the editor never acquires
+   * a lock itself; locks other sessions report through `join()` or `onLock`
+   * still keep their blocks from being selected, and the backend still
+   * refuses edits to blocks other sessions hold, if it tracks any.
    */
   locks: false | CollaborationLocks;
   /**

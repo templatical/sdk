@@ -4,6 +4,7 @@ import { h, ref } from "vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import {
   CollaborationConflict,
+  OperationError,
   type CollaborationProvider,
 } from "@templatical/types";
 import { openLanguages, languageContent } from "./helpers/localization";
@@ -12,7 +13,8 @@ import LocaleNotices from "../src/components/localization/LocaleNotices.vue";
 import CollaborationNotices from "../src/components/collaboration/CollaborationNotices.vue";
 import type { UseCollaborationFeatureReturn } from "../src/composables/useCollaborationFeature";
 import en from "../src/i18n/locales/en";
-import { TRANSLATIONS_KEY } from "../src/keys";
+import { LOCALE_ACTIONS_KEY, TRANSLATIONS_KEY } from "../src/keys";
+import Canvas from "../src/components/Canvas.vue";
 
 async function openPromotion(
   wrapper: Awaited<ReturnType<typeof openLanguages>>["wrapper"],
@@ -266,6 +268,23 @@ describe("locale notices", () => {
     expect(editor.activeLocale.value).toBeNull();
     expect(collaboration.submit).not.toHaveBeenCalled();
     expect(wrapper.find('[data-testid="locale-notice"]').exists()).toBe(false);
+  });
+
+  it("shows the engine's own message for a refusal that is not a lock", async () => {
+    const { wrapper } = await openLanguages();
+    const provides = (wrapper.findComponent(Canvas).vm as any).$.provides;
+    const actions = provides[LOCALE_ACTIONS_KEY as symbol];
+    vi.spyOn(actions, "setDefaultLocale").mockReturnValue({
+      applied: false,
+      error: new OperationError("invalid_operation", 0, "The engine said no."),
+    });
+    await openPromotion(wrapper);
+    await wrapper
+      .get('[data-testid="language-default-confirm"]')
+      .trigger("click");
+    expect(wrapper.get('[role="dialog"] [role="alert"]').text()).toBe(
+      "Couldn't make Deutsch the default language: The engine said no.",
+    );
   });
 
   it("closes the dialog when its language is removed, applying nothing, and reopens it clean", async () => {
