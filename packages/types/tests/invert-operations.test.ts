@@ -245,7 +245,7 @@ describe("invertOperations", () => {
           session: "self",
         }),
       ),
-    ).toBe("lock_held");
+    ).toBe("block_locked");
   });
 
   const base = content([

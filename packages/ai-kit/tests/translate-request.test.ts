@@ -19,16 +19,16 @@ const post = (value: unknown, template = "_") =>
   });
 
 it("routes translation without a template and URI-encodes template ids", () => {
-  expect(aiRoutePath("translate", { template: "_" })).toBe(
+  expect(aiRoutePath("translate", { templateId: "_" })).toBe(
     "/templates/_/ai/translate",
   );
-  expect(aiRoutePath("translate", { template: "t/1" })).toBe(
+  expect(aiRoutePath("translate", { templateId: "t/1" })).toBe(
     "/templates/t%2F1/ai/translate",
   );
   expect(matchAiRoute("POST", "/api/templates/_/ai/translate")).toEqual({
     route: "translate",
-    template: "_",
-    message: null,
+    templateId: "_",
+    messageId: null,
   });
 });
 
@@ -42,7 +42,7 @@ describe.each(["readTranslationRequest", "readAiRequest"] as const)(
     it("reads the body on /templates/_/ai/translate", async () => {
       expect(await read(post(body))).toEqual(
         reader === "readAiRequest"
-          ? { route: "translate", template: "_", sessionId: null, body }
+          ? { route: "translate", templateId: "_", sessionId: null, body }
           : body,
       );
     });

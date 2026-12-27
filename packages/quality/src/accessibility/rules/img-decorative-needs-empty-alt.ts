@@ -18,7 +18,7 @@ export const imgDecorativeNeedsEmptyAlt: Rule = {
       blockId: block.id,
       fix: {
         description: "Clear alt text",
-        apply: (ctx: Omit<LintPatchContext, "removeBlock">) =>
+        apply: (ctx: Omit<LintPatchContext, "deleteBlock">) =>
           ctx.updateBlock(block.id, { alt: "" }),
       },
     };

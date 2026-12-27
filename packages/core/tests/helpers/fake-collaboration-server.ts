@@ -2,6 +2,7 @@ import type {
   BlockLock,
   CollaborationActor,
   CollaborationHandlers,
+  CollaborationLocks,
   CollaborationMember,
   CollaborationProvider,
   Operation,
@@ -148,7 +149,7 @@ export class FakeCollaborationServer {
     }
   }
 
-  provider(name: string): CollaborationProvider {
+  provider(name: string): CollaborationProvider & { locks: CollaborationLocks } {
     let sessionId: string | null = null;
     const holder = () => ({
       sessionId: sessionId!,
@@ -206,7 +207,7 @@ export class FakeCollaborationServer {
             "A batch holds 1 to 100 operations.",
             {
               code: "invalid_operation",
-              status: 422,
+              statusCode: 422,
             },
           );
         }
@@ -218,7 +219,7 @@ export class FakeCollaborationServer {
         ) {
           throw new CollaborationConflict(
             "The template changed since this batch's base revision.",
-            { code: "precondition_failed", status: 409 },
+            { code: "precondition_failed", statusCode: 409 },
           );
         }
         try {
@@ -239,7 +240,7 @@ export class FakeCollaborationServer {
           throw new CollaborationConflict(error.message, {
             code: error.code,
             opIndex: error.opIndex,
-            ...(error.code === "lock_held" && lock
+            ...(error.code === "block_locked" && lock
               ? { holder: lock.holder }
               : {}),
           });
@@ -268,55 +269,57 @@ export class FakeCollaborationServer {
         revision: this.revision,
         batches: safeClone(this.log.filter((batch) => batch.revision > after)),
       }),
-      acquireLock: async ({ blockId, locale = null }) => {
-        const key = locale === null ? blockId : `${blockId}\u0000${locale}`;
-        const existing = [...this.locks.values()].find(
-          (lock) =>
-            lock.blockId === blockId &&
-            lock.holder.sessionId !== sessionId &&
-            (locale === null || lock.locale == null || lock.locale === locale),
-        );
-        if (existing && existing.holder.sessionId !== sessionId) {
-          throw new CollaborationConflict("Held", {
-            code: "lock_held",
-            holder: existing.holder,
-          });
-        }
-        for (const [id, lock] of [...this.locks]) {
-          if (lock.holder.sessionId === sessionId && id !== key) {
-            this.locks.delete(id);
-            this.broadcast(sessionId, (h) =>
-              h.onUnlock({ blockId: lock.blockId, sessionId: sessionId!, locale: lock.locale }),
-            );
+      locks: {
+        acquire: async ({ blockId, locale = null }) => {
+          const key = locale === null ? blockId : `${blockId}\u0000${locale}`;
+          const existing = [...this.locks.values()].find(
+            (lock) =>
+              lock.blockId === blockId &&
+              lock.holder.sessionId !== sessionId &&
+              (locale === null || lock.locale == null || lock.locale === locale),
+          );
+          if (existing && existing.holder.sessionId !== sessionId) {
+            throw new CollaborationConflict("Held", {
+              code: "block_locked",
+              holder: existing.holder,
+            });
           }
-        }
-        const lock: BlockLock = {
-          blockId,
-          locale,
-          holder: holder(),
-          expiresAt: "2026-10-19T12:00:30.000Z",
-        };
-        this.locks.set(key, lock);
-        this.broadcast(sessionId, (h) => h.onLock(lock));
-        return lock;
-      },
-      renewLock: async ({ blockId, locale = null }) => {
-        const existing = this.locks.get(
-          locale === null ? blockId : `${blockId}\u0000${locale}`,
-        );
-        if (!existing || existing.holder.sessionId !== sessionId) {
-          throw new CollaborationConflict("Lost", { code: "lock_lost" });
-        }
-        return existing;
-      },
-      releaseLock: async ({ blockId, locale = null }) => {
-        const key = locale === null ? blockId : `${blockId}\u0000${locale}`;
-        const existing = this.locks.get(key);
-        if (existing?.holder.sessionId !== sessionId) return;
-        this.locks.delete(key);
-        this.broadcast(sessionId, (h) =>
-          h.onUnlock({ blockId: blockId, sessionId: sessionId!, locale: locale }),
-        );
+          for (const [id, lock] of [...this.locks]) {
+            if (lock.holder.sessionId === sessionId && id !== key) {
+              this.locks.delete(id);
+              this.broadcast(sessionId, (h) =>
+                h.onUnlock({ blockId: lock.blockId, sessionId: sessionId!, locale: lock.locale }),
+              );
+            }
+          }
+          const lock: BlockLock = {
+            blockId,
+            locale,
+            holder: holder(),
+            expiresAt: "2026-10-19T12:00:30.000Z",
+          };
+          this.locks.set(key, lock);
+          this.broadcast(sessionId, (h) => h.onLock(lock));
+          return lock;
+        },
+        renew: async ({ blockId, locale = null }) => {
+          const existing = this.locks.get(
+            locale === null ? blockId : `${blockId}\u0000${locale}`,
+          );
+          if (!existing || existing.holder.sessionId !== sessionId) {
+            throw new CollaborationConflict("Lost", { code: "lock_lost" });
+          }
+          return existing;
+        },
+        release: async ({ blockId, locale = null }) => {
+          const key = locale === null ? blockId : `${blockId}\u0000${locale}`;
+          const existing = this.locks.get(key);
+          if (existing?.holder.sessionId !== sessionId) return;
+          this.locks.delete(key);
+          this.broadcast(sessionId, (h) =>
+            h.onUnlock({ blockId: blockId, sessionId: sessionId!, locale: locale }),
+          );
+        },
       },
     };
   }

@@ -236,7 +236,7 @@ describe("AiAltTextPopover in IssuesPanel", () => {
         issues.value = issues.value.map((issue, index) =>
           index === 0 ? { ...issue, ruleId: "a11y.img-alt-too-long" } : issue,
         );
-      else editor.removeBlock("i");
+      else editor.deleteBlock("i");
       await flushPromises();
       expect(drafts[0].signal.aborted).toBe(true);
       expect(wrapper.find("textarea").exists()).toBe(false);

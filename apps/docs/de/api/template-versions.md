@@ -65,7 +65,7 @@ Inhalte, deren `schemaVersion` höher als `CURRENT_SCHEMA_VERSION` ist, hat ein 
 | `code` | Wann |
 |---|---|
 | `schema_version_unsupported` | `schemaVersion` ist neuer, als dieses SDK liest |
-| `schema_version_invalid` | `schemaVersion` ist keine nicht-negative Ganzzahl |
+| `invalid_schema_version` | `schemaVersion` ist keine nicht-negative Ganzzahl |
 | `invalid_template` | der Wert hat kein `blocks`-Array |
 
 Der Fehler trägt die gefundene `schemaVersion`. Ein Saved Block aus einem neueren SDK wird aus der Bibliothek weggelassen und über `onError` gemeldet; der Rest der Bibliothek lädt.

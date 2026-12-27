@@ -11,7 +11,7 @@ Die Pfade, Ereignisnamen und der Header `X-Session-Id` in diesem Beispiel sind s
 
 <<< @/snippets/collaboration-client.ts
 
-Dieses vollständige TypeScript-Beispiel benötigt `@templatical/editor` sowie ein Backend mit den Routen, die es aufruft. Server-Sent Events übertragen die Änderungen der anderen Sitzungen: `join` abonniert zuerst und wartet, bis der Stream offen ist, dann fragt es das Backend nach Revision, nicht abgelaufenen Sperren und Mitgliedern. Gibt der Browser den Stream auf, bevor `/join` antwortet, schlägt der Beitritt fehl, ein fehlgeschlagener Beitritt schließt seinen Stream, und ein abgebrochenes `signal` schließt den Stream und bricht die Anfrage ab. Der Editor ruft `join` nach einer Wiederverbindung erneut auf, ein zweiter Aufruf ersetzt also das Abonnement. `releaseLock` nutzt `fetch` mit `keepalive`, damit die Anfrage das Schließen der Seite übersteht.
+Dieses vollständige TypeScript-Beispiel benötigt `@templatical/editor` sowie ein Backend mit den Routen, die es aufruft. Server-Sent Events übertragen die Änderungen der anderen Sitzungen: `join` abonniert zuerst und wartet, bis der Stream offen ist, dann fragt es das Backend nach Revision, nicht abgelaufenen Sperren und Mitgliedern. Gibt der Browser den Stream auf, bevor `/join` antwortet, schlägt der Beitritt fehl, ein fehlgeschlagener Beitritt schließt seinen Stream, und ein abgebrochenes `signal` schließt den Stream und bricht die Anfrage ab. Der Editor ruft `join` nach einer Wiederverbindung erneut auf, ein zweiter Aufruf ersetzt also das Abonnement. `locks.release` nutzt `fetch` mit `keepalive`, damit die Anfrage das Schließen der Seite übersteht.
 
 `api` ist der Fetch-Helfer des Beispiels: Eine abgelehnte Anfrage schlägt mit dem HTTP-Status als `statusCode` sowie `code`, `holder` und `holders` der Antwort fehl (siehe [Ablehnungen](#ablehnungen)), weil ein fehlender Status als Netzwerkfehler zählt und die Anfrage erneut versucht wird.
 
@@ -46,7 +46,7 @@ Die Deklarationen geben alle Felder, optionale Werte und Nullbarkeit an. `Operat
 - `ai`: Bearbeitung durch den KI-Provider; der Broadcast darf `actor.type: "ai"` haben.
 - `migration`: der Editor speichert migrierten Template-Inhalt.
 
-Übergeben Sie `batch.schemaVersion` an `applyOperations(content, ops, { schemaVersion })`. Die Engine migriert zuerst ein älteres Dokument; eine fehlende Dokumentversion gilt als 0. Jedes erfolgreiche Ergebnis trägt `CURRENT_SCHEMA_VERSION`. Ein neuerer Batch wird vollständig mit `schema_version_unsupported` abgelehnt. Bei einem älteren Batch migriert die Engine ganze Blöcke in `addBlock`; partielle Änderungen, die ein Migrationsschritt mehrdeutig macht, werden abgelehnt. Bei Schritt 1: an einer Tabelle ein `updateBlock` mit `set` (eines nur mit `unset` oder `expect` besteht die Versionsprüfung und wird danach wie üblich geprüft), jedes `updateBlockLocale` und ein `removeLocale`-Guard, der die Tabelle nennt; an `hero` einer Sektion oder `backgroundColor` eines Countdowns ein `updateBlock` oder `updateBlockLocale`, dessen `set`, `unset` oder `expect` dieses Feld nennt, und ein `removeLocale`-Guard, dessen Ebene es nennt. Ein Sprachpfad eines Wrappers durch `children` (ein Schlüssel in `text`, `set`, `unset` oder `expect` eines `updateBlockLocale` oder in der Ebene eines `removeLocale`-Guards, der `children` lautet oder mit `children.` beginnt) wird abgelehnt, egal welches Kind oder Feld er nennt; ein Feld wie `fieldValues.children…` ist kein solcher Pfad. Einstellungsänderungen werden nur abgelehnt, wenn ein Schritt Einstellungen ändert. Jede andere Änderung besteht die Versionsprüfung und wird danach wie üblich geprüft; dort kann sie weiterhin scheitern. Ein neuerer oder abgelehnter Remote-Batch veranlasst den Editor zum erneuten Laden. Bei `setContent` bestimmt eine explizite `content.schemaVersion` den Beginn der Snapshot-Migration, auch in einem aktuellen Batch. Ohne Inhaltsversion bestimmt die Batch-Version die Migration der Nutzdaten. Ein explizit aktueller Snapshot wird nicht migriert.
+Übergeben Sie `batch.schemaVersion` an `applyOperations(content, ops, { schemaVersion })`. Ohne die Option oder mit `undefined` liest die Engine den Batch als aktuell und prüft keine Version. Die Engine migriert zuerst ein älteres Dokument; eine fehlende Dokumentversion gilt als 0. Jedes erfolgreiche Ergebnis trägt `CURRENT_SCHEMA_VERSION`. Ein neuerer Batch wird vollständig mit `schema_version_unsupported` abgelehnt. Bei einem älteren Batch migriert die Engine ganze Blöcke in `addBlock`; partielle Änderungen, die ein Migrationsschritt mehrdeutig macht, werden abgelehnt. Bei Schritt 1: an einer Tabelle ein `updateBlock` mit `set` (eines nur mit `unset` oder `expect` besteht die Versionsprüfung und wird danach wie üblich geprüft), jedes `updateBlockLocale` und ein `removeLocale`-Guard, der die Tabelle nennt; an `hero` einer Sektion oder `backgroundColor` eines Countdowns ein `updateBlock` oder `updateBlockLocale`, dessen `set`, `unset` oder `expect` dieses Feld nennt, und ein `removeLocale`-Guard, dessen Ebene es nennt. Ein Sprachpfad eines Wrappers durch `children` (ein Schlüssel in `text`, `set`, `unset` oder `expect` eines `updateBlockLocale` oder in der Ebene eines `removeLocale`-Guards, der `children` lautet oder mit `children.` beginnt) wird abgelehnt, egal welches Kind oder Feld er nennt; ein Feld wie `fieldValues.children…` ist kein solcher Pfad. Einstellungsänderungen werden nur abgelehnt, wenn ein Schritt Einstellungen ändert. Jede andere Änderung besteht die Versionsprüfung und wird danach wie üblich geprüft; dort kann sie weiterhin scheitern. Ein neuerer oder abgelehnter Remote-Batch veranlasst den Editor zum erneuten Laden. Bei `setContent` bestimmt eine explizite `content.schemaVersion` den Beginn der Snapshot-Migration, auch in einem aktuellen Batch. Ohne Inhaltsversion bestimmt die Batch-Version die Migration der Nutzdaten. Ein explizit aktueller Snapshot wird nicht migriert.
 
 ### `join`
 
@@ -68,11 +68,11 @@ Antworten Sie mit jedem Batch nach `revision`, der Reihe nach. Haben Sie nicht m
 
 ### Sperren
 
-`acquireLock` gewährt die Sperre oder lehnt mit `lock_held` und der haltenden Person ab; `renewLock` verlängert sie oder lehnt mit `lock_lost` ab; `releaseLock` gibt sie frei und scheitert nie. Schicken Sie `onLock` und `onUnlock` an die anderen Sitzungen. Die drei Methoden sind nur gemeinsam optional: Ohne sie nimmt der Editor keine Sperren.
+`locks` ist erforderlich: ein Objekt mit `acquire`, `renew` und `release` oder `false` für ein Backend ohne Block-Sperren. `locks.acquire` gewährt die Sperre oder lehnt mit `block_locked` und der haltenden Person ab; `locks.renew` verlängert sie oder lehnt mit `lock_lost` ab; `locks.release` gibt sie frei und scheitert nie. Schicken Sie `onLock` und `onUnlock` an die anderen Sitzungen. Mit `locks: false` erwirbt der Editor selbst keine Sperre; Sperren, die andere Sitzungen über `join()` oder `onLock` melden, verhindern weiterhin, dass ihre Blöcke ausgewählt werden. Ein Provider ohne `locks` oder mit einem `locks`-Objekt, dem eine der drei Funktionen fehlt, lässt `init()` mit einem `SdkError` ablehnen, dessen `code` `invalid_config` ist und dessen Meldung `locks` oder die fehlende Methode nennt.
 
-`BlockLock.locale?: string | null` unterscheidet Sprachsperren; fehlend bedeutet `null`, Standardsprache und Struktur. Die Signaturen sind `acquireLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>`, `renewLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>` und `releaseLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<void>`. Leiten Sie die Locale an das Backend und über `onLock` / `onUnlock({ blockId, sessionId, locale })` weiter.
+`BlockLock.locale?: string | null` unterscheidet Sprachsperren; fehlend bedeutet `null`, Standardsprache und Struktur. Die Signaturen sind `acquire(target: BlockLockTarget): Promise<BlockLock>`, `renew(target: BlockLockTarget): Promise<BlockLock>` und `release(target: BlockLockTarget): Promise<void>`, mit `BlockLockTarget` als `{ templateId: string; blockId: string; locale?: string | null }`. Jeder Aufruf erhält eine eigene Kopie des Ziels. Leiten Sie die Locale an das Backend und über `onLock` / `onUnlock({ blockId, sessionId, locale })` weiter.
 
-`updateBlockLocale` an (X, de) kollidiert mit (X, de) oder (X, null) einer anderen Sitzung; (X, fr) kann parallel bestehen. `updateBlock`, `moveBlock` und `deleteBlock` auf X kollidieren mit jeder Sperre einer anderen Sitzung auf X, Verschieben und Löschen auch mit Sperren auf den Blöcken in X; `addBlock` prüft keine Sperren. Übergeben Sie `locale` in `OperationLock` an `applyOperations`; ein Backend ohne Locale-Auswertung serialisiert pro Block. Aktualisieren Sie das Backend vor dem Aktivieren von [Sprachversionen](/de/guide/localized-templates#compatibility). Lehnen Sie `acquireLock` auf (X, `locale`) mit `lock_held` und der haltenden Person ab, wenn ein anderer Besitzer eine Sperre auf X hält und die Locale einer der beiden Sperren `null` ist oder beide gleich sind; andernfalls gewähren Sie sie, speichern ihre `locale` und erneuern und lösen sie nach Block und Locale.
+`updateBlockLocale` an (X, de) kollidiert mit (X, de) oder (X, null) einer anderen Sitzung; (X, fr) kann parallel bestehen. `updateBlock`, `moveBlock` und `deleteBlock` auf X kollidieren mit jeder Sperre einer anderen Sitzung auf X, Verschieben und Löschen auch mit Sperren auf den Blöcken in X; `addBlock` prüft keine Sperren. Übergeben Sie `locale` in `OperationLock` an `applyOperations`; ein Backend ohne Locale-Auswertung serialisiert pro Block. Aktualisieren Sie das Backend vor dem Aktivieren von [Sprachversionen](/de/guide/localized-templates#compatibility). Lehnen Sie `locks.acquire` auf (X, `locale`) mit `block_locked` und der haltenden Person ab, wenn ein anderer Besitzer eine Sperre auf X hält und die Locale einer der beiden Sperren `null` ist oder beide gleich sind; andernfalls gewähren Sie sie, speichern ihre `locale` und erneuern und lösen sie nach Block und Locale.
 
 ### Ablehnungen
 
@@ -80,10 +80,10 @@ Der Editor liest `statusCode` für die Entscheidung über Wiederholungen sowie `
 
 | `code` | Von | Der Editor |
 |---|---|---|
-| einer der [Operations-Fehler](/de/api/operations#fehler) | `submit` | Verwirft den Batch, stellt den Stand Ihres Backends wieder her und sagt, dass die Änderung nicht gespeichert wurde, bei `lock_held` mit der haltenden Person |
+| einer der [Operations-Fehler](/de/api/operations#fehler) | `submit` | Verwirft den Batch, stellt den Stand Ihres Backends wieder her und sagt, dass die Änderung nicht gespeichert wurde, bei `block_locked` mit der haltenden Person |
 | `content_too_large` | `submit` | Verwirft den Batch und sagt, dass die Änderung zu groß war |
-| `lock_held` (mit `holder`) | `acquireLock` | Wählt ab und sagt, wer den Block bearbeitet |
-| `lock_lost` | `renewLock` | Nimmt die Sperre erneut, wenn der Block noch ausgewählt ist |
+| `block_locked` (mit `holder`) | `locks.acquire` | Wählt ab und sagt, wer den Block bearbeitet |
+| `lock_lost` | `locks.renew` | Nimmt die Sperre erneut, wenn der Block noch ausgewählt ist |
 
 Netzwerkfehler, 5xx, 408 und 429 werden mit derselben `batchId` nach 1, 2, 5, 10 und 30 Sekunden erneut versucht.
 
@@ -97,7 +97,18 @@ Mit einem Collaboration-Provider muss `templates.load` neben dem Inhalt die `rev
 
 Trägt ein Batch `origin: 'ai'`, senden Sie ihn mit `actor.type: 'ai'` und derselben `id`, demselben `name` und derselben `sessionId` weiter; die Editoren kennzeichnen ihn als Änderung der KI. Der Host des Playgrounds macht das so.
 
-Während einer gestaffelten Bereitstellung senden Editoren vor 1.0 keine `schemaVersion` und `origin` nur als `"ai"`. Bis alle Editoren 1.0 verwenden, darf ein Backend eine fehlende `schemaVersion` als `0` und einen fehlenden `origin` als `"edit"` lesen, damit ältere Editoren weiter speichern. Jeder vor 1.0 veröffentlichte Editor schreibt Inhalt der Version 0; deshalb ist es korrekt, den fehlenden Stempel als `0` zu lesen. Ihre partiellen Patches an einer Tabelle werden weiterhin abgelehnt (`schema_version_unsupported`), und der Editor verwirft diese Änderung; aktualisieren Sie daher zuerst die Editoren aller, die an Tabellen arbeiten. Danach lehnt es Batches ohne eines der Felder ab. Editoren ab 1.0 senden immer beide.
+Während einer gestaffelten Bereitstellung senden Editoren vor 1.0 keine `schemaVersion` und `origin` nur als `"ai"`. Bis alle Editoren 1.0 verwenden, lesen Sie eine fehlende `schemaVersion` als `0` und einen fehlenden `origin` als `"edit"`, damit ältere Editoren weiter speichern. Jeder vor 1.0 veröffentlichte Editor schreibt Inhalt der Version 0; deshalb ist es korrekt, den fehlenden Stempel als `0` zu lesen. Reichen Sie das fehlende Feld nicht weiter: `applyOperations` liest eine fehlende oder `undefined` `schemaVersion` als aktuelle Version und würde den Tabellen-Patch eines älteren Editors anwenden, als hätte ihn ein 1.0-Editor geschrieben. Lesen Sie die beiden Felder während des Fensters so:
+
+```ts
+const schemaVersion = req.body.schemaVersion ?? 0;
+const origin = req.body.origin ?? 'edit';
+```
+
+Jede andere `schemaVersion` geht unverändert an `applyOperations`, und die Engine lehnt eine, die keine ganze Zahl von 0 bis `CURRENT_SCHEMA_VERSION` ist, mit `schema_version_unsupported` ab. Der `??`-Operator liest auch `null` als `0`; kein SDK-Editor sendet `null`. Vergleichen Sie mit `undefined`, wenn die Engine `null` ablehnen soll.
+
+Bei Version 0 lehnt die Engine weiterhin (`schema_version_unsupported`) den Patch eines älteren Editors an einer Tabelle, an `hero` einer Sektion oder an `backgroundColor` eines Countdowns sowie jeden Sprachpfad durch die `children` eines Wrappers ab, und der Editor verwirft diese Änderung. Deployen Sie die Editoren zusammen mit diesem Backend, wie es die [Reihenfolge des Updates](/de/guide/migrating-to-1#upgrade-order) beschreibt.
+
+Das Beispiel unten ist die Fassung für die Zeit nach dem Fenster: Es lehnt einen Batch ab, dem eines der Felder fehlt. Editoren ab 1.0 senden immer beide.
 
 ```ts
 import { applyOperations, OperationError, TemplateSchemaVersionError } from '@templatical/types';
@@ -166,7 +177,7 @@ Mitglieder sind Sitzungen, nicht Nutzer: Derselbe Nutzer in zwei Tabs sind zwei 
 
 ## Ohne Echtzeit
 
-Ein Backend ohne Echtzeitkanal kann trotzdem geordnet zusammenarbeiten: `join` antwortet mit der Revision und leeren `locks` und `members` und ruft nie einen Handler auf, und der Provider hat keine Sperr-Methoden. Jede Änderung geht weiter über `submit`, Ablehnungen funktionieren weiter, und Änderungen anderer erscheinen, wenn das Template neu geladen wird.
+Ein Backend ohne Echtzeitkanal kann trotzdem geordnet zusammenarbeiten: `join` antwortet mit der Revision und leeren `locks` und `members` und ruft nie einen Handler auf, und der Provider setzt `locks: false`. Jede Änderung geht weiter über `submit`, Ablehnungen funktionieren weiter, und Änderungen anderer erscheinen, wenn das Template neu geladen wird.
 
 ## Events
 

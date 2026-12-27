@@ -43,7 +43,7 @@ export interface LintPatchContext {
   getBlock: (blockId: string) => Block | undefined;
   updateBlock: (blockId: string, patch: Partial<Block>) => void;
   updateSettings: (patch: Partial<TemplateSettings>) => void;
-  removeBlock: (blockId: string) => void;
+  deleteBlock: (blockId: string) => void;
 }
 
 export interface LintPatch {
@@ -192,7 +192,8 @@ export interface ResolvedOptions {
 export interface WalkContext {
   parent: Block | null;
   section: SectionBlock | null;
-  columnIndex: number | null;
+  /** The section column the block sits in, or `null` outside a column. */
+  column: number | null;
   depth: number;
   /**
    * Nearest opaque ancestor background, or template settings background.

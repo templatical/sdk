@@ -35,7 +35,7 @@ const VERSION: TemplateVersion = {
 function setup(restore?: VersionHistoryProvider["restore"]) {
   const provider: VersionHistoryProvider = {
     list: vi.fn(async () => ({ versions: [VERSION] })),
-    get: vi.fn(async () => content("fetched")),
+    getContent: vi.fn(async () => content("fetched")),
     create: false,
     restore:
       restore ??
@@ -108,7 +108,7 @@ describe("useVersionHistoryFeature with collaboration", () => {
   it("says a restore was refused, naming no one, when the refusal lists no holders", async () => {
     const refused = Object.assign(
       new Error("Other people are editing blocks."),
-      { code: "locked_by_others" },
+      { code: "template_locked" },
     );
     const s = setup(
       vi.fn(async () => {

@@ -54,7 +54,7 @@ actions.append(button, menu);
 
 const editor = await init({
   container: document.getElementById("editor"),
-  header: { actions: actions, previewToggle: false, darkModeToggle: false },
+  header: { actions: actions, previewToggle: false, darkPreviewToggle: false },
 });
 
 // Style [data-tpl-compact="true"] in CSS; keep this element in your own framework root.
@@ -80,7 +80,7 @@ export const headerActions: Scene = {
     return {
       header: {
         actions: typeof document === "undefined" ? undefined : hostActions(),
-        darkModeToggle: ctx.search.get("darkToggle") === "1",
+        darkPreviewToggle: ctx.search.get("darkToggle") === "1",
         previewToggle: ctx.search.get("preview") === "1",
       },
       ...(ctx.search.get("templates") === "1"

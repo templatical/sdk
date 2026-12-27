@@ -260,7 +260,7 @@ describe("SharedCollaborationServer", () => {
 
     expect(refusal).toMatchObject({
       status: 409,
-      code: "lock_held",
+      code: "block_locked",
       opIndex: 0,
       holder: { sessionId: "s-grace", type: "user", id: "u-2", name: "Grace" },
     });
@@ -283,7 +283,7 @@ describe("SharedCollaborationServer", () => {
           ops: [{ op: "deleteBlock", blockId: "p1" }],
         }),
       ).code,
-    ).toBe("lock_held");
+    ).toBe("block_locked");
     expect(refusalOf(() => server.renewLock("tpl", borrowed, "p1")).code).toBe(
       "lock_lost",
     );
@@ -307,7 +307,7 @@ describe("SharedCollaborationServer", () => {
       }),
     );
 
-    expect(refusal.code).toBe("locked_by_others");
+    expect(refusal.code).toBe("template_locked");
     expect(refusal.holders?.map((holder) => holder.name)).toEqual(["Grace"]);
   });
 
@@ -445,7 +445,7 @@ describe("SharedCollaborationServer", () => {
     expect(
       refusalOf(() => server.acquireLock("tpl", GUEST, "p1")),
     ).toMatchObject({
-      code: "lock_held",
+      code: "block_locked",
       holder: { name: "Grace" },
     });
     expect(
@@ -500,19 +500,19 @@ describe("SharedCollaborationServer", () => {
     expect(server.load("tpl", SEED).locks).toEqual([de, fr]);
     expect(
       refusalOf(() => server.acquireLock("tpl", GUEST, "t1", null)).code,
-    ).toBe("lock_held");
+    ).toBe("block_locked");
     expect(
       refusalOf(() => server.acquireLock("tpl", GUEST, "t1", "de")).code,
-    ).toBe("lock_held");
+    ).toBe("block_locked");
     server.releaseLock("tpl", ADA, "t1", "de");
     expect(
       refusalOf(() => server.acquireLock("tpl", GUEST, "t1", null)).code,
-    ).toBe("lock_held");
+    ).toBe("block_locked");
     server.releaseLock("tpl", GRACE, "t1", "fr");
     expect(server.acquireLock("tpl", GUEST, "t1").locale).toBe(null);
     expect(
       refusalOf(() => server.acquireLock("tpl", ADA, "t1", "de")).code,
-    ).toBe("lock_held");
+    ).toBe("block_locked");
   });
 
   it("passes lock locales to the engine and refuses structure while French is held", () => {
@@ -553,7 +553,7 @@ describe("SharedCollaborationServer", () => {
           ops: [{ op: "deleteBlock", blockId: "t1" }],
         }),
       ).code,
-    ).toBe("lock_held");
+    ).toBe("block_locked");
   });
 
   it("broadcasts the precise locale on replacement, expiry and session departure", () => {
@@ -615,7 +615,7 @@ describe("SharedCollaborationServer", () => {
       }),
     );
     expect(refusal).toMatchObject({
-      code: "lock_held",
+      code: "block_locked",
       holder: { sessionId: GRACE.sessionId, name: "Grace" },
     });
   });

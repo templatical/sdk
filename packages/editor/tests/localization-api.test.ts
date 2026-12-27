@@ -481,8 +481,8 @@ describe("locale lifecycle and collaboration locks", () => {
         seed.blocks.push(createTitleBlock({ id: "peer", content: "Peer" }));
       const server = new FakeCollaborationServer(seed);
       const provider = server.provider("Ada");
-      const acquire = vi.spyOn(provider, "acquireLock");
-      const release = vi.spyOn(provider, "releaseLock");
+      const acquire = vi.spyOn(provider.locks, "acquire");
+      const release = vi.spyOn(provider.locks, "release");
       const onLocaleChange = vi.fn();
       const { wrapper, editor } = await real({
         content: seed,

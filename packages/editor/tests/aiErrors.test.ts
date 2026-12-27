@@ -42,7 +42,7 @@ describe("aiErrorMessage (D25)", () => {
       "This template is too large for AI.",
     ],
     [
-      new SdkError("x", { statusCode: 422, code: "ai_output_invalid" }),
+      new SdkError("x", { statusCode: 422, code: "invalid_ai_output" }),
       "The AI couldn't produce a valid result. Try again.",
     ],
     [
@@ -54,7 +54,7 @@ describe("aiErrorMessage (D25)", () => {
       "This message is no longer in the conversation.",
     ],
     [
-      new CollaborationConflict("x", { code: "lock_held" }),
+      new CollaborationConflict("x", { code: "block_locked" }),
       "Someone is editing a block the AI needed.",
     ],
     [

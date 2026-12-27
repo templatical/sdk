@@ -110,6 +110,7 @@ export type {
   MediaFolder,
   MediaFolderInput,
   MediaFoldersProvider,
+  MediaImportInput,
   MediaListPage,
   MediaListParams,
   MediaOptions,
@@ -194,12 +195,14 @@ export type {
   BatchOrigin,
   BlockLock,
   BlockLockHolder,
+  BlockLockTarget,
   CollaborationActor,
   CollaborationConflictCode,
   CollaborationConnectionState,
   CollaborationHandlers,
   CollaborationJoin,
   CollaborationJoinSession,
+  CollaborationLocks,
   CollaborationMember,
   CollaborationProvider,
   CollaborationRemoteChange,
@@ -400,6 +403,7 @@ export { canonicalFontStack } from "./fonts";
 
 // Merge tags
 export { convertMergeTagsToValues } from "./merge-tag-html";
+export type { ConvertMergeTagsOptions } from "./merge-tag-html";
 export type { SyntaxPreset, SyntaxPresetName } from "./merge-tags";
 export {
   containsMergeTag,

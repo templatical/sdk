@@ -16,7 +16,12 @@ import {
 import { expectLinear } from "./helpers/expectLinear";
 
 const options = { lineHeight: 1.5, fontSizePx: 14 };
-const context = new RenderContext(600, [], "Arial, sans-serif", true);
+const context = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 
 describe("outlookLineHeightPx", () => {
   it.each([

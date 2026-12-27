@@ -207,7 +207,7 @@ describe("explicit own-edit batches", () => {
     const sent = server.submits;
     expect(a.collaboration.applyOperations([op], {})).toMatchObject({
       applied: false,
-      error: { code: "locked_by_others" },
+      error: { code: "template_locked" },
     });
     expect(a.editor.content.value).toEqual(before);
     expect(a.collaboration.canRedo.value).toBe(true);
@@ -237,7 +237,7 @@ describe("explicit own-edit batches", () => {
     const a = await open("Ada");
     server.failNextSubmit = new CollaborationConflict(
       "Other sessions hold locks on this template.",
-      { code: "locked_by_others" },
+      { code: "template_locked" },
     );
     expect(a.collaboration.applyOperations([op], {}).applied).toBe(true);
     await settle();
@@ -246,7 +246,7 @@ describe("explicit own-edit batches", () => {
     expect(a.notices).toContainEqual(
       expect.objectContaining({
         type: "editRefused",
-        code: "locked_by_others",
+        code: "template_locked",
       }),
     );
     expect(a.errors).toEqual([]);

@@ -22,7 +22,7 @@ function createMockHandlers(
     } as unknown as KeyboardShortcutHandlers["history"],
     selectBlock: vi.fn(),
     getSelectedBlockId: vi.fn().mockReturnValue(null),
-    removeBlock: vi.fn(),
+    deleteBlock: vi.fn(),
     onSave: vi.fn(),
     ...overrides,
   };
@@ -316,7 +316,7 @@ describe("handleEditorKeydown", () => {
       handleEditorKeydown(e, handlers);
 
       expect(handlers.history.record).toHaveBeenCalledOnce();
-      expect(handlers.removeBlock).toHaveBeenCalledWith("block-1");
+      expect(handlers.deleteBlock).toHaveBeenCalledWith("block-1");
       expect(e.defaultPrevented).toBe(true);
     });
 
@@ -328,7 +328,7 @@ describe("handleEditorKeydown", () => {
 
       handleEditorKeydown(e, handlers);
 
-      expect(handlers.removeBlock).toHaveBeenCalledWith("block-2");
+      expect(handlers.deleteBlock).toHaveBeenCalledWith("block-2");
     });
 
     it("does nothing when no block is selected", () => {
@@ -339,7 +339,7 @@ describe("handleEditorKeydown", () => {
 
       handleEditorKeydown(e, handlers);
 
-      expect(handlers.removeBlock).not.toHaveBeenCalled();
+      expect(handlers.deleteBlock).not.toHaveBeenCalled();
     });
 
     it("does nothing when editing text (INPUT)", () => {
@@ -350,7 +350,7 @@ describe("handleEditorKeydown", () => {
 
       handleEditorKeydown(e, handlers);
 
-      expect(handlers.removeBlock).not.toHaveBeenCalled();
+      expect(handlers.deleteBlock).not.toHaveBeenCalled();
     });
 
     it("does nothing when editing text (contentEditable / TipTap)", () => {
@@ -361,7 +361,7 @@ describe("handleEditorKeydown", () => {
 
       handleEditorKeydown(e, handlers);
 
-      expect(handlers.removeBlock).not.toHaveBeenCalled();
+      expect(handlers.deleteBlock).not.toHaveBeenCalled();
     });
   });
 
@@ -389,7 +389,7 @@ describe("handleEditorKeydown", () => {
       expect(handlers.history.redo).not.toHaveBeenCalled();
       expect(handlers.onSave).not.toHaveBeenCalled();
       expect(handlers.selectBlock).not.toHaveBeenCalled();
-      expect(handlers.removeBlock).not.toHaveBeenCalled();
+      expect(handlers.deleteBlock).not.toHaveBeenCalled();
     });
   });
 });
@@ -450,7 +450,7 @@ describe("handleEditorKeydown — saved-blocks pick session", () => {
 
     handleEditorKeydown(createKeyEvent("Delete"), handlers);
 
-    expect(handlers.removeBlock).not.toHaveBeenCalled();
+    expect(handlers.deleteBlock).not.toHaveBeenCalled();
     expect(handlers.history.record).not.toHaveBeenCalled();
   });
 
@@ -459,7 +459,7 @@ describe("handleEditorKeydown — saved-blocks pick session", () => {
 
     handleEditorKeydown(createKeyEvent("Backspace"), handlers);
 
-    expect(handlers.removeBlock).not.toHaveBeenCalled();
+    expect(handlers.deleteBlock).not.toHaveBeenCalled();
   });
 
   it("outside a session Escape still deselects and Delete still removes", () => {
@@ -470,7 +470,7 @@ describe("handleEditorKeydown — saved-blocks pick session", () => {
     expect(handlers.selectBlock).toHaveBeenCalledWith(null);
 
     handleEditorKeydown(createKeyEvent("Delete"), handlers);
-    expect(handlers.removeBlock).toHaveBeenCalledWith("block-1");
+    expect(handlers.deleteBlock).toHaveBeenCalledWith("block-1");
   });
 
   it("Cmd+S and undo still work during a session", () => {

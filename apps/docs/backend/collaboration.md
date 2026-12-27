@@ -11,7 +11,7 @@ The paths, event names and `X-Session-Id` header in this example are its own tra
 
 <<< @/snippets/collaboration-client.ts
 
-This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first and waits for the stream to open, then asks the backend for the revision, the unexpired locks and the members. A stream the browser gives up on before `/join` returns fails the join, a failed join closes its stream, and an aborted `signal` closes the stream and cancels the request. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `releaseLock` uses `fetch` with `keepalive`, so the request survives a closing page.
+This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first and waits for the stream to open, then asks the backend for the revision, the unexpired locks and the members. A stream the browser gives up on before `/join` returns fails the join, a failed join closes its stream, and an aborted `signal` closes the stream and cancels the request. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `locks.release` uses `fetch` with `keepalive`, so the request survives a closing page.
 
 `api` is the sample's fetch helper: a refused request rejects with the HTTP status as `statusCode` and the response's `code`, `holder` and `holders` (see [Refusals](#refusals)), because a missing status counts as a network failure and is retried.
 
@@ -46,7 +46,7 @@ The declarations give every field, optional value and nullability. `OperationBat
 - `ai`: an AI provider edit; the backend may broadcast it with `actor.type: "ai"`.
 - `migration`: the editor saves migrated template content.
 
-Pass `batch.schemaVersion` to `applyOperations(content, ops, { schemaVersion })`. The engine first migrates an older document, treating a missing document version as 0. Every successful result is stamped `CURRENT_SCHEMA_VERSION`. A newer batch is refused in full with `schema_version_unsupported`. For an older batch, the engine migrates whole blocks in `addBlock`; it refuses partial patches a migration step makes ambiguous. For step 1: on a table, an `updateBlock` that carries `set` (one with only `unset` or `expect` passes the version check and is then validated as usual), every `updateBlockLocale` and a `removeLocale` guard naming the table; on a section's `hero` or a countdown's `backgroundColor`, an `updateBlock` or `updateBlockLocale` whose `set`, `unset` or `expect` names that field, and a `removeLocale` guard whose layer does. A wrapper's language path through `children` (an `updateBlockLocale` `text`, `set`, `unset` or `expect` key, or a `removeLocale` guard layer key that is `children` or starts with `children.`) is refused whichever child or field it names; a field such as `fieldValues.children…` is not such a path. Settings patches are refused only when a step changes settings. Any other patch passes the version check and is then validated as usual; it can still fail there. A newer or refused remote batch makes the editor reload. For `setContent`, an explicit `content.schemaVersion` determines the snapshot's migration starting point, even in a current batch. Without one, the batch version governs payload migration. An explicit current snapshot is not migrated.
+Pass `batch.schemaVersion` to `applyOperations(content, ops, { schemaVersion })`. Without the option, or with `undefined`, the engine reads the batch as current and runs no version check. The engine first migrates an older document, treating a missing document version as 0. Every successful result is stamped `CURRENT_SCHEMA_VERSION`. A newer batch is refused in full with `schema_version_unsupported`. For an older batch, the engine migrates whole blocks in `addBlock`; it refuses partial patches a migration step makes ambiguous. For step 1: on a table, an `updateBlock` that carries `set` (one with only `unset` or `expect` passes the version check and is then validated as usual), every `updateBlockLocale` and a `removeLocale` guard naming the table; on a section's `hero` or a countdown's `backgroundColor`, an `updateBlock` or `updateBlockLocale` whose `set`, `unset` or `expect` names that field, and a `removeLocale` guard whose layer does. A wrapper's language path through `children` (an `updateBlockLocale` `text`, `set`, `unset` or `expect` key, or a `removeLocale` guard layer key that is `children` or starts with `children.`) is refused whichever child or field it names; a field such as `fieldValues.children…` is not such a path. Settings patches are refused only when a step changes settings. Any other patch passes the version check and is then validated as usual; it can still fail there. A newer or refused remote batch makes the editor reload. For `setContent`, an explicit `content.schemaVersion` determines the snapshot's migration starting point, even in a current batch. Without one, the batch version governs payload migration. An explicit current snapshot is not migrated.
 
 ### `join`
 
@@ -68,11 +68,11 @@ Answer with every batch after `revision`, in order. When you no longer have them
 
 ### Locks
 
-`acquireLock` grants the lock or refuses with `lock_held` and the holder; `renewLock` extends it or refuses with `lock_lost`; `releaseLock` lets it go and never fails. Send `onLock` and `onUnlock` to the other sessions. The three methods are optional together: without them the editor takes no locks.
+`locks` is required: an object with `acquire`, `renew` and `release`, or `false` for a backend without block locks. `locks.acquire` grants the lock or refuses with `block_locked` and the holder; `locks.renew` extends it or refuses with `lock_lost`; `locks.release` lets it go and never fails. Send `onLock` and `onUnlock` to the other sessions. With `locks: false` the editor never acquires a lock itself; locks other sessions report through `join()` or `onLock` still keep their blocks from being selected. A provider without `locks`, or with a `locks` object missing one of the three functions, makes `init()` reject with an `SdkError` whose `code` is `invalid_config` and whose message names `locks` or the missing method.
 
-`BlockLock.locale?: string | null` distinguishes language locks; absence means `null`, the default language and structure. The signatures are `acquireLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>`, `renewLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>` and `releaseLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<void>`. Forward locale to the backend and through `onLock` / `onUnlock({ blockId, sessionId, locale })`.
+`BlockLock.locale?: string | null` distinguishes language locks; absence means `null`, the default language and structure. The signatures are `acquire(target: BlockLockTarget): Promise<BlockLock>`, `renew(target: BlockLockTarget): Promise<BlockLock>` and `release(target: BlockLockTarget): Promise<void>`, with `BlockLockTarget` as `{ templateId: string; blockId: string; locale?: string | null }`. Each call gets its own copy of the target. Forward locale to the backend and through `onLock` / `onUnlock({ blockId, sessionId, locale })`.
 
-`updateBlockLocale` on (X, de) conflicts with another session's (X, de) or (X, null) lock; (X, fr) can coexist. `updateBlock`, `moveBlock` and `deleteBlock` on X conflict with every other session's lock on X, and a move or delete also with locks on the blocks inside X; `addBlock` checks no locks. Pass `locale` through to `OperationLock` when calling `applyOperations`; a backend ignoring it serializes per block. Upgrade the backend before enabling [language versions](/guide/localized-templates#compatibility). Refuse `acquireLock` on (X, `locale`) with `lock_held` and the holder when another owner holds a lock on X and either lock's locale is `null` or both are equal; otherwise grant it, store its `locale`, and renew and release it by block and locale.
+`updateBlockLocale` on (X, de) conflicts with another session's (X, de) or (X, null) lock; (X, fr) can coexist. `updateBlock`, `moveBlock` and `deleteBlock` on X conflict with every other session's lock on X, and a move or delete also with locks on the blocks inside X; `addBlock` checks no locks. Pass `locale` through to `OperationLock` when calling `applyOperations`; a backend ignoring it serializes per block. Upgrade the backend before enabling [language versions](/guide/localized-templates#compatibility). Refuse `locks.acquire` on (X, `locale`) with `block_locked` and the holder when another owner holds a lock on X and either lock's locale is `null` or both are equal; otherwise grant it, store its `locale`, and renew and release it by block and locale.
 
 ### Refusals
 
@@ -80,10 +80,10 @@ The editor reads `statusCode` for retry classification, plus `code` and `holder`
 
 | `code` | From | The editor |
 |---|---|---|
-| any of the [operation errors](/api/operations#errors) | `submit` | Drops the batch, puts back your backend's state and says the change wasn't saved, naming the holder for `lock_held` |
+| any of the [operation errors](/api/operations#errors) | `submit` | Drops the batch, puts back your backend's state and says the change wasn't saved, naming the holder for `block_locked` |
 | `content_too_large` | `submit` | Drops the batch and says the change was too large |
-| `lock_held` (with `holder`) | `acquireLock` | Deselects and says who is editing the block |
-| `lock_lost` | `renewLock` | Takes the lock again if the block is still selected |
+| `block_locked` (with `holder`) | `locks.acquire` | Deselects and says who is editing the block |
+| `lock_lost` | `locks.renew` | Takes the lock again if the block is still selected |
 
 Network errors, 5xx, 408 and 429 are retried with the same `batchId` after 1, 2, 5, 10 and 30 seconds.
 
@@ -97,7 +97,18 @@ With a collaboration provider, `templates.load` must return the template's `revi
 
 When a batch carries `origin: 'ai'`, broadcast it with `actor.type: 'ai'`, the same `id`, `name` and `sessionId`; the editors name it as the AI's. The playground's host does this.
 
-During a rolling deploy, editors before 1.0 send no `schemaVersion` and send `origin` only as `"ai"`. Until every editor runs 1.0, a backend may read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` so older editors keep saving. Every editor released before 1.0 writes version 0 content, which is what makes reading the missing stamp as `0` correct. Their partial patches to a table are still refused (`schema_version_unsupported`), and the editor drops that edit, so upgrade the editors of anyone working on tables first. Afterward, refuse batches missing either field. 1.0 editors always send both.
+During a rolling deploy, editors before 1.0 send no `schemaVersion` and send `origin` only as `"ai"`. Until every editor runs 1.0, read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` so older editors keep saving. Every editor released before 1.0 writes version 0 content, which is what makes reading the missing stamp as `0` correct. Don't pass the missing field on: `applyOperations` reads an absent or `undefined` `schemaVersion` as the current version and would apply an older editor's table patch as if a 1.0 editor wrote it. During the window, read the two fields like this:
+
+```ts
+const schemaVersion = req.body.schemaVersion ?? 0;
+const origin = req.body.origin ?? 'edit';
+```
+
+Any other `schemaVersion` goes to `applyOperations` as it arrives, and the engine refuses one that isn't an integer from 0 to `CURRENT_SCHEMA_VERSION` with `schema_version_unsupported`. The `??` reads `null` as `0` too; no SDK editor sends `null`, so compare with `undefined` instead if you want the engine to refuse it.
+
+At version 0, the engine still refuses (`schema_version_unsupported`) an older editor's patch to a table, to a section's `hero` or to a countdown's `backgroundColor`, and any language path through a wrapper's `children`, and the editor drops that edit. Deploy the editors with this backend, as the [upgrade order](/guide/migrating-to-1#upgrade-order) describes.
+
+The sample below is the version for after the window: it refuses a batch that misses either field. 1.0 editors always send both.
 
 ```ts
 import { applyOperations, OperationError, TemplateSchemaVersionError } from '@templatical/types';
@@ -166,7 +177,7 @@ Members are sessions, not users: the same user in two tabs is two members, and t
 
 ## Without realtime
 
-A backend without a realtime channel can still collaborate in order: `join` answers with the revision and empty `locks` and `members` and never calls a handler, and the provider has no lock methods. Every edit still goes through `submit`, refusals still work, and other people's edits appear when the template is loaded again.
+A backend without a realtime channel can still collaborate in order: `join` answers with the revision and empty `locks` and `members` and never calls a handler, and the provider sets `locks: false`. Every edit still goes through `submit`, refusals still work, and other people's edits appear when the template is loaded again.
 
 ## Events
 

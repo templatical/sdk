@@ -56,7 +56,7 @@ describe("CollaborationNotices", () => {
       {
         id: 1,
         kind: "editRefused",
-        code: "lock_held",
+        code: "block_locked",
         name: "Grace",
         isGuest: false,
       },

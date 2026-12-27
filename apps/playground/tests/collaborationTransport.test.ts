@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type {
   CollaborationHandlers,
+  CollaborationLocks,
+  CollaborationProvider,
   TemplateContent,
 } from "@templatical/types";
 import {
@@ -8,6 +10,12 @@ import {
   CURRENT_SCHEMA_VERSION,
 } from "@templatical/types";
 import { createSharedCollaboration } from "../src/host/collaboration/client";
+
+/** The playground's backend always has block locks. */
+function locksOf(provider: CollaborationProvider): CollaborationLocks {
+  if (!provider.locks) throw new Error("expected block locks");
+  return provider.locks;
+}
 
 afterEach(() => {
   vi.useRealTimers();
@@ -81,7 +89,7 @@ it("carries locale locks through the client, worker and server, including unlock
   );
   expect(
     (
-      await a.collaboration.acquireLock!({
+      await locksOf(a.collaboration).acquire({
         templateId: "tpl",
         blockId: "t1",
         locale: "de",
@@ -90,7 +98,7 @@ it("carries locale locks through the client, worker and server, including unlock
   ).toBe("de");
   expect(
     (
-      await b.collaboration.acquireLock!({
+      await locksOf(b.collaboration).acquire({
         templateId: "tpl",
         blockId: "t1",
         locale: "fr",
@@ -99,14 +107,14 @@ it("carries locale locks through the client, worker and server, including unlock
   ).toBe("fr");
   expect(
     (
-      await a.collaboration.renewLock!({
+      await locksOf(a.collaboration).renew({
         templateId: "tpl",
         blockId: "t1",
         locale: "de",
       })
     ).locale,
   ).toBe("de");
-  await a.collaboration.releaseLock!({
+  await locksOf(a.collaboration).release({
     templateId: "tpl",
     blockId: "t1",
     locale: "de",
@@ -252,7 +260,10 @@ it("joins again after the server let a silent tab's session lapse, and receives 
   expect(handlersA.onResync).toHaveBeenCalledWith({ revision: 0 });
   expect(handlersA.onMembers).toHaveBeenCalled();
 
-  await b.collaboration.acquireLock!({ templateId: "lapse", blockId: "t1" });
+  await locksOf(b.collaboration).acquire({
+    templateId: "lapse",
+    blockId: "t1",
+  });
   await vi.advanceTimersByTimeAsync(0);
   expect(handlersA.onLock).toHaveBeenCalledWith(
     expect.objectContaining({ blockId: "t1" }),

@@ -575,10 +575,10 @@ describe("useAutoSave", () => {
       expect(onChange.mock.calls[0][0].blocks[1].id).toBe(block.id);
     });
 
-    it("fires onChange on the first removeBlock", () => {
+    it("fires onChange on the first deleteBlock", () => {
       const { editor, title, onChange } = setup();
 
-      editor.removeBlock(title.id);
+      editor.deleteBlock(title.id);
       vi.advanceTimersByTime(100);
 
       expect(onChange).toHaveBeenCalledTimes(1);

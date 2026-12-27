@@ -1,4 +1,5 @@
 import { elementIdIssues } from "./element-ids";
+import { SdkError } from "./config";
 import type { Block } from "./blocks";
 import type { CustomBlockDefinition } from "./custom-blocks";
 import { safeClone } from "./clone";
@@ -234,20 +235,21 @@ export type OperationErrorCode =
   | "block_missing"
   | "anchor_missing"
   | "precondition_failed"
-  | "lock_held"
-  | "locked_by_others"
+  | "block_locked"
+  | "template_locked"
   | "invalid_operation"
   | "schema_version_unsupported";
 
 /**
  * A refused batch. `opIndex` is the 0-based index of the operation that
  * failed; nothing in the batch was applied. `blockId`, when set, is the block
- * the refusal is about: the locked block for `lock_held` and
- * `locked_by_others`, the clashing id for `block_exists`, the missing block or
- * section for `block_missing`, the missing anchor for `anchor_missing`.
+ * the refusal is about: the locked block for `block_locked` and
+ * `template_locked`, the clashing id for `block_exists`, the missing block or
+ * section for `block_missing`, the missing anchor for `anchor_missing`. It is
+ * an `SdkError`, so `instanceof SdkError` catches engine refusals too.
  */
-export class OperationError extends Error {
-  readonly code: OperationErrorCode;
+export class OperationError extends SdkError {
+  declare readonly code: OperationErrorCode;
   readonly opIndex: number;
   readonly blockId?: string;
 
@@ -257,9 +259,8 @@ export class OperationError extends Error {
     message: string,
     blockId?: string,
   ) {
-    super(message);
+    super(message, { code });
     this.name = "OperationError";
-    this.code = code;
     this.opIndex = opIndex;
     if (blockId !== undefined) this.blockId = blockId;
   }
@@ -320,7 +321,7 @@ export function getColumnCount(layout: unknown): number {
  *
  * 1. its shape (`invalid_operation`), a section's `columns` in `unset` included;
  * 2. the blocks it names (`block_missing`, `block_exists`);
- * 3. locks (`lock_held`, `locked_by_others`);
+ * 3. locks (`block_locked`, `template_locked`);
  * 4. preconditions (`precondition_failed`);
  * 5. placement (`invalid_operation`): an illegal section or wrapper parent,
  *    a descendant cycle, or a block after itself;
@@ -737,7 +738,7 @@ function assertUnlocked(
   );
   if (held) {
     fail(
-      "lock_held",
+      "block_locked",
       index,
       `Block "${held.blockId}" is being edited in another session.`,
       held.blockId,
@@ -759,7 +760,7 @@ function assertUnlockedLocale(
   );
   if (held) {
     fail(
-      "lock_held",
+      "block_locked",
       index,
       `Block "${blockId}" is being edited in another session.`,
       blockId,
@@ -1964,7 +1965,7 @@ function setContent(
   const held = engine.locks.find((lock) => heldByOthers(engine, lock));
   if (held) {
     fail(
-      "locked_by_others",
+      "template_locked",
       index,
       "Other sessions hold locks on this template.",
       held.blockId,
@@ -2002,7 +2003,7 @@ function setDefaultLocale(
   const held = engine.locks.find((lock) => heldByOthers(engine, lock));
   if (held)
     fail(
-      "locked_by_others",
+      "template_locked",
       index,
       "Other sessions hold locks on this template.",
       held.blockId,

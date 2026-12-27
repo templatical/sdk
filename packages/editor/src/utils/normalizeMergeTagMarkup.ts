@@ -520,6 +520,16 @@ export function normalizeBlockForConfig(
 }
 
 /**
+ * A block normalizer bound to a merge-tag config object, read on every call so
+ * a later `setMergeTags` reaches it.
+ */
+export function blockNormalizerFor(
+  mergeTags: MergeTagsConfig | undefined,
+): (block: Block) => Block {
+  return (block) => normalizeBlockForConfig(block, mergeTags);
+}
+
+/**
  * Content with a `blocks` array is brought to the current `schemaVersion`
  * (`migrateTemplate`, which throws for content a newer SDK wrote). Anything
  * else passes through: `normalizeMergeTagMarkup` already hands back whatever
@@ -572,7 +582,7 @@ interface ContentWritingEditor {
  *
  * This is how version history is covered. Its content reaches the canvas by
  * three routes — `version.content` off a hydrated list, a `fetched` cache, and
- * `provider.get()` — so wrapping the *provider*, the way the `templates` path
+ * `provider.getContent()` — so wrapping the *provider*, the way the `templates` path
  * does, would miss two of them. `setContent` is the one chokepoint they share.
  *
  * A version is not guaranteed to hold normalized content just because a save

@@ -207,7 +207,7 @@ const editor = await init({
         },
         {
           customFonts: fonts?.customFonts,
-          defaultFallbackFont: fonts?.defaultFallback,
+          defaultFallback: fonts?.defaultFallback,
         },
       ),
   },

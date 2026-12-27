@@ -117,7 +117,7 @@ const props = defineProps<{
 }>();
 const actions = props.header?.actions;
 const showViewportToggle = props.header?.viewportToggle !== false;
-const showDarkModeToggle = props.header?.darkModeToggle !== false;
+const showDarkModeToggle = props.header?.darkPreviewToggle !== false;
 const showPreviewToggle = props.header?.previewToggle !== false;
 const { compact, fullWidth, statusLabel, invalidateContent } = useHeaderFit(
   containerElement,
@@ -281,8 +281,8 @@ onBeforeUnmount(() => {
         />
         <DarkModeToggle
           v-if="showDarkModeToggle"
-          :dark-mode="editor.state.darkMode"
-          @change="editor.setDarkMode"
+          :dark-mode="editor.state.darkPreview"
+          @change="editor.setDarkPreview"
         />
         <PreviewToggle
           v-if="showPreviewToggle"

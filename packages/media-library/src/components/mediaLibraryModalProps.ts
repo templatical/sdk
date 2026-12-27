@@ -13,7 +13,8 @@ export interface MediaLibraryModalProps {
   accept?: MediaCategory[];
   popoverTarget?: HTMLElement | null;
   /**
-   * BCP-47 locale for this package's own strings, defaulting to English.
+   * BCP-47 UI language for this package's own strings, defaulting to
+   * English: the value the editor takes as `init({ uiLocale })`.
    *
    * A locale rather than the strings themselves: media-library owns its
    * translations and loads them here, so a host passes a value it already has
@@ -21,15 +22,15 @@ export interface MediaLibraryModalProps {
    * imports nothing from this package's i18n, so nothing is fetched until this
    * modal mounts.
    */
-  locale?: string;
+  uiLocale?: string;
   /**
    * Resolved UI theme (`"light"` / `"dark"`) for the overlay chrome.
    *
-   * A plain string rather than the host's ref: props are reactive, so the
-   * computed below tracks a host theme toggle without this package depending on
-   * how the host stores it.
+   * A plain value rather than the host's ref: props are reactive, so the
+   * modal tracks a host theme toggle without this package depending on how
+   * the host stores it. A host with an `"auto"` setting resolves it first.
    */
-  uiTheme?: string;
+  uiTheme?: "light" | "dark";
   /** Forwarded on list / create / importFromUrl when a template is loaded. */
   templateId?: string;
   /**

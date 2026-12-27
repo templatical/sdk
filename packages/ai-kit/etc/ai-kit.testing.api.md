@@ -30,7 +30,7 @@ export const AI_ERROR_STATUS: {
     readonly rate_limited: 429;
     readonly ai_turn_running: 409;
     readonly content_too_large: 413;
-    readonly ai_output_invalid: 422;
+    readonly invalid_ai_output: 422;
     readonly ai_provider_error: 502;
     readonly translation_failed: 502;
     readonly not_found: 404;
@@ -38,8 +38,8 @@ export const AI_ERROR_STATUS: {
     readonly block_missing: 409;
     readonly anchor_missing: 409;
     readonly precondition_failed: 409;
-    readonly lock_held: 409;
-    readonly locked_by_others: 409;
+    readonly block_locked: 409;
+    readonly template_locked: 409;
     readonly invalid_operation: 422;
 };
 

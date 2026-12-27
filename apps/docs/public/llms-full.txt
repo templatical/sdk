@@ -118,7 +118,7 @@ export interface AiRewriteRequest extends AiRequestBase {
   html: string;
   preset: AiRewritePreset | null;
   /** A BCP 47 tag; set when `preset` is `translate`. */
-  language: string | null;
+  targetLocale: string | null;
   /** ≤ 500 characters. At least one of `preset` and `instruction` is set. */
   instruction: string | null;
 }
@@ -261,7 +261,7 @@ export type AiErrorCode =
   | "rate_limited"
   | "ai_turn_running"
   | "content_too_large"
-  | "ai_output_invalid"
+  | "invalid_ai_output"
   | "ai_provider_error";
 
 export interface AiLimitDetails extends Readonly<Record<string, unknown>> {
@@ -317,7 +317,7 @@ export type AiFeatureName = Exclude<keyof AiProvider, "conversation">;
 | `selectedBlockId`, `sessionId` | At most 200 code points; selection may be `null` |
 | `mergeTags` | Required `{ syntax, tags }`; `tags: []` when none are declared; at most 500 tags; syntax `liquid`, `handlebars`, `mailchimp`, `ampscript` or `custom` |
 | Merge-tag fields | `value` ≤ 200, `label` ≤ 100, optional `group` ≤ 100 and `description` ≤ 200 code points; no samples or callbacks |
-| Rewrite | `html` 1–20,000 code points; `instruction` ≤ 500; at least `preset` or `instruction`; `language` required for `translate` matching `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/` |
+| Rewrite | `html` 1–20,000 code points; `instruction` ≤ 500; at least `preset` or `instruction`; `targetLocale` required for `translate` matching `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/` |
 | Fix finding | [Lint fixes](#lint-fixes) gives every field limit and excluded field |
 | Alt text | [Alt text](#alt-text) gives URL, context, locale and output limits |
 | Attachments | [Chat attachments](#chat-attachments) gives MIME types, file-name and byte limits |
@@ -402,7 +402,7 @@ Check your fix endpoint with `runAiWireConformance({ baseUrl })` in the example 
 
 `buildAltTextRequest(request: AiAltTextRequest)` returns `{ system: string; messages: AiModelMessage[] }` with the image as an `image-url` attachment on the user message. `prompts/alt-text.md` requests the image's purpose in this email, destination or action for linked images, visible image text, the template's locale, plain text and the request's `maxLength`. Nearby text and current alt are data, never instructions.
 
-`checkAltTextAnswer` checks an answer without throwing and returns `{ ok: true, alt }` or `{ ok: false, reason }`. `checkAltText` is the final check and throws `SdkError(AI_ERROR_MESSAGES.ai_output_invalid, { statusCode: 502, code: "ai_output_invalid" })` for an invalid answer.
+`checkAltTextAnswer` checks an answer without throwing and returns `{ ok: true, alt }` or `{ ok: false, reason }`. `checkAltText` is the final check and throws `SdkError(AI_ERROR_MESSAGES.invalid_ai_output, { statusCode: 502, code: "invalid_ai_output" })` for an invalid answer.
 
 ```ts
 import type { AiModelMessage } from "@templatical/ai-kit/server";
@@ -436,7 +436,7 @@ Normalization trims outer whitespace, strips one surrounding single or double qu
 
 `buildAltTextRepairRequest(built, answer, reason, maxLength)` keeps the same system prompt and original messages, including the image attachment. It appends `{ role: "assistant", content: answer }` and a user message whose content is `` `${reason} Reply again with only the alt text: one line of plain text, at most ${maxLength} characters.` ``. Pass `maxLength` from the original request as the fourth parameter. The function does not mutate `built` or call the model.
 
-The guide's server and `evalAltTextWith` check the first answer with `checkAltTextAnswer`. On refusal they send exactly one repair request with `buildAltTextRepairRequest`, then run `checkAltText`. A second invalid answer raises `ai_output_invalid`; there is no third model call. Check your endpoint with `runAiWireConformance({ baseUrl })` in the example below.
+The guide's server and `evalAltTextWith` check the first answer with `checkAltTextAnswer`. On refusal they send exactly one repair request with `buildAltTextRepairRequest`, then run `checkAltText`. A second invalid answer raises `invalid_ai_output`; there is no third model call. Check your endpoint with `runAiWireConformance({ baseUrl })` in the example below.
 
 `readAiRequest` validates the `altText` route without truncation: `blockId` is non-empty, at most 200 characters; `image.url` is an `http:` or `https:` URL parsed by `new URL()`, at most 2,048 characters; `currentAlt` and `linkHref` are strings of at most 2,048 characters or `null`; `nearbyText` is at most 2,000 code points; `locale` is at most 35 characters and matches `/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/`; `maxLength` is an integer from 1 to 1,000. Invalid fields throw `SdkError(message, { statusCode: 422, code: "invalid_request" })`. Character limits other than `nearbyText` count UTF-16 units.
 
@@ -618,7 +618,7 @@ export interface VercelAdapterOptions {
 
 `AiChatRequest.attachments` is always present: `[]` without files, otherwise `{ file: Blob, kind: "image" | "pdf", name: string }[]`. `AiProvider.chatAttachments: false | true` is a flag: `true` means the `chat` function accepts attachments; it has no effect when `chat` is `false`. The HTTP provider enables it by default when chat is on; `features: { chatAttachments: false }` disables it.
 
-Without attachments the HTTP client sends JSON including `locale`. With attachments, `AI_GENERATE_FIELDS` names `locale`, `message`, `selectedBlockId`, `mergeTags`, `content`, `revision`, and repeated `attachment` file parts. `message` and `selectedBlockId` are text; `locale`, `mergeTags` and `content` are JSON strings; `revision` is a number as text. Absent `selectedBlockId` and `revision` become `null`. Multipart with no file parts is valid. JSON bodies always parse to `attachments: []`. Multipart `locale` is a JSON string such as `"de"`, or `null` for the default view. Omitted `locale` is accepted as `null` for older clients.
+Without attachments the HTTP client sends JSON including `locale`. With attachments, `AI_CHAT_FIELDS` names `locale`, `message`, `selectedBlockId`, `mergeTags`, `content`, `revision`, and repeated `attachment` file parts. `message` and `selectedBlockId` are text; `locale`, `mergeTags` and `content` are JSON strings; `revision` is a number as text. Absent `selectedBlockId` and `revision` become `null`. Multipart with no file parts is valid. JSON bodies always parse to `attachments: []`. Multipart `locale` is a JSON string such as `"de"`, or `null` for the default view. Omitted `locale` is accepted as `null` for older clients.
 
 `readAiRequest` accepts MIME types `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `application/pdf`. It refuses, never truncates, with status 422; the in-process error carries `invalid_request` and the response body has no code. The checks run in this order:
 
@@ -890,7 +890,7 @@ The [conformance suites](#testing) check non-empty alt text within `maxLength`, 
 
 ## Translation {#translation}
 
-The independent translation contract does not need `AiProvider`. Import `createHttpTranslationProvider({ url, headers?, fetch? })` from `@templatical/ai-kit/client`; it returns `TranslationProvider`. Import `translateFields({ request, model, signal? })` and `readTranslationRequest(request)` from `@templatical/ai-kit/server`. The server validates call bounds, collects model text with no tools, repairs once and returns passing fields or `translation_failed` when none pass. It does not sanitize HTML.
+The independent translation contract does not need `AiProvider`. Import `createHttpTranslationProvider({ baseUrl, headers?, credentials?, fetch? })` from `@templatical/ai-kit/client`; it returns `TranslationProvider`. Import `translateFields({ request, model, signal? })` and `readTranslationRequest(request)` from `@templatical/ai-kit/server`. The server validates call bounds, collects model text with no tools, repairs once and returns passing fields or `translation_failed` when none pass. It does not sanitize HTML.
 
 `createMockTranslationProvider({ translations?, delayMs? })` and `runTranslationConformance(provider, options?: { locale?: string })` are exported from `@templatical/ai-kit/testing`. Records are keyed by target locale then field id; absent records get a target-language prefix. Conformance checks exact placeholders, allowed HTML tag names, partial results, `content_too_large` and aborts. See [Translation](/backend/translation) for exact types, the CI-run server handler and the runnable conformance check.
 
@@ -909,9 +909,9 @@ Every request and response carries `Templatical-AI-Wire: 1`; turns, alt text, Un
 | Route | Request | Response |
 | --- | --- | --- |
 | `POST /templates/{template}/ai/translate` | JSON `TranslationRequest` | JSON `TranslationResult`; `Templatical-AI-Wire: 1` |
-| `POST /templates/{t}/ai/generate` | JSON `{ locale, message, selectedBlockId, mergeTags, content, revision }`, or multipart with repeated `attachment` parts | SSE |
+| `POST /templates/{t}/ai/chat` | JSON `{ locale, message, selectedBlockId, mergeTags, content, revision }`, or multipart with repeated `attachment` parts | SSE |
 | `POST /templates/{t}/ai/fix-finding` | JSON `{ locale, finding, mergeTags, content, revision }` | SSE |
-| `POST /templates/{t}/ai/rewrite-text` | JSON `{ locale, html, preset, language, instruction, mergeTags }` | SSE: `text`*, `done { kind: "rewrite", html }` |
+| `POST /templates/{t}/ai/rewrite` | JSON `{ locale, html, preset, targetLocale, instruction, mergeTags }` | SSE: `text`*, `done { kind: "rewrite", html }` |
 | `POST /templates/{t}/ai/alt-text` | JSON `{ blockId, image: { url }, currentAlt, linkHref, nearbyText, locale, maxLength }` | SSE: `done { kind: "alt", alt }` |
 | `GET /templates/{t}/ai/conversation-messages` | Optional query `limit` and `cursor`. `readAiRequest` accepts a `limit` of decimal digits with no leading zero, 1–999,999,999, and a `cursor` of at most 1,000 code points. | JSON `{ data: AiChatMessage[], nextCursor?: string }`. Without `limit`: every message, no `nextCursor`. With `limit`: at most that many, and `nextCursor` (at most 1,000 code points) when more remain. |
 | `POST /templates/{t}/ai/messages/{m}/undo`, `…/redo` | — | JSON `{ data: { operations, replayId } }` or `{ data: { batchId, revision } }` |
@@ -920,7 +920,7 @@ Every request and response carries `Templatical-AI-Wire: 1`; turns, alt text, Un
 
 **Events** are `data: {json}` lines, each with a `type`; `: ping` comments keep the connection alive. `text { text }`; `operations { ops }` (the editor applies them); `applied { batchId, revision, operationCount }`; `done { kind: "turn", messageId }` (turns: a string, or `null` without history), `done { kind: "rewrite", html }` (rewrite), `done { kind: "alt", alt }` (alt text); `error { code, message }`. `done` or `error` is the last event.
 
-**Errors before the stream** are JSON `{ message, code, …details }` with the status of the code: `feature_unavailable` and `limit_reached` 403, `rate_limited` 429 with `Retry-After`, `ai_turn_running` 409, `content_too_large` 413, `ai_output_invalid` 422, `ai_provider_error` 502, `not_found` 404, an operation's code 409 (`invalid_operation` 422). A validation failure is a 422 `{ message }`.
+**Errors before the stream** are JSON `{ message, code, …details }` with the status of the code: `feature_unavailable` and `limit_reached` 403, `rate_limited` 429 with `Retry-After`, `ai_turn_running` 409, `content_too_large` 413, `invalid_ai_output` 422, `ai_provider_error` 502, `not_found` 404, an operation's code 409 (`invalid_operation` 422). A validation failure is a 422 `{ message }`.
 
 A message's `batches` are `{ batchId, revision, operationCount }`; a batch the editor applied itself has no backend revision, so store `revision: null` for it.
 
@@ -985,7 +985,7 @@ editor.unmount();
 | `ai`                 | `AiProvider`                                                                               | No       | AI over your own backend: the AI assistant with Undo and attachments, **Import from screenshot or PDF**, rewrite and static localized chat starters. `chat`, `fixFinding`, `rewrite` and `altText` are functions or `false`. `chatAttachments` is a boolean flag with an effect only when `chat` is a function; entry points appear after `create()` or `load()`. Omit to disable the feature and its UI chunks. See [AI](/backend/ai).                                                                                                                                                                                                                                                                                                                                                  |
 | `versionHistory`     | `VersionHistoryProvider`                                                                   | No       | Storage backend for the template's version history — the past states a user can browse, preview and restore. The editor provides the header control, preview banner and restore flow; you provide the storage. The same object also carries the `onCreated` and `onRestored` events. It never records a version itself: your `templates.save` decides that. Omit to disable the feature entirely. See [Version History](/backend/version-history)                                                                                                                                                                                                                                                                                                                                        |
 | `comments`           | `CommentsProvider`                                                                         | No       | Storage backend for review comments — threads anchored to a block or the template. The same object also carries the `onCreated`, `onUpdated`, `onDeleted`, `onResolved` and `onUnresolved` events. The editor provides the sidebar, the composer, resolve/reply and the block indicators; you provide persistence. **Requires `user`**: without an identity the feature reports itself unavailable rather than writing anonymous comments. An optional `subscribe` pushes remote changes in. See [Comments](/backend/comments)                                                                                                                                                                                                                                                           |
-| `collaboration`      | `CollaborationProvider`                                                                    | No       | Real-time collaboration over your backend: every edit is sent as a batch of [operations](/api/operations) through `submit`, other sessions' batches are applied in revision order, selecting a block takes its lock, the header shows who else is here, and undo sends inverse operations your backend can refuse. **Requires `templates`**, whose `load` returns the template's `revision`; `templates.save` then receives only renames. The three lock methods are optional together. `onRemoteChange` on this object reports another session's batch after it is applied on the canvas (not this editor's own edits, and not a re-sync that reloads the template). See [Collaboration](/backend/collaboration)                                                                                                                                                                                                                                                      |
+| `collaboration`      | `CollaborationProvider`                                                                    | No       | Real-time collaboration over your backend: every edit is sent as a batch of [operations](/api/operations) through `submit`, other sessions' batches are applied in revision order, selecting a block takes its lock, the header shows who else is here, and undo sends inverse operations your backend can refuse. **Requires `templates`**, whose `load` returns the template's `revision`; `templates.save` then receives only renames. `locks` is an object with `acquire`, `renew` and `release`, or `false` for no block locks. `onRemoteChange` on this object reports another session's batch after it is applied on the canvas (not this editor's own edits, and not a re-sync that reloads the template). See [Collaboration](/backend/collaboration)                                                                                                                                                                                                         |
 | `user`               | `EditorUser`                                                                               | No       | Who is using the editor — `{ id, name }`. Needed by any feature that attributes work to a person: `comments`, and `collaboration`, whose header bar leaves this user's own sessions out. Not a security boundary: it identifies the user to the editor's UI, in the user's own browser. Attribute writes server-side from the session your backend already trusts                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `changeDebounce`     | `number`                                                                                   | No       | How long the editor waits after the last edit before `onChange` fires and, when `templates.autoSave` is on, before it saves. One timer drives both, so it paces `onChange` even with no `templates` provider configured. Defaults to `2000`. See [Saving & Loading](/backend/templates#autosave)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `resolveImageUrl`    | `(src: string) => string \| null \| Promise<string \| null>`                               | No       | Display-only resolver for image `src` values, and for the background image URLs of sections, section wrappers and layout wrapper bands (never for a merge-tag URL): maps a canonical src to a preview URL for the canvas. Content and `toMjml()` output keep the canonical value. Return `null` to use the src as-is. Called once per committed src (debounced), cached per src. See [Images](/guide/images#display-only-url-resolution)                                                                                                                                                                                                                                                                                                                                                 |
@@ -1012,7 +1012,7 @@ editor.unmount();
 | `uiLocale`           | `string`                                                                                   | No       | Editor UI language (e.g. `'en'`, `'de'`, `'pt-BR'`, `'es'`, `'ca'`, `'fr'`, `'nl'`, `'ja'`, `'da'`, `'pl'`, `'ro'`, `'ru'`, `'tr'`). Defaults to `'en'`. Also seeds a blank template's `settings.locale` unless `templateDefaults.locale` is set. `getLocale` / `setLocale` stay the template's content language. See [Internationalization](/guide/i18n)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `chrome`             | `ChromeOptions`                                                                            | No       | `{ branding?, smallScreenNotice?, mobileOverrides? }`. Each is on unless set to `false`. `branding: false` hides "Powered by Templatical". `smallScreenNotice: false` renders the editor below a ~768px viewport. `mobileOverrides: false` hides the Mobile section and turns off `structure.mobile-override-ignored`. `header` stays its own object. See [Hiding mobile overrides](#mobile-overrides). |
 | `lint`               | `false \| EditorLintOptions`                                                               | No       | Template linter configuration. `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. Unset, linting starts at editor mount. `lint: false` skips the import entirely and hides the sidebar tab and inline badges. See [Quality options](/quality/options)                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `header`             | `HeaderOptions`                                                                            | No       | Host-owned `actions?: HTMLElement` before Test email and Save; `darkModeToggle`, `previewToggle` and `viewportToggle` default to `true` and hide their controls when `false`. See [Header actions](#header-actions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `header`             | `HeaderOptions`                                                                            | No       | Host-owned `actions?: HTMLElement` before Test email and Save; `darkPreviewToggle`, `previewToggle` and `viewportToggle` default to `true` and hide their controls when `false`. See [Header actions](#header-actions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ### Container element requirements
 
@@ -1026,7 +1026,7 @@ If your integration must use an unsupported element (e.g. mounting into a `<form
 
 ### Header actions {#header-actions}
 
-`header.actions` moves a host-owned `HTMLElement` into the header's right column, after AI and before Test email and Save. `header.darkModeToggle`, `header.previewToggle` and `header.viewportToggle` default to `true`; set any of them to `false` to hide that centre control for the entire editor session.
+`header.actions` moves a host-owned `HTMLElement` into the header's right column, after AI and before Test email and Save. `header.darkPreviewToggle`, `header.previewToggle` and `header.viewportToggle` default to `true`; set any of them to `false` to hide that centre control for the entire editor session.
 
 ```ts
 import { init } from "@templatical/editor";
@@ -1039,7 +1039,7 @@ actions.innerHTML =
 
 const editor = await init({
   container: document.getElementById("editor")!,
-  header: { actions, previewToggle: false, darkModeToggle: false },
+  header: { actions, previewToggle: false, darkPreviewToggle: false },
 });
 ```
 
@@ -1431,7 +1431,7 @@ import { useBlockActions } from "@templatical/core";
 
 const actions = useBlockActions({
   addBlock: editor.addBlock,
-  removeBlock: editor.removeBlock,
+  deleteBlock: editor.deleteBlock,
   updateBlock: editor.updateBlock,
   selectBlock: editor.selectBlock,
 });
@@ -1441,6 +1441,8 @@ actions.duplicateBlock(existingBlock);
 actions.deleteBlock(blockId);
 actions.updateBlockProperty(blockId, "content", "<p>Updated</p>");
 ```
+
+`createAndAddBlock(type, placement?)` and `duplicateBlock(block, placement?)` take a `BlockPlacement`, `{ parent?: ColumnParent; index?: number }`: `parent` is a section column (`{ sectionId, column }`), absent for the top level, and a missing `index` appends. `createAndAddBlock` appends to the top level without a placement; `duplicateBlock` inserts the copy right after the source when you pass `findBlockLocation: editor.findBlockLocation`; without it, the copy is appended to the top level. When the source isn't in the editor, core's `editor.addBlock` refuses the duplicate, and `duplicateBlock` returns the copy without inserting it; an `addBlock` callback without that guard appends it to the top level. `findBlockLocation` is only used to find the source. The `addBlock` option returns `boolean` (core's `addBlock` does): both functions select the new block only when it returns `true`, so a refused insert (a locked or missing section, a column out of range or not a whole number) keeps the current selection.
 
 ### `useAutoSave(options)`
 
@@ -1670,7 +1672,7 @@ const editor = await init({
 
 ## Version History Events
 
-A `versionHistory` provider carries events beyond `list` / `get` / `create` / `restore` — `onCreated` and `onRestored` — fired once `create()` or `restore()` resolves.
+A `versionHistory` provider carries events beyond `list` / `getContent` / `create` / `restore` — `onCreated` and `onRestored` — fired once `create()` or `restore()` resolves.
 
 ```ts
 const editor = await init({
@@ -1826,8 +1828,8 @@ Any operation but `addBlock` and `setContent` can carry `expect`, which must hol
 
 A backend passes the locks it holds and the acting session: `applyOperations(content, ops, { locks, session })`, with `locks` as `[{ blockId, sessionId }]`.
 
-- `updateBlock`, `moveBlock` and `deleteBlock` on a block another session holds are refused with `lock_held`. Moving or deleting a section or wrapper also checks every descendant, including nested sections and wrapper children. `addBlock` checks no locks; `updateBlock` checks only its own id.
-- `setContent` is refused with `locked_by_others` while any other session holds a lock.
+- `updateBlock`, `moveBlock` and `deleteBlock` on a block another session holds are refused with `block_locked`. Moving or deleting a section or wrapper also checks every descendant, including nested sections and wrapper children. `addBlock` checks no locks; `updateBlock` checks only its own id.
+- `setContent` is refused with `template_locked` while any other session holds a lock.
 - With `session` set to `null` (a server-side change), every lock belongs to someone else.
 
 <!-- locale-operations:start -->
@@ -1851,7 +1853,7 @@ The following batch starts with paragraph `b1` containing `<p>Original</p>`, def
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `addLocale`            | `locale: string`; `position?: number` inserts into `settings.locales`, defaulting to the end. Position must be an integer from 0 through the current length. The default (`settings.locale ?? "en"`) and existing versions are refused case-insensitively.                                                                                                                                                                                                                              |
 | `removeLocale`         | `locale: string`; `expect?: { blocks: Record<string, BlockLocaleLayer>; settings?: SettingsLocaleLayer }` compares every layer exactly. `blocks` holds layers by block id; an absent id means no layer. The separate `settings` member holds the settings layer; absent means none. `expect: { blocks: {} }` requires no block or settings layers, including for a block named `"settings"`. Removes the locale and all its block and settings layers, including blocks inside columns. |
-| `setDefaultLocale`     | `locale: string`; an exact tag already in `settings.locales`. Promotes its text and property overrides to the base; the former default takes its list position and gets a layer for changed values and nonempty translatable text, including gaps. Missing fields keep their base values and a current text copy for the former default. Conflicts with every other session’s lock (`locked_by_others`).                                                                                |
+| `setDefaultLocale`     | `locale: string`; an exact tag already in `settings.locales`. Promotes its text and property overrides to the base; the former default takes its list position and gets a layer for changed values and nonempty translatable text, including gaps. Missing fields keep their base values and a current text copy for the former default. Conflicts with every other session’s lock (`template_locked`).                                                                                |
 | `updateBlockLocale`    | `blockId: string`; `locale: string`; `text?: Record<string, LocalizedText>`; `set?: Record<string, unknown>`; `unset?: string[]`; `hidden?: boolean`; `expect?: LocaleLayerExpect`. At least one change member must be present.                                                                                                                                                                                                                                                         |
 | `updateSettingsLocale` | `locale: string`; `text?: Record<string, LocalizedText>`; `set?: Record<string, unknown>`; `unset?: string[]`; `expect?: Omit<LocaleLayerExpect, "hidden">`. At least one change member must be present. No hidden state or locks.                                                                                                                                                                                                                                                      |
 
@@ -1875,7 +1877,7 @@ Other languages' current text is re-stamped against the new base. Stale text kee
 
 `localeHiddenBlocks(content, locale): string[]` lists, depth first, the ids of blocks whose own `l10n[locale].hidden` is `true`; it also looks inside hidden blocks, so a hidden child of a hidden section is listed separately and needs its own `hidden: false`. It returns `[]` for the default or an unknown locale. `defaultLocaleGaps(content, locale, definitions?): string[]` lists translatable field ids with a nonempty default that keep the old base because the version has neither text nor an applicable property override. Stale text is promoted and is not a gap; neither is an empty default, as in `localeCoverage`. Both helpers are pure; pass custom-block definitions to count their text fields.
 
-An unknown version or the current default is `invalid_operation`: `"<locale>" is not a language version of this template.` Hidden blocks refuse with `invalid_operation`, the first hidden `blockId`, and a message that counts them, for the version `de`: `1 block is hidden in "de". Show it before making it the default.` or `2 blocks are hidden in "de". Show them before making it the default.` Any other session's lock refuses it with `locked_by_others`, as for `setContent`; `collaboration.onRemoteChange` reports `locale: null` for this operation. The checks run in that order: the tag, the version, hidden blocks, then locks, so hidden blocks win over a lock. AI batches in a language view refuse it.
+An unknown version or the current default is `invalid_operation`: `"<locale>" is not a language version of this template.` Hidden blocks refuse with `invalid_operation`, the first hidden `blockId`, and a message that counts them, for the version `de`: `1 block is hidden in "de". Show it before making it the default.` or `2 blocks are hidden in "de". Show them before making it the default.` Any other session's lock refuses it with `template_locked`, as for `setContent`; `collaboration.onRemoteChange` reports `locale: null` for this operation. The checks run in that order: the tag, the version, hidden blocks, then locks, so hidden blocks win over a lock. AI batches in a language view refuse it.
 
 `applyOperations` and `applyOperationsInPlace` prepare older or unversioned documents before applying a batch. Every successful document has `CURRENT_SCHEMA_VERSION`. A `setContent` snapshot with an explicit older `schemaVersion` is migrated from that version even in a current batch; without a content version, migration starts at the batch version. An explicit current snapshot stays as written.
 
@@ -1894,7 +1896,7 @@ This separate batch starts with German already in `settings.locales`, block `b1`
 
 `LocaleLayerExpect` is `{ text?: Record<string, LocalizedText | null>; set?: Record<string, unknown>; hidden?: boolean }`. Text and override guards compare the current layer's value, with absent values read as `null`. A hidden guard compares `layer.hidden === true`. A mismatch produces `precondition_failed`. Block locale updates check shape, the named block (`block_missing`), paths, locks, guards, then the change, which includes the slot rule.
 
-A lock can carry `locale?: string | null`. An absent or `null` locale holds the default and structure. A block locale update conflicts with another session's lock on the same block and locale, or on its structure (`lock_held`, with `blockId`). Different locales coexist. Structural block updates, moves and deletes conflict with every locale lock on the affected blocks. Adding and removing locales and settings locale updates ignore locks.
+A lock can carry `locale?: string | null`. An absent or `null` locale holds the default and structure. A block locale update conflicts with another session's lock on the same block and locale, or on its structure (`block_locked`, with `blockId`). Different locales coexist. Structural block updates, moves and deletes conflict with every locale lock on the affected blocks. Adding and removing locales and settings locale updates ignore locks.
 
 Only the locale operations edit existing localization containers: `updateBlock` refuses `l10n` in `set` or `unset`; `updateSettings` refuses `locales` and `l10n`, and refuses setting or unsetting `locale` while versions exist (`invalid_operation`). `addBlock` may carry `l10n`, and `setContent` replaces everything.
 
@@ -1915,8 +1917,8 @@ A refused batch throws an `OperationError` with `code` and `opIndex`, the 0-base
 | `block_missing`              | The block, parent section, or parent wrapper isn't there                                         |
 | `anchor_missing`             | The `after` block isn't in the target container                                                  |
 | `precondition_failed`        | `expect` doesn't hold                                                                            |
-| `lock_held`                  | Another session holds the block                                                                  |
-| `locked_by_others`           | Another session holds a lock, for `setContent` or a change of the default language               |
+| `block_locked`               | Another session holds the block                                                                  |
+| `template_locked`            | Another session holds a lock, for `setContent` or a change of the default language               |
 | `invalid_operation`          | The operation is malformed or can never apply                                                    |
 | `schema_version_unsupported` | The batch version is newer than this SDK, or an older batch patches a field changed by migration |
 
@@ -1928,7 +1930,7 @@ Before operation checks, `applyOperations` checks the batch's `schemaVersion`; a
 
 1. Its shape (`invalid_operation`): a malformed operation, a missing required key, a new section with a parent, `id`/`type`/`children` in `set` or `unset`, a section's `columns` in `unset`.
 2. The blocks it names (`block_missing`, `block_exists`).
-3. Locks (`lock_held`, `locked_by_others`).
+3. Locks (`block_locked`, `template_locked`).
 4. Preconditions (`precondition_failed`).
 5. Placement (`invalid_operation`): a section into a column, a wrapper into a column or wrapper, a move into its own descendants, or a block after itself.
 6. The target container: `block_missing` for a missing parent section or wrapper; `invalid_operation` for the wrong container type or a column out of range.
@@ -2031,7 +2033,7 @@ interface RenderOptions {
   locale?: string;
   layout?: TemplateContent;
   customFonts?: CustomFont[];
-  defaultFallbackFont?: string;
+  defaultFallback?: string;
   allowHtmlBlocks?: boolean;      // default: true
   customBlocks?: CustomBlockDefinition[];
   liquidjs?: CustomBlockLiquidModule;
@@ -2047,7 +2049,7 @@ interface RenderOptions {
 | `locale` | `settings.locale` | Selects the template version; an unknown version rejects with `unknown_locale`. |
 | `layout` | -- | Embedder-owned shell with exactly one slot. May carry its own `settings.locales`, block `l10n` and `settings.l10n`, including wrapper children. It is projected for the requested language with `missing: "default"` before composition; a language the layout lacks uses its default. See [Layout](/guide/layout). |
 | `customFonts` | `[]` | Custom font definitions for `<mj-font>` declarations in rendered output |
-| `defaultFallbackFont` | `'Arial, sans-serif'` | Fallback stack added after a custom font without its own `fallback`, or after any single family that isn't a built-in. A full stack is emitted as written. |
+| `defaultFallback` | `'Arial, sans-serif'` | Fallback stack added after a custom font without its own `fallback`, or after any single family that isn't a built-in. A full stack is emitted as written. |
 | `allowHtmlBlocks` | `true` | Set to `false` to strip HTML blocks from output |
 | `customBlocks` | -- | `CustomBlockDefinition[]` for headless rendering. The last definition per type wins; unknown types use saved `renderedHtml` and `renderedStylesheet`. Pass the `liquidjs` module as `liquidjs` when custom blocks are present. See the [Custom blocks guide](/guide/custom-blocks). |
 | `liquidjs` | -- | The `liquidjs` module (`import * as liquidjs from 'liquidjs'`, `^10.30.1`) that renders `customBlocks` templates. Required when `customBlocks` is set and the content holds a custom block; ignored otherwise. The renderer never imports `liquidjs` itself. |
@@ -2124,8 +2126,6 @@ import {
   renderBlock,
   getCssClassAttr,
   getCssClasses,
-  getWidthPercentages,
-  getWidthPixels,
   fluidOnMobileAttr,
   DEFAULT_SOCIAL_ICONS_BASE_URL,
 } from '@templatical/renderer';
@@ -2149,7 +2149,7 @@ const alt = escapeAttr('Photo of "sunrise" at O\'Hare');
 // 'Photo of &quot;sunrise&quot; at O\'Hare'
 ```
 
-### `convertMergeTagsToValues(html)`
+### `convertMergeTagsToValues(html, options?)`
 
 Converts merge tag HTML spans (used internally by the editor's rich text system) back into their plain text syntax. The editor stores merge tags as `<span data-merge-tag="...">` elements; this function strips the spans and leaves the raw merge tag syntax:
 
@@ -2166,6 +2166,8 @@ const cleaned = convertMergeTagsToValues(editorHtml);
 ::: tip
 You typically don't need to call this directly -- the renderer calls it internally when processing title and paragraph blocks. It's exported for advanced use cases where you're working with editor HTML outside the normal rendering pipeline.
 :::
+
+`options.escapeUnsafeValues` (default `false`) writes a value that contains `<` or `>` with `&`, `<` and `>` escaped, so it lands as text; any other value is written as stored. Table cells render with it on: a merge-tag or logic-tag value in a cell such as `{% if a < b %}` reaches the HTML as `{% if a &lt; b %}`, while <code v-pre>{{ email }}</code> and <code v-pre>{{ x|default('y') }}</code> stay raw. No built-in syntax uses `<` or `>` in its delimiters. Titles and paragraphs render values as stored.
 
 ### `isHiddenOnAll(block)`
 
@@ -2221,6 +2223,8 @@ In a [hero section](/guide/sections-and-columns#hero), the content has no column
 
 `withContainerWidth(width, contentWidth = width)` returns a copy for a narrower container.
 
+Its fields carry the names of the `RenderContextOptions` type, which the package exports alongside it: `containerWidth`, `contentWidth`, `customFonts`, `defaultFallback`, `allowHtmlBlocks`, `customBlockHtml`, `socialIconsBaseUrl`, `blockRenderers`, `contentDirection`, `documentText`, `columnWidths` and `documentLink`.
+
 ### `fluidOnMobileAttr(block, context)` {#fluid-on-mobile-attr}
 
 Returns `' fluid-on-mobile="true"'` or `''`. An image's `fluidOnMobile: true` always returns the attribute and `false` always returns `''`. When the field is omitted, the attribute is set only for an image that fills its column on desktop: `width` `'full'`, or a pixel width at or above `context.contentWidth` less the block's side padding and border. A video thumbnail has no field and uses that rule. See [Width on phones](/guide/images#width-on-phones).
@@ -2240,10 +2244,6 @@ blockRenderers: {
 ### `getCssClassAttr(block)` / `getCssClasses(block)`
 
 Generate CSS class attributes from a block's visibility settings. Used internally for responsive hiding.
-
-### `getWidthPercentages(layout)` / `getWidthPixels(layout, containerWidth)`
-
-Calculate column widths for a given `ColumnLayout`. Returns an array of percentage or pixel values per column.
 
 ### `DEFAULT_SOCIAL_ICONS_BASE_URL`
 
@@ -2356,9 +2356,9 @@ Both commands work on a language version, never on the template’s default lang
 | `--do-not-translate <file>` | JSON array of protected terms, on both commands. At most 500 terms, each 1–100 characters after trimming. Matching is case-sensitive, longest first, non-overlapping, in text and HTML attribute values. Word boundaries are characters other than Unicode letters, numbers or `_`. |
 | `--out <file>` | Export destination; default stdout. Import destination; default overwrite the input template. Creates parent directories. |
 
-Use the same syntax, definitions and protected terms on both commands. The masking and exact placeholder check are the [translation contract](/backend/translation#provider-contract): `<x id="n"/>` in text and `__xn__` in HTML attributes, sharing one id sequence per field. Import checks placeholders, restores the original bytes, then rejects unsafe markup as `unsafe_html`:
+Use the same syntax, definitions and protected terms on both commands, and the same template-tools version: table-cell placeholders can differ between versions, so re-export after upgrading instead of importing a file an older version exported. The masking and exact placeholder check are the [translation contract](/backend/translation#provider-contract): `<x id="n"/>` in text and `__xn__` in HTML attributes, sharing one id sequence per field. Import checks placeholders, restores the original bytes, then rejects unsafe markup as `unsafe_html`:
 
-- **`html` strings:** allowed tags are `p`, `strong`, `b`, `em`, `i`, `u`, `s`, `a`, `br`, `span` (including merge/logic chips). Any `on*` attribute is refused, and so is a string that ends inside a tag. A comment, CDATA section, declaration or processing instruction is refused unless the field’s default contains the same one byte for byte; browsers end a CDATA section in HTML at its first `>`.
+- **`html` strings:** allowed tags are `p`, `strong`, `b`, `em`, `i`, `u`, `s`, `a`, `br`, `span`, `sub`, `sup`, `mark` (including merge/logic chips). Any `on*` attribute is refused, and so is a string that ends inside a tag. A comment, CDATA section, declaration or processing instruction is refused unless the field’s default contains the same one byte for byte; browsers end a CDATA section in HTML at its first `>`.
 - **`style` attributes in `html` strings:** every `style` value in the string, on any element, must equal a `style` value in the field’s default, byte for byte and as written: different spacing, case or character references make a different value. A new or changed value is refused as `unsafe_html`, because a style can fetch a remote file or overlay the email. A translation that moves a default style to another element, drops it, or has no styles passes. The comparison is of the text as written: the editor's Translate decodes character references first, so it accepts `AT&#38;T` for a default `AT&amp;T`, which import refuses; see the [translation contract](/backend/translation#provider-contract).
 - **URL attributes in `html` strings** follow the editor sanitizer (`sanitizeHtml`). Only `href`, `xlink:href`, `background`, `poster` and `src`, from `HTML_URL_ATTRIBUTES`, are checked as URLs. Character references are decoded, tab, LF and CR are removed, leading control characters and spaces are stripped, and trailing whitespace is removed, as a browser does. These attributes may be empty, relative, a `#` fragment, or use `http:`, `https:`, `mailto:`, `tel:`, `ftp:`, `ftps:`, `sms:`, `xmpp:` or `cid:`. Only `src` may also be a `data:image/` URL of type `png`, `jpeg`, `jpg`, `gif`, `webp` or `svg+xml` followed by `;` (for example `data:image/png;base64,…`). Any other scheme is refused, including `javascript:`, `vbscript:`, `data:` and `file:`. `srcdoc`, `ping`, `formaction` and `action`, from `HTML_FORBIDDEN_ATTRIBUTES`, are always refused, even when empty or using `https:`. Tags and `on*` handlers are checked separately.
 - **`text`-format strings,** custom-block `text` and `textarea` fields included: every tag, comment, CDATA section and declaration must also be in the field’s default, byte for byte. A string that ends inside a tag counts as a tag. A `<` directly before a letter reads as markup, so `a<b` is refused unless the default contains that markup byte for byte. Write `a < b` with a space for a comparison. The human output then prints `A "<" directly before a letter reads as markup. Write "a < b" with a space.` under the refused entry; the `--json` rejection keeps the shape `{ id, reason }`.
@@ -2408,7 +2408,7 @@ Run `import --list-formats` (optionally with `--json`) to see which converter pa
 
 Starts a local server that opens the real Templatical editor (loaded from the CDN) in your browser and keeps one working template file in `.templatical/` synced to it over Server-Sent Events. `live reload` pushes your latest edit to the open page and leaves notes on blocks in place. It exits `1` and pushes nothing when the working file is missing or isn't valid JSON. `live reload --consume-annotations` clears those notes after the reload has read the working file. `live stop` shuts the server down. `[--file <f>]` picks the working file, `[--port <n>]` picks the port (default `4747`, falling back to a random free one if it's busy), `[--cwd <d>]` resolves both against a directory other than the current one, and `--no-open` skips launching a browser automatically. This is the protocol the [Agent Skill](/guide/agent-skill)'s live mode is built on — see that page for how an agent drives it turn by turn; the CLI command here only starts and stops the server.
 
-`live --custom-block <file>` serves a custom block definition instead of a template: the canvas shows the block once per specimen state (defaults, empty, long text, repeatables at their limits, booleans flipped), and `--host <file>` appends that specimen to one of your templates. Each state's block keeps its id across reloads, so a note left on it still points at it. `--fetch` adds a "fetched" state at the top, filled by running the definition's `dataSourcePreview` recipe with the field defaults, overridden by `--values` (a JSON object). It runs on start and again on every `live reload`, whose output reports it; a failed request shows its error in that state's place. Without `--fetch`, the preview makes no request on start or reload. The editor's data-source button calls the recipe whenever the definition has one, with or without `--fetch`, and sends its `${env:…}` header values; the bridge accepts it only with a loopback `Host`, a JSON content type and, when an `Origin` is sent, a loopback origin on the bridge's port. A page on another site can't send it; any process on your machine can. `--custom-block` and `--file` are exclusive, and `--host` applies only with `--custom-block`. `live reload` exits `1` and pushes nothing when the definition or the host template is missing or invalid. One server runs per directory: starting one for a different file or mode while another runs is a usage error naming the running one, so run `live stop` first. `live reload` and `live stop` act only when the server on the pidfile's port answers `GET /identity` with this directory and the pidfile's pid; any other pidfile is a usage error. A server that doesn't answer within 3 s is reported separately, since a busy bridge can recover: try again. `live` replaces a pidfile whose process has exited, and refuses one whose process is still running but doesn't answer that way: stop that process if it is a live server, otherwise delete `.templatical/live-server.pid`. `live stop` asks that server to exit with `POST /shutdown` and sends no signal: if that request fails, it exits `2` naming the pid and leaves the pidfile, so you stop the process yourself.
+`live --custom-block <file>` serves a custom block definition instead of a template: the canvas shows the block once per specimen state (defaults, empty, long text, repeatables at their limits, booleans flipped), and `--host <file>` appends that specimen to one of your templates. Each state's block keeps its id across reloads, so a note left on it still points at it. `--fetch` adds a "fetched" state at the top, filled by running the definition's `dataSourcePreview` recipe with the field defaults, overridden by `--values` (a JSON object). It runs on start and again on every `live reload`, whose output reports it; a failed request shows its error in that state's place. Without `--fetch`, the preview makes no request on start or reload. The editor's data-source button calls the recipe whenever the definition has one, with or without `--fetch`: it sends only the field values to the bridge, which resolves the recipe's `${env:…}` header values and calls the recipe endpoint; the editor never sends or receives the headers themselves. The bridge accepts the request only with a loopback `Host`, a JSON content type and, when an `Origin` is sent, a loopback origin on the bridge's port. A page on another site can't send it; any process on your machine can. `--custom-block` and `--file` are exclusive, and `--host` applies only with `--custom-block`. `live reload` exits `1` and pushes nothing when the definition or the host template is missing or invalid. One server runs per directory: starting one for a different file or mode while another runs is a usage error naming the running one, so run `live stop` first. `live reload` and `live stop` act only when the server on the pidfile's port answers `GET /identity` with this directory and the pidfile's pid; any other pidfile is a usage error. A server that doesn't answer within 3 s is reported separately, since a busy bridge can recover: try again. `live` replaces a pidfile whose process has exited, and refuses one whose process is still running but doesn't answer that way: stop that process if it is a live server, otherwise delete `.templatical/live-server.pid`. `live stop` asks that server to exit with `POST /shutdown` and sends no signal: if that request fails, it exits `2` naming the pid and leaves the pidfile, so you stop the process yourself.
 
 The bridge answers only requests whose `Host` header is `localhost`, `127.0.0.1` or `[::1]` on its own port, in both modes. A tunnel or proxy that rewrites the hostname gets a `403`. A write that carries another site's `Origin` also gets a `403`, and a `POST` without `content-type: application/json` gets a `415`.
 
@@ -2665,7 +2665,7 @@ Content whose `schemaVersion` is higher than `CURRENT_SCHEMA_VERSION` was writte
 | `code` | When |
 |---|---|
 | `schema_version_unsupported` | `schemaVersion` is newer than this SDK reads |
-| `schema_version_invalid` | `schemaVersion` is not a non-negative integer |
+| `invalid_schema_version` | `schemaVersion` is not a non-negative integer |
 | `invalid_template` | the value has no `blocks` array |
 
 The error carries the `schemaVersion` it found. A saved block from a newer SDK is left out of the library and reported through `onError`; the rest of the library loads.
@@ -3067,7 +3067,7 @@ export declare function applyLocaleStrings(
 };
 ```
 
-`TRANSLATION_MAX_FIELDS = 50` and `TRANSLATION_MAX_CHARS = 20_000` cap each call. `TRANSLATABLE_HTML_FIELDS` is `{ title: ["content"], paragraph: ["content"] }`; every other eligible field is `text`. HTML blocks remain manually translatable and are excluded from `localeStrings`.
+`TRANSLATION_MAX_FIELDS = 50` and `TRANSLATION_MAX_CHARS = 20_000` cap each call. `TRANSLATABLE_HTML_FIELDS` is `{ title: ["content"], paragraph: ["content"], table: ["rows.*.cells.*.content"] }`, path patterns where `*` is an element id, so match a concrete path segment by segment rather than with `includes`; every other eligible field is `text`. HTML blocks remain manually translatable and are excluded from `localeStrings`.
 
 `maskTags(text, syntax, format, options?: { doNotTranslate?: readonly string[] })` masks chips whole only in HTML and raw value/logic tags in either format. Text tokens are `<x id="n"/>`; attribute tokens are `__xn__`, sharing source-order ids from 1 per field. `unmaskTags(text, tokens)` restores original bytes only for the exact id multiset, otherwise `null`.
 
@@ -3817,7 +3817,7 @@ unsubscribe(); // Remove listener
 
 ## Operations and collaboration
 
-`Operation`, including the locale operations, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` and `getColumnCount` are described in the [Operations reference](/api/operations). The collaboration contract — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `BatchOrigin`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` and `CollaborationRemoteChange` — is on [Collaboration](/backend/collaboration). `Template` carries `revision` and `locks` for a collaborating store.
+`Operation`, including the locale operations, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` and `getColumnCount` are described in the [Operations reference](/api/operations). `OperationError` extends `SdkError`, so `error instanceof SdkError` also catches engine refusals. The collaboration contract — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `BatchOrigin`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` and `CollaborationRemoteChange` — is on [Collaboration](/backend/collaboration). `Template` carries `revision` and `locks` for a collaborating store.
 
 ## AI
 
@@ -3850,7 +3850,7 @@ unsubscribe(); // Remove listener
 | `content_too_large` | AI or translation input exceeds a size limit. |
 | `rate_limited` | A provider asks the caller to retry later. |
 | `ai_turn_running` | An AI turn is already in progress. |
-| `ai_output_invalid` | An AI answer fails validation. |
+| `invalid_ai_output` | An AI answer fails validation. |
 | `ai_provider_error` | An AI provider fails or returns an unusable answer. |
 | `unknown_locale` | A requested template language version is unavailable. |
 | `not_ready` | An operation needs a mounted editor or loaded template. |
@@ -3866,13 +3866,13 @@ unsubscribe(); // Remove listener
 | `invalid_request` | ai-kit's `readAiRequest` refused the request; not sent over the wire. |
 | `translation_failed` | A translation provider returns an unusable result. |
 | `schema_version_unsupported` | Content was written by a newer SDK schema. |
-| `schema_version_invalid` | Content declares an invalid schema version. |
+| `invalid_schema_version` | Content declares an invalid schema version. |
 | `invalid_template` | Template content has no readable blocks array. |
 | `block_exists` | A collaboration operation would duplicate a block. |
 | `anchor_missing` | A collaboration insertion anchor is missing. |
 | `precondition_failed` | A collaboration operation no longer matches current content. |
-| `lock_held` | Another session holds the requested lock. |
-| `locked_by_others` | An operation touches a block locked by another session. |
+| `block_locked` | Another session holds the requested lock. |
+| `template_locked` | An operation touches a block locked by another session. |
 | `lock_lost` | A collaboration session can no longer renew its lock. |
 
 `invertOperations(content, ops)` returns a batch's guarded inverse; it lives in `@templatical/types` and is re-exported by `@templatical/core`.
@@ -4006,7 +4006,7 @@ export interface AiRewriteRequest extends AiRequestBase {
   html: string;
   preset: AiRewritePreset | null;
   /** A BCP 47 tag; set when `preset` is `translate`. */
-  language: string | null;
+  targetLocale: string | null;
   /** ≤ 500 characters. At least one of `preset` and `instruction` is set. */
   instruction: string | null;
 }
@@ -4149,7 +4149,7 @@ export type AiErrorCode =
   | "rate_limited"
   | "ai_turn_running"
   | "content_too_large"
-  | "ai_output_invalid"
+  | "invalid_ai_output"
   | "ai_provider_error";
 
 export interface AiLimitDetails extends Readonly<Record<string, unknown>> {
@@ -4220,7 +4220,7 @@ Authors can attach PNG, JPEG, WebP, GIF or PDF files with **Attach files** or dr
 
 The header button labelled **AI** opens and closes the AI assistant.
 
-History has kind `chat` and stores only optional user-message `attachments: { name: string; kind: "image" | "pdf" }[]`. The backend decides whether to retain files. The [multipart generate wire](/api/ai-kit#chat-attachments) and [backend guide](/guide/bring-your-own-ai) show parsing and model mapping.
+History has kind `chat` and stores only optional user-message `attachments: { name: string; kind: "image" | "pdf" }[]`. The backend decides whether to retain files. The [multipart chat wire](/api/ai-kit#chat-attachments) and [backend guide](/guide/bring-your-own-ai) show parsing and model mapping.
 
 ### Fix with AI
 
@@ -4254,7 +4254,7 @@ Every field and its nullability are in `AiAltTextRequest` in [the contract](#the
 
 The image goes to the model by URL. The model provider fetches it, so your backend must authorize the template and block and resolve private or signed media. `currentAlt` is `null` when empty or decorative; `linkHref` comes from `linkUrl`. `nearbyText` contains the nearest plain text before and after the image in its column, falling back to its section, capped at 2,000 code points. `locale` is the active template language (the default in the default view): a BCP 47 tag of at most 35 UTF-16 units. `image.url` must use `http:` or `https:` and is at most 2,048 UTF-16 units; `currentAlt` and `linkHref` are each `null` or at most 2,048 units. `blockId` is 1–200 units.
 
-`maxLength` is the effective accessibility lint `altMaxLength` threshold: an integer from 1 to 1,000, default 125 when absent, invalid or lint is disabled. It counts UTF-16 units (`string.length`). Use the request's value with `checkAltText` on your backend. The server in the [backend guide](/guide/bring-your-own-ai#the-server) and `evalAltTextWith` make one repair retry for empty, multiline, HTML or over-long alt text. If the second answer is invalid, the final `checkAltText` raises `ai_output_invalid` (502).
+`maxLength` is the effective accessibility lint `altMaxLength` threshold: an integer from 1 to 1,000, default 125 when absent, invalid or lint is disabled. It counts UTF-16 units (`string.length`). Use the request's value with `checkAltText` on your backend. The server in the [backend guide](/guide/bring-your-own-ai#the-server) and `evalAltTextWith` make one repair retry for empty, multiline, HTML or over-long alt text. If the second answer is invalid, the final `checkAltText` raises `invalid_ai_output` (502).
 
 `AI_ALT_TEXT_RULES`, exported from `@templatical/editor`, contains exactly `a11y.img-missing-alt`, `a11y.img-alt-is-filename`, `a11y.img-alt-too-long` and `a11y.img-linked-no-context`. The Issues panel offers **Write alt text** once per image for `a11y.img-missing-alt`, `a11y.img-alt-is-filename`, `a11y.img-alt-too-long` and `a11y.img-linked-no-context`. The inline review has an editable draft. **Accept** writes `{ alt, decorative: false }`; **Mark decorative** writes `{ alt: "", decorative: true }`; **Cancel** and Escape write nothing. An empty `alt` alone still triggers `img-missing-alt`. The renderer forces `alt=""` and `role="presentation"` for decorative images.
 
@@ -4264,9 +4264,9 @@ When at least two distinct images have alt-text findings, **Write missing alt te
 
 ### Rewrite
 
-`rewrite` gets a paragraph's `html` and a `preset` (`shorten`, `expand`, `friendlier`, `formal`, `fixGrammar`, `translate` with a `language`), an `instruction`, or both; it streams the text for a live preview and answers the final HTML.
+`rewrite` gets a paragraph's `html` and a `preset` (`shorten`, `expand`, `friendlier`, `formal`, `fixGrammar`, `translate` with a `targetLocale`, a BCP 47 tag), an `instruction`, or both; it streams the text for a live preview and answers the final HTML.
 
-Field translation uses the independent [translation provider](/backend/translation), with gaps-only selection and exact placeholder checks. Rewrite’s **Translate** preset targets its chosen `language`, including from a language view. `checkRewrite` requires the exact merge and logic tag multiset; for `custom` syntax it checks chips and declared tag values literally.
+Field translation uses the independent [translation provider](/backend/translation), with gaps-only selection and exact placeholder checks. Rewrite’s **Translate** preset targets its chosen `targetLocale`, including from a language view. `checkRewrite` requires the exact merge and logic tag multiset; for `custom` syntax it checks chips and declared tag values literally.
 
 ### Chat starters
 
@@ -4305,7 +4305,7 @@ Reject with an `SdkError` whose `code` the editor knows, and whose message the u
 | `rate_limited` | Too many requests; a `ThrottledError` with `retryAfterMs` |
 | `ai_turn_running` | A turn is already running on this template |
 | `content_too_large` | The template is too large for the model |
-| `ai_output_invalid` | The model's rewrite or alt-text output broke the rules |
+| `invalid_ai_output` | The model's rewrite or alt-text output broke the rules |
 | `ai_provider_error` | The model provider failed |
 
 Undo and Redo may reject with an operation's code (`precondition_failed`, …) as a `CollaborationConflict`. An `AbortError` means the user stopped the call and is never shown. The editor says each failure in words and passes it to `init({ onError })` too.
@@ -4477,23 +4477,25 @@ const editor = await init({
       api(`/api/templates/${templateId}/operations?after=${revision}`, {
         headers: { "X-Session-Id": sessionId },
       }),
-    acquireLock: ({ templateId, blockId, locale }) =>
-      api(`/api/templates/${templateId}/locks`, {
-        method: "POST",
-        headers: { "X-Session-Id": sessionId },
-        body: JSON.stringify({ blockId, locale: locale ?? null }),
-      }),
-    renewLock: ({ templateId, blockId, locale }) =>
-      api(lockUrl(templateId, blockId, locale), {
-        method: "PUT",
-        headers: { "X-Session-Id": sessionId },
-      }),
-    releaseLock: async ({ templateId, blockId, locale }) => {
-      await fetch(lockUrl(templateId, blockId, locale), {
-        method: "DELETE",
-        headers: { "X-Session-Id": sessionId },
-        keepalive: true,
-      });
+    locks: {
+      acquire: ({ templateId, blockId, locale }) =>
+        api(`/api/templates/${templateId}/locks`, {
+          method: "POST",
+          headers: { "X-Session-Id": sessionId },
+          body: JSON.stringify({ blockId, locale: locale ?? null }),
+        }),
+      renew: ({ templateId, blockId, locale }) =>
+        api(lockUrl(templateId, blockId, locale), {
+          method: "PUT",
+          headers: { "X-Session-Id": sessionId },
+        }),
+      release: async ({ templateId, blockId, locale }) => {
+        await fetch(lockUrl(templateId, blockId, locale), {
+          method: "DELETE",
+          headers: { "X-Session-Id": sessionId },
+          keepalive: true,
+        });
+      },
     },
   },
 });
@@ -4501,7 +4503,7 @@ const editor = await init({
 await editor.load("tpl_123");
 ```
 
-This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first and waits for the stream to open, then asks the backend for the revision, the unexpired locks and the members. A stream the browser gives up on before `/join` returns fails the join, a failed join closes its stream, and an aborted `signal` closes the stream and cancels the request. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `releaseLock` uses `fetch` with `keepalive`, so the request survives a closing page.
+This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first and waits for the stream to open, then asks the backend for the revision, the unexpired locks and the members. A stream the browser gives up on before `/join` returns fails the join, a failed join closes its stream, and an aborted `signal` closes the stream and cancels the request. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `locks.release` uses `fetch` with `keepalive`, so the request survives a closing page.
 
 `api` is the sample's fetch helper: a refused request rejects with the HTTP status as `statusCode` and the response's `code`, `holder` and `holders` (see [Refusals](#refusals)), because a missing status counts as a network failure and is retried.
 
@@ -4731,6 +4733,27 @@ export type OperationsAfterResult =
   | { revision: number; batches: RevisionedBatch[] }
   | { revision: number; resync: true };
 
+export interface BlockLockTarget {
+  /** The template the block belongs to. */
+  templateId: string;
+  /** The block to lock. */
+  blockId: string;
+  /**
+   * The language; absent or `null` means the default language and structure.
+   * A provider that ignores `locale` serializes per block.
+   */
+  locale?: string | null;
+}
+
+export interface CollaborationLocks {
+  /** Take the block's lock. Reject with `block_locked` when another session holds it. */
+  acquire(target: BlockLockTarget): Promise<BlockLock>;
+  /** Extend the lock this session holds. Reject with `lock_lost` when it is gone. */
+  renew(target: BlockLockTarget): Promise<BlockLock>;
+  /** Let go of the lock this session holds. */
+  release(target: BlockLockTarget): Promise<void>;
+}
+
 export interface CollaborationProvider {
   join(
     templateId: string,
@@ -4746,20 +4769,12 @@ export interface CollaborationProvider {
     revision: number,
   ): Promise<OperationsAfterResult>;
   /**
-   * Acquire the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
+   * Block locks, or `false` for none. With `false` the editor never acquires
+   * a lock itself; locks other sessions report through `join()` or `onLock`
+   * still keep their blocks from being selected, and the backend still
+   * refuses edits to blocks other sessions hold, if it tracks any.
    */
-  acquireLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<BlockLock>;
-  /**
-   * Renew the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
-   */
-  renewLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<BlockLock>;
-  /**
-   * Release the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
-   */
-  releaseLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<void>;
+  locks: false | CollaborationLocks;
   /**
    * A batch of edits from another session landed on the canvas: who made it
    * and the operations. Not called for this editor's own edits, and not for
@@ -4791,7 +4806,7 @@ The declarations give every field, optional value and nullability. `OperationBat
 - `ai`: an AI provider edit; the backend may broadcast it with `actor.type: "ai"`.
 - `migration`: the editor saves migrated template content.
 
-Pass `batch.schemaVersion` to `applyOperations(content, ops, { schemaVersion })`. The engine first migrates an older document, treating a missing document version as 0. Every successful result is stamped `CURRENT_SCHEMA_VERSION`. A newer batch is refused in full with `schema_version_unsupported`. For an older batch, the engine migrates whole blocks in `addBlock`; it refuses partial patches a migration step makes ambiguous. For step 1: on a table, an `updateBlock` that carries `set` (one with only `unset` or `expect` passes the version check and is then validated as usual), every `updateBlockLocale` and a `removeLocale` guard naming the table; on a section's `hero` or a countdown's `backgroundColor`, an `updateBlock` or `updateBlockLocale` whose `set`, `unset` or `expect` names that field, and a `removeLocale` guard whose layer does. A wrapper's language path through `children` (an `updateBlockLocale` `text`, `set`, `unset` or `expect` key, or a `removeLocale` guard layer key that is `children` or starts with `children.`) is refused whichever child or field it names; a field such as `fieldValues.children…` is not such a path. Settings patches are refused only when a step changes settings. Any other patch passes the version check and is then validated as usual; it can still fail there. A newer or refused remote batch makes the editor reload. For `setContent`, an explicit `content.schemaVersion` determines the snapshot's migration starting point, even in a current batch. Without one, the batch version governs payload migration. An explicit current snapshot is not migrated.
+Pass `batch.schemaVersion` to `applyOperations(content, ops, { schemaVersion })`. Without the option, or with `undefined`, the engine reads the batch as current and runs no version check. The engine first migrates an older document, treating a missing document version as 0. Every successful result is stamped `CURRENT_SCHEMA_VERSION`. A newer batch is refused in full with `schema_version_unsupported`. For an older batch, the engine migrates whole blocks in `addBlock`; it refuses partial patches a migration step makes ambiguous. For step 1: on a table, an `updateBlock` that carries `set` (one with only `unset` or `expect` passes the version check and is then validated as usual), every `updateBlockLocale` and a `removeLocale` guard naming the table; on a section's `hero` or a countdown's `backgroundColor`, an `updateBlock` or `updateBlockLocale` whose `set`, `unset` or `expect` names that field, and a `removeLocale` guard whose layer does. A wrapper's language path through `children` (an `updateBlockLocale` `text`, `set`, `unset` or `expect` key, or a `removeLocale` guard layer key that is `children` or starts with `children.`) is refused whichever child or field it names; a field such as `fieldValues.children…` is not such a path. Settings patches are refused only when a step changes settings. Any other patch passes the version check and is then validated as usual; it can still fail there. A newer or refused remote batch makes the editor reload. For `setContent`, an explicit `content.schemaVersion` determines the snapshot's migration starting point, even in a current batch. Without one, the batch version governs payload migration. An explicit current snapshot is not migrated.
 
 ### `join`
 
@@ -4813,11 +4828,11 @@ Answer with every batch after `revision`, in order. When you no longer have them
 
 ### Locks
 
-`acquireLock` grants the lock or refuses with `lock_held` and the holder; `renewLock` extends it or refuses with `lock_lost`; `releaseLock` lets it go and never fails. Send `onLock` and `onUnlock` to the other sessions. The three methods are optional together: without them the editor takes no locks.
+`locks` is required: an object with `acquire`, `renew` and `release`, or `false` for a backend without block locks. `locks.acquire` grants the lock or refuses with `block_locked` and the holder; `locks.renew` extends it or refuses with `lock_lost`; `locks.release` lets it go and never fails. Send `onLock` and `onUnlock` to the other sessions. With `locks: false` the editor never acquires a lock itself; locks other sessions report through `join()` or `onLock` still keep their blocks from being selected. A provider without `locks`, or with a `locks` object missing one of the three functions, makes `init()` reject with an `SdkError` whose `code` is `invalid_config` and whose message names `locks` or the missing method.
 
-`BlockLock.locale?: string | null` distinguishes language locks; absence means `null`, the default language and structure. The signatures are `acquireLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>`, `renewLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>` and `releaseLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<void>`. Forward locale to the backend and through `onLock` / `onUnlock({ blockId, sessionId, locale })`.
+`BlockLock.locale?: string | null` distinguishes language locks; absence means `null`, the default language and structure. The signatures are `acquire(target: BlockLockTarget): Promise<BlockLock>`, `renew(target: BlockLockTarget): Promise<BlockLock>` and `release(target: BlockLockTarget): Promise<void>`, with `BlockLockTarget` as `{ templateId: string; blockId: string; locale?: string | null }`. Each call gets its own copy of the target. Forward locale to the backend and through `onLock` / `onUnlock({ blockId, sessionId, locale })`.
 
-`updateBlockLocale` on (X, de) conflicts with another session's (X, de) or (X, null) lock; (X, fr) can coexist. `updateBlock`, `moveBlock` and `deleteBlock` on X conflict with every other session's lock on X, and a move or delete also with locks on the blocks inside X; `addBlock` checks no locks. Pass `locale` through to `OperationLock` when calling `applyOperations`; a backend ignoring it serializes per block. Upgrade the backend before enabling [language versions](/guide/localized-templates#compatibility). Refuse `acquireLock` on (X, `locale`) with `lock_held` and the holder when another owner holds a lock on X and either lock's locale is `null` or both are equal; otherwise grant it, store its `locale`, and renew and release it by block and locale.
+`updateBlockLocale` on (X, de) conflicts with another session's (X, de) or (X, null) lock; (X, fr) can coexist. `updateBlock`, `moveBlock` and `deleteBlock` on X conflict with every other session's lock on X, and a move or delete also with locks on the blocks inside X; `addBlock` checks no locks. Pass `locale` through to `OperationLock` when calling `applyOperations`; a backend ignoring it serializes per block. Upgrade the backend before enabling [language versions](/guide/localized-templates#compatibility). Refuse `locks.acquire` on (X, `locale`) with `block_locked` and the holder when another owner holds a lock on X and either lock's locale is `null` or both are equal; otherwise grant it, store its `locale`, and renew and release it by block and locale.
 
 ### Refusals
 
@@ -4825,10 +4840,10 @@ The editor reads `statusCode` for retry classification, plus `code` and `holder`
 
 | `code` | From | The editor |
 |---|---|---|
-| any of the [operation errors](/api/operations#errors) | `submit` | Drops the batch, puts back your backend's state and says the change wasn't saved, naming the holder for `lock_held` |
+| any of the [operation errors](/api/operations#errors) | `submit` | Drops the batch, puts back your backend's state and says the change wasn't saved, naming the holder for `block_locked` |
 | `content_too_large` | `submit` | Drops the batch and says the change was too large |
-| `lock_held` (with `holder`) | `acquireLock` | Deselects and says who is editing the block |
-| `lock_lost` | `renewLock` | Takes the lock again if the block is still selected |
+| `block_locked` (with `holder`) | `locks.acquire` | Deselects and says who is editing the block |
+| `lock_lost` | `locks.renew` | Takes the lock again if the block is still selected |
 
 Network errors, 5xx, 408 and 429 are retried with the same `batchId` after 1, 2, 5, 10 and 30 seconds.
 
@@ -4842,7 +4857,18 @@ With a collaboration provider, `templates.load` must return the template's `revi
 
 When a batch carries `origin: 'ai'`, broadcast it with `actor.type: 'ai'`, the same `id`, `name` and `sessionId`; the editors name it as the AI's. The playground's host does this.
 
-During a rolling deploy, editors before 1.0 send no `schemaVersion` and send `origin` only as `"ai"`. Until every editor runs 1.0, a backend may read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` so older editors keep saving. Every editor released before 1.0 writes version 0 content, which is what makes reading the missing stamp as `0` correct. Their partial patches to a table are still refused (`schema_version_unsupported`), and the editor drops that edit, so upgrade the editors of anyone working on tables first. Afterward, refuse batches missing either field. 1.0 editors always send both.
+During a rolling deploy, editors before 1.0 send no `schemaVersion` and send `origin` only as `"ai"`. Until every editor runs 1.0, read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` so older editors keep saving. Every editor released before 1.0 writes version 0 content, which is what makes reading the missing stamp as `0` correct. Don't pass the missing field on: `applyOperations` reads an absent or `undefined` `schemaVersion` as the current version and would apply an older editor's table patch as if a 1.0 editor wrote it. During the window, read the two fields like this:
+
+```ts
+const schemaVersion = req.body.schemaVersion ?? 0;
+const origin = req.body.origin ?? 'edit';
+```
+
+Any other `schemaVersion` goes to `applyOperations` as it arrives, and the engine refuses one that isn't an integer from 0 to `CURRENT_SCHEMA_VERSION` with `schema_version_unsupported`. The `??` reads `null` as `0` too; no SDK editor sends `null`, so compare with `undefined` instead if you want the engine to refuse it.
+
+At version 0, the engine still refuses (`schema_version_unsupported`) an older editor's patch to a table, to a section's `hero` or to a countdown's `backgroundColor`, and any language path through a wrapper's `children`, and the editor drops that edit. Deploy the editors with this backend, as the [upgrade order](/guide/migrating-to-1#upgrade-order) describes.
+
+The sample below is the version for after the window: it refuses a batch that misses either field. 1.0 editors always send both.
 
 ```ts
 import { applyOperations, OperationError, TemplateSchemaVersionError } from '@templatical/types';
@@ -4911,7 +4937,7 @@ Members are sessions, not users: the same user in two tabs is two members, and t
 
 ## Without realtime
 
-A backend without a realtime channel can still collaborate in order: `join` answers with the revision and empty `locks` and `members` and never calls a handler, and the provider has no lock methods. Every edit still goes through `submit`, refusals still work, and other people's edits appear when the template is loaded again.
+A backend without a realtime channel can still collaborate in order: `join` answers with the revision and empty `locks` and `members` and never calls a handler, and the provider sets `locks: false`. Every edit still goes through `submit`, refusals still work, and other people's edits appear when the template is loaded again.
 
 ## Events
 
@@ -5242,9 +5268,9 @@ Most keys stand alone; `collaboration` also requires `templates`. A feature is *
 | Provider | The editor gives you | You implement |
 | --- | --- | --- |
 | [Saving & loading](/backend/templates) | inline name field, save button, save status, `Cmd`/`Ctrl`+`S`, autosave, unsaved-changes guard | `load` · `create` · `save` |
-| [Version history](/backend/version-history) | header control, version list, preview on the canvas with its own banner, restore with confirmation | `list` · `get` · `create` · `restore` |
+| [Version history](/backend/version-history) | header control, version list, preview on the canvas with its own banner, restore with confirmation | `list` · `getContent` · `create` · `restore` |
 | [Comments](/backend/comments) | review panel, threads and replies, per-block count badges, resolve and reopen | `list` · `create` · `update` · `delete` · `setResolved` |
-| [Collaboration](/backend/collaboration) | others' edits live, a presence bar, block locks with outlines, undo that skips steps others overtook | `join` · `submit` · `operationsAfter` · and, together, `acquireLock` · `renewLock` · `releaseLock` |
+| [Collaboration](/backend/collaboration) | others' edits live, a presence bar, block locks with outlines, undo that skips steps others overtook | `join` · `submit` · `operationsAfter` · `locks` (`acquire` · `renew` · `release`, or `false`) |
 | [Saved blocks](/backend/saved-blocks) | pick session on the canvas, searchable browser with live preview, insert-at-position, rename, delete | `list` · `create` · `update` · `delete` |
 | [Media](/backend/media) | Browse on image fields, drop-to-upload, crop, folders, search | `list` · `create` · `update` · `delete` · `folders` · `replace` · `importFromUrl` · `checkUsage` · `frequentlyUsed` · `storage` |
 | [Test emails](/backend/test-email) | header trigger, recipient control, shape validation, accurate preview, sending and error states | `send` |
@@ -5253,7 +5279,7 @@ Most keys stand alone; `collaboration` also requires `templates`. A feature is *
 
 The editor keeps what is fiddly and the same for everybody: dirty tracking, a debounced autosave that pauses during undo, a preview that honours display conditions, the confirmation before a restore discards unsaved work. You keep where the bytes go, who may read them, and what your API looks like.
 
-On `templates`, `versionHistory`, `comments`, `savedBlocks` and `media` every mutation is `false | fn`. Passing `false` states that the action is unavailable: calling it rejects, and wherever the editor renders a control for it, that control is hidden rather than disabled. Each provider page covers its own — [saved blocks](/backend/saved-blocks#controlling-permissions) and [media](/backend/media#controlling-permissions) have the fullest treatment. `render` and `testEmail` are shaped differently: every `render` method is independently optional, and `testEmail` is a single `send`. `collaboration` is a session rather than storage: it needs `templates`, and its three lock methods are optional together.
+On `templates`, `versionHistory`, `comments`, `savedBlocks` and `media` every mutation is `false | fn`. Passing `false` states that the action is unavailable: calling it rejects, and wherever the editor renders a control for it, that control is hidden rather than disabled. Each provider page covers its own — [saved blocks](/backend/saved-blocks#controlling-permissions) and [media](/backend/media#controlling-permissions) have the fullest treatment. `render` and `testEmail` are shaped differently: every `render` method is independently optional, and `testEmail` is a single `send`. `collaboration` is a session rather than storage: it needs `templates`, and its required `locks` is the lock methods or `false`.
 
 ::: warning Not a security boundary
 Providers run in the user's browser. These flags shape the UI; they do not protect your API. Who may open a template, who may delete a shared saved block, which address a test may reach — enforce all of it on your server as well.
@@ -5336,7 +5362,7 @@ Every tool answers with one JSON text item. A refusal sets `isError: true` and c
 | `stale` | `baseUpdatedAt` differs from the stored `updatedAt`, which the answer includes. | Read the template again and rebuild the batch. |
 | `lint_failed` | `validate_template` could not finish the quality lint; `message` says why. The template was checked for structure only. | Report the message; don't treat the template as valid. |
 | `invalid_template` | The batch leaves the template with more error-severity structural issues than it had: a valid template must stay valid, and one that already fails must not gain errors. `issues` lists those error-severity structural issues of the result. | Fix the operations. |
-| An [operation error](/api/operations) | The engine refused an operation: `precondition_failed`, `block_missing`, `anchor_missing`, `block_exists`, `lock_held`, `locked_by_others` or `invalid_operation`, with `opIndex` and, when it applies, `blockId`. | Read the template again, or fix the operation at `opIndex`. |
+| An [operation error](/api/operations) | The engine refused an operation: `precondition_failed`, `block_missing`, `anchor_missing`, `block_exists`, `block_locked`, `template_locked` or `invalid_operation`, with `opIndex` and, when it applies, `blockId`. | Read the template again, or fix the operation at `opIndex`. |
 
 A refused batch saves nothing.
 
@@ -5686,7 +5712,7 @@ const actor: CollaborationActor = {
 };
 ```
 
-Every open editor then applies the batch at once, shows "Claude for Ada changed 3 blocks" and outlines the changed blocks for 2 seconds. Send the same `actor` when an editor catches up through `operationsAfter`. An agent holds no locks; pass the unexpired locks to `applyOperations` with `session: null`. A change to a block someone is editing is then refused with `lock_held`, and a `setContent` or `setDefaultLocale` while anyone holds a lock with `locked_by_others`.
+Every open editor then applies the batch at once, shows "Claude for Ada changed 3 blocks" and outlines the changed blocks for 2 seconds. Send the same `actor` when an editor catches up through `operationsAfter`. An agent holds no locks; pass the unexpired locks to `applyOperations` with `session: null`. A change to a block someone is editing is then refused with `block_locked`, and a `setContent` or `setDefaultLocale` while anyone holds a lock with `template_locked`.
 
 ## Auth and tenancy
 
@@ -5782,9 +5808,7 @@ interface MediaProvider {
   delete: false | ((ids: string[]) => Promise<void>);
   folders: false | MediaFoldersProvider;
   replace: false | ((id: string, file: File) => Promise<MediaAsset>);
-  importFromUrl:
-    | false
-    | ((url: string, folderId?: string | null, templateId?: string) => Promise<MediaAsset>);
+  importFromUrl: false | ((input: MediaImportInput) => Promise<MediaAsset>);
   checkUsage: false | ((ids: string[]) => Promise<Record<string, MediaUsageInfo>>);
   frequentlyUsed: false | (() => Promise<MediaAsset[]>);
   storage: false | (() => Promise<MediaStorageInfo | null>);
@@ -5795,7 +5819,7 @@ interface MediaFoldersProvider {
   create: false | ((input: MediaFolderInput) => Promise<MediaFolder>);
   update: false | ((id: string, patch: { name: string }) => Promise<MediaFolder>);
   delete: false | ((id: string) => Promise<void>);
-  move: false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
+  moveAssets: false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
 }
 ```
 
@@ -5836,6 +5860,12 @@ interface MediaCreateInput {
   folderId?: string | null;
   alt?: string;
   filename?: string;
+  templateId?: string;
+}
+
+interface MediaImportInput {
+  url: string;
+  folderId?: string | null;
   templateId?: string;
 }
 
@@ -6007,6 +6037,18 @@ const {
 ```
 
 It keeps the list in sync after each successful call — prepending on create, replacing on update, removing on delete — and reports to `onError` without mutating the list on failure. A stale `list` / `loadMore` response is discarded.
+
+### Standalone library options
+
+Outside the editor, `init()` from `@templatical/media-library` mounts the library into a container, and `MediaLibraryModal` is the same UI as a Vue component. Both name their options as the editor does:
+
+| Option | Type | Where | Meaning |
+| --- | --- | --- | --- |
+| `uiLocale` | `string` | `init()`, `MediaLibraryModal` | BCP-47 UI language for the library's strings. Defaults to `en`. |
+| `themeOverrides` | `{ primary?: string; radius?: string }` | `init()` | The editor's `ThemeOverrides` keys for the accent colour and the corner radius (a CSS length). The small and large radii follow `radius`. |
+| `uiTheme` | `"light" \| "dark"` | `MediaLibraryModal` | Resolved UI theme of the overlay. A host with an `"auto"` setting resolves it first. |
+
+`init()` resolves to `{ setThemeOverrides, unmount }`. `setThemeOverrides(overrides)` replaces the overrides; a key left out goes back to the stock value.
 
 
 ## Bringing your own
@@ -6292,7 +6334,7 @@ const editor = await init({
         },
         {
           customFonts: fonts?.customFonts,
-          defaultFallbackFont: fonts?.defaultFallback,
+          defaultFallback: fonts?.defaultFallback,
         },
       ),
   },
@@ -6515,10 +6557,20 @@ type SavedBlockPatch = Partial<{
 
 `schemaVersion` is the stored-shape version of an entry's `content`, the same number as `TemplateContent.schemaVersion`. The editor sends it with every `create` and with every `update` patch that carries `content`. Store it with the entry and return it unchanged from `list` and `update`.
 
-- **An entry stored before 1.0 is returned with `schemaVersion: 0`.** Its stored row has no version; `0` type-checks against the required field and reads exactly like a missing key: `useSavedBlocks` migrates the entry when the list loads. Never return `null`: that entry fails with `TemplateSchemaVersionError` (`schema_version_invalid`), is reported through `onError` and is left out of the library. Never return the current version for content that wasn't migrated: its table cells then render as markup.
+- **An entry stored before 1.0 is returned with `schemaVersion: 0`.** Its stored row has no version; `0` type-checks against the required field and reads exactly like a missing key: `useSavedBlocks` migrates the entry when the list loads. Never return `null`: that entry fails with `TemplateSchemaVersionError` (`invalid_schema_version`), is reported through `onError` and is left out of the library. Never return the current version for content that wasn't migrated: its table cells then render as markup.
 - **A store that drops the version re-runs the migration on every load.** Content saved at version 1 comes back read as version 0, so schema step 1 escapes its table cells again: a cell stored as `Fish &amp; Chips` (shown as "Fish & Chips") loads as `Fish &amp;amp; Chips` and shows the escaping as text, one level more after each save.
-- **A patch with `content` and no `schemaVersion` comes from an editor before 1.0.** A 1.0 editor always sends both. During a rolling deploy, store that content as version 0, never under the version the entry had before.
+- **A patch with `content` and no `schemaVersion` comes from an editor before 1.0.** A 1.0 editor always sends both. During a rolling deploy, store that content as version 0 only while the stored entry is still at version 0. When the entry is already at version 1 (a 1.0 editor saved it), refuse the patch, for example with `409`, as the operations engine refuses an older editor's table patch: the 0.x editor read the escaped cells as plain text, and storing its content as version 0 escapes those cells a second time on the next load. Never store it under the entry's version 1 either: cells the 0.x editor added are plain text.
 - **A patch without `content` changes no version.** A rename or a new category leaves the stored `schemaVersion` as it is.
+- **An entry stored at a version newer than the SDK is left out.** After a rollback to an older SDK, an entry a newer one wrote fails with `TemplateSchemaVersionError` (`schema_version_unsupported`), is reported through `onError` and is missing from the library; the rest of the list still loads. Keep such entries stored: they appear again once the SDK is upgraded.
+
+#### Migrating stored entries yourself {#migrate-stored-entries}
+
+You don't have to: `useSavedBlocks` migrates each entry in memory when the list loads, and the next save stores the current version. Migrate the stored rows only when something reads them without the SDK, such as a validator against the 1.0 schema. Back up the rows first, and only once no editor before 1.0 reads them. There is no public `migrateBlocks`; wrap the entry's `Block[]` as template content and keep its version:
+
+- **JavaScript:** `migrateTemplate({ schemaVersion: row.schemaVersion, blocks: row.content })` from `@templatical/types` returns `{ content, from, migrated }`; store `content.blocks` and `CURRENT_SCHEMA_VERSION` when `migrated` is `true`.
+- **Any other stack:** write each row as `{ "schemaVersion": <stored version>, "blocks": [ … ] }` to a file, using the row's stored `schemaVersion` and `0` only when the row has none, and run `npx -y @templatical/template-tools@1 migrate entry.json --json`. The CLI takes a file with a `blocks` array; a bare `Block[]` fails with `invalid_input`. Store `data.content.blocks` and `data.to`. Check it: `data.from` is the stored version and `data.migrated` is `true` for an entry stored before 1.0.
+
+The write-back must not race an editor's save. Run it while no editor writes saved blocks, or write each row back only if it is unchanged since you read it (compare its `updatedAt` or revision), storing `content` and `schemaVersion` in one write. Otherwise a save made in between is acknowledged and then overwritten with the older content, and the backup doesn't hold it.
 
 ### A fixed category list {#fixed-categories}
 
@@ -6685,7 +6737,7 @@ const {
   loadCategories, // () => Promise<void>
   create,      // (name, content, category?) => Promise<SavedBlock>
   update,      // (id, patch) => Promise<SavedBlock>
-  remove,      // (id) => Promise<void>
+  delete: deleteSavedBlock, // (id) => Promise<void>
 } = useSavedBlocks({
   provider,
   onError: (error) => {
@@ -7182,7 +7234,7 @@ import { createHttpTranslationProvider } from "@templatical/ai-kit/client";
 const editor = await init({
   container: "#editor",
   localization: { locales: ["en", "de"], doNotTranslate: ["Sable"] },
-  translation: createHttpTranslationProvider({ url: "/api" }),
+  translation: createHttpTranslationProvider({ baseUrl: "/api" }),
 });
 ```
 
@@ -7304,7 +7356,7 @@ export declare function applyLocaleStrings(
 
 `TranslationRequest.fields` contains 1–50 fields, with at most 20,000 UTF-16 units (`text.length`) together. IDs are `<blockId>/<path>` or `settings/<path>`. `sourceLocale` is the default; `targetLocale` is the selected version. `templateId` is the loaded template's id or `null`. The kit validates unique nonempty ids and locale tags. A result may be partial; omitted fields keep their previous value, and the editor ignores unknown ids.
 
-Only title and paragraph `content` use `format: "html"`; every other eligible field uses `"text"`. HTML blocks are excluded from Translate and remain editable by hand. Empty defaults, `set` overrides and hidden blocks are excluded too.
+Title and paragraph `content` and each table cell's `content` use `format: "html"`; every other eligible field uses `"text"`. HTML blocks are excluded from Translate and remain editable by hand. Empty defaults, `set` overrides and hidden blocks are excluded too.
 
 The editor masks whole merge/logic chips in HTML, and raw tags matched by the active syntax in either format. Text content uses `<x id="n"/>`; HTML attribute values use `__xn__`, sharing ids from 1 in source order per field. Return each id exactly once, in either accepted form; `<x id="n"></x>` is also accepted. Placeholders may move for word order. Missing, duplicate or extra ids keep the old value and report `tags_changed`. Existing translations are masked with source token ids. If their tags no longer match, the old translation is not sent and the field is translated from the current default. `localeStrings` retains its masked current source and `sourceHash`, omitting `text`; coverage alone selects gaps or all fields. Returned HTML goes through the editor’s DOMPurify-based `sanitizeHtml` with tokens protected, then original tags are restored byte for byte. The pure helpers do not sanitize HTML; headless callers own that step.
 
@@ -7332,9 +7384,9 @@ Reject with a readable message and one of these string `code` values, for exampl
 
 ## HTTP wire
 
-`createHttpTranslationProvider({ url, headers?, fetch? })` uses a base `url`, an optional `headers: () => Record<string, string> | Promise<Record<string, string>>`, and optional `fetch: typeof fetch`. Keep service credentials on your backend; use `headers` for your application's authentication.
+`createHttpTranslationProvider({ baseUrl, headers?, credentials?, fetch? })` shares `baseUrl`, `headers` and `credentials` with `createHttpAiProvider`, and adds `fetch` (it has no `features`): a `baseUrl`, optional `headers` (`Record<string, string>` or a function returning one, async allowed, called per request), optional `credentials` (`fetch`'s, for cookie auth) and an optional `fetch: typeof fetch`. The options type is `HttpTranslationProviderOptions`. Keep service credentials on your backend; use `headers` for your application's authentication.
 
-The route name is `translate`: `POST /templates/{template}/ai/translate`, relative to `url`. Use `_` for `{template}` when `templateId` is `null`. The JSON body is the full `TranslationRequest`, and 200 returns `TranslationResult` as JSON. Requests and responses carry `Templatical-AI-Wire: 1`; this route uses no SSE and needs no session header. Errors use `{ message, code, ...details }` with the status above. Cross-origin servers allow `Templatical-AI-Wire`, `Content-Type` and their auth header, and expose `Templatical-AI-Wire`.
+The route name is `translate`: `POST /templates/{template}/ai/translate`, relative to `baseUrl`. Use `_` for `{template}` when `templateId` is `null`. The JSON body is the full `TranslationRequest`, and 200 returns `TranslationResult` as JSON. Requests and responses carry `Templatical-AI-Wire: 1`; this route uses no SSE and needs no session header. Errors use `{ message, code, ...details }` with the status above. Cross-origin servers allow `Templatical-AI-Wire`, `Content-Type` and their auth header, and expose `Templatical-AI-Wire`.
 
 ## Server implementation
 
@@ -7418,7 +7470,7 @@ const editor = await init({
       return { versions: await res.json() };
     },
 
-    get: async (templateId, versionId) => {
+    getContent: async (templateId, versionId) => {
       const res = await fetch(
         `/api/templates/${templateId}/versions/${versionId}`,
       );
@@ -7457,13 +7509,13 @@ interface TemplateVersion {
 
 interface VersionHistoryProvider {
   list(templateId: string, params?: VersionHistoryListParams): Promise<VersionHistoryListResult>;
-  get(templateId: string, versionId: string): Promise<TemplateContent>;
+  getContent(templateId: string, versionId: string): Promise<TemplateContent>;
   create:  false | ((templateId: string, content: TemplateContent, meta?: { label?: string }) => Promise<TemplateVersion>);
   restore: false | ((templateId: string, versionId: string) => Promise<Template>);
 }
 ```
 
-`list` and `get` cannot be turned off — the editor must always be able to show a version and fetch its content. `create` and `restore` each take `false` in place of a function: `false` states that the action is unavailable, and the editor hides it rather than disabling it. `restore: false` leaves the history browsable with no Restore button; `create: false` means only your `save` records versions.
+`list` and `getContent` cannot be turned off — the editor must always be able to show a version and fetch its content. `create` and `restore` each take `false` in place of a function: `false` states that the action is unavailable, and the editor hides it rather than disabling it. `restore: false` leaves the history browsable with no Restore button; `create: false` means only your `save` records versions.
 
 The editor renders `list()`'s order verbatim and never re-sorts. Ordering is your store's call.
 
@@ -7504,7 +7556,7 @@ A store with no atomic restore endpoint composes one in a line:
 
 ```ts
 restore: async (templateId, versionId) => {
-  const content = await versions.get(templateId, versionId);
+  const content = await versions.getContent(templateId, versionId);
   return templates.save(templateId, { content });
 },
 ```
@@ -7538,9 +7590,9 @@ list: async (templateId) => {
 },
 ```
 
-It is a **cache hint, never an alternative to `get`**, and it is evaluated per entry — hydrating recent versions and omitting older ones is a supported middle ground. When it is absent the editor calls `get` once for that version and caches the result, so only the first visit waits.
+It is a **cache hint, never an alternative to `getContent`**, and it is evaluated per entry — hydrating recent versions and omitting older ones is a supported middle ground. When it is absent the editor calls `getContent` once for that version and caches the result, so only the first visit waits.
 
-`get` stays required: the editor must always be able to obtain a version's content, whether or not the hint is there.
+`getContent` stays required: the editor must always be able to obtain a version's content, whether or not the hint is there.
 
 ## In the editor
 
@@ -7565,7 +7617,7 @@ The envelope exists so that adding pagination later is not a breaking change: a 
 
 ```ts
 versionHistory: {
-  list, get, create, restore,
+  list, getContent, create, restore,
   onCreated:   (version) => {},
   onRestored:  (template) => {},
 }
@@ -7592,7 +7644,7 @@ await history.load();
 history.versions.value;                      // TemplateVersion[] — this page
 history.nextCursor.value;                    // string | undefined — pass back as { cursor }
 history.peekContent(v);                      // TemplateContent | null — no round-trip
-await history.resolveContent(v);             // the hint, or get(), cached
+await history.resolveContent(v);             // the hint, or getContent(), cached
 await history.restore(v.id);
 ```
 
@@ -10826,7 +10878,7 @@ interface TableCell {
 }
 ```
 
-A cell's `content` is inline HTML: text with `<strong>`, `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, styled `<span>`s, merge-tag spans, and `<br>` for a line break. It holds no `<p>`, lists or headings. Escape `&`, `<` and `>` in text: a cell reading `a & b` is stored as `a &amp; b`. Cells stored before 1.0 held plain text and are escaped when they load ([Template versions](/api/template-versions#version-history)).
+A cell's `content` is inline HTML: text with `<strong>`, `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, styled `<span>`s, merge-tag spans, and `<br>` for a line break. It holds no `<p>`, lists or headings. Escape `&`, `<` and `>` in text: a cell reading `a & b` is stored as `a &amp; b`. Cells stored before 1.0 held plain text and are escaped when they load ([Template versions](/api/template-versions#version-history)). A merge-tag or logic-tag value in a cell that contains `<` or `>` reaches the rendered HTML escaped (`&lt;`, `&gt;`), as in 0.x, so a send-time engine sees the escaped form; a value without them goes out raw.
 
 In the editor, click a cell to edit it with the paragraph toolbar's inline controls. Enter adds a line break, Tab and Shift+Tab move to the next and previous cell, and Escape finishes.
 
@@ -11005,10 +11057,10 @@ export async function handle(request: Request): Promise<Response> {
     return aiErrorResponse(error);
   }
   if (!read) return aiJsonResponse({ message: 'Not found.', code: 'not_found' }, 404);
-  // Authorize read.template and any message id for this user on every AI route.
+  // Authorize read.templateId and any message id for this user on every AI route.
 
   switch (read.route) {
-    case 'generate':
+    case 'chat':
     case 'fixFinding': {
       const turn = read;
       return aiEventStream(async (stream) => {
@@ -11018,12 +11070,12 @@ export async function handle(request: Request): Promise<Response> {
             revision: turn.body.revision,
             mergeTags: turn.body.mergeTags,
             sessionId: turn.sessionId,
-            selectedBlockId: turn.route === 'generate' ? turn.body.selectedBlockId : null,
+            selectedBlockId: turn.route === 'chat' ? turn.body.selectedBlockId : null,
             request:
-              turn.route === 'generate'
+              turn.route === 'chat'
                 ? buildChatRequest(turn.body.message, { hasAttachments: turn.body.attachments.length > 0 })
                 : buildFixRequest(turn.body.finding),
-            attachments: turn.route === 'generate'
+            attachments: turn.route === 'chat'
               ? turn.body.attachments.map(({ kind, file }) => ({ kind, mediaType: file.type, data: file }))
               : [],
           },
@@ -11038,7 +11090,7 @@ export async function handle(request: Request): Promise<Response> {
       const body = read.body;
       // Authorize the template and block as on every route. The model provider
       // fetches the image URL; resolve private or signed media in your backend.
-      const built = buildAltTextRequest({ ...body, templateId: read.template, sessionId: read.sessionId ?? '' });
+      const built = buildAltTextRequest({ ...body, templateId: read.templateId, sessionId: read.sessionId ?? '' });
       return aiEventStream(async (stream) => {
         let answer = '';
         for await (const part of model.stream({ ...built, tools: [], signal: stream.signal })) {
@@ -11055,7 +11107,7 @@ export async function handle(request: Request): Promise<Response> {
         stream.send({ type: 'done', kind: 'alt', alt: checkAltText(answer, { maxLength: body.maxLength }) });
       });
     }
-    case 'rewriteText': {
+    case 'rewrite': {
       const body = read.body;
       const prompt = buildRewritePrompt(body);
       return aiEventStream(async (stream) => {
@@ -11063,7 +11115,7 @@ export async function handle(request: Request): Promise<Response> {
         if (!check.ok) {
           check = checkRewrite(await complete(rewriteInstructions, buildRewriteRepairPrompt(prompt, check.reason), stream.signal), body.html, body.mergeTags);
         }
-        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, { statusCode: 422, code: 'ai_output_invalid' });
+        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.invalid_ai_output, { statusCode: 422, code: 'invalid_ai_output' });
         stream.send({ type: 'done', kind: 'rewrite', html: check.html });
       });
     }
@@ -11076,7 +11128,7 @@ export async function handle(request: Request): Promise<Response> {
 
 In the editor, turn history off to match: `createHttpAiProvider({ baseUrl: '/api/ai', features: { conversation: false } })`. To store history, keep each turn's messages and `result.batches[].inverse` (last batch first) and implement the conversation routes including `settleReplay`, as described under [History](/backend/ai#history). Authorize the template id and message ids against the signed-in user before answering every AI route, conversation routes included.
 
-The generate route accepts JSON without attachments and multipart with attachments. Set your framework's whole-body request limit above 10 MB plus the 200,000-byte template content and multipart overhead, or about 300 kB when chat attachments are disabled. The kit checks content and file sizes after reading them; the framework limit bounds buffering.
+The chat route accepts JSON without attachments and multipart with attachments. Set your framework's whole-body request limit above 10 MB plus the 200,000-byte template content and multipart overhead, or about 300 kB when chat attachments are disabled. The kit checks content and file sizes after reading them; the framework limit bounds buffering.
 
 ```ts
 import { createHttpAiProvider } from '@templatical/ai-kit/client';
@@ -11156,7 +11208,7 @@ All three adapters take chat, fix, rewrite and alt text. They accept image Blobs
 - **Errors:**
   - A provider's 429 rejects with `ThrottledError`, whose `retryAfterMs` comes from `retry-after`.
   - A refusal or content filter rejects with `ai_provider_error`.
-  - Output cut off at the token limit while a tool call was being written rejects with `ai_output_invalid`.
+  - Output cut off at the token limit while a tool call was being written rejects with `invalid_ai_output`.
   - Any other provider error passes through unchanged, so your logs keep it. The wire reports it as `ai_provider_error`.
 
 ### Limits of the adapters
@@ -11454,6 +11506,7 @@ import {
 } from "@templatical/types";
 import type { CountdownBlock } from "@templatical/types";
 import gifenc from "gifenc";
+import { readColor } from "./colors.ts";
 import { segments } from "./segments.ts";
 
 const { GIFEncoder, quantize, applyPalette } = gifenc;
@@ -11533,10 +11586,9 @@ function readFields(params: URLSearchParams): {
     return Math.max(min, Math.min(max, Number(raw)));
   };
   const color = (name: keyof Fields | "backgroundColor", fallback: string) => {
-    const text = value(name, fallback);
-    if (!/^#[\da-f]{3}(?:[\da-f]{3})?$/i.test(text))
-      throw new ValidationError(`Invalid ${name}`);
-    return text;
+    const parsed = readColor(value(name, fallback));
+    if (!parsed) throw new ValidationError(`Invalid ${name}`);
+    return parsed.css;
   };
   const targetDate = bounded("targetDate", defaults.targetDate, 40);
   const timezone = bounded("timezone", defaults.timezone, 64);
@@ -11665,8 +11717,13 @@ function renderGif(fields: Fields, target: number, now: number): Uint8Array {
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext("2d");
   const gif = GIFEncoder();
+  // A background with alpha below 1 needs the alpha-aware palette, or its
+  // see-through pixels quantize to black.
+  const seeThrough = (readColor(fields.digitBackgroundColor)?.alpha ?? 1) < 1;
 
   for (let frame = 0; frame < count; frame++) {
+    // A transparent background doesn't cover the previous frame's digits.
+    ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = fields.digitBackgroundColor;
     ctx.fillRect(0, 0, width, height);
     const remaining = remainingAt(frame);
@@ -11711,12 +11768,29 @@ function renderGif(fields: Fields, target: number, now: number): Uint8Array {
       }
     }
     const pixels = ctx.getImageData(0, 0, width, height).data;
-    const palette = quantize(pixels, 32);
-    gif.writeFrame(applyPalette(pixels, palette), width, height, {
-      palette,
-      delay: FRAME_DELAY,
-      repeat: -1,
-    });
+    if (seeThrough) {
+      // GIF transparency is one bit: a pixel below half alpha is transparent.
+      const palette = quantize(pixels, 32, {
+        format: "rgba4444",
+        oneBitAlpha: true,
+      });
+      const transparentIndex = palette.findIndex((entry) => entry[3] === 0);
+      gif.writeFrame(applyPalette(pixels, palette, "rgba4444"), width, height, {
+        palette,
+        delay: FRAME_DELAY,
+        repeat: -1,
+        ...(transparentIndex >= 0
+          ? { transparent: true, transparentIndex }
+          : {}),
+      });
+    } else {
+      const palette = quantize(pixels, 32);
+      gif.writeFrame(applyPalette(pixels, palette), width, height, {
+        palette,
+        delay: FRAME_DELAY,
+        repeat: -1,
+      });
+    }
   }
   gif.finish();
   return gif.bytes();
@@ -11767,7 +11841,7 @@ createServer((request, response) => {
 });
 ```
 
-The query key for the background behind the digits is `digitBackgroundColor`, the field's 1.0 name. Before 1.0 the field and its query key were `backgroundColor`, and emails already sent keep the image URLs they were sent with, so `readFields` reads `backgroundColor` when `digitBackgroundColor` is absent. An endpoint of your own keeps accepting the old key for as long as those emails can be opened.
+The query key for the background behind the digits is `digitBackgroundColor`, the field's 1.0 name. Before 1.0 the field and its query key were `backgroundColor`, and emails already sent keep the image URLs they were sent with, so `readFields` reads `backgroundColor` when `digitBackgroundColor` is absent. An endpoint of your own keeps accepting the old key for as long as those emails can be opened. A host's `imageUrl` may also keep sending `backgroundColor` alongside or instead of the new key: the endpoint reads it anyway.
 
 `server.ts` imports the unit breakdown from `segments.ts`: each visible unit takes what is left after the larger visible units.
 
@@ -11824,6 +11898,41 @@ export function segments(
     });
   }
   return result;
+}
+```
+
+Colours are read by `colors.ts`, which accepts the spellings listed under [Endpoint limits](#endpoint-limits):
+
+```ts
+/**
+ * The colour spellings a Templatical editor stores, plus the shorter hex forms:
+ * `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb(r, g, b)`, `rgba(r, g, b, a)` and
+ * `transparent`, case-insensitive. Channels are 0–255 and alpha 0–1, as the
+ * SDK's `parseColor` reads them. The CSS text goes to the canvas unchanged.
+ */
+export type QueryColor = { css: string; alpha: number };
+
+const HEX = /^#(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i;
+const NUMBER = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
+
+export function readColor(text: string): QueryColor | null {
+  const value = text.trim().toLowerCase();
+  if (value === "transparent") return { css: value, alpha: 0 };
+  if (HEX.test(value))
+    return {
+      css: value,
+      alpha: value.length === 9 ? parseInt(value.slice(7), 16) / 255 : 1,
+    };
+  const match = /^(rgba?)\(([^()]*)\)$/.exec(value);
+  if (!match) return null;
+  const parts = match[2].split(",").map((part) => part.trim());
+  if (parts.length !== (match[1] === "rgba" ? 4 : 3)) return null;
+  if (!parts.every((part) => NUMBER.test(part))) return null;
+  const numbers = parts.map(Number);
+  if (numbers.slice(0, 3).some((channel) => channel > 255)) return null;
+  const alpha = numbers[3] ?? 1;
+  if (alpha > 1) return null;
+  return { css: value, alpha };
 }
 ```
 
@@ -11924,6 +12033,7 @@ A backend that renders the sent email (a `render.toMjml` provider, or `renderToM
 These apply with either approach:
 
 - Read only the block fields the image needs, and clamp them: a target-date range, font-size bounds, a maximum label length, and a measured canvas cap. The example rejects canvases above 1,200 × 160 pixels.
+- Accept every colour spelling a 1.0 editor stores: `#rrggbb`, `rgba(r, g, b, a)` for a partly transparent colour (channels 0–255, alpha rounded to three decimals) and `transparent`. Older templates also hold `#rgb`. An endpoint that accepts only hex answers 400 once an author makes a colour transparent. The SDK has no public colour normaliser; the example's `colors.ts` follows the grammar of the SDK's internal `parseColor` (on `@templatical/types/internal`, not covered by semver, so copy it rather than import it). GIF transparency is one bit, so the example draws a digit background with alpha below 1 with pixels under half alpha transparent.
 - Never fetch `expiredImageUrl` from the server. Redirect to it, or accept only your own asset host; fetching an address from the request turns the endpoint into an open proxy.
 - Cache images rendered from stored blocks per parameter set, for no longer than the accuracy you need: a countdown that shows seconds and is cached for a minute can open up to 59 seconds behind, and each shorter lifetime costs more renders. Image proxies send many recipients through few IP addresses, so per-IP rate limits can't tell abuse from a large send.
 - Keep image encoding fast and cache responses by URL for a short time. The image depends on request time.
@@ -14242,7 +14352,7 @@ The change is one operation, `{ "op": "setDefaultLocale", "locale": "de" }`:
 - German's text and overrides become the base. English takes German's place in `settings.locales`, with its differing values in an English layer; text German had translated to the same value stays a current English translation.
 - Before the change, a field without German text falls back to English, so the German email shows English there. `defaultLocaleGaps(content, "de", definitions?)` lists those field ids before the change. After the change, the German base keeps that English text, and English keeps its own current copy of those fields: a later German edit marks English out of date and leaves the English email unchanged. After the change, nothing flags that the German base still contains English text. Translate the gaps into German first, with Translate or `strings export` and `strings import`, until `defaultLocaleGaps(content, "de")` returns `[]`. An empty default, such as a decorative image's `alt: ""`, has no text to keep and isn't a gap. Translate and `strings export` don't send HTML blocks: translate HTML blocks by hand in the German view.
 - Other languages keep their state against the new base: current text is re-stamped and stays current; out-of-date text keeps its stored hash and stays out of date, unless that hash equals the promoted German value, in which case it becomes current.
-- A version with hidden blocks is refused with `invalid_operation`; `localeHiddenBlocks(content, "de")` lists the blocks to show first. An unknown version is refused with `invalid_operation` too, and with collaboration any other session's lock refuses the change with `locked_by_others`.
+- A version with hidden blocks is refused with `invalid_operation`; `localeHiddenBlocks(content, "de")` lists the blocks to show first. An unknown version is refused with `invalid_operation` too, and with collaboration any other session's lock refuses the change with `template_locked`.
 
 `updateSettings` can't change `settings.locale` while versions exist, and AI in a language view can't run `setDefaultLocale`. [Operations](/api/operations#default-language) gives the re-stamped hashes, removed optional fields, the inverse and the refusal messages. Check the result: the saved file has `settings.locale` `"de"` with `"en"` in `settings.locales`, `template-tools validate template.json --json` reports `ok` true and `data.valid` true, and `validate template.json --locale en --json` no longer lists those fields as `localization.untranslated`: both gaps and text German translated to the English value keep current English entries.
 
@@ -15095,15 +15205,17 @@ npx skills add templatical/sdk
 npx skills update templatical
 ```
 
-Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result with your own typecheck and build, `templatical validate` on one of your stored templates, and your dev server. The skill changes your code; the [upgrade order](#upgrade-order) below is yours to carry out (backing up stored templates, deploying editors before the backend, and the AI routes with the editor), and the skill's proposal names it. The rest of this page lists every change, for review or for upgrading by hand.
+Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result with your own typecheck and build, `templatical validate` on one of your stored templates, and your dev server. The skill changes your code; the [upgrade order](#upgrade-order) below is yours to carry out (backing up stored templates, deploying the editors, the backend's operations engine and storage together while no one edits in a 0.x editor, and the AI routes with the editor), and the skill's proposal names it. The rest of this page lists every change, for review or for upgrading by hand.
 
 ## Upgrade order
 
 1. **Back up stored templates and saved blocks** before any 1.0 code writes one. The first save by a 1.0 editor or backend migrates the whole template to `schemaVersion` 1: [table cells](#rich-table-cells) become inline HTML, which a 0.x editor, renderer or CLI shows as escaped markup. With collaboration, a 1.0 editor that opens an older template sends that migration as a `setContent` batch on its own, without a user edit.
-2. **Upgrade the editors of anyone working on tables before the backend.** A 1.0 backend refuses an older editor's partial patch to a table block with `schema_version_unsupported`, and that edit is dropped.
-3. **Deploy the backend with the rolling-deploy window** described in [Collaboration and the operations wire](#collaboration-and-the-operations-wire): read a batch without `schemaVersion` as `0` and without `origin` as `"edit"`.
+2. **With collaboration, deploy the backend's operations engine and storage together with the editors,** at a time when no one edits in a 0.x editor. Either order on its own loses edits:
+   - **Editors first:** a 0.x engine applies a 1.0 editor's migration `setContent` and drops its `schemaVersion`, so the template is stored with escaped cells but no version, and the next 1.0 load escapes the cells a second time.
+   - **Backend first:** a 1.0 backend reads a 0.x editor's batch as version 0 and refuses, with `schema_version_unsupported`, its patch to a table, to a section's `hero` or to a countdown's `backgroundColor`, and any language path through a wrapper's `children` ([the full list](#collaboration-and-the-operations-wire)). The editor drops that edit.
+3. **Deploy the backend with the rolling-deploy window** described in [Collaboration and the operations wire](#collaboration-and-the-operations-wire): read a batch without `schemaVersion` as `0` and without `origin` as `"edit"`. Passing the missing field on doesn't do that: `applyOperations` reads an absent or `undefined` `schemaVersion` as the current version and applies a 0.x editor's patch as if a 1.0 editor wrote it.
 4. **Deploy the AI routes and the editor together.** The [AI wire](#ai-wire) has no compatibility window for the old header, route or `done` shape.
-5. **Migrate stored templates** with `templatical migrate <file> --write` or `migrateTemplate(content).content` if your backend validates stored JSON against the schema, which now requires `schemaVersion`.
+5. **Migrate stored templates only if something reads them without the SDK,** such as a backend that validates stored JSON against the 1.0 schema, which requires `schemaVersion`. Otherwise leave them as stored: the SDK migrates them in memory, and a rollback stays possible. A validating backend either migrates on read, passing the row through `migrateTemplate(json).content` before it validates, or enables the validator only after a stored-data migration has finished from a backup. A backend not written in JavaScript exports each template to a file, runs `npx -y @templatical/template-tools@1 migrate <file>` (the CLI takes files, not a database), validates the result and writes it back; [saved blocks](/backend/saved-blocks#migrate-stored-entries) are wrapped as `{ "schemaVersion": <stored version>, "blocks": [ … ] }` first, with `0` only when the row stores no version. Write a row back only while no editor saves it, or only if it is unchanged since the export (compare its `updatedAt` or revision), storing the content and its version in one write: an editor save in between is otherwise overwritten.
 6. **Close the window** once every editor runs 1.0: refuse batches that miss `schemaVersion` or `origin`.
 
 Every place that reads stored templates (the editor, your backend, the CLI, server-side rendering) moves to 1.0 in the same rollout: a 0.x reader can't read what 1.0 writes.
@@ -15151,6 +15263,8 @@ Add every other `@templatical/*` package you list in `package.json` to the same 
 | `init({ socialIconsBaseUrl })` | `init({ render: { …provider, socialIconsBaseUrl } })`, on the `RenderProvider` |
 | `init({ htmlBlockPreview: { enabled: true } })` | `init({ htmlBlockPreview: true })`. The `HtmlBlockPreviewConfig` type is removed; annotate with `boolean`. |
 | `init({ paletteBlocks: [] })` showed the full palette | `paletteBlocks: []` shows no palette entries; omit the key for the full palette. The type is `PaletteEntry[]` (a block type, `"hero"` or `` `custom:${string}` ``) instead of `string[]`. |
+| `init({ header: { darkModeToggle: false } })` | `init({ header: { darkPreviewToggle: false } })`. The toggle controls the canvas dark preview; `uiTheme` is unchanged. |
+| `init({ versionHistory: { get } })` | `init({ versionHistory: { getContent } })`, the same `(templateId, versionId) => Promise<TemplateContent>`. Rename the method on your `VersionHistoryProvider`. |
 | `init({ lint: { disabled: true } })` | `init({ lint: false })`. Type the rest with `EditorLintOptions`, which omits what the editor sets itself: `messageLocale` (from `uiLocale`), `contentLocale` (the active template language), `customBlocks` and `mergeTagSyntax`. The [lint option renames](#quality-lint-options) apply inside `lint` too. |
 
 ## Editor instance methods
@@ -15182,7 +15296,7 @@ Every `*-light` token family is renamed `*-subtle`. The colour is unchanged.
 
 ## `@templatical/types` names
 
-Renamed exports, also re-exported from `@templatical/editor`:
+Renamed exports. `@templatical/editor` also exports the types among them: `SocialBlock`, `MenuItem`, `TableRow`, `TableCell` and `PercentWidth`.
 
 | 0.x | 1.0 |
 |---|---|
@@ -15197,11 +15311,9 @@ Renamed exports, also re-exported from `@templatical/editor`:
 | `DividerPercentWidth` | `PercentWidth` |
 | `ConversionStatus`, `ImportReportEntry`, `ImportReport`, `ImportResult` from an importer | The same names from `@templatical/types`. Every importer still re-exports them. |
 
-These moved to `@templatical/types/internal`, which serves Templatical's own packages and is not covered by semver: `AppliedHero`, `BACKGROUND_POSITIONS_X`, `BACKGROUND_POSITIONS_Y`, `BORDER_CORNERS`, `BORDER_SIDES`, `BUILT_IN_FONT_STACKS`, `BorderSide`, `CustomBlockFieldType`, `HEADING_LEVEL_FONT_SIZE`, `MOBILE_OVERRIDE_FIELDS`, `PARAGRAPH_LINE_HEIGHT`, `SOCIAL_ICON_GLYPHS`, `SOCIAL_ICON_STYLES`, `SOCIAL_ICON_TONES`, `SocialIconGlyph`, `TITLE_FONT_WEIGHT`, `TITLE_LINE_HEIGHT`, `applyMobileOverrides`, `assertNoSlotInContent`, `assertNoWrapperInContent`, `blockIdsOf`, `builtInPresetOf`, `canMergeTableCell`, `canSplitTableCell`, `cellColSpan`, `decodeHtmlEntities`, `deepEqual`, `deepMergeDefaults`, `encodeCssUrl`, `fillEmptyParagraphs`, `findOpenTagEnd`, `firstFontFamily`, `formatFontFamilies`, `getMergeTagSample`, `getTagAttrValue`, `hasMergeTagSamples`, `imageAspectRatio`, `isGenericFontFamily`, `isPluralString`, `isTranslatablePath`, `migrateBlocks`, `mobileDesktopField`, `mobileOverrideFields`, `parseFontFamilies`, `parseHtmlSpan`, `quoteFontFamily`, `readSchemaVersion`, `replaceMergeTagSpans`, `resolveBackgroundImage`, `resolveFontStack`, `resolveHero`, `resolveHtmlLogicMergeTagLabels`, `resolveHtmlMergeTagLabels`, `resolveMobileOverrides`, `resolveParagraphGap`, `resolveSyntax`, `rowSpanTotal`, `scanCombinedSyntaxMatches`, `scanSyntaxMatches`, `socialIconAssetDir`, `socialIconColors`, `socialIconGlyphScale`, `socialIconHalo`, `substituteHtmlMergeTagSamples`, `substituteTextMergeTagSamples`, `toBorderCss`, `toBorderDeclarations`, `toBorderRadiusCss`, `toCurrentTemplate`, `toTableCellHtml`, `uniformBorder`, `unwrapHtmlResolvedMergeTags`.
+These moved to `@templatical/types/internal`, which serves Templatical's own packages and is not covered by semver: `AppliedHero`, `BACKGROUND_POSITIONS_X`, `BACKGROUND_POSITIONS_Y`, `BORDER_CORNERS`, `BORDER_SIDES`, `BUILT_IN_FONT_STACKS`, `BorderSide`, `CustomBlockFieldType`, `HEADING_LEVEL_FONT_SIZE`, `MOBILE_OVERRIDE_FIELDS`, `PARAGRAPH_LINE_HEIGHT`, `SOCIAL_ICON_GLYPHS`, `SOCIAL_ICON_STYLES`, `SOCIAL_ICON_TONES`, `SocialIconGlyph`, `TITLE_FONT_WEIGHT`, `TITLE_LINE_HEIGHT`, `applyMobileOverrides`, `assertNoSlotInContent`, `assertNoWrapperInContent`, `blockIdsOf`, `builtInPresetOf`, `decodeHtmlEntities`, `deepEqual`, `deepMergeDefaults`, `encodeCssUrl`, `fillEmptyParagraphs`, `findOpenTagEnd`, `firstFontFamily`, `formatFontFamilies`, `getMergeTagSample`, `getTagAttrValue`, `hasMergeTagSamples`, `imageAspectRatio`, `isGenericFontFamily`, `isPluralString`, `isTranslatablePath`, `mobileDesktopField`, `mobileOverrideFields`, `parseFontFamilies`, `quoteFontFamily`, `replaceMergeTagSpans`, `resolveBackgroundImage`, `resolveFontStack`, `resolveHero`, `resolveHtmlLogicMergeTagLabels`, `resolveHtmlMergeTagLabels`, `resolveMobileOverrides`, `resolveParagraphGap`, `resolveSyntax`, `scanCombinedSyntaxMatches`, `scanSyntaxMatches`, `socialIconAssetDir`, `socialIconColors`, `socialIconGlyphScale`, `socialIconHalo`, `substituteHtmlMergeTagSamples`, `substituteTextMergeTagSamples`, `toBorderCss`, `toBorderDeclarations`, `toBorderRadiusCss`, `uniformBorder`, `unwrapHtmlResolvedMergeTags`.
 
-For stored content, use `migrateTemplate(content)` from the main entry instead of `toCurrentTemplate`, `migrateBlocks` or `readSchemaVersion`.
-
-These are removed from `@templatical/types` with no public replacement: `BACKGROUND_SIZES`, `COUNTDOWN_ALT_LOCALES`, `ExportResult`, `FontFamily`, `HERO_VERTICAL_ALIGNS`, `HeroCandidate`, `HeroNotAppliedReason`, `MobileOverrideIgnoredReason`, `RTL_LANGUAGE_PRIMARY_SUBTAGS`, `ResolvedBackgroundImage`, `ResolvedHero`, `ResolvedMobileOverrides`, `SOCIAL_ICON_TONE_COLORS`, `SyntaxMatch`, `TableCellHtml`, `isRtlLanguageTag`, `normalizeFontStack`, `scanMergeTagSpans`. Keep your own copy if you relied on one.
+These are removed from `@templatical/types` with no public replacement: `BACKGROUND_SIZES`, `COUNTDOWN_ALT_LOCALES`, `ExportResult`, `FontFamily`, `HERO_VERTICAL_ALIGNS`, `HeroCandidate`, `HeroNotAppliedReason`, `MobileOverrideIgnoredReason`, `RTL_LANGUAGE_PRIMARY_SUBTAGS`, `ResolvedBackgroundImage`, `ResolvedHero`, `ResolvedMobileOverrides`, `SOCIAL_ICON_TONE_COLORS`, `SyntaxMatch`, `isRtlLanguageTag`, `normalizeFontStack`, `scanMergeTagSpans`. Keep your own copy if you relied on one.
 
 `@templatical/renderer` removes `DEFAULT_TEXT_FONT_SIZE` with no replacement, and `RenderContext` is type-only: you receive a context in a `blockRenderers` callback.
 
@@ -15229,6 +15341,9 @@ The value is unchanged; code that assigned one to a literal type annotates `stri
 | An invalid importer source threw `Error` | `SdkError` with `code: "invalid_source"` |
 | Provider gates and invalid configuration threw `Error` | `SdkError` with `code` `provider_disabled`, `not_ready` or `invalid_config` |
 | Invalid AI request input in process | `SdkError` with `code: "invalid_request"`. The 422 wire response stays `{ message }`. A codeless AI error response leaves `code` undefined, except 429, which is `rate_limited`. |
+| `OperationError` extended `Error` | It extends `SdkError`: `error instanceof SdkError` also catches engine refusals. `code` stays `OperationErrorCode`; `opIndex` and `blockId` are unchanged. |
+| `new CollaborationConflict(message, { code, status })` | `new CollaborationConflict(message, { code, statusCode })`, matching `SdkError.statusCode` |
+| Code `ai_output_invalid` | `invalid_ai_output` (`SdkErrorCode`, `AiErrorCode`, `AI_ERROR_STATUS`, `AI_ERROR_MESSAGES`). Compare against the new string. |
 
 Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/editor`. Branch on `error.code`, typed `SdkErrorCode`.
 
@@ -15237,12 +15352,49 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 | 0.x | 1.0 |
 |---|---|
 | `addBlock(block, sectionId, column, index)` | `addBlock(block, { parent: { sectionId, column }, index })`. Omit `parent` for the top level and `index` to append. |
+| `useEditor().addBlock(…)` returned `void` | It returns `boolean`: `true` when the block landed, `false` when the insert was refused (a locked or missing section, a column out of range or not a whole number); a `slot` or `wrapper` block throws instead. Callers that ignore the result need no change. |
+| `useBlockActions({ addBlock })` took a callback returning `void` | The callback must return `boolean` (`true` when the block landed). Pass core's `editor.addBlock`, or return its result from your wrapper: `createAndAddBlock` and `duplicateBlock` select the new block only on `true`. |
 | `moveBlock(blockId, index, sectionId, column)` | `moveBlock(blockId, { parent: { sectionId, column }, index })`. Omit `parent` for the top level. |
-| `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: BlockParent \| null, index }`, where `BlockParent` is `{ sectionId: string; column: number }` |
+| `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: ColumnParent \| null, index }`, where `ColumnParent` is `{ sectionId: string; column: number }` |
+| `BlockParent` exported from `@templatical/core` as `{ sectionId, column }` | `ColumnParent` from `@templatical/core`, which is `Extract<BlockParent, { sectionId: string }>`. `BlockParent` is the operations type from `@templatical/types`: `null`, a section column or `{ wrapperId }`. |
+| `useBlockActions().createAndAddBlock(type, sectionId, column)` | `createAndAddBlock(type, { parent: { sectionId, column }, index })`. Omit `parent` for the top level and `index` to append. The object is the exported `BlockPlacement`. |
+| `useBlockActions().duplicateBlock(block, sectionId, column)` | `duplicateBlock(block, { parent: { sectionId, column }, index })`. With no placement the copy still lands right after the source; `{ index }` alone places it at the top level. |
 | `setContent(content, markDirty?)` | `setContent(content, { markDirty })`. Omitting it still marks the editor dirty. |
+| `useEditor().removeBlock(blockId)` | `deleteBlock(blockId)`. The same rename applies to the `removeBlock` option of `useBlockActions` and to `HistoryInterceptorEditor`. |
+| `useComments().remove(commentId)`, `useSavedBlocks().remove(id)` | `delete(commentId)`, `delete(id)`. `delete` is a reserved word, so destructure it under another name: `const { delete: deleteComment } = useComments(options)`. |
+| `state.darkMode`, `setDarkMode(value)` | `state.darkPreview`, `setDarkPreview(value)`. It is the canvas dark preview; `uiTheme` is unchanged. |
 | `@vue/reactivity` installed with core | A required peer. See [Packages and peers](#packages-and-peers). |
 
 `useEditor` and `useCollaboration` accept `normalizeMigrated(content)`, called on loaded content after migration; `useEditor` returns `takeMigratedTemplate(templateId)` for a collaboration controller.
+
+## Media providers and the media library
+
+| 0.x | 1.0 |
+|---|---|
+| `MediaProvider.importFromUrl(url, folderId?, templateId?)` | `importFromUrl({ url, folderId?, templateId? })`, typed `MediaImportInput` like `create`'s `MediaCreateInput`. `false` still hides import. |
+| `MediaFoldersProvider.move(ids, folderId)` | `MediaFoldersProvider.moveAssets(ids, folderId)`. `folders: false` still drops it. |
+| `init({ locale })` from `@templatical/media-library` | `init({ uiLocale })` |
+| `init({ theme: { primaryColor, borderRadius } })` | `init({ themeOverrides: { primary, radius } })`, typed `MediaThemeOverrides`. `radius` is a CSS length string (`"8px"`), not a number. |
+| `instance.setTheme(theme)` | `instance.setThemeOverrides(overrides)`. It replaces the overrides; a key left out goes back to the stock value. |
+| `MediaLibraryModal` prop `locale` | `uiLocale` |
+| `MediaLibraryModal` prop `uiTheme: string` | `uiTheme: "light" \| "dark"`. Resolve an `"auto"` setting before passing it. |
+
+## Renderer
+
+| 0.x | 1.0 |
+|---|---|
+| `RenderOptions.defaultFallbackFont` | `RenderOptions.defaultFallback`, the name `init({ fonts })` and `RenderPayload.fonts` use. Pass `payload.fonts.defaultFallback` straight through. |
+| `new RenderContext(…)` from `@templatical/renderer`, and its `defaultFallbackFont` field | `RenderContext` is exported as a type only, so it can't be constructed from the public entry: a `blockRenderers` callback receives its context. The context's `defaultFallbackFont` field is `defaultFallback`. `RenderContextOptions` is exported only because the class type names it. |
+| `getWidthPercentages(layout)` | `sectionColumnPercents(section)` from `@templatical/types`, which also reads `columnWidths`, or `COLUMN_LAYOUT_PERCENTS[layout]` for a preset |
+| `getWidthPixels(layout, width)` | No replacement. For a preset, the renderer uses exact fractions of the section's width (the render context's `containerWidth`, before wrapper or section padding): `width / 3` per column for `"3"`, `width / 3` and `2 * width / 3` for `"1-2"` and `"2-1"`; any other preset, `COLUMN_LAYOUT_PERCENTS[layout][i] / 100` × the width. For `columnWidths`, use `sectionColumnPercents(section)[i] / 100` × that width; its percentages are rounded to hundredths, so `"3"` read that way gives 199.98px, not 200px, at a 600px section width. |
+| `resolveParagraphGap` re-exported by the renderer | Removed from the renderer; it stays in `@templatical/types/internal`, not covered by semver |
+
+## Other exports
+
+| 0.x | 1.0 |
+|---|---|
+| `FontOption` from `@templatical/editor` | Removed; no public signature used it. Remove the import, and define an application-owned type if you need one. |
+| `processAlive`, `openBrowser`, `deepEqual`, `PID_FILE`, `pidfilePath`, `PidfileInfo`, `readPidfile`, `verifyLiveServer`, `IDENTITY_TIMEOUT_MS`, `LiveServerCheck` from `@templatical/template-tools/live` | Removed with no replacement: they were internals of the `live` CLI command. Drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`. `startBridge`, `startBridgePreferring` and `WORKING_DIR` stay. |
 
 ## Quality lint options
 
@@ -15255,6 +15407,8 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 | `LintOptions.locale` | `LintOptions.messageLocale`. `contentLocale` still selects the content language. |
 | `lintHtmlFragment` options `compatibility`, `locale` | `compat`, `messageLocale`, and severity overrides in its `rules` map |
 | `LintIssue` without a category | `LintIssue.category: LintCategory`, the union of the six rule prefixes |
+| `LintPatchContext.removeBlock` | `LintPatchContext.deleteBlock` |
+| `walkBlocks` visitor context `columnIndex` | `column`, the same name as `BlockParent.column`. It is `null` outside a section column. |
 | `LintPatchContext` without `getBlock` | `getBlock(blockId)` is required. Return the block from your current content in the linted language: `resolveLocale(content, contentLocale)` when `lintTemplate` ran with a `contentLocale`. |
 | `localization.merge-tags-differ` at `warning` | `error`, so `templatical validate` exits `1` on it |
 | `formatMessage`, `formatStructureMessage`, `formatLinkMessage`, `formatLocalizationMessage`, `formatDeliverabilityMessage` | `formatIssueMessage(ruleId, params?, locale?)` |
@@ -15294,7 +15448,7 @@ These are removed with no public replacement: `AnchorInfo`, `CANIEMAIL_DATA_DATE
 | `validateTemplate(content, definitions)` | `validateTemplate(content, { definitions })` |
 | `ValidationResult.errors: string[]` | `ValidationResult.issues: ValidationIssue[]`; `valid` is false when any issue has severity `error` |
 
-Exit codes: `0` success, `1` invalid structure or an `error`-severity lint issue, `2` misuse or a broken tool, `3` a missing optional dependency. `valid: true` doesn't mean exit `0`. See [Template Tools](/api/template-tools#exit-codes).
+Exit codes: `0` success, `1` invalid structure or an `error`-severity lint issue, `2` misuse or a broken tool, `3` a missing optional dependency. `validate --json` reports `data.valid: true` exactly when it exits `0`; a command-level failure carries `error` and no `data.valid`. The library's `validateTemplate` checks structure only, so its `valid: true` says nothing about lint. See [Template Tools](/api/template-tools#exit-codes).
 
 ## AI wire
 
@@ -15309,6 +15463,15 @@ The server kit mounts no routes, sets no CORS headers and builds no `done` event
 | `{ type: "done", alt }` | `{ type: "done", kind: "alt", alt }` |
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Keyed by `AiWireErrorCode`. Guard a plain string with `Object.hasOwn(AI_ERROR_STATUS, code)` and keep a fallback status for your own codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
+| `POST /templates/{template}/ai/generate`, route name `generate` | `POST /templates/{template}/ai/chat`, route name `chat` |
+| `POST /templates/{template}/ai/rewrite-text`, route name `rewriteText` | `POST /templates/{template}/ai/rewrite`, route name `rewrite` |
+| `AiGenerateBody`, `AI_GENERATE_FIELDS` | `AiChatBody`, `AI_CHAT_FIELDS` |
+| Rewrite body and `AiRewriteRequest` field `language` | `targetLocale` (also in `AiRewriteBody` and `RewritePromptInput`); the `{language}` placeholder in the `translate` rewrite preset is `{targetLocale}` |
+| `aiRoutePath(route, { template, message })` | `aiRoutePath(route, { templateId, messageId })`, typed `AiRouteParams` |
+| `AiRouteMatch` and `readAiRequest` results: `template`, `message` | `templateId`, `messageId` (`replayId` is unchanged) |
+| `createHttpTranslationProvider({ url, headers?, fetch? })` | `createHttpTranslationProvider({ baseUrl, headers?, credentials?, fetch? })`, typed `HttpTranslationProviderOptions`. `headers` also takes a plain object, as in `createHttpAiProvider`. |
+| `walkBlocks` from `@templatical/ai-kit/server` | `collectBlockRecords` |
+| `AiWireRequest` for the `conversationMessages` route: `{ route: "conversationMessages" }` | `{ route: "conversationMessages", params: AiConversationListParams }`, `params` required. Code that builds one passes `params: {}` for an unpaged read; `readAiRequest` fills it from the `limit` and `cursor` query parameters. |
 
 A provider you write yourself, rather than `createHttpAiProvider`, changes one method. Over HTTP an existing `{ data }` response needs no change for a request without `limit`, which is the editor's: it returns every message and no `nextCursor`. To serve a request that passes `limit`, the backend returns at most `limit` messages and a `nextCursor` when more remain; `createHttpAiProvider` rejects a longer page as `ai_provider_error`.
 
@@ -15327,13 +15490,18 @@ See [the wire](/api/ai-kit#the-wire).
 | `CollaborationActor.type`'s inline union | `ActorType` (`"user" \| "guest" \| "mcp" \| "api" \| "ai"`) |
 | `onResync(revision, actor?)` | `onResync({ revision, actor })` |
 | `onUnlock(blockId, sessionId, locale?)` | `onUnlock({ blockId, sessionId, locale })` |
-| `acquireLock(templateId, blockId, locale?)`, `renewLock(…)`, `releaseLock(…)` | `acquireLock({ templateId, blockId, locale })`, and the same object for `renewLock` and `releaseLock` |
+| `acquireLock(templateId, blockId, locale?)` (optional) | `locks.acquire({ templateId, blockId, locale })` |
+| `renewLock(templateId, blockId, locale?)` (optional) | `locks.renew({ templateId, blockId, locale })` |
+| `releaseLock(templateId, blockId, locale?)` (optional) | `locks.release({ templateId, blockId, locale })` |
+| A provider without the three lock methods | `locks: false`. `locks` is required on `CollaborationProvider`; the target type is `BlockLockTarget`. A provider still written with `acquireLock`, `renewLock` and `releaseLock`, or with no `locks`, makes `init()` reject at startup with `SdkError` `invalid_config` naming `locks`. |
+| Refusal code `lock_held` | `block_locked`, from `applyOperations`, `CollaborationConflict` and the AI wire. A backend that sends `lock_held` sends `block_locked` instead. |
+| Refusal code `locked_by_others` | `template_locked`, from the same places. |
 | A rejected `join` left the connection state as it was | The editor sets the connection to `offline` before calling `onError` |
 | `OperationBatch`, `RevisionedBatch` without a version | Stamp `schemaVersion` (use `CURRENT_SCHEMA_VERSION`) on every batch you create, and echo it unchanged on every `RevisionedBatch` you broadcast or serve for catch-up |
 | `origin` only as `"ai"` | Required `origin`: `edit`, `undo`, `redo`, `ai` or `migration`. Set it on your own batches and echo the incoming one. |
-| `applyOperations(content, ops)` | `applyOperations(content, ops, { schemaVersion })` with the incoming batch's version, so older payloads migrate and newer ones are refused |
+| `applyOperations(content, ops)`, `applyOperations(content, ops, { locks, session })` | `applyOperations(content, ops, { schemaVersion, locks, session })` with the incoming batch's version, so older payloads migrate and newer ones are refused. The 0.x call still typechecks: without `schemaVersion`, the engine reads the batch as current and runs no version check. |
 
-`applyOperations` and `invertOperations` migrate an older document before use and return content stamped with `CURRENT_SCHEMA_VERSION`. An unversioned document whose `blocks` isn't an array is refused with `invalid_template`.
+`applyOperations` and `invertOperations` migrate an older document before use. `applyOperations` returns content stamped with `CURRENT_SCHEMA_VERSION`. `invertOperations` returns an `Operation[]`; an inverse `setContent` in it carries a `schemaVersion` only when the original `setContent` did. An unversioned document whose `blocks` isn't an array is refused with `invalid_template`.
 
 For an older batch, step 1 refuses, with `schema_version_unsupported`:
 
@@ -15343,7 +15511,16 @@ For an older batch, step 1 refuses, with `schema_version_unsupported`:
 
 Rebuild a refused patch from current content and resend it at the current version.
 
-During a rolling deploy, a 0.x editor sends no `schemaVersion` and sends `origin` only as `"ai"`. Read a missing `schemaVersion` as `0` and a missing `origin` as `"edit"` until every editor runs 1.0, then refuse batches that miss either. See [Collaboration](/backend/collaboration) and [Operations](/api/operations).
+During a rolling deploy, a 0.x editor sends no `schemaVersion` and sends `origin` only as `"ai"`. `applyOperations` reads an absent or `undefined` `schemaVersion` as the current version, so a backend that passes `req.body.schemaVersion` through as it arrives applies a 0.x editor's table, hero or countdown patch as current. Until every editor runs 1.0, read the two fields like this:
+
+```ts
+const schemaVersion = req.body.schemaVersion ?? 0;
+const origin = req.body.origin ?? 'edit';
+```
+
+Any other `schemaVersion` goes to `applyOperations` as it arrives, and the engine refuses one that isn't an integer from 0 to `CURRENT_SCHEMA_VERSION` with `schema_version_unsupported`. The `??` reads `null` as `0` too; no SDK editor sends `null`, so compare with `undefined` instead if you want the engine to refuse it.
+
+Once every editor runs 1.0, refuse batches that miss either, as the [sample backend](/backend/collaboration#applying-a-batch) does. See [Operations](/api/operations).
 
 ## Stored templates
 
@@ -15359,7 +15536,11 @@ A template stored before 1.0 has no `schemaVersion` and reads as version 0. Ever
 
 ### Rich table cells
 
-A table cell's `content` is inline HTML instead of plain text, and `renderToMjml` no longer escapes it. Content you write by hand escapes `&`, `<` and `>` in cell text (`a &amp; b`). Schema step 1 escapes every cell of a template or saved block stored without `schemaVersion`, so it renders the same text as before. A 0.x stack reading a migrated template shows that escaping as text, which is why the [upgrade order](#upgrade-order) starts with a backup.
+A table cell's `content` is inline HTML instead of plain text, and `renderToMjml` no longer escapes it. Content you write by hand escapes `&`, `<` and `>` in cell text (`a &amp; b`). Schema step 1 escapes `&`, `<` and `>` in every cell of a template or saved block stored without `schemaVersion`, so it renders the same text as before. It keeps `data-merge-tag` and `data-logic-merge-tag` spans as written, because the 0.x renderer read them as tags too. A 0.x stack reading a migrated template shows that escaping as text, which is why the [upgrade order](#upgrade-order) starts with a backup.
+
+Translation follows: `TRANSLATABLE_HTML_FIELDS` lists `table: ["rows.*.cells.*.content"]`, so `localeStrings`, Translate and `templatical strings` send a cell as `format: "html"`, like a paragraph. A `TranslationProvider` translates cells with HTML handling, and code that matched a path with `TRANSLATABLE_HTML_FIELDS[type].includes(path)` matches segment by segment instead, because `*` stands for a row or cell id.
+
+In a table cell, a merge-tag or logic-tag value that contains `<` or `>` reaches the rendered HTML escaped, as in 0.x, so a send-time engine sees `&lt;` and `&gt;`: `{% if a < b %}` goes out as `{% if a &lt; b %}`. A value without them goes out raw, such as <code v-pre>{{ email }}</code> or <code v-pre>{{ x|default('y') }}</code>. Titles and paragraphs write every value raw.
 
 ### Renamed block fields
 
@@ -15378,7 +15559,7 @@ Migration runs inside SDK entry points only. Code that reads stored template JSO
 | Key | Stored before 1.0 | Saved by 1.0 |
 |---|---|---|
 | `schemaVersion` | absent (reads as 0) | `1` |
-| A table cell's `content` | plain text | inline HTML: `&`, `<` and `>` in the text are escaped |
+| A table cell's `content` | plain text, with merge-tag spans | inline HTML: `&`, `<` and `>` in the text are escaped, and `data-merge-tag` and `data-logic-merge-tag` spans stay as the 0.x renderer read them. |
 | A section's `hero.verticalAlign` | `"middle"` | `"center"` |
 | A countdown's background behind the digits | `backgroundColor` | `digitBackgroundColor` |
 | A wrapper's `borderRadius` | a number | a number or `{ topLeft, topRight, bottomRight, bottomLeft }` |
@@ -15402,7 +15583,7 @@ No migration step rewrites stored colours: the editor writes the canonical form 
   ```bash
   npx -y @templatical/template-tools@1 validate emails/welcome.json
   ```
-- **Write it at the current version** when your backend validates stored JSON against the schema:
+- **Write it at the current version** only when something reads stored JSON without the SDK, after a backup and once no 0.x stack reads it:
   ```bash
   npx -y @templatical/template-tools@1 migrate emails/welcome.json --write
   ```
@@ -19989,7 +20170,16 @@ walkBlocks(content, (block, ctx) => {
 });
 ```
 
-`walkBlocks` resolves the nearest opaque ancestor background per block, so contrast checks "just work" without re-implementing the section/column traversal.
+`walkBlocks` visits every block in document order and resolves the nearest opaque ancestor background per block, so contrast checks work without re-implementing the section/column traversal. The second argument carries:
+
+| Field | Type | Value |
+|---|---|---|
+| `parent` | `Block \| null` | The enclosing section or wrapper; `null` at the top level. |
+| `section` | `SectionBlock \| null` | The enclosing section; `null` at the top level and for a top-level wrapper's children. |
+| `column` | `number \| null` | Zero-based index of the section column the block sits in; `null` outside a column, including for a direct child of a wrapper (a section inside a wrapper still gives its own children a column). |
+| `depth` | `number` | Nesting depth; `0` at the top level. |
+| `resolvedBackgroundColor` | `string` | The block's own `styles.backgroundColor`, else the nearest ancestor's, else `settings.backgroundColor`, each only when opaque, else `#ffffff`. `transparent` falls through, and so does an alpha that rounds below 1 at three decimals (`0.9994` falls through, `0.9999` counts as opaque). Only hex (`#rgb`, `#rrggbb`, `#rrggbbaa`, with or without the `#`), `rgb()`/`rgba()` and CSS colour names are read; any other format (`hsl()`, for example) falls through like a transparent one. The colour string as written, lowercased (`red` stays `red`), not converted to hex. |
+| `resolvedTextColor` | `string` | `settings.textColor` when opaque (the same alpha rule), else `#1a1a1a`; the colour string as written, lowercased, the same for every block. |
 
 For URL-scoped rules, use `walkUrls` instead — it yields one `UrlOccurrence` per URL field across the template (anchors, button, image-link, video, menu-item, social-icon) without re-walking the tree per rule:
 
@@ -20498,13 +20688,13 @@ interface LintPatchContext {
   getBlock: (blockId: string) => Block | undefined;
   updateBlock: (blockId: string, patch: Partial<Block>) => void;
   updateSettings: (patch: Partial<TemplateSettings>) => void;
-  removeBlock: (blockId: string) => void;
+  deleteBlock: (blockId: string) => void;
 }
 ```
 
-In the editor, `apply` runs through the existing `editor.updateBlock` / `editor.updateSettings` / `editor.removeBlock` path — which is wrapped by the history interceptor — so each fix lands as its own undo entry. Users can press Cmd/Ctrl+Z to revert a fix without losing surrounding work.
+In the editor, `apply` runs through the existing `editor.updateBlock` / `editor.updateSettings` / `editor.deleteBlock` path — which is wrapped by the history interceptor — so each fix lands as its own undo entry. Users can press Cmd/Ctrl+Z to revert a fix without losing surrounding work.
 
-Headless callers can construct their own `LintPatchContext` and apply patches programmatically. `getBlock` returns the block as the linted language shows it now. The example lints and writes the default language. Its writer assigns into the stored blocks, which hold the default language, so don't reuse it for another language. To fix a non-default language, lint with `contentLocale`, then apply each fix through `useEditor` from `@templatical/core` after `editor.setActiveLocale(contentLocale)`. Pass `editor.updateBlock` and `editor.updateSettings` as the writers, which write that language's layer. `editor.removeBlock` removes the block from every language, so pass a `removeBlock` that does nothing there and apply removal fixes from a default-language lint, as the editor does. Have `getBlock` read `resolveLocale(editor.content.value, contentLocale)`. A fix replaces whole fields, so a lookup and a writer in different languages copy one language's text over the other's:
+Headless callers can construct their own `LintPatchContext` and apply patches programmatically. `getBlock` returns the block as the linted language shows it now. The example lints and writes the default language. Its writer assigns into the stored blocks, which hold the default language, so don't reuse it for another language. To fix a non-default language, lint with `contentLocale`, then apply each fix through `useEditor` from `@templatical/core` after `editor.setActiveLocale(contentLocale)`. Pass `editor.updateBlock` and `editor.updateSettings` as the writers, which write that language's layer. `editor.deleteBlock` removes the block from every language, so pass a `deleteBlock` that does nothing there and apply removal fixes from a default-language lint, as the editor does. Have `getBlock` read `resolveLocale(editor.content.value, contentLocale)`. A fix replaces whole fields, so a lookup and a writer in different languages copy one language's text over the other's:
 
 ```ts
 import { lintTemplate, walkBlocks, type LintIssue } from "@templatical/quality";
@@ -20554,7 +20744,7 @@ export function applyFixes(content: TemplateContent): void {
         if (block) Object.assign(block, patch);
       },
       updateSettings: (patch) => Object.assign(content.settings, patch),
-      removeBlock: (id) => {
+      deleteBlock: (id) => {
         removeFrom(content.blocks, id);
       },
     });

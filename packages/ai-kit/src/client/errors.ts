@@ -20,8 +20,8 @@ const CONFLICT_CODES: ReadonlySet<string> = new Set([
   "block_missing",
   "anchor_missing",
   "precondition_failed",
-  "lock_held",
-  "locked_by_others",
+  "block_locked",
+  "template_locked",
   "invalid_operation",
 ]);
 
@@ -82,7 +82,7 @@ function build(
   if (code !== undefined && CONFLICT_CODES.has(code)) {
     return new CollaborationConflict(message, {
       code: code as CollaborationConflictCode,
-      ...(status !== undefined ? { status } : {}),
+      ...(status !== undefined ? { statusCode: status } : {}),
       ...(typeof opIndex === "number" ? { opIndex } : {}),
       ...(holder ? { holder: holder as never } : {}),
       ...(Array.isArray(holders) ? { holders: holders as never } : {}),

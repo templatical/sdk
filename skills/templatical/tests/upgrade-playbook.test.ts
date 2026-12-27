@@ -88,11 +88,63 @@ describe("upgrade playbook", () => {
       md.indexOf("## 7."),
     );
     expect(templates).toMatch(
-      /back up\s+stored templates before any 1\.0 code writes one/,
+      /back up stored templates and saved blocks before any 1\.0 code writes one,\s+and before any collaborative open/,
+    );
+    // A 1.0 backend reads a 0.x batch as version 0 and refuses more than
+    // table patches; the bullet names every one.
+    expect(templates).toMatch(
+      /Backend first: a\s+1\.0 backend reads a 0\.x editor's batch as version 0 and refuses its patch to\s+a table, to a section's `hero` or to a countdown's `backgroundColor`, and\s+any language path through a wrapper's `children`/,
+    );
+  });
+
+  it("reads a missing batch version as 0 during the window, never passing it on", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toContain("`req.body.schemaVersion ?? 0`");
+    expect(templates).toContain('`req.body.origin ?? "edit"`');
+    expect(templates).toMatch(
+      /`applyOperations` reads an absent or `undefined` `schemaVersion` as the\s+current version/,
+    );
+  });
+
+  it("refuses a 0.x saved-block content patch over an entry already at version 1", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
     );
     expect(templates).toMatch(
-      /upgrade the editors of\s+anyone working on tables before the backend/,
+      /stores it as version 0 only while the entry\s+is still at version 0, and refuses it when the entry is already at version\s+1/,
     );
+  });
+
+  it("separates an in-memory validate from the stored bytes", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toMatch(
+      /checked the document after an\s+in-memory migration, not the bytes on disk/,
+    );
+    expect(templates).toMatch(
+      /output of `migrateTemplate` or `templatical migrate --write`, which rewrites\s+table cells, `verticalAlign` and `digitBackgroundColor` together/,
+    );
+    expect(templates).toMatch(/Never store\s+hand-renamed fields/);
+    const check = md.slice(md.indexOf("## 7. Self-check"), md.indexOf("## 8."));
+    expect(check).toMatch(
+      /Exit `0` with `data\.migratedFrom` set means the template is valid after an\s+in-memory migration/,
+    );
+  });
+
+  it("reads a failed migrate --json from error.message, with no data", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toContain('"error": { "code": "invalid_input",');
+    expect(templates).toMatch(/with no `data`: read `error\.message`/);
+    expect(templates).toMatch(/needs the wrapping below/);
   });
 
   it("keeps entries filed under a package the consumer doesn't list", () => {
@@ -247,6 +299,102 @@ describe("upgrade playbook", () => {
     expect(expected).toContain("`migrateTemplate(json).content`");
     expect(expected).toMatch(/not checked/);
     expect(expected).toMatch(/must not/i);
+  });
+
+  it("migrates and validates at the target even when the skill update is declined", () => {
+    const target = md.slice(
+      md.indexOf("## 2. Target version"),
+      md.indexOf("## 3."),
+    );
+    expect(target).toMatch(
+      /never\s+migrate, validate or export strings at its pin: in every `migrate`, `validate`\s+and `strings export` command of steps 6 and 7, replace the version after `@templatical\/template-tools@` with\s+the target/,
+    );
+  });
+
+  it("stops triage when the target has no changelog entry", () => {
+    expect(md).toContain(
+      "No changelog entry for ${process.argv[2]}: stop triage.",
+    );
+    expect(md).toMatch(/no output is not "nothing changed"/);
+  });
+
+  it("searches endpoint colour validation and names parseColor as the grammar to copy", () => {
+    const triage = md.slice(
+      md.indexOf("## 4. Triage"),
+      md.indexOf("## 5. Proposal"),
+    );
+    expect(triage).toMatch(/colour validation on those URLs and endpoints/);
+    expect(triage).toMatch(/`#rrggbb`, `rgba\(r, g, b, a\)` or `transparent`/);
+    expect(triage).toMatch(/The SDK has no\s+public colour normaliser/);
+    expect(triage).toContain("`parseColor`");
+  });
+
+  it("orders the collaboration backend and the AI routes in the rollout", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toMatch(
+      /when `collaboration` is configured, deploy the backend's operations engine\s+and storage together with the editors/,
+    );
+    expect(templates).toMatch(/escapes its cells twice/);
+    expect(templates).toMatch(
+      /when `ai` or `translation` is configured, deploy the host's 1\.0 AI routes\s+together with the editor/,
+    );
+  });
+
+  it("rewrites stored data only when storage needs it, dry-runs first and guards --write", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toMatch(
+      /Rewrite stored data only when the storage itself needs it/,
+    );
+    expect(templates).toMatch(/so a rollback stays possible/);
+    expect(templates).toMatch(
+      /`migrateTemplate\(json\)\.content` before it validates/,
+    );
+    expect(templates).toMatch(/the CLI takes files, not a database/);
+    const dryRun = templates.search(/migrate <file> --json/);
+    const write = templates.search(/migrate <file> --write/);
+    expect(dryRun).toBeGreaterThan(-1);
+    expect(write).toBeGreaterThan(dryRun);
+    const guard = templates.slice(dryRun, write);
+    expect(guard).toMatch(/the user has authorized the write/);
+    expect(guard).toMatch(/only once no 0\.x stack/);
+  });
+
+  it("points saved-block rows to the wrapped migration", () => {
+    const templates = md.slice(
+      md.indexOf("## 6. Stored templates"),
+      md.indexOf("## 7."),
+    );
+    expect(templates).toContain(
+      '`{ "schemaVersion": <stored>, "blocks": <content> }`',
+    );
+    expect(templates).toMatch(/refuses a bare `Block\[\]`/);
+    expect(templates).toContain("backend/saved-blocks");
+  });
+
+  it("self-checks a round trip and strings export on a table, comparing 0.x errors across formats", () => {
+    const check = md.slice(md.indexOf("## 7. Self-check"), md.indexOf("## 8."));
+    expect(check).toMatch(
+      /`errors: string\[\]`, where 1\.0 has `issues` with `ruleId` and `path`/,
+    );
+    expect(check).toMatch(/by `ruleId` only where both\s+sides have one/);
+    expect(check).toMatch(
+      /save it, reload it, then save one of its blocks as a saved block/,
+    );
+    expect(check).toMatch(/escaped once/);
+    expect(check).toMatch(/strings export <file> --locale <tag> --json/);
+    expect(check).toMatch(/table cell's entry has `format: "html"`/);
+    expect(check).toMatch(
+      /Run it at the target, like `migrate` and `validate`/,
+    );
+    expect(check).toMatch(
+      /export and import a strings file\s+with the same version, and re-export after upgrading/,
+    );
   });
 
   it("eval 30 never says 'upgrade', so it tests the router's discrimination", () => {

@@ -54,9 +54,9 @@ export function refused(): SdkError {
 
 /** The output hit the token limit while a tool call was being written. */
 export function cutOff(): SdkError {
-  return new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, {
+  return new SdkError(AI_ERROR_MESSAGES.invalid_ai_output, {
     statusCode: 422,
-    code: "ai_output_invalid",
+    code: "invalid_ai_output",
   });
 }
 

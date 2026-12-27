@@ -105,6 +105,7 @@ async function setup(
       return { revision: ++revision };
     },
     operationsAfter: async () => ({ revision, batches: [] }),
+    locks: false,
   };
   const scope = effectScope();
   const normalize = vi.fn((ops: readonly Operation[]) => [...ops]);
@@ -513,7 +514,7 @@ describe("language-aware AI", () => {
         },
         updateBlock: editor.updateBlock,
         updateSettings: editor.updateSettings,
-        removeBlock: editor.removeBlock,
+        deleteBlock: editor.deleteBlock,
         debounce: 1,
       }),
     )!;

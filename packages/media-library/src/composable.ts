@@ -3,6 +3,7 @@ import type {
   MediaAssetPatch,
   MediaCategory,
   MediaCreateInput,
+  MediaImportInput,
   MediaFolder,
   MediaFoldersProvider,
   MediaFolderInput,
@@ -333,13 +334,16 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
     }
 
     const foldersApi = foldersProvider();
-    const { move } = foldersApi ?? { move: false };
-    if (typeof move !== "function") {
+    const { moveAssets } = foldersApi ?? { moveAssets: false };
+    if (typeof moveAssets !== "function") {
       return;
     }
 
     try {
-      const movedItems = await move([...selectedItems.value], targetFolderId);
+      const movedItems = await moveAssets(
+        [...selectedItems.value],
+        targetFolderId,
+      );
       if (currentFolderId.value === null) {
         const movedMap = new Map(movedItems.map((item) => [item.id, item]));
         items.value = items.value.map((item) => movedMap.get(item.id) ?? item);
@@ -517,11 +521,15 @@ export function useMediaLibrary(options: UseMediaLibraryOptions) {
     isImportingFromUrl.value = true;
     importFromUrlError.value = null;
     try {
-      const media = await importUrl(
-        url,
-        currentFolderId.value,
-        resolvedTemplateId(),
-      );
+      const input: MediaImportInput = { url };
+      if (currentFolderId.value != null) {
+        input.folderId = currentFolderId.value;
+      }
+      const templateId = resolvedTemplateId();
+      if (templateId) {
+        input.templateId = templateId;
+      }
+      const media = await importUrl(input);
       items.value = [media, ...items.value];
       notify(() => provider.onCreated?.(media));
       return media;

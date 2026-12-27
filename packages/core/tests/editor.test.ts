@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ref } from '@vue/reactivity';
+import { computed, ref } from '@vue/reactivity';
 import {
     createDefaultTemplateContent,
     createParagraphBlock,
@@ -12,7 +12,7 @@ import {
     type TemplateContent,
     type TemplatesProvider,
 } from '@templatical/types';
-import { useEditor } from '../src';
+import { useEditor, useHistory, useHistoryInterceptor } from '../src';
 
 function createEditorWithContent() {
     const content = createDefaultTemplateContent();
@@ -81,11 +81,20 @@ describe('useEditor', () => {
         expect(editor.state.viewport).toBe('mobile');
     });
 
-    it('toggles dark mode', () => {
+    it('toggles dark preview', () => {
         const content = createDefaultTemplateContent();
         const editor = useEditor({ content });
-        editor.setDarkMode(true);
-        expect(editor.state.darkMode).toBe(true);
+        expect(editor.state.darkPreview).toBe(false);
+        editor.setDarkPreview(true);
+        expect(editor.state.darkPreview).toBe(true);
+    });
+
+    it('names the dark preview and block deletion by their 1.0 names only', () => {
+        const editor = useEditor({ content: createDefaultTemplateContent() });
+        expect(Object.keys(editor.state)).not.toContain('darkMode');
+        expect(Object.keys(editor)).not.toContain('setDarkMode');
+        expect(Object.keys(editor)).not.toContain('removeBlock');
+        expect(typeof editor.deleteBlock).toBe('function');
     });
 
     it('defaults uiTheme to auto', () => {
@@ -108,13 +117,13 @@ describe('useEditor', () => {
         expect(editor.state.uiTheme).toBe('dark');
     });
 
-    it('uiTheme is independent from darkMode', () => {
+    it('uiTheme is independent from darkPreview', () => {
         const content = createDefaultTemplateContent();
         const editor = useEditor({ content });
         editor.setUiTheme('dark');
-        editor.setDarkMode(false);
+        editor.setDarkPreview(false);
         expect(editor.state.uiTheme).toBe('dark');
-        expect(editor.state.darkMode).toBe(false);
+        expect(editor.state.darkPreview).toBe(false);
     });
 
     it('toggles preview mode and clears selection', () => {
@@ -158,6 +167,79 @@ describe('useEditor', () => {
         expect(editor.state.content.blocks[0].id).toBe(block.id);
     });
 
+    it('reports whether addBlock inserted', () => {
+        const editor = createEditorWithContent();
+        const section = editor.state.content.blocks[1];
+        const before = editor.state.content.blocks.length;
+
+        expect(editor.addBlock(createParagraphBlock(), { parent: { sectionId: 'missing', column: 0 } })).toBe(false);
+        expect(editor.addBlock(createSectionBlock(), { parent: { sectionId: section.id, column: 0 } })).toBe(false);
+        expect(editor.state.content.blocks).toHaveLength(before);
+        expect(editor.state.isDirty).toBe(false);
+
+        expect(editor.addBlock(createParagraphBlock(), { parent: { sectionId: section.id, column: 0 } })).toBe(true);
+        expect(editor.addBlock(createParagraphBlock())).toBe(true);
+        expect(editor.state.content.blocks).toHaveLength(before + 1);
+    });
+
+    it('refuses a section column that is not a whole number or is negative', () => {
+        const editor = createEditorWithContent();
+        const section = editor.state.content.blocks[1];
+        const children = JSON.stringify(section.type === 'section' ? section.children : null);
+
+        expect(editor.addBlock(createParagraphBlock(), { parent: { sectionId: section.id, column: 0.5 } })).toBe(false);
+        expect(editor.addBlock(createParagraphBlock(), { parent: { sectionId: section.id, column: -1 } })).toBe(false);
+        expect(JSON.stringify(section.type === 'section' ? section.children : null)).toBe(children);
+        expect(editor.state.isDirty).toBe(false);
+    });
+
+    it('keeps undo and redo when a fractional column is refused under history', () => {
+        const editor = createEditorWithContent();
+        const history = useHistory({
+            content: computed(() => editor.state.content),
+            setContent: editor.setContent,
+        });
+        useHistoryInterceptor(editor, history);
+        const section = editor.state.content.blocks[1];
+        editor.addBlock(createParagraphBlock());
+        history.undo();
+        const before = JSON.stringify(editor.state.content);
+        expect(history.canRedo.value).toBe(true);
+
+        expect(editor.addBlock(createParagraphBlock(), { parent: { sectionId: section.id, column: 0.5 } })).toBe(false);
+        expect(JSON.stringify(editor.state.content)).toBe(before);
+        expect(history.canRedo.value).toBe(true);
+        expect(history.canUndo.value).toBe(false);
+    });
+
+    it('fills in missing column arrays so an inserted block can be found', () => {
+        const content = createDefaultTemplateContent();
+        const section = createSectionBlock({ columns: '3', children: [[]] });
+        content.blocks = [section];
+        const editor = useEditor({ content });
+        const block = createParagraphBlock();
+
+        expect(editor.addBlock(block, { parent: { sectionId: section.id, column: 2 } })).toBe(true);
+        const stored = editor.state.content.blocks[0];
+        expect(stored.type === 'section' ? stored.children.map((c) => c.length) : null).toEqual([0, 0, 1]);
+        expect(editor.findBlockLocation(block.id)).toEqual({ parent: { sectionId: section.id, column: 2 }, index: 0 });
+    });
+
+    it('reads the placement once, for both the lock check and the write', () => {
+        const editor = createEditorWithContent();
+        const section = editor.state.content.blocks[1];
+        let reads = 0;
+        const placement = {
+            get parent() {
+                reads++;
+                return { sectionId: section.id, column: 0 };
+            },
+        };
+
+        expect(editor.addBlock(createParagraphBlock(), placement)).toBe(true);
+        expect(reads).toBe(1);
+    });
+
     it('adds block at specific index', () => {
         const editor = createEditorWithContent();
         const newBlock = createParagraphBlock({ content: '<p>Inserted</p>' });
@@ -182,7 +264,7 @@ describe('useEditor', () => {
         const blockId = editor.state.content.blocks[0].id;
         editor.selectBlock(blockId);
 
-        editor.removeBlock(blockId);
+        editor.deleteBlock(blockId);
         expect(editor.state.content.blocks).toHaveLength(1);
         expect(editor.state.selectedBlockId).toBeNull();
     });
@@ -196,7 +278,7 @@ describe('useEditor', () => {
         editor.selectBlock(child.id);
         expect(editor.state.selectedBlockId).toBe(child.id);
 
-        editor.removeBlock(section.id);
+        editor.deleteBlock(section.id);
         expect(editor.state.content.blocks).toHaveLength(0);
         expect(editor.state.selectedBlockId).toBeNull();
     });
@@ -210,7 +292,7 @@ describe('useEditor', () => {
         const editor = useEditor({ content });
         editor.selectBlock(leaf.id);
 
-        editor.removeBlock(outerSection.id);
+        editor.deleteBlock(outerSection.id);
         expect(editor.state.selectedBlockId).toBeNull();
     });
 
@@ -222,7 +304,7 @@ describe('useEditor', () => {
         const editor = useEditor({ content });
         editor.selectBlock(a.id);
 
-        editor.removeBlock(b.id);
+        editor.deleteBlock(b.id);
         expect(editor.state.selectedBlockId).toBe(a.id);
     });
 
@@ -282,17 +364,17 @@ describe('locked blocks', () => {
     }
 
     it.each(['section', 'wrapper'] as const)(
-        'removeBlock preserves a %s with a peer-locked descendant',
+        'deleteBlock preserves a %s with a peer-locked descendant',
         (kind) => {
             const { editor, container, original } = editorWithContainer(
                 kind,
                 true,
             );
-            editor.removeBlock(container.id);
+            editor.deleteBlock(container.id);
             expect(editor.state.content.blocks).toEqual(original);
 
             const unlocked = editorWithContainer(kind, false);
-            unlocked.editor.removeBlock(unlocked.container.id);
+            unlocked.editor.deleteBlock(unlocked.container.id);
             expect(unlocked.editor.state.content.blocks).toEqual([
                 unlocked.sibling,
             ]);
@@ -491,9 +573,9 @@ describe('locked blocks', () => {
         expect((block as any).content).toBe('<p>Locked</p>');
     });
 
-    it('removeBlock does nothing when block is locked', () => {
+    it('deleteBlock does nothing when block is locked', () => {
         const { editor, lockedBlockId } = createEditorWithLockedBlocks();
-        editor.removeBlock(lockedBlockId);
+        editor.deleteBlock(lockedBlockId);
         expect(editor.state.content.blocks).toHaveLength(2);
     });
 
@@ -560,10 +642,10 @@ describe('edge cases', () => {
         expect(editor.state.content.blocks).toHaveLength(0);
     });
 
-    it('removeBlock with non-existent ID does nothing', () => {
+    it('deleteBlock with non-existent ID does nothing', () => {
         const editor = createEditorWithContent();
         const originalLength = editor.state.content.blocks.length;
-        editor.removeBlock('nonexistent-id');
+        editor.deleteBlock('nonexistent-id');
         expect(editor.state.content.blocks).toHaveLength(originalLength);
     });
 
@@ -662,12 +744,12 @@ describe('edge cases', () => {
         expect(editor.state.isDirty).toBe(true);
     });
 
-    it('removeBlock on non-existent blockId does not crash or change state', () => {
+    it('deleteBlock on non-existent blockId does not crash or change state', () => {
         const editor = createEditorWithContent();
         const originalLength = editor.state.content.blocks.length;
         const originalDirty = editor.state.isDirty;
 
-        editor.removeBlock('completely-fake-id');
+        editor.deleteBlock('completely-fake-id');
         expect(editor.state.content.blocks).toHaveLength(originalLength);
         expect(editor.state.isDirty).toBe(originalDirty);
     });

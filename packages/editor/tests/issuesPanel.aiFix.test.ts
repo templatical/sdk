@@ -127,7 +127,7 @@ async function setup(
           },
           updateBlock: editor.updateBlock,
           updateSettings: editor.updateSettings,
-          removeBlock: editor.removeBlock,
+          deleteBlock: editor.deleteBlock,
         })
       : {
           issues: ref(findings),

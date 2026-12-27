@@ -1,5 +1,5 @@
 {
-  "name": "moveBlock of a block another session holds is lock_held",
+  "name": "moveBlock of a block another session holds is block_locked",
   "content": {
     "blocks": [
       {
@@ -56,7 +56,7 @@
   ],
   "result": {
     "error": {
-      "code": "lock_held",
+      "code": "block_locked",
       "opIndex": 0
     }
   }

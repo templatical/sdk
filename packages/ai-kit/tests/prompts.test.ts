@@ -180,7 +180,7 @@ How to fix this rule: {guidance}`;
       buildRewritePrompt({
         html,
         preset: "shorten",
-        language: null,
+        targetLocale: null,
         instruction: null,
       }),
     ).toBe(
@@ -190,7 +190,7 @@ How to fix this rule: {guidance}`;
       buildRewritePrompt({
         html,
         preset: "translate",
-        language: "de",
+        targetLocale: "de",
         instruction: "Keep it short",
       }),
     ).toBe(
@@ -200,7 +200,7 @@ How to fix this rule: {guidance}`;
       buildRewritePrompt({
         html,
         preset: null,
-        language: null,
+        targetLocale: null,
         instruction: "Rhyme",
       }),
     ).toBe("Instruction: Rhyme\n\nText:\n<p>Hi {{first_name}}</p>");

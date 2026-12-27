@@ -206,6 +206,27 @@ export type OperationsAfterResult =
   | { revision: number; batches: RevisionedBatch[] }
   | { revision: number; resync: true };
 
+export interface BlockLockTarget {
+  /** The template the block belongs to. */
+  templateId: string;
+  /** The block to lock. */
+  blockId: string;
+  /**
+   * The language; absent or `null` means the default language and structure.
+   * A provider that ignores `locale` serializes per block.
+   */
+  locale?: string | null;
+}
+
+export interface CollaborationLocks {
+  /** Take the block's lock. Reject with `block_locked` when another session holds it. */
+  acquire(target: BlockLockTarget): Promise<BlockLock>;
+  /** Extend the lock this session holds. Reject with `lock_lost` when it is gone. */
+  renew(target: BlockLockTarget): Promise<BlockLock>;
+  /** Let go of the lock this session holds. */
+  release(target: BlockLockTarget): Promise<void>;
+}
+
 export interface CollaborationProvider {
   join(
     templateId: string,
@@ -221,20 +242,12 @@ export interface CollaborationProvider {
     revision: number,
   ): Promise<OperationsAfterResult>;
   /**
-   * Acquire the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
+   * Block locks, or `false` for none. With `false` the editor never acquires
+   * a lock itself; locks other sessions report through `join()` or `onLock`
+   * still keep their blocks from being selected, and the backend still
+   * refuses edits to blocks other sessions hold, if it tracks any.
    */
-  acquireLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<BlockLock>;
-  /**
-   * Renew the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
-   */
-  renewLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<BlockLock>;
-  /**
-   * Release the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
-   */
-  releaseLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<void>;
+  locks: false | CollaborationLocks;
   /**
    * A batch of edits from another session landed on the canvas: who made it
    * and the operations. Not called for this editor's own edits, and not for

@@ -150,7 +150,7 @@ describe("client error responses", () => {
       jsonResponse(
         {
           message: "Alice is editing this block.",
-          code: "lock_held",
+          code: "block_locked",
           opIndex: 2,
           holder,
           holders: [holder],
@@ -163,7 +163,7 @@ describe("client error responses", () => {
       name: "CollaborationConflict",
       message: "Alice is editing this block.",
       statusCode: 423,
-      code: "lock_held",
+      code: "block_locked",
       opIndex: 2,
       holder,
       holders: [holder],

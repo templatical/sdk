@@ -110,6 +110,26 @@ describe("migrateTemplate", () => {
   const settings = createDefaultTemplateContent().settings;
   const paragraph = { id: "p1", type: "paragraph", content: "<p>Hi</p>" };
 
+  it("keeps an own __proto__ key as data when it renames a countdown's backgroundColor", () => {
+    const countdown = JSON.parse(
+      '{"id":"cd1","type":"countdown","__proto__":{"digitColor":"#ff0000"},"backgroundColor":"#ffffff"}',
+    ) as Record<string, unknown>;
+
+    const block = migrateTemplate({ blocks: [countdown], settings }).content
+      .blocks[0] as unknown as Record<string, unknown>;
+
+    expect(Object.getPrototypeOf(block)).toBe(Object.prototype);
+    expect(Object.hasOwn(block, "__proto__")).toBe(true);
+    expect(Object.keys(block)).toEqual([
+      "id",
+      "type",
+      "__proto__",
+      "digitBackgroundColor",
+    ]);
+    expect(block.digitColor).toBeUndefined();
+    expect(block.digitBackgroundColor).toBe("#ffffff");
+  });
+
   it("renames a countdown's backgroundColor in place, keeping the key's position", () => {
     const countdown = {
       id: "cd1",
@@ -197,7 +217,7 @@ describe("migrateTemplate", () => {
       const error = errorOf(() =>
         migrateTemplate({ schemaVersion: value, blocks: [], settings }),
       );
-      expect(error.code).toBe("schema_version_invalid");
+      expect(error.code).toBe("invalid_schema_version");
       expect(error.schemaVersion).toEqual(value);
     },
   );
@@ -271,7 +291,7 @@ describe("toCurrentTemplate", () => {
       "schema_version_unsupported",
     );
     expect(errorOf(() => toCurrentTemplate({ schemaVersion: -1 })).code).toBe(
-      "schema_version_invalid",
+      "invalid_schema_version",
     );
   });
 });
@@ -333,7 +353,7 @@ describe("readSchemaVersion messages", () => {
     cyclic.self = cyclic;
     for (const input of [value, cyclic]) {
       const error = errorOf(() => readSchemaVersion(input));
-      expect(error.code).toBe("schema_version_invalid");
+      expect(error.code).toBe("invalid_schema_version");
     }
     expect(errorOf(() => readSchemaVersion(value)).message).toBe(
       `[Templatical] Invalid schemaVersion ${shown}: expected a non-negative integer.`,

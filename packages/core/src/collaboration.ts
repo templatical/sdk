@@ -25,7 +25,10 @@ import {
   migrateTemplate,
   safeClone,
 } from "@templatical/types";
-import { deepEqual } from "@templatical/types/internal";
+import {
+  assertCollaborationLocks,
+  deepEqual,
+} from "@templatical/types/internal";
 import {
   computed,
   getCurrentScope,
@@ -60,8 +63,8 @@ const REFUSAL_CODES: ReadonlySet<string> = new Set<CollaborationConflictCode>([
   "block_missing",
   "anchor_missing",
   "precondition_failed",
-  "lock_held",
-  "locked_by_others",
+  "block_locked",
+  "template_locked",
   "invalid_operation",
   "lock_lost",
   "content_too_large",
@@ -406,10 +409,11 @@ export function useCollaboration(
   const { provider } = options;
   const sessionId = options.sessionId ?? crypto.randomUUID();
   const maxUndo = options.maxUndo ?? DEFAULT_MAX_UNDO;
-  const locking =
-    typeof provider.acquireLock === "function" &&
-    typeof provider.renewLock === "function" &&
-    typeof provider.releaseLock === "function";
+  // `locks: false` is the only way to turn block locking off; any other shape
+  // without the three methods throws here.
+  assertCollaborationLocks(provider);
+  const lockMethods = provider.locks || null;
+  const locking = lockMethods !== null;
 
   const members = shallowRef<readonly CollaborationMember[]>([]);
   const locks = shallowRef<ReadonlyMap<string, BlockLock>>(new Map());
@@ -1401,7 +1405,7 @@ export function useCollaboration(
         const releasing = held;
         held = null;
         stopRenewing();
-        await provider.releaseLock!({ ...releasing });
+        await lockMethods!.release({ ...releasing });
       }
       const target = wanted;
       if (
@@ -1415,7 +1419,7 @@ export function useCollaboration(
       try {
         // Each call gets its own copy: the provider owns its argument, and a
         // rewrite there must not change the target this session releases.
-        const granted = await provider.acquireLock!({ ...target });
+        const granted = await lockMethods!.acquire({ ...target });
         held = target;
         startRenewing();
         forgetLock(granted.blockId, granted.locale ?? null);
@@ -1425,7 +1429,7 @@ export function useCollaboration(
           const releasing = held;
           held = null;
           stopRenewing();
-          await provider.releaseLock!({ ...releasing }).catch(() => {});
+          await lockMethods!.release({ ...releasing }).catch(() => {});
         }
         if (wanted !== target) return;
         refuseSelection(target.blockId, error);
@@ -1444,7 +1448,7 @@ export function useCollaboration(
 
   function refuseSelection(blockId: string, error: unknown): void {
     const code = refusalCode(error);
-    if (code === "lock_held" || code === "block_missing") {
+    if (code === "block_locked" || code === "block_missing") {
       wanted = null;
       const holder = refusalHolder(error);
       if (holder) {
@@ -1469,7 +1473,7 @@ export function useCollaboration(
         const current = held;
         if (!current) return;
         try {
-          await provider.renewLock!({ ...current });
+          await lockMethods!.renew({ ...current });
         } catch (error) {
           if (refusalCode(error) === "lock_lost") {
             held = null;
@@ -1503,7 +1507,7 @@ export function useCollaboration(
   function onPageHide(): void {
     flush();
     if (held && locking) {
-      void provider.releaseLock!({ ...held }).catch(() => {});
+      void lockMethods!.release({ ...held }).catch(() => {});
       held = null;
       stopRenewing();
     }

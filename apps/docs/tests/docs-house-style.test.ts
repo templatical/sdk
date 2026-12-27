@@ -306,22 +306,26 @@ describe("collaboration transport examples", () => {
     expect(src.includes("sessionId = session.sessionId;")).toBe(true);
   });
 
-  for (const method of [
-    "submit",
-    "operationsAfter",
-    "acquireLock",
-    "renewLock",
-    "releaseLock",
-  ]) {
+  // Provider methods sit at four spaces; the lock methods inside `locks` at six.
+  for (const [method, indent] of [
+    ["submit", "    "],
+    ["operationsAfter", "    "],
+    ["acquire", "      "],
+    ["renew", "      "],
+    ["release", "      "],
+  ] as const) {
     it.each(surfaces)(`%s sends X-Session-Id on ${method}`, (_name, src) => {
+      const outer = indent.slice(2);
       const call =
         src.match(
-          new RegExp(`    ${method}:[\\s\\S]*?(?=\\n    [a-zA-Z]+:|\\n  },)`),
+          new RegExp(
+            `\\n${indent}${method}:[\\s\\S]*?(?=\\n${indent}[a-zA-Z]+:|\\n${outer}},)`,
+          ),
         )?.[0] ?? "";
       expect(call.includes('headers: { "X-Session-Id": sessionId }')).toBe(
         true,
       );
-      if (method === "releaseLock")
+      if (method === "release")
         expect(call.includes("keepalive: true")).toBe(true);
     });
   }

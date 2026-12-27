@@ -25,7 +25,12 @@ import { RenderContext } from "../src/render-context";
  * these compile the renderer's output and assert on the HTML.
  */
 
-const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 
 const SIDE: BorderSideValue = { width: 2, style: "dashed", color: "#ff0000" };
 const BORDER: BorderValue = uniformBorder(SIDE);

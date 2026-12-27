@@ -280,7 +280,8 @@ export function versionHistoryProviderFor(
         return entry;
       }),
     }),
-    get: async (_templateId, versionId) => requireVersion(versionId).content,
+    getContent: async (_templateId, versionId) =>
+      requireVersion(versionId).content,
     create: async (_templateId, content) => {
       const version = store.append(content, false);
       return {

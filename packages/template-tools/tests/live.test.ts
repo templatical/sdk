@@ -8,16 +8,19 @@ import { CUSTOM_BLOCK_LIQUID_RENDER_LIMIT } from "@templatical/types";
 import { join, resolve } from "node:path";
 import {
   DEFAULT_PORT,
-  deepEqual,
   listWorkingFiles,
-  readPidfile,
   readWorkingFile,
-  verifyLiveServer,
-  IDENTITY_TIMEOUT_MS,
   startBridge,
   startBridgePreferring,
   type BridgeHandle,
 } from "../src/live/index";
+import * as liveEntry from "../src/live/index";
+import {
+  deepEqual,
+  readPidfile,
+  verifyLiveServer,
+  IDENTITY_TIMEOUT_MS,
+} from "../src/live/lifecycle";
 
 const TEMPLATE = {
   blocks: [
@@ -70,6 +73,25 @@ afterEach(async () => {
   dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true }));
 });
 
+describe("the ./live entry", () => {
+  it("keeps the CLI's process lifecycle helpers off it", () => {
+    for (const name of [
+      "processAlive",
+      "openBrowser",
+      "deepEqual",
+      "PID_FILE",
+      "pidfilePath",
+      "readPidfile",
+      "verifyLiveServer",
+      "IDENTITY_TIMEOUT_MS",
+    ]) {
+      expect(name in liveEntry, name).toBe(false);
+    }
+    expect(liveEntry.WORKING_DIR).toBe(".templatical");
+    expect(typeof liveEntry.startBridge).toBe("function");
+  });
+});
+
 describe("deepEqual", () => {
   it("treats key order as insignificant but value differences as significant", () => {
     expect(deepEqual({ a: 1, b: 2 }, { b: 2, a: 1 })).toBe(true);
@@ -108,6 +130,11 @@ describe("readWorkingFile", () => {
 });
 
 describe("readPidfile", () => {
+  it("reads a pidfile that isn't valid JSON as null", () => {
+    const cwd = project();
+    writeFileSync(join(cwd, ".templatical", "live-server.pid"), "{ not json");
+    expect(readPidfile(cwd)).toBe(null);
+  });
   it.each([{ pid: -1, port: 4747 }, { pid: 0, port: 4747 }, { pid: 1.5, port: 4747 }, { pid: "12", port: 4747 }, { pid: 12, port: 0 }, { pid: 12, port: 70000 }])("rejects malformed pidfile values %j", (info) => {
     const cwd = project();
     writeFileSync(join(cwd, ".templatical", "live-server.pid"), JSON.stringify(info));

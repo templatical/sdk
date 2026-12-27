@@ -11,10 +11,10 @@ import { ScenePage } from "../pages/scene.page";
  * arrangement the contract prescribes — so history fills up by using the editor
  * rather than through any test-only hook. Its `list()` hydrates only the newest
  * five entries, so both resolution paths are reachable here: the `content` hint
- * and the `get` fallback.
+ * and the `getContent` fallback.
  *
  * What the playground can express bounds this spec. `restore: false` is reachable
- * through a storage flag; `create: false`, a rejected `get` and the cache's
+ * through a storage flag; `create: false`, a rejected `getContent` and the cache's
  * behaviour on a second visit stay in `useVersionHistoryFeature.test.ts` /
  * `version-history.test.ts`, where they don't need test-only UI in front of
  * visitors.
@@ -174,7 +174,7 @@ test.describe("version history provider", () => {
       await expect(page.locator(SELECTORS.versionHistoryEntry)).toHaveCount(3);
     });
 
-    test("a version the store did not hydrate is fetched through get()", async ({
+    test("a version the store did not hydrate is fetched through getContent()", async ({
       editorPage,
     }) => {
       const page = editorPage.page;
@@ -182,7 +182,7 @@ test.describe("version history provider", () => {
       const blocksAtStart = await editorPage.getBlockCount();
       const storedAtStart = await readStoredBlockCount(page);
       // One past the hydration cut-off, so the oldest entry arrives with no
-      // `content` and can only be previewed by resolving `get`.
+      // `content` and can only be previewed by resolving `getContent`.
       for (let i = 1; i <= HYDRATED + 1; i++) {
         await editAndSave(page, editorPage, i);
       }

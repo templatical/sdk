@@ -175,7 +175,7 @@ describe("exitCodeForError", () => {
   });
 
   it("reports another SdkError code as an unexpected error", () => {
-    const err = new SdkError("Nope.", { statusCode: 409, code: "lock_held" });
+    const err = new SdkError("Nope.", { statusCode: 409, code: "block_locked" });
     expect(exitCodeForError(err)).toBe(2);
     expect(stderr.join("")).toBe("Unexpected error: Nope.\n");
   });

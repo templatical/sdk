@@ -55,6 +55,8 @@ media.unmount();
 
 This provider opens an empty, read-only library. Replace `list` with your storage query to show assets. `onSelect` is optional. `accept` narrows categories; omit it for every category.
 
+`uiLocale` sets the UI language (default `en`). `themeOverrides: { primary, radius }` takes the editor's `ThemeOverrides` keys for the accent colour and the corner radius; `media.setThemeOverrides()` replaces them later.
+
 ### Vue component
 
 Use `MediaLibraryModal` inside a Vue 3 app. See the [media contract](https://docs.templatical.com/backend/media) for the provider the modal sits on.

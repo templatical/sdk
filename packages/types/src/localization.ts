@@ -357,16 +357,21 @@ export function translatableFields(
   );
 }
 
+/** Is `path` an instance of `pattern`, where `*` matches one segment? */
+export function matchesPathPattern(pattern: string, path: string): boolean {
+  const want = pattern.split(".");
+  const have = path.split(".");
+  return (
+    want.length === have.length &&
+    want.every((segment, i) => segment === "*" || segment === have[i])
+  );
+}
+
 /** Is `path` an instance of one of the block type's text patterns? */
 export function isTranslatablePath(blockType: string, path: string): boolean {
-  return (TRANSLATABLE_FIELDS[blockType] ?? []).some((pattern) => {
-    const want = pattern.split(".");
-    const have = path.split(".");
-    return (
-      want.length === have.length &&
-      want.every((segment, i) => segment === "*" || segment === have[i])
-    );
-  });
+  return (TRANSLATABLE_FIELDS[blockType] ?? []).some((pattern) =>
+    matchesPathPattern(pattern, path),
+  );
 }
 
 /** FNV-1a 32-bit over the UTF-8 bytes, as 8 lowercase hex digits. */

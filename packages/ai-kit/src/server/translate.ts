@@ -108,7 +108,7 @@ export async function translateFields(options: {
       if (
         !(error instanceof SdkError) ||
         (error.code !== "ai_provider_error" &&
-          error.code !== "ai_output_invalid")
+          error.code !== "invalid_ai_output")
       )
         throw new SdkError(
           "The translation couldn't produce a valid result. Try again.",

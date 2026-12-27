@@ -216,7 +216,7 @@ describe("engineRefusal lock holders", () => {
     (_label, locks, reason) => {
       expect(
         engineRefusal(
-          new OperationError("locked_by_others", 1, "Locked."),
+          new OperationError("template_locked", 1, "Locked."),
           ops,
           content,
           locks,
@@ -229,7 +229,7 @@ describe("engineRefusal lock holders", () => {
   it("excludes the requesting session and identifies the holder of the refused block", () => {
     expect(
       engineRefusal(
-        new OperationError("lock_held", 1, "Locked.", "b-2"),
+        new OperationError("block_locked", 1, "Locked.", "b-2"),
         ops,
         content,
         [alice, bob],
@@ -238,7 +238,7 @@ describe("engineRefusal lock holders", () => {
     ).toBe("op 1 (moveBlock b-2) was refused: Bob is editing this block");
     expect(
       engineRefusal(
-        new OperationError("lock_held", 1, "Locked.", "b-2"),
+        new OperationError("block_locked", 1, "Locked.", "b-2"),
         ops,
         content,
         [bob],

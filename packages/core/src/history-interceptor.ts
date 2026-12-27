@@ -6,7 +6,7 @@ import type {
   TableSpanChange,
 } from "@templatical/types";
 import type { UseHistoryReturn } from "./history";
-import type { BlockParent } from "./editor";
+import type { ColumnParent } from "./editor";
 
 /**
  * The mutable slice of an editor this wraps. It is structural so callers only
@@ -16,12 +16,12 @@ import type { BlockParent } from "./editor";
 export interface HistoryInterceptorEditor {
   addBlock: (
     block: Block,
-    options?: { parent?: BlockParent; index?: number },
-  ) => void;
-  removeBlock: (blockId: string) => void;
+    options?: { parent?: ColumnParent; index?: number },
+  ) => boolean;
+  deleteBlock: (blockId: string) => void;
   moveBlock: (
     blockId: string,
-    options: { parent?: BlockParent; index: number },
+    options: { parent?: ColumnParent; index: number },
   ) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   updateSettings: (updates: Partial<TemplateSettings>) => void;
@@ -83,7 +83,7 @@ export function useHistoryInterceptor(
     inheritMutationGuard(original, editor[key]!);
   }
   const originalAddBlock = editor.addBlock;
-  const originalRemoveBlock = editor.removeBlock;
+  const originalDeleteBlock = editor.deleteBlock;
   const originalMoveBlock = editor.moveBlock;
   const originalUpdateBlock = editor.updateBlock;
   const originalUpdateSettings = editor.updateSettings;
@@ -92,15 +92,15 @@ export function useHistoryInterceptor(
   // block or section), otherwise the undo stack fills with snapshots that
   // are identical to current state and undo silently does nothing.
   editor.addBlock = (block, options) => {
-    if (!canMutate(editor, "addBlock", [block, options])) return;
+    if (!canMutate(editor, "addBlock", [block, options])) return false;
     history.record();
-    originalAddBlock(block, options);
+    return originalAddBlock(block, options);
   };
 
-  editor.removeBlock = (blockId) => {
-    if (!canMutate(editor, "removeBlock", [blockId])) return;
+  editor.deleteBlock = (blockId) => {
+    if (!canMutate(editor, "deleteBlock", [blockId])) return;
     history.record();
-    originalRemoveBlock(blockId);
+    originalDeleteBlock(blockId);
   };
 
   editor.moveBlock = (blockId, options) => {
@@ -110,7 +110,7 @@ export function useHistoryInterceptor(
   };
 
   inheritMutationGuard(originalAddBlock, editor.addBlock);
-  inheritMutationGuard(originalRemoveBlock, editor.removeBlock);
+  inheritMutationGuard(originalDeleteBlock, editor.deleteBlock);
   inheritMutationGuard(originalMoveBlock, editor.moveBlock);
 
   editor.updateBlock = (blockId, updates) => {

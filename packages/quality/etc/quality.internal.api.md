@@ -53,9 +53,9 @@ interface LintPatch {
 
 // @public (undocumented)
 interface LintPatchContext {
-    getBlock: (blockId: string) => Block | undefined;
     // (undocumented)
-    removeBlock: (blockId: string) => void;
+    deleteBlock: (blockId: string) => void;
+    getBlock: (blockId: string) => Block | undefined;
     // (undocumented)
     updateBlock: (blockId: string, patch: Partial<Block>) => void;
     // (undocumented)
@@ -166,8 +166,7 @@ export const STRUCTURE_RULES: Rule[];
 
 // @public (undocumented)
 export interface WalkContext {
-    // (undocumented)
-    columnIndex: number | null;
+    column: number | null;
     // (undocumented)
     depth: number;
     // (undocumented)

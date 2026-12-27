@@ -19,7 +19,7 @@ import en from "../src/i18n/locales/en";
  * covers this: media-library's own i18n tests pass translations through
  * `useI18n(override)`, and no other test or e2e mounts the modal inside an editor.
  *
- * The modal therefore has to source its strings itself, from its `locale` prop.
+ * The modal therefore has to source its strings itself, from its `uiLocale` prop.
  * These cases assert it does, with the editor's provides in scope and no
  * string-keyed translations anywhere.
  */
@@ -40,17 +40,17 @@ function fakeProvider(): MediaProvider {
     delete: false,
     folders: false,
     replace: false,
-    importFromUrl: vi.fn(async (url) => ({ id: "imported", url })),
+    importFromUrl: vi.fn(async ({ url }) => ({ id: "imported", url })),
     checkUsage: false,
     frequentlyUsed: false,
     storage: false,
   };
 }
 
-function hostProps(locale?: string, uiTheme?: string) {
+function hostProps(uiLocale?: string, uiTheme?: "light" | "dark") {
   return {
     visible: true,
-    locale,
+    uiLocale,
     uiTheme,
     provider: fakeProvider(),
   };
@@ -61,10 +61,10 @@ function hostProps(locale?: string, uiTheme?: string) {
  * — the `Symbol`-keyed editor translations — and deliberately nothing under the
  * bare string `"translations"`.
  */
-function mountInEditorTree(locale?: string, uiTheme?: string) {
+function mountInEditorTree(uiLocale?: string, uiTheme?: "light" | "dark") {
   const Host = defineComponent({
     setup() {
-      return () => h(MediaLibraryModal as never, hostProps(locale, uiTheme));
+      return () => h(MediaLibraryModal as never, hostProps(uiLocale, uiTheme));
     },
   });
   return mount(Host, {

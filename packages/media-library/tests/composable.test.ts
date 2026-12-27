@@ -61,7 +61,7 @@ function fakeFolders(
       parentId: null,
     })),
     delete: vi.fn(async () => {}),
-    move: vi.fn(async (ids, folderId) =>
+    moveAssets: vi.fn(async (ids, folderId) =>
       ids.map((id) => createAsset(id, { folderId })),
     ),
     ...overrides,
@@ -80,7 +80,7 @@ function fakeProvider(overrides: Partial<MediaProvider> = {}): MediaProvider {
     delete: vi.fn(async () => {}),
     folders: fakeFolders(),
     replace: vi.fn(async (id) => createAsset(id)),
-    importFromUrl: vi.fn(async (url) => createAsset("imported", { url })),
+    importFromUrl: vi.fn(async ({ url }) => createAsset("imported", { url })),
     checkUsage: vi.fn(async () => ({})),
     frequentlyUsed: vi.fn(async () => []),
     storage: false,
@@ -1118,9 +1118,9 @@ describe("useMediaLibrary", () => {
 
   describe("moveSelected", () => {
     it("removes items from current folder view", async () => {
-      const move = vi.fn(async () => [createAsset("m1", { folderId: "f2" })]);
+      const moveAssets = vi.fn(async () => [createAsset("m1", { folderId: "f2" })]);
       const lib = useMediaLibrary({
-        provider: fakeProvider({ folders: fakeFolders({ move }) }),
+        provider: fakeProvider({ folders: fakeFolders({ moveAssets }) }),
       });
 
       lib.currentFolderId.value = "f1";
@@ -1129,26 +1129,26 @@ describe("useMediaLibrary", () => {
 
       await lib.moveSelected("f2");
 
-      expect(move).toHaveBeenCalledWith(["m1"], "f2");
+      expect(moveAssets).toHaveBeenCalledWith(["m1"], "f2");
       expect(lib.items.value.map((item) => item.id)).toEqual(["m2"]);
       expect(lib.selectedItems.value.size).toBe(0);
     });
 
     it("does nothing when no selection", async () => {
-      const move = vi.fn(async () => []);
+      const moveAssets = vi.fn(async () => []);
       const lib = useMediaLibrary({
-        provider: fakeProvider({ folders: fakeFolders({ move }) }),
+        provider: fakeProvider({ folders: fakeFolders({ moveAssets }) }),
       });
 
       await lib.moveSelected("f1");
 
-      expect(move).not.toHaveBeenCalled();
+      expect(moveAssets).not.toHaveBeenCalled();
     });
 
     it("updates items in-place when in root folder", async () => {
-      const move = vi.fn(async () => [createAsset("m1", { folderId: "f2" })]);
+      const moveAssets = vi.fn(async () => [createAsset("m1", { folderId: "f2" })]);
       const lib = useMediaLibrary({
-        provider: fakeProvider({ folders: fakeFolders({ move }) }),
+        provider: fakeProvider({ folders: fakeFolders({ moveAssets }) }),
       });
 
       lib.currentFolderId.value = null;
@@ -1161,7 +1161,7 @@ describe("useMediaLibrary", () => {
       expect(lib.items.value[0].folderId).toBe("f2");
     });
 
-    it("does not call move when folders is false", async () => {
+    it("does not call moveAssets when folders is false", async () => {
       const lib = useMediaLibrary({
         provider: fakeProvider({ folders: false }),
       });
@@ -1239,11 +1239,24 @@ describe("useMediaLibrary", () => {
       expect(result).toEqual(imported);
       expect(lib.items.value[0]).toEqual(imported);
       expect(lib.isImportingFromUrl.value).toBe(false);
-      expect(importFromUrl).toHaveBeenCalledWith(
-        "https://example.com/img.jpg",
-        null,
-        undefined,
-      );
+      expect(importFromUrl).toHaveBeenCalledWith({
+        url: "https://example.com/img.jpg",
+      });
+    });
+
+    it("passes the open folder as folderId", async () => {
+      const importFromUrl = vi.fn(async () => createAsset("imported-1"));
+      const lib = useMediaLibrary({
+        provider: fakeProvider({ importFromUrl }),
+      });
+      lib.currentFolderId.value = "f1";
+
+      await lib.importFromUrl("https://example.com/img.jpg");
+
+      expect(importFromUrl).toHaveBeenCalledWith({
+        url: "https://example.com/img.jpg",
+        folderId: "f1",
+      });
     });
 
     it("forwards templateId to importFromUrl", async () => {
@@ -1255,11 +1268,10 @@ describe("useMediaLibrary", () => {
 
       await lib.importFromUrl("https://example.com/img.jpg");
 
-      expect(importFromUrl).toHaveBeenCalledWith(
-        "https://example.com/img.jpg",
-        null,
-        "tpl-2",
-      );
+      expect(importFromUrl).toHaveBeenCalledWith({
+        url: "https://example.com/img.jpg",
+        templateId: "tpl-2",
+      });
     });
 
     it("sets error on failure", async () => {

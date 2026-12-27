@@ -9,7 +9,7 @@ declare module "@templatical/renderer" {
   export interface RenderOptions {
     locale?: string;
     customFonts?: Array<{ name: string; url: string; fallback?: string }>;
-    defaultFallbackFont?: string;
+    defaultFallback?: string;
     allowHtmlBlocks?: boolean;
     renderCustomBlock?: (block: CustomBlock) => Promise<string>;
     socialIconsBaseUrl?: string;

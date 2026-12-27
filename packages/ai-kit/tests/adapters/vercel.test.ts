@@ -273,7 +273,7 @@ describe("createVercelAdapter", () => {
     });
   });
 
-  it("throws the provider error on a content filter and ai_output_invalid on a cut-off tool call", async () => {
+  it("throws the provider error on a content filter and invalid_ai_output on a cut-off tool call", async () => {
     const { model } = fakeLanguageModel([
       { parts: [], finishReason: "content-filter" },
       {
@@ -302,7 +302,7 @@ describe("createVercelAdapter", () => {
           tools: [applyOperationsTool],
         }),
       ),
-    ).rejects.toMatchObject({ code: "ai_output_invalid" });
+    ).rejects.toMatchObject({ code: "invalid_ai_output" });
   });
 
   it("rejects truncated tool input without yielding state or tool calls", async () => {
@@ -330,7 +330,7 @@ describe("createVercelAdapter", () => {
     })();
 
     await expect(failure).rejects.toMatchObject({
-      code: "ai_output_invalid",
+      code: "invalid_ai_output",
       statusCode: 422,
     });
     expect(

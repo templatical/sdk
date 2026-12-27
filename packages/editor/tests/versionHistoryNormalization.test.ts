@@ -20,7 +20,7 @@ import { withNormalizedContentWrites } from "../src/utils/normalizeMergeTagMarku
  *
  * Its content does not arrive through the public API or through the `templates`
  * provider — `resolveContent()` reads `version.content` off the hydrated list,
- * a `fetched` cache, or `provider.get()`, and `restore()` returns its own. So
+ * a `fetched` cache, or `provider.getContent()`, and `restore()` returns its own. So
  * neither the entry-point hooks nor the templates-provider wrapper reach it.
  *
  * A version is not guaranteed to hold normalized content just because a save
@@ -151,7 +151,7 @@ describe("version history normalizes the content it puts on the canvas", () => {
   function setup(providerOverrides: Partial<VersionHistoryProvider> = {}) {
     const provider: VersionHistoryProvider = {
       list: vi.fn(async () => ({ versions: [] as TemplateVersion[] })),
-      get: vi.fn(async () => content(BARE)),
+      getContent: vi.fn(async () => content(BARE)),
       create: vi.fn(async () => version("ver-safety")),
       restore: vi.fn(async () => ({ id: "tpl-1", content: content(BARE) })),
       ...providerOverrides,
@@ -181,7 +181,7 @@ describe("version history normalizes the content it puts on the canvas", () => {
     return { provider, editor, feature, scope };
   }
 
-  it("converts bare tokens in a version fetched through get()", async () => {
+  it("converts bare tokens in a version fetched through getContent()", async () => {
     const { editor, feature } = setup();
 
     await feature.navigate(version("ver-1"));
@@ -190,20 +190,20 @@ describe("version history normalizes the content it puts on the canvas", () => {
   });
 
   // The synchronous scrub path: content the provider hydrated onto the list,
-  // which never goes through `get()` at all.
+  // which never goes through `getContent()` at all.
   it("converts bare tokens in a version hydrated onto the list", async () => {
     const { editor, provider, feature } = setup();
     await feature.navigate(version("ver-1"));
-    vi.mocked(provider.get).mockClear();
+    vi.mocked(provider.getContent).mockClear();
 
     await feature.navigate(version("ver-2", { content: content(BARE) }));
 
-    expect(provider.get).not.toHaveBeenCalled();
+    expect(provider.getContent).not.toHaveBeenCalled();
     expect(firstParagraph(editor.content.value)).toBe(WRAPPED);
   });
 
   it("converts bare tokens in restored content", async () => {
-    // Distinct from what `get()` returns, so this cannot pass on the content the
+    // Distinct from what `getContent()` returns, so this cannot pass on the content the
     // preview already put on the canvas — the restore has to be what applied it.
     const { editor, feature } = setup({
       restore: vi.fn(async () => ({

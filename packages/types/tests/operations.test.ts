@@ -208,12 +208,12 @@ describe("operation fixtures", () => {
     expect([...codes].sort()).toEqual([
       "anchor_missing",
       "block_exists",
+      "block_locked",
       "block_missing",
       "invalid_operation",
-      "lock_held",
-      "locked_by_others",
       "precondition_failed",
       "schema_version_unsupported",
+      "template_locked",
     ]);
   });
 
@@ -229,7 +229,7 @@ describe("operation fixtures", () => {
       "order-precondition-before-placement.json",
       "order-shape-before-block-exists.json",
       "order-shape-before-block-missing.json",
-      "order-shape-before-locked-by-others.json",
+      "order-shape-before-template-locked.json",
       "order-unset-columns-before-lock.json",
       "order-wrapper-container-before-anchor.json",
       "order-wrapper-placement-before-anchor.json",
@@ -950,7 +950,7 @@ describe("OperationError", () => {
       thrown = error as OperationError;
     }
     expect(thrown?.name).toBe("OperationError");
-    expect(thrown?.code).toBe("lock_held");
+    expect(thrown?.code).toBe("block_locked");
     expect(thrown?.opIndex).toBe(0);
     expect(thrown?.blockId).toBe("t1");
   });
@@ -987,7 +987,7 @@ describe("structural operations with descendant locks", () => {
       }
 
       expect(thrown).toMatchObject({
-        code: "lock_held",
+        code: "block_locked",
         opIndex: 0,
         blockId: "p1",
       });
@@ -1039,7 +1039,7 @@ describe("structural operations with descendant locks", () => {
       }
 
       expect(thrown).toMatchObject({
-        code: "lock_held",
+        code: "block_locked",
         opIndex: 0,
         blockId: "p1",
       });
@@ -1221,7 +1221,7 @@ describe("locale operation validation and ordering", () => {
         base(),
         { locks },
       ),
-    ).toBe("lock_held");
+    ).toBe("block_locked");
     expect(
       code({
         op: "updateBlockLocale",
