@@ -259,6 +259,8 @@ editor.isDirty(); // boolean
 - **`load(id)`** holt eine Vorlage und macht sie zum Inhalt des Editors; lokale Änderungen werden verworfen.
 - **`save()`** speichert ohne Zusammenarbeit Name und Inhalt als einen Patch; mit Zusammenarbeit wartet es auf die Inhaltsbatches und speichert nur den Namen.
 
+Überlappende Aufrufe von `create()` und `load()` wirken in der Reihenfolge, in der Sie sie gemacht haben. Antwortet ein früherer Aufruf erst nach einem späteren, wird sein Promise trotzdem erfüllt und `onCreated` / `onLoaded` werden trotzdem ausgelöst, da die Vorlage tatsächlich angelegt oder geholt wurde, aber der Editor bleibt bei der Vorlage des späteren Aufrufs.
+
 Alle drei sind stets im Typ vorhanden und werden mit einer erklärenden Fehlermeldung abgelehnt, wenn kein Provider konfiguriert ist oder der Provider die jeweilige Methode zurückhält. Sichern Sie sie mit `try` / `catch` ab, wenn Sie sie aus einer eigenen Schaltfläche aufrufen. Der Header blendet seine eigenen Speichern-Bedienelemente aus, wenn `save` zurückgehalten wird; `create()` und `load()` haben dagegen überhaupt keine Editor-Oberfläche — ein Bedienelement dafür koppeln Sie selbst.
 
 ## Speichern ohne Provider
