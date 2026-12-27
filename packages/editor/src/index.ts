@@ -923,7 +923,11 @@ export interface TemplaticalEditor {
 
   /**
    * Persist the current content as a new template through the configured
-   * `templates` provider, and make the result the editor's template.
+   * `templates` provider, and make the result the editor's template — unless
+   * a newer `create()` or `load()` landed first, which keeps its template.
+   * Without `input.content`, it also stays unattached when a load or a create
+   * with content replaced the editor's content while it ran: it stored the
+   * content from before.
    *
    * `input.content`, when given, is stored instead of the editor's content and
    * replaces it once the provider has created the template. Always present on
@@ -935,7 +939,10 @@ export interface TemplaticalEditor {
     name?: string;
     content?: TemplateContent;
   }): Promise<Template>;
-  /** Load a template by id and make it the editor's content. */
+  /**
+   * Load a template by id and make it the editor's content — unless a newer
+   * `create()` or `load()` landed first, which keeps its template.
+   */
   load(templateId: string): Promise<Template>;
   /**
    * Persist the loaded template — name and content, as one patch. Rejects when

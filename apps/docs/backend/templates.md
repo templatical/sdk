@@ -259,6 +259,8 @@ editor.isDirty(); // boolean
 - **`load(id)`** fetches a template and makes it the editor's content, discarding local edits.
 - **`save()`** persists the loaded template's name and content as one patch without collaboration; with it, waits for content batches and saves only the name.
 
+Overlapping `create()` and `load()` calls land in the order you made them. If an earlier call answers after a later call's answer has already been applied, its promise still resolves and `onCreated` / `onLoaded` still fire, since the template really was created or fetched, but the editor stays on the later call's template. A `create()` without `content` is passed over the same way when a load or a create with content has replaced the content it stored. So `onCreated` and `onLoaded` report what your provider did, not what is open.
+
 All three are always present on the type, and reject with an explanatory error when no provider is configured or the provider withheld the relevant method. Guard with `try` / `catch` if you call them from a button of your own. The header hides its own save controls when `save` is withheld, but `create()` and `load()` have no editor UI at all — a control for either is yours to gate.
 
 ## Persisting without a provider

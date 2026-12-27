@@ -256,15 +256,26 @@ export interface UseEditorReturn {
    */
   setName: (name: string) => void;
   /**
-   * Persist the current content as a new template. `input.content`, when given,
-   * is stored instead and replaces the editor's content once the provider has
-   * created the template.
+   * Persist the current content as a new template and attach it, unless a
+   * newer `create()` / `load()` has landed first (see `load`). `input.content`,
+   * when given, is stored instead and replaces the editor's content once the
+   * provider has created the template.
    */
   create: (input?: {
     name?: string;
     content?: TemplateContent;
   }) => Promise<Template>;
-  /** Fetch a template; an optional guard can discard a stale response. */
+  /**
+   * Fetch a template; an optional guard can discard a stale response.
+   *
+   * `create()` and `load()` calls that overlap land in the order they were
+   * made: an answer that arrives after a newer call's answer was applied still
+   * resolves and reaches `onCreated` / `onLoaded`, but leaves the editor on the
+   * newer template. A contentless `create()` is passed over the same way once
+   * a load or a create with content has replaced the content it stored. A
+   * guarded load that is overtaken ends as one its guard refused: the guard is
+   * not called and `onLoaded` does not fire.
+   */
   load: (templateId: string, shouldApply?: () => boolean) => Promise<Template>;
   /**
    * Persist the loaded template's name + content as a patch.
@@ -532,6 +543,21 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
   const loadVersion = ref(0);
   const contentReplaced = ref(0);
   let loadingRequest = 0;
+  /**
+   * The newest `create()`/`load()` request whose answer reached the editor.
+   * Answers can arrive out of order; one older than this was overtaken, and
+   * applying it would put a template behind the one the user last asked for —
+   * or pair one template's id with another's content, so the next save writes
+   * into the wrong template.
+   */
+  let appliedRequest = 0;
+
+  /** Claim the editor for `request`'s answer, unless a newer one has it. */
+  function claim(request: number): boolean {
+    if (request < appliedRequest) return false;
+    appliedRequest = request;
+    return true;
+  }
 
   /**
    * Bumped by every content mutation. `save()` captures it before awaiting the
@@ -1030,21 +1056,30 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       // provider serialising the input to JSON would otherwise receive a key it
       // never asked for.
       const revisionAtRequest = revision;
+      const replacementAtRequest = contentReplaced.value;
       created = await providerCreate(
         input?.name !== undefined ? { name: input.name, content } : { content },
       );
-      state.template = created;
-      if (supplied !== undefined) {
-        // Only now, as in `load()`: until the provider answers, the previous
-        // template is still the open one, and a save, an autosave or a
-        // collaboration batch would write this content into it.
-        state.content = supplied;
-        contentReplaced.value++;
-        state.isDirty = false;
-      } else if (revision === revisionAtRequest) {
-        state.isDirty = false;
+      // A contentless create stored the content open when it started. If a
+      // load or another create has replaced that content since, attaching the
+      // new id would pair it with a document it never stored.
+      const storedWhatIsOpen =
+        supplied !== undefined ||
+        contentReplaced.value === replacementAtRequest;
+      if (storedWhatIsOpen && claim(request)) {
+        state.template = created;
+        if (supplied !== undefined) {
+          // Only now, as in `load()`: until the provider answers, the previous
+          // template is still the open one, and a save, an autosave or a
+          // collaboration batch would write this content into it.
+          state.content = supplied;
+          contentReplaced.value++;
+          state.isDirty = false;
+        } else if (revision === revisionAtRequest) {
+          state.isDirty = false;
+        }
+        loadVersion.value++;
       }
-      loadVersion.value++;
     } catch (error) {
       options.onError?.(error as Error);
       throw error;
@@ -1078,15 +1113,24 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
         content === stored.content ? stored : { ...stored, content: content };
       assertNoSlotInContent(content);
       assertNoWrapperInContent(content);
-      if (shouldApply && !shouldApply()) return loaded;
-      // Only a load that commits says whether the editor's content was migrated.
-      if (loaded !== stored) migratedTemplateIds.add(stored.id);
-      else migratedTemplateIds.delete(stored.id);
-      state.template = loaded;
-      state.content = content;
-      contentReplaced.value++;
-      state.isDirty = false;
-      loadVersion.value++;
+      // The overtaken check comes first: the guard may act on being asked, as
+      // if this answer were about to land. A guarded load that was overtaken
+      // ends as a refused one, without `onLoaded`: the guard marks an internal
+      // reload the consumer never asked for.
+      if (request < appliedRequest) {
+        if (shouldApply) return loaded;
+      } else {
+        if (shouldApply && !shouldApply()) return loaded;
+        claim(request);
+        // Only a load that commits says whether the editor's content was migrated.
+        if (loaded !== stored) migratedTemplateIds.add(stored.id);
+        else migratedTemplateIds.delete(stored.id);
+        state.template = loaded;
+        state.content = content;
+        contentReplaced.value++;
+        state.isDirty = false;
+        loadVersion.value++;
+      }
     } catch (error) {
       options.onError?.(error as Error);
       throw error;

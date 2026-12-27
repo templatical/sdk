@@ -29,31 +29,56 @@ export function withCollaborativeSave(
   const { save, create } = provider;
   if (typeof save !== "function") return provider;
 
-  // The name the store last confirmed, per template id.
-  const storedNames = new Map<string, string | undefined>();
-  const remember = (template: Template): Template => {
-    storedNames.set(template.id, template.name);
+  // The name the store last confirmed, per template id, used only to skip a
+  // rename the store already holds. Calls are numbered as they start. An
+  // answer older than the one the name came from cannot say which write the
+  // store committed last, so when it disagrees the name becomes unknown and
+  // the next rename is sent: a repeated rename is harmless, a skipped one is
+  // lost.
+  const storedNames = new Map<
+    string,
+    { name: string | undefined; known: boolean; call: number }
+  >();
+  let calls = 0;
+  const remember = (template: Template, call: number): Template => {
+    const stored = storedNames.get(template.id);
+    if (!stored || stored.call < call)
+      storedNames.set(template.id, { name: template.name, known: true, call });
+    else if (stored.name !== template.name) stored.known = false;
     return template;
+  };
+  const holds = (id: string, name: string | undefined): boolean => {
+    const stored = storedNames.get(id);
+    return stored !== undefined && stored.known && stored.name === name;
   };
 
   const overrides: TemplatesProvider = {
-    load: async (id) => remember(await provider.load(id)),
+    load: async (id) => {
+      const call = ++calls;
+      return remember(await provider.load(id), call);
+    },
     create:
       typeof create === "function"
-        ? async (input) => remember(await create.call(provider, input))
+        ? async (input) => {
+            const call = ++calls;
+            return remember(await create.call(provider, input), call);
+          }
         : false,
     save: async (id: string, patch: TemplatePatch): Promise<Template> => {
       await collaboration.settle();
-      const renamed =
-        patch.name !== undefined && patch.name !== storedNames.get(id);
+      const renamed = patch.name !== undefined && !holds(id, patch.name);
+      const call = ++calls;
       if (renamed)
-        return remember(await save.call(provider, id, { name: patch.name }));
+        return remember(
+          await save.call(provider, id, { name: patch.name }),
+          call,
+        );
       const current = getTemplate();
       // Another template was opened while the batches settled: answer with
       // the stored one, which core then ignores as stale.
       return current && current.id === id
         ? current
-        : remember(await provider.load(id));
+        : remember(await provider.load(id), call);
     },
   };
   // The proxy's own target is a fresh object, never the provider: a frozen
