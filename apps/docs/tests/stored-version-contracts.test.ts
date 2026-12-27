@@ -46,7 +46,7 @@ describe("saved-blocks schemaVersion contract", () => {
     expect(text).toMatch(
       /When the entry is already at version 1 \(a 1\.0 editor saved it\), refuse the patch/,
     );
-    expect(text).toMatch(/Never store it under the version the entry had before/);
+    expect(text).toMatch(/Never store it under the entry's version 1/);
   });
 
   it("mirrors the section in German under the same anchor", () => {
