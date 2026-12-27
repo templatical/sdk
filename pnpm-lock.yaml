@@ -447,8 +447,8 @@ importers:
         specifier: ^26.6.12
         version: 26.6.12
       ai:
-        specifier: ^7.1.19
-        version: 7.1.19(zod@4.6.7)
+        specifier: ^7.1.20
+        version: 7.1.20(zod@4.6.7)
       openai:
         specifier: ^7.82.1
         version: 7.82.1(undici@8.14.1)(ws@8.23.3)(zod@4.6.7)
@@ -2561,8 +2561,8 @@ packages:
     engines: {node: '>=0.4.0'}
     hasBin: true
 
-  ai@7.1.19:
-    resolution: {integrity: sha512-Kf3A6asNvONA3TAe8T7kEXxI23F0BiCsR7a1IMFVmGs/1aluSmAR1HbIRNo5FLceqS7LBAqo2Y8KEp7ht11O0g==}
+  ai@7.1.20:
+    resolution: {integrity: sha512-G9WB3ySgM3Bz+0YsHcupuokODZAZucSgMZFXwa7GV8MjxD0njAM6lTabQ7n1K8YMpzTmvNUJtJ1Jgw0T6yIZsg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -6319,7 +6319,7 @@ snapshots:
 
   acorn@8.19.2: {}
 
-  ai@7.1.19(zod@4.6.7):
+  ai@7.1.20(zod@4.6.7):
     dependencies:
       '@ai-sdk/gateway': 4.0.180(zod@4.6.7)
       '@ai-sdk/provider': 4.0.43
