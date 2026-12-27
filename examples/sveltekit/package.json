@@ -13,10 +13,10 @@
     "prepare": "svelte-kit sync || echo ''"
   },
   "dependencies": {
-    "@templatical/editor": "^0.67.9",
-    "@templatical/quality": "^0.67.9",
-    "@templatical/renderer": "^0.67.9",
-    "@templatical/types": "^0.67.9",
+    "@templatical/editor": "^0.67.10",
+    "@templatical/quality": "^0.67.10",
+    "@templatical/renderer": "^0.67.10",
+    "@templatical/types": "^0.67.10",
     "mjml": "^5.4.1"
   },
   "devDependencies": {
