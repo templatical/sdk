@@ -66,6 +66,7 @@ async function mountEditor({
     })),
     submit: vi.fn(async () => ({ revision: 1 })),
     operationsAfter: vi.fn(async () => ({ revision: 0, batches: [] })),
+    locks: false,
   };
   const versionHistory: VersionHistoryProvider = {
     list: vi.fn(async () => ({

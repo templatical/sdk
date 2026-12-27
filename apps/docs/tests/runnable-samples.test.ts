@@ -330,12 +330,15 @@ describe("the collaboration client sample", () => {
     expect(config.container).toBe("#editor");
     expect(config.user).toEqual({ id: "u_7", name: "Ada Lovelace" });
     expect(Object.keys(config.collaboration).sort()).toEqual([
-      "acquireLock",
       "join",
+      "locks",
       "operationsAfter",
-      "releaseLock",
-      "renewLock",
       "submit",
+    ]);
+    expect(Object.keys(config.collaboration.locks).sort()).toEqual([
+      "acquire",
+      "release",
+      "renew",
     ]);
     expect(config.templates.create).toBe(false);
     expect(config.templates.save).toBe(false);
@@ -750,11 +753,11 @@ describe("the collaboration client sample", () => {
     };
     await collaboration.submit("tpl_123", batch);
     await collaboration.operationsAfter("tpl_123", 4);
-    await collaboration.acquireLock({ templateId: "tpl_123", blockId: "b1", locale: "de" });
-    await collaboration.acquireLock({ templateId: "tpl_123", blockId: "b1" });
-    await collaboration.renewLock({ templateId: "tpl_123", blockId: "b1", locale: "de" });
-    await collaboration.renewLock({ templateId: "tpl_123", blockId: "b1" });
-    await collaboration.releaseLock({ templateId: "tpl_123", blockId: "b1", locale: "de" });
+    await collaboration.locks.acquire({ templateId: "tpl_123", blockId: "b1", locale: "de" });
+    await collaboration.locks.acquire({ templateId: "tpl_123", blockId: "b1" });
+    await collaboration.locks.renew({ templateId: "tpl_123", blockId: "b1", locale: "de" });
+    await collaboration.locks.renew({ templateId: "tpl_123", blockId: "b1" });
+    await collaboration.locks.release({ templateId: "tpl_123", blockId: "b1", locale: "de" });
     expect(
       requests.map(({ url, options }) => [
         options.method ?? "GET",
@@ -821,15 +824,15 @@ describe("the collaboration client sample", () => {
     const holder = { sessionId: "s2", name: "Grace" };
     const { collaboration } = await mount((url) =>
       url.endsWith("/locks")
-        ? { status: 409, body: { code: "lock_held", holder, message: "Held" } }
+        ? { status: 409, body: { code: "block_locked", holder, message: "Held" } }
         : { status: 502, body: {} },
     );
     await expect(
-      collaboration.acquireLock({ templateId: "tpl_123", blockId: "b1", locale: null }),
+      collaboration.locks.acquire({ templateId: "tpl_123", blockId: "b1", locale: null }),
     ).rejects.toMatchObject({
       message: "Held",
       statusCode: 409,
-      code: "lock_held",
+      code: "block_locked",
       holder,
     });
     const failure = await collaboration

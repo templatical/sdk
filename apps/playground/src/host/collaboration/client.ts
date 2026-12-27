@@ -227,12 +227,14 @@ export function createSharedCollaboration(options: {
       call("submit", templateId, me(), batch),
     operationsAfter: async (templateId, revision) =>
       call<OperationsAfterResult>("operationsAfter", templateId, revision),
-    acquireLock: async ({ templateId, blockId, locale }) =>
-      call("acquireLock", templateId, me(), blockId, locale ?? null),
-    renewLock: async ({ templateId, blockId, locale }) =>
-      call("renewLock", templateId, me(), blockId, locale ?? null),
-    releaseLock: async ({ templateId, blockId, locale }) =>
-      call("releaseLock", templateId, me(), blockId, locale ?? null),
+    locks: {
+      acquire: async ({ templateId, blockId, locale }) =>
+        call("acquireLock", templateId, me(), blockId, locale ?? null),
+      renew: async ({ templateId, blockId, locale }) =>
+        call("renewLock", templateId, me(), blockId, locale ?? null),
+      release: async ({ templateId, blockId, locale }) =>
+        call("releaseLock", templateId, me(), blockId, locale ?? null),
+    },
   };
 
   const templates: TemplatesProvider = {

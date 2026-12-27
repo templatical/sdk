@@ -640,7 +640,7 @@ describe("useVersionHistoryFeature", () => {
         {
           restore: vi.fn(async () => {
             throw Object.assign(new Error("Other people are editing blocks."), {
-              code: "locked_by_others",
+              code: "template_locked",
               holders,
             });
           }),

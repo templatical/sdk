@@ -424,6 +424,13 @@ export interface BlockLockHolder {
 }
 
 // @public
+export interface BlockLockTarget {
+    blockId: string;
+    locale?: string | null;
+    templateId: string;
+}
+
+// @public
 export type BlockParent = null | {
     sectionId: string;
     column: number;
@@ -602,6 +609,13 @@ export interface CollaborationJoinSession {
 }
 
 // @public
+export interface CollaborationLocks {
+    acquire(target: BlockLockTarget): Promise<BlockLock>;
+    release(target: BlockLockTarget): Promise<void>;
+    renew(target: BlockLockTarget): Promise<BlockLock>;
+}
+
+// @public
 export interface CollaborationMember {
     // (undocumented)
     avatarUrl?: string;
@@ -617,26 +631,12 @@ export interface CollaborationMember {
 
 // @public
 export interface CollaborationProvider {
-    acquireLock?(request: {
-        templateId: string;
-        blockId: string;
-        locale?: string | null;
-    }): Promise<BlockLock>;
     // (undocumented)
     join(templateId: string, session: CollaborationJoinSession, handlers: CollaborationHandlers): Promise<CollaborationJoin>;
+    locks: false | CollaborationLocks;
     onRemoteChange?: (change: CollaborationRemoteChange) => void;
     // (undocumented)
     operationsAfter(templateId: string, revision: number): Promise<OperationsAfterResult>;
-    releaseLock?(request: {
-        templateId: string;
-        blockId: string;
-        locale?: string | null;
-    }): Promise<void>;
-    renewLock?(request: {
-        templateId: string;
-        blockId: string;
-        locale?: string | null;
-    }): Promise<BlockLock>;
     // (undocumented)
     submit(templateId: string, batch: OperationBatch): Promise<{
         revision: number;
@@ -1791,7 +1791,7 @@ export class OperationError extends SdkError {
 }
 
 // @public
-export type OperationErrorCode = "block_exists" | "block_missing" | "anchor_missing" | "precondition_failed" | "lock_held" | "locked_by_others" | "invalid_operation" | "schema_version_unsupported";
+export type OperationErrorCode = "block_exists" | "block_missing" | "anchor_missing" | "precondition_failed" | "block_locked" | "template_locked" | "invalid_operation" | "schema_version_unsupported";
 
 // @public
 export interface OperationLock {
@@ -2018,7 +2018,7 @@ export class SdkError extends Error {
 }
 
 // @public
-export type SdkErrorCode = "limit_reached" | "feature_unavailable" | "not_found" | "content_too_large" | "rate_limited" | "ai_turn_running" | "invalid_ai_output" | "ai_provider_error" | "unknown_locale" | "not_ready" | "unmounted" | "container_not_found" | "render_unavailable" | "provider_disabled" | "invalid_config" | "block_missing" | "invalid_operation" | "translation_running" | "invalid_source" | "invalid_request" | "translation_failed" | "schema_version_unsupported" | "invalid_schema_version" | "invalid_template" | "block_exists" | "anchor_missing" | "precondition_failed" | "lock_held" | "locked_by_others" | "lock_lost" | (string & {});
+export type SdkErrorCode = "limit_reached" | "feature_unavailable" | "not_found" | "content_too_large" | "rate_limited" | "ai_turn_running" | "invalid_ai_output" | "ai_provider_error" | "unknown_locale" | "not_ready" | "unmounted" | "container_not_found" | "render_unavailable" | "provider_disabled" | "invalid_config" | "block_missing" | "invalid_operation" | "translation_running" | "invalid_source" | "invalid_request" | "translation_failed" | "schema_version_unsupported" | "invalid_schema_version" | "invalid_template" | "block_exists" | "anchor_missing" | "precondition_failed" | "block_locked" | "template_locked" | "lock_lost" | (string & {});
 
 // @public (undocumented)
 export interface SdkErrorOptions {

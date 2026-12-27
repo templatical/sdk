@@ -933,8 +933,8 @@ unsubscribe(); // Remove listener
 | `block_exists` | A collaboration operation would duplicate a block. |
 | `anchor_missing` | A collaboration insertion anchor is missing. |
 | `precondition_failed` | A collaboration operation no longer matches current content. |
-| `lock_held` | Another session holds the requested lock. |
-| `locked_by_others` | An operation touches a block locked by another session. |
+| `block_locked` | Another session holds the requested lock. |
+| `template_locked` | An operation touches a block locked by another session. |
 | `lock_lost` | A collaboration session can no longer renew its lock. |
 
 `invertOperations(content, ops)` returns a batch's guarded inverse; it lives in `@templatical/types` and is re-exported by `@templatical/core`.

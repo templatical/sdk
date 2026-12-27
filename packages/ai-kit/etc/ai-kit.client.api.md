@@ -26,8 +26,8 @@ export const AI_ERROR_STATUS: {
     readonly block_missing: 409;
     readonly anchor_missing: 409;
     readonly precondition_failed: 409;
-    readonly lock_held: 409;
-    readonly locked_by_others: 409;
+    readonly block_locked: 409;
+    readonly template_locked: 409;
     readonly invalid_operation: 422;
 };
 

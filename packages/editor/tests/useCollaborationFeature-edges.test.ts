@@ -84,6 +84,7 @@ async function open(
     })),
     submit: options.submit ?? vi.fn(async () => ({ revision: 1 })),
     operationsAfter: vi.fn(async () => ({ revision: 0, batches: [] })),
+    locks: false,
   };
   const content = () => safeClone(CONTENT);
   const scope = effectScope();
@@ -147,7 +148,7 @@ describe("useCollaborationFeature — refused changes", () => {
       await settle();
 
       expect(feature.notices.value).toStrictEqual([
-        { id: 1, kind: "editRefused", code: "lock_held", ...named },
+        { id: 1, kind: "editRefused", code: "block_locked", ...named },
       ]);
       expect(editor.content.value.blocks.map((block) => block.id)).toEqual([
         "t1",
@@ -359,6 +360,7 @@ describe("useCollaborationFeature — teardown", () => {
         join: vi.fn(),
         submit: vi.fn(),
         operationsAfter: vi.fn(),
+        locks: false,
       },
       loadTemplate: vi.fn(),
     });

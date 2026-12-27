@@ -42,6 +42,7 @@ import {
   validateLayout,
 } from "@templatical/types";
 import {
+  assertCollaborationLocks,
   assertNoSlotInContent,
   assertNoWrapperInContent,
 } from "@templatical/types/internal";
@@ -641,9 +642,11 @@ export interface TemplaticalEditorConfig {
    *     submit: (templateId, batch) => post(`/api/templates/${templateId}/operations`, batch),
    *     operationsAfter: (templateId, revision) =>
    *       get(`/api/templates/${templateId}/operations?after=${revision}`),
-   *     acquireLock: ({ templateId, blockId }) => post(`/api/templates/${templateId}/locks`, { blockId }),
-   *     renewLock: ({ templateId, blockId }) => put(`/api/templates/${templateId}/locks/${blockId}`),
-   *     releaseLock: ({ templateId, blockId }) => del(`/api/templates/${templateId}/locks/${blockId}`),
+   *     locks: {
+   *       acquire: ({ templateId, blockId }) => post(`/api/templates/${templateId}/locks`, { blockId }),
+   *       renew: ({ templateId, blockId }) => put(`/api/templates/${templateId}/locks/${blockId}`),
+   *       release: ({ templateId, blockId }) => del(`/api/templates/${templateId}/locks/${blockId}`),
+   *     },
    *   },
    * });
    * await editor.load("tpl_123");
@@ -653,8 +656,8 @@ export interface TemplaticalEditorConfig {
    * return the template's `revision`. With a collaboration provider, every edit
    * reaches your backend as an operation through `submit`, so `templates.save`
    * receives only renames, and undo and redo send inverse operations that your
-   * backend can refuse. Selecting a block takes its lock; the three lock methods
-   * are optional together. Apply operations on your server with
+   * backend can refuse. Selecting a block takes its lock; `locks: false` states
+   * that your backend has no block locks. Apply operations on your server with
    * `applyOperations` from `@templatical/types`.
    *
    * **Omitted by default.** See the Collaboration page under Connect your backend.
@@ -1283,6 +1286,8 @@ export async function init(
   // config, which may be frozen. A key reassigned on that object after this call
   // does not reach the editor.
   const prepared = { ...config };
+  // Checked before mounting so an unmigrated provider rejects init() itself.
+  if (prepared.collaboration) assertCollaborationLocks(prepared.collaboration);
   if (
     prepared.translation !== undefined &&
     (prepared.translation === null ||
@@ -1697,10 +1702,12 @@ export type {
   BatchOrigin,
   ActorType,
   BlockLockHolder,
+  BlockLockTarget,
   BlockParent,
   CollaborationActor,
   CollaborationConflictCode,
   CollaborationHandlers,
+  CollaborationLocks,
   CollaborationMember,
   CollaborationProvider,
   CollaborationRemoteChange,

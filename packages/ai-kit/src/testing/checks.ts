@@ -14,8 +14,8 @@ const KNOWN_CODES = new Set([
   "block_missing",
   "anchor_missing",
   "precondition_failed",
-  "lock_held",
-  "locked_by_others",
+  "block_locked",
+  "template_locked",
   "invalid_operation",
 ]);
 

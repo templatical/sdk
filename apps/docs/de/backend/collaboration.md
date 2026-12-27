@@ -11,7 +11,7 @@ Die Pfade, Ereignisnamen und der Header `X-Session-Id` in diesem Beispiel sind s
 
 <<< @/snippets/collaboration-client.ts
 
-Dieses vollständige TypeScript-Beispiel benötigt `@templatical/editor` sowie ein Backend mit den Routen, die es aufruft. Server-Sent Events übertragen die Änderungen der anderen Sitzungen: `join` abonniert zuerst und wartet, bis der Stream offen ist, dann fragt es das Backend nach Revision, nicht abgelaufenen Sperren und Mitgliedern. Gibt der Browser den Stream auf, bevor `/join` antwortet, schlägt der Beitritt fehl, ein fehlgeschlagener Beitritt schließt seinen Stream, und ein abgebrochenes `signal` schließt den Stream und bricht die Anfrage ab. Der Editor ruft `join` nach einer Wiederverbindung erneut auf, ein zweiter Aufruf ersetzt also das Abonnement. `releaseLock` nutzt `fetch` mit `keepalive`, damit die Anfrage das Schließen der Seite übersteht.
+Dieses vollständige TypeScript-Beispiel benötigt `@templatical/editor` sowie ein Backend mit den Routen, die es aufruft. Server-Sent Events übertragen die Änderungen der anderen Sitzungen: `join` abonniert zuerst und wartet, bis der Stream offen ist, dann fragt es das Backend nach Revision, nicht abgelaufenen Sperren und Mitgliedern. Gibt der Browser den Stream auf, bevor `/join` antwortet, schlägt der Beitritt fehl, ein fehlgeschlagener Beitritt schließt seinen Stream, und ein abgebrochenes `signal` schließt den Stream und bricht die Anfrage ab. Der Editor ruft `join` nach einer Wiederverbindung erneut auf, ein zweiter Aufruf ersetzt also das Abonnement. `locks.release` nutzt `fetch` mit `keepalive`, damit die Anfrage das Schließen der Seite übersteht.
 
 `api` ist der Fetch-Helfer des Beispiels: Eine abgelehnte Anfrage schlägt mit dem HTTP-Status als `statusCode` sowie `code`, `holder` und `holders` der Antwort fehl (siehe [Ablehnungen](#ablehnungen)), weil ein fehlender Status als Netzwerkfehler zählt und die Anfrage erneut versucht wird.
 
@@ -68,11 +68,11 @@ Antworten Sie mit jedem Batch nach `revision`, der Reihe nach. Haben Sie nicht m
 
 ### Sperren
 
-`acquireLock` gewährt die Sperre oder lehnt mit `lock_held` und der haltenden Person ab; `renewLock` verlängert sie oder lehnt mit `lock_lost` ab; `releaseLock` gibt sie frei und scheitert nie. Schicken Sie `onLock` und `onUnlock` an die anderen Sitzungen. Die drei Methoden sind nur gemeinsam optional: Ohne sie nimmt der Editor keine Sperren.
+`locks` ist erforderlich: ein Objekt mit `acquire`, `renew` und `release` oder `false` für ein Backend ohne Block-Sperren. `locks.acquire` gewährt die Sperre oder lehnt mit `block_locked` und der haltenden Person ab; `locks.renew` verlängert sie oder lehnt mit `lock_lost` ab; `locks.release` gibt sie frei und scheitert nie. Schicken Sie `onLock` und `onUnlock` an die anderen Sitzungen. Mit `locks: false` erwirbt der Editor selbst keine Sperre; Sperren, die andere Sitzungen über `join()` oder `onLock` melden, verhindern weiterhin, dass ihre Blöcke ausgewählt werden. Ein Provider ohne `locks` oder mit einem `locks`-Objekt, dem eine der drei Funktionen fehlt, lässt `init()` mit einem `SdkError` ablehnen, dessen `code` `invalid_config` ist und dessen Meldung `locks` oder die fehlende Methode nennt.
 
-`BlockLock.locale?: string | null` unterscheidet Sprachsperren; fehlend bedeutet `null`, Standardsprache und Struktur. Die Signaturen sind `acquireLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>`, `renewLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>` und `releaseLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<void>`. Leiten Sie die Locale an das Backend und über `onLock` / `onUnlock({ blockId, sessionId, locale })` weiter.
+`BlockLock.locale?: string | null` unterscheidet Sprachsperren; fehlend bedeutet `null`, Standardsprache und Struktur. Die Signaturen sind `acquire(target: BlockLockTarget): Promise<BlockLock>`, `renew(target: BlockLockTarget): Promise<BlockLock>` und `release(target: BlockLockTarget): Promise<void>`, mit `BlockLockTarget` als `{ templateId: string; blockId: string; locale?: string | null }`. Jeder Aufruf erhält eine eigene Kopie des Ziels. Leiten Sie die Locale an das Backend und über `onLock` / `onUnlock({ blockId, sessionId, locale })` weiter.
 
-`updateBlockLocale` an (X, de) kollidiert mit (X, de) oder (X, null) einer anderen Sitzung; (X, fr) kann parallel bestehen. `updateBlock`, `moveBlock` und `deleteBlock` auf X kollidieren mit jeder Sperre einer anderen Sitzung auf X, Verschieben und Löschen auch mit Sperren auf den Blöcken in X; `addBlock` prüft keine Sperren. Übergeben Sie `locale` in `OperationLock` an `applyOperations`; ein Backend ohne Locale-Auswertung serialisiert pro Block. Aktualisieren Sie das Backend vor dem Aktivieren von [Sprachversionen](/de/guide/localized-templates#compatibility). Lehnen Sie `acquireLock` auf (X, `locale`) mit `lock_held` und der haltenden Person ab, wenn ein anderer Besitzer eine Sperre auf X hält und die Locale einer der beiden Sperren `null` ist oder beide gleich sind; andernfalls gewähren Sie sie, speichern ihre `locale` und erneuern und lösen sie nach Block und Locale.
+`updateBlockLocale` an (X, de) kollidiert mit (X, de) oder (X, null) einer anderen Sitzung; (X, fr) kann parallel bestehen. `updateBlock`, `moveBlock` und `deleteBlock` auf X kollidieren mit jeder Sperre einer anderen Sitzung auf X, Verschieben und Löschen auch mit Sperren auf den Blöcken in X; `addBlock` prüft keine Sperren. Übergeben Sie `locale` in `OperationLock` an `applyOperations`; ein Backend ohne Locale-Auswertung serialisiert pro Block. Aktualisieren Sie das Backend vor dem Aktivieren von [Sprachversionen](/de/guide/localized-templates#compatibility). Lehnen Sie `locks.acquire` auf (X, `locale`) mit `block_locked` und der haltenden Person ab, wenn ein anderer Besitzer eine Sperre auf X hält und die Locale einer der beiden Sperren `null` ist oder beide gleich sind; andernfalls gewähren Sie sie, speichern ihre `locale` und erneuern und lösen sie nach Block und Locale.
 
 ### Ablehnungen
 
@@ -80,10 +80,10 @@ Der Editor liest `statusCode` für die Entscheidung über Wiederholungen sowie `
 
 | `code` | Von | Der Editor |
 |---|---|---|
-| einer der [Operations-Fehler](/de/api/operations#fehler) | `submit` | Verwirft den Batch, stellt den Stand Ihres Backends wieder her und sagt, dass die Änderung nicht gespeichert wurde, bei `lock_held` mit der haltenden Person |
+| einer der [Operations-Fehler](/de/api/operations#fehler) | `submit` | Verwirft den Batch, stellt den Stand Ihres Backends wieder her und sagt, dass die Änderung nicht gespeichert wurde, bei `block_locked` mit der haltenden Person |
 | `content_too_large` | `submit` | Verwirft den Batch und sagt, dass die Änderung zu groß war |
-| `lock_held` (mit `holder`) | `acquireLock` | Wählt ab und sagt, wer den Block bearbeitet |
-| `lock_lost` | `renewLock` | Nimmt die Sperre erneut, wenn der Block noch ausgewählt ist |
+| `block_locked` (mit `holder`) | `locks.acquire` | Wählt ab und sagt, wer den Block bearbeitet |
+| `lock_lost` | `locks.renew` | Nimmt die Sperre erneut, wenn der Block noch ausgewählt ist |
 
 Netzwerkfehler, 5xx, 408 und 429 werden mit derselben `batchId` nach 1, 2, 5, 10 und 30 Sekunden erneut versucht.
 
@@ -177,7 +177,7 @@ Mitglieder sind Sitzungen, nicht Nutzer: Derselbe Nutzer in zwei Tabs sind zwei 
 
 ## Ohne Echtzeit
 
-Ein Backend ohne Echtzeitkanal kann trotzdem geordnet zusammenarbeiten: `join` antwortet mit der Revision und leeren `locks` und `members` und ruft nie einen Handler auf, und der Provider hat keine Sperr-Methoden. Jede Änderung geht weiter über `submit`, Ablehnungen funktionieren weiter, und Änderungen anderer erscheinen, wenn das Template neu geladen wird.
+Ein Backend ohne Echtzeitkanal kann trotzdem geordnet zusammenarbeiten: `join` antwortet mit der Revision und leeren `locks` und `members` und ruft nie einen Handler auf, und der Provider setzt `locks: false`. Jede Änderung geht weiter über `submit`, Ablehnungen funktionieren weiter, und Änderungen anderer erscheinen, wenn das Template neu geladen wird.
 
 ## Events
 

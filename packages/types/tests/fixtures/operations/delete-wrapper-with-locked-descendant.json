@@ -33,7 +33,7 @@
   ],
   "result": {
     "error": {
-      "code": "lock_held",
+      "code": "block_locked",
       "opIndex": 0,
       "message": "Block \"X\" is being edited in another session.",
       "blockId": "X"

@@ -81,7 +81,7 @@ function message(view: CollaborationNoticeView): string {
     case "editRefused":
       if (view.code === "content_too_large")
         return t.collaboration.editTooLarge;
-      return view.code === "lock_held" && (view.name || view.isGuest)
+      return view.code === "block_locked" && (view.name || view.isGuest)
         ? format(t.collaboration.editRefusedLocked, { name: nameOf(view) })
         : t.collaboration.editRefused;
     case "undoSkipped":

@@ -261,7 +261,7 @@ describe("setDefaultLocale", () => {
           session: "me",
         }),
       ).toThrowError(
-        expect.objectContaining({ code: "locked_by_others", blockId: "t1" }),
+        expect.objectContaining({ code: "template_locked", blockId: "t1" }),
       );
     }
     expect(
@@ -748,7 +748,7 @@ it.each([
     locale: "de",
     hidden: false,
     locks: [{ blockId: "t1", sessionId: "other" }],
-    code: "locked_by_others",
+    code: "template_locked",
     message: "Other sessions hold locks on this template.",
   },
 ])(

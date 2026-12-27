@@ -225,6 +225,7 @@ describe("public editor history after content replacement", () => {
       })),
       submit: vi.fn(async () => ({ revision: ++revision })),
       operationsAfter: vi.fn(async () => ({ revision: 0, batches: [] })),
+      locks: false,
     };
     const wrapper = mount(Editor, {
       props: {

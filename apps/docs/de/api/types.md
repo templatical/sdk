@@ -933,8 +933,8 @@ unsubscribe(); // Listener entfernen
 | `block_exists` | Eine Collaboration-Operation würde einen Block duplizieren. |
 | `anchor_missing` | Ein Einfügeanker für Collaboration fehlt. |
 | `precondition_failed` | Eine Collaboration-Operation passt nicht mehr zum aktuellen Inhalt. |
-| `lock_held` | Eine andere Sitzung hält die angeforderte Sperre. |
-| `locked_by_others` | Eine Operation betrifft einen von einer anderen Sitzung gesperrten Block. |
+| `block_locked` | Eine andere Sitzung hält die angeforderte Sperre. |
+| `template_locked` | Eine Operation betrifft einen von einer anderen Sitzung gesperrten Block. |
 | `lock_lost` | Eine Collaboration-Sitzung kann ihre Sperre nicht mehr verlängern. |
 
 `invertOperations(content, ops)` liefert die abgesicherte Umkehrung eines Batches; es liegt in `@templatical/types` und wird von `@templatical/core` erneut exportiert.

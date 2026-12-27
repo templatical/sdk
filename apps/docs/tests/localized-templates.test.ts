@@ -396,7 +396,7 @@ describe("localized template guide", () => {
           'until `defaultLocaleGaps(content, "de")` returns `[]`',
           "translate HTML blocks by hand in the German view",
           "unless that hash equals the promoted German value, in which case it becomes current",
-          "`locked_by_others`",
+          "`template_locked`",
           '`settings.locale` `"de"` with `"en"` in `settings.locales`',
           "`validate template.json --locale en --json`",
         ],
@@ -429,7 +429,7 @@ describe("localized template guide", () => {
           'bis `defaultLocaleGaps(content, "de")` `[]` liefert',
           "Übersetzen Sie HTML-Blöcke von Hand in der deutschen Ansicht",
           "außer dieser Hash entspricht dem übernommenen deutschen Wert, dann wird er aktuell",
-          "`locked_by_others`",
+          "`template_locked`",
           '`settings.locale` `"de"` und `"en"` in `settings.locales`',
           "`validate template.json --locale en --json`",
         ],
@@ -494,11 +494,11 @@ describe("localized template guide", () => {
     ["api/operations.md", "or a change of the default language"],
     ["de/api/operations.md", "oder einem Wechsel der Standardsprache"],
   ])(
-    "%s lists locked_by_others for a default-language change",
+    "%s lists template_locked for a default-language change",
     (page, cell) => {
       const row = readFileSync(join(DOCS, page), "utf8")
         .split("\n")
-        .find((line) => /^\|\s*`locked_by_others`\s*\|/.test(line));
+        .find((line) => /^\|\s*`template_locked`\s*\|/.test(line));
       expect(row).toContain(cell);
     },
   );

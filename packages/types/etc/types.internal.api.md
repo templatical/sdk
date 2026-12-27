@@ -5,6 +5,29 @@
 ```ts
 
 // @public
+type ActorType = "user" | "guest" | "mcp" | "api" | "ai";
+
+// @public
+interface AddBlockOperation {
+    // (undocumented)
+    after: string | null;
+    block: Block;
+    // (undocumented)
+    op: "addBlock";
+    // (undocumented)
+    parent: BlockParent;
+}
+
+// @public (undocumented)
+interface AddLocaleOperation {
+    // (undocumented)
+    locale: string;
+    // (undocumented)
+    op: "addLocale";
+    position?: number;
+}
+
+// @public
 export interface AppliedHero {
     // (undocumented)
     applied: true;
@@ -17,6 +40,9 @@ export interface AppliedHero {
 
 // @public
 export function applyMobileOverrides<T extends Block>(block: T): T;
+
+// @public
+export function assertCollaborationLocks(provider: Pick<CollaborationProvider, "locks">): void;
 
 // @public (undocumented)
 export function assertNoSlotInContent(content: TemplateContent): void;
@@ -71,6 +97,9 @@ interface BaseBlock {
     visibility?: BlockVisibility;
 }
 
+// @public
+type BatchOrigin = "edit" | "undo" | "redo" | "ai" | "migration";
+
 // @public (undocumented)
 type Block = SectionBlock | TitleBlock | ParagraphBlock | ImageBlock | ButtonBlock | DividerBlock | VideoBlock | SocialBlock | SpacerBlock | HtmlBlock | MenuBlock | TableBlock | CountdownBlock | CustomBlock | SlotBlock | WrapperBlock;
 
@@ -83,6 +112,44 @@ interface BlockLocaleLayer {
     set?: Record<string, unknown>;
     text?: Record<string, LocalizedText>;
 }
+
+// @public
+interface BlockLock {
+    // (undocumented)
+    blockId: string;
+    expiresAt: string;
+    // (undocumented)
+    holder: BlockLockHolder;
+    locale?: string | null;
+}
+
+// @public
+interface BlockLockHolder {
+    // (undocumented)
+    color: string;
+    id: string;
+    // (undocumented)
+    name: string;
+    // (undocumented)
+    sessionId: string;
+    // (undocumented)
+    type: Extract<ActorType, "user" | "guest" | "mcp">;
+}
+
+// @public
+interface BlockLockTarget {
+    blockId: string;
+    locale?: string | null;
+    templateId: string;
+}
+
+// @public
+type BlockParent = null | {
+    sectionId: string;
+    column: number;
+} | {
+    wrapperId: string;
+};
 
 // @public (undocumented)
 interface BlockStyles {
@@ -191,6 +258,97 @@ export function canSplitTableCell(rows: readonly TableRow[], rowId: string, cell
 // @public
 export function cellColSpan(cell: Pick<TableCell, "colSpan">): number;
 
+// @public (undocumented)
+interface CollaborationActor {
+    client?: string;
+    id: string | null;
+    name: string;
+    sessionId: string | null;
+    // (undocumented)
+    type: ActorType;
+}
+
+// @public
+type CollaborationConnectionState = "connected" | "reconnecting" | "offline";
+
+// @public
+interface CollaborationHandlers {
+    onBatch(batch: RevisionedBatch): void;
+    // (undocumented)
+    onConnectionChange(state: CollaborationConnectionState): void;
+    // (undocumented)
+    onLock(lock: BlockLock): void;
+    onMembers(members: CollaborationMember[]): void;
+    onResync(event: {
+        revision: number;
+        actor?: CollaborationActor;
+    }): void;
+    // (undocumented)
+    onUnlock(event: {
+        blockId: string;
+        sessionId: string;
+        locale?: string | null;
+    }): void;
+}
+
+// @public
+interface CollaborationJoin {
+    leave(): void;
+    locks: BlockLock[];
+    members: CollaborationMember[];
+    revision: number;
+}
+
+// @public
+interface CollaborationJoinSession {
+    sessionId: string;
+    signal: AbortSignal;
+}
+
+// @public
+interface CollaborationLocks {
+    acquire(target: BlockLockTarget): Promise<BlockLock>;
+    release(target: BlockLockTarget): Promise<void>;
+    renew(target: BlockLockTarget): Promise<BlockLock>;
+}
+
+// @public
+interface CollaborationMember {
+    // (undocumented)
+    avatarUrl?: string;
+    color: string;
+    id: string | null;
+    // (undocumented)
+    name: string;
+    // (undocumented)
+    sessionId: string;
+    // (undocumented)
+    type: Extract<ActorType, "user" | "guest">;
+}
+
+// @public
+interface CollaborationProvider {
+    // (undocumented)
+    join(templateId: string, session: CollaborationJoinSession, handlers: CollaborationHandlers): Promise<CollaborationJoin>;
+    locks: false | CollaborationLocks;
+    onRemoteChange?: (change: CollaborationRemoteChange) => void;
+    // (undocumented)
+    operationsAfter(templateId: string, revision: number): Promise<OperationsAfterResult>;
+    // (undocumented)
+    submit(templateId: string, batch: OperationBatch): Promise<{
+        revision: number;
+    }>;
+}
+
+// @public
+interface CollaborationRemoteChange {
+    // (undocumented)
+    actor: CollaborationActor;
+    locale: string | null;
+    // (undocumented)
+    ops: Operation[];
+}
+
 // @public
 export const COLOR_FIELDS: Readonly<Record<string, readonly {
     path: string;
@@ -296,6 +454,17 @@ export function deepEqual(a: unknown, b: unknown): boolean;
 
 // @public (undocumented)
 export function deepMergeDefaults<T extends object>(base: T, overrides: Partial<T>): T;
+
+// @public
+interface DeleteBlockOperation {
+    // (undocumented)
+    blockId: string;
+    expect?: {
+        block: Block;
+    };
+    // (undocumented)
+    op: "deleteBlock";
+}
 
 // @public
 interface DisplayCondition {
@@ -428,6 +597,15 @@ export function isTranslatableHtmlPath(blockType: string, path: string): boolean
 // @public
 export function isTranslatablePath(blockType: string, path: string): boolean;
 
+// @public (undocumented)
+interface LocaleLayerExpect {
+    // (undocumented)
+    hidden?: boolean;
+    set?: Record<string, unknown>;
+    // (undocumented)
+    text?: Record<string, LocalizedText | null>;
+}
+
 // @public
 interface LocalizedText {
     sourceHash: string;
@@ -507,6 +685,43 @@ interface MobileOverrides {
 }
 
 // @public
+interface MoveBlockOperation {
+    // (undocumented)
+    after: string | null;
+    // (undocumented)
+    blockId: string;
+    expect?: {
+        parent: BlockParent;
+        after: string | null;
+    };
+    // (undocumented)
+    op: "moveBlock";
+    // (undocumented)
+    parent: BlockParent;
+}
+
+// @public
+type Operation = AddBlockOperation | MoveBlockOperation | DeleteBlockOperation | UpdateBlockOperation | UpdateSettingsOperation | SetContentOperation | AddLocaleOperation | RemoveLocaleOperation | SetDefaultLocaleOperation | UpdateBlockLocaleOperation | UpdateSettingsLocaleOperation;
+
+// @public
+interface OperationBatch {
+    baseRevision: number;
+    batchId: string;
+    ops: Operation[];
+    origin: BatchOrigin;
+    schemaVersion: number;
+}
+
+// @public
+type OperationsAfterResult = {
+    revision: number;
+    batches: RevisionedBatch[];
+} | {
+    revision: number;
+    resync: true;
+};
+
+// @public
 export const PARAGRAPH_LINE_HEIGHT = 1.5;
 
 // @public (undocumented)
@@ -556,6 +771,18 @@ export function quoteFontFamily(name: string): string;
 
 // @public
 export function readSchemaVersion(value: unknown): number;
+
+// @public (undocumented)
+interface RemoveLocaleOperation {
+    expect?: {
+        blocks: Record<string, BlockLocaleLayer>;
+        settings?: SettingsLocaleLayer;
+    };
+    // (undocumented)
+    locale: string;
+    // (undocumented)
+    op: "removeLocale";
+}
 
 // @public
 export function replaceMergeTagSpans(html: string, replace: (value: string) => string): string;
@@ -613,6 +840,24 @@ export function resolveParagraphGap(spacing: unknown): number;
 export function resolveSyntax(syntax?: SyntaxPresetName | SyntaxPreset): SyntaxPreset;
 
 // @public
+interface RevisionedBatch {
+    // (undocumented)
+    actor: CollaborationActor;
+    // (undocumented)
+    batchId: string;
+    // (undocumented)
+    createdAt?: string;
+    // (undocumented)
+    ops: Operation[];
+    // (undocumented)
+    origin: BatchOrigin;
+    // (undocumented)
+    revision: number;
+    // (undocumented)
+    schemaVersion: number;
+}
+
+// @public
 export function rowSpanTotal(cells: readonly unknown[]): number;
 
 // @public
@@ -653,6 +898,23 @@ interface SectionWrapper {
     fullWidth?: boolean;
     // (undocumented)
     padding?: SpacingValue;
+}
+
+// @public
+interface SetContentOperation {
+    content: Omit<TemplateContent, "schemaVersion"> & {
+        schemaVersion?: number;
+    };
+    // (undocumented)
+    op: "setContent";
+}
+
+// @public (undocumented)
+interface SetDefaultLocaleOperation {
+    customTextFields?: Record<string, string[]>;
+    locale: string;
+    // (undocumented)
+    op: "setDefaultLocale";
 }
 
 // @public
@@ -939,6 +1201,68 @@ export function uniformBorder(side: BorderSideValue): BorderValue;
 
 // @public
 export function unwrapHtmlResolvedMergeTags(html: string, mergeTags: MergeTag[], syntax: SyntaxPreset): string;
+
+// @public (undocumented)
+interface UpdateBlockLocaleOperation {
+    // (undocumented)
+    blockId: string;
+    // (undocumented)
+    expect?: LocaleLayerExpect;
+    // (undocumented)
+    hidden?: boolean;
+    // (undocumented)
+    locale: string;
+    // (undocumented)
+    op: "updateBlockLocale";
+    // (undocumented)
+    set?: Record<string, unknown>;
+    // (undocumented)
+    text?: Record<string, LocalizedText>;
+    // (undocumented)
+    unset?: string[];
+}
+
+// @public
+interface UpdateBlockOperation {
+    // (undocumented)
+    blockId: string;
+    expect?: Record<string, unknown>;
+    expectNoPrune?: boolean;
+    // (undocumented)
+    op: "updateBlock";
+    // (undocumented)
+    set?: Record<string, unknown>;
+    // (undocumented)
+    unset?: string[];
+}
+
+// @public (undocumented)
+interface UpdateSettingsLocaleOperation {
+    // (undocumented)
+    expect?: Omit<LocaleLayerExpect, "hidden">;
+    // (undocumented)
+    locale: string;
+    // (undocumented)
+    op: "updateSettingsLocale";
+    // (undocumented)
+    set?: Record<string, unknown>;
+    // (undocumented)
+    text?: Record<string, LocalizedText>;
+    // (undocumented)
+    unset?: string[];
+}
+
+// @public
+interface UpdateSettingsOperation {
+    expect?: Record<string, unknown>;
+    expectNoPrune?: boolean;
+    // (undocumented)
+    op: "updateSettings";
+    // (undocumented)
+    set?: Partial<TemplateSettings>;
+    // (undocumented)
+    unset?: string[];
+}
 
 // @public (undocumented)
 interface VideoBlock extends BaseBlock {

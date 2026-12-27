@@ -265,8 +265,8 @@ export const AI_ERROR_STATUS = {
   block_missing: 409,
   anchor_missing: 409,
   precondition_failed: 409,
-  lock_held: 409,
-  locked_by_others: 409,
+  block_locked: 409,
+  template_locked: 409,
   invalid_operation: 422,
 } as const;
 

@@ -302,7 +302,12 @@ Siehe [das Protokoll](/de/api/ai-kit#das-protokoll).
 | Die Inline-Union von `CollaborationActor.type` | `ActorType` (`"user" \| "guest" \| "mcp" \| "api" \| "ai"`) |
 | `onResync(revision, actor?)` | `onResync({ revision, actor })` |
 | `onUnlock(blockId, sessionId, locale?)` | `onUnlock({ blockId, sessionId, locale })` |
-| `acquireLock(templateId, blockId, locale?)`, `renewLock(…)`, `releaseLock(…)` | `acquireLock({ templateId, blockId, locale })` und dasselbe Objekt für `renewLock` und `releaseLock` |
+| `acquireLock(templateId, blockId, locale?)` (optional) | `locks.acquire({ templateId, blockId, locale })` |
+| `renewLock(templateId, blockId, locale?)` (optional) | `locks.renew({ templateId, blockId, locale })` |
+| `releaseLock(templateId, blockId, locale?)` (optional) | `locks.release({ templateId, blockId, locale })` |
+| Ein Provider ohne die drei Sperrmethoden | `locks: false`. `locks` ist auf `CollaborationProvider` erforderlich; der Zieltyp heißt `BlockLockTarget`. Ein Provider, der noch `acquireLock`, `renewLock` und `releaseLock` oder kein `locks` hat, lässt `init()` beim Start mit `SdkError` `invalid_config` ablehnen, der `locks` nennt. |
+| Ablehnungscode `lock_held` | `block_locked`, aus `applyOperations`, `CollaborationConflict` und dem KI-Protokoll. Ein Backend, das `lock_held` sendet, sendet stattdessen `block_locked`. |
+| Ablehnungscode `locked_by_others` | `template_locked`, aus denselben Quellen. |
 | Ein abgelehntes `join` ließ den Verbindungsstatus unverändert | Der Editor setzt die Verbindung auf `offline`, bevor er `onError` aufruft |
 | `OperationBatch`, `RevisionedBatch` ohne Version | Versehen Sie jeden Batch, den Sie erzeugen, mit `schemaVersion` (nutzen Sie `CURRENT_SCHEMA_VERSION`) und geben Sie sie unverändert in jedem `RevisionedBatch` zurück, den Sie verteilen oder zum Aufholen ausliefern |
 | `origin` nur als `"ai"` | Erforderliches `origin`: `edit`, `undo`, `redo`, `ai` oder `migration`. Setzen Sie es auf Ihren eigenen Batches und geben Sie das eingehende zurück. |

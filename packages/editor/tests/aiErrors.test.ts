@@ -54,7 +54,7 @@ describe("aiErrorMessage (D25)", () => {
       "This message is no longer in the conversation.",
     ],
     [
-      new CollaborationConflict("x", { code: "lock_held" }),
+      new CollaborationConflict("x", { code: "block_locked" }),
       "Someone is editing a block the AI needed.",
     ],
     [

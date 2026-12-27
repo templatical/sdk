@@ -103,17 +103,17 @@ function defaultStatus(code: CollaborationConflictCode): number {
 /**
  * A refusal from a collaboration backend. `submit` rejects with one when the
  * batch conflicts (409, or 422 for `invalid_operation`) or is too large (413,
- * `content_too_large`), `acquireLock` with `lock_held`, `renewLock` with
- * `lock_lost`. The editor reads only `code`, `holder` and `holders`, so any
+ * `content_too_large`), `locks.acquire` with `block_locked`, `locks.renew`
+ * with `lock_lost`. The editor reads only `code`, `holder` and `holders`, so any
  * error carrying those works the same.
  */
 export class CollaborationConflict extends SdkError {
   declare readonly code: CollaborationConflictCode;
   /** The operation the backend refused, for a refused batch. */
   readonly opIndex?: number;
-  /** Who holds the block, for `lock_held`. */
+  /** Who holds the block, for `block_locked`. */
   readonly holder?: BlockLockHolder;
-  /** Who holds locks, for `locked_by_others`. */
+  /** Who holds locks, for `template_locked`. */
   readonly holders?: BlockLockHolder[];
 
   constructor(
@@ -200,6 +200,29 @@ export type OperationsAfterResult =
   | { revision: number; batches: RevisionedBatch[] }
   | { revision: number; resync: true };
 
+/** Which block lock a call is about. Each call gets its own copy. */
+export interface BlockLockTarget {
+  /** The template the block belongs to. */
+  templateId: string;
+  /** The block to lock. */
+  blockId: string;
+  /**
+   * The language; absent or `null` means the default language and structure.
+   * A provider that ignores `locale` serializes per block.
+   */
+  locale?: string | null;
+}
+
+/** The block-lock methods of {@link CollaborationProvider.locks}. */
+export interface CollaborationLocks {
+  /** Take the block's lock. Reject with `block_locked` when another session holds it. */
+  acquire(target: BlockLockTarget): Promise<BlockLock>;
+  /** Extend the lock this session holds. Reject with `lock_lost` when it is gone. */
+  renew(target: BlockLockTarget): Promise<BlockLock>;
+  /** Let go of the lock this session holds. */
+  release(target: BlockLockTarget): Promise<void>;
+}
+
 /**
  * The bring-your-own collaboration contract: ordered operations, presence and
  * block locks over your backend.
@@ -208,8 +231,8 @@ export type OperationsAfterResult =
  * reconnect: answer with the current revision, locks and members without
  * subscribing twice.
  *
- * The three lock methods are optional together: a backend without them gets
- * ordered operations and no locks.
+ * `locks` is required: `false` states that the backend has no block locks,
+ * and the editor then gets ordered operations without them.
  */
 export interface CollaborationProvider {
   join(
@@ -226,32 +249,14 @@ export interface CollaborationProvider {
     revision: number,
   ): Promise<OperationsAfterResult>;
   /**
-   * Acquire the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
+   * Block locks, or `false` for none. With `false` the editor never acquires
+   * a lock itself; locks other sessions report through `join()` or `onLock`
+   * still keep their blocks from being selected, and the backend still
+   * refuses edits to blocks other sessions hold, if it tracks any.
+   * A missing `locks`, or one without all three methods, is an
+   * `invalid_config` error at startup.
    */
-  acquireLock?(request: {
-    templateId: string;
-    blockId: string;
-    locale?: string | null;
-  }): Promise<BlockLock>;
-  /**
-   * Renew the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
-   */
-  renewLock?(request: {
-    templateId: string;
-    blockId: string;
-    locale?: string | null;
-  }): Promise<BlockLock>;
-  /**
-   * Release the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
-   */
-  releaseLock?(request: {
-    templateId: string;
-    blockId: string;
-    locale?: string | null;
-  }): Promise<void>;
+  locks: false | CollaborationLocks;
   /**
    * A batch of edits from another session landed on the canvas: who made it
    * and the operations. Not called for this editor's own edits, and not for
@@ -269,4 +274,34 @@ export interface CollaborationRemoteChange {
    */
   locale: string | null;
   ops: Operation[];
+}
+
+const LOCK_METHODS = ["acquire", "renew", "release"] as const;
+
+/**
+ * Check a collaboration provider's `locks` before the editor uses it: `false`,
+ * or an object with `acquire`, `renew` and `release` functions. Anything else
+ * throws an `invalid_config` SdkError naming what is missing, so a provider
+ * still written with `acquireLock` / `renewLock` / `releaseLock` fails at
+ * startup instead of silently losing block locks.
+ */
+export function assertCollaborationLocks(
+  provider: Pick<CollaborationProvider, "locks">,
+): void {
+  const locks: unknown = provider.locks;
+  if (locks === false) return;
+  if (locks === undefined || locks === null || typeof locks !== "object") {
+    throw new SdkError(
+      "[Templatical] Collaboration: the provider needs `locks`: an object with acquire, renew and release, or `false` for no block locks.",
+      { code: "invalid_config" },
+    );
+  }
+  for (const method of LOCK_METHODS) {
+    if (typeof (locks as Record<string, unknown>)[method] !== "function") {
+      throw new SdkError(
+        `[Templatical] Collaboration: \`locks.${method}\` must be a function. Pass \`locks: false\` for no block locks.`,
+        { code: "invalid_config" },
+      );
+    }
+  }
 }

@@ -292,8 +292,8 @@ export type SdkErrorCode =
   | "block_exists"
   | "anchor_missing"
   | "precondition_failed"
-  | "lock_held"
-  | "locked_by_others"
+  | "block_locked"
+  | "template_locked"
   | "lock_lost"
   | (string & {});
 

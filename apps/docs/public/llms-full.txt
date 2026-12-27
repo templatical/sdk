@@ -985,7 +985,7 @@ editor.unmount();
 | `ai`                 | `AiProvider`                                                                               | No       | AI over your own backend: the AI assistant with Undo and attachments, **Import from screenshot or PDF**, rewrite and static localized chat starters. `chat`, `fixFinding`, `rewrite` and `altText` are functions or `false`. `chatAttachments` is a boolean flag with an effect only when `chat` is a function; entry points appear after `create()` or `load()`. Omit to disable the feature and its UI chunks. See [AI](/backend/ai).                                                                                                                                                                                                                                                                                                                                                  |
 | `versionHistory`     | `VersionHistoryProvider`                                                                   | No       | Storage backend for the template's version history — the past states a user can browse, preview and restore. The editor provides the header control, preview banner and restore flow; you provide the storage. The same object also carries the `onCreated` and `onRestored` events. It never records a version itself: your `templates.save` decides that. Omit to disable the feature entirely. See [Version History](/backend/version-history)                                                                                                                                                                                                                                                                                                                                        |
 | `comments`           | `CommentsProvider`                                                                         | No       | Storage backend for review comments — threads anchored to a block or the template. The same object also carries the `onCreated`, `onUpdated`, `onDeleted`, `onResolved` and `onUnresolved` events. The editor provides the sidebar, the composer, resolve/reply and the block indicators; you provide persistence. **Requires `user`**: without an identity the feature reports itself unavailable rather than writing anonymous comments. An optional `subscribe` pushes remote changes in. See [Comments](/backend/comments)                                                                                                                                                                                                                                                           |
-| `collaboration`      | `CollaborationProvider`                                                                    | No       | Real-time collaboration over your backend: every edit is sent as a batch of [operations](/api/operations) through `submit`, other sessions' batches are applied in revision order, selecting a block takes its lock, the header shows who else is here, and undo sends inverse operations your backend can refuse. **Requires `templates`**, whose `load` returns the template's `revision`; `templates.save` then receives only renames. The three lock methods are optional together. `onRemoteChange` on this object reports another session's batch after it is applied on the canvas (not this editor's own edits, and not a re-sync that reloads the template). See [Collaboration](/backend/collaboration)                                                                                                                                                                                                                                                      |
+| `collaboration`      | `CollaborationProvider`                                                                    | No       | Real-time collaboration over your backend: every edit is sent as a batch of [operations](/api/operations) through `submit`, other sessions' batches are applied in revision order, selecting a block takes its lock, the header shows who else is here, and undo sends inverse operations your backend can refuse. **Requires `templates`**, whose `load` returns the template's `revision`; `templates.save` then receives only renames. `locks` is an object with `acquire`, `renew` and `release`, or `false` for no block locks. `onRemoteChange` on this object reports another session's batch after it is applied on the canvas (not this editor's own edits, and not a re-sync that reloads the template). See [Collaboration](/backend/collaboration)                                                                                                                                                                                                         |
 | `user`               | `EditorUser`                                                                               | No       | Who is using the editor — `{ id, name }`. Needed by any feature that attributes work to a person: `comments`, and `collaboration`, whose header bar leaves this user's own sessions out. Not a security boundary: it identifies the user to the editor's UI, in the user's own browser. Attribute writes server-side from the session your backend already trusts                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `changeDebounce`     | `number`                                                                                   | No       | How long the editor waits after the last edit before `onChange` fires and, when `templates.autoSave` is on, before it saves. One timer drives both, so it paces `onChange` even with no `templates` provider configured. Defaults to `2000`. See [Saving & Loading](/backend/templates#autosave)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `resolveImageUrl`    | `(src: string) => string \| null \| Promise<string \| null>`                               | No       | Display-only resolver for image `src` values, and for the background image URLs of sections, section wrappers and layout wrapper bands (never for a merge-tag URL): maps a canonical src to a preview URL for the canvas. Content and `toMjml()` output keep the canonical value. Return `null` to use the src as-is. Called once per committed src (debounced), cached per src. See [Images](/guide/images#display-only-url-resolution)                                                                                                                                                                                                                                                                                                                                                 |
@@ -1826,8 +1826,8 @@ Any operation but `addBlock` and `setContent` can carry `expect`, which must hol
 
 A backend passes the locks it holds and the acting session: `applyOperations(content, ops, { locks, session })`, with `locks` as `[{ blockId, sessionId }]`.
 
-- `updateBlock`, `moveBlock` and `deleteBlock` on a block another session holds are refused with `lock_held`. Moving or deleting a section or wrapper also checks every descendant, including nested sections and wrapper children. `addBlock` checks no locks; `updateBlock` checks only its own id.
-- `setContent` is refused with `locked_by_others` while any other session holds a lock.
+- `updateBlock`, `moveBlock` and `deleteBlock` on a block another session holds are refused with `block_locked`. Moving or deleting a section or wrapper also checks every descendant, including nested sections and wrapper children. `addBlock` checks no locks; `updateBlock` checks only its own id.
+- `setContent` is refused with `template_locked` while any other session holds a lock.
 - With `session` set to `null` (a server-side change), every lock belongs to someone else.
 
 <!-- locale-operations:start -->
@@ -1851,7 +1851,7 @@ The following batch starts with paragraph `b1` containing `<p>Original</p>`, def
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `addLocale`            | `locale: string`; `position?: number` inserts into `settings.locales`, defaulting to the end. Position must be an integer from 0 through the current length. The default (`settings.locale ?? "en"`) and existing versions are refused case-insensitively.                                                                                                                                                                                                                              |
 | `removeLocale`         | `locale: string`; `expect?: { blocks: Record<string, BlockLocaleLayer>; settings?: SettingsLocaleLayer }` compares every layer exactly. `blocks` holds layers by block id; an absent id means no layer. The separate `settings` member holds the settings layer; absent means none. `expect: { blocks: {} }` requires no block or settings layers, including for a block named `"settings"`. Removes the locale and all its block and settings layers, including blocks inside columns. |
-| `setDefaultLocale`     | `locale: string`; an exact tag already in `settings.locales`. Promotes its text and property overrides to the base; the former default takes its list position and gets a layer for changed values and nonempty translatable text, including gaps. Missing fields keep their base values and a current text copy for the former default. Conflicts with every other session’s lock (`locked_by_others`).                                                                                |
+| `setDefaultLocale`     | `locale: string`; an exact tag already in `settings.locales`. Promotes its text and property overrides to the base; the former default takes its list position and gets a layer for changed values and nonempty translatable text, including gaps. Missing fields keep their base values and a current text copy for the former default. Conflicts with every other session’s lock (`template_locked`).                                                                                |
 | `updateBlockLocale`    | `blockId: string`; `locale: string`; `text?: Record<string, LocalizedText>`; `set?: Record<string, unknown>`; `unset?: string[]`; `hidden?: boolean`; `expect?: LocaleLayerExpect`. At least one change member must be present.                                                                                                                                                                                                                                                         |
 | `updateSettingsLocale` | `locale: string`; `text?: Record<string, LocalizedText>`; `set?: Record<string, unknown>`; `unset?: string[]`; `expect?: Omit<LocaleLayerExpect, "hidden">`. At least one change member must be present. No hidden state or locks.                                                                                                                                                                                                                                                      |
 
@@ -1875,7 +1875,7 @@ Other languages' current text is re-stamped against the new base. Stale text kee
 
 `localeHiddenBlocks(content, locale): string[]` lists, depth first, the ids of blocks whose own `l10n[locale].hidden` is `true`; it also looks inside hidden blocks, so a hidden child of a hidden section is listed separately and needs its own `hidden: false`. It returns `[]` for the default or an unknown locale. `defaultLocaleGaps(content, locale, definitions?): string[]` lists translatable field ids with a nonempty default that keep the old base because the version has neither text nor an applicable property override. Stale text is promoted and is not a gap; neither is an empty default, as in `localeCoverage`. Both helpers are pure; pass custom-block definitions to count their text fields.
 
-An unknown version or the current default is `invalid_operation`: `"<locale>" is not a language version of this template.` Hidden blocks refuse with `invalid_operation`, the first hidden `blockId`, and a message that counts them, for the version `de`: `1 block is hidden in "de". Show it before making it the default.` or `2 blocks are hidden in "de". Show them before making it the default.` Any other session's lock refuses it with `locked_by_others`, as for `setContent`; `collaboration.onRemoteChange` reports `locale: null` for this operation. The checks run in that order: the tag, the version, hidden blocks, then locks, so hidden blocks win over a lock. AI batches in a language view refuse it.
+An unknown version or the current default is `invalid_operation`: `"<locale>" is not a language version of this template.` Hidden blocks refuse with `invalid_operation`, the first hidden `blockId`, and a message that counts them, for the version `de`: `1 block is hidden in "de". Show it before making it the default.` or `2 blocks are hidden in "de". Show them before making it the default.` Any other session's lock refuses it with `template_locked`, as for `setContent`; `collaboration.onRemoteChange` reports `locale: null` for this operation. The checks run in that order: the tag, the version, hidden blocks, then locks, so hidden blocks win over a lock. AI batches in a language view refuse it.
 
 `applyOperations` and `applyOperationsInPlace` prepare older or unversioned documents before applying a batch. Every successful document has `CURRENT_SCHEMA_VERSION`. A `setContent` snapshot with an explicit older `schemaVersion` is migrated from that version even in a current batch; without a content version, migration starts at the batch version. An explicit current snapshot stays as written.
 
@@ -1894,7 +1894,7 @@ This separate batch starts with German already in `settings.locales`, block `b1`
 
 `LocaleLayerExpect` is `{ text?: Record<string, LocalizedText | null>; set?: Record<string, unknown>; hidden?: boolean }`. Text and override guards compare the current layer's value, with absent values read as `null`. A hidden guard compares `layer.hidden === true`. A mismatch produces `precondition_failed`. Block locale updates check shape, the named block (`block_missing`), paths, locks, guards, then the change, which includes the slot rule.
 
-A lock can carry `locale?: string | null`. An absent or `null` locale holds the default and structure. A block locale update conflicts with another session's lock on the same block and locale, or on its structure (`lock_held`, with `blockId`). Different locales coexist. Structural block updates, moves and deletes conflict with every locale lock on the affected blocks. Adding and removing locales and settings locale updates ignore locks.
+A lock can carry `locale?: string | null`. An absent or `null` locale holds the default and structure. A block locale update conflicts with another session's lock on the same block and locale, or on its structure (`block_locked`, with `blockId`). Different locales coexist. Structural block updates, moves and deletes conflict with every locale lock on the affected blocks. Adding and removing locales and settings locale updates ignore locks.
 
 Only the locale operations edit existing localization containers: `updateBlock` refuses `l10n` in `set` or `unset`; `updateSettings` refuses `locales` and `l10n`, and refuses setting or unsetting `locale` while versions exist (`invalid_operation`). `addBlock` may carry `l10n`, and `setContent` replaces everything.
 
@@ -1915,8 +1915,8 @@ A refused batch throws an `OperationError` with `code` and `opIndex`, the 0-base
 | `block_missing`              | The block, parent section, or parent wrapper isn't there                                         |
 | `anchor_missing`             | The `after` block isn't in the target container                                                  |
 | `precondition_failed`        | `expect` doesn't hold                                                                            |
-| `lock_held`                  | Another session holds the block                                                                  |
-| `locked_by_others`           | Another session holds a lock, for `setContent` or a change of the default language               |
+| `block_locked`               | Another session holds the block                                                                  |
+| `template_locked`            | Another session holds a lock, for `setContent` or a change of the default language               |
 | `invalid_operation`          | The operation is malformed or can never apply                                                    |
 | `schema_version_unsupported` | The batch version is newer than this SDK, or an older batch patches a field changed by migration |
 
@@ -1928,7 +1928,7 @@ Before operation checks, `applyOperations` checks the batch's `schemaVersion`; a
 
 1. Its shape (`invalid_operation`): a malformed operation, a missing required key, a new section with a parent, `id`/`type`/`children` in `set` or `unset`, a section's `columns` in `unset`.
 2. The blocks it names (`block_missing`, `block_exists`).
-3. Locks (`lock_held`, `locked_by_others`).
+3. Locks (`block_locked`, `template_locked`).
 4. Preconditions (`precondition_failed`).
 5. Placement (`invalid_operation`): a section into a column, a wrapper into a column or wrapper, a move into its own descendants, or a block after itself.
 6. The target container: `block_missing` for a missing parent section or wrapper; `invalid_operation` for the wrong container type or a column out of range.
@@ -3869,8 +3869,8 @@ unsubscribe(); // Remove listener
 | `block_exists` | A collaboration operation would duplicate a block. |
 | `anchor_missing` | A collaboration insertion anchor is missing. |
 | `precondition_failed` | A collaboration operation no longer matches current content. |
-| `lock_held` | Another session holds the requested lock. |
-| `locked_by_others` | An operation touches a block locked by another session. |
+| `block_locked` | Another session holds the requested lock. |
+| `template_locked` | An operation touches a block locked by another session. |
 | `lock_lost` | A collaboration session can no longer renew its lock. |
 
 `invertOperations(content, ops)` returns a batch's guarded inverse; it lives in `@templatical/types` and is re-exported by `@templatical/core`.
@@ -4475,23 +4475,25 @@ const editor = await init({
       api(`/api/templates/${templateId}/operations?after=${revision}`, {
         headers: { "X-Session-Id": sessionId },
       }),
-    acquireLock: ({ templateId, blockId, locale }) =>
-      api(`/api/templates/${templateId}/locks`, {
-        method: "POST",
-        headers: { "X-Session-Id": sessionId },
-        body: JSON.stringify({ blockId, locale: locale ?? null }),
-      }),
-    renewLock: ({ templateId, blockId, locale }) =>
-      api(lockUrl(templateId, blockId, locale), {
-        method: "PUT",
-        headers: { "X-Session-Id": sessionId },
-      }),
-    releaseLock: async ({ templateId, blockId, locale }) => {
-      await fetch(lockUrl(templateId, blockId, locale), {
-        method: "DELETE",
-        headers: { "X-Session-Id": sessionId },
-        keepalive: true,
-      });
+    locks: {
+      acquire: ({ templateId, blockId, locale }) =>
+        api(`/api/templates/${templateId}/locks`, {
+          method: "POST",
+          headers: { "X-Session-Id": sessionId },
+          body: JSON.stringify({ blockId, locale: locale ?? null }),
+        }),
+      renew: ({ templateId, blockId, locale }) =>
+        api(lockUrl(templateId, blockId, locale), {
+          method: "PUT",
+          headers: { "X-Session-Id": sessionId },
+        }),
+      release: async ({ templateId, blockId, locale }) => {
+        await fetch(lockUrl(templateId, blockId, locale), {
+          method: "DELETE",
+          headers: { "X-Session-Id": sessionId },
+          keepalive: true,
+        });
+      },
     },
   },
 });
@@ -4499,7 +4501,7 @@ const editor = await init({
 await editor.load("tpl_123");
 ```
 
-This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first and waits for the stream to open, then asks the backend for the revision, the unexpired locks and the members. A stream the browser gives up on before `/join` returns fails the join, a failed join closes its stream, and an aborted `signal` closes the stream and cancels the request. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `releaseLock` uses `fetch` with `keepalive`, so the request survives a closing page.
+This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first and waits for the stream to open, then asks the backend for the revision, the unexpired locks and the members. A stream the browser gives up on before `/join` returns fails the join, a failed join closes its stream, and an aborted `signal` closes the stream and cancels the request. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `locks.release` uses `fetch` with `keepalive`, so the request survives a closing page.
 
 `api` is the sample's fetch helper: a refused request rejects with the HTTP status as `statusCode` and the response's `code`, `holder` and `holders` (see [Refusals](#refusals)), because a missing status counts as a network failure and is retried.
 
@@ -4729,6 +4731,27 @@ export type OperationsAfterResult =
   | { revision: number; batches: RevisionedBatch[] }
   | { revision: number; resync: true };
 
+export interface BlockLockTarget {
+  /** The template the block belongs to. */
+  templateId: string;
+  /** The block to lock. */
+  blockId: string;
+  /**
+   * The language; absent or `null` means the default language and structure.
+   * A provider that ignores `locale` serializes per block.
+   */
+  locale?: string | null;
+}
+
+export interface CollaborationLocks {
+  /** Take the block's lock. Reject with `block_locked` when another session holds it. */
+  acquire(target: BlockLockTarget): Promise<BlockLock>;
+  /** Extend the lock this session holds. Reject with `lock_lost` when it is gone. */
+  renew(target: BlockLockTarget): Promise<BlockLock>;
+  /** Let go of the lock this session holds. */
+  release(target: BlockLockTarget): Promise<void>;
+}
+
 export interface CollaborationProvider {
   join(
     templateId: string,
@@ -4744,20 +4767,12 @@ export interface CollaborationProvider {
     revision: number,
   ): Promise<OperationsAfterResult>;
   /**
-   * Acquire the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
+   * Block locks, or `false` for none. With `false` the editor never acquires
+   * a lock itself; locks other sessions report through `join()` or `onLock`
+   * still keep their blocks from being selected, and the backend still
+   * refuses edits to blocks other sessions hold, if it tracks any.
    */
-  acquireLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<BlockLock>;
-  /**
-   * Renew the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
-   */
-  renewLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<BlockLock>;
-  /**
-   * Release the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
-   */
-  releaseLock?(request: { templateId: string; blockId: string; locale?: string | null; }): Promise<void>;
+  locks: false | CollaborationLocks;
   /**
    * A batch of edits from another session landed on the canvas: who made it
    * and the operations. Not called for this editor's own edits, and not for
@@ -4811,11 +4826,11 @@ Answer with every batch after `revision`, in order. When you no longer have them
 
 ### Locks
 
-`acquireLock` grants the lock or refuses with `lock_held` and the holder; `renewLock` extends it or refuses with `lock_lost`; `releaseLock` lets it go and never fails. Send `onLock` and `onUnlock` to the other sessions. The three methods are optional together: without them the editor takes no locks.
+`locks` is required: an object with `acquire`, `renew` and `release`, or `false` for a backend without block locks. `locks.acquire` grants the lock or refuses with `block_locked` and the holder; `locks.renew` extends it or refuses with `lock_lost`; `locks.release` lets it go and never fails. Send `onLock` and `onUnlock` to the other sessions. With `locks: false` the editor never acquires a lock itself; locks other sessions report through `join()` or `onLock` still keep their blocks from being selected. A provider without `locks`, or with a `locks` object missing one of the three functions, makes `init()` reject with an `SdkError` whose `code` is `invalid_config` and whose message names `locks` or the missing method.
 
-`BlockLock.locale?: string | null` distinguishes language locks; absence means `null`, the default language and structure. The signatures are `acquireLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>`, `renewLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>` and `releaseLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<void>`. Forward locale to the backend and through `onLock` / `onUnlock({ blockId, sessionId, locale })`.
+`BlockLock.locale?: string | null` distinguishes language locks; absence means `null`, the default language and structure. The signatures are `acquire(target: BlockLockTarget): Promise<BlockLock>`, `renew(target: BlockLockTarget): Promise<BlockLock>` and `release(target: BlockLockTarget): Promise<void>`, with `BlockLockTarget` as `{ templateId: string; blockId: string; locale?: string | null }`. Each call gets its own copy of the target. Forward locale to the backend and through `onLock` / `onUnlock({ blockId, sessionId, locale })`.
 
-`updateBlockLocale` on (X, de) conflicts with another session's (X, de) or (X, null) lock; (X, fr) can coexist. `updateBlock`, `moveBlock` and `deleteBlock` on X conflict with every other session's lock on X, and a move or delete also with locks on the blocks inside X; `addBlock` checks no locks. Pass `locale` through to `OperationLock` when calling `applyOperations`; a backend ignoring it serializes per block. Upgrade the backend before enabling [language versions](/guide/localized-templates#compatibility). Refuse `acquireLock` on (X, `locale`) with `lock_held` and the holder when another owner holds a lock on X and either lock's locale is `null` or both are equal; otherwise grant it, store its `locale`, and renew and release it by block and locale.
+`updateBlockLocale` on (X, de) conflicts with another session's (X, de) or (X, null) lock; (X, fr) can coexist. `updateBlock`, `moveBlock` and `deleteBlock` on X conflict with every other session's lock on X, and a move or delete also with locks on the blocks inside X; `addBlock` checks no locks. Pass `locale` through to `OperationLock` when calling `applyOperations`; a backend ignoring it serializes per block. Upgrade the backend before enabling [language versions](/guide/localized-templates#compatibility). Refuse `locks.acquire` on (X, `locale`) with `block_locked` and the holder when another owner holds a lock on X and either lock's locale is `null` or both are equal; otherwise grant it, store its `locale`, and renew and release it by block and locale.
 
 ### Refusals
 
@@ -4823,10 +4838,10 @@ The editor reads `statusCode` for retry classification, plus `code` and `holder`
 
 | `code` | From | The editor |
 |---|---|---|
-| any of the [operation errors](/api/operations#errors) | `submit` | Drops the batch, puts back your backend's state and says the change wasn't saved, naming the holder for `lock_held` |
+| any of the [operation errors](/api/operations#errors) | `submit` | Drops the batch, puts back your backend's state and says the change wasn't saved, naming the holder for `block_locked` |
 | `content_too_large` | `submit` | Drops the batch and says the change was too large |
-| `lock_held` (with `holder`) | `acquireLock` | Deselects and says who is editing the block |
-| `lock_lost` | `renewLock` | Takes the lock again if the block is still selected |
+| `block_locked` (with `holder`) | `locks.acquire` | Deselects and says who is editing the block |
+| `lock_lost` | `locks.renew` | Takes the lock again if the block is still selected |
 
 Network errors, 5xx, 408 and 429 are retried with the same `batchId` after 1, 2, 5, 10 and 30 seconds.
 
@@ -4920,7 +4935,7 @@ Members are sessions, not users: the same user in two tabs is two members, and t
 
 ## Without realtime
 
-A backend without a realtime channel can still collaborate in order: `join` answers with the revision and empty `locks` and `members` and never calls a handler, and the provider has no lock methods. Every edit still goes through `submit`, refusals still work, and other people's edits appear when the template is loaded again.
+A backend without a realtime channel can still collaborate in order: `join` answers with the revision and empty `locks` and `members` and never calls a handler, and the provider sets `locks: false`. Every edit still goes through `submit`, refusals still work, and other people's edits appear when the template is loaded again.
 
 ## Events
 
@@ -5253,7 +5268,7 @@ Most keys stand alone; `collaboration` also requires `templates`. A feature is *
 | [Saving & loading](/backend/templates) | inline name field, save button, save status, `Cmd`/`Ctrl`+`S`, autosave, unsaved-changes guard | `load` · `create` · `save` |
 | [Version history](/backend/version-history) | header control, version list, preview on the canvas with its own banner, restore with confirmation | `list` · `getContent` · `create` · `restore` |
 | [Comments](/backend/comments) | review panel, threads and replies, per-block count badges, resolve and reopen | `list` · `create` · `update` · `delete` · `setResolved` |
-| [Collaboration](/backend/collaboration) | others' edits live, a presence bar, block locks with outlines, undo that skips steps others overtook | `join` · `submit` · `operationsAfter` · and, together, `acquireLock` · `renewLock` · `releaseLock` |
+| [Collaboration](/backend/collaboration) | others' edits live, a presence bar, block locks with outlines, undo that skips steps others overtook | `join` · `submit` · `operationsAfter` · `locks` (`acquire` · `renew` · `release`, or `false`) |
 | [Saved blocks](/backend/saved-blocks) | pick session on the canvas, searchable browser with live preview, insert-at-position, rename, delete | `list` · `create` · `update` · `delete` |
 | [Media](/backend/media) | Browse on image fields, drop-to-upload, crop, folders, search | `list` · `create` · `update` · `delete` · `folders` · `replace` · `importFromUrl` · `checkUsage` · `frequentlyUsed` · `storage` |
 | [Test emails](/backend/test-email) | header trigger, recipient control, shape validation, accurate preview, sending and error states | `send` |
@@ -5262,7 +5277,7 @@ Most keys stand alone; `collaboration` also requires `templates`. A feature is *
 
 The editor keeps what is fiddly and the same for everybody: dirty tracking, a debounced autosave that pauses during undo, a preview that honours display conditions, the confirmation before a restore discards unsaved work. You keep where the bytes go, who may read them, and what your API looks like.
 
-On `templates`, `versionHistory`, `comments`, `savedBlocks` and `media` every mutation is `false | fn`. Passing `false` states that the action is unavailable: calling it rejects, and wherever the editor renders a control for it, that control is hidden rather than disabled. Each provider page covers its own — [saved blocks](/backend/saved-blocks#controlling-permissions) and [media](/backend/media#controlling-permissions) have the fullest treatment. `render` and `testEmail` are shaped differently: every `render` method is independently optional, and `testEmail` is a single `send`. `collaboration` is a session rather than storage: it needs `templates`, and its three lock methods are optional together.
+On `templates`, `versionHistory`, `comments`, `savedBlocks` and `media` every mutation is `false | fn`. Passing `false` states that the action is unavailable: calling it rejects, and wherever the editor renders a control for it, that control is hidden rather than disabled. Each provider page covers its own — [saved blocks](/backend/saved-blocks#controlling-permissions) and [media](/backend/media#controlling-permissions) have the fullest treatment. `render` and `testEmail` are shaped differently: every `render` method is independently optional, and `testEmail` is a single `send`. `collaboration` is a session rather than storage: it needs `templates`, and its required `locks` is the lock methods or `false`.
 
 ::: warning Not a security boundary
 Providers run in the user's browser. These flags shape the UI; they do not protect your API. Who may open a template, who may delete a shared saved block, which address a test may reach — enforce all of it on your server as well.
@@ -5345,7 +5360,7 @@ Every tool answers with one JSON text item. A refusal sets `isError: true` and c
 | `stale` | `baseUpdatedAt` differs from the stored `updatedAt`, which the answer includes. | Read the template again and rebuild the batch. |
 | `lint_failed` | `validate_template` could not finish the quality lint; `message` says why. The template was checked for structure only. | Report the message; don't treat the template as valid. |
 | `invalid_template` | The batch leaves the template with more error-severity structural issues than it had: a valid template must stay valid, and one that already fails must not gain errors. `issues` lists those error-severity structural issues of the result. | Fix the operations. |
-| An [operation error](/api/operations) | The engine refused an operation: `precondition_failed`, `block_missing`, `anchor_missing`, `block_exists`, `lock_held`, `locked_by_others` or `invalid_operation`, with `opIndex` and, when it applies, `blockId`. | Read the template again, or fix the operation at `opIndex`. |
+| An [operation error](/api/operations) | The engine refused an operation: `precondition_failed`, `block_missing`, `anchor_missing`, `block_exists`, `block_locked`, `template_locked` or `invalid_operation`, with `opIndex` and, when it applies, `blockId`. | Read the template again, or fix the operation at `opIndex`. |
 
 A refused batch saves nothing.
 
@@ -5695,7 +5710,7 @@ const actor: CollaborationActor = {
 };
 ```
 
-Every open editor then applies the batch at once, shows "Claude for Ada changed 3 blocks" and outlines the changed blocks for 2 seconds. Send the same `actor` when an editor catches up through `operationsAfter`. An agent holds no locks; pass the unexpired locks to `applyOperations` with `session: null`. A change to a block someone is editing is then refused with `lock_held`, and a `setContent` or `setDefaultLocale` while anyone holds a lock with `locked_by_others`.
+Every open editor then applies the batch at once, shows "Claude for Ada changed 3 blocks" and outlines the changed blocks for 2 seconds. Send the same `actor` when an editor catches up through `operationsAfter`. An agent holds no locks; pass the unexpired locks to `applyOperations` with `session: null`. A change to a block someone is editing is then refused with `block_locked`, and a `setContent` or `setDefaultLocale` while anyone holds a lock with `template_locked`.
 
 ## Auth and tenancy
 
@@ -14335,7 +14350,7 @@ The change is one operation, `{ "op": "setDefaultLocale", "locale": "de" }`:
 - German's text and overrides become the base. English takes German's place in `settings.locales`, with its differing values in an English layer; text German had translated to the same value stays a current English translation.
 - Before the change, a field without German text falls back to English, so the German email shows English there. `defaultLocaleGaps(content, "de", definitions?)` lists those field ids before the change. After the change, the German base keeps that English text, and English keeps its own current copy of those fields: a later German edit marks English out of date and leaves the English email unchanged. After the change, nothing flags that the German base still contains English text. Translate the gaps into German first, with Translate or `strings export` and `strings import`, until `defaultLocaleGaps(content, "de")` returns `[]`. An empty default, such as a decorative image's `alt: ""`, has no text to keep and isn't a gap. Translate and `strings export` don't send HTML blocks: translate HTML blocks by hand in the German view.
 - Other languages keep their state against the new base: current text is re-stamped and stays current; out-of-date text keeps its stored hash and stays out of date, unless that hash equals the promoted German value, in which case it becomes current.
-- A version with hidden blocks is refused with `invalid_operation`; `localeHiddenBlocks(content, "de")` lists the blocks to show first. An unknown version is refused with `invalid_operation` too, and with collaboration any other session's lock refuses the change with `locked_by_others`.
+- A version with hidden blocks is refused with `invalid_operation`; `localeHiddenBlocks(content, "de")` lists the blocks to show first. An unknown version is refused with `invalid_operation` too, and with collaboration any other session's lock refuses the change with `template_locked`.
 
 `updateSettings` can't change `settings.locale` while versions exist, and AI in a language view can't run `setDefaultLocale`. [Operations](/api/operations#default-language) gives the re-stamped hashes, removed optional fields, the inverse and the refusal messages. Check the result: the saved file has `settings.locale` `"de"` with `"en"` in `settings.locales`, `template-tools validate template.json --json` reports `ok` true and `data.valid` true, and `validate template.json --locale en --json` no longer lists those fields as `localization.untranslated`: both gaps and text German translated to the English value keep current English entries.
 
@@ -15467,7 +15482,12 @@ See [the wire](/api/ai-kit#the-wire).
 | `CollaborationActor.type`'s inline union | `ActorType` (`"user" \| "guest" \| "mcp" \| "api" \| "ai"`) |
 | `onResync(revision, actor?)` | `onResync({ revision, actor })` |
 | `onUnlock(blockId, sessionId, locale?)` | `onUnlock({ blockId, sessionId, locale })` |
-| `acquireLock(templateId, blockId, locale?)`, `renewLock(…)`, `releaseLock(…)` | `acquireLock({ templateId, blockId, locale })`, and the same object for `renewLock` and `releaseLock` |
+| `acquireLock(templateId, blockId, locale?)` (optional) | `locks.acquire({ templateId, blockId, locale })` |
+| `renewLock(templateId, blockId, locale?)` (optional) | `locks.renew({ templateId, blockId, locale })` |
+| `releaseLock(templateId, blockId, locale?)` (optional) | `locks.release({ templateId, blockId, locale })` |
+| A provider without the three lock methods | `locks: false`. `locks` is required on `CollaborationProvider`; the target type is `BlockLockTarget`. A provider still written with `acquireLock`, `renewLock` and `releaseLock`, or with no `locks`, makes `init()` reject at startup with `SdkError` `invalid_config` naming `locks`. |
+| Refusal code `lock_held` | `block_locked`, from `applyOperations`, `CollaborationConflict` and the AI wire. A backend that sends `lock_held` sends `block_locked` instead. |
+| Refusal code `locked_by_others` | `template_locked`, from the same places. |
 | A rejected `join` left the connection state as it was | The editor sets the connection to `offline` before calling `onError` |
 | `OperationBatch`, `RevisionedBatch` without a version | Stamp `schemaVersion` (use `CURRENT_SCHEMA_VERSION`) on every batch you create, and echo it unchanged on every `RevisionedBatch` you broadcast or serve for catch-up |
 | `origin` only as `"ai"` | Required `origin`: `edit`, `undo`, `redo`, `ai` or `migration`. Set it on your own batches and echo the incoming one. |

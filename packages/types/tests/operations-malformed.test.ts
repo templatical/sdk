@@ -274,7 +274,7 @@ describe("applyOperations on content that isn't well formed", () => {
     }
 
     expect(thrown).toBeInstanceOf(OperationError);
-    expect(thrown).toMatchObject({ code: "lock_held", blockId: "p1" });
+    expect(thrown).toMatchObject({ code: "block_locked", blockId: "p1" });
   });
 
   it("deletes a section whose children aren't a list, checking only its own lock", () => {

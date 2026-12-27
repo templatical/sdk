@@ -226,6 +226,7 @@ describe("collaboration.onRemoteChange reaches the canvas through init's config"
       }),
       submit: vi.fn(async () => ({ revision: 1 })),
       operationsAfter: vi.fn(async () => ({ revision: 0, batches: [] })),
+      locks: false,
       onRemoteChange,
     };
     const wrapper = await mountEditor({

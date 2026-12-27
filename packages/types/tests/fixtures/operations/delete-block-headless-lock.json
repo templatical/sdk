@@ -53,7 +53,7 @@
   ],
   "result": {
     "error": {
-      "code": "lock_held",
+      "code": "block_locked",
       "opIndex": 0
     }
   }

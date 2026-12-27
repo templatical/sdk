@@ -115,9 +115,9 @@ describe("collaboration locale locks", () => {
 
   it("releases, reacquires, renews and releases the selected locale", async () => {
     const a = await open("Ada");
-    const acquire = vi.spyOn(a.provider, "acquireLock");
-    const release = vi.spyOn(a.provider, "releaseLock");
-    const renew = vi.spyOn(a.provider, "renewLock");
+    const acquire = vi.spyOn(a.provider.locks, "acquire");
+    const release = vi.spyOn(a.provider.locks, "release");
+    const renew = vi.spyOn(a.provider.locks, "renew");
     a.editor.selectBlock("t1");
     await settle();
     a.collaboration.setLockLocale("de");
@@ -271,9 +271,9 @@ describe("collaboration locale locks", () => {
       await answer.wait;
       return { ...joined, locks: [german] };
     });
-    vi.spyOn(provider, "acquireLock").mockRejectedValueOnce(
+    vi.spyOn(provider.locks, "acquire").mockRejectedValueOnce(
       new CollaborationConflict("Held", {
-        code: "lock_held",
+        code: "block_locked",
         holder: german.holder,
       }),
     );
@@ -309,9 +309,9 @@ describe("collaboration locale locks", () => {
       },
       expiresAt: "2026-10-25T12:00:30.000Z",
     };
-    vi.spyOn(a.provider, "acquireLock").mockRejectedValueOnce(
+    vi.spyOn(a.provider.locks, "acquire").mockRejectedValueOnce(
       new CollaborationConflict("Held", {
-        code: "lock_held",
+        code: "block_locked",
         holder: german.holder,
       }),
     );
@@ -332,9 +332,9 @@ describe("collaboration locale locks", () => {
     const local = await open("Local");
     const german = cachedLock("de", "A");
     const french = cachedLock("fr", "B");
-    vi.spyOn(local.provider, "acquireLock").mockRejectedValueOnce(
+    vi.spyOn(local.provider.locks, "acquire").mockRejectedValueOnce(
       new CollaborationConflict("Held", {
-        code: "lock_held",
+        code: "block_locked",
         holder: german.holder,
       }),
     );
@@ -374,8 +374,8 @@ describe("collaboration locale locks", () => {
         name: "Grace",
         color: "#000",
       };
-      vi.spyOn(a.provider, "acquireLock").mockRejectedValueOnce(
-        new CollaborationConflict("Held", { code: "lock_held", holder }),
+      vi.spyOn(a.provider.locks, "acquire").mockRejectedValueOnce(
+        new CollaborationConflict("Held", { code: "block_locked", holder }),
       );
       a.editor.selectBlock("t1");
       await settle();
@@ -461,8 +461,8 @@ describe("collaboration locale locks", () => {
       return { ...answer, locks: [...snapshots, unrelated] };
     });
     const grantedAnswer = gate();
-    const acquire = provider.acquireLock!.bind(provider);
-    vi.spyOn(provider, "acquireLock").mockImplementationOnce(
+    const acquire = provider.locks.acquire.bind(provider.locks);
+    vi.spyOn(provider.locks, "acquire").mockImplementationOnce(
       async (request) => {
         const lock = await acquire({ ...request, locale: granted });
         await grantedAnswer.wait;
