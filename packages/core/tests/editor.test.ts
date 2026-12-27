@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ref } from '@vue/reactivity';
+import { computed, ref } from '@vue/reactivity';
 import {
     createDefaultTemplateContent,
     createParagraphBlock,
@@ -12,7 +12,7 @@ import {
     type TemplateContent,
     type TemplatesProvider,
 } from '@templatical/types';
-import { useEditor } from '../src';
+import { useEditor, useHistory, useHistoryInterceptor } from '../src';
 
 function createEditorWithContent() {
     const content = createDefaultTemplateContent();
@@ -191,6 +191,38 @@ describe('useEditor', () => {
         expect(editor.addBlock(createParagraphBlock(), { parent: { sectionId: section.id, column: -1 } })).toBe(false);
         expect(JSON.stringify(section.type === 'section' ? section.children : null)).toBe(children);
         expect(editor.state.isDirty).toBe(false);
+    });
+
+    it('keeps undo and redo when a fractional column is refused under history', () => {
+        const editor = createEditorWithContent();
+        const history = useHistory({
+            content: computed(() => editor.state.content),
+            setContent: editor.setContent,
+        });
+        useHistoryInterceptor(editor, history);
+        const section = editor.state.content.blocks[1];
+        editor.addBlock(createParagraphBlock());
+        history.undo();
+        const before = JSON.stringify(editor.state.content);
+        expect(history.canRedo.value).toBe(true);
+
+        expect(editor.addBlock(createParagraphBlock(), { parent: { sectionId: section.id, column: 0.5 } })).toBe(false);
+        expect(JSON.stringify(editor.state.content)).toBe(before);
+        expect(history.canRedo.value).toBe(true);
+        expect(history.canUndo.value).toBe(false);
+    });
+
+    it('fills in missing column arrays so an inserted block can be found', () => {
+        const content = createDefaultTemplateContent();
+        const section = createSectionBlock({ columns: '3', children: [[]] });
+        content.blocks = [section];
+        const editor = useEditor({ content });
+        const block = createParagraphBlock();
+
+        expect(editor.addBlock(block, { parent: { sectionId: section.id, column: 2 } })).toBe(true);
+        const stored = editor.state.content.blocks[0];
+        expect(stored.type === 'section' ? stored.children.map((c) => c.length) : null).toEqual([0, 0, 1]);
+        expect(editor.findBlockLocation(block.id)).toEqual({ parent: { sectionId: section.id, column: 2 }, index: 0 });
     });
 
     it('reads the placement once, for both the lock check and the write', () => {

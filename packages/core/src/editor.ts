@@ -868,7 +868,10 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     if (targetSectionId) {
       const section = findBlockById(state.content.blocks, targetSectionId);
       if (!section || section.type !== "section") return false;
-      section.children[columnIndex] = section.children[columnIndex] || [];
+      // A section stored with fewer child arrays than its layout gets the missing
+      // columns filled in, so no lookup walks a hole before the new block.
+      for (let column = 0; column <= columnIndex; column++)
+        section.children[column] ??= [];
       const targetArray = section.children[columnIndex];
       if (index !== undefined && index < targetArray.length) {
         targetArray.splice(index, 0, block);

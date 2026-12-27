@@ -84,6 +84,7 @@ export function canEditStructure(
       const section = context.findBlock(sectionId);
       if (
         section?.type !== "section" ||
+        !Number.isInteger(columnIndex) ||
         columnIndex < 0 ||
         columnIndex >= getColumnCount(section.columns)
       )
