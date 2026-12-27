@@ -97,7 +97,7 @@ describe("MediaProvider", () => {
       create: false,
       update: false,
       delete: false,
-      move: false,
+      moveAssets: false,
     };
     const provider = cmsGallery({ create: false, folders });
 

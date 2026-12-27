@@ -1,46 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { ColumnLayout } from '@templatical/types';
-import { getWidthPercentages, getWidthPixels } from '../src';
+import { getWidthPixels } from '../src/columns';
+import * as renderer from '../src';
 
-describe('getWidthPercentages', () => {
-  it('returns 100% for single column', () => {
-    expect(getWidthPercentages('1')).toEqual(['100%']);
-  });
-
-  it('returns 50/50 for two columns', () => {
-    expect(getWidthPercentages('2')).toEqual(['50%', '50%']);
-  });
-
-  it('returns three column widths summing to 100%', () => {
-    expect(getWidthPercentages('3')).toEqual(['33.33%', '33.33%', '33.34%']);
-  });
-
-  it('returns four equal columns summing to 100%', () => {
-    expect(getWidthPercentages('4')).toEqual(['25%', '25%', '25%', '25%']);
-  });
-
-  it('returns 33.33/66.67 for 1-2 layout', () => {
-    expect(getWidthPercentages('1-2')).toEqual(['33.33%', '66.67%']);
-  });
-
-  it('returns 66.67/33.33 for 2-1 layout', () => {
-    expect(getWidthPercentages('2-1')).toEqual(['66.67%', '33.33%']);
-  });
-
-  it('returns 25/75 for 1-3 layout', () => {
-    expect(getWidthPercentages('1-3')).toEqual(['25%', '75%']);
-  });
-
-  it('returns 75/25 for 3-1 layout', () => {
-    expect(getWidthPercentages('3-1')).toEqual(['75%', '25%']);
-  });
-
-  it('returns 25/50/25 for 1-2-1 layout', () => {
-    expect(getWidthPercentages('1-2-1')).toEqual(['25%', '50%', '25%']);
-  });
-
-  it('returns 100% for an unknown layout stored at runtime', () => {
-    expect(getWidthPercentages('bogus' as ColumnLayout)).toEqual(['100%']);
+describe('public entry', () => {
+  it('keeps the column helpers and the paragraph gap off the semver surface', () => {
+    expect('getWidthPixels' in renderer).toBe(false);
+    expect('getWidthPercentages' in renderer).toBe(false);
+    expect('resolveParagraphGap' in renderer).toBe(false);
   });
 });
 
@@ -89,7 +56,6 @@ describe('getWidthPixels', () => {
     'uses the unknown-layout fallback for %s',
     (layout) => {
       const containerWidth = 640;
-      expect(getWidthPercentages(layout as ColumnLayout)).toEqual(['100%']);
       expect(getWidthPixels(layout as ColumnLayout, containerWidth)).toEqual([
         containerWidth,
       ]);

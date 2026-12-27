@@ -85,8 +85,9 @@ export const TRANSLATIONS_KEY: InjectionKey<Ref<MediaTranslations | null>> =
  * Absent in the standalone SDK, which has no light/dark concept — the modals
  * inject with a `null` default and simply stamp nothing.
  */
-export const UI_THEME_KEY: InjectionKey<Readonly<Ref<string | undefined>>> =
-  Symbol("templaticalMediaUiTheme");
+export const UI_THEME_KEY: InjectionKey<
+  Readonly<Ref<"light" | "dark" | undefined>>
+> = Symbol("templaticalMediaUiTheme");
 
 /**
  * The host's BCP-47 locale, exactly as it arrived on `MediaLibraryModal`'s

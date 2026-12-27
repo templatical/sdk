@@ -3,7 +3,12 @@ import { createDefaultTemplateContent, createMenuBlock } from '@templatical/type
 import { renderBlock, renderToMjml } from '../src';
 import { RenderContext } from '../src/render-context';
 
-const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: 'Arial, sans-serif',
+  allowHtmlBlocks: true,
+});
 
 describe('renderMenu', () => {
   it('renders menu items as anchor tags', () => {
@@ -258,7 +263,15 @@ describe('renderMenu classic Outlook layout', () => {
   });
 
   it('orders the cells right to left in an RTL email', () => {
-    const rtl = new RenderContext(600, [], 'Arial, sans-serif', true, new Map(), undefined, {}, 'rtl');
+    const rtl = new RenderContext({
+      containerWidth: 600,
+      customFonts: [],
+      defaultFallback: 'Arial, sans-serif',
+      allowHtmlBlocks: true,
+      customBlockHtml: new Map(),
+      blockRenderers: {},
+      contentDirection: 'rtl',
+    });
     expect(renderBlock(menu(), rtl)).toContain('align="right" dir="rtl"');
   });
 

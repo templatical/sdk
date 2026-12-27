@@ -1,12 +1,20 @@
 import MediaLibrary from "./MediaLibrary.vue";
 import { loadMediaTranslations, type MediaTranslations } from "../i18n";
-import type { MediaLibraryConfig, MediaLibraryInstance } from "./types";
+import type {
+  MediaLibraryConfig,
+  MediaLibraryInstance,
+  MediaThemeOverrides,
+} from "./types";
 import { createApp, h, ref, type App, type Ref } from "vue";
 
 import "../styles/index.css";
 
 export type { MediaAsset, MediaFolder } from "@templatical/types";
-export type { MediaLibraryConfig, MediaLibraryInstance } from "./types";
+export type {
+  MediaLibraryConfig,
+  MediaLibraryInstance,
+  MediaThemeOverrides,
+} from "./types";
 
 let appInstance: App | null = null;
 let mountingApp: App | null = null;
@@ -43,13 +51,13 @@ async function init(config: MediaLibraryConfig): Promise<MediaLibraryInstance> {
 
   const initialize = async (): Promise<MediaLibraryInstance> => {
     const translations: MediaTranslations = await loadMediaTranslations(
-      config.locale ?? "en",
+      config.uiLocale ?? "en",
     );
     if (requestGeneration !== generation) {
       throw new Error("Media library init cancelled");
     }
 
-    applyTheme(container as HTMLElement, config.theme);
+    applyThemeOverrides(container as HTMLElement, config.themeOverrides);
     disposeCurrent();
 
     return new Promise((resolve, reject) => {
@@ -62,8 +70,8 @@ async function init(config: MediaLibraryConfig): Promise<MediaLibraryInstance> {
                 return;
               }
               resolve({
-                setTheme: (theme) =>
-                  applyTheme(container as HTMLElement, theme),
+                setThemeOverrides: (overrides) =>
+                  applyThemeOverrides(container as HTMLElement, overrides),
                 unmount: () => disposeApp(owner),
               });
             };
@@ -74,7 +82,7 @@ async function init(config: MediaLibraryConfig): Promise<MediaLibraryInstance> {
                 translations,
                 onSelect: config.onSelect,
                 accept: config.accept,
-                locale: config.locale,
+                uiLocale: config.uiLocale,
                 ref: mediaLibraryRef,
                 onReady,
               });
@@ -128,31 +136,53 @@ function unmount(): void {
   disposeCurrent();
 }
 
-function applyTheme(
+/**
+ * The `--tpl-user-*` values this library last wrote on each container, so a
+ * later call clears only a value that is still its own: a property the host
+ * has since overwritten inline stays.
+ */
+const writtenThemeProperties = new WeakMap<HTMLElement, Map<string, string>>();
+
+/**
+ * A unitless zero is a valid length on its own but not inside `calc()` or
+ * `max()`, which need `0px` to subtract from or add to.
+ */
+function normalizeRadius(radius: string): string {
+  return /^[+-]?(?:0+\.?0*|\.0+)$/.test(radius) ? "0px" : radius;
+}
+
+// `--tpl-user-*`: `.tpl` redeclares `--tpl-primary` and the radii from these
+// hooks, so writing `--tpl-primary` on the container is wiped by that rule.
+function applyThemeOverrides(
   container: HTMLElement,
-  theme?: { primaryColor?: string; borderRadius?: number },
+  overrides: MediaThemeOverrides = {},
 ): void {
-  if (!theme) {
-    return;
+  const next = new Map<string, string>();
+  const primary = overrides.primary?.trim();
+  if (primary) {
+    next.set("--tpl-user-primary", primary);
+  }
+  const trimmedRadius = overrides.radius?.trim();
+  if (trimmedRadius) {
+    const radius = normalizeRadius(trimmedRadius);
+    next.set("--tpl-user-radius", radius);
+    next.set("--tpl-user-radius-sm", `max(0px, ${radius} - 3px)`);
+    next.set("--tpl-user-radius-lg", `calc(${radius} + 4px)`);
   }
 
-  if (theme.primaryColor) {
-    // `--tpl-user-*`: `.tpl` redeclares `--tpl-primary` from this override.
-    // Writing `--tpl-primary` on the container is wiped by that declaration.
-    container.style.setProperty("--tpl-user-primary", theme.primaryColor);
+  const written = writtenThemeProperties.get(container) ?? new Map();
+  for (const [name, value] of written) {
+    if (
+      !next.has(name) &&
+      container.style.getPropertyValue(name).trim() === value
+    ) {
+      container.style.removeProperty(name);
+    }
   }
-
-  if (theme.borderRadius !== undefined) {
-    container.style.setProperty("--tpl-user-radius", `${theme.borderRadius}px`);
-    container.style.setProperty(
-      "--tpl-user-radius-sm",
-      `${Math.max(0, theme.borderRadius - 3)}px`,
-    );
-    container.style.setProperty(
-      "--tpl-user-radius-lg",
-      `${theme.borderRadius + 4}px`,
-    );
+  for (const [name, value] of next) {
+    container.style.setProperty(name, value);
   }
+  writtenThemeProperties.set(container, next);
 }
 
 const TemplaticalMedia = {

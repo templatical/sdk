@@ -134,8 +134,18 @@ type SavedBlockPatch = Partial<{
 
 - **An entry stored before 1.0 is returned with `schemaVersion: 0`.** Its stored row has no version; `0` type-checks against the required field and reads exactly like a missing key: `useSavedBlocks` migrates the entry when the list loads. Never return `null`: that entry fails with `TemplateSchemaVersionError` (`invalid_schema_version`), is reported through `onError` and is left out of the library. Never return the current version for content that wasn't migrated: its table cells then render as markup.
 - **A store that drops the version re-runs the migration on every load.** Content saved at version 1 comes back read as version 0, so schema step 1 escapes its table cells again: a cell stored as `Fish &amp; Chips` (shown as "Fish & Chips") loads as `Fish &amp;amp; Chips` and shows the escaping as text, one level more after each save.
-- **A patch with `content` and no `schemaVersion` comes from an editor before 1.0.** A 1.0 editor always sends both. During a rolling deploy, store that content as version 0, never under the version the entry had before.
+- **A patch with `content` and no `schemaVersion` comes from an editor before 1.0.** A 1.0 editor always sends both. During a rolling deploy, store that content as version 0 only while the stored entry is still at version 0. When the entry is already at version 1 (a 1.0 editor saved it), refuse the patch, for example with `409`, as the operations engine refuses an older editor's table patch: the 0.x editor read the escaped cells as plain text, and storing its content as version 0 escapes those cells a second time on the next load. Never store it under the entry's version 1 either: cells the 0.x editor added are plain text.
 - **A patch without `content` changes no version.** A rename or a new category leaves the stored `schemaVersion` as it is.
+- **An entry stored at a version newer than the SDK is left out.** After a rollback to an older SDK, an entry a newer one wrote fails with `TemplateSchemaVersionError` (`schema_version_unsupported`), is reported through `onError` and is missing from the library; the rest of the list still loads. Keep such entries stored: they appear again once the SDK is upgraded.
+
+#### Migrating stored entries yourself {#migrate-stored-entries}
+
+You don't have to: `useSavedBlocks` migrates each entry in memory when the list loads, and the next save stores the current version. Migrate the stored rows only when something reads them without the SDK, such as a validator against the 1.0 schema. Back up the rows first, and only once no editor before 1.0 reads them. There is no public `migrateBlocks`; wrap the entry's `Block[]` as template content and keep its version:
+
+- **JavaScript:** `migrateTemplate({ schemaVersion: row.schemaVersion, blocks: row.content })` from `@templatical/types` returns `{ content, from, migrated }`; store `content.blocks` and `CURRENT_SCHEMA_VERSION` when `migrated` is `true`.
+- **Any other stack:** write each row as `{ "schemaVersion": <stored version>, "blocks": [ … ] }` to a file, using the row's stored `schemaVersion` and `0` only when the row has none, and run `npx -y @templatical/template-tools@1 migrate entry.json --json`. The CLI takes a file with a `blocks` array; a bare `Block[]` fails with `invalid_input`. Store `data.content.blocks` and `data.to`. Check it: `data.from` is the stored version and `data.migrated` is `true` for an entry stored before 1.0.
+
+The write-back must not race an editor's save. Run it while no editor writes saved blocks, or write each row back only if it is unchanged since you read it (compare its `updatedAt` or revision), storing `content` and `schemaVersion` in one write. Otherwise a save made in between is acknowledged and then overwritten with the older content, and the backup doesn't hold it.
 
 ### A fixed category list {#fixed-categories}
 

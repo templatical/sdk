@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { getWidthPercentages, renderToMjml } from "@templatical/renderer";
+import { renderToMjml } from "@templatical/renderer";
 import {
+  COLUMN_LAYOUT_PERCENTS,
   createBackgroundImage,
   createDefaultTemplateContent,
   createImageBlock,
@@ -23,6 +24,11 @@ import {
   matchImageBoxWidth,
   sectionBandWidth,
 } from "../src/utils/imageRoom";
+
+/** The percentages the renderer writes for a preset layout. */
+function getWidthPercentages(layout: ColumnLayout): string[] {
+  return COLUMN_LAYOUT_PERCENTS[layout].map((percent) => `${percent}%`);
+}
 
 /**
  * `imageRoom` must agree with the renderer to the pixel: the aspect-ratio lock

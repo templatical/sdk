@@ -15,7 +15,12 @@ import { RenderContext } from "../src/render-context";
  * `word-break`) rather than searching the whole document for an align value.
  */
 
-const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 
 async function compile(mjml: string): Promise<string> {
   const result = await mjml2html(mjml);

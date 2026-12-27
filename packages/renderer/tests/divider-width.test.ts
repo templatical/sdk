@@ -4,7 +4,12 @@ import { createDividerBlock, type DividerBlock } from "@templatical/types";
 import { renderBlock } from "../src";
 import { RenderContext } from "../src/render-context";
 
-const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 
 function mjmlFor(width: DividerBlock["width"]): string {
   return renderBlock(createDividerBlock({ width }), ctx);

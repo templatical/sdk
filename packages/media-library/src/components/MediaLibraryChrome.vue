@@ -105,7 +105,7 @@ const canFrequentlyUsed = computed(
 );
 const canMove = computed(() => {
   const folders = props.provider.folders;
-  return folders !== false && typeof folders.move === "function";
+  return folders !== false && typeof folders.moveAssets === "function";
 });
 const canCreateFolder = computed(() => {
   const folders = props.provider.folders;

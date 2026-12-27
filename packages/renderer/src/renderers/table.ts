@@ -138,7 +138,11 @@ function renderCell(
   const content = inlineLinkStyles(
     decodeStyleReferences(
       resolveInlineFontFamilies(
-        convertMergeTagsToValues(cell.content ?? ""),
+        // The cell sanitizer keeps a merge-tag value entity-encoded in its
+        // attribute; decoding it must not turn `&lt;img&gt;` into markup.
+        convertMergeTagsToValues(cell.content ?? "", {
+          escapeUnsafeValues: true,
+        }),
         (family) => context.resolveFontFamily(family),
       ),
     ),

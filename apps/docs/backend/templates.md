@@ -255,7 +255,7 @@ await editor.save();
 editor.isDirty(); // boolean
 ```
 
-- **`create(input?)`** persists the current content as a new template. Pass `content` to replace the editor's content first, so `create({ content })` loads and stores in one step.
+- **`create(input?)`** persists the current content as a new template. Pass `content` to store that instead. It replaces the editor's content, discarding local edits, once the provider has created the template; if the provider rejects, the open template stays as it was.
 - **`load(id)`** fetches a template and makes it the editor's content, discarding local edits.
 - **`save()`** persists the loaded template's name and content as one patch without collaboration; with it, waits for content batches and saves only the name.
 

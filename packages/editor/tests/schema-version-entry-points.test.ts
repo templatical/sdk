@@ -20,7 +20,7 @@ const ENTRY_POINTS: { file: string; calls: string[]; why: string }[] = [
     file: "packages/core/src/editor.ts",
     calls: [
       "toCurrentTemplate(options.content)",
-      "toCurrentTemplate(input.content)",
+      "toCurrentTemplate(safeClone(input.content))",
       "toCurrentTemplate(stored.content)",
       "migratedTemplateIds.add(stored.id)",
     ],

@@ -34,7 +34,12 @@ const BG_COLOR = "#fffbeb"; // a distinctive amber that's unlikely to appear by 
 const SECTION_BG = "#0f172a";
 const BUTTON_BG = "#22c55e";
 
-const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 
 async function compile(mjml: string): Promise<string> {
   const result = await mjml2html(mjml);

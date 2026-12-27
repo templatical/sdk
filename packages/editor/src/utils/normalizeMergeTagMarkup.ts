@@ -520,6 +520,16 @@ export function normalizeBlockForConfig(
 }
 
 /**
+ * A block normalizer bound to a merge-tag config object, read on every call so
+ * a later `setMergeTags` reaches it.
+ */
+export function blockNormalizerFor(
+  mergeTags: MergeTagsConfig | undefined,
+): (block: Block) => Block {
+  return (block) => normalizeBlockForConfig(block, mergeTags);
+}
+
+/**
  * Content with a `blocks` array is brought to the current `schemaVersion`
  * (`migrateTemplate`, which throws for content a newer SDK wrote). Anything
  * else passes through: `normalizeMergeTagMarkup` already hands back whatever

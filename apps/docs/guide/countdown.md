@@ -86,11 +86,15 @@ The [standalone Node example](https://github.com/templatical/sdk/tree/main/examp
 
 <<< @/../../examples/countdown-image/src/server.ts
 
-The query key for the background behind the digits is `digitBackgroundColor`, the field's 1.0 name. Before 1.0 the field and its query key were `backgroundColor`, and emails already sent keep the image URLs they were sent with, so `readFields` reads `backgroundColor` when `digitBackgroundColor` is absent. An endpoint of your own keeps accepting the old key for as long as those emails can be opened.
+The query key for the background behind the digits is `digitBackgroundColor`, the field's 1.0 name. Before 1.0 the field and its query key were `backgroundColor`, and emails already sent keep the image URLs they were sent with, so `readFields` reads `backgroundColor` when `digitBackgroundColor` is absent. An endpoint of your own keeps accepting the old key for as long as those emails can be opened. A host's `imageUrl` may also keep sending `backgroundColor` alongside or instead of the new key: the endpoint reads it anyway.
 
 `server.ts` imports the unit breakdown from `segments.ts`: each visible unit takes what is left after the larger visible units.
 
 <<< @/../../examples/countdown-image/src/segments.ts
+
+Colours are read by `colors.ts`, which accepts the spellings listed under [Endpoint limits](#endpoint-limits):
+
+<<< @/../../examples/countdown-image/src/colors.ts
 
 To port the endpoint to another stack:
 
@@ -189,6 +193,7 @@ A backend that renders the sent email (a `render.toMjml` provider, or `renderToM
 These apply with either approach:
 
 - Read only the block fields the image needs, and clamp them: a target-date range, font-size bounds, a maximum label length, and a measured canvas cap. The example rejects canvases above 1,200 × 160 pixels.
+- Accept every colour spelling a 1.0 editor stores: `#rrggbb`, `rgba(r, g, b, a)` for a partly transparent colour (channels 0–255, alpha rounded to three decimals) and `transparent`. Older templates also hold `#rgb`. An endpoint that accepts only hex answers 400 once an author makes a colour transparent. The SDK has no public colour normaliser; the example's `colors.ts` follows the grammar of the SDK's internal `parseColor` (on `@templatical/types/internal`, not covered by semver, so copy it rather than import it). GIF transparency is one bit, so the example draws a digit background with alpha below 1 with pixels under half alpha transparent.
 - Never fetch `expiredImageUrl` from the server. Redirect to it, or accept only your own asset host; fetching an address from the request turns the endpoint into an open proxy.
 - Cache images rendered from stored blocks per parameter set, for no longer than the accuracy you need: a countdown that shows seconds and is cached for a minute can open up to 59 seconds behind, and each shorter lifetime costs more renders. Image proxies send many recipients through few IP addresses, so per-IP rate limits can't tell abuse from a large send.
 - Keep image encoding fast and cache responses by URL for a short time. The image depends on request time.

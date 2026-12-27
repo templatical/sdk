@@ -49,7 +49,7 @@ const mjml = await renderToMjml(content, {
   customFonts: [
     { name: 'Geist', url: 'https://fonts.googleapis.com/...' },
   ],
-  defaultFallbackFont: 'Arial, sans-serif',
+  defaultFallback: 'Arial, sans-serif',
   allowHtmlBlocks: true,
 });
 ```
@@ -78,7 +78,7 @@ Without a matching definition or callback, the renderer falls back to `renderedH
 
 Options:
 - `customFonts` — `CustomFont[]` declarations rendered into `<mj-attributes>`
-- `defaultFallbackFont` — fallback when a block doesn't specify a font
+- `defaultFallback` — fallback when a block doesn't specify a font
 - `allowHtmlBlocks` — pass `false` to strip HTML blocks before render (e.g. for untrusted content)
 - `customBlocks` — `CustomBlockDefinition[]` — render saved blocks from definitions
 - `liquidjs` — the `liquidjs` module (`import * as liquidjs from "liquidjs"`); required with `customBlocks` when the content holds a custom block

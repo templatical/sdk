@@ -1,5 +1,6 @@
 import {
   decodeHtmlEntities,
+  isTranslatableHtmlPath,
   replaceMergeTagSpans,
   resolveSyntax,
   scanSyntaxMatches,
@@ -9,7 +10,6 @@ import {
   readPath,
   SETTINGS_TRANSLATABLE_FIELDS,
   translatableFields,
-  TRANSLATABLE_HTML_FIELDS,
   type Block,
   type SyntaxPreset,
   type TemplateContent,
@@ -37,8 +37,7 @@ function textFields(
         field,
         target: block,
         format:
-          block.type === "html" ||
-          TRANSLATABLE_HTML_FIELDS[block.type]?.includes(field)
+          block.type === "html" || isTranslatableHtmlPath(block.type, field)
             ? "html"
             : "text",
       });

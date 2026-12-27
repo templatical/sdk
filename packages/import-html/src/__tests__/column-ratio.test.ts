@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { getWidthPercentages } from "@templatical/renderer";
-import type { ColumnLayout } from "@templatical/types";
+import { COLUMN_LAYOUT_PERCENTS, type ColumnLayout } from "@templatical/types";
 import { readColumnWidth, resolveColumnRatio } from "../column-ratio";
 import type { ColumnWidth } from "../column-ratio";
+
+/** The percentages the renderer writes for a preset layout. */
+function getWidthPercentages(layout: ColumnLayout): string[] {
+  return COLUMN_LAYOUT_PERCENTS[layout].map((percent) => `${percent}%`);
+}
 
 const ALL_LAYOUTS: ColumnLayout[] = [
   "1",
