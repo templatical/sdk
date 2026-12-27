@@ -1,7 +1,7 @@
 {
   "name": "@templatical/import-mjml",
   "description": "Convert MJML email templates to Templatical format",
-  "version": "0.67.9",
+  "version": "0.67.10",
   "bugs": "https://github.com/templatical/sdk/issues",
   "dependencies": {
     "@templatical/types": "workspace:*",

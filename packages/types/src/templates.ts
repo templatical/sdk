@@ -121,9 +121,18 @@ export interface TemplatesOptions {
     template: Template,
     meta: { trigger: TemplateSaveTrigger },
   ) => void;
-  /** A template was created and attached to the editor. */
+  /**
+   * The provider created a template. It reports the provider's answer, not
+   * what is open: the template is usually attached as well, but not when a
+   * newer `create()` / `load()` landed first, nor for a contentless create
+   * whose content a load or a create with content replaced while it ran.
+   */
   onCreated?: (template: Template) => void;
-  /** A template was fetched and its content put on the canvas. */
+  /**
+   * The provider returned a template. It reports the provider's answer, not
+   * what is open: the content is usually on the canvas as well, but not when
+   * a newer `create()` / `load()` landed first.
+   */
   onLoaded?: (template: Template) => void;
 }
 

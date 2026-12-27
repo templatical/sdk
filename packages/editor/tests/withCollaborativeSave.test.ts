@@ -196,6 +196,46 @@ describe("withCollaborativeSave", () => {
     expect(s.provider.save).not.toHaveBeenCalled();
   });
 
+  it("keeps the newer load's name when an older load of the same template answers last", async () => {
+    const s = setup();
+    const answers: ((template: Template) => void)[] = [];
+    s.provider.load.mockImplementation(
+      () => new Promise<Template>((resolve) => answers.push(resolve)),
+    );
+    const older = s.load("tpl-1");
+    const newer = s.load("tpl-1");
+    answers[1]({ id: "tpl-1", name: "Renamed", content: STORED });
+    s.setOpen(await newer);
+    answers[0]({ id: "tpl-1", name: "Welcome", content: STORED });
+    await older;
+
+    await s.save("tpl-1", { name: "Welcome", content: ON_CANVAS });
+
+    expect(s.provider.save).toHaveBeenCalledExactlyOnceWith("tpl-1", {
+      name: "Welcome",
+    });
+  });
+
+  it("sends a rename again when a save answers after a newer load read the old name", async () => {
+    const s = setup();
+    s.setOpen(await s.load("tpl-1"));
+    let commit!: (template: Template) => void;
+    s.provider.save.mockImplementationOnce(
+      () => new Promise<Template>((resolve) => (commit = resolve)),
+    );
+    const saving = s.save("tpl-1", { name: "Renamed", content: ON_CANVAS });
+    await vi.waitFor(() => expect(s.provider.save).toHaveBeenCalledOnce());
+    s.setOpen(await s.load("tpl-1"));
+    commit({ id: "tpl-1", name: "Renamed", content: STORED });
+    await saving;
+
+    await s.save("tpl-1", { name: "Welcome", content: ON_CANVAS });
+
+    expect(s.provider.save).toHaveBeenLastCalledWith("tpl-1", {
+      name: "Welcome",
+    });
+  });
+
   it("answers with the stored template when another one was opened meanwhile", async () => {
     const s = setup();
     s.setOpen({ id: "tpl-9", content: STORED });

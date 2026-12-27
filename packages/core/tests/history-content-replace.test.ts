@@ -217,26 +217,6 @@ describe("headless history after document replacement", () => {
     expect(history.canUndo.value).toBe(false);
   });
 
-  it("create with content that answers after a load brings its own content", async () => {
-    let answer!: () => void;
-    const { editor, text } = open(
-      provider({
-        create: (input) =>
-          new Promise((resolve) => {
-            answer = () => resolve({ id: "new", content: input.content });
-          }),
-      }),
-    );
-    const creating = editor.create({ content: content("B1") });
-    await editor.load("y");
-    expect(text()).toBe("<p>Y1</p>");
-    answer();
-    await creating;
-
-    expect(editor.state.template?.id).toBe("new");
-    expect(text()).toBe("<p>B1</p>");
-  });
-
   it.each<[string, (input: { content?: TemplateContent }) => void]>([
     ["reassigned", (input) => (input.content = content("B2"))],
     ["deleted", (input) => delete input.content],
@@ -303,5 +283,226 @@ describe("headless history after document replacement", () => {
     await loading;
     expect(editor.state.isLoading).toBe(false);
     expect(text()).toBe("<p>X1</p>");
+  });
+});
+
+/** A provider call that answers only when the test says so. */
+function pending<T>() {
+  let settle!: (value: T) => void;
+  let fail!: (error: Error) => void;
+  const promise = new Promise<T>((resolve, reject) => {
+    settle = resolve;
+    fail = reject;
+  });
+  return { promise, settle, fail };
+}
+
+function overlapping() {
+  const loads = new Map<string, ReturnType<typeof pending<Template>>>();
+  const creates: ReturnType<typeof pending<Template>>[] = [];
+  const created: TemplateContent[] = [];
+  const onLoaded = vi.fn();
+  const onCreated = vi.fn();
+  const storage = provider({
+    load: vi.fn((id: string) => {
+      const call = pending<Template>();
+      loads.set(id, call);
+      return call.promise;
+    }),
+    create: vi.fn((input) => {
+      const call = pending<Template>();
+      creates.push(call);
+      created.push(input.content);
+      return call.promise;
+    }),
+    onLoaded,
+    onCreated,
+  });
+  const opened = open(storage);
+  const answerLoad = (id: string) =>
+    loads.get(id)!.settle(template(id, id === "x" ? "X1" : "Y1"));
+  const answerCreate = (index = 0) =>
+    creates[index].settle({ id: "new", name: "new", content: created[index] });
+  return {
+    ...opened,
+    storage,
+    loads,
+    creates,
+    onLoaded,
+    onCreated,
+    answerLoad,
+    answerCreate,
+  };
+}
+
+describe("overlapping create and load", () => {
+  it("a create without content that answers after a newer load leaves the loaded template", async () => {
+    const { editor, storage, text, onCreated, answerLoad, answerCreate } =
+      overlapping();
+    const creating = editor.create();
+    const loading = editor.load("y");
+    answerLoad("y");
+    await loading;
+    const version = editor.loadVersion.value;
+    answerCreate();
+
+    expect((await creating).id).toBe("new");
+    expect(onCreated).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: "new" }),
+    );
+    expect(editor.state.template?.id).toBe("y");
+    expect(text()).toBe("<p>Y1</p>");
+    expect(editor.state.isDirty).toBe(false);
+    expect(editor.state.isLoading).toBe(false);
+    expect(editor.loadVersion.value).toBe(version);
+
+    await editor.save();
+    expect(storage.save).toHaveBeenCalledExactlyOnceWith("y", {
+      name: "y",
+      content: content("Y1"),
+    });
+  });
+
+  it("a create without content that answers before a newer load is replaced by it", async () => {
+    const { editor, text, answerLoad, answerCreate } = overlapping();
+    const creating = editor.create();
+    const loading = editor.load("y");
+    answerCreate();
+    await creating;
+    expect(editor.state.template?.id).toBe("new");
+    expect(editor.state.isLoading).toBe(true);
+
+    answerLoad("y");
+    await loading;
+    expect(editor.state.template?.id).toBe("y");
+    expect(text()).toBe("<p>Y1</p>");
+    expect(editor.state.isLoading).toBe(false);
+  });
+
+  it("a newer create without content stays unattached when an older load replaced its content first", async () => {
+    const { editor, storage, text, onCreated, answerLoad, answerCreate } =
+      overlapping();
+    const loading = editor.load("y");
+    const creating = editor.create();
+    expect(storage.create).toHaveBeenCalledWith({ content: content("draft") });
+    answerLoad("y");
+    await loading;
+    const version = editor.loadVersion.value;
+    answerCreate();
+
+    expect((await creating).content).toEqual(content("draft"));
+    expect(onCreated).toHaveBeenCalledOnce();
+    expect(editor.state.template?.id).toBe("y");
+    expect(text()).toBe("<p>Y1</p>");
+    expect(editor.loadVersion.value).toBe(version);
+    expect(editor.state.isLoading).toBe(false);
+  });
+
+  it("a newer create without content still attaches after an older load it outran", async () => {
+    const { editor, text, answerLoad, answerCreate } = overlapping();
+    const loading = editor.load("y");
+    const creating = editor.create();
+    answerCreate();
+    await creating;
+    answerLoad("y");
+    await loading;
+
+    expect(editor.state.template?.id).toBe("new");
+    expect(text()).toBe("<p>draft</p>");
+  });
+
+  it("a create with content that answers after a newer load leaves the loaded template", async () => {
+    const { editor, text, onCreated, answerLoad, answerCreate } = overlapping();
+    const creating = editor.create({ content: content("B1") });
+    const loading = editor.load("y");
+    answerLoad("y");
+    await loading;
+    answerCreate();
+
+    expect((await creating).content).toEqual(content("B1"));
+    expect(onCreated).toHaveBeenCalledOnce();
+    expect(editor.state.template?.id).toBe("y");
+    expect(text()).toBe("<p>Y1</p>");
+    expect(editor.state.isDirty).toBe(false);
+  });
+
+  it("a load that answers after a newer create with content leaves the created template", async () => {
+    const { editor, text, onLoaded, answerLoad, answerCreate } = overlapping();
+    const loading = editor.load("y");
+    const creating = editor.create({ content: content("B1") });
+    answerCreate();
+    await creating;
+    answerLoad("y");
+
+    expect((await loading).id).toBe("y");
+    expect(onLoaded).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: "y" }),
+    );
+    expect(editor.state.template?.id).toBe("new");
+    expect(text()).toBe("<p>B1</p>");
+    expect(editor.state.isDirty).toBe(false);
+    expect(editor.state.isLoading).toBe(false);
+  });
+
+  it("a load that answers after a newer load leaves the newer template", async () => {
+    const { editor, text, onLoaded, answerLoad } = overlapping();
+    const loadingX = editor.load("x");
+    const loadingY = editor.load("y");
+    answerLoad("y");
+    await loadingY;
+    const version = editor.loadVersion.value;
+    answerLoad("x");
+
+    expect((await loadingX).id).toBe("x");
+    expect(onLoaded.mock.calls.map(([loaded]) => loaded.id)).toEqual([
+      "y",
+      "x",
+    ]);
+    expect(editor.state.template?.id).toBe("y");
+    expect(text()).toBe("<p>Y1</p>");
+    expect(editor.loadVersion.value).toBe(version);
+  });
+
+  it("a superseded load keeps an edit made on the newer template", async () => {
+    const { editor, text, edit, answerLoad } = overlapping();
+    const loadingX = editor.load("x");
+    const loadingY = editor.load("y");
+    answerLoad("y");
+    await loadingY;
+    edit("Y2");
+    answerLoad("x");
+    await loadingX;
+
+    expect(text()).toBe("<p>Y2</p>");
+    expect(editor.state.isDirty).toBe(true);
+  });
+
+  it("a superseded guarded load ends as refused, without consulting its guard", async () => {
+    const { editor, onLoaded, answerLoad } = overlapping();
+    const shouldApply = vi.fn(() => true);
+    const loadingX = editor.load("x", shouldApply);
+    const loadingY = editor.load("y");
+    answerLoad("y");
+    await loadingY;
+    answerLoad("x");
+
+    expect((await loadingX).id).toBe("x");
+    expect(shouldApply).not.toHaveBeenCalled();
+    expect(onLoaded.mock.calls.map(([loaded]) => loaded.id)).toEqual(["y"]);
+    expect(editor.state.template?.id).toBe("y");
+  });
+
+  it("an older create still applies when the newer load fails", async () => {
+    const { editor, text, loads, answerCreate } = overlapping();
+    const creating = editor.create({ content: content("B1") });
+    const loading = editor.load("y");
+    loads.get("y")!.fail(new Error("offline"));
+    await expect(loading).rejects.toThrow("offline");
+    answerCreate();
+    await creating;
+
+    expect(editor.state.template?.id).toBe("new");
+    expect(text()).toBe("<p>B1</p>");
+    expect(editor.state.isLoading).toBe(false);
   });
 });
