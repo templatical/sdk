@@ -252,6 +252,8 @@ export interface CollaborationProvider {
    * Block locks, or `false` for none. With `false` the editor calls no lock
    * method and every block stays selectable in this session: the backend
    * still refuses edits to blocks other sessions hold, if it tracks any.
+   * A missing `locks`, or one without all three methods, is an
+   * `invalid_config` error at startup.
    */
   locks: false | CollaborationLocks;
   /**
@@ -271,4 +273,34 @@ export interface CollaborationRemoteChange {
    */
   locale: string | null;
   ops: Operation[];
+}
+
+const LOCK_METHODS = ["acquire", "renew", "release"] as const;
+
+/**
+ * Check a collaboration provider's `locks` before the editor uses it: `false`,
+ * or an object with `acquire`, `renew` and `release` functions. Anything else
+ * throws an `invalid_config` SdkError naming what is missing, so a provider
+ * still written with `acquireLock` / `renewLock` / `releaseLock` fails at
+ * startup instead of silently losing block locks.
+ */
+export function assertCollaborationLocks(
+  provider: Pick<CollaborationProvider, "locks">,
+): void {
+  const locks: unknown = provider.locks;
+  if (locks === false) return;
+  if (locks === undefined || locks === null || typeof locks !== "object") {
+    throw new SdkError(
+      "[Templatical] Collaboration: the provider needs `locks`: an object with acquire, renew and release, or `false` for no block locks.",
+      { code: "invalid_config" },
+    );
+  }
+  for (const method of LOCK_METHODS) {
+    if (typeof (locks as Record<string, unknown>)[method] !== "function") {
+      throw new SdkError(
+        `[Templatical] Collaboration: \`locks.${method}\` must be a function. Pass \`locks: false\` for no block locks.`,
+        { code: "invalid_config" },
+      );
+    }
+  }
 }

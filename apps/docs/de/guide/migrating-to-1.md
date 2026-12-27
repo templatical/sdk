@@ -305,7 +305,7 @@ Siehe [das Protokoll](/de/api/ai-kit#das-protokoll).
 | `acquireLock(templateId, blockId, locale?)` (optional) | `locks.acquire({ templateId, blockId, locale })` |
 | `renewLock(templateId, blockId, locale?)` (optional) | `locks.renew({ templateId, blockId, locale })` |
 | `releaseLock(templateId, blockId, locale?)` (optional) | `locks.release({ templateId, blockId, locale })` |
-| Ein Provider ohne die drei Sperrmethoden | `locks: false`. `locks` ist auf `CollaborationProvider` erforderlich; der Zieltyp heißt `BlockLockTarget`. |
+| Ein Provider ohne die drei Sperrmethoden | `locks: false`. `locks` ist auf `CollaborationProvider` erforderlich; der Zieltyp heißt `BlockLockTarget`. Ein Provider, der noch `acquireLock`, `renewLock` und `releaseLock` oder kein `locks` hat, lässt `init()` beim Start mit `SdkError` `invalid_config` ablehnen, der `locks` nennt. |
 | Ablehnungscode `lock_held` | `block_locked`, aus `applyOperations`, `CollaborationConflict` und dem KI-Protokoll. Ein Backend, das `lock_held` sendet, sendet stattdessen `block_locked`. |
 | Ablehnungscode `locked_by_others` | `template_locked`, aus denselben Quellen. |
 | Ein abgelehntes `join` ließ den Verbindungsstatus unverändert | Der Editor setzt die Verbindung auf `offline`, bevor er `onError` aufruft |

@@ -869,6 +869,7 @@ describe("useAiFeature with collaboration", () => {
         return { revision: ++revision };
       }),
       operationsAfter: vi.fn(async () => ({ revision, batches: [] })),
+      locks: false,
     };
     const scope = effectScope();
     const result = scope.run(() => {

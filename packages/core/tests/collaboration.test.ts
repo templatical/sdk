@@ -1317,6 +1317,61 @@ describe("useCollaboration", () => {
     });
   });
 
+  describe("locks shape", () => {
+    function build(locks: unknown) {
+      const provider = { ...server.provider("Ada"), locks } as never;
+      const scope = effectScope();
+      try {
+        return scope.run(() =>
+          useCollaboration({
+            provider,
+            loadTemplate: async () => server.template(),
+          }),
+        );
+      } finally {
+        scope.stop();
+      }
+    }
+
+    it("throws invalid_config naming locks when the key is missing", () => {
+      expect(() => build(undefined)).toThrow(
+        expect.objectContaining({
+          code: "invalid_config",
+          message:
+            "[Templatical] Collaboration: the provider needs `locks`: an object with acquire, renew and release, or `false` for no block locks.",
+        }),
+      );
+    });
+
+    it("throws invalid_config naming the method a locks object lacks", () => {
+      expect(() =>
+        build({ acquire: async () => ({}), release: async () => {} }),
+      ).toThrow(
+        expect.objectContaining({
+          code: "invalid_config",
+          message:
+            "[Templatical] Collaboration: `locks.renew` must be a function. Pass `locks: false` for no block locks.",
+        }),
+      );
+    });
+
+    it("throws invalid_config for a member that isn't a function", () => {
+      expect(() =>
+        build({ acquire: "post", renew: async () => ({}), release: async () => {} }),
+      ).toThrow(
+        expect.objectContaining({
+          code: "invalid_config",
+          message:
+            "[Templatical] Collaboration: `locks.acquire` must be a function. Pass `locks: false` for no block locks.",
+        }),
+      );
+    });
+
+    it("accepts locks: false", () => {
+      expect(build(false)?.sessionId).toMatch(/^[0-9a-f-]{36}$/);
+    });
+  });
+
   describe("sessions", () => {
     it("loading another template sends nothing to the first", async () => {
       const second = new FakeCollaborationServer(
@@ -1341,6 +1396,7 @@ describe("useCollaboration", () => {
             submit: (id, batch) => providers[id].submit(id, batch),
             operationsAfter: (id, after) =>
               providers[id].operationsAfter(id, after),
+            locks: false,
           },
           loadTemplate: async (id) => pick(id).template(),
         });

@@ -160,6 +160,7 @@ describe("collaboration history across a loaded or created document", () => {
       submit: (id, batch) => providers[id as "old" | "new"].submit(id, batch),
       operationsAfter: (id, after) =>
         providers[id as "old" | "new"].operationsAfter(id, after),
+      locks: false,
     };
     const submit = vi.spyOn(provider, "submit");
     const templates: TemplatesProvider = {

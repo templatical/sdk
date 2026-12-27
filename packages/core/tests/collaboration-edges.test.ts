@@ -82,6 +82,7 @@ function twoTemplates(name: string) {
     join: (id, session, handlers) => providers[id].join(id, session, handlers),
     submit: (id, batch) => providers[id].submit(id, batch),
     operationsAfter: (id, after) => providers[id].operationsAfter(id, after),
+    locks: false,
   };
   const templates: TemplatesProvider = {
     load: async (id) => servers[id].template(),

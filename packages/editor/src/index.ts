@@ -42,6 +42,7 @@ import {
   validateLayout,
 } from "@templatical/types";
 import {
+  assertCollaborationLocks,
   assertNoSlotInContent,
   assertNoWrapperInContent,
 } from "@templatical/types/internal";
@@ -1285,6 +1286,8 @@ export async function init(
   // config, which may be frozen. A key reassigned on that object after this call
   // does not reach the editor.
   const prepared = { ...config };
+  // Checked before mounting so an unmigrated provider rejects init() itself.
+  if (prepared.collaboration) assertCollaborationLocks(prepared.collaboration);
   if (
     prepared.translation !== undefined &&
     (prepared.translation === null ||

@@ -305,7 +305,7 @@ See [the wire](/api/ai-kit#the-wire).
 | `acquireLock(templateId, blockId, locale?)` (optional) | `locks.acquire({ templateId, blockId, locale })` |
 | `renewLock(templateId, blockId, locale?)` (optional) | `locks.renew({ templateId, blockId, locale })` |
 | `releaseLock(templateId, blockId, locale?)` (optional) | `locks.release({ templateId, blockId, locale })` |
-| A provider without the three lock methods | `locks: false`. `locks` is required on `CollaborationProvider`; the target type is `BlockLockTarget`. |
+| A provider without the three lock methods | `locks: false`. `locks` is required on `CollaborationProvider`; the target type is `BlockLockTarget`. A provider still written with `acquireLock`, `renewLock` and `releaseLock`, or with no `locks`, makes `init()` reject at startup with `SdkError` `invalid_config` naming `locks`. |
 | Refusal code `lock_held` | `block_locked`, from `applyOperations`, `CollaborationConflict` and the AI wire. A backend that sends `lock_held` sends `block_locked` instead. |
 | Refusal code `locked_by_others` | `template_locked`, from the same places. |
 | A rejected `join` left the connection state as it was | The editor sets the connection to `offline` before calling `onError` |

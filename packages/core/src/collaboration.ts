@@ -25,7 +25,10 @@ import {
   migrateTemplate,
   safeClone,
 } from "@templatical/types";
-import { deepEqual } from "@templatical/types/internal";
+import {
+  assertCollaborationLocks,
+  deepEqual,
+} from "@templatical/types/internal";
 import {
   computed,
   getCurrentScope,
@@ -406,15 +409,10 @@ export function useCollaboration(
   const { provider } = options;
   const sessionId = options.sessionId ?? crypto.randomUUID();
   const maxUndo = options.maxUndo ?? DEFAULT_MAX_UNDO;
-  // `locks: false` turns block locking off; so does a value that isn't the
-  // full method set, which plain-JS callers can still pass.
-  const lockMethods =
-    provider.locks &&
-    typeof provider.locks.acquire === "function" &&
-    typeof provider.locks.renew === "function" &&
-    typeof provider.locks.release === "function"
-      ? provider.locks
-      : null;
+  // `locks: false` is the only way to turn block locking off; any other shape
+  // without the three methods throws here.
+  assertCollaborationLocks(provider);
+  const lockMethods = provider.locks || null;
   const locking = lockMethods !== null;
 
   const members = shallowRef<readonly CollaborationMember[]>([]);

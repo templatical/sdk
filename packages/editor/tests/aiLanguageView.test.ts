@@ -105,6 +105,7 @@ async function setup(
       return { revision: ++revision };
     },
     operationsAfter: async () => ({ revision, batches: [] }),
+    locks: false,
   };
   const scope = effectScope();
   const normalize = vi.fn((ops: readonly Operation[]) => [...ops]);

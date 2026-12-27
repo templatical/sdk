@@ -58,6 +58,8 @@ export { blockIdsOf } from "./operations";
 
 export { deepEqual } from "./deep-equal";
 
+export { assertCollaborationLocks } from "./collaboration";
+
 export { isTranslatablePath } from "./localization";
 
 export { isTranslatableHtmlPath } from "./locale-strings";
