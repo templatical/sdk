@@ -194,7 +194,7 @@ Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templati
 | `RenderOptions.defaultFallbackFont` | `RenderOptions.defaultFallback`, der Name, den `init({ fonts })` und `RenderPayload.fonts` verwenden. Reichen Sie `payload.fonts.defaultFallback` direkt durch. |
 | `new RenderContext(…)` aus `@templatical/renderer` und sein Feld `defaultFallbackFont` | `RenderContext` wird nur als Typ exportiert und lässt sich daher nicht über den öffentlichen Einstiegspunkt erzeugen: Ein `blockRenderers`-Callback erhält seinen Kontext. Das Feld `defaultFallbackFont` des Kontexts heißt `defaultFallback`. `RenderContextOptions` wird nur exportiert, weil der Klassentyp es nennt. |
 | `getWidthPercentages(layout)` | `sectionColumnPercents(section)` aus `@templatical/types`, das auch `columnWidths` liest, oder `COLUMN_LAYOUT_PERCENTS[layout]` für eine Voreinstellung |
-| `getWidthPixels(layout, width)` | Kein Ersatz: Berechnen Sie die Breite einer Spalte als `sectionColumnPercents(section)[i] / 100` × die Inhaltsbreite der Section |
+| `getWidthPixels(layout, width)` | Kein Ersatz. Für eine Voreinstellung verwendet der Renderer exakte Bruchteile der Inhaltsbreite: `width / 3` pro Spalte für `"3"`, `width / 3` und `2 * width / 3` für `"1-2"` und `"2-1"`; jede andere Voreinstellung `COLUMN_LAYOUT_PERCENTS[layout][i] / 100` × die Breite. Für `columnWidths` verwenden Sie `sectionColumnPercents(section)[i] / 100` × die Inhaltsbreite; dessen Prozentwerte sind auf Hundertstel gerundet, sodass `"3"` so gelesen 199,98 px statt 200 px ergibt. |
 | `resolveParagraphGap`, vom Renderer erneut exportiert | Aus dem Renderer entfernt; es bleibt in `@templatical/types/internal`, das nicht unter semver fällt |
 
 ## Weitere Exporte {#other-exports}

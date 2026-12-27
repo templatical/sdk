@@ -6,4 +6,5 @@
 Breaking changes:
 
 - `RenderOptions.defaultFallbackFont` → `RenderOptions.defaultFallback`, the name `init({ fonts: { defaultFallback } })` and `RenderPayload.fonts.defaultFallback` already use, so a backend passes the payload's value straight through.
-- `RenderContext` is exported from `@templatical/renderer` as a type only, so `new RenderContext(...)` no longer compiles against the public entry: a `blockRenderers` callback receives its context. The context's `defaultFallbackFont` field → `defaultFallback`. `RenderContextOptions` is exported only because the class type names its constructor argument; the renderer builds every context itself.
+- The `RenderContext` constructor's 12 positional arguments → one `RenderContextOptions` object: `new RenderContext({ containerWidth, customFonts, defaultFallback, … })`. `RenderContext` is exported as a type only, as before, so a consumer never constructs one: a `blockRenderers` callback receives its context.
+- `RenderContext.defaultFallbackFont` → `RenderContext.defaultFallback`, read from the context a `blockRenderers` callback receives.

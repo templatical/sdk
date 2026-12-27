@@ -15280,7 +15280,7 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 | `RenderOptions.defaultFallbackFont` | `RenderOptions.defaultFallback`, the name `init({ fonts })` and `RenderPayload.fonts` use. Pass `payload.fonts.defaultFallback` straight through. |
 | `new RenderContext(…)` from `@templatical/renderer`, and its `defaultFallbackFont` field | `RenderContext` is exported as a type only, so it can't be constructed from the public entry: a `blockRenderers` callback receives its context. The context's `defaultFallbackFont` field is `defaultFallback`. `RenderContextOptions` is exported only because the class type names it. |
 | `getWidthPercentages(layout)` | `sectionColumnPercents(section)` from `@templatical/types`, which also reads `columnWidths`, or `COLUMN_LAYOUT_PERCENTS[layout]` for a preset |
-| `getWidthPixels(layout, width)` | No replacement: compute a column's width as `sectionColumnPercents(section)[i] / 100` × the section's content width |
+| `getWidthPixels(layout, width)` | No replacement. For a preset, the renderer uses exact fractions of the content width: `width / 3` per column for `"3"`, `width / 3` and `2 * width / 3` for `"1-2"` and `"2-1"`; any other preset, `COLUMN_LAYOUT_PERCENTS[layout][i] / 100` × the width. For `columnWidths`, use `sectionColumnPercents(section)[i] / 100` × the content width; its percentages are rounded to hundredths, so `"3"` read that way gives 199.98px, not 200px. |
 | `resolveParagraphGap` re-exported by the renderer | Removed from the renderer; it stays in `@templatical/types/internal`, not covered by semver |
 
 ## Other exports
