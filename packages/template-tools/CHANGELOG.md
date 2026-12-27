@@ -1,5 +1,22 @@
 # @templatical/template-tools
 
+## 0.67.10
+
+### Patch Changes
+
+- Updated dependencies [b8a2401]
+  - @templatical/types@0.67.10
+  - @templatical/import-beefree@0.67.10
+  - @templatical/import-chamaileon@0.67.10
+  - @templatical/import-easy-email-pro@0.67.10
+  - @templatical/import-html@0.67.10
+  - @templatical/import-mjml@0.67.10
+  - @templatical/import-stripo@0.67.10
+  - @templatical/import-topol@0.67.10
+  - @templatical/import-unlayer@0.67.10
+  - @templatical/quality@0.67.10
+  - @templatical/renderer@0.67.10
+
 ## 0.67.9
 
 ### Patch Changes
