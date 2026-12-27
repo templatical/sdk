@@ -59,7 +59,7 @@ batch and asks for no lock until the first `join` settles, so the backend can
 register the session there. Calls still arrive without a joined session when that
 `join` rejects (all that waited), when the template closes, also from `onError`,
 or the page goes away first (unsent edits only), and after `leave()` for batches
-still queued (not retried once the editor is destroyed). On a
+still queued (a transient failure isn't retried once the editor is destroyed). On a
 template stored before 1.0, the first batch is a `migration` `setContent`
 without a user edit, or an edit sent early: accept either. `join(templateId, { sessionId, signal }, handlers)`:
 the editor aborts `signal` when it closes the template, or calls `join` again
