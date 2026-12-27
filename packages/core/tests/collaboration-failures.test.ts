@@ -217,6 +217,25 @@ describe("useCollaboration when things go wrong", () => {
       },
     );
 
+    it.each(["block_locked", "template_locked"] as const)(
+      "drops a batch refused with %s and never resends it",
+      async (code) => {
+        const a = await openClient(server, "Ada");
+        const submit = vi.spyOn(a.provider, "submit");
+        server.failNextSubmit = new CollaborationConflict("Locked.", { code });
+
+        a.editor.deleteBlock("d1");
+        await settle();
+        await vi.advanceTimersByTimeAsync(60_000);
+        await settle();
+
+        expect(submit).toHaveBeenCalledTimes(1);
+        expect(server.revision).toBe(0);
+        expect(ids(a.editor.content.value)).toEqual(["t1", "s1", "d1"]);
+        expect(a.notices).toEqual([{ type: "editRefused", code }]);
+      },
+    );
+
     it("keeps retrying a batch that fails in transit, backing off to every 30 s", async () => {
       const a = await openClient(server, "Ada");
       const submit = a.provider.submit.bind(a.provider);
@@ -360,7 +379,7 @@ describe("useCollaboration when things go wrong", () => {
 
     const refusedByAda = {
       type: "editRefused",
-      code: "lock_held",
+      code: "block_locked",
       holder: expect.objectContaining({ name: "Ada" }),
     };
 
@@ -492,7 +511,7 @@ describe("useCollaboration when things go wrong", () => {
 
       expect(a.editor.content.value).toEqual(BASE);
       expect(a.notices).toEqual([
-        { type: "editRefused", code: "locked_by_others" },
+        { type: "editRefused", code: "template_locked" },
       ]);
       expect(a.errors.map((error) => error.message)).toEqual([
         "[Templatical] Collaboration: a change couldn't be expressed as block operations, so the whole content was sent.",

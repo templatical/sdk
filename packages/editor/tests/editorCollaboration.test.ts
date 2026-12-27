@@ -84,14 +84,16 @@ function setup() {
     })),
     submit: vi.fn(async () => ({ revision: 1 })),
     operationsAfter: vi.fn(async () => ({ revision: 0, batches: [] })),
-    acquireLock: vi.fn(async () => {
-      throw new CollaborationConflict("Someone else is editing this block.", {
-        code: "lock_held",
-        holder: GUEST,
-      });
-    }),
-    renewLock: vi.fn(),
-    releaseLock: vi.fn(async () => {}),
+    locks: {
+      acquire: vi.fn(async () => {
+        throw new CollaborationConflict("Someone else is editing this block.", {
+          code: "block_locked",
+          holder: GUEST,
+        });
+      }),
+      renew: vi.fn(),
+      release: vi.fn(async () => {}),
+    },
   };
   return { title, paragraph, content, provider };
 }
@@ -166,7 +168,7 @@ describe("Editor.vue with a collaboration provider", () => {
       ),
     );
 
-    expect(provider.acquireLock).toHaveBeenCalledWith({ templateId: "tpl-1", blockId: title.id, locale: null });
+    expect(provider.locks.acquire).toHaveBeenCalledWith({ templateId: "tpl-1", blockId: title.id, locale: null });
     expect(wrapper.get('[data-kind="selectionRefused"]').text()).toContain(
       "Guest is editing this block.",
     );

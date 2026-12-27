@@ -177,7 +177,7 @@ describe("useLocaleActions", () => {
     const { editor, history } = open();
     const before = safeClone(editor.content.value);
     const error = new OperationError(
-      "locked_by_others",
+      "template_locked",
       0,
       "Other sessions hold locks on this template.",
     );

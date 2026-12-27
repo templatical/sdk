@@ -318,8 +318,8 @@ function confirm() {
       promotionError.value = format(t.localization.defaultRefused, {
         language: languageName(locale),
         reason:
-          result.error.code === "locked_by_others" ||
-          result.error.code === "lock_held"
+          result.error.code === "template_locked" ||
+          result.error.code === "block_locked"
             ? t.localization.defaultLockedReason
             : result.error.message,
       });

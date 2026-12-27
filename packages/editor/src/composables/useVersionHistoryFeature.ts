@@ -328,7 +328,7 @@ export function useVersionHistoryFeature(
         editor.setContent(contentBeforePreview.value, { markDirty: false });
       }
       const refusal = error as { code?: unknown; holders?: unknown };
-      if (collaboration && refusal?.code === "locked_by_others") {
+      if (collaboration && refusal?.code === "template_locked") {
         collaboration.reportReplaceRefused(
           Array.isArray(refusal.holders)
             ? (refusal.holders as BlockLockHolder[])

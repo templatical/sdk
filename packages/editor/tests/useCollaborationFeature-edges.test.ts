@@ -147,7 +147,7 @@ describe("useCollaborationFeature — refused changes", () => {
       await settle();
 
       expect(feature.notices.value).toStrictEqual([
-        { id: 1, kind: "editRefused", code: "lock_held", ...named },
+        { id: 1, kind: "editRefused", code: "block_locked", ...named },
       ]);
       expect(editor.content.value.blocks.map((block) => block.id)).toEqual([
         "t1",

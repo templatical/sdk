@@ -363,7 +363,7 @@ describe("Languages scene", () => {
       localization: { locales: ["en", "de", "fr", "ar"] },
       collaboration: {
         join: expect.any(Function),
-        acquireLock: expect.any(Function),
+        locks: { acquire: expect.any(Function) },
       },
     });
     const editor = { load: vi.fn(), create: vi.fn() };

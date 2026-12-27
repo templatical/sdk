@@ -1062,7 +1062,7 @@ describe("useAiFeature with collaboration", () => {
     vi.spyOn(collaboration.core, "applyOperations").mockReturnValueOnce({
       applied: false,
       error: Object.assign(new Error("held"), {
-        code: "lock_held",
+        code: "block_locked",
         opIndex: 0,
         name: "OperationError",
       }) as never,
@@ -1072,7 +1072,7 @@ describe("useAiFeature with collaboration", () => {
 
     expect(answer).toEqual({
       applied: false,
-      code: "lock_held",
+      code: "block_locked",
       opIndex: 0,
       message: "held",
     });

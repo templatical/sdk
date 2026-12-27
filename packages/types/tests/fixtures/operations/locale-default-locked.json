@@ -43,7 +43,7 @@
   ],
   "result": {
     "error": {
-      "code": "locked_by_others",
+      "code": "template_locked",
       "opIndex": 0,
       "blockId": "t1",
       "message": "Other sessions hold locks on this template."

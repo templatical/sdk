@@ -72,8 +72,8 @@ Any operation but `addBlock` and `setContent` can carry `expect`, which must hol
 
 A backend passes the locks it holds and the acting session: `applyOperations(content, ops, { locks, session })`, with `locks` as `[{ blockId, sessionId }]`.
 
-- `updateBlock`, `moveBlock` and `deleteBlock` on a block another session holds are refused with `lock_held`. Moving or deleting a section or wrapper also checks every descendant, including nested sections and wrapper children. `addBlock` checks no locks; `updateBlock` checks only its own id.
-- `setContent` is refused with `locked_by_others` while any other session holds a lock.
+- `updateBlock`, `moveBlock` and `deleteBlock` on a block another session holds are refused with `block_locked`. Moving or deleting a section or wrapper also checks every descendant, including nested sections and wrapper children. `addBlock` checks no locks; `updateBlock` checks only its own id.
+- `setContent` is refused with `template_locked` while any other session holds a lock.
 - With `session` set to `null` (a server-side change), every lock belongs to someone else.
 
 ## Errors
@@ -86,8 +86,8 @@ A refused batch throws an `OperationError` with `code` and `opIndex`, the 0-base
 | `block_missing`              | The block, parent section, or parent wrapper isn't there                                         |
 | `anchor_missing`             | The `after` block isn't in the target container                                                  |
 | `precondition_failed`        | `expect` doesn't hold                                                                            |
-| `lock_held`                  | Another session holds the block                                                                  |
-| `locked_by_others`           | Another session holds a lock, for `setContent` or a change of the default language               |
+| `block_locked`               | Another session holds the block                                                                  |
+| `template_locked`            | Another session holds a lock, for `setContent` or a change of the default language               |
 | `invalid_operation`          | The operation is malformed or can never apply                                                    |
 | `schema_version_unsupported` | The batch version is newer than this SDK, or an older batch patches a field changed by migration |
 
@@ -99,7 +99,7 @@ Before operation checks, `applyOperations` checks the batch's `schemaVersion`; a
 
 1. Its shape (`invalid_operation`): a malformed operation, a missing required key, a new section with a parent, `id`/`type`/`children` in `set` or `unset`, a section's `columns` in `unset`.
 2. The blocks it names (`block_missing`, `block_exists`).
-3. Locks (`lock_held`, `locked_by_others`).
+3. Locks (`block_locked`, `template_locked`).
 4. Preconditions (`precondition_failed`).
 5. Placement (`invalid_operation`): a section into a column, a wrapper into a column or wrapper, a move into its own descendants, or a block after itself.
 6. The target container: `block_missing` for a missing parent section or wrapper; `invalid_operation` for the wrong container type or a column out of range.

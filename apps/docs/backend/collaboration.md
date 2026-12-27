@@ -11,7 +11,7 @@ The paths, event names and `X-Session-Id` header in this example are its own tra
 
 <<< @/snippets/collaboration-client.ts
 
-This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first and waits for the stream to open, then asks the backend for the revision, the unexpired locks and the members. A stream the browser gives up on before `/join` returns fails the join, a failed join closes its stream, and an aborted `signal` closes the stream and cancels the request. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `releaseLock` uses `fetch` with `keepalive`, so the request survives a closing page.
+This complete TypeScript example needs `@templatical/editor` and a backend with the routes it calls. Server-sent events carry the other sessions' changes: `join` subscribes first and waits for the stream to open, then asks the backend for the revision, the unexpired locks and the members. A stream the browser gives up on before `/join` returns fails the join, a failed join closes its stream, and an aborted `signal` closes the stream and cancels the request. The editor calls `join` again after a reconnect, so a second call replaces the subscription. `locks.release` uses `fetch` with `keepalive`, so the request survives a closing page.
 
 `api` is the sample's fetch helper: a refused request rejects with the HTTP status as `statusCode` and the response's `code`, `holder` and `holders` (see [Refusals](#refusals)), because a missing status counts as a network failure and is retried.
 
@@ -68,11 +68,11 @@ Answer with every batch after `revision`, in order. When you no longer have them
 
 ### Locks
 
-`acquireLock` grants the lock or refuses with `lock_held` and the holder; `renewLock` extends it or refuses with `lock_lost`; `releaseLock` lets it go and never fails. Send `onLock` and `onUnlock` to the other sessions. The three methods are optional together: without them the editor takes no locks.
+`locks` is required: an object with `acquire`, `renew` and `release`, or `false` for a backend without block locks. `locks.acquire` grants the lock or refuses with `block_locked` and the holder; `locks.renew` extends it or refuses with `lock_lost`; `locks.release` lets it go and never fails. Send `onLock` and `onUnlock` to the other sessions. With `locks: false` the editor calls no lock method and every block stays selectable.
 
-`BlockLock.locale?: string | null` distinguishes language locks; absence means `null`, the default language and structure. The signatures are `acquireLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>`, `renewLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<BlockLock>` and `releaseLock?(request: { templateId: string; blockId: string; locale?: string | null }): Promise<void>`. Forward locale to the backend and through `onLock` / `onUnlock({ blockId, sessionId, locale })`.
+`BlockLock.locale?: string | null` distinguishes language locks; absence means `null`, the default language and structure. The signatures are `acquire(target: BlockLockTarget): Promise<BlockLock>`, `renew(target: BlockLockTarget): Promise<BlockLock>` and `release(target: BlockLockTarget): Promise<void>`, with `BlockLockTarget` as `{ templateId: string; blockId: string; locale?: string | null }`. Each call gets its own copy of the target. Forward locale to the backend and through `onLock` / `onUnlock({ blockId, sessionId, locale })`.
 
-`updateBlockLocale` on (X, de) conflicts with another session's (X, de) or (X, null) lock; (X, fr) can coexist. `updateBlock`, `moveBlock` and `deleteBlock` on X conflict with every other session's lock on X, and a move or delete also with locks on the blocks inside X; `addBlock` checks no locks. Pass `locale` through to `OperationLock` when calling `applyOperations`; a backend ignoring it serializes per block. Upgrade the backend before enabling [language versions](/guide/localized-templates#compatibility). Refuse `acquireLock` on (X, `locale`) with `lock_held` and the holder when another owner holds a lock on X and either lock's locale is `null` or both are equal; otherwise grant it, store its `locale`, and renew and release it by block and locale.
+`updateBlockLocale` on (X, de) conflicts with another session's (X, de) or (X, null) lock; (X, fr) can coexist. `updateBlock`, `moveBlock` and `deleteBlock` on X conflict with every other session's lock on X, and a move or delete also with locks on the blocks inside X; `addBlock` checks no locks. Pass `locale` through to `OperationLock` when calling `applyOperations`; a backend ignoring it serializes per block. Upgrade the backend before enabling [language versions](/guide/localized-templates#compatibility). Refuse `locks.acquire` on (X, `locale`) with `block_locked` and the holder when another owner holds a lock on X and either lock's locale is `null` or both are equal; otherwise grant it, store its `locale`, and renew and release it by block and locale.
 
 ### Refusals
 
@@ -80,10 +80,10 @@ The editor reads `statusCode` for retry classification, plus `code` and `holder`
 
 | `code` | From | The editor |
 |---|---|---|
-| any of the [operation errors](/api/operations#errors) | `submit` | Drops the batch, puts back your backend's state and says the change wasn't saved, naming the holder for `lock_held` |
+| any of the [operation errors](/api/operations#errors) | `submit` | Drops the batch, puts back your backend's state and says the change wasn't saved, naming the holder for `block_locked` |
 | `content_too_large` | `submit` | Drops the batch and says the change was too large |
-| `lock_held` (with `holder`) | `acquireLock` | Deselects and says who is editing the block |
-| `lock_lost` | `renewLock` | Takes the lock again if the block is still selected |
+| `block_locked` (with `holder`) | `locks.acquire` | Deselects and says who is editing the block |
+| `lock_lost` | `locks.renew` | Takes the lock again if the block is still selected |
 
 Network errors, 5xx, 408 and 429 are retried with the same `batchId` after 1, 2, 5, 10 and 30 seconds.
 
@@ -166,7 +166,7 @@ Members are sessions, not users: the same user in two tabs is two members, and t
 
 ## Without realtime
 
-A backend without a realtime channel can still collaborate in order: `join` answers with the revision and empty `locks` and `members` and never calls a handler, and the provider has no lock methods. Every edit still goes through `submit`, refusals still work, and other people's edits appear when the template is loaded again.
+A backend without a realtime channel can still collaborate in order: `join` answers with the revision and empty `locks` and `members` and never calls a handler, and the provider sets `locks: false`. Every edit still goes through `submit`, refusals still work, and other people's edits appear when the template is loaded again.
 
 ## Events
 

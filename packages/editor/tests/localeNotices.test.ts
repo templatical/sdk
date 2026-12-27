@@ -225,14 +225,16 @@ describe("locale notices", () => {
       })),
       submit: vi.fn(async () => ({ revision: 1 })),
       operationsAfter: async () => ({ revision: 0, batches: [] }),
-      acquireLock: async () => {
-        throw new CollaborationConflict("Someone else is editing this block.", {
-          code: "lock_held",
-          holder,
-        });
+      locks: {
+        acquire: async () => {
+          throw new CollaborationConflict(
+            "Someone else is editing this block.",
+            { code: "block_locked", holder },
+          );
+        },
+        renew: async () => lock,
+        release: async () => {},
       },
-      renewLock: async () => lock,
-      releaseLock: async () => {},
     };
     const { wrapper, editor, history } = await openLanguages({
       user: { id: "ada", name: "Ada" },

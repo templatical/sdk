@@ -1,5 +1,5 @@
 {
-  "name": "order 3 before 4: a block another session holds is lock_held even when expect fails",
+  "name": "order 3 before 4: a block another session holds is block_locked even when expect fails",
   "content": {
     "blocks": [
       {
@@ -60,7 +60,7 @@
   ],
   "result": {
     "error": {
-      "code": "lock_held",
+      "code": "block_locked",
       "opIndex": 0
     }
   }

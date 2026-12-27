@@ -390,7 +390,7 @@ describe("collaboration: a template migrated on load", () => {
   it("stops after a refusal that isn't a stale base, instead of reloading again", async () => {
     const server = v0Server();
     server.failNextSubmit = new CollaborationConflict("Held", {
-      code: "locked_by_others",
+      code: "template_locked",
     });
     const loadTemplate = vi.fn(async () => server.template());
     const client = await openClient(server, "ada", { loadTemplate });
@@ -476,7 +476,7 @@ describe("collaboration: a template migrated on load", () => {
     const server = v0Server();
     const provider = server.provider("ada");
     provider.submit = vi.fn(async () => {
-      throw new CollaborationConflict("Held", { code: "locked_by_others" });
+      throw new CollaborationConflict("Held", { code: "template_locked" });
     });
     provider.operationsAfter = vi.fn(async () => ({
       revision: server.revision,

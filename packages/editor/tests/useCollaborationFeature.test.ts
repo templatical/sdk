@@ -5,7 +5,9 @@ import { useEditor } from "@templatical/core";
 import type {
   BlockLock,
   BlockLockHolder,
+  BlockLockTarget,
   CollaborationActor,
+  CollaborationLocks,
   CollaborationMember,
   CollaborationProvider,
   CollaborationRemoteChange,
@@ -73,7 +75,9 @@ async function open(options: {
   mergeTags?: MergeTagsConfig;
   members?: (selfSessionId: string) => CollaborationMember[];
   locks?: BlockLock[];
-  acquireLock?: CollaborationProvider["acquireLock"];
+  acquireLock?: CollaborationLocks["acquire"];
+  /** In place of the default lock methods; `false` turns block locks off. */
+  lockMethods?: CollaborationProvider["locks"];
   onRemoteChange?: (change: CollaborationRemoteChange) => void;
 }) {
   const provider: CollaborationProvider = {
@@ -85,15 +89,19 @@ async function open(options: {
     })),
     submit: vi.fn(async () => ({ revision: 1 })),
     operationsAfter: vi.fn(async () => ({ revision: 0, batches: [] })),
-    acquireLock:
-      options.acquireLock ??
-      vi.fn(async (_templateId: string, blockId: string) => ({
-        blockId,
-        holder: { ...GRACE, sessionId: "me" },
-        expiresAt: "2026-10-19T12:00:30.000Z",
-      })),
-    renewLock: vi.fn(),
-    releaseLock: vi.fn(async () => {}),
+    locks:
+      options.lockMethods ??
+      ({
+        acquire:
+          options.acquireLock ??
+          vi.fn(async ({ blockId }: BlockLockTarget) => ({
+            blockId,
+            holder: { ...GRACE, sessionId: "me" },
+            expiresAt: "2026-10-19T12:00:30.000Z",
+          })),
+        renew: vi.fn(),
+        release: vi.fn(async () => {}),
+      } satisfies CollaborationLocks),
     onRemoteChange: options.onRemoteChange,
   };
   // Each editor gets its own copy: remote batches render into the editor's
@@ -325,11 +333,56 @@ describe("useCollaborationFeature", () => {
     expect(feature.capability.lockOf("t1")).toBe(null);
   });
 
+  it("leaves blocks selectable with locks: false", async () => {
+    const { feature, editor, provider } = await open({ lockMethods: false });
+
+    editor.selectBlock("t1");
+    await settle();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(editor.state.selectedBlockId).toBe("t1");
+
+    editor.selectBlock("p1");
+    await settle();
+
+    expect(provider.locks).toBe(false);
+    expect(editor.state.selectedBlockId).toBe("p1");
+    expect(feature.capability.lockOf("t1")).toBe(null);
+    expect(feature.notices.value).toEqual([]);
+  });
+
+  it("acquires, renews and releases through the locks object", async () => {
+    const { editor, provider } = await open({});
+    const locks = provider.locks as CollaborationLocks;
+
+    editor.selectBlock("t1");
+    await settle();
+    expect(locks.acquire).toHaveBeenCalledWith({
+      templateId: "tpl-1",
+      blockId: "t1",
+      locale: null,
+    });
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(locks.renew).toHaveBeenCalledWith({
+      templateId: "tpl-1",
+      blockId: "t1",
+      locale: null,
+    });
+
+    editor.selectBlock(null);
+    await settle();
+    expect(locks.release).toHaveBeenCalledWith({
+      templateId: "tpl-1",
+      blockId: "t1",
+      locale: null,
+    });
+  });
+
   it("says who holds a block it couldn't select, for five seconds", async () => {
     const { feature, editor } = await open({
       acquireLock: vi.fn(async () => {
         throw new CollaborationConflict("Held.", {
-          code: "lock_held",
+          code: "block_locked",
           holder: GUEST,
         });
       }),

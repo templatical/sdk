@@ -44,7 +44,7 @@ Every tool answers with one JSON text item. A refusal sets `isError: true` and c
 | `stale` | `baseUpdatedAt` differs from the stored `updatedAt`, which the answer includes. | Read the template again and rebuild the batch. |
 | `lint_failed` | `validate_template` could not finish the quality lint; `message` says why. The template was checked for structure only. | Report the message; don't treat the template as valid. |
 | `invalid_template` | The batch leaves the template with more error-severity structural issues than it had: a valid template must stay valid, and one that already fails must not gain errors. `issues` lists those error-severity structural issues of the result. | Fix the operations. |
-| An [operation error](/api/operations) | The engine refused an operation: `precondition_failed`, `block_missing`, `anchor_missing`, `block_exists`, `lock_held`, `locked_by_others` or `invalid_operation`, with `opIndex` and, when it applies, `blockId`. | Read the template again, or fix the operation at `opIndex`. |
+| An [operation error](/api/operations) | The engine refused an operation: `precondition_failed`, `block_missing`, `anchor_missing`, `block_exists`, `block_locked`, `template_locked` or `invalid_operation`, with `opIndex` and, when it applies, `blockId`. | Read the template again, or fix the operation at `opIndex`. |
 
 A refused batch saves nothing.
 
@@ -78,7 +78,7 @@ const actor: CollaborationActor = {
 };
 ```
 
-Every open editor then applies the batch at once, shows "Claude for Ada changed 3 blocks" and outlines the changed blocks for 2 seconds. Send the same `actor` when an editor catches up through `operationsAfter`. An agent holds no locks; pass the unexpired locks to `applyOperations` with `session: null`. A change to a block someone is editing is then refused with `lock_held`, and a `setContent` or `setDefaultLocale` while anyone holds a lock with `locked_by_others`.
+Every open editor then applies the batch at once, shows "Claude for Ada changed 3 blocks" and outlines the changed blocks for 2 seconds. Send the same `actor` when an editor catches up through `operationsAfter`. An agent holds no locks; pass the unexpired locks to `applyOperations` with `session: null`. A change to a block someone is editing is then refused with `block_locked`, and a `setContent` or `setDefaultLocale` while anyone holds a lock with `template_locked`.
 
 ## Auth and tenancy
 

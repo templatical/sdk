@@ -24,7 +24,7 @@ const GUEST: BlockLockHolder = {
 describe("CollaborationConflict", () => {
   it("is an SdkError named CollaborationConflict, carrying its message and code", () => {
     const conflict = new CollaborationConflict("Someone holds this block.", {
-      code: "lock_held",
+      code: "block_locked",
     });
 
     expect(conflict).toBeInstanceOf(CollaborationConflict);
@@ -32,7 +32,7 @@ describe("CollaborationConflict", () => {
     expect(conflict).toBeInstanceOf(Error);
     expect(conflict.name).toBe("CollaborationConflict");
     expect(conflict.message).toBe("Someone holds this block.");
-    expect(conflict.code).toBe("lock_held");
+    expect(conflict.code).toBe("block_locked");
   });
 
   it.each<[CollaborationConflictCode, number]>([
@@ -42,8 +42,8 @@ describe("CollaborationConflict", () => {
     ["block_missing", 409],
     ["anchor_missing", 409],
     ["precondition_failed", 409],
-    ["lock_held", 409],
-    ["locked_by_others", 409],
+    ["block_locked", 409],
+    ["template_locked", 409],
     ["lock_lost", 409],
   ])("defaults the status for %s to %i", (code, status) => {
     const conflict = new CollaborationConflict("Refused.", { code });
@@ -67,11 +67,11 @@ describe("CollaborationConflict", () => {
       opIndex: 2,
     });
     const held = new CollaborationConflict("Held.", {
-      code: "lock_held",
+      code: "block_locked",
       holder: GRACE,
     });
     const locked = new CollaborationConflict("Locked.", {
-      code: "locked_by_others",
+      code: "template_locked",
       opIndex: 0,
       holders: [GRACE, GUEST],
     });

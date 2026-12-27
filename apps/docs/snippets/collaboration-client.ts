@@ -114,23 +114,25 @@ const editor = await init({
       api(`/api/templates/${templateId}/operations?after=${revision}`, {
         headers: { "X-Session-Id": sessionId },
       }),
-    acquireLock: ({ templateId, blockId, locale }) =>
-      api(`/api/templates/${templateId}/locks`, {
-        method: "POST",
-        headers: { "X-Session-Id": sessionId },
-        body: JSON.stringify({ blockId, locale: locale ?? null }),
-      }),
-    renewLock: ({ templateId, blockId, locale }) =>
-      api(lockUrl(templateId, blockId, locale), {
-        method: "PUT",
-        headers: { "X-Session-Id": sessionId },
-      }),
-    releaseLock: async ({ templateId, blockId, locale }) => {
-      await fetch(lockUrl(templateId, blockId, locale), {
-        method: "DELETE",
-        headers: { "X-Session-Id": sessionId },
-        keepalive: true,
-      });
+    locks: {
+      acquire: ({ templateId, blockId, locale }) =>
+        api(`/api/templates/${templateId}/locks`, {
+          method: "POST",
+          headers: { "X-Session-Id": sessionId },
+          body: JSON.stringify({ blockId, locale: locale ?? null }),
+        }),
+      renew: ({ templateId, blockId, locale }) =>
+        api(lockUrl(templateId, blockId, locale), {
+          method: "PUT",
+          headers: { "X-Session-Id": sessionId },
+        }),
+      release: async ({ templateId, blockId, locale }) => {
+        await fetch(lockUrl(templateId, blockId, locale), {
+          method: "DELETE",
+          headers: { "X-Session-Id": sessionId },
+          keepalive: true,
+        });
+      },
     },
   },
 });

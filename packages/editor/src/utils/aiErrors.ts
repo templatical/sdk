@@ -62,8 +62,8 @@ export function aiErrorMessage(
       return context === "undo" || context === "redo"
         ? strings.messageGone
         : error.message || strings.generic;
-    case "lock_held":
-    case "locked_by_others":
+    case "block_locked":
+    case "template_locked":
       return strings.blockLocked;
   }
   if (typeof error.code === "string" && CHANGED.has(error.code)) {

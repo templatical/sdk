@@ -112,7 +112,7 @@ describe("eval-driven guidance", () => {
       expect(page).toContain("<<< @/snippets/collaboration-client.ts");
       // The client sample is an included file; the server sample is in the page.
       const text = `${page}\n${read("apps/docs/snippets/collaboration-client.ts")}`;
-      for (const method of ["acquireLock", "renewLock", "releaseLock"])
+      for (const method of ["acquire", "renew", "release"])
         expect
           .soft(text, method)
           .toMatch(

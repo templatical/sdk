@@ -80,7 +80,7 @@ describe("the wire", () => {
       ai_provider_error: 502,
       not_found: 404,
       precondition_failed: 409,
-      lock_held: 409,
+      block_locked: 409,
       invalid_operation: 422,
     });
     expect(AI_ERROR_MESSAGES.ai_provider_error).toBe(

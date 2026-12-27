@@ -370,7 +370,7 @@ export class SharedCollaborationServer {
         code: error.code,
         message: error.message,
         opIndex: error.opIndex,
-        ...(error.code === "lock_held"
+        ...(error.code === "block_locked"
           ? {
               holder: others.find((held) => {
                 const op = batch.ops[error.opIndex];
@@ -383,7 +383,7 @@ export class SharedCollaborationServer {
               })?.lock.holder,
             }
           : {}),
-        ...(error.code === "locked_by_others"
+        ...(error.code === "template_locked"
           ? { holders: others.map((held) => held.lock.holder) }
           : {}),
       });
@@ -468,7 +468,7 @@ export class SharedCollaborationServer {
     if (existing) {
       refuse({
         status: 409,
-        code: "lock_held",
+        code: "block_locked",
         message: "Someone else is editing this block.",
         holder: existing.lock.holder,
       });
