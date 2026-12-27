@@ -253,7 +253,7 @@ and the user has authorized the write, and only once no 0.x stack (editor,
 renderer, CLI, backend) reads these files: `--write` is the one step here that
 can't be undone without the backup.
 ```
-npx -y @templatical/template-tools@0.67.8 migrate <file> --write
+npx -y @templatical/template-tools@0.67.9 migrate <file> --write
 ```
 Exit `1` means the file can't be migrated, and change nothing. With `--json`
 the output is `{ "ok": false, "version": 1, "error": { "code": "invalid_input",
@@ -283,7 +283,7 @@ finding about the content, not the upgrade: report it with its `suggestion`, as
    incomplete.
 2. **Stored templates through the target's validator:**
    ```
-   npx -y @templatical/template-tools@0.67.8 validate <file> --json
+   npx -y @templatical/template-tools@0.67.9 validate <file> --json
    ```
    Use templates the app actually stores: an export from their database, the
    fixture, seed and preset files, or `editor.getContent()` saved to a file.
