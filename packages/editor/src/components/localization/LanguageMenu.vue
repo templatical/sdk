@@ -38,6 +38,12 @@ import {
 } from "../../constants/styleConstants";
 import TplModal from "../TplModal.vue";
 
+// A lock held on the template or one of its blocks; the dialog names the cause instead of the engine message.
+const LOCK_REFUSAL_CODES: ReadonlySet<string> = new Set([
+  "template_locked",
+  "block_locked",
+]);
+
 const props = defineProps<{ editor: BaseEditorReturn; locales: string[] }>();
 const languageName = useLanguageName(props.editor);
 const { t, format } = useI18n();
@@ -317,11 +323,9 @@ function confirm() {
     if (!result.applied) {
       promotionError.value = format(t.localization.defaultRefused, {
         language: languageName(locale),
-        reason:
-          result.error.code === "template_locked" ||
-          result.error.code === "block_locked"
-            ? t.localization.defaultLockedReason
-            : result.error.message,
+        reason: LOCK_REFUSAL_CODES.has(result.error.code)
+          ? t.localization.defaultLockedReason
+          : result.error.message,
       });
       return;
     }
