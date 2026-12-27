@@ -182,6 +182,32 @@ describe('useEditor', () => {
         expect(editor.state.content.blocks).toHaveLength(before + 1);
     });
 
+    it('refuses a section column that is not a whole number or is negative', () => {
+        const editor = createEditorWithContent();
+        const section = editor.state.content.blocks[1];
+        const children = JSON.stringify(section.type === 'section' ? section.children : null);
+
+        expect(editor.addBlock(createParagraphBlock(), { parent: { sectionId: section.id, column: 0.5 } })).toBe(false);
+        expect(editor.addBlock(createParagraphBlock(), { parent: { sectionId: section.id, column: -1 } })).toBe(false);
+        expect(JSON.stringify(section.type === 'section' ? section.children : null)).toBe(children);
+        expect(editor.state.isDirty).toBe(false);
+    });
+
+    it('reads the placement once, for both the lock check and the write', () => {
+        const editor = createEditorWithContent();
+        const section = editor.state.content.blocks[1];
+        let reads = 0;
+        const placement = {
+            get parent() {
+                reads++;
+                return { sectionId: section.id, column: 0 };
+            },
+        };
+
+        expect(editor.addBlock(createParagraphBlock(), placement)).toBe(true);
+        expect(reads).toBe(1);
+    });
+
     it('adds block at specific index', () => {
         const editor = createEditorWithContent();
         const newBlock = createParagraphBlock({ content: '<p>Inserted</p>' });

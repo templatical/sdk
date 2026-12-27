@@ -226,7 +226,7 @@ export interface UseEditorReturn {
   setUiTheme: (theme: UiTheme) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   updateSettings: (updates: Partial<TemplateSettings>) => void;
-  /** Insert `block`; `true` when it landed, `false` when the insert was refused (locked or missing section, column out of range, slot or wrapper content). */
+  /** Insert `block`; `true` when it landed, `false` when the insert was refused (a locked or missing section, a column out of range or not a whole number). A `slot` or `wrapper` block throws instead. */
   addBlock: (
     block: Block,
     options?: { parent?: ColumnParent; index?: number },
@@ -853,10 +853,17 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     block: Block,
     placement: { parent?: ColumnParent; index?: number } = {},
   ): boolean {
+    // Read the caller's placement once: the guard and the write use these same values.
     const { parent, index } = placement;
     const targetSectionId = parent?.sectionId;
     const columnIndex = parent?.column ?? 0;
-    if (!canEditStructure(structuralContext, "addBlock", [block, placement]))
+    if (targetSectionId && (!Number.isInteger(columnIndex) || columnIndex < 0))
+      return false;
+    const destination: { parent?: ColumnParent; index?: number } = {};
+    if (parent)
+      destination.parent = { sectionId: targetSectionId!, column: columnIndex };
+    if (index !== undefined) destination.index = index;
+    if (!canEditStructure(structuralContext, "addBlock", [block, destination]))
       return false;
     if (targetSectionId) {
       const section = findBlockById(state.content.blocks, targetSectionId);

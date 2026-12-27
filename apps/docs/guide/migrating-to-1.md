@@ -170,7 +170,7 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 | 0.x | 1.0 |
 |---|---|
 | `addBlock(block, sectionId, column, index)` | `addBlock(block, { parent: { sectionId, column }, index })`. Omit `parent` for the top level and `index` to append. |
-| `useEditor().addBlock(…)` returned `void` | It returns `boolean`: `true` when the block landed, `false` when the insert was refused (a locked or missing section, a column out of range). Callers that ignore the result need no change. |
+| `useEditor().addBlock(…)` returned `void` | It returns `boolean`: `true` when the block landed, `false` when the insert was refused (a locked or missing section, a column out of range or not a whole number); a `slot` or `wrapper` block throws instead. Callers that ignore the result need no change. |
 | `useBlockActions({ addBlock })` took a callback returning `void` | The callback must return `boolean` (`true` when the block landed). Pass core's `editor.addBlock`, or return its result from your wrapper: `createAndAddBlock` and `duplicateBlock` select the new block only on `true`. |
 | `moveBlock(blockId, index, sectionId, column)` | `moveBlock(blockId, { parent: { sectionId, column }, index })`. Omit `parent` for the top level. |
 | `findBlockLocation(blockId)` → `{ targetSectionId?, columnIndex?, index }` | `findBlockLocation(blockId)` → `{ parent: ColumnParent \| null, index }`, where `ColumnParent` is `{ sectionId: string; column: number }` |
