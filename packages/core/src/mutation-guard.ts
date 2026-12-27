@@ -71,10 +71,9 @@ export function canEditStructure(
     parent?: { sectionId: string; column: number };
     index?: number;
   };
-  const implicitDuplicate =
-    duplicating &&
-    placement.parent === undefined &&
-    placement.index === undefined;
+  // Only an omitted placement duplicates next to the source; a supplied one,
+  // `{}` included, is checked as written (top level when `parent` is absent).
+  const implicitDuplicate = duplicating && args[1] === undefined;
   const parent = implicitDuplicate ? source?.parent : placement.parent;
   const sectionId = parent?.sectionId;
   const columnIndex = parent?.column ?? 0;

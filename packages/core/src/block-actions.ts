@@ -77,9 +77,10 @@ export function useBlockActions(
     if (!canMutate(addBlock, "duplicateBlock", [block, placement]))
       return cloned;
 
-    // A placement wins; without one the clone goes right after the source,
-    // or at the end when the source can't be located.
-    if (placement?.parent !== undefined || placement?.index !== undefined) {
+    // A supplied placement is honoured as given (`{}` appends at the top
+    // level, as in createAndAddBlock); only an omitted one means "right after
+    // the source", or the end when the source can't be located.
+    if (placement !== undefined) {
       addBlock(cloned, placement);
     } else {
       const sourceLocation = findBlockLocation?.(block.id) ?? null;

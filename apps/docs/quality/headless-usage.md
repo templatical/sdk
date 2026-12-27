@@ -118,7 +118,16 @@ walkBlocks(content, (block, ctx) => {
 });
 ```
 
-`walkBlocks` resolves the nearest opaque ancestor background per block, so contrast checks "just work" without re-implementing the section/column traversal. The context also carries `parent` (the enclosing section or wrapper, or `null`), `section`, `column` (the block's section column, or `null` outside one), `depth` and `resolvedTextColor`.
+`walkBlocks` visits every block in document order and resolves the nearest opaque ancestor background per block, so contrast checks work without re-implementing the section/column traversal. The second argument carries:
+
+| Field | Type | Value |
+|---|---|---|
+| `parent` | `Block \| null` | The enclosing section or wrapper; `null` at the top level. |
+| `section` | `SectionBlock \| null` | The enclosing section; `null` at the top level and for a top-level wrapper's children. |
+| `column` | `number \| null` | Zero-based index of the section column the block sits in; `null` outside a column, including inside a wrapper. |
+| `depth` | `number` | Nesting depth; `0` at the top level. |
+| `resolvedBackgroundColor` | `string` | The block's own opaque `styles.backgroundColor`, else the nearest opaque ancestor's, else `settings.backgroundColor`, else `#ffffff`; lowercase hex. |
+| `resolvedTextColor` | `string` | `settings.textColor`, else `#1a1a1a`; lowercase hex, the same for every block. |
 
 For URL-scoped rules, use `walkUrls` instead — it yields one `UrlOccurrence` per URL field across the template (anchors, button, image-link, video, menu-item, social-icon) without re-walking the tree per rule:
 

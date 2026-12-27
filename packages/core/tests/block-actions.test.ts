@@ -335,6 +335,52 @@ describe('useBlockActions duplicate inserts after source', () => {
         expect(opts.addBlock).toHaveBeenCalledWith(cloned, placement);
     });
 
+    it('honours an empty placement as "append at the top level"', () => {
+        const child = createParagraphBlock();
+        const opts = {
+            ...createMockOptions(),
+            findBlockLocation: vi.fn(() => ({
+                parent: { sectionId: 'section-A', column: 0 },
+                index: 0,
+            })),
+        };
+        const actions = useBlockActions(opts);
+
+        const cloned = actions.duplicateBlock(child, {});
+        expect(opts.findBlockLocation).not.toHaveBeenCalled();
+        expect(opts.addBlock).toHaveBeenCalledWith(cloned, {});
+    });
+
+    it('end-to-end with real editor: an empty placement appends a section child at the top level', () => {
+        const content = createDefaultTemplateContent();
+        const childA = createParagraphBlock({ id: 'a' });
+        const childB = createParagraphBlock({ id: 'b' });
+        const section = createSectionBlock({ id: 'sec', children: [[childA, childB]] });
+        const after = createParagraphBlock({ id: 'after' });
+        content.blocks = [section, after];
+        const editor = useEditor({ content });
+        const actions = useBlockActions({
+            addBlock: editor.addBlock,
+            deleteBlock: editor.deleteBlock,
+            updateBlock: editor.updateBlock,
+            selectBlock: editor.selectBlock,
+            findBlockLocation: editor.findBlockLocation,
+        });
+
+        const fromEmpty = actions.duplicateBlock(childA, {});
+        expect(editor.findBlockLocation(fromEmpty.id)).toEqual({ parent: null, index: 2 });
+        expect(editor.content.value.blocks.map((b) => b.id)).toEqual(['sec', 'after', fromEmpty.id]);
+        expect(editor.state.selectedBlockId).toBe(fromEmpty.id);
+
+        const omitted = actions.duplicateBlock(childA);
+        expect(editor.findBlockLocation(omitted.id)).toEqual({
+            parent: { sectionId: 'sec', column: 0 },
+            index: 1,
+        });
+        const sec = editor.content.value.blocks[0];
+        expect(sec.type === 'section' && sec.children[0].map((b) => b.id)).toEqual(['a', omitted.id, 'b']);
+    });
+
     it('falls back to appending at end when source location is null', () => {
         const original = createParagraphBlock();
         const opts = {
