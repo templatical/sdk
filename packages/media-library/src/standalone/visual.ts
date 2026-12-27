@@ -5,6 +5,7 @@ import type {
   MediaLibraryInstance,
   MediaThemeOverrides,
 } from "./types";
+import { normalizeRadius } from "../utils/normalizeRadius";
 import { createApp, h, ref, type App, type Ref } from "vue";
 
 import "../styles/index.css";
@@ -142,14 +143,6 @@ function unmount(): void {
  * has since overwritten inline stays.
  */
 const writtenThemeProperties = new WeakMap<HTMLElement, Map<string, string>>();
-
-/**
- * A unitless zero is a valid length on its own but not inside `calc()` or
- * `max()`, which need `0px` to subtract from or add to.
- */
-function normalizeRadius(radius: string): string {
-  return /^[+-]?(?:0+\.?0*|\.0+)$/.test(radius) ? "0px" : radius;
-}
 
 // `--tpl-user-*`: `.tpl` redeclares `--tpl-primary` and the radii from these
 // hooks, so writing `--tpl-primary` on the container is wiped by that rule.
