@@ -6,20 +6,22 @@ import { EXIT, resolveFrom, UsageError } from "../io";
 import { parseValuesFlag } from "./custom-block";
 import {
   DEFAULT_PORT,
-  IDENTITY_TIMEOUT_MS,
   listWorkingFiles,
   type FetchSummary,
   type LiveMode,
+  readWorkingFile,
+  startBridgePreferring,
+  WORKING_DIR,
+} from "../../live/index";
+import {
+  IDENTITY_TIMEOUT_MS,
   type PidfileInfo,
   openBrowser,
   pidfilePath,
   processAlive,
   readPidfile,
-  readWorkingFile,
-  startBridgePreferring,
   verifyLiveServer,
-  WORKING_DIR,
-} from "../../live/index";
+} from "../../live/lifecycle";
 
 /**
  * The first title block's text in document order, as a hint for `list`.

@@ -141,12 +141,12 @@ describe("cross-package injection audit", () => {
     >;
     expect(Object.keys(props).sort()).toEqual([
       "accept",
-      "locale",
       "onError",
       "popoverTarget",
       "provider",
       "skipEntrance",
       "templateId",
+      "uiLocale",
       "uiTheme",
       "visible",
     ]);

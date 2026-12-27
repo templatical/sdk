@@ -19,7 +19,7 @@ const props = defineProps<{
   translations: MediaTranslations;
   onSelect?: (asset: MediaAsset) => void;
   accept?: MediaCategory[];
-  locale?: string;
+  uiLocale?: string;
 }>();
 
 const emit = defineEmits<{
@@ -35,7 +35,7 @@ provide(TRANSLATIONS_KEY, ref(props.translations));
 
 provide(
   UI_LOCALE_KEY,
-  toRef(() => props.locale),
+  toRef(() => props.uiLocale),
 );
 
 const popoverRoot = ref<HTMLElement | null>(null);

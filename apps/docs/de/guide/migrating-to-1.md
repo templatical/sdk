@@ -178,6 +178,35 @@ Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templati
 
 `useEditor` und `useCollaboration` akzeptieren `normalizeMigrated(content)`, das nach der Migration auf geladene Inhalte angewendet wird; `useEditor` gibt `takeMigratedTemplate(templateId)` für einen Collaboration-Controller zurück.
 
+## Medien-Provider und Medienbibliothek {#media-providers-and-the-media-library}
+
+| 0.x | 1.0 |
+|---|---|
+| `MediaProvider.importFromUrl(url, folderId?, templateId?)` | `importFromUrl({ url, folderId?, templateId? })`, typisiert als `MediaImportInput` wie `MediaCreateInput` bei `create`. `false` blendet den Import weiterhin aus. |
+| `MediaFoldersProvider.move(ids, folderId)` | `MediaFoldersProvider.moveAssets(ids, folderId)`. `folders: false` entfernt es weiterhin. |
+| `init({ locale })` aus `@templatical/media-library` | `init({ uiLocale })` |
+| `init({ theme: { primaryColor, borderRadius } })` | `init({ themeOverrides: { primary, radius } })`, typisiert als `MediaThemeOverrides`. `radius` ist ein CSS-Längen-String (`"8px"`), keine Zahl. |
+| `instance.setTheme(theme)` | `instance.setThemeOverrides(overrides)`. Es ersetzt die Overrides; ein weggelassener Schlüssel kehrt zum Standardwert zurück. |
+| `MediaLibraryModal`-Prop `locale` | `uiLocale` |
+| `MediaLibraryModal`-Prop `uiTheme: string` | `uiTheme: "light" \| "dark"`. Lösen Sie eine Einstellung `"auto"` auf, bevor Sie sie übergeben. |
+
+## Renderer {#renderer}
+
+| 0.x | 1.0 |
+|---|---|
+| `RenderOptions.defaultFallbackFont` | `RenderOptions.defaultFallback`, der Name, den `init({ fonts })` und `RenderPayload.fonts` verwenden. Reichen Sie `payload.fonts.defaultFallback` direkt durch. |
+| `new RenderContext(…)` aus `@templatical/renderer` und sein Feld `defaultFallbackFont` | `RenderContext` wird nur als Typ exportiert und lässt sich daher nicht über den öffentlichen Einstiegspunkt erzeugen: Ein `blockRenderers`-Callback erhält seinen Kontext. Das Feld `defaultFallbackFont` des Kontexts heißt `defaultFallback`. `RenderContextOptions` wird nur exportiert, weil der Klassentyp es nennt. |
+| `getWidthPercentages(layout)` | `sectionColumnPercents(section)` aus `@templatical/types`, das auch `columnWidths` liest, oder `COLUMN_LAYOUT_PERCENTS[layout]` für eine Voreinstellung |
+| `getWidthPixels(layout, width)` | Kein Ersatz. Für eine Voreinstellung verwendet der Renderer exakte Bruchteile der Breite der Section (`containerWidth` des Render-Kontexts, vor Wrapper- und Section-Padding): `width / 3` pro Spalte für `"3"`, `width / 3` und `2 * width / 3` für `"1-2"` und `"2-1"`; jede andere Voreinstellung `COLUMN_LAYOUT_PERCENTS[layout][i] / 100` × die Breite. Für `columnWidths` verwenden Sie `sectionColumnPercents(section)[i] / 100` × diese Breite; dessen Prozentwerte sind auf Hundertstel gerundet, sodass `"3"` so gelesen bei 600 px Section-Breite 199,98 px statt 200 px ergibt. |
+| `resolveParagraphGap`, vom Renderer erneut exportiert | Aus dem Renderer entfernt; es bleibt in `@templatical/types/internal`, das nicht unter semver fällt |
+
+## Weitere Exporte {#other-exports}
+
+| 0.x | 1.0 |
+|---|---|
+| `FontOption` aus `@templatical/editor` | Entfällt; keine öffentliche Signatur verwendete es. Entfernen Sie den Import und definieren Sie bei Bedarf einen eigenen Typ in Ihrer Anwendung. |
+| `processAlive`, `openBrowser`, `deepEqual`, `PID_FILE`, `pidfilePath`, `PidfileInfo`, `readPidfile`, `verifyLiveServer`, `IDENTITY_TIMEOUT_MS`, `LiveServerCheck` aus `@templatical/template-tools/live` | Entfallen ohne Ersatz: Sie waren Interna des CLI-Befehls `live`. Steuern Sie die Bridge mit `templatical live`, `templatical live reload` und `templatical live stop`. `startBridge`, `startBridgePreferring` und `WORKING_DIR` bleiben. |
+
 ## Lint-Optionen von Quality {#quality-lint-options}
 
 | 0.x | 1.0 |
@@ -304,6 +333,8 @@ Ein vor 1.0 gespeichertes Template hat kein `schemaVersion` und wird als Version
 ### Rich-Text-Tabellenzellen {#rich-table-cells}
 
 Der `content` einer Tabellenzelle ist Inline-HTML statt reinem Text, und `renderToMjml` maskiert ihn nicht mehr. Inhalt, den Sie von Hand schreiben, maskiert `&`, `<` und `>` im Zelltext (`a &amp; b`). Schema-Schritt 1 maskiert jede Zelle eines Templates oder Saved Blocks, das ohne `schemaVersion` gespeichert wurde, sodass es denselben Text wie zuvor rendert. Ein 0.x-Stack, der ein migriertes Template liest, zeigt diese Maskierung als Text an; deshalb beginnt die [Reihenfolge des Updates](#upgrade-order) mit einer Sicherung.
+
+In einer Tabellenzelle erreicht ein Merge-Tag- oder Logik-Tag-Wert, der `<` oder `>` enthält, das gerenderte HTML maskiert, wie in 0.x, sodass eine Template-Engine beim Versand `&lt;` und `&gt;` sieht: `{% if a < b %}` geht als `{% if a &lt; b %}` hinaus. Ein Wert ohne diese Zeichen geht unverändert hinaus, etwa <code v-pre>{{ email }}</code> oder <code v-pre>{{ x|default('y') }}</code>. Titel und Absätze schreiben jeden Wert unverändert.
 
 ### Umbenannte Blockfelder {#renamed-block-fields}
 

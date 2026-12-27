@@ -762,7 +762,12 @@ export type ContentDirection = "ltr" | "rtl";
 export type ConversionStatus = "converted" | "approximated" | "html-fallback" | "skipped";
 
 // @public
-export function convertMergeTagsToValues(html: string): string;
+export interface ConvertMergeTagsOptions {
+    escapeUnsafeValues?: boolean;
+}
+
+// @public
+export function convertMergeTagsToValues(html: string, options?: ConvertMergeTagsOptions): string;
 
 // @public
 export type CornerRadius = Record<BorderCorner, number>;
@@ -1546,11 +1551,21 @@ export interface MediaFoldersProvider {
     // (undocumented)
     delete: false | ((id: string) => Promise<void>);
     list(): Promise<MediaFolder[]>;
-    move: false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
+    moveAssets: false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
     // (undocumented)
     update: false | ((id: string, patch: {
         name: string;
     }) => Promise<MediaFolder>);
+}
+
+// @public
+export interface MediaImportInput {
+    // (undocumented)
+    folderId?: string | null;
+    // (undocumented)
+    templateId?: string;
+    // (undocumented)
+    url: string;
 }
 
 // @public
@@ -1591,7 +1606,7 @@ interface MediaProvider_2 extends MediaOptions {
     delete: false | ((ids: string[]) => Promise<void>);
     folders: false | MediaFoldersProvider;
     frequentlyUsed: false | (() => Promise<MediaAsset[]>);
-    importFromUrl: false | ((url: string, folderId?: string | null, templateId?: string) => Promise<MediaAsset>);
+    importFromUrl: false | ((input: MediaImportInput) => Promise<MediaAsset>);
     list(params?: MediaListParams): Promise<MediaListPage>;
     onRequest?: OnRequestMedia;
     replace: false | ((id: string, file: File) => Promise<MediaAsset>);

@@ -199,10 +199,10 @@ describe("font-family — round-trip through MJML compiler", () => {
     expect(families).not.toContain("Montserrat");
   });
 
-  it("honours a configured defaultFallbackFont", async () => {
+  it("honours a configured defaultFallback", async () => {
     const html = await renderHtml(
       makeContent([createParagraphBlock({ content: "<p>Body</p>" })], "Inter"),
-      { defaultFallbackFont: "Georgia, serif" },
+      { defaultFallback: "Georgia, serif" },
     );
 
     expect(styleFontFamilies(html)).toContain("'Inter', Georgia, serif");

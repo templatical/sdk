@@ -44,10 +44,10 @@ function fakeProvider(overrides: Partial<MediaProvider> = {}): MediaProvider {
       create: vi.fn(async ({ name }) => ({ id: "f1", name })),
       update: vi.fn(async (id, { name }) => ({ id, name })),
       delete: vi.fn(async () => {}),
-      move: vi.fn(async () => []),
+      moveAssets: vi.fn(async () => []),
     },
     replace: vi.fn(async (id) => createAsset(id)),
-    importFromUrl: vi.fn(async (url) => createAsset("imported", { url })),
+    importFromUrl: vi.fn(async ({ url }) => createAsset("imported", { url })),
     checkUsage: false,
     frequentlyUsed: false,
     storage: false,
@@ -101,10 +101,10 @@ describe("standalone MediaLibrary source", () => {
     const props = MediaLibrary.props as Record<string, { required?: boolean }>;
     expect(Object.keys(props).sort()).toEqual([
       "accept",
-      "locale",
       "onSelect",
       "provider",
       "translations",
+      "uiLocale",
     ]);
     expect(props.provider.required).toBe(true);
     expect(props.translations.required).toBe(true);
@@ -112,6 +112,22 @@ describe("standalone MediaLibrary source", () => {
 });
 
 describe("standalone MediaLibrary chrome", () => {
+  it("formats the upload hint in the uiLocale it is given", async () => {
+    const mimeTypes = {
+      images: ["image/png"],
+      documents: ["application/pdf"],
+      videos: ["video/mp4"],
+    };
+    const hint = async (extra: Record<string, unknown>) =>
+      (await mountLibrary(fakeProvider({ mimeTypes }), extra))
+        .find('[data-testid="media-upload-zone"]')
+        .text();
+
+    // Narrow conjunction lists: `、` in Japanese, `, ` in English.
+    expect(await hint({ uiLocale: "ja" })).toContain("Images、Documents、Videos");
+    expect(await hint({ uiLocale: "en" })).toContain("Images, Documents, Videos");
+  });
+
   it("emits ready even when the first browse rejects", async () => {
     const wrapper = await mountLibrary(
       fakeProvider({

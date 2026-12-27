@@ -33,8 +33,8 @@ import DialogLoading from "./loading/DialogLoading.vue";
 const props = defineProps<{
   feature: UseMediaFeatureReturn;
   provider: MediaProvider;
-  locale?: string;
-  uiTheme?: string;
+  uiLocale?: string;
+  uiTheme?: "light" | "dark";
   popoverTarget?: HTMLElement | null;
 }>();
 
@@ -116,7 +116,7 @@ function handleSelect(asset: MediaAsset): void {
     :provider="provider"
     :accept="feature.accept.value"
     :popover-target="popoverTarget"
-    :locale="locale"
+    :ui-locale="uiLocale"
     :ui-theme="uiTheme"
     :template-id="feature.templateId.value"
     :on-error="feature.onError"

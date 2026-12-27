@@ -178,6 +178,35 @@ Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/
 
 `useEditor` and `useCollaboration` accept `normalizeMigrated(content)`, called on loaded content after migration; `useEditor` returns `takeMigratedTemplate(templateId)` for a collaboration controller.
 
+## Media providers and the media library
+
+| 0.x | 1.0 |
+|---|---|
+| `MediaProvider.importFromUrl(url, folderId?, templateId?)` | `importFromUrl({ url, folderId?, templateId? })`, typed `MediaImportInput` like `create`'s `MediaCreateInput`. `false` still hides import. |
+| `MediaFoldersProvider.move(ids, folderId)` | `MediaFoldersProvider.moveAssets(ids, folderId)`. `folders: false` still drops it. |
+| `init({ locale })` from `@templatical/media-library` | `init({ uiLocale })` |
+| `init({ theme: { primaryColor, borderRadius } })` | `init({ themeOverrides: { primary, radius } })`, typed `MediaThemeOverrides`. `radius` is a CSS length string (`"8px"`), not a number. |
+| `instance.setTheme(theme)` | `instance.setThemeOverrides(overrides)`. It replaces the overrides; a key left out goes back to the stock value. |
+| `MediaLibraryModal` prop `locale` | `uiLocale` |
+| `MediaLibraryModal` prop `uiTheme: string` | `uiTheme: "light" \| "dark"`. Resolve an `"auto"` setting before passing it. |
+
+## Renderer
+
+| 0.x | 1.0 |
+|---|---|
+| `RenderOptions.defaultFallbackFont` | `RenderOptions.defaultFallback`, the name `init({ fonts })` and `RenderPayload.fonts` use. Pass `payload.fonts.defaultFallback` straight through. |
+| `new RenderContext(…)` from `@templatical/renderer`, and its `defaultFallbackFont` field | `RenderContext` is exported as a type only, so it can't be constructed from the public entry: a `blockRenderers` callback receives its context. The context's `defaultFallbackFont` field is `defaultFallback`. `RenderContextOptions` is exported only because the class type names it. |
+| `getWidthPercentages(layout)` | `sectionColumnPercents(section)` from `@templatical/types`, which also reads `columnWidths`, or `COLUMN_LAYOUT_PERCENTS[layout]` for a preset |
+| `getWidthPixels(layout, width)` | No replacement. For a preset, the renderer uses exact fractions of the section's width (the render context's `containerWidth`, before wrapper or section padding): `width / 3` per column for `"3"`, `width / 3` and `2 * width / 3` for `"1-2"` and `"2-1"`; any other preset, `COLUMN_LAYOUT_PERCENTS[layout][i] / 100` × the width. For `columnWidths`, use `sectionColumnPercents(section)[i] / 100` × that width; its percentages are rounded to hundredths, so `"3"` read that way gives 199.98px, not 200px, at a 600px section width. |
+| `resolveParagraphGap` re-exported by the renderer | Removed from the renderer; it stays in `@templatical/types/internal`, not covered by semver |
+
+## Other exports
+
+| 0.x | 1.0 |
+|---|---|
+| `FontOption` from `@templatical/editor` | Removed; no public signature used it. Remove the import, and define an application-owned type if you need one. |
+| `processAlive`, `openBrowser`, `deepEqual`, `PID_FILE`, `pidfilePath`, `PidfileInfo`, `readPidfile`, `verifyLiveServer`, `IDENTITY_TIMEOUT_MS`, `LiveServerCheck` from `@templatical/template-tools/live` | Removed with no replacement: they were internals of the `live` CLI command. Drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`. `startBridge`, `startBridgePreferring` and `WORKING_DIR` stay. |
+
 ## Quality lint options
 
 | 0.x | 1.0 |
@@ -304,6 +333,8 @@ A template stored before 1.0 has no `schemaVersion` and reads as version 0. Ever
 ### Rich table cells
 
 A table cell's `content` is inline HTML instead of plain text, and `renderToMjml` no longer escapes it. Content you write by hand escapes `&`, `<` and `>` in cell text (`a &amp; b`). Schema step 1 escapes every cell of a template or saved block stored without `schemaVersion`, so it renders the same text as before. A 0.x stack reading a migrated template shows that escaping as text, which is why the [upgrade order](#upgrade-order) starts with a backup.
+
+In a table cell, a merge-tag or logic-tag value that contains `<` or `>` reaches the rendered HTML escaped, as in 0.x, so a send-time engine sees `&lt;` and `&gt;`: `{% if a < b %}` goes out as `{% if a &lt; b %}`. A value without them goes out raw, such as <code v-pre>{{ email }}</code> or <code v-pre>{{ x|default('y') }}</code>. Titles and paragraphs write every value raw.
 
 ### Renamed block fields
 

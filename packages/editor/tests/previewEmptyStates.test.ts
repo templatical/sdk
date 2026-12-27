@@ -55,7 +55,12 @@ const blankCustom = {
 } as SocialIcon;
 
 describe("isEmptyInEmail matches the renderer", () => {
-  const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
+  const ctx = new RenderContext({
+    containerWidth: 600,
+    customFonts: [],
+    defaultFallback: "Arial, sans-serif",
+    allowHtmlBlocks: true,
+  });
 
   const cases: [string, Block][] = [
     ["image with no src", createImageBlock({ src: "" })],
