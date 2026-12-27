@@ -58,13 +58,19 @@ Der Editor bricht `signal` ab, wenn er das Ergebnis von `join` nicht mehr brauch
 
 Jede andere Ablehnung setzt die Verbindung auf `offline` und erreicht `onError`; der Editor wiederholt sie nicht.
 
-Bis das erste `join` abgeschlossen ist, sendet der Editor für die Sitzung nichts: Batches und `locks.acquire` warten, sodass Sie die Sitzung in `join` registrieren können. In zwei Fällen erreicht `submit` Ihr Backend ohne beigetretene Sitzung: Dieses `join` ist fehlgeschlagen, dann wird alles Wartende gesendet, oder das Template wird vorher geschlossen oder die Seite verlassen, dann werden nur noch nicht gesendete Bearbeitungen gesendet. Bricht die Verbindung ab und kommt zurück, bevor das erste `join` abgeschlossen ist, wartet der Editor auf das `join`, das es ersetzt. Danach hält ein erneutes `join` nichts zurück.
+Bis das erste `join` abgeschlossen ist, sendet der Editor für die Sitzung nichts: Batches und `locks.acquire` warten, sodass Sie die Sitzung in `join` registrieren können. In drei Fällen erreicht `submit` Ihr Backend ohne beigetretene Sitzung:
+
+- Dieses `join` ist fehlgeschlagen: Alles Wartende wird gesendet.
+- Das Template wird geschlossen oder die Seite verlassen, bevor es abgeschlossen ist: Nur noch nicht gesendete Bearbeitungen werden gesendet.
+- Das Template wird geschlossen, während noch Batches warten: Zuerst läuft `leave()`, dann folgt der Rest der Warteschlange, ein Batch nach dem anderen. Ein Backend, das die Sitzung in `leave()` vergisst, muss sie trotzdem annehmen.
+
+Bricht die Verbindung ab und kommt zurück, bevor das erste `join` abgeschlossen ist, wartet der Editor auf das `join`, das es ersetzt. Danach hält ein erneutes `join` nichts zurück.
 
 Nach einem Reconnect wird `join` für dasselbe Template erneut aufgerufen: Antworten Sie mit frischem Zustand, ohne doppelt zu abonnieren. Rufen Sie `onConnectionChange` auf, wenn Ihre Echtzeitverbindung abbricht und zurückkommt; bei `connected` tritt der Editor erneut bei und holt auf.
 
 ### `submit`
 
-Der erste Batch kann ohne Bearbeitung durch einen Benutzer eintreffen: Stammt das gespeicherte Template aus der Zeit vor 1.0, sendet der Editor ein `setContent` mit `origin: "migration"`, sobald `join` abgeschlossen ist.
+Der erste Batch kann ohne Bearbeitung durch einen Benutzer eintreffen: Stammt das gespeicherte Template aus der Zeit vor 1.0, sendet der Editor ein `setContent` mit `origin: "migration"`, sobald `join` abgeschlossen ist. Eine früh gesendete Bearbeitung kommt ohne diesen Batch an; nehmen Sie deshalb beides als ersten Batch an. `applyOperations` migriert das gespeicherte Template in beiden Fällen.
 
 Wenden Sie die Operationen des Batches auf das Template an, der Reihe nach und alles oder nichts, und antworten Sie mit der Revision, die dabei entstanden ist. `baseRevision` ist die letzte Revision, die der Editor bestätigt hatte; Batches werden auf den aktuellen Inhalt angewendet, wie auch immer er gerade aussieht, und genau dafür gibt es die Nachbar-Anker und Vorbedingungen der Operationen. Die Ausnahme ist ein Batch mit einem `setContent`: lehnen Sie ihn mit `409` und `precondition_failed` ab, wenn seine `baseRevision` nicht die aktuelle Revision ist, denn eine Ersetzung des ganzen Inhalts auf Grundlage einer älteren Revision würde Batches überschreiben, die der Absender nie gesehen hat. Der Editor verwirft ihn dann: Ein Rückgängig- oder Wiederholen-Schritt wird mit einem Hinweis übersprungen, jede andere Änderung als nicht gespeichert gemeldet. Einen solchen Batch verwirft er auch selbst, bevor er ihn sendet, wenn ihn der Batch einer anderen Sitzung zuerst erreicht. Eine `batchId`, die Sie schon angewendet haben, antwortet mit der Revision dieses Batches und wendet nichts an, denn der Editor schickt nach einem Fehler unterwegs erneut. Prüfen Sie eine wiederholte `batchId` zuerst, wie im Beispiel unten, und erst dann die `setContent`-Regel: Ein erneut gesendeter Snapshot behält die `baseRevision` seines ersten Versuchs; einer, der schon angewendet wurde, antwortet also mit seiner Revision statt mit `409`. Schicken Sie den Batch mit seiner Revision und seinem Actor über `onBatch` an jede andere Sitzung.
 

@@ -699,7 +699,8 @@ export function useCollaboration(
   /** The session's first `join` settled: batches and lock requests may go. */
   function release(session: Session): void {
     session.markJoined();
-    if (session.sending) return;
+    // The host may close the editor from the `onError` a failed join reaches.
+    if (session.sending || session.retired) return;
     session.sending = true;
     pump(session);
   }

@@ -315,6 +315,31 @@ describe("collaboration: what waits for join", () => {
     scope.stop();
   });
 
+  it("sends no migration when onError closes the editor", async () => {
+    const server = v0Server();
+    const late = lateProvider(server);
+    const scope = effectScope();
+    const editor = scope.run(() => {
+      const collaboration = useCollaboration({
+        provider: late.provider,
+        loadTemplate: async () => server.template(),
+        onError: () => collaboration.destroy(),
+      });
+      const editor = useEditor({
+        content: safeClone(BASE),
+        templates: server.templatesProvider(),
+      });
+      collaboration.attach(editor);
+      return editor;
+    })!;
+    await editor.load(server.templateId);
+    late.fail(new Error("offline"));
+    await settle();
+
+    expect(late.calls).toEqual([]);
+    scope.stop();
+  });
+
   describe("when the page goes away before join answered", () => {
     const listeners = new Map<string, () => void>();
     beforeEach(() => {

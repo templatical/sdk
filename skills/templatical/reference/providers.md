@@ -57,9 +57,10 @@ and `release`, or `false` for a backend without block locks (the editor then
 never acquires a lock itself; locks other sessions report through `join()` or `onLock` still block selection). A missing `locks`, or one missing a method, makes `init()` reject with `SdkError` `invalid_config`. The editor sends no
 batch and asks for no lock until the first `join` settles, so the backend can
 register the session there. Calls still arrive without a joined session when that
-`join` rejects (all that waited), or when the template closes or the page goes
-away first (unsent edits only). The editor's first batch on a template stored before 1.0 is
-a `migration` `setContent` without a user edit. `join(templateId, { sessionId, signal }, handlers)`:
+`join` rejects (all that waited), when the template closes or the page goes
+away first (unsent edits only), and after `leave()` for batches still queued. On a
+template stored before 1.0, the first batch is a `migration` `setContent`
+without a user edit, or an edit sent early: accept either. `join(templateId, { sessionId, signal }, handlers)`:
 the editor aborts `signal` when it closes the template, or calls `join` again
 for it (a reconnect), before it has taken `join`'s result, so stop
 subscribing and reject; the editor ignores that rejection. An abort can

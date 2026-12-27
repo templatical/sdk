@@ -4818,13 +4818,19 @@ The editor aborts `signal` when it no longer wants `join`'s result: it closed th
 
 Any other rejection sets the connection `offline` and reaches `onError`; the editor doesn't retry it.
 
-The editor sends nothing for the session until its first `join` settles: batches and `locks.acquire` wait, so you can register the session in `join`. Two cases reach `submit` without a joined session: that `join` rejected, and then everything that waited is sent, or the template closes or the page goes away first, and then only unsent edits are. If the connection drops and comes back before the first `join` settles, the editor waits for the `join` that replaces it. After that, a re-join holds nothing back.
+The editor sends nothing for the session until its first `join` settles: batches and `locks.acquire` wait, so you can register the session in `join`. Three cases reach `submit` without a joined session:
+
+- That `join` rejected: everything that waited is sent.
+- The template closes or the page goes away before it settles: only unsent edits are sent.
+- The template closes while batches are still queued: `leave()` runs first, and the rest of the queue follows one batch at a time. A backend that forgets the session in `leave()` still has to accept them.
+
+If the connection drops and comes back before the first `join` settles, the editor waits for the `join` that replaces it. After that, a re-join holds nothing back.
 
 `join` is called again for the same template after a reconnect: answer with fresh state without subscribing twice. Call `onConnectionChange` when your realtime connection drops and comes back; the editor re-joins and catches up on `connected`.
 
 ### `submit`
 
-The first batch can arrive without a user edit: when the stored template predates 1.0, the editor sends a `setContent` with `origin: "migration"` as soon as `join` has settled.
+The first batch can arrive without a user edit: when the stored template predates 1.0, the editor sends a `setContent` with `origin: "migration"` as soon as `join` has settled. An unsent edit sent early arrives without it, so accept either first; `applyOperations` migrates the stored template in both cases.
 
 Apply the batch's operations to the template, in order and all or nothing, then answer with the revision it produced. `baseRevision` is the last revision the editor had confirmed; batches are applied to the current content whatever it is, which is what the operations' sibling anchors and preconditions are for. A batch that contains a `setContent` is the exception: refuse it with `409` and `precondition_failed` when its `baseRevision` isn't the current revision, because a whole-content replacement built on an older revision would overwrite batches its sender never saw. The editor then drops it: an undo or redo step is skipped with a notice, and any other edit is reported as not saved. It also drops such a batch itself, before sending it, when another session's batch reaches it first. A `batchId` you have already applied answers with that batch's revision and applies nothing, because the editor resends after a failure in transit. Check a repeated `batchId` first, as the sample below does, then the `setContent` rule: a resent snapshot keeps the `baseRevision` of its first attempt, so one that already landed answers with its revision, not `409`. Send the batch to every other session with `onBatch`, with its revision and actor.
 
