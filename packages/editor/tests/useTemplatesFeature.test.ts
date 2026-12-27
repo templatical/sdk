@@ -40,6 +40,8 @@ function createEditor(
     } | null;
     save?: () => Promise<Template>;
     create?: () => Promise<Template>;
+    /** Whether a resolved create attaches its template, as core's does unless overtaken. */
+    attachCreated?: boolean;
     load?: () => Promise<Template>;
   } = {},
 ) {
@@ -57,7 +59,13 @@ function createEditor(
       state.template = { ...state.template, name };
       state.isDirty = true;
     }),
-    create: vi.fn(options.create ?? (() => Promise.resolve(stored))),
+    create: vi.fn(async () => {
+      const created = await (
+        options.create ?? (() => Promise.resolve(stored))
+      )();
+      if (options.attachCreated !== false) state.template = created;
+      return created;
+    }),
     load: vi.fn(options.load ?? (() => Promise.resolve(stored))),
     save: vi.fn(options.save ?? (() => Promise.resolve(stored))),
     hasTemplate: () => state.template !== null,
@@ -378,6 +386,31 @@ describe("useTemplatesFeature", () => {
       expect(feature.errorMessage.value).toBe("");
     });
 
+    it("a create overtaken by a newer load keeps that template's save failure", async () => {
+      // Core leaves the loaded template open; its failure still describes what
+      // the user is editing.
+      let answer!: (template: Template) => void;
+      const editor = createEditor({
+        template: { id: "tpl_open" },
+        save: () => Promise.reject(new Error("save failed")),
+        create: () =>
+          new Promise<Template>((resolve) => {
+            answer = resolve;
+          }),
+        attachCreated: false,
+      });
+      const { feature } = withFeature({ editor });
+
+      const creating = feature.create({ name: "Fresh" });
+      feature.requestSave();
+      await vi.waitFor(() => expect(feature.status.value).toBe("error"));
+      answer({ id: "tpl_new", name: "Fresh", content: CONTENT });
+      await creating;
+
+      expect(feature.status.value).toBe("error");
+      expect(feature.errorMessage.value).toBe("save failed");
+    });
+
     it("a load clears the badge left by the previous template", async () => {
       // The green badge decays after 3s. Loading inside that window would carry
       // it onto content that was never saved.
@@ -489,7 +522,11 @@ describe("useTemplatesFeature", () => {
      * happens.
      */
     it("re-arms after an in-flight save instead of dropping the tick", async () => {
-      const stored: Template = { id: "tpl_1", name: "Welcome", content: CONTENT };
+      const stored: Template = {
+        id: "tpl_1",
+        name: "Welcome",
+        content: CONTENT,
+      };
       const editor = createEditor({ template: { id: "tpl_1" } });
       editor.state.isDirty = true;
 
@@ -519,7 +556,11 @@ describe("useTemplatesFeature", () => {
     });
 
     it("does not re-arm when the in-flight save left nothing dirty", async () => {
-      const stored: Template = { id: "tpl_1", name: "Welcome", content: CONTENT };
+      const stored: Template = {
+        id: "tpl_1",
+        name: "Welcome",
+        content: CONTENT,
+      };
       const editor = createEditor({ template: { id: "tpl_1" } });
       editor.state.isDirty = true;
 
@@ -691,6 +732,5 @@ describe("useTemplatesFeature", () => {
       await feature.save("restore");
       expect(editor.save).toHaveBeenCalledWith("restore");
     });
-
   });
 });
