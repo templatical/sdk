@@ -295,6 +295,15 @@ interface Session {
    * and a newer join aborts the older ones with `SUPERSEDED`.
    */
   joins: Set<AbortController>;
+  /**
+   * False until the session's first `join` settles. A provider learns the
+   * session id from `join`, and a backend may register the session there, so
+   * no batch and no lock request goes out before.
+   */
+  ready: boolean;
+  /** Resolves when `ready` turns true. */
+  whenReady: Promise<void>;
+  markReady: () => void;
   retired: boolean;
   /** True while a reload runs: a drift found then is reported, not retried. */
   recovering: boolean;
@@ -680,9 +689,32 @@ export function useCollaboration(
       settleWaiters(session);
       return;
     }
+    if (!session.ready) return;
     next.sent = true;
     session.inFlight = next;
     send(session, next, 0);
+  }
+
+  /** Let the session send: its first `join` settled, or it is closing. */
+  function release(session: Session): void {
+    if (session.ready) return;
+    session.ready = true;
+    session.markReady();
+    pump(session);
+  }
+
+  /**
+   * Closing before `join` settled: an unsent edit still goes out, or it would
+   * be lost. The migration doesn't; the next session sends it. A lock that
+   * still waits is no longer wanted: nothing would release it.
+   */
+  function releaseClosing(session: Session): void {
+    if (session.ready) return;
+    wanted = null;
+    session.pending = session.pending.filter(
+      (batch) => batch.origin !== "migration",
+    );
+    release(session);
   }
 
   function send(session: Session, batch: PendingBatch, attempt: number): void {
@@ -1171,6 +1203,7 @@ export function useCollaboration(
           if (joined.members.length > 0) connection.value = "connected";
           if (joined.revision > session.revision) void catchUp();
           if (refresh) reconcileLock();
+          release(session);
         },
         (error: unknown) => {
           session.joins.delete(abort);
@@ -1180,6 +1213,7 @@ export function useCollaboration(
           // Without a joined session there are no live events.
           if (session === active) connection.value = "offline";
           reportError(error);
+          release(session);
         },
       );
   }
@@ -1190,6 +1224,8 @@ export function useCollaboration(
   ): void {
     const { content: current, migrated } = migrateTemplate(template.content);
     const content = safeClone(current);
+    let markReady!: () => void;
+    const whenReady = new Promise<void>((resolve) => (markReady = resolve));
     const session: Session = {
       templateId: template.id,
       confirmed: content,
@@ -1204,6 +1240,9 @@ export function useCollaboration(
       leave: null,
       left: new Set(),
       joins: new Set(),
+      ready: false,
+      whenReady,
+      markReady,
       retired: false,
       recovering: false,
       undo: history?.undo ?? [],
@@ -1223,6 +1262,7 @@ export function useCollaboration(
   }
 
   function retire(session: Session): void {
+    releaseClosing(session);
     session.retired = true;
     clearGapTimer(session);
     leaveSession(session);
@@ -1416,6 +1456,13 @@ export function useCollaboration(
       ) {
         return;
       }
+      const session = active;
+      if (session && !session.ready) {
+        await session.whenReady;
+        // Another block, another template or none since: a later turn of the
+        // queue asks for that.
+        if (wanted !== target) return;
+      }
       try {
         // Each call gets its own copy: the provider owns its argument, and a
         // rewrite there must not change the target this session releases.
@@ -1511,7 +1558,10 @@ export function useCollaboration(
       held = null;
       stopRenewing();
     }
-    if (active) leaveSession(active);
+    if (active) {
+      releaseClosing(active);
+      leaveSession(active);
+    }
   }
 
   /** Call the session's `leave`, at most once. */

@@ -54,7 +54,11 @@ storing its content as version 0 escapes them twice on the next load. The same h
 `collaboration` is a session, not storage: `join`, `submit` and
 `operationsAfter`, plus the required `locks`: an object with `acquire`, `renew`
 and `release`, or `false` for a backend without block locks (the editor then
-never acquires a lock itself; locks other sessions report through `join()` or `onLock` still block selection). A missing `locks`, or one missing a method, makes `init()` reject with `SdkError` `invalid_config`. `join(templateId, { sessionId, signal }, handlers)`:
+never acquires a lock itself; locks other sessions report through `join()` or `onLock` still block selection). A missing `locks`, or one missing a method, makes `init()` reject with `SdkError` `invalid_config`. The editor sends no
+batch and asks for no lock until the first `join` settles, so the backend can
+register the session there (only an edit left unsent when the template closes or
+the page goes away earlier reaches `submit` without a joined session); its first batch on a template stored before 1.0 is
+a `migration` `setContent` without a user edit. `join(templateId, { sessionId, signal }, handlers)`:
 the editor aborts `signal` when it closes the template, or calls `join` again
 for it (a reconnect), before it has taken `join`'s result, so stop
 subscribing and reject; the editor ignores that rejection. An abort can

@@ -27,7 +27,7 @@ Bitten Sie dann Ihren Coding-Agenten: „Aktualisiere Templatical auf 1.0“. Er
 
 ## Reihenfolge des Updates {#upgrade-order}
 
-1. **Sichern Sie gespeicherte Templates und Saved Blocks,** bevor 1.0-Code eines davon schreibt. Das erste Speichern durch einen 1.0-Editor oder ein 1.0-Backend migriert das ganze Template auf `schemaVersion` 1: [Tabellenzellen](#rich-table-cells) werden zu Inline-HTML, das ein 0.x-Editor, -Renderer oder -CLI als maskiertes Markup anzeigt. Mit Collaboration sendet ein 1.0-Editor, der ein älteres Template öffnet, diese Migration von sich aus als `setContent`-Batch, ohne Bearbeitung durch eine Person.
+1. **Sichern Sie gespeicherte Templates und Saved Blocks,** bevor 1.0-Code eines davon schreibt. Das erste Speichern durch einen 1.0-Editor oder ein 1.0-Backend migriert das ganze Template auf `schemaVersion` 1: [Tabellenzellen](#rich-table-cells) werden zu Inline-HTML, das ein 0.x-Editor, -Renderer oder -CLI als maskiertes Markup anzeigt. Mit Collaboration sendet ein 1.0-Editor, der ein älteres Template öffnet, diese Migration von sich aus als `setContent`-Batch, ohne Bearbeitung durch eine Person, sobald das `join` Ihres Providers abgeschlossen ist.
 2. **Deployen Sie mit Collaboration die Operations-Engine und den Speicher des Backends zusammen mit den Editoren,** zu einem Zeitpunkt, an dem niemand in einem 0.x-Editor arbeitet. Jede Reihenfolge für sich verliert Änderungen:
    - **Editoren zuerst:** Eine 0.x-Engine wendet das Migrations-`setContent` eines 1.0-Editors an und verwirft dessen `schemaVersion`. Das Template wird dann mit maskierten Zellen, aber ohne Version gespeichert, und das nächste Laden durch 1.0 maskiert die Zellen ein zweites Mal.
    - **Backend zuerst:** Ein 1.0-Backend liest den Batch eines 0.x-Editors als Version 0 und lehnt mit `schema_version_unsupported` dessen Patch an einer Tabelle, an `hero` einer Sektion oder an `backgroundColor` eines Countdowns sowie jeden Sprachpfad durch die `children` eines Wrappers ab ([die vollständige Liste](#collaboration-and-the-operations-wire)). Der Editor verwirft diese Änderung.
@@ -274,7 +274,7 @@ Das Server-Kit bindet keine Routen ein, setzt keine CORS-Header und baut keine `
 
 | 0.x | 1.0 |
 |---|---|
-| Header `X-Templatical-Session` | `Templatical-Session`. Benennen Sie ihn in Ihrer CORS-Allowlist und in Code um, der ihn liest; `readAiRequest` liest den neuen Namen. |
+| Header `X-Templatical-Session` | `Templatical-Session`. `createHttpAiProvider` sendet ihn und `readAiRequest` liest ihn; benennen Sie ihn deshalb in Ihrer CORS-Allowlist und in Code um, der ihn liest. Ein selbst geschriebener `AiProvider` behält den Header, den er sendet. |
 | `POST /templates/{template}/translate` | `POST /templates/{template}/ai/translate`, mit derselben Template-Autorisierung |
 | `{ type: "done", messageId }` | `{ type: "done", kind: "turn", messageId }` |
 | `{ type: "done", html }` | `{ type: "done", kind: "rewrite", html }` |
@@ -319,7 +319,7 @@ Siehe [das Protokoll](/de/api/ai-kit#das-protokoll).
 | `origin` nur als `"ai"` | Erforderliches `origin`: `edit`, `undo`, `redo`, `ai` oder `migration`. Setzen Sie es auf Ihren eigenen Batches und geben Sie das eingehende zurück. |
 | `applyOperations(content, ops)`, `applyOperations(content, ops, { locks, session })` | `applyOperations(content, ops, { schemaVersion, locks, session })` mit der Version des eingehenden Batches, damit ältere Payloads migrieren und neuere abgelehnt werden. Der 0.x-Aufruf besteht die Typprüfung weiterhin: Ohne `schemaVersion` liest die Engine den Batch als aktuell und prüft keine Version. |
 
-`applyOperations` und `invertOperations` migrieren ein älteres Dokument vor der Verwendung. `applyOperations` gibt Inhalt mit `CURRENT_SCHEMA_VERSION` zurück. `invertOperations` gibt ein `Operation[]` zurück; ein inverses `setContent` darin trägt nur dann eine `schemaVersion`, wenn das ursprüngliche `setContent` eine trug. Ein Dokument ohne Version, dessen `blocks` kein Array ist, wird mit `invalid_template` abgelehnt.
+`applyOperations` und `invertOperations` migrieren ein älteres Dokument vor der Verwendung. `applyOperations` gibt Inhalt mit `CURRENT_SCHEMA_VERSION` zurück. `invertOperations` gibt ein `Operation[]` zurück; ein inverses `setContent` darin trägt nur dann eine `schemaVersion`, wenn das ursprüngliche `setContent` eine trug. Ein Dokument ohne Version, dessen `blocks` kein Array ist, wird mit `invalid_template` abgelehnt, auch ein neues Template, das als `{}` gespeichert ist: Speichern Sie stattdessen `{ schemaVersion, blocks: [], settings }`.
 
 Bei einem älteren Batch lehnt Schritt 1 mit `schema_version_unsupported` ab:
 
