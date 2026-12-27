@@ -255,7 +255,7 @@ await editor.save();
 editor.isDirty(); // boolean
 ```
 
-- **`create(input?)`** speichert den aktuellen Inhalt als neue Vorlage. Übergeben Sie `content`, um zuvor den Inhalt des Editors zu ersetzen — `create({ content })` lädt und speichert damit in einem Schritt.
+- **`create(input?)`** speichert den aktuellen Inhalt als neue Vorlage. Übergeben Sie `content`, um stattdessen diesen Inhalt zu speichern. Er ersetzt den Inhalt des Editors und verwirft lokale Änderungen, sobald der Provider die Vorlage angelegt hat; lehnt der Provider ab, bleibt die geöffnete Vorlage unverändert.
 - **`load(id)`** holt eine Vorlage und macht sie zum Inhalt des Editors; lokale Änderungen werden verworfen.
 - **`save()`** speichert ohne Zusammenarbeit Name und Inhalt als einen Patch; mit Zusammenarbeit wartet es auf die Inhaltsbatches und speichert nur den Namen.
 

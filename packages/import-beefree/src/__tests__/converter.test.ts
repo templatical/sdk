@@ -1605,7 +1605,7 @@ describe("convertBeeFreeTemplate", () => {
 
     it("keeps other hosts, other paths and unparseable URLs as written", () => {
       for (const url of [
-        "https://core-airlst.s3.eu-central-1.amazonaws.com/fonts/roboto/Roboto.css",
+        "https://fonts.example.com/roboto/Roboto.css",
         "https://fonts.googleapis.com/icon?family=Material+Icons",
         "https://fonts.googleapis.com/css",
         "fonts.googleapis.com/css?family=Montserrat",

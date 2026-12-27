@@ -129,7 +129,7 @@ Language versions add optional `BaseBlock.l10n`, `TemplateSettings.locales` and 
 
 <<< @/snippets/translation-contract.ts
 
-`TRANSLATION_MAX_FIELDS = 50` and `TRANSLATION_MAX_CHARS = 20_000` cap each call. `TRANSLATABLE_HTML_FIELDS` is `{ title: ["content"], paragraph: ["content"] }`; every other eligible field is `text`. HTML blocks remain manually translatable and are excluded from `localeStrings`.
+`TRANSLATION_MAX_FIELDS = 50` and `TRANSLATION_MAX_CHARS = 20_000` cap each call. `TRANSLATABLE_HTML_FIELDS` is `{ title: ["content"], paragraph: ["content"], table: ["rows.*.cells.*.content"] }`, path patterns where `*` is an element id, so match a concrete path segment by segment rather than with `includes`; every other eligible field is `text`. HTML blocks remain manually translatable and are excluded from `localeStrings`.
 
 `maskTags(text, syntax, format, options?: { doNotTranslate?: readonly string[] })` masks chips whole only in HTML and raw value/logic tags in either format. Text tokens are `<x id="n"/>`; attribute tokens are `__xn__`, sharing source-order ids from 1 per field. `unmaskTags(text, tokens)` restores original bytes only for the exact id multiset, otherwise `null`.
 
@@ -879,7 +879,7 @@ unsubscribe(); // Remove listener
 
 ## Operations and collaboration
 
-`Operation`, including the locale operations, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` and `getColumnCount` are described in the [Operations reference](/api/operations). The collaboration contract — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `BatchOrigin`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` and `CollaborationRemoteChange` — is on [Collaboration](/backend/collaboration). `Template` carries `revision` and `locks` for a collaborating store.
+`Operation`, including the locale operations, `BlockParent`, `OperationErrorCode`, `OperationError`, `applyOperations`, `applyOperationsInPlace` and `getColumnCount` are described in the [Operations reference](/api/operations). `OperationError` extends `SdkError`, so `error instanceof SdkError` also catches engine refusals. The collaboration contract — `CollaborationProvider`, `CollaborationHandlers`, `OperationBatch`, `RevisionedBatch`, `BatchOrigin`, `CollaborationActor`, `CollaborationMember`, `BlockLock`, `BlockLockHolder`, `CollaborationConflict` and `CollaborationRemoteChange` — is on [Collaboration](/backend/collaboration). `Template` carries `revision` and `locks` for a collaborating store.
 
 ## AI
 
@@ -912,7 +912,7 @@ unsubscribe(); // Remove listener
 | `content_too_large` | AI or translation input exceeds a size limit. |
 | `rate_limited` | A provider asks the caller to retry later. |
 | `ai_turn_running` | An AI turn is already in progress. |
-| `ai_output_invalid` | An AI answer fails validation. |
+| `invalid_ai_output` | An AI answer fails validation. |
 | `ai_provider_error` | An AI provider fails or returns an unusable answer. |
 | `unknown_locale` | A requested template language version is unavailable. |
 | `not_ready` | An operation needs a mounted editor or loaded template. |
@@ -928,7 +928,7 @@ unsubscribe(); // Remove listener
 | `invalid_request` | ai-kit's `readAiRequest` refused the request; not sent over the wire. |
 | `translation_failed` | A translation provider returns an unusable result. |
 | `schema_version_unsupported` | Content was written by a newer SDK schema. |
-| `schema_version_invalid` | Content declares an invalid schema version. |
+| `invalid_schema_version` | Content declares an invalid schema version. |
 | `invalid_template` | Template content has no readable blocks array. |
 | `block_exists` | A collaboration operation would duplicate a block. |
 | `anchor_missing` | A collaboration insertion anchor is missing. |

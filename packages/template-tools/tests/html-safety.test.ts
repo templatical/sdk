@@ -16,12 +16,24 @@ describe("translation HTML safety", () => {
   });
   it("rejects an ordered list when the source has only an unordered list", () => {
     expect(
-      isSafeTranslationHtml("<ol><li>Hallo</li></ol>", "<ul><li>Hello</li></ul>"),
+      isSafeTranslationHtml(
+        "<ol><li>Hallo</li></ol>",
+        "<ul><li>Hello</li></ul>",
+      ),
     ).toBe(false);
+  });
+  it.each(["sub", "sup", "mark"])("accepts <%s> from a table cell", (tag) => {
+    expect(isSafeTranslationHtml(`H<${tag}>2</${tag}>O`)).toBe(true);
+    expect(isSafeTranslationHtml(`H<${tag} onclick="x()">2</${tag}>O`)).toBe(
+      false,
+    );
   });
   it("accepts a source list with translated words", () => {
     expect(
-      isSafeTranslationHtml("<ul><li>Hallo</li></ul>", "<ul><li>Hello</li></ul>"),
+      isSafeTranslationHtml(
+        "<ul><li>Hallo</li></ul>",
+        "<ul><li>Hello</li></ul>",
+      ),
     ).toBe(true);
   });
 

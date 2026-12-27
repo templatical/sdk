@@ -47,9 +47,6 @@ export interface BridgeHandle {
 // @public (undocumented)
 export function createSseClient(res: ServerResponse): SseClient;
 
-// @public
-export function deepEqual(a: unknown, b: unknown): boolean;
-
 // @public (undocumented)
 export const DEFAULT_PORT = 4747;
 
@@ -66,37 +63,10 @@ export type FetchSummary = {
 };
 
 // @public
-export const IDENTITY_TIMEOUT_MS: number;
-
-// @public
 export function listWorkingFiles(cwd: string): string[];
 
 // @public (undocumented)
 export type LiveMode = "template" | "custom-block";
-
-// @public
-export type LiveServerCheck = "verified" | "mismatch" | "no-answer";
-
-// @public
-export function openBrowser(url: string): void;
-
-// @public (undocumented)
-export const PID_FILE: string;
-
-// @public (undocumented)
-export interface PidfileInfo {
-    fetch?: Record<string, unknown>;
-    host?: string;
-    mode?: LiveMode;
-    path?: string;
-    // (undocumented)
-    pid: number;
-    // (undocumented)
-    port: number;
-}
-
-// @public (undocumented)
-export function pidfilePath(cwd: string): string;
 
 // @public (undocumented)
 export interface PreferringHandle extends BridgeHandle {
@@ -105,12 +75,6 @@ export interface PreferringHandle extends BridgeHandle {
     // (undocumented)
     preferredPort?: number;
 }
-
-// @public (undocumented)
-export function processAlive(pid: number): boolean;
-
-// @public (undocumented)
-export function readPidfile(cwd: string): PidfileInfo | null;
 
 // @public
 export function readWorkingFile(path: string): unknown;
@@ -167,9 +131,6 @@ export interface StartBridgeOptions {
 export function startBridgePreferring(input?: StartBridgeOptions & {
     preferredPort?: number;
 }): Promise<PreferringHandle>;
-
-// @public (undocumented)
-export function verifyLiveServer(cwd: string, info: PidfileInfo): Promise<LiveServerCheck>;
 
 // @public (undocumented)
 export const WORKING_DIR = ".templatical";

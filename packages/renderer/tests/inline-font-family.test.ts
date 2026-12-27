@@ -293,7 +293,7 @@ describe("inline rich-text font fallbacks", () => {
             fallback: "Helvetica, sans-serif",
           },
         ],
-        defaultFallbackFont: "Arial, sans-serif",
+        defaultFallback: "Arial, sans-serif",
       });
       expect(mjml).toContain(
         "<p style=\"font-family: 'Acme; Display', Helvetica, sans-serif\">Hi</p>",
@@ -341,7 +341,7 @@ describe("inline rich-text font fallbacks", () => {
 
   it("uses the configured default fallback for an unknown single family", async () => {
     const mjml = await render('<p style="font-family: Papyrus">Hi</p>', {
-      defaultFallbackFont: "Georgia, serif",
+      defaultFallback: "Georgia, serif",
     });
     expect(mjml).toContain(
       "<p style=\"font-family: 'Papyrus', Georgia, serif\">Hi</p>",
@@ -353,7 +353,7 @@ describe("inline rich-text font fallbacks", () => {
       customFonts: [
         { name: "Montserrat", url: "https://fonts.example.com/montserrat.css" },
       ],
-      defaultFallbackFont: "Georgia, serif",
+      defaultFallback: "Georgia, serif",
     });
     expect(mjml).toContain(
       "<p style=\"font-family: 'Montserrat', Georgia, serif\">Hi</p>",

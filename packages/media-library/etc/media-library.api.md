@@ -20,6 +20,7 @@ import type { MediaStorageInfo } from '@templatical/types';
 import { MediaUsageInfo } from '@templatical/types';
 import { PublicProps } from 'vue';
 import { Ref } from 'vue';
+import type { ThemeOverrides } from '@templatical/types';
 
 // @public (undocumented)
 const __VLS_export: DefineComponent<MediaLibraryModalProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {} & {
@@ -151,25 +152,17 @@ export interface MediaLibraryConfig {
     // (undocumented)
     container: string | HTMLElement;
     // (undocumented)
-    locale?: string;
-    // (undocumented)
     onSelect?: (asset: MediaAsset) => void;
     // (undocumented)
     provider: MediaProvider_2;
     // (undocumented)
-    theme?: {
-        primaryColor?: string;
-        borderRadius?: number;
-    };
+    themeOverrides?: MediaThemeOverrides;
+    uiLocale?: string;
 }
 
 // @public (undocumented)
 export interface MediaLibraryInstance {
-    // (undocumented)
-    setTheme(theme: {
-        primaryColor?: string;
-        borderRadius?: number;
-    }): void;
+    setThemeOverrides(overrides: MediaThemeOverrides): void;
     // (undocumented)
     unmount(): void;
 }
@@ -181,14 +174,14 @@ export const MediaLibraryModal: typeof __VLS_export;
 export interface MediaLibraryModalProps {
     // (undocumented)
     accept?: MediaCategory[];
-    locale?: string;
     onError?: (error: Error) => void;
     // (undocumented)
     popoverTarget?: HTMLElement | null;
     provider: MediaProvider_2;
     skipEntrance?: boolean;
     templateId?: string;
-    uiTheme?: string;
+    uiLocale?: string;
+    uiTheme?: "light" | "dark";
     // (undocumented)
     visible: boolean;
 }
@@ -201,6 +194,9 @@ export type MediaLimits = Pick<MediaOptions, "maxFileSize" | "mimeTypes"> & {
 export { MediaRequestContext }
 
 export { MediaResult }
+
+// @public
+export type MediaThemeOverrides = Pick<ThemeOverrides, "primary" | "radius">;
 
 // @public (undocumented)
 export type MediaTranslations = typeof en;

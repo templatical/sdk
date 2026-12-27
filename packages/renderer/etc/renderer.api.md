@@ -6,7 +6,6 @@
 
 import { Block } from '@templatical/types';
 import { BlockType } from '@templatical/types';
-import { ColumnLayout } from '@templatical/types';
 import { ContentDirection } from '@templatical/types';
 import { convertMergeTagsToValues } from '@templatical/types';
 import { CountdownBlock } from '@templatical/types';
@@ -15,7 +14,6 @@ import { CustomBlockDefinition } from '@templatical/types';
 import { CustomBlockLiquidModule } from '@templatical/types';
 import { CustomFont } from '@templatical/types';
 import { ImageBlock } from '@templatical/types';
-import { resolveParagraphGap } from '@templatical/types/internal';
 import { SpacingValue } from '@templatical/types';
 import { TemplateContent } from '@templatical/types';
 
@@ -64,12 +62,6 @@ export function getCssClassAttr(block: Block, extraClasses?: string[]): string;
 export function getCssClasses(block: Block): string;
 
 // @public
-export function getWidthPercentages(layout: ColumnLayout): string[];
-
-// @public
-export function getWidthPixels(layout: ColumnLayout, containerWidth: number): number[];
-
-// @public
 export function isHiddenOnAll(block: Block): boolean;
 
 // @public
@@ -77,14 +69,7 @@ export function renderBlock(block: Block, context: RenderContext): string;
 
 // @public
 export class RenderContext {
-    constructor(
-    containerWidth: number, customFonts: CustomFont[], defaultFallbackFont: string, allowHtmlBlocks: boolean,
-    customBlockHtml?: ReadonlyMap<string, string>,
-    socialIconsBaseUrl?: string,
-    blockRenderers?: BlockRendererMap,
-    contentDirection?: ContentDirection, contentWidth?: number,
-    documentText?: DocumentTextDefaults,
-    columnWidths?: Set<number>, documentLink?: DocumentLinkDefaults);
+    constructor(options: RenderContextOptions);
     // (undocumented)
     readonly allowHtmlBlocks: boolean;
     readonly blockRenderers: BlockRendererMap;
@@ -96,13 +81,29 @@ export class RenderContext {
     // (undocumented)
     readonly customFonts: CustomFont[];
     // (undocumented)
-    readonly defaultFallbackFont: string;
+    readonly defaultFallback: string;
     // (undocumented)
     readonly documentLink: DocumentLinkDefaults;
     readonly documentText: DocumentTextDefaults;
     resolveFontFamily(fontFamily: string): string;
     readonly socialIconsBaseUrl: string;
     withContainerWidth(width: number, contentWidth?: number): RenderContext;
+}
+
+// @public
+export interface RenderContextOptions {
+    allowHtmlBlocks?: boolean;
+    blockRenderers?: BlockRendererMap;
+    columnWidths?: Set<number>;
+    containerWidth: number;
+    contentDirection?: ContentDirection;
+    contentWidth?: number;
+    customBlockHtml?: ReadonlyMap<string, string>;
+    customFonts?: CustomFont[];
+    defaultFallback?: string;
+    documentLink?: DocumentLinkDefaults;
+    documentText?: DocumentTextDefaults;
+    socialIconsBaseUrl?: string;
 }
 
 // @public
@@ -118,8 +119,7 @@ export interface RenderOptions {
     customBlocks?: CustomBlockDefinition[];
     // (undocumented)
     customFonts?: CustomFont[];
-    // (undocumented)
-    defaultFallbackFont?: string;
+    defaultFallback?: string;
     getCustomBlockStylesheet?: (customType: string) => string | undefined | null;
     layout?: TemplateContent;
     liquidjs?: CustomBlockLiquidModule;
@@ -133,8 +133,6 @@ export function renderToMjml(content: TemplateContent, options?: RenderOptions):
 
 // @public (undocumented)
 export function renderUnrenderableBlock(block: Block): string;
-
-export { resolveParagraphGap }
 
 // @public
 export const RICH_TEXT_CSS_CLASS = "tpl-rich-text";

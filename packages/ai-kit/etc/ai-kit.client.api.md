@@ -18,7 +18,7 @@ export const AI_ERROR_STATUS: {
     readonly rate_limited: 429;
     readonly ai_turn_running: 409;
     readonly content_too_large: 413;
-    readonly ai_output_invalid: 422;
+    readonly invalid_ai_output: 422;
     readonly ai_provider_error: 502;
     readonly translation_failed: 502;
     readonly not_found: 404;
@@ -92,11 +92,7 @@ type AiWireEvent = AiTextEvent | AiOperationsEvent | AiAppliedEvent | AiDoneEven
 export function createHttpAiProvider(options: HttpAiProviderOptions): AiProvider;
 
 // @public
-export function createHttpTranslationProvider(options: {
-    url: string;
-    headers?: () => Record<string, string> | Promise<Record<string, string>>;
-    fetch?: typeof fetch;
-}): TranslationProvider;
+export function createHttpTranslationProvider(options: HttpTranslationProviderOptions): TranslationProvider;
 
 // @public
 export function errorFromEvent(event: AiErrorEvent): SdkError;
@@ -112,6 +108,14 @@ export interface HttpAiProviderOptions {
     baseUrl: string;
     credentials?: RequestCredentials;
     features?: HttpAiFeatures;
+    headers?: Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>);
+}
+
+// @public
+export interface HttpTranslationProviderOptions {
+    baseUrl: string;
+    credentials?: RequestCredentials;
+    fetch?: typeof fetch;
     headers?: Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>);
 }
 

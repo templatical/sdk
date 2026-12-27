@@ -48,10 +48,10 @@ function fakeProvider(overrides: Partial<MediaProvider> = {}): MediaProvider {
       create: vi.fn(async ({ name }) => ({ id: "f2", name })),
       update: vi.fn(async (id, { name }) => ({ id, name })),
       delete: vi.fn(async () => {}),
-      move: vi.fn(async () => []),
+      moveAssets: vi.fn(async () => []),
     },
     replace: vi.fn(async (id) => createAsset(id)),
-    importFromUrl: vi.fn(async (url) => createAsset("imported", { url })),
+    importFromUrl: vi.fn(async ({ url }) => createAsset("imported", { url })),
     checkUsage: false,
     frequentlyUsed: false,
     storage: false,
@@ -63,7 +63,7 @@ const wrappers: VueWrapper[] = [];
 
 async function mountModal(provider: MediaProvider): Promise<VueWrapper> {
   const wrapper = mount(MediaLibraryModal, {
-    props: { visible: true, provider, locale: "en" },
+    props: { visible: true, provider, uiLocale: "en" },
     attachTo: document.body,
   });
   wrappers.push(wrapper);
@@ -167,7 +167,7 @@ describe("MediaLibraryModal edit / replace / move", () => {
           create: vi.fn(async ({ name }) => ({ id: "f2", name })),
           update: vi.fn(async (id, { name }) => ({ id, name })),
           delete: vi.fn(async () => {}),
-          move,
+          moveAssets: move,
         },
       }),
     );

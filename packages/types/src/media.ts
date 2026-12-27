@@ -158,6 +158,13 @@ export interface MediaCreateInput {
   templateId?: string;
 }
 
+/** Payload for {@link MediaProvider.importFromUrl}. */
+export interface MediaImportInput {
+  url: string;
+  folderId?: string | null;
+  templateId?: string;
+}
+
 /**
  * Partial patch for {@link MediaProvider.update}. Only the keys present are
  * being changed.
@@ -191,7 +198,7 @@ export interface MediaFoldersProvider {
    * Move assets into a folder (`folderId: null` = root) and return the stored
    * results. Bulk — the grid is multi-select.
    */
-  move:
+  moveAssets:
     false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
 }
 
@@ -308,13 +315,7 @@ export interface MediaProvider extends MediaOptions {
    * `false` to hide import. `folderId` / `templateId` are the same opportunistic
    * scoping as {@link MediaCreateInput}.
    */
-  importFromUrl:
-    | false
-    | ((
-        url: string,
-        folderId?: string | null,
-        templateId?: string,
-      ) => Promise<MediaAsset>);
+  importFromUrl: false | ((input: MediaImportInput) => Promise<MediaAsset>);
   /**
    * Look up how many templates reference each asset, or `false` to skip the
    * usage warning on delete. **Bulk** — keyed by the same id array `delete`

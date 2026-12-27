@@ -73,9 +73,7 @@ interface MediaProvider {
   delete: false | ((ids: string[]) => Promise<void>);
   folders: false | MediaFoldersProvider;
   replace: false | ((id: string, file: File) => Promise<MediaAsset>);
-  importFromUrl:
-    | false
-    | ((url: string, folderId?: string | null, templateId?: string) => Promise<MediaAsset>);
+  importFromUrl: false | ((input: MediaImportInput) => Promise<MediaAsset>);
   checkUsage: false | ((ids: string[]) => Promise<Record<string, MediaUsageInfo>>);
   frequentlyUsed: false | (() => Promise<MediaAsset[]>);
   storage: false | (() => Promise<MediaStorageInfo | null>);
@@ -86,7 +84,7 @@ interface MediaFoldersProvider {
   create: false | ((input: MediaFolderInput) => Promise<MediaFolder>);
   update: false | ((id: string, patch: { name: string }) => Promise<MediaFolder>);
   delete: false | ((id: string) => Promise<void>);
-  move: false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
+  moveAssets: false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
 }
 ```
 
@@ -127,6 +125,12 @@ interface MediaCreateInput {
   folderId?: string | null;
   alt?: string;
   filename?: string;
+  templateId?: string;
+}
+
+interface MediaImportInput {
+  url: string;
+  folderId?: string | null;
   templateId?: string;
 }
 
@@ -298,6 +302,18 @@ const {
 ```
 
 Die Liste bleibt nach jedem erfolgreichen Aufruf synchron — beim Erstellen vorangestellt, beim Aktualisieren ersetzt, beim Löschen entfernt — und Fehler werden an `onError` gemeldet, ohne die Liste bei einem Fehlschlag zu verändern. Eine veraltete `list`- / `loadMore`-Antwort wird verworfen.
+
+### Optionen der eigenständigen Bibliothek
+
+Außerhalb des Editors bindet `init()` aus `@templatical/media-library` die Bibliothek in einen Container ein, und `MediaLibraryModal` ist dieselbe Oberfläche als Vue-Komponente. Beide benennen ihre Optionen wie der Editor:
+
+| Option | Typ | Wo | Bedeutung |
+| --- | --- | --- | --- |
+| `uiLocale` | `string` | `init()`, `MediaLibraryModal` | BCP-47-Sprache der Oberfläche für die Texte der Bibliothek. Standard ist `en`. |
+| `themeOverrides` | `{ primary?: string; radius?: string }` | `init()` | Die `ThemeOverrides`-Schlüssel des Editors für Akzentfarbe und Eckenradius (eine CSS-Länge). Der kleine und der große Radius folgen `radius`. |
+| `uiTheme` | `"light" \| "dark"` | `MediaLibraryModal` | Aufgelöstes Oberflächen-Theme des Overlays. Ein Host mit der Einstellung `"auto"` löst es vorher auf. |
+
+`init()` liefert `{ setThemeOverrides, unmount }`. `setThemeOverrides(overrides)` ersetzt die Overrides; ein weggelassener Schlüssel kehrt zum Standardwert zurück.
 
 
 ## Eigene Implementierung

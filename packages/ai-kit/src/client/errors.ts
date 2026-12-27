@@ -82,7 +82,7 @@ function build(
   if (code !== undefined && CONFLICT_CODES.has(code)) {
     return new CollaborationConflict(message, {
       code: code as CollaborationConflictCode,
-      ...(status !== undefined ? { status } : {}),
+      ...(status !== undefined ? { statusCode: status } : {}),
       ...(typeof opIndex === "number" ? { opIndex } : {}),
       ...(holder ? { holder: holder as never } : {}),
       ...(Array.isArray(holders) ? { holders: holders as never } : {}),

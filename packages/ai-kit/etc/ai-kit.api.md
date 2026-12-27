@@ -38,6 +38,17 @@ import { TemplateContent } from '@templatical/types';
 import { ThrottledError } from '@templatical/types';
 
 // @public
+export const AI_CHAT_FIELDS: {
+    readonly locale: "locale";
+    readonly message: "message";
+    readonly selectedBlockId: "selectedBlockId";
+    readonly mergeTags: "mergeTags";
+    readonly content: "content";
+    readonly revision: "revision";
+    readonly attachment: "attachment";
+};
+
+// @public
 export const AI_ERROR_MESSAGES: Readonly<Record<AiErrorCode, string>>;
 
 // @public
@@ -47,7 +58,7 @@ export const AI_ERROR_STATUS: {
     readonly rate_limited: 429;
     readonly ai_turn_running: 409;
     readonly content_too_large: 413;
-    readonly ai_output_invalid: 422;
+    readonly invalid_ai_output: 422;
     readonly ai_provider_error: 502;
     readonly translation_failed: 502;
     readonly not_found: 404;
@@ -58,17 +69,6 @@ export const AI_ERROR_STATUS: {
     readonly lock_held: 409;
     readonly locked_by_others: 409;
     readonly invalid_operation: 422;
-};
-
-// @public
-export const AI_GENERATE_FIELDS: {
-    readonly locale: "locale";
-    readonly message: "message";
-    readonly selectedBlockId: "selectedBlockId";
-    readonly mergeTags: "mergeTags";
-    readonly content: "content";
-    readonly revision: "revision";
-    readonly attachment: "attachment";
 };
 
 // @public
@@ -112,6 +112,24 @@ export interface AiAppliedEvent extends AiAppliedBatch {
 }
 
 export { AiChatAttachment }
+
+// @public (undocumented)
+export interface AiChatBody {
+    // (undocumented)
+    attachments: AiChatAttachment[];
+    // (undocumented)
+    content: TemplateContent;
+    // (undocumented)
+    locale?: string | null;
+    // (undocumented)
+    mergeTags: AiMergeTags;
+    // (undocumented)
+    message: string;
+    // (undocumented)
+    revision: number | null;
+    // (undocumented)
+    selectedBlockId: string | null;
+}
 
 export { AiChatMessage }
 
@@ -174,24 +192,6 @@ export interface AiFixFindingBody {
 
 export { AiFixRequest }
 
-// @public (undocumented)
-export interface AiGenerateBody {
-    // (undocumented)
-    attachments: AiChatAttachment[];
-    // (undocumented)
-    content: TemplateContent;
-    // (undocumented)
-    locale?: string | null;
-    // (undocumented)
-    mergeTags: AiMergeTags;
-    // (undocumented)
-    message: string;
-    // (undocumented)
-    revision: number | null;
-    // (undocumented)
-    selectedBlockId: string | null;
-}
-
 export { AiLimitDetails }
 
 export { AiMergeTag }
@@ -243,13 +243,12 @@ export interface AiRewriteBody {
     // (undocumented)
     instruction: string | null;
     // (undocumented)
-    language: string | null;
-    // (undocumented)
     locale?: string | null;
     // (undocumented)
     mergeTags: AiMergeTags;
     // (undocumented)
     preset: AiRewritePreset | null;
+    targetLocale: string | null;
 }
 
 export { AiRewriteHandlers }
@@ -268,24 +267,30 @@ export interface AiRoute {
 // @public (undocumented)
 export interface AiRouteMatch {
     // (undocumented)
-    message: string | null;
+    messageId: string | null;
     // (undocumented)
     replayId?: string;
     // (undocumented)
     route: AiRouteName;
     // (undocumented)
-    template: string;
+    templateId: string;
 }
 
 // @public (undocumented)
-export type AiRouteName = "translate" | "generate" | "fixFinding" | "rewriteText" | "altText" | "conversationMessages" | "undoMessage" | "redoMessage" | "clearConversation" | "settleReplay";
+export type AiRouteName = "translate" | "chat" | "fixFinding" | "rewrite" | "altText" | "conversationMessages" | "undoMessage" | "redoMessage" | "clearConversation" | "settleReplay";
 
 // @public
-export function aiRoutePath(route: AiRouteName, params: {
-    template: string;
-    message?: string;
+export interface AiRouteParams {
+    // (undocumented)
+    messageId?: string;
+    // (undocumented)
     replayId?: string;
-}): string;
+    // (undocumented)
+    templateId: string;
+}
+
+// @public
+export function aiRoutePath(route: AiRouteName, params: AiRouteParams): string;
 
 // @public
 export interface AiTextEvent {

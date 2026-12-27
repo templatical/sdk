@@ -10,7 +10,7 @@ import type {
 } from "@templatical/types";
 import { CollaborationConflict, SdkError } from "@templatical/types";
 import {
-  AI_GENERATE_FIELDS,
+  AI_CHAT_FIELDS,
   AI_ROUTES,
   AI_SESSION_HEADER,
   AI_WIRE_HEADER,
@@ -18,6 +18,7 @@ import {
   aiRoutePath,
   type AiDoneEvent,
   type AiRouteName,
+  type AiRouteParams,
   type AiWireEvent,
 } from "../wire";
 import {
@@ -80,7 +81,7 @@ export function createHttpAiProviderWithFetch(
 
   async function request(
     route: AiRouteName,
-    params: { template: string; message?: string; replayId?: string },
+    params: AiRouteParams,
     init: {
       json?: unknown;
       form?: FormData;
@@ -136,7 +137,7 @@ export function createHttpAiProviderWithFetch(
    */
   async function streamed<T>(
     route: AiRouteName,
-    template: string,
+    templateId: string,
     init: { json?: unknown; form?: FormData; session?: string },
     signal: AbortSignal,
     // Never called with `done` or `error`: those end the call first.
@@ -150,7 +151,7 @@ export function createHttpAiProviderWithFetch(
     try {
       const response = await request(
         route,
-        { template },
+        { templateId },
         {
           ...init,
           stream: true,
@@ -188,7 +189,7 @@ export function createHttpAiProviderWithFetch(
   }
 
   function turn(
-    route: "generate" | "fixFinding",
+    route: "chat" | "fixFinding",
     req: AiRequestBase,
     init: { json?: unknown; form?: FormData },
     handlers: AiTurnHandlers,
@@ -246,7 +247,7 @@ export function createHttpAiProviderWithFetch(
   ): Promise<AiReplay> {
     const response = await request(
       route,
-      { template: templateId, message: messageId },
+      { templateId, messageId },
       { session: sessionId },
     );
     const body = await json<{
@@ -284,26 +285,23 @@ export function createHttpAiProviderWithFetch(
             revision: req.revision,
           };
           if (req.attachments.length === 0)
-            return turn("generate", req, { json: body }, handlers, signal);
+            return turn("chat", req, { json: body }, handlers, signal);
           const form = new FormData();
-          form.set(
-            AI_GENERATE_FIELDS.locale,
-            JSON.stringify(req.locale ?? null),
-          );
-          form.set(AI_GENERATE_FIELDS.message, req.message);
+          form.set(AI_CHAT_FIELDS.locale, JSON.stringify(req.locale ?? null));
+          form.set(AI_CHAT_FIELDS.message, req.message);
           if (req.selectedBlockId !== null)
-            form.set(AI_GENERATE_FIELDS.selectedBlockId, req.selectedBlockId);
-          form.set(AI_GENERATE_FIELDS.mergeTags, JSON.stringify(req.mergeTags));
-          form.set(AI_GENERATE_FIELDS.content, JSON.stringify(req.content));
+            form.set(AI_CHAT_FIELDS.selectedBlockId, req.selectedBlockId);
+          form.set(AI_CHAT_FIELDS.mergeTags, JSON.stringify(req.mergeTags));
+          form.set(AI_CHAT_FIELDS.content, JSON.stringify(req.content));
           if (req.revision !== null)
-            form.set(AI_GENERATE_FIELDS.revision, String(req.revision));
+            form.set(AI_CHAT_FIELDS.revision, String(req.revision));
           for (const attachment of req.attachments)
             form.append(
-              AI_GENERATE_FIELDS.attachment,
+              AI_CHAT_FIELDS.attachment,
               attachment.file,
               attachment.name,
             );
-          return turn("generate", req, { form }, handlers, signal);
+          return turn("chat", req, { form }, handlers, signal);
         }
       : false,
     fixFinding: on("fixFinding")
@@ -327,14 +325,14 @@ export function createHttpAiProviderWithFetch(
     rewrite: on("rewrite")
       ? (req, handlers, signal) =>
           streamed(
-            "rewriteText",
+            "rewrite",
             req.templateId,
             {
               json: {
                 locale: req.locale,
                 html: req.html,
                 preset: req.preset,
-                language: req.language,
+                targetLocale: req.targetLocale,
                 instruction: req.instruction,
                 mergeTags: req.mergeTags,
               },
@@ -376,8 +374,8 @@ export function createHttpAiProviderWithFetch(
               await request(
                 "settleReplay",
                 {
-                  template: templateId,
-                  message: messageId,
+                  templateId,
+                  messageId,
                   replayId: outcome.replayId,
                 },
                 {
@@ -405,7 +403,7 @@ export function createHttpAiProviderWithFetch(
               }
               const response = await request(
                 "conversationMessages",
-                { template: templateId },
+                { templateId },
                 { query },
               );
               const body = await json<{ data?: unknown; nextCursor?: unknown }>(
@@ -430,7 +428,7 @@ export function createHttpAiProviderWithFetch(
               };
             },
             clear: async (templateId: string) => {
-              await request("clearConversation", { template: templateId }, {});
+              await request("clearConversation", { templateId }, {});
             },
             undo: (
               templateId: string,

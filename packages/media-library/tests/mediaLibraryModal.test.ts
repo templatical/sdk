@@ -44,10 +44,10 @@ function fakeProvider(overrides: Partial<MediaProvider> = {}): MediaProvider {
       create: vi.fn(async ({ name }) => ({ id: "f1", name })),
       update: vi.fn(async (id, { name }) => ({ id, name })),
       delete: vi.fn(async () => {}),
-      move: vi.fn(async () => []),
+      moveAssets: vi.fn(async () => []),
     },
     replace: vi.fn(async (id) => createAsset(id)),
-    importFromUrl: vi.fn(async (url) => createAsset("imported", { url })),
+    importFromUrl: vi.fn(async ({ url }) => createAsset("imported", { url })),
     checkUsage: false,
     frequentlyUsed: false,
     storage: false,
@@ -65,7 +65,7 @@ async function mountModal(
     props: {
       visible: true,
       provider,
-      locale: "en",
+      uiLocale: "en",
       ...extra,
     },
     attachTo: document.body,
@@ -162,12 +162,12 @@ describe("MediaLibraryModal source contract", () => {
     >;
     expect(Object.keys(props).sort()).toEqual([
       "accept",
-      "locale",
       "onError",
       "popoverTarget",
       "provider",
       "skipEntrance",
       "templateId",
+      "uiLocale",
       "uiTheme",
       "visible",
     ]);
@@ -617,7 +617,7 @@ describe("MediaLibraryModal dialog contract", () => {
           create: vi.fn(async ({ name }) => ({ id: "f2", name })),
           update: vi.fn(async (id, { name }) => ({ id, name })),
           delete: del,
-          move: vi.fn(async () => []),
+          moveAssets: vi.fn(async () => []),
         },
       }),
     );
@@ -678,7 +678,7 @@ describe("standalone shell mutation flags", () => {
 describe("MediaLibraryModal ready event", () => {
   it("emits ready once the locale's strings land and the modal renders", async () => {
     const wrapper = mount(MediaLibraryModal, {
-      props: { visible: true, provider: fakeProvider(), locale: "de" },
+      props: { visible: true, provider: fakeProvider(), uiLocale: "de" },
       attachTo: document.body,
     });
     wrappers.push(wrapper);

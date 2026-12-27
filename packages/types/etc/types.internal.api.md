@@ -423,6 +423,9 @@ export function isGenericFontFamily(family: FontFamily): boolean;
 export function isPluralString(value: unknown): value is PluralString;
 
 // @public
+export function isTranslatableHtmlPath(blockType: string, path: string): boolean;
+
+// @public
 export function isTranslatablePath(blockType: string, path: string): boolean;
 
 // @public

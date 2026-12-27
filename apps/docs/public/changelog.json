@@ -18,8 +18,24 @@
     "@templatical/template-tools",
     "@templatical/types"
   ],
-  "latest": "0.67.8",
+  "latest": "0.67.9",
   "versions": [
+    {
+      "version": "0.67.9",
+      "date": "2026-12-26",
+      "changes": [
+        {
+          "hash": "f50fe40",
+          "level": "patch",
+          "title": "`create({ content })` now puts the content into the editor after the templates provider has created the template, as `load()` does. Before, it went in first, so a save or autosave while the request ran, or after it failed, wrote it over the template that was still open.",
+          "body": "",
+          "packages": [
+            "@templatical/core",
+            "@templatical/editor"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.67.8",
       "date": "2026-12-23",

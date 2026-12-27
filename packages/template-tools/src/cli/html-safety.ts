@@ -12,6 +12,10 @@ const ALLOWED_TAGS = new Set([
   "a",
   "br",
   "span",
+  // Table cells carry these; a translation that keeps them stays importable.
+  "sub",
+  "sup",
+  "mark",
   "ul",
   "ol",
   "li",

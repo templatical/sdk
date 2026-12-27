@@ -119,7 +119,7 @@ export interface AiConversationProvider {
 }
 
 // @public
-export type AiErrorCode = "feature_unavailable" | "limit_reached" | "rate_limited" | "ai_turn_running" | "content_too_large" | "ai_output_invalid" | "ai_provider_error";
+export type AiErrorCode = "feature_unavailable" | "limit_reached" | "rate_limited" | "ai_turn_running" | "content_too_large" | "invalid_ai_output" | "ai_provider_error";
 
 // @public
 export type AiFeatureName = Exclude<keyof AiProvider, "conversation">;
@@ -264,9 +264,9 @@ export type AiRewritePreset = "shorten" | "expand" | "friendlier" | "formal" | "
 export interface AiRewriteRequest extends AiRequestBase {
     html: string;
     instruction: string | null;
-    language: string | null;
     // (undocumented)
     preset: AiRewritePreset | null;
+    targetLocale: string | null;
 }
 
 // @public
@@ -547,9 +547,9 @@ export interface CollaborationActor {
 
 // @public
 export class CollaborationConflict extends SdkError {
-    constructor(message: string, details: {
+    constructor(message: string, options: {
         code: CollaborationConflictCode;
-        status?: number;
+        statusCode?: number;
         opIndex?: number;
         holder?: BlockLockHolder;
         holders?: BlockLockHolder[];
@@ -762,7 +762,12 @@ export type ContentDirection = "ltr" | "rtl";
 export type ConversionStatus = "converted" | "approximated" | "html-fallback" | "skipped";
 
 // @public
-export function convertMergeTagsToValues(html: string): string;
+export interface ConvertMergeTagsOptions {
+    escapeUnsafeValues?: boolean;
+}
+
+// @public
+export function convertMergeTagsToValues(html: string, options?: ConvertMergeTagsOptions): string;
 
 // @public
 export type CornerRadius = Record<BorderCorner, number>;
@@ -1546,11 +1551,21 @@ export interface MediaFoldersProvider {
     // (undocumented)
     delete: false | ((id: string) => Promise<void>);
     list(): Promise<MediaFolder[]>;
-    move: false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
+    moveAssets: false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
     // (undocumented)
     update: false | ((id: string, patch: {
         name: string;
     }) => Promise<MediaFolder>);
+}
+
+// @public
+export interface MediaImportInput {
+    // (undocumented)
+    folderId?: string | null;
+    // (undocumented)
+    templateId?: string;
+    // (undocumented)
+    url: string;
 }
 
 // @public
@@ -1591,7 +1606,7 @@ interface MediaProvider_2 extends MediaOptions {
     delete: false | ((ids: string[]) => Promise<void>);
     folders: false | MediaFoldersProvider;
     frequentlyUsed: false | (() => Promise<MediaAsset[]>);
-    importFromUrl: false | ((url: string, folderId?: string | null, templateId?: string) => Promise<MediaAsset>);
+    importFromUrl: false | ((input: MediaImportInput) => Promise<MediaAsset>);
     list(params?: MediaListParams): Promise<MediaListPage>;
     onRequest?: OnRequestMedia;
     replace: false | ((id: string, file: File) => Promise<MediaAsset>);
@@ -1765,7 +1780,7 @@ export interface OperationContext {
 }
 
 // @public
-export class OperationError extends Error {
+export class OperationError extends SdkError {
     constructor(code: OperationErrorCode, opIndex: number, message: string, blockId?: string);
     // (undocumented)
     readonly blockId?: string;
@@ -2003,7 +2018,7 @@ export class SdkError extends Error {
 }
 
 // @public
-export type SdkErrorCode = "limit_reached" | "feature_unavailable" | "not_found" | "content_too_large" | "rate_limited" | "ai_turn_running" | "ai_output_invalid" | "ai_provider_error" | "unknown_locale" | "not_ready" | "unmounted" | "container_not_found" | "render_unavailable" | "provider_disabled" | "invalid_config" | "block_missing" | "invalid_operation" | "translation_running" | "invalid_source" | "invalid_request" | "translation_failed" | "schema_version_unsupported" | "schema_version_invalid" | "invalid_template" | "block_exists" | "anchor_missing" | "precondition_failed" | "lock_held" | "locked_by_others" | "lock_lost" | (string & {});
+export type SdkErrorCode = "limit_reached" | "feature_unavailable" | "not_found" | "content_too_large" | "rate_limited" | "ai_turn_running" | "invalid_ai_output" | "ai_provider_error" | "unknown_locale" | "not_ready" | "unmounted" | "container_not_found" | "render_unavailable" | "provider_disabled" | "invalid_config" | "block_missing" | "invalid_operation" | "translation_running" | "invalid_source" | "invalid_request" | "translation_failed" | "schema_version_unsupported" | "invalid_schema_version" | "invalid_template" | "block_exists" | "anchor_missing" | "precondition_failed" | "lock_held" | "locked_by_others" | "lock_lost" | (string & {});
 
 // @public (undocumented)
 export interface SdkErrorOptions {
@@ -2275,7 +2290,7 @@ export class TemplateSchemaVersionError extends SdkError {
 }
 
 // @public
-export type TemplateSchemaVersionErrorCode = "schema_version_unsupported" | "schema_version_invalid" | "invalid_template";
+export type TemplateSchemaVersionErrorCode = "schema_version_unsupported" | "invalid_schema_version" | "invalid_template";
 
 // @public (undocumented)
 export interface TemplateSettings {

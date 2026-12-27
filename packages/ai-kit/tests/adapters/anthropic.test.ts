@@ -287,7 +287,7 @@ describe("createAnthropicAdapter", () => {
   });
 
   it.each(["max_tokens", "model_context_window_exceeded"])(
-    "throws ai_output_invalid when %s cut a tool call off",
+    "throws invalid_ai_output when %s cut a tool call off",
     async (stopReason) => {
       const { client } = fakeAnthropic([{ stopReason, content: [call] }]);
       await expect(
@@ -298,7 +298,7 @@ describe("createAnthropicAdapter", () => {
             tools: [applyOperationsTool],
           }),
         ),
-      ).rejects.toMatchObject({ code: "ai_output_invalid", statusCode: 422 });
+      ).rejects.toMatchObject({ code: "invalid_ai_output", statusCode: 422 });
     },
   );
 

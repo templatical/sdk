@@ -52,7 +52,7 @@ export function aiErrorMessage(
       return strings.turnRunning;
     case "content_too_large":
       return strings.contentTooLarge;
-    case "ai_output_invalid":
+    case "invalid_ai_output":
       return strings.outputInvalid;
     case "ai_provider_error":
       return error.message === AI_MISSING_PROVIDER_MESSAGE

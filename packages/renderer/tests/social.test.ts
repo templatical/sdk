@@ -51,7 +51,12 @@ function xingImage(html: string): { src: string; alt: string } {
   return { src, alt };
 }
 
-const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 
 describe("renderSocialIcons", () => {
   it("returns empty string for hidden block", () => {
@@ -206,14 +211,14 @@ describe("renderSocialIcons", () => {
   });
 
   it("honors a custom socialIconsBaseUrl", () => {
-    const custom = new RenderContext(
-      600,
-      [],
-      "Arial, sans-serif",
-      true,
-      new Map(),
-      "https://cdn.example.com/icons",
-    );
+    const custom = new RenderContext({
+      containerWidth: 600,
+      customFonts: [],
+      defaultFallback: "Arial, sans-serif",
+      allowHtmlBlocks: true,
+      customBlockHtml: new Map(),
+      socialIconsBaseUrl: "https://cdn.example.com/icons",
+    });
     const block = createSocialBlock({
       icons: [{ platform: "twitter", url: "https://twitter.com" }],
       iconStyle: "rounded",

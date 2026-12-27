@@ -29,9 +29,9 @@ const emit = defineEmits<{
 
 const translations = ref<MediaTranslations | null>(null);
 watch(
-  () => props.locale,
-  async (locale) => {
-    translations.value = await loadMediaTranslations(locale ?? "en");
+  () => props.uiLocale,
+  async (uiLocale) => {
+    translations.value = await loadMediaTranslations(uiLocale ?? "en");
     emit("ready");
   },
   { immediate: true },
@@ -47,7 +47,7 @@ provide(POPOVER_TARGET_KEY, popoverTargetRef);
 
 provide(
   UI_LOCALE_KEY,
-  toRef(() => props.locale),
+  toRef(() => props.uiLocale),
 );
 
 const dialogRef = ref<HTMLElement | null>(null);

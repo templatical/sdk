@@ -25,7 +25,11 @@ import {
   toCurrentTemplate,
   resolveFontStack,
 } from "@templatical/types/internal";
-import { RenderContext, DEFAULT_SOCIAL_ICONS_BASE_URL } from "./render-context";
+import {
+  RenderContext,
+  DEFAULT_FALLBACK_FONT,
+  DEFAULT_SOCIAL_ICONS_BASE_URL,
+} from "./render-context";
 import type { BlockRendererMap } from "./render-context";
 import { renderBlock } from "./renderers";
 import {
@@ -56,7 +60,13 @@ export interface RenderOptions {
   /** Template language to render. Defaults to `content.settings.locale`. */
   locale?: string;
   customFonts?: CustomFont[];
-  defaultFallbackFont?: string;
+  /**
+   * Fallback stack added after a custom font without its own `fallback`, or
+   * after a single family that isn't a built-in. Defaults to
+   * `"Arial, sans-serif"`. Same name as `FontsConfig.defaultFallback` and
+   * `RenderPayload.fonts.defaultFallback`.
+   */
+  defaultFallback?: string;
   allowHtmlBlocks?: boolean;
   /**
    * Headless custom block definitions. The last definition per type wins.
@@ -205,8 +215,7 @@ export async function renderToMjml(
       localized);
 
   const customFonts = options?.customFonts ?? [];
-  const defaultFallbackFont =
-    options?.defaultFallbackFont ?? "Arial, sans-serif";
+  const defaultFallback = options?.defaultFallback ?? DEFAULT_FALLBACK_FONT;
   const allowHtmlBlocks = options?.allowHtmlBlocks ?? true;
   const socialIconsBaseUrl = stripTrailingSlash(
     options?.socialIconsBaseUrl ?? DEFAULT_SOCIAL_ICONS_BASE_URL,
@@ -237,7 +246,7 @@ export async function renderToMjml(
   const contentDirection = resolveContentDirection(toRender.settings);
   const fontFamily = resolveFontStack(toRender.settings.fontFamily, {
     customFonts,
-    defaultFallback: defaultFallbackFont,
+    defaultFallback,
   });
 
   // `""` and whitespace are unset, the same read as `firstSetColor`. A quote
@@ -249,26 +258,24 @@ export async function renderToMjml(
       ? trimmedLinkColor
       : undefined;
 
-  const renderContext = new RenderContext(
-    toRender.settings.width,
+  const renderContext = new RenderContext({
+    containerWidth: toRender.settings.width,
     customFonts,
-    defaultFallbackFont,
+    defaultFallback,
     allowHtmlBlocks,
     customBlockHtml,
     socialIconsBaseUrl,
-    options?.blockRenderers ?? {},
+    blockRenderers: options?.blockRenderers ?? {},
     contentDirection,
-    undefined,
-    {
+    documentText: {
       fontFamily,
       ...(documentTextColor ? { color: documentTextColor } : {}),
     },
-    undefined,
-    {
+    documentLink: {
       color: documentLinkColor,
       underline: toRender.settings.linkUnderline,
     },
-  );
+  });
 
   const blocks = filterHtmlBlocks(toRender.blocks, allowHtmlBlocks);
   const mobileRules = mobileStylesheet(blocks);
@@ -684,11 +691,7 @@ export { isHiddenOnAll, getCssClassAttr, getCssClasses } from "./visibility";
 // Exported for `blockRenderers` consumers replacing the paragraph or title
 // renderer: without both classes on their `mj-text`, their block silently
 // loses the spacing rules and drifts back to MJML's 13px.
-export {
-  RICH_TEXT_CSS_CLASS,
-  richTextGapClass,
-  resolveParagraphGap,
-} from "./rich-text";
+export { RICH_TEXT_CSS_CLASS, richTextGapClass } from "./rich-text";
 // Exported for `blockRenderers` consumers replacing the button renderer: a
 // full-width button whose `mj-button` lacks this class is clickable only on
 // its label.
@@ -697,7 +700,6 @@ export { BUTTON_FULL_WIDTH_CSS_CLASS } from "./renderers/button";
 // video thumbnail, a countdown GIF): `fluid-on-mobile` is set per image, so an
 // `mj-image` without it keeps its desktop width on a phone.
 export { fluidOnMobileAttr } from "./utils";
-export { getWidthPercentages, getWidthPixels } from "./columns";
 export { toPaddingString } from "./padding";
 export { DEFAULT_SOCIAL_ICONS_BASE_URL } from "./render-context";
 export { renderBlock } from "./renderers";
@@ -711,4 +713,5 @@ export type {
   BlockRendererMap,
   DocumentLinkDefaults,
   DocumentTextDefaults,
+  RenderContextOptions,
 } from "./render-context";

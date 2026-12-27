@@ -17,7 +17,7 @@ export interface ToMjmlSource {
   renderCustomBlock(block: CustomBlock): Promise<string>;
   /**
    * Optional. The fonts the editor is rendering with, forwarded to the renderer's
-   * `customFonts` / `defaultFallbackFont`. Without it a template using a custom
+   * `customFonts` / `defaultFallback`. Without it a template using a custom
    * face exports with no `<mj-font>` declaration and no fallback stack — i.e. the
    * mail client silently substitutes. Provided by both editors, and by anything
    * that has a fonts manager; a source that omits it produces byte-identical
@@ -118,7 +118,7 @@ export async function toMjmlForInstance(
     ...(fonts
       ? {
           customFonts: fonts.customFonts,
-          defaultFallbackFont: fonts.defaultFallback,
+          defaultFallback: fonts.defaultFallback,
         }
       : {}),
     ...(instance.socialIconsBaseUrl

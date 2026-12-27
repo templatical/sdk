@@ -1,6 +1,6 @@
 ---
 title: Migration von 0.x
-description: Für den Wechsel von 0.x auf 1.0 installieren Sie jedes @templatical/*-Paket in derselben 1.x-Version, übernehmen die Umbenennungen alt → neu für jede Oberfläche und aktualisieren die Editoren vor dem Backend, denn ein Speichern mit 1.0 schreibt Tabellenzellen als HTML, das 0.x falsch liest.
+description: Für den Wechsel von 0.x auf 1.0 installieren Sie jedes @templatical/*-Paket in derselben 1.x-Version, übernehmen die Umbenennungen alt → neu für jede Oberfläche und deployen die Editoren, die Operations-Engine des Backends und den Speicher gemeinsam, während niemand in einem 0.x-Editor bearbeitet, denn ein Speichern mit 1.0 schreibt Tabellenzellen als HTML, das 0.x falsch liest.
 ---
 
 # Migration von 0.x
@@ -23,15 +23,17 @@ npx skills add templatical/sdk
 npx skills update templatical
 ```
 
-Bitten Sie dann Ihren Coding-Agenten: „Aktualisiere Templatical auf 1.0“. Er prüft das Ergebnis mit Ihrem eigenen Typecheck und Build, `templatical validate` auf einem Ihrer gespeicherten Templates und Ihrem Dev-Server. Der Skill ändert Ihren Code; die [Reihenfolge des Updates](#upgrade-order) unten führen Sie selbst aus (gespeicherte Templates sichern, Editoren vor dem Backend ausrollen, die KI-Routen zusammen mit dem Editor), und der Vorschlag des Skills nennt sie. Der Rest dieser Seite listet jede Änderung auf, zum Prüfen oder für ein Update von Hand.
+Bitten Sie dann Ihren Coding-Agenten: „Aktualisiere Templatical auf 1.0“. Er prüft das Ergebnis mit Ihrem eigenen Typecheck und Build, `templatical validate` auf einem Ihrer gespeicherten Templates und Ihrem Dev-Server. Der Skill ändert Ihren Code; die [Reihenfolge des Updates](#upgrade-order) unten führen Sie selbst aus (gespeicherte Templates sichern, die Editoren, die Operations-Engine und den Speicher des Backends gemeinsam ausrollen, während niemand in einem 0.x-Editor arbeitet, die KI-Routen zusammen mit dem Editor), und der Vorschlag des Skills nennt sie. Der Rest dieser Seite listet jede Änderung auf, zum Prüfen oder für ein Update von Hand.
 
 ## Reihenfolge des Updates {#upgrade-order}
 
 1. **Sichern Sie gespeicherte Templates und Saved Blocks,** bevor 1.0-Code eines davon schreibt. Das erste Speichern durch einen 1.0-Editor oder ein 1.0-Backend migriert das ganze Template auf `schemaVersion` 1: [Tabellenzellen](#rich-table-cells) werden zu Inline-HTML, das ein 0.x-Editor, -Renderer oder -CLI als maskiertes Markup anzeigt. Mit Collaboration sendet ein 1.0-Editor, der ein älteres Template öffnet, diese Migration von sich aus als `setContent`-Batch, ohne Bearbeitung durch eine Person.
-2. **Aktualisieren Sie die Editoren aller, die an Tabellen arbeiten, vor dem Backend.** Ein 1.0-Backend lehnt den Teil-Patch eines älteren Editors an einem Tabellenblock mit `schema_version_unsupported` ab, und diese Änderung geht verloren.
-3. **Deployen Sie das Backend mit dem Übergangsfenster** aus [Collaboration und das Operations-Protokoll](#collaboration-and-the-operations-wire): Lesen Sie einen Batch ohne `schemaVersion` als `0` und ohne `origin` als `"edit"`.
+2. **Deployen Sie mit Collaboration die Operations-Engine und den Speicher des Backends zusammen mit den Editoren,** zu einem Zeitpunkt, an dem niemand in einem 0.x-Editor arbeitet. Jede Reihenfolge für sich verliert Änderungen:
+   - **Editoren zuerst:** Eine 0.x-Engine wendet das Migrations-`setContent` eines 1.0-Editors an und verwirft dessen `schemaVersion`. Das Template wird dann mit maskierten Zellen, aber ohne Version gespeichert, und das nächste Laden durch 1.0 maskiert die Zellen ein zweites Mal.
+   - **Backend zuerst:** Ein 1.0-Backend liest den Batch eines 0.x-Editors als Version 0 und lehnt mit `schema_version_unsupported` dessen Patch an einer Tabelle, an `hero` einer Sektion oder an `backgroundColor` eines Countdowns sowie jeden Sprachpfad durch die `children` eines Wrappers ab ([die vollständige Liste](#collaboration-and-the-operations-wire)). Der Editor verwirft diese Änderung.
+3. **Deployen Sie das Backend mit dem Übergangsfenster** aus [Collaboration und das Operations-Protokoll](#collaboration-and-the-operations-wire): Lesen Sie einen Batch ohne `schemaVersion` als `0` und ohne `origin` als `"edit"`. Das fehlende Feld weiterzureichen leistet das nicht: `applyOperations` liest eine fehlende oder `undefined` `schemaVersion` als aktuelle Version und wendet den Patch eines 0.x-Editors an, als hätte ihn ein 1.0-Editor geschrieben.
 4. **Deployen Sie die KI-Routen und den Editor gemeinsam.** Das [KI-Protokoll](#ai-wire) hat kein Übergangsfenster für den alten Header, die alte Route oder die alte `done`-Form.
-5. **Migrieren Sie gespeicherte Templates** mit `templatical migrate <file> --write` oder `migrateTemplate(content).content`, wenn Ihr Backend gespeichertes JSON gegen das Schema validiert, das jetzt `schemaVersion` verlangt.
+5. **Migrieren Sie gespeicherte Templates nur, wenn etwas sie ohne das SDK liest,** etwa ein Backend, das gespeichertes JSON gegen das 1.0-Schema validiert, das `schemaVersion` verlangt. Sonst lassen Sie sie, wie sie gespeichert sind: Das SDK migriert sie im Speicher, und ein Rollback bleibt möglich. Ein validierendes Backend migriert entweder beim Lesen, indem es die Zeile vor dem Validieren durch `migrateTemplate(json).content` führt, oder schaltet den Validator erst ein, wenn eine Migration der gespeicherten Daten nach einer Sicherung abgeschlossen ist. Ein Backend, das nicht in JavaScript geschrieben ist, exportiert jedes Template in eine Datei, führt `npx -y @templatical/template-tools@1 migrate <file>` aus (die CLI nimmt Dateien, keine Datenbank), validiert das Ergebnis und schreibt es zurück; [Saved Blocks](/de/backend/saved-blocks#migrate-stored-entries) werden dafür zuerst als `{ "schemaVersion": <gespeicherte Version>, "blocks": [ … ] }` verpackt, mit `0` nur, wenn die Zeile keine Version speichert. Schreiben Sie eine Zeile nur zurück, solange kein Editor sie speichert, oder nur, wenn sie seit dem Export unverändert ist (vergleichen Sie ihr `updatedAt` oder ihre Revision), und speichern Sie Inhalt und Version in einem Schreibvorgang: Sonst überschreiben Sie ein Speichern durch einen Editor dazwischen.
 6. **Schließen Sie das Fenster,** sobald jeder Editor 1.0 nutzt: Lehnen Sie Batches ohne `schemaVersion` oder `origin` ab.
 
 Jede Stelle, die gespeicherte Templates liest (der Editor, Ihr Backend, die CLI, serverseitiges Rendering), wechselt im selben Rollout auf 1.0: Ein 0.x-Leser kann nicht lesen, was 1.0 schreibt.
@@ -157,6 +159,9 @@ Der Wert bleibt gleich; Code, der eine davon einem Literaltyp zugewiesen hat, an
 | Eine ungültige Importer-Quelle warf `Error` | `SdkError` mit `code: "invalid_source"` |
 | Provider-Sperren und ungültige Konfiguration warfen `Error` | `SdkError` mit `code` `provider_disabled`, `not_ready` oder `invalid_config` |
 | Ungültige KI-Anfrage im Prozess | `SdkError` mit `code: "invalid_request"`. Die 422-Antwort auf dem Protokoll bleibt `{ message }`. Eine KI-Fehlerantwort ohne Code lässt `code` undefiniert, außer bei 429, das `rate_limited` ist. |
+| `OperationError` erweiterte `Error` | Er erweitert `SdkError`: `error instanceof SdkError` fängt auch Ablehnungen der Engine. `code` bleibt `OperationErrorCode`; `opIndex` und `blockId` bleiben unverändert. |
+| `new CollaborationConflict(message, { code, status })` | `new CollaborationConflict(message, { code, statusCode })`, passend zu `SdkError.statusCode` |
+| Code `ai_output_invalid` | `invalid_ai_output` (`SdkErrorCode`, `AiErrorCode`, `AI_ERROR_STATUS`, `AI_ERROR_MESSAGES`). Vergleichen Sie mit dem neuen String. |
 
 Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templatical/editor`. Verzweigen Sie über `error.code`, typisiert als `SdkErrorCode`.
 
@@ -177,6 +182,35 @@ Importieren Sie `SdkError` als Wert und `SdkErrorOptions` als Typ aus `@templati
 | `@vue/reactivity` wurde mit Core installiert | Ein erforderlicher Peer. Siehe [Pakete und Peers](#packages-and-peers). |
 
 `useEditor` und `useCollaboration` akzeptieren `normalizeMigrated(content)`, das nach der Migration auf geladene Inhalte angewendet wird; `useEditor` gibt `takeMigratedTemplate(templateId)` für einen Collaboration-Controller zurück.
+
+## Medien-Provider und Medienbibliothek {#media-providers-and-the-media-library}
+
+| 0.x | 1.0 |
+|---|---|
+| `MediaProvider.importFromUrl(url, folderId?, templateId?)` | `importFromUrl({ url, folderId?, templateId? })`, typisiert als `MediaImportInput` wie `MediaCreateInput` bei `create`. `false` blendet den Import weiterhin aus. |
+| `MediaFoldersProvider.move(ids, folderId)` | `MediaFoldersProvider.moveAssets(ids, folderId)`. `folders: false` entfernt es weiterhin. |
+| `init({ locale })` aus `@templatical/media-library` | `init({ uiLocale })` |
+| `init({ theme: { primaryColor, borderRadius } })` | `init({ themeOverrides: { primary, radius } })`, typisiert als `MediaThemeOverrides`. `radius` ist ein CSS-Längen-String (`"8px"`), keine Zahl. |
+| `instance.setTheme(theme)` | `instance.setThemeOverrides(overrides)`. Es ersetzt die Overrides; ein weggelassener Schlüssel kehrt zum Standardwert zurück. |
+| `MediaLibraryModal`-Prop `locale` | `uiLocale` |
+| `MediaLibraryModal`-Prop `uiTheme: string` | `uiTheme: "light" \| "dark"`. Lösen Sie eine Einstellung `"auto"` auf, bevor Sie sie übergeben. |
+
+## Renderer {#renderer}
+
+| 0.x | 1.0 |
+|---|---|
+| `RenderOptions.defaultFallbackFont` | `RenderOptions.defaultFallback`, der Name, den `init({ fonts })` und `RenderPayload.fonts` verwenden. Reichen Sie `payload.fonts.defaultFallback` direkt durch. |
+| `new RenderContext(…)` aus `@templatical/renderer` und sein Feld `defaultFallbackFont` | `RenderContext` wird nur als Typ exportiert und lässt sich daher nicht über den öffentlichen Einstiegspunkt erzeugen: Ein `blockRenderers`-Callback erhält seinen Kontext. Das Feld `defaultFallbackFont` des Kontexts heißt `defaultFallback`. `RenderContextOptions` wird nur exportiert, weil der Klassentyp es nennt. |
+| `getWidthPercentages(layout)` | `sectionColumnPercents(section)` aus `@templatical/types`, das auch `columnWidths` liest, oder `COLUMN_LAYOUT_PERCENTS[layout]` für eine Voreinstellung |
+| `getWidthPixels(layout, width)` | Kein Ersatz. Für eine Voreinstellung verwendet der Renderer exakte Bruchteile der Breite der Section (`containerWidth` des Render-Kontexts, vor Wrapper- und Section-Padding): `width / 3` pro Spalte für `"3"`, `width / 3` und `2 * width / 3` für `"1-2"` und `"2-1"`; jede andere Voreinstellung `COLUMN_LAYOUT_PERCENTS[layout][i] / 100` × die Breite. Für `columnWidths` verwenden Sie `sectionColumnPercents(section)[i] / 100` × diese Breite; dessen Prozentwerte sind auf Hundertstel gerundet, sodass `"3"` so gelesen bei 600 px Section-Breite 199,98 px statt 200 px ergibt. |
+| `resolveParagraphGap`, vom Renderer erneut exportiert | Aus dem Renderer entfernt; es bleibt in `@templatical/types/internal`, das nicht unter semver fällt |
+
+## Weitere Exporte {#other-exports}
+
+| 0.x | 1.0 |
+|---|---|
+| `FontOption` aus `@templatical/editor` | Entfällt; keine öffentliche Signatur verwendete es. Entfernen Sie den Import und definieren Sie bei Bedarf einen eigenen Typ in Ihrer Anwendung. |
+| `processAlive`, `openBrowser`, `deepEqual`, `PID_FILE`, `pidfilePath`, `PidfileInfo`, `readPidfile`, `verifyLiveServer`, `IDENTITY_TIMEOUT_MS`, `LiveServerCheck` aus `@templatical/template-tools/live` | Entfallen ohne Ersatz: Sie waren Interna des CLI-Befehls `live`. Steuern Sie die Bridge mit `templatical live`, `templatical live reload` und `templatical live stop`. `startBridge`, `startBridgePreferring` und `WORKING_DIR` bleiben. |
 
 ## Lint-Optionen von Quality {#quality-lint-options}
 
@@ -230,7 +264,7 @@ Diese entfallen ohne öffentlichen Ersatz: `AnchorInfo`, `CANIEMAIL_DATA_DATE`, 
 | `validateTemplate(content, definitions)` | `validateTemplate(content, { definitions })` |
 | `ValidationResult.errors: string[]` | `ValidationResult.issues: ValidationIssue[]`; `valid` ist false, sobald ein Problem den Schweregrad `error` hat |
 
-Exit-Codes: `0` Erfolg, `1` ungültige Struktur oder ein Lint-Problem mit Schweregrad `error`, `2` falsche Bedienung oder ein defektes Werkzeug, `3` eine fehlende optionale Abhängigkeit. `valid: true` bedeutet nicht Exit `0`. Siehe [Template Tools](/de/api/template-tools#exit-codes).
+Exit-Codes: `0` Erfolg, `1` ungültige Struktur oder ein Lint-Problem mit Schweregrad `error`, `2` falsche Bedienung oder ein defektes Werkzeug, `3` eine fehlende optionale Abhängigkeit. `validate --json` meldet `data.valid: true` genau dann, wenn es mit `0` endet; ein Fehler auf Befehlsebene trägt `error` und kein `data.valid`. `validateTemplate` aus der Bibliothek prüft nur die Struktur, sein `valid: true` sagt also nichts über Lint aus. Siehe [Template Tools](/de/api/template-tools#exit-codes).
 
 ## KI-Protokoll {#ai-wire}
 
@@ -245,6 +279,14 @@ Das Server-Kit bindet keine Routen ein, setzt keine CORS-Header und baut keine `
 | `{ type: "done", alt }` | `{ type: "done", kind: "alt", alt }` |
 | `AI_ERROR_STATUS: Readonly<Record<string, number>>` | Mit Schlüsseln aus `AiWireErrorCode`. Prüfen Sie einen einfachen String mit `Object.hasOwn(AI_ERROR_STATUS, code)` und behalten Sie einen Rückfall-Status für Ihre eigenen Codes. |
 | `AiErrorEvent.code: string` | `AiWireErrorCode \| (string & {})` |
+| `POST /templates/{template}/ai/generate`, Routenname `generate` | `POST /templates/{template}/ai/chat`, Routenname `chat` |
+| `POST /templates/{template}/ai/rewrite-text`, Routenname `rewriteText` | `POST /templates/{template}/ai/rewrite`, Routenname `rewrite` |
+| `AiGenerateBody`, `AI_GENERATE_FIELDS` | `AiChatBody`, `AI_CHAT_FIELDS` |
+| Feld `language` im Rewrite-Body und in `AiRewriteRequest` | `targetLocale` (auch in `AiRewriteBody` und `RewritePromptInput`); der Platzhalter `{language}` der Rewrite-Vorgabe `translate` heißt `{targetLocale}` |
+| `aiRoutePath(route, { template, message })` | `aiRoutePath(route, { templateId, messageId })`, typisiert als `AiRouteParams` |
+| `AiRouteMatch` und Ergebnisse von `readAiRequest`: `template`, `message` | `templateId`, `messageId` (`replayId` bleibt unverändert) |
+| `createHttpTranslationProvider({ url, headers?, fetch? })` | `createHttpTranslationProvider({ baseUrl, headers?, credentials?, fetch? })`, typisiert als `HttpTranslationProviderOptions`. `headers` nimmt wie bei `createHttpAiProvider` auch ein einfaches Objekt. |
+| `walkBlocks` aus `@templatical/ai-kit/server` | `collectBlockRecords` |
 | `AiWireRequest` für die Route `conversationMessages`: `{ route: "conversationMessages" }` | `{ route: "conversationMessages", params: AiConversationListParams }`, `params` ist Pflicht. Code, der eine solche Anfrage baut, übergibt `params: {}` für ein Lesen ohne Seiten; `readAiRequest` füllt es aus den Query-Parametern `limit` und `cursor`. |
 
 Ein selbst geschriebener Provider, also nicht `createHttpAiProvider`, ändert eine Methode. Über HTTP braucht eine bestehende `{ data }`-Antwort für eine Anfrage ohne `limit`, die des Editors, keine Änderung: Sie liefert alle Nachrichten und kein `nextCursor`. Für eine Anfrage mit `limit` liefert das Backend höchstens `limit` Nachrichten und ein `nextCursor`, wenn weitere folgen; eine längere Seite meldet `createHttpAiProvider` als `ai_provider_error`.
@@ -268,9 +310,9 @@ Siehe [das Protokoll](/de/api/ai-kit#das-protokoll).
 | Ein abgelehntes `join` ließ den Verbindungsstatus unverändert | Der Editor setzt die Verbindung auf `offline`, bevor er `onError` aufruft |
 | `OperationBatch`, `RevisionedBatch` ohne Version | Versehen Sie jeden Batch, den Sie erzeugen, mit `schemaVersion` (nutzen Sie `CURRENT_SCHEMA_VERSION`) und geben Sie sie unverändert in jedem `RevisionedBatch` zurück, den Sie verteilen oder zum Aufholen ausliefern |
 | `origin` nur als `"ai"` | Erforderliches `origin`: `edit`, `undo`, `redo`, `ai` oder `migration`. Setzen Sie es auf Ihren eigenen Batches und geben Sie das eingehende zurück. |
-| `applyOperations(content, ops)` | `applyOperations(content, ops, { schemaVersion })` mit der Version des eingehenden Batches, damit ältere Payloads migrieren und neuere abgelehnt werden |
+| `applyOperations(content, ops)`, `applyOperations(content, ops, { locks, session })` | `applyOperations(content, ops, { schemaVersion, locks, session })` mit der Version des eingehenden Batches, damit ältere Payloads migrieren und neuere abgelehnt werden. Der 0.x-Aufruf besteht die Typprüfung weiterhin: Ohne `schemaVersion` liest die Engine den Batch als aktuell und prüft keine Version. |
 
-`applyOperations` und `invertOperations` migrieren ein älteres Dokument vor der Verwendung und geben Inhalt mit `CURRENT_SCHEMA_VERSION` zurück. Ein Dokument ohne Version, dessen `blocks` kein Array ist, wird mit `invalid_template` abgelehnt.
+`applyOperations` und `invertOperations` migrieren ein älteres Dokument vor der Verwendung. `applyOperations` gibt Inhalt mit `CURRENT_SCHEMA_VERSION` zurück. `invertOperations` gibt ein `Operation[]` zurück; ein inverses `setContent` darin trägt nur dann eine `schemaVersion`, wenn das ursprüngliche `setContent` eine trug. Ein Dokument ohne Version, dessen `blocks` kein Array ist, wird mit `invalid_template` abgelehnt.
 
 Bei einem älteren Batch lehnt Schritt 1 mit `schema_version_unsupported` ab:
 
@@ -280,7 +322,16 @@ Bei einem älteren Batch lehnt Schritt 1 mit `schema_version_unsupported` ab:
 
 Bauen Sie einen abgelehnten Patch aus dem aktuellen Inhalt neu und senden Sie ihn in der aktuellen Version erneut.
 
-Während eines schrittweisen Deployments sendet ein 0.x-Editor kein `schemaVersion` und `origin` nur als `"ai"`. Lesen Sie ein fehlendes `schemaVersion` als `0` und ein fehlendes `origin` als `"edit"`, bis jeder Editor 1.0 nutzt, und lehnen Sie danach Batches ab, denen eines davon fehlt. Siehe [Collaboration](/de/backend/collaboration) und [Operationen](/de/api/operations).
+Während eines schrittweisen Deployments sendet ein 0.x-Editor kein `schemaVersion` und `origin` nur als `"ai"`. `applyOperations` liest ein fehlendes oder `undefined` `schemaVersion` als aktuelle Version; ein Backend, das `req.body.schemaVersion` so weiterreicht, wie es ankommt, wendet deshalb den Tabellen-, Hero- oder Countdown-Patch eines 0.x-Editors als aktuell an. Lesen Sie die beiden Felder so, bis jeder Editor 1.0 nutzt:
+
+```ts
+const schemaVersion = req.body.schemaVersion ?? 0;
+const origin = req.body.origin ?? 'edit';
+```
+
+Jede andere `schemaVersion` geht unverändert an `applyOperations`, und die Engine lehnt eine, die keine ganze Zahl von 0 bis `CURRENT_SCHEMA_VERSION` ist, mit `schema_version_unsupported` ab. Der `??`-Operator liest auch `null` als `0`; kein SDK-Editor sendet `null`. Vergleichen Sie mit `undefined`, wenn die Engine `null` ablehnen soll.
+
+Sobald jeder Editor 1.0 nutzt, lehnen Sie Batches ab, denen eines davon fehlt, wie es das [Beispiel-Backend](/de/backend/collaboration#einen-batch-anwenden) tut. Siehe [Operationen](/de/api/operations).
 
 ## Gespeicherte Templates {#stored-templates}
 
@@ -296,7 +347,11 @@ Ein vor 1.0 gespeichertes Template hat kein `schemaVersion` und wird als Version
 
 ### Rich-Text-Tabellenzellen {#rich-table-cells}
 
-Der `content` einer Tabellenzelle ist Inline-HTML statt reinem Text, und `renderToMjml` maskiert ihn nicht mehr. Inhalt, den Sie von Hand schreiben, maskiert `&`, `<` und `>` im Zelltext (`a &amp; b`). Schema-Schritt 1 maskiert jede Zelle eines Templates oder Saved Blocks, das ohne `schemaVersion` gespeichert wurde, sodass es denselben Text wie zuvor rendert. Ein 0.x-Stack, der ein migriertes Template liest, zeigt diese Maskierung als Text an; deshalb beginnt die [Reihenfolge des Updates](#upgrade-order) mit einer Sicherung.
+Der `content` einer Tabellenzelle ist Inline-HTML statt reinem Text, und `renderToMjml` maskiert ihn nicht mehr. Inhalt, den Sie von Hand schreiben, maskiert `&`, `<` und `>` im Zelltext (`a &amp; b`). Schema-Schritt 1 maskiert `&`, `<` und `>` in jeder Zelle eines Templates oder Saved Blocks, das ohne `schemaVersion` gespeichert wurde, sodass es denselben Text wie zuvor rendert. Spans mit `data-merge-tag` und `data-logic-merge-tag` behält er wie geschrieben, weil auch der 0.x-Renderer sie als Tags gelesen hat. Ein 0.x-Stack, der ein migriertes Template liest, zeigt diese Maskierung als Text an; deshalb beginnt die [Reihenfolge des Updates](#upgrade-order) mit einer Sicherung.
+
+Die Übersetzung folgt dem: `TRANSLATABLE_HTML_FIELDS` führt `table: ["rows.*.cells.*.content"]`, sodass `localeStrings`, Übersetzen und `templatical strings` eine Zelle wie einen Absatz als `format: "html"` senden. Ein `TranslationProvider` übersetzt Zellen mit HTML-Verarbeitung, und Code, der einen Pfad mit `TRANSLATABLE_HTML_FIELDS[type].includes(path)` verglichen hat, vergleicht stattdessen Segment für Segment, weil `*` für eine Zeilen- oder Zell-ID steht.
+
+In einer Tabellenzelle erreicht ein Merge-Tag- oder Logik-Tag-Wert, der `<` oder `>` enthält, das gerenderte HTML maskiert, wie in 0.x, sodass eine Template-Engine beim Versand `&lt;` und `&gt;` sieht: `{% if a < b %}` geht als `{% if a &lt; b %}` hinaus. Ein Wert ohne diese Zeichen geht unverändert hinaus, etwa <code v-pre>{{ email }}</code> oder <code v-pre>{{ x|default('y') }}</code>. Titel und Absätze schreiben jeden Wert unverändert.
 
 ### Umbenannte Blockfelder {#renamed-block-fields}
 
@@ -315,7 +370,7 @@ Die Migration läuft nur in SDK-Einstiegspunkten. Code, der gespeichertes Templa
 | Schlüssel | Vor 1.0 gespeichert | Von 1.0 gespeichert |
 |---|---|---|
 | `schemaVersion` | fehlt (gilt als 0) | `1` |
-| `content` einer Tabellenzelle | reiner Text | Inline-HTML: `&`, `<` und `>` im Text sind maskiert |
+| `content` einer Tabellenzelle | reiner Text, mit Merge-Tag-Spans | Inline-HTML: `&`, `<` und `>` im Text sind maskiert, und Spans mit `data-merge-tag` und `data-logic-merge-tag` bleiben so, wie der 0.x-Renderer sie gelesen hat. |
 | `hero.verticalAlign` einer Sektion | `"middle"` | `"center"` |
 | Hintergrund hinter den Ziffern eines Countdowns | `backgroundColor` | `digitBackgroundColor` |
 | `borderRadius` eines Wrappers | eine Zahl | eine Zahl oder `{ topLeft, topRight, bottomRight, bottomLeft }` |
@@ -339,7 +394,7 @@ Kein Migrationsschritt schreibt gespeicherte Farben um: Der Editor schreibt die 
   ```bash
   npx -y @templatical/template-tools@1 validate emails/welcome.json
   ```
-- **Schreiben Sie es in der aktuellen Version,** wenn Ihr Backend gespeichertes JSON gegen das Schema validiert:
+- **Schreiben Sie es in der aktuellen Version,** nur wenn etwas gespeichertes JSON ohne das SDK liest, nach einer Sicherung und erst wenn kein 0.x-Stack es mehr liest:
   ```bash
   npx -y @templatical/template-tools@1 migrate emails/welcome.json --write
   ```

@@ -6,8 +6,8 @@ import { useEditor } from "@templatical/core";
 // first, the reverse order resolves `@templatical/renderer` to Vite's
 // missing-optional-peer stub in this file and the suite fails to load.
 import SectionBlock from "../src/components/blocks/SectionBlock.vue";
-import { getWidthPercentages } from "@templatical/renderer";
 import {
+  COLUMN_LAYOUT_PERCENTS,
   createDefaultTemplateContent,
   createSectionBlock,
   getColumnCount,
@@ -16,6 +16,11 @@ import {
 import { EDITOR_KEY, TRANSLATIONS_KEY } from "../src/keys";
 import enTranslations from "../src/i18n/locales/en";
 import { mountEditor } from "./helpers/mount";
+
+/** The percentages the renderer writes for a preset layout. */
+function getWidthPercentages(layout: ColumnLayout): string[] {
+  return COLUMN_LAYOUT_PERCENTS[layout].map((percent) => `${percent}%`);
+}
 
 /**
  * The canvas uses exactly the renderer's percentages (preview surfaces render

@@ -86,11 +86,15 @@ Das [eigenständige Node-Beispiel](https://github.com/templatical/sdk/tree/main/
 
 <<< @/../../examples/countdown-image/src/server.ts
 
-Der Query-Schlüssel für den Hintergrund hinter den Ziffern ist `digitBackgroundColor`, der Name des Feldes ab 1.0. Vor 1.0 hießen Feld und Query-Schlüssel `backgroundColor`, und bereits versendete E-Mails behalten die Bild-URLs, mit denen sie versendet wurden. Deshalb liest `readFields` `backgroundColor`, wenn `digitBackgroundColor` fehlt. Ein eigener Endpunkt akzeptiert den alten Schlüssel weiter, solange diese E-Mails geöffnet werden können.
+Der Query-Schlüssel für den Hintergrund hinter den Ziffern ist `digitBackgroundColor`, der Name des Feldes ab 1.0. Vor 1.0 hießen Feld und Query-Schlüssel `backgroundColor`, und bereits versendete E-Mails behalten die Bild-URLs, mit denen sie versendet wurden. Deshalb liest `readFields` `backgroundColor`, wenn `digitBackgroundColor` fehlt. Ein eigener Endpunkt akzeptiert den alten Schlüssel weiter, solange diese E-Mails geöffnet werden können. Das `imageUrl` eines Hosts kann `backgroundColor` auch weiterhin neben dem neuen Schlüssel oder statt seiner senden: Der Endpunkt liest ihn ohnehin.
 
 `server.ts` importiert die Aufteilung in Einheiten aus `segments.ts`: Jede sichtbare Einheit erhält, was nach den größeren sichtbaren Einheiten übrig bleibt.
 
 <<< @/../../examples/countdown-image/src/segments.ts
+
+Farben liest `colors.ts`, das die unter [Grenzen des Endpunkts](#grenzen-des-endpunkts) aufgeführten Schreibweisen akzeptiert:
+
+<<< @/../../examples/countdown-image/src/colors.ts
 
 Für die Übertragung auf einen anderen Stack:
 
@@ -189,6 +193,7 @@ Ein Backend, das die versendete E-Mail rendert (ein `render.toMjml`-Provider ode
 Diese Regeln gelten für beide Ansätze:
 
 - Lesen Sie nur die Blockfelder, die das Bild braucht, und begrenzen Sie sie: einen Bereich für das Zieldatum, Grenzen für Schriftgrößen, eine maximale Label-Länge und die gemessenen Bildmaße. Das Beispiel lehnt Bilder über 1.200 × 160 Pixel ab.
+- Akzeptieren Sie jede Farbschreibweise, die ein 1.0-Editor speichert: `#rrggbb`, `rgba(r, g, b, a)` für eine teilweise transparente Farbe (Kanäle 0–255, Alpha auf drei Nachkommastellen gerundet) und `transparent`. Ältere Vorlagen enthalten auch `#rgb`. Ein Endpunkt, der nur Hex akzeptiert, antwortet mit 400, sobald jemand eine Farbe transparent macht. Das SDK hat keinen öffentlichen Farbnormalisierer; `colors.ts` im Beispiel folgt der Grammatik des internen `parseColor` des SDK (auf `@templatical/types/internal`, nicht von Semver abgedeckt; kopieren Sie es also, statt es zu importieren). GIF-Transparenz hat ein Bit, daher zeichnet das Beispiel einen Ziffernhintergrund mit Alpha unter 1 so, dass Pixel unter halber Deckkraft transparent sind.
 - Rufen Sie `expiredImageUrl` nie vom Server ab. Leiten Sie darauf weiter oder akzeptieren Sie nur Ihren eigenen Asset-Host; eine Adresse aus der Anfrage abzurufen, macht den Endpunkt zu einem offenen Proxy.
 - Cachen Sie aus gespeicherten Blöcken gerenderte Bilder pro Parametersatz, höchstens so lange, wie es die nötige Genauigkeit zulässt: Ein Countdown mit Sekunden, der eine Minute gecacht wird, kann beim Öffnen bis zu 59 Sekunden nachgehen, und jede kürzere Lebensdauer kostet mehr Renderings. Bild-Proxys bündeln viele Empfänger hinter wenigen IP-Adressen, daher können Rate-Limits pro IP Missbrauch nicht von einem großen Versand unterscheiden.
 - Halten Sie die Bildkodierung schnell und cachen Sie Antworten anhand der URL nur kurz. Das Bild hängt vom Zeitpunkt der Anfrage ab.
