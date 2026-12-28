@@ -1,5 +1,191 @@
 # @templatical/template-tools
 
+## 1.0.0
+
+### Major Changes
+
+- 2edc56a: Breaking changes:
+
+  - `TemplateContent.schemaVersion` is required. Content objects built by hand in TypeScript add `schemaVersion: CURRENT_SCHEMA_VERSION`, or are passed through `migrateTemplate(content).content`.
+  - The template JSON Schema requires `schemaVersion`. A backend that validates stored JSON against it runs `migrateTemplate` (or `templatical migrate <file> --write`) over templates stored before 1.0.
+  - `SavedBlock.schemaVersion` and `SavedBlockInput.schemaVersion` are required. A `SavedBlocksProvider` stores `schemaVersion` from `create` and from an `update` patch that carries it, and returns it unchanged from `list`. An entry stored before 1.0 is returned with `schemaVersion: 0`, which migrates on load: `null` is `invalid_schema_version`, and a store that drops the version re-runs the migration on every load, escaping table cells again.
+  - `validateTemplate()` (`@templatical/template-tools`) checks a document as written against the 1.0 block definitions, so a template stored before 1.0 with a countdown or hero can fail it. Pass `migrateTemplate(content).content` to it. The CLI's `templatical validate` migrates in memory first and needs no change.
+
+  Templates carry a `schemaVersion`, and every SDK entry point that loads, renders or lints content migrates older stored content in memory, so templates saved before 1.0 keep loading, rendering and linting unchanged. The library's `validateTemplate()` (`@templatical/template-tools`) is the exception: it validates the document as written and reports a newer version as a `schema.schemaVersion` issue. The CLI's `validate`, `render` and `strings` migrate in memory before they read the file.
+
+  - `TemplateContent.schemaVersion` (required) is the version of the stored JSON shape. `createDefaultTemplateContent` and every importer write `CURRENT_SCHEMA_VERSION` (1). Content without the field is read as version 0.
+  - `migrateTemplate(input)` returns `{ content, from, migrated }`: the content at the current version (the input itself when already current, otherwise a migrated copy). On `@templatical/types/internal`, which serves Templatical's own packages and isn't covered by semver, `toCurrentTemplate(content)` is the lenient form for values that may not be template content, `migrateBlocks(blocks, schemaVersion)` handles a bare block list, and `readSchemaVersion(value)` reads a stored field.
+  - Content a newer SDK wrote is refused with `TemplateSchemaVersionError` (an `SdkError`, codes `schema_version_unsupported`, `invalid_schema_version`, `invalid_template`).
+  - The editor (`init({ content, layout })`, `setContent()`, `create({ content })`, `templates.load`, version history), core (`useEditor`, `load()`, `create()`), `renderToMjml`, every `lint*` function, `createEditingSession` and the CLI's `validate`, `render`, `edit` and `strings` migrate on the way in.
+  - With collaboration, a session that opens a template stored at an older version sends the migrated document back as one `setContent` batch with no undo step, so the backend stores the current shape without migration code of its own. `useEditor` gains `takeMigratedTemplate(templateId)` for the controller.
+  - `setContent` operations may carry `schemaVersion`; the engine writes it when present and keeps the document's own when absent. A value outside 0 to `CURRENT_SCHEMA_VERSION` is `invalid_operation` in a current batch and `schema_version_unsupported` in an older batch.
+  - `SavedBlock.schemaVersion` (required) and `SavedBlockInput.schemaVersion`: the editor sends the current version with every create and every content update, and `useSavedBlocks` migrates older entries when the list loads, leaving out (and reporting through `onError`) an entry a newer SDK wrote.
+  - New CLI command `templatical migrate <file> [--write]`. `validate` migrates a file stored at an older version in memory before it checks it, so a 0.x countdown or hero passes, and reports the stored version on stderr and as `migratedFrom` in `--json`, valid or not; a file without a `blocks` array, or one a migration step can't read, is checked as written. `render`, `strings` and `live --host` read a file the same way. A newer or malformed `schemaVersion` is checked as written and is a structural error.
+
+- 2edc56a: Breaking changes:
+
+  - `EDITOR_VERSION` (`@templatical/template-tools/live`) is typed `string` instead of the literal of the current version. The value is unchanged. Code that assigned it to a literal type annotates `string` instead.
+  - `editingInstructions` and `rewriteInstructions` (`@templatical/ai-kit/server`) and `AI_TEMPLATE_CHANGED_MESSAGE` (`@templatical/ai-kit/client`) are typed `string` instead of their text as a literal type. `FIX_RULE_GUIDANCE` keeps its rule-id keys; each value is typed `string`. The text is unchanged.
+  - `CANIEMAIL_DATA_DATE` is removed from `@templatical/quality`, with no replacement. Callers that showed the compatibility data's date keep their own copy of it.
+
+  A wording change in a prompt, a data refresh or a release no longer changes these packages' public types.
+
+- 2edc56a: Breaking changes:
+
+  - `--json` output is now `{ ok, version: 1, data?, error? }` (read `data` for what the command printed before). `ok` is `true` exactly when the exit code is 0. `error` is `{ code, message }` with `usage` (exit 2), `missing_dependency` (exit 3), `invalid_input` (exit 1) or `internal` (exit 2), and it never appears beside `data`.
+  - `validateTemplate(content, definitions)` → `validateTemplate(content, { definitions })`.
+  - `ValidationResult.errors: string[]` → `issues: ValidationIssue[]`. `valid` is false when any issue has severity `error`.
+  - `import --out name` → `import --out .templatical/name.json`. `--out` is a path relative to `--cwd` or absolute for every command. The default without `--out` stays `.templatical/<input basename>.json`.
+  - An empty operand on a flag that takes a value (`--out=`, `--out ""`, and the same form for every other value flag) is a usage error (exit 2, `error.code` `usage`), the same as omitting the operand.
+  - `import --json` counts → `data.report` is the full `ImportReport` (`entries`, `warnings`, `summary`), plus `data.format`, `data.file` and `data.customFonts`.
+  - `validate --json` `{ valid, errors, issues }` → `data` `{ valid, issues }` with structural and lint issues in one list.
+  - `localization.merge-tags-differ` severity `warning` → `error`. `validate` no longer special-cases that rule id; exit 1 follows from error-severity issues only.
+  - Custom-block ajv issues `ruleId: "schema"` → `schema.<keyword>` (`schema.type`, `schema.required`, …). Hand-written `dataSource` issues stay `ruleId: "schema"`.
+
+- 2edc56a: Breaking changes:
+
+  - `CollaborationProvider.acquireLock?(target)` → `CollaborationProvider.locks.acquire(target)`; the argument (`{ templateId, blockId, locale? }`, now exported as `BlockLockTarget`) and the `Promise<BlockLock>` result are unchanged.
+  - `CollaborationProvider.renewLock?(target)` → `CollaborationProvider.locks.renew(target)`; argument and `Promise<BlockLock>` result unchanged.
+  - `CollaborationProvider.releaseLock?(target)` → `CollaborationProvider.locks.release(target)`; argument and `Promise<void>` result unchanged.
+  - A provider without the three lock methods → `locks: false`. `locks` is required (`false | CollaborationLocks`): the editor never acquires a lock itself, as when the methods were absent; locks other sessions report through `join()` or `onLock` still keep their blocks from being selected.
+  - A provider with no `locks`, or a `locks` object missing `acquire`, `renew` or `release` as a function, now throws `SdkError` `invalid_config` naming `locks` or the missing method: `init()` rejects and core's `useCollaboration` throws at setup. A provider still written with `acquireLock` / `renewLock` / `releaseLock` hits this; move the three methods into `locks`.
+  - Refusal code `lock_held` → `block_locked`, in `OperationErrorCode`, `CollaborationConflictCode`, `SdkErrorCode`, `applyOperations` refusals, core's refusal handling, and ai-kit's `AiWireErrorCode` and `AI_ERROR_STATUS` (still 409). A backend that sends `lock_held` from `locks.acquire` or `submit` sends `block_locked`.
+  - Refusal code `locked_by_others` → `template_locked`, in the same places (still 409).
+
+  Collaboration block locks move into one required `locks` member, and the two lock refusal codes are renamed.
+
+- 2edc56a: Breaking changes:
+
+  - Colour writers store opaque values as lowercase `#rrggbb` and partial alpha as `rgba(r, g, b, a)`. Compare or persist the canonical form instead of the source spelling.
+  - Core editor updates omit an unset optional colour field and store an unset required colour as `""`; treat both as unset and use `"transparent"` to override inheritance.
+  - Importers store recognized colours in canonical form: for example, `red` becomes `#ff0000`, `chartreuse` becomes `#7fff00`, and uppercase hex becomes lowercase. The MJML importer now retains partial alpha as `rgba()`. Update comparisons against imported colour strings.
+  - Easy Email Pro preserves an explicit alpha-zero button fill or divider colour as `"transparent"` instead of using a factory colour. Treat it as transparent in imported templates.
+  - Importers treat an alpha that rounds to zero at three decimals as transparent. Button fills store `"transparent"`. An undrawn divider (alpha that rounds to 0, a `none` or `hidden` style, or zero width) now imports as a `SpacerBlock` whose height is its vertical padding plus any transparent border width, reported `converted`; at 0px it produces no block and is `skipped`, except in Stripo, whose `es-spacer` keeps its 24px default when no height, padding or border width can be read. Callers match on `SpacerBlock`, not `DividerBlock`.
+  - Quality checks `rgb()` and named colours for contrast and adds `structure.color-invalid`, `structure.color-non-canonical`, and `structure.color-alpha`. Review lint severities and apply the canonical spelling fix where appropriate.
+  - `@templatical/template-tools`' `runQualityLint` and the CLI's `validate` report the same three rules. A stored colour that isn't canonical now adds a `structure.color-non-canonical` issue to `validate` output; `structure.color-non-canonical` is info and `structure.color-invalid` a warning, so neither changes the exit code. There is no replacement for the old output: treat the new issues like any other lint result, or store canonical colours. A library caller can apply the fix each `color-non-canonical` issue carries; the CLI applies nothing, so edit the stored colour to the canonical spelling that `validate --json` reports in the issue's `fix.description`.
+  - `LintPatchContext` gains a required `getBlock`; callers that apply fixes themselves supply it by returning the block with that id from their current content, as the linted language shows it: `resolveLocale(content, contentLocale)` when `lintTemplate` ran with a `contentLocale`. Returning the default-language block makes a fix write default-language text over a translation. The writers must write the same language: for a non-default language, apply fixes through core's `useEditor` after `setActiveLocale(contentLocale)`.
+
+- 2edc56a: Breaking changes:
+
+  - `CountdownBlock.backgroundColor` → `CountdownBlock.digitBackgroundColor`: the background the countdown image draws behind the digits. `styles.backgroundColor` stays the block's own cell. `COUNTDOWN_BLOCK_DEFAULTS.digitBackgroundColor` is `"#ffffff"`, and a countdown image endpoint that reads the block's fields (for example from the query string `imageUrl` builds) reads `digitBackgroundColor`.
+  - Stored templates and saved blocks migrate automatically: schema step 1 renames the field, language-layer overrides included, in every SDK entry point that loads content. Only code that reads or writes the field itself changes.
+  - During a rolling deploy, a 1.0 backend refuses an older batch's patch that names a countdown's `backgroundColor`, and every language path through a wrapper's `children`, with `schema_version_unsupported`. Rebuild a refused patch from current content and resend it with `schemaVersion: CURRENT_SCHEMA_VERSION`. Other countdown patches from a 0.x editor pass the version check and are then validated as usual.
+
+- 2edc56a: Breaking changes:
+
+  - Error code `ai_output_invalid` → `invalid_ai_output`, in `SdkErrorCode`, `AiErrorCode`, `AI_ERROR_STATUS` (still 422) and `AI_ERROR_MESSAGES`. A backend sends `code: "invalid_ai_output"`, and code that compares `error.code` compares against the new string.
+  - `OperationError` extends `SdkError` instead of `Error`, so `error instanceof SdkError` also catches the operations engine's refusals. `code` stays typed `OperationErrorCode`, and `opIndex` and `blockId` are unchanged; `statusCode` is `undefined`. Code that checks `instanceof SdkError` before `instanceof OperationError` now takes the `SdkError` branch for engine refusals: check `OperationError` first.
+  - `new CollaborationConflict(message, { code, status })` → `new CollaborationConflict(message, { code, statusCode })`, matching `SdkError.statusCode`. The read side is unchanged: `conflict.statusCode`.
+
+- 2edc56a: Breaking changes:
+
+  - `HeroVerticalAlign` `"middle"` → `"center"`, matching `BackgroundPositionY`: the type is `"top" | "center" | "bottom"`; write `section.hero.verticalAlign: "center"`. `HERO_VERTICAL_ALIGNS` is removed with no public replacement (keep your own list), and `resolveHero` moved to `@templatical/types/internal`, which isn't covered by semver. An unknown stored value renders as `"center"`.
+  - During a rolling deploy, a 1.0 backend refuses an older batch's patch that names a section's `hero`, and every language path through a wrapper's `children`, with `schema_version_unsupported`. Rebuild a refused patch from current content and resend it with `schemaVersion: CURRENT_SCHEMA_VERSION`. Other section patches from a 0.x editor pass the version check and are then validated as usual.
+  - Stored templates and saved blocks migrate automatically: schema step 1 rewrites `"middle"` to `"center"`, language layers included, in every SDK entry point that loads content. Only code that reads or writes `verticalAlign` itself changes.
+
+  The renderer still writes `vertical-align="middle"` on `mj-hero`, so the email is unchanged. The MJML and Easy Email Pro importers read `vertical-align="middle"` as `"center"`.
+
+- 2edc56a: Breaking changes:
+
+  - `@templatical/renderer` no longer exports `resolveParagraphGap`; it stays in `@templatical/types/internal`, which is not covered by semver.
+  - `@templatical/renderer` no longer exports `getWidthPercentages`, which ignored `SectionBlock.columnWidths`. Use `sectionColumnPercents(section)` from `@templatical/types` for a section's percentages, or `COLUMN_LAYOUT_PERCENTS[layout]` for a preset.
+  - `@templatical/renderer` no longer exports `getWidthPixels`. No replacement. For a preset, the renderer uses exact fractions of the section's width (the render context's `containerWidth`, before wrapper or section padding): `width / 3` per column for `"3"`, `width / 3` and `2 * width / 3` for `"1-2"` and `"2-1"`; any other preset, `COLUMN_LAYOUT_PERCENTS[layout][i] / 100` × the width. For `columnWidths`, use `sectionColumnPercents(section)[i] / 100` × that width; its percentages are rounded to hundredths, so `"3"` read that way gives 199.98px, not 200px, at a 600px section width.
+  - `@templatical/editor` no longer exports the `FontOption` type; no public signature used it. Remove the import, and define an application-owned type if you need one.
+  - `@templatical/template-tools/live` no longer exports `processAlive`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `openBrowser`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `deepEqual`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `PID_FILE`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `pidfilePath`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `PidfileInfo`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `readPidfile`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `verifyLiveServer`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `IDENTITY_TIMEOUT_MS`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `LiveServerCheck`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+
+  `startBridge`, `startBridgePreferring` and `WORKING_DIR` stay on `@templatical/template-tools/live`.
+
+- 2edc56a: Breaking changes:
+
+  - `LintOptions.accessibility` → `LintOptions.a11y`; `AccessibilityLintOptions` → `A11yLintOptions`.
+  - `LintOptions.links` → `LintOptions.link`; `LinksLintOptions` → `LinkLintOptions`.
+  - `LintOptions.compatibility` → `LintOptions.compat`; `CompatibilityLintOptions` → `CompatLintOptions`.
+  - Per-category `<category>.rules` → top-level `LintOptions.rules`, keyed by the exported `RuleId` union. The `runQualityLint` options contract in `@templatical/template-tools` takes this same replacement.
+  - `LintOptions.locale` → `LintOptions.messageLocale`; `contentLocale` still selects the content language.
+  - `lintHtmlFragment` options: `HtmlFragmentOptions.compatibility` → `compat`, `HtmlFragmentOptions.locale` → `messageLocale`, and severity overrides go in its `rules` map.
+  - `LintIssue` now requires `category: LintCategory`, where `LintCategory` is the exported union of the six rule prefixes.
+  - Editor `init({ lint: { disabled: true } })` → `init({ lint: false })`. Use the exported `EditorLintOptions` for editor lint configuration; it omits the fields the editor sets itself: `messageLocale` comes from `init({ uiLocale })`, `contentLocale` from the active template language, `customBlocks` from `init({ customBlocks })` and `mergeTagSyntax` from `init({ mergeTags: { syntax } })`. Headless `LintOptions.disabled` remains available.
+
+- 2edc56a: Breaking changes:
+
+  - `TRANSLATABLE_HTML_FIELDS` gains `table: ["rows.*.cells.*.content"]`, so `localeStrings`, `applyLocaleStrings`, Translate and `templatical strings` treat a table cell's `content` as `format: "html"`, as they do a paragraph's. Since 1.0 a cell holds inline HTML: an export now keeps its markup and masks a merge-tag chip as one `<x id="n"/>` placeholder, and `strings import` checks a cell translation with the rich-text safety rules instead of the text rules. A `TranslationProvider` receives table cells as `html` fields: send them with HTML handling (`tag_handling=html` for DeepL).
+  - The patterns carry element ids (`*`), so matching a concrete path with `TRANSLATABLE_HTML_FIELDS[type].includes(path)` misses every table cell. Match segment by segment, `*` standing for one segment, as `TRANSLATABLE_FIELDS` is matched.
+
+- 2edc56a: Breaking changes:
+
+  - `WrapperBlock.borderRadius: number` → `BorderRadiusValue`: a number for every corner, as before, or a radius per corner (`{ topLeft, topRight, bottomRight, bottomLeft }`), the type `SectionWrapper.borderRadius` already takes. Code that reads a layout wrapper's `borderRadius` as a number handles the per-corner object too.
+  - Stored templates need no change: a stored number keeps its meaning and renders the same `border-radius`. Schema step 1 does not touch it.
+
+  The editor canvas draws a per-corner radius on a layout wrapper as the renderer writes it on `mj-wrapper`.
+
+### Minor Changes
+
+- 2edc56a: Table cells can span columns. `TableCell.colSpan` (an integer from 2 to 1000; absent means 1) renders as `colspan` on the cell's `<td>` or `<th>`, and the cells it covers are left out of the row, as in HTML. `@templatical/types` adds `tableColumnCount(block)` (the widest row, counting spans) and `MAX_TABLE_COL_SPAN`; the first-party helpers `cellColSpan(cell)`, `rowSpanTotal(cells)` and `parseHtmlSpan(value)` are on `@templatical/types/internal`, which isn't covered by semver.
+
+  `changeTableSpan(block, rowId, cellId, change, defaultLocale)` merges or splits a cell in every language at once, and `canMergeTableCell` and `canSplitTableCell` (on `@templatical/types/internal`) check whether it can: a cell's `colSpan` is shared structure that a language layer can't override, and merging joins each language's own text. `@templatical/core`'s `useEditor` adds `changeTableSpan(blockId, rowId, cellId, change)`, one undo step, which works from any language view enabled for authoring; a non-default version absent from `localization.locales` is read-only and refuses it. A merge is refused past 1000 columns, and the merged translation is out of date when either cell's was out of date. Otherwise, when either cell showed its untranslated, non-blank default, it is out of date if it differs from the merged default and untranslated if it equals it.
+
+  In the editor, the cell toolbar has **Merge with next cell** and **Split cell**, and the properties panel's column count and its add and remove buttons count spans: removing the last column narrows a cell that spans into it.
+
+  A new structure rule, `structure.table-row-span-mismatch` (warning), reports a row whose cells span fewer columns than the table's widest row. The MJML importer keeps a cell's `colspan` and drops a `rowspan` other than 1, marking the table `approximated`. The template schema (`template-tools` and `ai-kit` copies) gains `colSpan`.
+
+### Patch Changes
+
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+  - @templatical/types@1.0.0
+  - @templatical/renderer@1.0.0
+  - @templatical/quality@1.0.0
+  - @templatical/import-mjml@1.0.0
+  - @templatical/import-beefree@1.0.0
+  - @templatical/import-easy-email-pro@1.0.0
+  - @templatical/import-unlayer@1.0.0
+  - @templatical/import-html@1.0.0
+  - @templatical/import-topol@1.0.0
+  - @templatical/import-stripo@1.0.0
+  - @templatical/import-chamaileon@1.0.0
+
 ## 0.67.10
 
 ### Patch Changes

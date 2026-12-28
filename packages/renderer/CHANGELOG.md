@@ -1,5 +1,250 @@
 # @templatical/renderer
 
+## 1.0.0
+
+### Major Changes
+
+- 2edc56a: Breaking changes:
+
+  - A table cell's `content` is inline HTML instead of plain text, and `renderToMjml` no longer escapes it. Content that writes cells by hand escapes `&`, `<` and `>` in cell text (`a &amp; b`). Stored templates and saved blocks without a `schemaVersion` are converted on load by schema step 1, which escapes `&`, `<` and `>` in each cell's text and keeps its `data-merge-tag` and `data-logic-merge-tag` spans as the 0.x renderer found them, so they render the same text as before.
+  - The Beefree, MJML and Easy Email Pro importers store a cell's inline markup instead of its plain text. A cell's paragraphs, lists or nested table become line breaks, other elements and styling a cell element can't carry are dropped, and unsafe link addresses are removed, reported `approximated`. A `<` inside a `{{ }}`, `{% %}` or `{# #}` token is read as a tag and filtered when a `>` closes it inside the token. Otherwise it stays as written, unless the tag an HTML parser would read from it, which runs to the next `>` past the token or to the end of the cell, is an unknown element or carries an event handler, a URL, a style or a quoted value: then the `<` is escaped. Write comparisons with spaces (`a < b`).
+
+  Table cells hold rich text.
+
+  - In the editor, clicking a cell edits it with the paragraph toolbar's inline controls: bold, italic, underline, strike, sub- and superscript, font, size, colour, highlight, letter spacing, links, merge tags and logic tags. Enter adds a line break, Tab and Shift+Tab move to the next and previous cell, and Escape finishes. A cell has no paragraphs, lists or alignment of its own.
+  - Merge tags typed or loaded into a cell become tags, as in a paragraph, in the base rows and in translated cell text. A cell stored before 1.0 becomes a tag on its first load: `useEditor` and `useCollaboration` take `normalizeMigrated(content)`, called on loaded content after migration, and the editor normalizes merge tags there.
+  - The link and accessibility linters read links in table cells: `link.*` rules, `a11y.link-vague-text`, `a11y.link-empty`, `a11y.link-href-empty` and `a11y.link-target-blank-no-rel`, whose fix adds `rel="noopener"` in every cell.
+  - The importers turn source HTML into what a cell holds with `toTableCellHtml(html)` from `@templatical/types/internal`, which is not covered by semver. It has no public replacement: content you write by hand escapes cell text as described above.
+
+- 2edc56a: Breaking changes:
+
+  - `TemplateContent.schemaVersion` is required. Content objects built by hand in TypeScript add `schemaVersion: CURRENT_SCHEMA_VERSION`, or are passed through `migrateTemplate(content).content`.
+  - The template JSON Schema requires `schemaVersion`. A backend that validates stored JSON against it runs `migrateTemplate` (or `templatical migrate <file> --write`) over templates stored before 1.0.
+  - `SavedBlock.schemaVersion` and `SavedBlockInput.schemaVersion` are required. A `SavedBlocksProvider` stores `schemaVersion` from `create` and from an `update` patch that carries it, and returns it unchanged from `list`. An entry stored before 1.0 is returned with `schemaVersion: 0`, which migrates on load: `null` is `invalid_schema_version`, and a store that drops the version re-runs the migration on every load, escaping table cells again.
+  - `validateTemplate()` (`@templatical/template-tools`) checks a document as written against the 1.0 block definitions, so a template stored before 1.0 with a countdown or hero can fail it. Pass `migrateTemplate(content).content` to it. The CLI's `templatical validate` migrates in memory first and needs no change.
+
+  Templates carry a `schemaVersion`, and every SDK entry point that loads, renders or lints content migrates older stored content in memory, so templates saved before 1.0 keep loading, rendering and linting unchanged. The library's `validateTemplate()` (`@templatical/template-tools`) is the exception: it validates the document as written and reports a newer version as a `schema.schemaVersion` issue. The CLI's `validate`, `render` and `strings` migrate in memory before they read the file.
+
+  - `TemplateContent.schemaVersion` (required) is the version of the stored JSON shape. `createDefaultTemplateContent` and every importer write `CURRENT_SCHEMA_VERSION` (1). Content without the field is read as version 0.
+  - `migrateTemplate(input)` returns `{ content, from, migrated }`: the content at the current version (the input itself when already current, otherwise a migrated copy). On `@templatical/types/internal`, which serves Templatical's own packages and isn't covered by semver, `toCurrentTemplate(content)` is the lenient form for values that may not be template content, `migrateBlocks(blocks, schemaVersion)` handles a bare block list, and `readSchemaVersion(value)` reads a stored field.
+  - Content a newer SDK wrote is refused with `TemplateSchemaVersionError` (an `SdkError`, codes `schema_version_unsupported`, `invalid_schema_version`, `invalid_template`).
+  - The editor (`init({ content, layout })`, `setContent()`, `create({ content })`, `templates.load`, version history), core (`useEditor`, `load()`, `create()`), `renderToMjml`, every `lint*` function, `createEditingSession` and the CLI's `validate`, `render`, `edit` and `strings` migrate on the way in.
+  - With collaboration, a session that opens a template stored at an older version sends the migrated document back as one `setContent` batch with no undo step, so the backend stores the current shape without migration code of its own. `useEditor` gains `takeMigratedTemplate(templateId)` for the controller.
+  - `setContent` operations may carry `schemaVersion`; the engine writes it when present and keeps the document's own when absent. A value outside 0 to `CURRENT_SCHEMA_VERSION` is `invalid_operation` in a current batch and `schema_version_unsupported` in an older batch.
+  - `SavedBlock.schemaVersion` (required) and `SavedBlockInput.schemaVersion`: the editor sends the current version with every create and every content update, and `useSavedBlocks` migrates older entries when the list loads, leaving out (and reporting through `onError`) an entry a newer SDK wrote.
+  - New CLI command `templatical migrate <file> [--write]`. `validate` migrates a file stored at an older version in memory before it checks it, so a 0.x countdown or hero passes, and reports the stored version on stderr and as `migratedFrom` in `--json`, valid or not; a file without a `blocks` array, or one a migration step can't read, is checked as written. `render`, `strings` and `live --host` read a file the same way. A newer or malformed `schemaVersion` is checked as written and is a structural error.
+
+- 2edc56a: Breaking changes:
+
+  - `CountdownBlock.backgroundColor` → `CountdownBlock.digitBackgroundColor`: the background the countdown image draws behind the digits. `styles.backgroundColor` stays the block's own cell. `COUNTDOWN_BLOCK_DEFAULTS.digitBackgroundColor` is `"#ffffff"`, and a countdown image endpoint that reads the block's fields (for example from the query string `imageUrl` builds) reads `digitBackgroundColor`.
+  - Stored templates and saved blocks migrate automatically: schema step 1 renames the field, language-layer overrides included, in every SDK entry point that loads content. Only code that reads or writes the field itself changes.
+  - During a rolling deploy, a 1.0 backend refuses an older batch's patch that names a countdown's `backgroundColor`, and every language path through a wrapper's `children`, with `schema_version_unsupported`. Rebuild a refused patch from current content and resend it with `schemaVersion: CURRENT_SCHEMA_VERSION`. Other countdown patches from a 0.x editor pass the version check and are then validated as usual.
+
+- 2edc56a: Breaking changes:
+
+  - `HeroVerticalAlign` `"middle"` → `"center"`, matching `BackgroundPositionY`: the type is `"top" | "center" | "bottom"`; write `section.hero.verticalAlign: "center"`. `HERO_VERTICAL_ALIGNS` is removed with no public replacement (keep your own list), and `resolveHero` moved to `@templatical/types/internal`, which isn't covered by semver. An unknown stored value renders as `"center"`.
+  - During a rolling deploy, a 1.0 backend refuses an older batch's patch that names a section's `hero`, and every language path through a wrapper's `children`, with `schema_version_unsupported`. Rebuild a refused patch from current content and resend it with `schemaVersion: CURRENT_SCHEMA_VERSION`. Other section patches from a 0.x editor pass the version check and are then validated as usual.
+  - Stored templates and saved blocks migrate automatically: schema step 1 rewrites `"middle"` to `"center"`, language layers included, in every SDK entry point that loads content. Only code that reads or writes `verticalAlign` itself changes.
+
+  The renderer still writes `vertical-align="middle"` on `mj-hero`, so the email is unchanged. The MJML and Easy Email Pro importers read `vertical-align="middle"` as `"center"`.
+
+- 2edc56a: Breaking changes:
+
+  - `@templatical/renderer` no longer exports `resolveParagraphGap`; it stays in `@templatical/types/internal`, which is not covered by semver.
+  - `@templatical/renderer` no longer exports `getWidthPercentages`, which ignored `SectionBlock.columnWidths`. Use `sectionColumnPercents(section)` from `@templatical/types` for a section's percentages, or `COLUMN_LAYOUT_PERCENTS[layout]` for a preset.
+  - `@templatical/renderer` no longer exports `getWidthPixels`. No replacement. For a preset, the renderer uses exact fractions of the section's width (the render context's `containerWidth`, before wrapper or section padding): `width / 3` per column for `"3"`, `width / 3` and `2 * width / 3` for `"1-2"` and `"2-1"`; any other preset, `COLUMN_LAYOUT_PERCENTS[layout][i] / 100` × the width. For `columnWidths`, use `sectionColumnPercents(section)[i] / 100` × that width; its percentages are rounded to hundredths, so `"3"` read that way gives 199.98px, not 200px, at a 600px section width.
+  - `@templatical/editor` no longer exports the `FontOption` type; no public signature used it. Remove the import, and define an application-owned type if you need one.
+  - `@templatical/template-tools/live` no longer exports `processAlive`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `openBrowser`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `deepEqual`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `PID_FILE`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `pidfilePath`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `PidfileInfo`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `readPidfile`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `verifyLiveServer`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `IDENTITY_TIMEOUT_MS`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+  - `@templatical/template-tools/live` no longer exports `LiveServerCheck`, an internal of the `live` CLI command, with no replacement: drive the bridge with `templatical live`, `templatical live reload` and `templatical live stop`.
+
+  `startBridge`, `startBridgePreferring` and `WORKING_DIR` stay on `@templatical/template-tools/live`.
+
+- 2edc56a: Breaking changes:
+
+  - `RenderOptions.defaultFallbackFont` → `RenderOptions.defaultFallback`, the name `init({ fonts: { defaultFallback } })` and `RenderPayload.fonts.defaultFallback` already use, so a backend passes the payload's value straight through.
+  - Internal: the `RenderContext` constructor takes one `RenderContextOptions` object instead of 12 positional arguments. `RenderContext` is exported as a type only, as before, so no consumer constructs one and nothing changes for callers: a `blockRenderers` callback receives its context.
+  - `RenderContext.defaultFallbackFont` → `RenderContext.defaultFallback`, read from the context a `blockRenderers` callback receives.
+
+- 2edc56a: Breaking changes:
+
+  - `AppliedHero` moved to `@templatical/types/internal`, not covered by semver.
+  - `BACKGROUND_POSITIONS_X` moved to `@templatical/types/internal`, not covered by semver.
+  - `BACKGROUND_POSITIONS_Y` moved to `@templatical/types/internal`, not covered by semver.
+  - `BACKGROUND_SIZES` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `BORDER_CORNERS` moved to `@templatical/types/internal`, not covered by semver.
+  - `BORDER_SIDES` moved to `@templatical/types/internal`, not covered by semver.
+  - `BUILT_IN_FONT_STACKS` moved to `@templatical/types/internal`, not covered by semver.
+  - `BorderSide` moved to `@templatical/types/internal`, not covered by semver.
+  - `COUNTDOWN_ALT_LOCALES` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `CustomBlockFieldType` moved to `@templatical/types/internal`, not covered by semver.
+  - `ExportResult` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `FontFamily` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `HEADING_LEVEL_FONT_SIZE` moved to `@templatical/types/internal`, not covered by semver.
+  - `HERO_VERTICAL_ALIGNS` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `HeroCandidate` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `HeroNotAppliedReason` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `MOBILE_OVERRIDE_FIELDS` moved to `@templatical/types/internal`, not covered by semver.
+  - `MobileOverrideIgnoredReason` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `PARAGRAPH_LINE_HEIGHT` moved to `@templatical/types/internal`, not covered by semver.
+  - `RTL_LANGUAGE_PRIMARY_SUBTAGS` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `ResolvedBackgroundImage` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `ResolvedHero` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `ResolvedMobileOverrides` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `SOCIAL_ICON_GLYPHS` moved to `@templatical/types/internal`, not covered by semver.
+  - `SOCIAL_ICON_STYLES` moved to `@templatical/types/internal`, not covered by semver.
+  - `SOCIAL_ICON_TONES` moved to `@templatical/types/internal`, not covered by semver.
+  - `SOCIAL_ICON_TONE_COLORS` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `SocialIconGlyph` moved to `@templatical/types/internal`, not covered by semver.
+  - `SyntaxMatch` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `TITLE_FONT_WEIGHT` moved to `@templatical/types/internal`, not covered by semver.
+  - `TITLE_LINE_HEIGHT` moved to `@templatical/types/internal`, not covered by semver.
+  - `applyMobileOverrides` moved to `@templatical/types/internal`, not covered by semver.
+  - `assertNoSlotInContent` moved to `@templatical/types/internal`, not covered by semver.
+  - `assertNoWrapperInContent` moved to `@templatical/types/internal`, not covered by semver.
+  - `blockIdsOf` moved to `@templatical/types/internal`, not covered by semver.
+  - `builtInPresetOf` moved to `@templatical/types/internal`, not covered by semver.
+  - `decodeHtmlEntities` moved to `@templatical/types/internal`, not covered by semver.
+  - `deepEqual` moved to `@templatical/types/internal`, not covered by semver.
+  - `deepMergeDefaults` moved to `@templatical/types/internal`, not covered by semver.
+  - `encodeCssUrl` moved to `@templatical/types/internal`, not covered by semver.
+  - `fillEmptyParagraphs` moved to `@templatical/types/internal`, not covered by semver.
+  - `findOpenTagEnd` moved to `@templatical/types/internal`, not covered by semver.
+  - `firstFontFamily` moved to `@templatical/types/internal`, not covered by semver.
+  - `formatFontFamilies` moved to `@templatical/types/internal`, not covered by semver.
+  - `getMergeTagSample` moved to `@templatical/types/internal`, not covered by semver.
+  - `getTagAttrValue` moved to `@templatical/types/internal`, not covered by semver.
+  - `hasMergeTagSamples` moved to `@templatical/types/internal`, not covered by semver.
+  - `imageAspectRatio` moved to `@templatical/types/internal`, not covered by semver.
+  - `isGenericFontFamily` moved to `@templatical/types/internal`, not covered by semver.
+  - `isPluralString` moved to `@templatical/types/internal`, not covered by semver.
+  - `isRtlLanguageTag` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `isTranslatablePath` moved to `@templatical/types/internal`, not covered by semver.
+  - `mobileDesktopField` moved to `@templatical/types/internal`, not covered by semver.
+  - `mobileOverrideFields` moved to `@templatical/types/internal`, not covered by semver.
+  - `normalizeFontStack` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `parseFontFamilies` moved to `@templatical/types/internal`, not covered by semver.
+  - `quoteFontFamily` moved to `@templatical/types/internal`, not covered by semver.
+  - `replaceMergeTagSpans` moved to `@templatical/types/internal`, not covered by semver.
+  - `resolveBackgroundImage` moved to `@templatical/types/internal`, not covered by semver.
+  - `resolveFontStack` moved to `@templatical/types/internal`, not covered by semver.
+  - `resolveHero` moved to `@templatical/types/internal`, not covered by semver.
+  - `resolveHtmlLogicMergeTagLabels` moved to `@templatical/types/internal`, not covered by semver.
+  - `resolveHtmlMergeTagLabels` moved to `@templatical/types/internal`, not covered by semver.
+  - `resolveMobileOverrides` moved to `@templatical/types/internal`, not covered by semver.
+  - `resolveParagraphGap` moved to `@templatical/types/internal`, not covered by semver.
+  - `resolveSyntax` moved to `@templatical/types/internal`, not covered by semver.
+  - `scanCombinedSyntaxMatches` moved to `@templatical/types/internal`, not covered by semver.
+  - `scanMergeTagSpans` removed from `@templatical/types`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `scanSyntaxMatches` moved to `@templatical/types/internal`, not covered by semver.
+  - `socialIconAssetDir` moved to `@templatical/types/internal`, not covered by semver.
+  - `socialIconColors` moved to `@templatical/types/internal`, not covered by semver.
+  - `socialIconGlyphScale` moved to `@templatical/types/internal`, not covered by semver.
+  - `socialIconHalo` moved to `@templatical/types/internal`, not covered by semver.
+  - `substituteHtmlMergeTagSamples` moved to `@templatical/types/internal`, not covered by semver.
+  - `substituteTextMergeTagSamples` moved to `@templatical/types/internal`, not covered by semver.
+  - `toBorderCss` moved to `@templatical/types/internal`, not covered by semver.
+  - `toBorderDeclarations` moved to `@templatical/types/internal`, not covered by semver.
+  - `toBorderRadiusCss` moved to `@templatical/types/internal`, not covered by semver.
+  - `uniformBorder` moved to `@templatical/types/internal`, not covered by semver.
+  - `unwrapHtmlResolvedMergeTags` moved to `@templatical/types/internal`, not covered by semver.
+  - `ACCESSIBILITY_RULES` moved to `@templatical/quality/internal`, not covered by semver.
+  - `AnchorInfo` removed from `@templatical/quality`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `CANIEMAIL_DATA_DATE` removed from `@templatical/quality`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `COMPATIBILITY_RULES` moved to `@templatical/quality/internal`, not covered by semver.
+  - `DEFAULT_COMPATIBILITY_THRESHOLDS` removed from `@templatical/quality`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `DELIVERABILITY_RULES` moved to `@templatical/quality/internal`, not covered by semver.
+  - `DeliverabilityRuleMessageId` removed from `@templatical/quality`. Use `keyof DeliverabilityMessageMap` instead.
+  - `LINK_RULES` moved to `@templatical/quality/internal`, not covered by semver.
+  - `LOCALIZATION_RULES` moved to `@templatical/quality/internal`, not covered by semver.
+  - `LinkRuleMessageId` removed from `@templatical/quality`. Use `keyof LinkMessageMap` instead.
+  - `LocalizationRuleMessageId` removed from `@templatical/quality`. Use `keyof LocalizationMessageMap` instead.
+  - `ResolvedCompatibilityOptions` moved to `@templatical/quality/internal`, not covered by semver.
+  - `ResolvedDeliverabilityOptions` moved to `@templatical/quality/internal`, not covered by semver.
+  - `ResolvedLinksOptions` moved to `@templatical/quality/internal`, not covered by semver.
+  - `ResolvedOptions` moved to `@templatical/quality/internal`, not covered by semver.
+  - `Rule` moved to `@templatical/quality/internal`, not covered by semver.
+  - `RuleHit` moved to `@templatical/quality/internal`, not covered by semver.
+  - `RuleMessageId` removed from `@templatical/quality`. Use `keyof MessageMap` instead.
+  - `RuleMeta` moved to `@templatical/quality/internal`, not covered by semver.
+  - `STRUCTURE_RULES` moved to `@templatical/quality/internal`, not covered by semver.
+  - `StructureRuleMessageId` removed from `@templatical/quality`. Use `keyof StructureMessageMap` instead.
+  - `Visitor` removed from `@templatical/quality`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `WalkContext` moved to `@templatical/quality/internal`, not covered by semver.
+  - `extractAnchors` removed from `@templatical/quality`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `extractText` removed from `@templatical/quality`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `formatDeliverabilityMessage` removed. Use `formatIssueMessage(ruleId, params?, locale?)`.
+  - `formatLinkMessage` removed. Use `formatIssueMessage(ruleId, params?, locale?)`.
+  - `formatLocalizationMessage` removed. Use `formatIssueMessage(ruleId, params?, locale?)`.
+  - `formatMessage` removed. Use `formatIssueMessage(ruleId, params?, locale?)`.
+  - `formatStructureMessage` removed. Use `formatIssueMessage(ruleId, params?, locale?)`.
+  - `getDeliverabilityMessages` removed. Use `getMessages(locale?)`, which returns every category's map merged.
+  - `getLinkMessages` removed. Use `getMessages(locale?)`, which returns every category's map merged.
+  - `getLocalizationMessages` removed. Use `getMessages(locale?)`, which returns every category's map merged.
+  - `getStructureMessages` removed. Use `getMessages(locale?)`, which returns every category's map merged.
+  - `hasNestedAnchors` removed from `@templatical/quality`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `isOpaqueHex` moved to `@templatical/quality/internal`, not covered by semver.
+  - `parseHex` removed from `@templatical/quality`. No replacement; callers must provide their own equivalent if they relied on it.
+  - `getMessages(locale?)` now returns every category's messages merged under full rule ids (`<id>.<variant>` when a rule has message variants). `locale` defaults to `en`.
+  - `QualityMessages` and the category message-map types are exported from `@templatical/quality` for the public `getMessages()` return type.
+  - `RenderContext` is type-only now. Callers receive a context through a `blockRenderers` callback; there is no standalone constructor.
+  - `DEFAULT_TEXT_FONT_SIZE` removed from `@templatical/renderer`. No replacement; callers must provide their own equivalent if they relied on it.
+  - Top-level `unmount()` removed from `@templatical/editor`. Use `editor.unmount()`.
+
+- 2edc56a: Breaking changes:
+
+  - Merge-tag and logic-tag values in a table cell that contain `<` or `>` are escaped, as in 0.x: a cell's `{% if a < b %}` reaches the HTML as `{% if a &lt; b %}`. Any other value, such as `{{ email }}` or `{{ x|default('y') }}`, is written as stored. Before this, a value the cell sanitizer kept entity-encoded in its attribute was decoded into live markup. Titles and paragraphs are unchanged. There is no opt-out for table cells: keep markup out of merge-tag values used in a table cell, or put that content in a paragraph or title.
+
+  `convertMergeTagsToValues(html, options?)` takes `{ escapeUnsafeValues?: boolean }`, typed as the new `ConvertMergeTagsOptions` exported from `@templatical/types`; the renderer turns it on for table cells.
+
+### Minor Changes
+
+- 2edc56a: Table cells can span columns. `TableCell.colSpan` (an integer from 2 to 1000; absent means 1) renders as `colspan` on the cell's `<td>` or `<th>`, and the cells it covers are left out of the row, as in HTML. `@templatical/types` adds `tableColumnCount(block)` (the widest row, counting spans) and `MAX_TABLE_COL_SPAN`; the first-party helpers `cellColSpan(cell)`, `rowSpanTotal(cells)` and `parseHtmlSpan(value)` are on `@templatical/types/internal`, which isn't covered by semver.
+
+  `changeTableSpan(block, rowId, cellId, change, defaultLocale)` merges or splits a cell in every language at once, and `canMergeTableCell` and `canSplitTableCell` (on `@templatical/types/internal`) check whether it can: a cell's `colSpan` is shared structure that a language layer can't override, and merging joins each language's own text. `@templatical/core`'s `useEditor` adds `changeTableSpan(blockId, rowId, cellId, change)`, one undo step, which works from any language view enabled for authoring; a non-default version absent from `localization.locales` is read-only and refuses it. A merge is refused past 1000 columns, and the merged translation is out of date when either cell's was out of date. Otherwise, when either cell showed its untranslated, non-blank default, it is out of date if it differs from the merged default and untranslated if it equals it.
+
+  In the editor, the cell toolbar has **Merge with next cell** and **Split cell**, and the properties panel's column count and its add and remove buttons count spans: removing the last column narrows a cell that spans into it.
+
+  A new structure rule, `structure.table-row-span-mismatch` (warning), reports a row whose cells span fewer columns than the table's widest row. The MJML importer keeps a cell's `colspan` and drops a `rowspan` other than 1, marking the table `approximated`. The template schema (`template-tools` and `ai-kit` copies) gains `colSpan`.
+
+### Patch Changes
+
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+  - @templatical/types@1.0.0
+
 ## 0.67.10
 
 ### Patch Changes
