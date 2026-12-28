@@ -1,5 +1,75 @@
 # @templatical/media-library
 
+## 1.0.0
+
+### Major Changes
+
+- 2edc56a: Breaking changes:
+
+  - `init({ locale })` → `init({ uiLocale })`, the name the editor's `init({ uiLocale })` uses for the UI language.
+  - `init({ theme: { primaryColor, borderRadius } })` → `init({ themeOverrides: { primary, radius } })`, typed as the new exported `MediaThemeOverrides` (`Pick<ThemeOverrides, "primary" | "radius">`). `radius` is a CSS length string such as `"8px"`, not a number of pixels; the small and large radii follow it.
+  - `instance.setTheme(theme)` → `instance.setThemeOverrides(overrides)`. It replaces the overrides it set before: a key left out goes back to the stock value. A host's own inline `--tpl-user-*` properties on the container are left alone.
+  - `MediaLibraryModal` prop `locale` → `uiLocale`.
+  - `MediaLibraryModal` prop `uiTheme: string` → `uiTheme: "light" | "dark"`, the resolved theme. A host with an `"auto"` setting resolves it before passing it.
+
+- 2edc56a: Breaking changes:
+
+  - `MediaProvider.importFromUrl(url, folderId?, templateId?)` → `importFromUrl(input)`, where `input` is the new `MediaImportInput` (`{ url: string; folderId?: string | null; templateId?: string }`), exported from `@templatical/types` and `@templatical/editor`. It matches `create`, which already takes `MediaCreateInput`; `false` still hides import. The library leaves `folderId` and `templateId` out when there is no open folder or loaded template, as it does for `create`.
+  - `MediaFoldersProvider.move(ids, folderId)` → `MediaFoldersProvider.moveAssets(ids, folderId)`. It stays on the folders provider, so `folders: false` still drops it.
+
+- 2edc56a: Breaking changes:
+
+  - Primary tokens: `--tpl-primary-light` → `--tpl-primary-subtle`, `--tpl-chrome-primary-light` → `--tpl-chrome-primary-subtle`, `--tpl-user-primary-light` → `--tpl-user-primary-subtle`, `--tpl-user-dark-primary-light` → `--tpl-user-dark-primary-subtle`. The colour is unchanged.
+  - Secondary tokens: `--tpl-secondary-light` → `--tpl-secondary-subtle`, `--tpl-user-secondary-light` → `--tpl-user-secondary-subtle`, `--tpl-user-dark-secondary-light` → `--tpl-user-dark-secondary-subtle`. Secondary has no `--tpl-chrome-*` alias.
+  - Success tokens: `--tpl-success-light` → `--tpl-success-subtle`, `--tpl-user-success-light` → `--tpl-user-success-subtle`, `--tpl-user-dark-success-light` → `--tpl-user-dark-success-subtle`.
+  - Warning tokens: `--tpl-warning-light` → `--tpl-warning-subtle`, `--tpl-user-warning-light` → `--tpl-user-warning-subtle`, `--tpl-user-dark-warning-light` → `--tpl-user-dark-warning-subtle`.
+  - Danger tokens: `--tpl-danger-light` → `--tpl-danger-subtle`, `--tpl-user-danger-light` → `--tpl-user-danger-subtle`, `--tpl-user-dark-danger-light` → `--tpl-user-dark-danger-subtle`.
+  - Border tokens: `--tpl-border-light` → `--tpl-border-subtle`, `--tpl-chrome-border-light` → `--tpl-chrome-border-subtle`, `--tpl-user-border-light` → `--tpl-user-border-subtle`, `--tpl-user-dark-border-light` → `--tpl-user-dark-border-subtle`.
+  - `ThemeOverrides.primaryLight` → `primarySubtle`. Before: `{ primaryLight: "…" }`. After: `{ primarySubtle: "…" }`.
+  - `ThemeOverrides.secondaryLight` → `secondarySubtle`. Before: `{ secondaryLight: "…" }`. After: `{ secondarySubtle: "…" }`.
+  - `ThemeOverrides.successLight` → `successSubtle`. Before: `{ successLight: "…" }`. After: `{ successSubtle: "…" }`.
+  - `ThemeOverrides.warningLight` → `warningSubtle`. Before: `{ warningLight: "…" }`. After: `{ warningSubtle: "…" }`.
+  - `ThemeOverrides.dangerLight` → `dangerSubtle`. Before: `{ dangerLight: "…" }`. After: `{ dangerSubtle: "…" }`.
+  - `ThemeOverrides.borderLight` → `borderSubtle`. Before: `{ borderLight: "…" }`. After: `{ borderSubtle: "…" }`.
+  - `theme` → `themeOverrides` on `init()`. Before: `init({ theme: { primary: "…" } })`. After: `init({ themeOverrides: { primary: "…" } })`. The `uiTheme` config key is unchanged; the instance method `setTheme` is renamed to `setUiTheme` (see the editor-config changeset).
+  - Newly overridable `ThemeOverrides` keys, each a `string`: `baseSize`, `fontFamily`, `onPrimary`, `overlay`, `panelTransition`, `radius`, `radiusLg`, `radiusSm`, `ring`, `shadow`, `shadowLg`, `shadowMd`, `shadowSm`, `shadowXl`, `transition`. Before: the colour and canvas keys only. After: every non-`dark-` `--tpl-user-*` hook the editor stylesheet reads. The seven with no dark variant (`baseSize`, `fontFamily`, `radius`, `radiusSm`, `radiusLg`, `transition`, `panelTransition`) apply their base value in both modes; a `dark` value replaces it in dark mode.
+  - `--tpl-user-dark-on-primary`. Before: the dark block did not redeclare `--tpl-on-primary`, so `--tpl-user-on-primary` also painted dark mode. After: `.tpl[data-tpl-theme="dark"]` sets `--tpl-on-primary: var(--tpl-user-dark-on-primary, var(--tpl-bg))`. With neither variable set, dark mode still falls back to `var(--tpl-bg)` and renders as before. A light-only `--tpl-user-on-primary` no longer affects dark mode.
+
+### Minor Changes
+
+- 2edc56a: Each importer exports its root input type: `TopolDesign` from `@templatical/import-topol`, `ChamaileonDocument` from `@templatical/import-chamaileon`, and `EasyEmailProDocument` and `EasyEmailProPage` from `@templatical/import-easy-email-pro`, so you can type the JSON you pass to `convert…Template`. `@templatical/media-library` exports `MediaLibraryModalProps` (the props of `MediaLibraryModal`), `MediaLimits` (the `useMediaCategories` override), `MediaTranslations` (the `useI18n` override), and `UseI18nReturn` and `UseMediaPickerReturn`. All were already part of public signatures but couldn't be imported by name.
+
+### Patch Changes
+
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+  - @templatical/types@1.0.0
+
 ## 0.67.10
 
 ### Patch Changes

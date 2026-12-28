@@ -1,5 +1,79 @@
 # @templatical/import-chamaileon
 
+## 1.0.0
+
+### Major Changes
+
+- 2edc56a: Breaking changes:
+
+  - Colour writers store opaque values as lowercase `#rrggbb` and partial alpha as `rgba(r, g, b, a)`. Compare or persist the canonical form instead of the source spelling.
+  - Core editor updates omit an unset optional colour field and store an unset required colour as `""`; treat both as unset and use `"transparent"` to override inheritance.
+  - Importers store recognized colours in canonical form: for example, `red` becomes `#ff0000`, `chartreuse` becomes `#7fff00`, and uppercase hex becomes lowercase. The MJML importer now retains partial alpha as `rgba()`. Update comparisons against imported colour strings.
+  - Easy Email Pro preserves an explicit alpha-zero button fill or divider colour as `"transparent"` instead of using a factory colour. Treat it as transparent in imported templates.
+  - Importers treat an alpha that rounds to zero at three decimals as transparent. Button fills store `"transparent"`. An undrawn divider (alpha that rounds to 0, a `none` or `hidden` style, or zero width) now imports as a `SpacerBlock` whose height is its vertical padding plus any transparent border width, reported `converted`; at 0px it produces no block and is `skipped`, except in Stripo, whose `es-spacer` keeps its 24px default when no height, padding or border width can be read. Callers match on `SpacerBlock`, not `DividerBlock`.
+  - Quality checks `rgb()` and named colours for contrast and adds `structure.color-invalid`, `structure.color-non-canonical`, and `structure.color-alpha`. Review lint severities and apply the canonical spelling fix where appropriate.
+  - `@templatical/template-tools`' `runQualityLint` and the CLI's `validate` report the same three rules. A stored colour that isn't canonical now adds a `structure.color-non-canonical` issue to `validate` output; `structure.color-non-canonical` is info and `structure.color-invalid` a warning, so neither changes the exit code. There is no replacement for the old output: treat the new issues like any other lint result, or store canonical colours. A library caller can apply the fix each `color-non-canonical` issue carries; the CLI applies nothing, so edit the stored colour to the canonical spelling that `validate --json` reports in the issue's `fix.description`.
+  - `LintPatchContext` gains a required `getBlock`; callers that apply fixes themselves supply it by returning the block with that id from their current content, as the linted language shows it: `resolveLocale(content, contentLocale)` when `lintTemplate` ran with a `contentLocale`. Returning the default-language block makes a fix write default-language text over a translation. The writers must write the same language: for a non-default language, apply fixes through core's `useEditor` after `setActiveLocale(contentLocale)`.
+
+- 2edc56a: Breaking changes:
+
+  - Replace `new SdkError(message, statusCode?, code?, details?)` with `new SdkError(message, { statusCode, code, details, cause })`.
+  - Replace `new ThrottledError(message, retryAfterMs, code?, details?)` with `new ThrottledError(message, { retryAfterMs, code, details, cause })`.
+  - Replace `error.isNotFound` with `error.statusCode === 404`.
+  - Replace `error.isUnauthorized` with `error.statusCode === 401`.
+  - Replace `error.isServerError` with `(error.statusCode ?? 0) >= 500`.
+  - Refusals formerly thrown as plain `Error` by editor mounting and lifecycle methods now use `SdkError` with `container_not_found`, `invalid_operation`, `not_ready`, or `unmounted`.
+  - Missing render methods and renderer packages now throw `SdkError` with `render_unavailable`.
+  - Invalid importer source now throws `SdkError` with `invalid_source`.
+  - Provider gates and invalid configuration now throw `SdkError` with `provider_disabled`, `not_ready`, or `invalid_config`.
+  - Invalid AI request input now throws `SdkError` with `invalid_request` in process; its 422 wire response remains `{ message }` without a code. Codeless AI error responses leave `error.code` undefined except 429, which uses `rate_limited`.
+  - Import `SdkError` as a value and `SdkErrorOptions` as a type from `@templatical/editor`.
+
+- 2edc56a: Breaking changes:
+
+  - `ConversionStatus`, `ImportReportEntry`, `ImportReport` and `ImportResult` now live in `@templatical/types`. Every `@templatical/import-*` package re-exports them, so `import type { ImportResult } from "@templatical/import-unlayer"` (and the same import from the other seven packages) still resolves, to that one definition.
+  - `ImportReportEntry.beeFreeModuleType` → `sourceType`.
+  - `ImportReportEntry.unlayerContentType` → `sourceType`.
+  - `ImportReportEntry.sourceTag` → `sourceType`.
+  - `ImportReportEntry.templaticalBlockType` → `blockType`.
+  - `ImportResult.customFonts` is now required (an empty array when the source names none).
+  - `convertBeeFreeTemplate` and `convertUnlayerTemplate` accept a JSON string. Text that is not JSON throws `SdkError` with code `invalid_source`.
+
+### Minor Changes
+
+- 2edc56a: Each importer exports its root input type: `TopolDesign` from `@templatical/import-topol`, `ChamaileonDocument` from `@templatical/import-chamaileon`, and `EasyEmailProDocument` and `EasyEmailProPage` from `@templatical/import-easy-email-pro`, so you can type the JSON you pass to `convert…Template`. `@templatical/media-library` exports `MediaLibraryModalProps` (the props of `MediaLibraryModal`), `MediaLimits` (the `useMediaCategories` override), `MediaTranslations` (the `useI18n` override), and `UseI18nReturn` and `UseMediaPickerReturn`. All were already part of public signatures but couldn't be imported by name.
+
+### Patch Changes
+
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+- Updated dependencies [2edc56a]
+  - @templatical/types@1.0.0
+
 ## 0.67.10
 
 ### Patch Changes
