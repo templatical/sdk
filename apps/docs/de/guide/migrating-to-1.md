@@ -7,7 +7,7 @@ description: Für den Wechsel von 0.x auf 1.0 installieren Sie jedes @templatica
 
 Für den Wechsel von 0.x auf 1.0 installieren Sie jedes `@templatical/*`-Paket in derselben 1.x-Version, übernehmen die Umbenennungen alt → neu auf dieser Seite für jede Oberfläche, die Ihr Code berührt, und führen das Update in der unten beschriebenen [Reihenfolge](#upgrade-order) aus, denn das erste Speichern durch 1.0-Code schreibt ein gespeichertes Template in einer Form, die ein 0.x-Stack falsch liest.
 
-Die Dokumentation für 0.x bleibt, eingefroren auf 0.67.8, unter [v0.docs.templatical.com](https://v0.docs.templatical.com/de/) erreichbar, für Code, der noch nicht umgestellt ist.
+Die Dokumentation für 0.x bleibt, eingefroren auf 0.67.10, unter [v0.docs.templatical.com](https://v0.docs.templatical.com/de/) erreichbar, für Code, der noch nicht umgestellt ist.
 
 Jeder Eintrag stammt aus einer `Breaking changes:`-Notiz im [Changelog](/de/changelog) von 1.0.0. Ab 1.0 bricht nur ein Major-Release die öffentliche API; was darunter fällt, beschreibt die [Versionierungsrichtlinie](/de/guide/versioning).
 
@@ -22,6 +22,8 @@ npx skills add templatical/sdk
 ```bash
 npx skills update templatical
 ```
+
+Zeigt das Terminal eine Sicherheitsabfrage, lesen Sie [Installation](/de/guide/agent-skill#installation).
 
 Bitten Sie dann Ihren Coding-Agenten: „Aktualisiere Templatical auf 1.0“. Er prüft das Ergebnis mit Ihrem eigenen Typecheck und Build, `templatical validate` auf einem Ihrer gespeicherten Templates und Ihrem Dev-Server. Der Skill ändert Ihren Code; die [Reihenfolge des Updates](#upgrade-order) unten führen Sie selbst aus (gespeicherte Templates sichern, die Editoren, die Operations-Engine und den Speicher des Backends gemeinsam ausrollen, während niemand in einem 0.x-Editor arbeitet, die KI-Routen zusammen mit dem Editor), und der Vorschlag des Skills nennt sie. Der Rest dieser Seite listet jede Änderung auf, zum Prüfen oder für ein Update von Hand.
 
