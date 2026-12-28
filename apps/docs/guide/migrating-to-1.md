@@ -27,7 +27,7 @@ Then ask your coding agent to "upgrade Templatical to 1.0". It checks the result
 
 ## Upgrade order
 
-1. **Back up stored templates and saved blocks** before any 1.0 code writes one. The first save by a 1.0 editor or backend migrates the whole template to `schemaVersion` 1: [table cells](#rich-table-cells) become inline HTML, which a 0.x editor, renderer or CLI shows as escaped markup. With collaboration, a 1.0 editor that opens an older template sends that migration as a `setContent` batch on its own, without a user edit.
+1. **Back up stored templates and saved blocks** before any 1.0 code writes one. The first save by a 1.0 editor or backend migrates the whole template to `schemaVersion` 1: [table cells](#rich-table-cells) become inline HTML, which a 0.x editor, renderer or CLI shows as escaped markup. With collaboration, a 1.0 editor that opens an older template sends that migration as a `setContent` batch on its own, without a user edit, once your provider's `join` has settled.
 2. **With collaboration, deploy the backend's operations engine and storage together with the editors,** at a time when no one edits in a 0.x editor. Either order on its own loses edits:
    - **Editors first:** a 0.x engine applies a 1.0 editor's migration `setContent` and drops its `schemaVersion`, so the template is stored with escaped cells but no version, and the next 1.0 load escapes the cells a second time.
    - **Backend first:** a 1.0 backend reads a 0.x editor's batch as version 0 and refuses, with `schema_version_unsupported`, its patch to a table, to a section's `hero` or to a countdown's `backgroundColor`, and any language path through a wrapper's `children` ([the full list](#collaboration-and-the-operations-wire)). The editor drops that edit.
@@ -274,7 +274,7 @@ The server kit mounts no routes, sets no CORS headers and builds no `done` event
 
 | 0.x | 1.0 |
 |---|---|
-| `X-Templatical-Session` header | `Templatical-Session`. Rename it in your CORS allow-list and in code that reads it; `readAiRequest` reads the new name. |
+| `X-Templatical-Session` header | `Templatical-Session`. `createHttpAiProvider` sends it and `readAiRequest` reads it, so rename it in your CORS allow-list and in code that reads it. An `AiProvider` you wrote yourself keeps whatever header it sends. |
 | `POST /templates/{template}/translate` | `POST /templates/{template}/ai/translate`, with the same template authorization |
 | `{ type: "done", messageId }` | `{ type: "done", kind: "turn", messageId }` |
 | `{ type: "done", html }` | `{ type: "done", kind: "rewrite", html }` |
@@ -319,7 +319,7 @@ See [the wire](/api/ai-kit#the-wire).
 | `origin` only as `"ai"` | Required `origin`: `edit`, `undo`, `redo`, `ai` or `migration`. Set it on your own batches and echo the incoming one. |
 | `applyOperations(content, ops)`, `applyOperations(content, ops, { locks, session })` | `applyOperations(content, ops, { schemaVersion, locks, session })` with the incoming batch's version, so older payloads migrate and newer ones are refused. The 0.x call still typechecks: without `schemaVersion`, the engine reads the batch as current and runs no version check. |
 
-`applyOperations` and `invertOperations` migrate an older document before use. `applyOperations` returns content stamped with `CURRENT_SCHEMA_VERSION`. `invertOperations` returns an `Operation[]`; an inverse `setContent` in it carries a `schemaVersion` only when the original `setContent` did. An unversioned document whose `blocks` isn't an array is refused with `invalid_template`.
+`applyOperations` and `invertOperations` migrate an older document before use. `applyOperations` returns content stamped with `CURRENT_SCHEMA_VERSION`. `invertOperations` returns an `Operation[]`; an inverse `setContent` in it carries a `schemaVersion` only when the original `setContent` did. An unversioned document whose `blocks` isn't an array is refused with `invalid_template`, including a new template stored as `{}`: store `{ schemaVersion, blocks: [], settings }` instead.
 
 For an older batch, step 1 refuses, with `schema_version_unsupported`:
 

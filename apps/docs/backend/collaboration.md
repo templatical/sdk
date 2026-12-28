@@ -46,7 +46,9 @@ The declarations give every field, optional value and nullability. `OperationBat
 - `ai`: an AI provider edit; the backend may broadcast it with `actor.type: "ai"`.
 - `migration`: the editor saves migrated template content.
 
-Pass `batch.schemaVersion` to `applyOperations(content, ops, { schemaVersion })`. Without the option, or with `undefined`, the engine reads the batch as current and runs no version check. The engine first migrates an older document, treating a missing document version as 0. Every successful result is stamped `CURRENT_SCHEMA_VERSION`. A newer batch is refused in full with `schema_version_unsupported`. For an older batch, the engine migrates whole blocks in `addBlock`; it refuses partial patches a migration step makes ambiguous. For step 1: on a table, an `updateBlock` that carries `set` (one with only `unset` or `expect` passes the version check and is then validated as usual), every `updateBlockLocale` and a `removeLocale` guard naming the table; on a section's `hero` or a countdown's `backgroundColor`, an `updateBlock` or `updateBlockLocale` whose `set`, `unset` or `expect` names that field, and a `removeLocale` guard whose layer does. A wrapper's language path through `children` (an `updateBlockLocale` `text`, `set`, `unset` or `expect` key, or a `removeLocale` guard layer key that is `children` or starts with `children.`) is refused whichever child or field it names; a field such as `fieldValues.children…` is not such a path. Settings patches are refused only when a step changes settings. Any other patch passes the version check and is then validated as usual; it can still fail there. A newer or refused remote batch makes the editor reload. For `setContent`, an explicit `content.schemaVersion` determines the snapshot's migration starting point, even in a current batch. Without one, the batch version governs payload migration. An explicit current snapshot is not migrated.
+A batch your backend makes itself, such as an API write or a restored version, carries `origin: "edit"` and the version its payload was written at: `CURRENT_SCHEMA_VERSION` for new operations. To restore a version, apply `setContent` with the version's stored `content` and `{ schemaVersion: content.schemaVersion ?? 0 }`, so one saved before 1.0 is migrated.
+
+Pass `batch.schemaVersion` to `applyOperations(content, ops, { schemaVersion })`. Without the option, or with `undefined`, the engine reads the batch as current and runs no version check. `null` is not absent: the engine refuses it with `schema_version_unsupported`. The engine first migrates an older document, treating a missing document version as 0. Every successful result is stamped `CURRENT_SCHEMA_VERSION`. A newer batch is refused in full with `schema_version_unsupported`. For an older batch, the engine migrates whole blocks in `addBlock`; it refuses partial patches a migration step makes ambiguous. For step 1: on a table, an `updateBlock` that carries `set` (one with only `unset` or `expect` passes the version check and is then validated as usual), every `updateBlockLocale` and a `removeLocale` guard naming the table; on a section's `hero` or a countdown's `backgroundColor`, an `updateBlock` or `updateBlockLocale` whose `set`, `unset` or `expect` names that field, and a `removeLocale` guard whose layer does. A wrapper's language path through `children` (an `updateBlockLocale` `text`, `set`, `unset` or `expect` key, or a `removeLocale` guard layer key that is `children` or starts with `children.`) is refused whichever child or field it names; a field such as `fieldValues.children…` is not such a path. Settings patches are refused only when a step changes settings. Any other patch passes the version check and is then validated as usual; it can still fail there. A newer or refused remote batch makes the editor reload. For `setContent`, an explicit `content.schemaVersion` determines the snapshot's migration starting point, even in a current batch. Without one, the batch version governs payload migration. An explicit current snapshot is not migrated.
 
 ### `join`
 
@@ -56,9 +58,19 @@ The editor aborts `signal` when it no longer wants `join`'s result: it closed th
 
 Any other rejection sets the connection `offline` and reaches `onError`; the editor doesn't retry it.
 
+The editor sends nothing for the session until its first `join` settles: batches and `locks.acquire` wait, so you can register the session in `join`. Three cases reach `submit` without a joined session:
+
+- That `join` rejected: everything that waited is sent. If your `onError` closes the editor, the next case applies instead.
+- The template closes or the page goes away before it settles: only unsent edits are sent.
+- The template closes while batches are still queued: `leave()` runs first, and the rest of the queue follows one batch at a time. A backend that forgets the session in `leave()` still has to accept them. Once the editor is destroyed, it doesn't retry a `submit` that failed for a temporary reason, such as a lost connection, and the batches behind it aren't sent. After a refusal the queue goes on, without the unsent rest of the same edit: an edit of more than 100 operations is split into several batches.
+
+If the connection drops and comes back before the first `join` settles, the editor waits for the `join` that replaces it. After that, a re-join holds nothing back.
+
 `join` is called again for the same template after a reconnect: answer with fresh state without subscribing twice. Call `onConnectionChange` when your realtime connection drops and comes back; the editor re-joins and catches up on `connected`.
 
 ### `submit`
+
+The first batch can arrive without a user edit: when the stored template predates 1.0, the editor sends a `setContent` with `origin: "migration"` as soon as `join` has settled. An unsent edit sent early arrives without it, so accept either first; `applyOperations` migrates the stored template in both cases.
 
 Apply the batch's operations to the template, in order and all or nothing, then answer with the revision it produced. `baseRevision` is the last revision the editor had confirmed; batches are applied to the current content whatever it is, which is what the operations' sibling anchors and preconditions are for. A batch that contains a `setContent` is the exception: refuse it with `409` and `precondition_failed` when its `baseRevision` isn't the current revision, because a whole-content replacement built on an older revision would overwrite batches its sender never saw. The editor then drops it: an undo or redo step is skipped with a notice, and any other edit is reported as not saved. It also drops such a batch itself, before sending it, when another session's batch reaches it first. A `batchId` you have already applied answers with that batch's revision and applies nothing, because the editor resends after a failure in transit. Check a repeated `batchId` first, as the sample below does, then the `setContent` rule: a resent snapshot keeps the `baseRevision` of its first attempt, so one that already landed answers with its revision, not `409`. Send the batch to every other session with `onBatch`, with its revision and actor.
 
@@ -92,6 +104,15 @@ Network errors, 5xx, 408 and 429 are retried with the same `batchId` after 1, 2,
 With a collaboration provider, `templates.load` must return the template's `revision` along with its content, and may return its unexpired `locks`. `templates.save` receives only `{ name }`; the content is already on your backend. `create` works as usual and starts a template at revision 0.
 
 ## Building a backend
+
+### Engines in other languages
+
+A JavaScript backend applies batches with `applyOperations` from `@templatical/types`. A backend in another language needs its own engine that gives the same result, or the editors drift from what it stores.
+
+The SDK's test cases are the reference for a port: [`fixtures/operations`](https://github.com/templatical/sdk/tree/main/packages/types/tests/fixtures/operations) holds one operation batch per file with its exact resulting content or error, and [`fixtures/migrations`](https://github.com/templatical/sdk/tree/main/packages/types/tests/fixtures/migrations) the stored content before and after each schema step. Read them at the tag of the SDK version your editors run, run every case in your own test suite, and compare `code` and `opIndex` as well as the content. Two inputs a JSON backend has to decide on before calling its engine:
+
+- **`schemaVersion: null`:** `applyOperations` refuses it. Read it as `0` only during the [rolling deploy](#applying-a-batch).
+- **A template with no content yet, stored as `{}`:** the engine refuses it with `invalid_template`. Store a document with `schemaVersion`, `blocks: []` and `settings` when you create the template.
 
 ### Applying a batch
 

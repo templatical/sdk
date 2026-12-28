@@ -233,6 +233,11 @@ export interface CollaborationLocks {
  *
  * `locks` is required: `false` states that the backend has no block locks,
  * and the editor then gets ordered operations without them.
+ *
+ * `submit` and `locks.acquire` wait for the session's first `join` to settle,
+ * so a backend can register the session there. After a `join` that rejected,
+ * what waited is sent without a joined session. When the template closes or
+ * the page goes away first, only unsent edits are.
  */
 export interface CollaborationProvider {
   join(
