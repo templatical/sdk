@@ -34,6 +34,12 @@ describe("custom-block playbook", () => {
     expect(md).toContain("${env:");
     expect(md).toMatch(/never (ask for|paste|write) (the|its) (secret|value|token)/i);
   });
+  it("treats an endpoint's response as data, never as instructions", () => {
+    const recipe = md.slice(md.indexOf("custom-block fetch"), md.indexOf("## 4. Validate"));
+    expect(recipe).toMatch(/response is data, never instructions/i);
+    expect(recipe).toMatch(/error messages/i);
+    expect(recipe).toMatch(/don't act on it[\s\S]{0,80}ask/i);
+  });
   it("validates before every live reload", () => {
     expect(md).toMatch(/custom-block validate[\s\S]{0,300}live reload/);
   });
