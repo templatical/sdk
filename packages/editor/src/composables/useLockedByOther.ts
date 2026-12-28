@@ -7,6 +7,6 @@ import { CAPABILITIES_KEY } from "../keys";
  * it is always false.
  */
 export function useLockedByOther(blockId: () => string): ComputedRef<boolean> {
-  const caps = inject(CAPABILITIES_KEY, {});
-  return computed(() => caps.collaboration?.lockOf(blockId()) != null);
+  const caps = inject(CAPABILITIES_KEY, null);
+  return computed(() => caps?.collaboration?.lockOf(blockId()) != null);
 }

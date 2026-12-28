@@ -475,6 +475,37 @@ describe("useCollaboration at the edges", () => {
       ]);
     });
 
+    it("deselects the locked block even when the host's notice handler throws", async () => {
+      const a = await openClient(server, "Ada");
+      a.editor.selectBlock("t1");
+      await settle();
+      vi.spyOn(a.notices, "push").mockImplementationOnce(() => {
+        throw new Error("host handler failed");
+      });
+
+      expect(() => a.handlers().onLock(lock("t1", GRACE))).toThrow(
+        "host handler failed",
+      );
+
+      expect(a.editor.state.selectedBlockId).toBe(null);
+    });
+
+    it("keeps a block the host's notice handler selects instead", async () => {
+      const a = await openClient(server, "Ada");
+      a.editor.selectBlock("t1");
+      await settle();
+      vi.spyOn(a.notices, "push").mockImplementationOnce(() => {
+        a.editor.selectBlock("d1");
+        return 0;
+      });
+
+      a.handlers().onLock(lock("t1", GRACE));
+      await settle();
+
+      expect(a.editor.state.selectedBlockId).toBe("d1");
+      expect([...server.locks.keys()]).toEqual(["d1"]);
+    });
+
     it("reports a renewal that fails in transit and keeps renewing", async () => {
       const a = await openClient(server, "Ada");
       const offline = new TypeError("Failed to fetch");
