@@ -8,8 +8,8 @@ Only the latest minor release line receives security fixes. Older versions may r
 
 | Version | Supported |
 |---------|-----------|
-| Latest `0.x` minor | ✅ |
-| Older       | ❌ |
+| Latest minor release | ✅ |
+| Older | ❌ |
 
 ## Reporting a vulnerability
 

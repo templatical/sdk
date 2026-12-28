@@ -15,7 +15,7 @@
  *
  * Every top-level bullet in every changelog is exactly one of those three shapes,
  * so aggregation is mechanical: keep the `<hash>: <prose>` bullets, drop the
- * stubs, and dedupe by commit hash and title. The set of packages that carried
+ * stubs, and dedupe by commit hash and text. The set of packages that carried
  * an entry as real prose is its attribution — it does not have to be inferred.
  *
  * Outputs (all committed, so the docs build and the release step never have to
@@ -313,10 +313,11 @@ export function resolveDates(versions, { tagDates, recordedDates, today }) {
 /**
  * Merges the parsed per-package changelogs into one timeline.
  *
- * Entries dedupe by commit hash and title: changesets copies one changeset's
- * prose into every package it names, and that collapses to one entry. The hash
- * alone is not enough, because a squash-merged PR gives every changeset it
- * carries the same commit, and keying on it kept one and dropped the rest.
+ * Entries dedupe by commit hash and full text: changesets copies one
+ * changeset's prose into every package it names, and that collapses to one
+ * entry. Neither the hash nor the hash with the first line is enough: a
+ * squash-merged PR gives every changeset it carries the same commit, and many
+ * open with the same "Breaking changes:" line.
  * When a changeset bumps packages at different levels the highest wins, so a
  * release that is breaking for one package is not filed under "Fixes".
  */
@@ -331,7 +332,7 @@ export function aggregate(parsedPackages) {
 
       for (const entry of entries) {
         const raw = entry.lines.join("\n").replace(/\s+$/, "");
-        const key = `${entry.hash}\n${raw.split("\n")[0].trim()}`;
+        const key = `${entry.hash}\n${raw.trim()}`;
         const existing = bucket.get(key);
         if (!existing) {
           bucket.set(key, {
@@ -344,8 +345,6 @@ export function aggregate(parsedPackages) {
         }
         existing.packages.add(pkgName);
         if (LEVEL_RANK[entry.level] > LEVEL_RANK[existing.level]) existing.level = entry.level;
-        // Identical in practice; keep the fullest text if a package ever trims it.
-        if (raw.length > existing.raw.length) existing.raw = raw;
       }
     }
   }
@@ -361,13 +360,14 @@ export function aggregate(parsedPackages) {
         packages: [...entry.packages].sort(),
       };
     });
-    // Highest-impact first, then stable by hash and title so output never
+    // Highest-impact first, then stable by hash and text so output never
     // reorders on rerun.
     changes.sort(
       (a, b) =>
         LEVEL_RANK[b.level] - LEVEL_RANK[a.level] ||
         a.hash.localeCompare(b.hash) ||
-        a.title.localeCompare(b.title),
+        a.title.localeCompare(b.title) ||
+        a.body.localeCompare(b.body),
     );
     return { version, changes };
   });

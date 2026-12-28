@@ -253,6 +253,34 @@ describe("aggregate", () => {
     ]);
   });
 
+  // A release branch merged as one commit carries many changesets that all open
+  // with "Breaking changes:"; the first line can't tell them apart.
+  it("keeps every changeset that shares a commit hash and a title", () => {
+    const first = ["Breaking changes:", "", "- `a` → `b`."];
+    const second = ["Breaking changes:", "", "- `c` is removed. Use `d`."];
+    const result = aggregate([
+      {
+        pkgName: "@templatical/types",
+        versions: [
+          {
+            version: "1.0.0",
+            entries: [entry("abc1234", "major", second), entry("abc1234", "major", first)],
+          },
+        ],
+      },
+      {
+        pkgName: "@templatical/editor",
+        versions: [{ version: "1.0.0", entries: [entry("abc1234", "major", first)] }],
+      },
+    ]);
+    expect(
+      result[0].changes.map((c: { body: string; packages: string[] }) => [c.body, c.packages]),
+    ).toEqual([
+      ["- `a` → `b`.", ["@templatical/editor", "@templatical/types"]],
+      ["- `c` is removed. Use `d`.", ["@templatical/types"]],
+    ]);
+  });
+
   it("attributes a shared-hash changeset only to the packages that carry it", () => {
     const result = aggregate([
       {
