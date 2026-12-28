@@ -10,9 +10,14 @@ const packageJsons = readdirSync(join(REPO, "packages"))
   .map((dir) => ({ dir, pkg: JSON.parse(read(`packages/${dir}/package.json`)) }));
 
 describe("SECURITY.md", () => {
-  it("supports the release line that ships", () => {
-    const major = JSON.parse(read("packages/editor/package.json")).version.split(".")[0];
-    expect(read("SECURITY.md")).toContain(`| Latest \`${major}.x\` minor |`);
+  // A named line goes stale in the release that starts the next major, and CI
+  // skips the tests on that release's PR.
+  it("supports the latest minor without naming a release line", () => {
+    const supported = read("SECURITY.md")
+      .split("## Supported versions")[1]
+      .split("## Reporting")[0];
+    expect(supported).toContain("| Latest minor release | ✅ |");
+    expect(supported).not.toMatch(/\d+\.(x|\d)/);
   });
 
   it("scopes by repository, not by a hand-kept package list", () => {
