@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useData } from 'vitepress';
+import { version } from '../../../../packages/editor/package.json';
 
 // The frozen 0.x snapshot: every page says which version it documents and
 // where the current docs and the upgrade guide are.
@@ -37,13 +38,13 @@ onBeforeUnmount(() => {
 <template>
   <div ref="banner" class="v0-banner" role="note">
     <template v-if="de">
-      Dies ist die Dokumentation für Templatical 0.x, eingefroren auf 0.67.8. Aktuell ist
+      Dies ist die Dokumentation für Templatical 0.x, eingefroren auf {{ version }}. Aktuell ist
       Templatical 1.0:
       <a :href="base">Dokumentation 1.x</a> ·
       <a :href="`${base}guide/migrating-to-1`">Migration von 0.x</a>
     </template>
     <template v-else>
-      These are the docs for Templatical 0.x, frozen at 0.67.8. Templatical 1.0 is the current
+      These are the docs for Templatical 0.x, frozen at {{ version }}. Templatical 1.0 is the current
       release:
       <a :href="base">1.x docs</a> ·
       <a :href="`${base}guide/migrating-to-1`">Migrating from 0.x</a>
