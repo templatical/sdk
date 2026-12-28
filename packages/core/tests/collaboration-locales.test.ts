@@ -250,7 +250,7 @@ describe("collaboration locale locks", () => {
     ]);
   });
 
-  it("replaces a provisional default-view refusal with the German join lock before its unlock", async () => {
+  it("replaces a provisional default-view refusal with a reconnect's German join lock before its unlock", async () => {
     const provider = server.provider("Ada");
     const answer = gate();
     const join = provider.join.bind(provider);
@@ -266,6 +266,8 @@ describe("collaboration locale locks", () => {
       },
       expiresAt: "2026-10-25T12:00:30.000Z",
     };
+    const a = await openClient(server, "Ada", { provider });
+    clients.push(a);
     vi.spyOn(provider, "join").mockImplementationOnce(async (...args) => {
       const joined = await join(...args);
       await answer.wait;
@@ -277,8 +279,9 @@ describe("collaboration locale locks", () => {
         holder: german.holder,
       }),
     );
-    const a = await openClient(server, "Ada", { provider });
-    clients.push(a);
+    // No lock is asked for before the first join, so the refusal races a re-join.
+    a.handlers().onConnectionChange("offline");
+    a.handlers().onConnectionChange("connected");
     a.editor.selectBlock("t1");
     await settle();
     const provisional = a.collaboration.locksOf("t1");

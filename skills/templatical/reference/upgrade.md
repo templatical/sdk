@@ -157,7 +157,10 @@ release.
 Before editing anything, list:
 
 - one install command, in the consumer's own package manager, that moves every
-  `@templatical/*` dependency to the exact target version;
+  `@templatical/*` dependency to the exact target version. For packages installed
+  from `file:` tarballs, Yarn 1 serves a cached copy when a tarball is replaced
+  under the same name, so also list `yarn cache clean` and the removal of their
+  lockfile entries, to run before the install once the user agrees;
 - for each applicable entry, its version and title, the file and line it
   touches, and the replacement its note names, quoted;
 - the entries the note alone doesn't resolve, with what is unclear.
