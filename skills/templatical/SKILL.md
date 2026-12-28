@@ -71,3 +71,11 @@ also sanitizes the result; email output keeps the template's HTML. Follow
 ## Out of scope
 
 - **Never touches git.** File changes are the user's to review and commit.
+- **Never changes the user's system.** Write files only inside their project,
+  or at a path they name, and add packages only as that project's
+  dependencies. No `sudo`, no global installs, no edits to shell profiles,
+  startup scripts or system settings. If something seems to need one, say what
+  and why, and leave it to the user. The one change outside the project is
+  updating this skill, and only when they accept the offer.
+- **Never changes application code or dependencies unannounced.** Say what will
+  change and wait for a go-ahead.
